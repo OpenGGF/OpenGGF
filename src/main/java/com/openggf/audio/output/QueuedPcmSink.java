@@ -42,6 +42,8 @@ public class QueuedPcmSink implements AudioPresentationSink {
     private boolean failed;
     private boolean closed;
     private long deviceEnqueuedStereoFrames;
+    private boolean streamPrimed;
+    private long previousUnderruns;
     private long recoveryEndFrame;
     private long recoveryPeakFrames;
     private long consumedSourceGapFrames;
@@ -128,6 +130,18 @@ public class QueuedPcmSink implements AudioPresentationSink {
             return;
         }
         try {
+            if (device.discardInterruptedStream()) {
+                // Keep the presentation cursor in the same source coordinate. The
+                // host has retired its queue, so the join is already audible.
+                retireSourceGaps(device.consumedStereoFrames());
+                int skipped = fifo.queuedStereoFrames();
+                if (skipped > 0 && !recordSourceGap(skipped)) return;
+                fifo.skipWithCrossfade(skipped, false);
+                if (streamPrimed) resetPlaybackRate();
+                streamPrimed = false;
+                backlogStereoFrames = recoveryEndFrame = recoveryPeakFrames = 0;
+                return;
+            }
             PcmDevice.QueueState queue = device.update();
             PcmDevice.StreamBuffering streaming = device.streamBuffering();
             int deviceQueuedBuffers = queue.queuedBuffers();
@@ -135,13 +149,13 @@ public class QueuedPcmSink implements AudioPresentationSink {
             // scene reads the audible cursor. An unavailable cursor retires nothing.
             if (sourceGapCount > 0) retireSourceGaps(device.consumedStereoFrames());
             backlogStereoFrames = fifo.queuedStereoFrames() + queue.queuedSourceFrames();
-            // Stall recovery counts whole device buffers. Streaming hosts choose
-            // their own targets, so the rate servo alone corrects their backlog.
-            if (streaming == null && !recoverSpeakerBacklog(queue)) return;
+            int target = streaming == null ? DEVICE_PRIME_FRAMES : streaming.primeFrames();
+            boolean hasQueuedAudio = streaming == null ? deviceQueuedBuffers > 0 : queue.queuedSourceFrames() > 0;
+            boolean started = streaming == null ? deviceEnqueuedStereoFrames > 0 : streamPrimed;
+            if (!recoverSpeakerBacklog(queue.queuedSourceFrames(), target,
+                    started && !hasQueuedAudio, queue.playing() && hasQueuedAudio)) return;
             if (device.supportsPlaybackRate()) {
                 double previous = servo.ratio;
-                int target = streaming == null ? DEVICE_PRIME_FRAMES : streaming.primeFrames();
-                boolean hasQueuedAudio = streaming == null ? deviceQueuedBuffers > 0 : queue.queuedSourceFrames() > 0;
                 servo.update(nanoTime.getAsLong(), backlogStereoFrames, target, queue.playing() && hasQueuedAudio);
                 if (previous != servo.ratio) device.setPlaybackRate(servo.ratio);
             }
@@ -167,46 +181,47 @@ public class QueuedPcmSink implements AudioPresentationSink {
         }
     }
 
-    private boolean recoverSpeakerBacklog(PcmDevice.QueueState queue) {
-        if (queue.queuedBuffers() == 0 && deviceEnqueuedStereoFrames > 0) {
-            extendRecovery();
+    private boolean recoverSpeakerBacklog(long queuedFrames, int primeFrames, boolean starved, boolean playing) {
+        if (starved) {
+            extendRecovery(primeFrames);
         }
-        long played = deviceEnqueuedStereoFrames - queue.queuedSourceFrames();
+        long played = deviceEnqueuedStereoFrames - queuedFrames;
         boolean recovering = played < recoveryEndFrame;
         // Slow ticks can take several refills to repay the stall. A new peak
         // extends recovery, but an ordinary packet replacing played PCM does not.
-        if (recovering && backlogStereoFrames > recoveryPeakFrames) extendRecovery();
+        if (recovering && backlogStereoFrames > recoveryPeakFrames) extendRecovery(primeFrames);
         // Leave one buffer of slack while recovering. During normal startup
         // and drift correction, allow a whole prime of packet and pump jitter.
-        int margin = recovering ? DEVICE_BUFFER_FRAMES : DEVICE_PRIME_FRAMES;
-        long excess = backlogStereoFrames - DEVICE_PRIME_FRAMES;
+        int margin = recovering ? Math.min(DEVICE_BUFFER_FRAMES, primeFrames) : primeFrames;
+        long excess = backlogStereoFrames - primeFrames;
         if (excess <= margin || fifo.queuedStereoFrames() == 0) return true;
 
         // Preserve queued device buffers. Only skip at the join with the software
         // FIFO, so the audible cursor advances across the gap at that join.
         int skip = (int) Math.min(fifo.queuedStereoFrames(), excess);
         if (!recordSourceGap(skip)) return false;
-        fifo.skipWithCrossfade(skip, queue.playing());
+        fifo.skipWithCrossfade(skip, playing);
         backlogStereoFrames -= skip;
-        extendRecovery();
+        extendRecovery(primeFrames);
         return true;
     }
 
-    private void extendRecovery() {
+    private void extendRecovery(int primeFrames) {
         recoveryPeakFrames = backlogStereoFrames;
-        recoveryEndFrame = deviceEnqueuedStereoFrames + DEVICE_PRIME_FRAMES;
+        recoveryEndFrame = deviceEnqueuedStereoFrames + primeFrames;
     }
 
     private void writeStream(PcmDevice.StreamBuffering buffering, long queuedFrames) {
-        // Only a new source or a rewind flush needs the startup reserve.
+        // A new source, focus interruption or rewind flush needs the startup reserve.
         // Holding playable PCM after starvation extends the audible gap.
         int primeFrames = Math.min(buffering.primeFrames(), sampleRate);
-        if (deviceEnqueuedStereoFrames == 0 && fifo.queuedStereoFrames() < primeFrames) return;
+        if (!streamPrimed && fifo.queuedStereoFrames() < primeFrames) return;
         int space = (int) Math.max(0, buffering.targetFrames() - queuedFrames);
         while (Math.min(space, fifo.queuedStereoFrames()) >= buffering.minimumWriteFrames()) {
             int pending = fifo.peek(deviceScratch, Math.min(space, DEVICE_BUFFER_FRAMES));
             int written = device.writeAvailable(deviceScratch, pending, sampleRate);
             if (written < 0 || written > pending) throw new IllegalStateException("invalid PCM write count");
+            if (written > 0) streamPrimed = true;
             fifo.discard(written);
             deviceEnqueuedStereoFrames += written;
             space -= written;
@@ -221,6 +236,7 @@ public class QueuedPcmSink implements AudioPresentationSink {
         }
         fifo.flush();
         deviceEnqueuedStereoFrames = 0;
+        streamPrimed = false;
         recoveryEndFrame = 0;
         recoveryPeakFrames = 0;
         lastConsumedStereoFrames = 0;
@@ -228,8 +244,9 @@ public class QueuedPcmSink implements AudioPresentationSink {
         try {
             resetPlaybackRate();
             backlogStereoFrames = 0;
+            previousUnderruns += device.underrunCount();
             device.flush();
-        } catch (Throwable failure) {
+        } catch (IllegalStateException | UnsatisfiedLinkError failure) {
             fail(failure);
         }
     }
@@ -333,6 +350,11 @@ public class QueuedPcmSink implements AudioPresentationSink {
         consumedSourceGapFrames = 0;
     }
 
+    /** Device underruns over the lifetime of this sink, including earlier transports. */
+    public long cumulativeUnderrunCount() {
+        return previousUnderruns + underrunCount();
+    }
+
     public long underrunCount() {
         if (closed || failed) return 0;
         try {
@@ -342,9 +364,6 @@ public class QueuedPcmSink implements AudioPresentationSink {
             return 0;
         }
     }
-
-    /** AL's mixer offset minus reported mixer-to-DAC latency, in the flushed source coordinate. */
-
 
     @Override
     public void close() {

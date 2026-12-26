@@ -146,6 +146,7 @@ public final class MenuSetupGuide {
         List<SetupGuidePreset> list = new ArrayList<>();
         if (offersKeep()) list.add(SetupGuidePreset.KEEP);
         list.addAll(List.of(SetupGuidePreset.STOCK, SetupGuidePreset.BALANCED, SetupGuidePreset.ENHANCED));
+        if (PlatformRuntime.capabilities().touch()) list.add(SetupGuidePreset.PERFORMANCE);
         if (PlatformRuntime.capabilities().multiplayer()) list.add(SetupGuidePreset.MULTIPLAYER);
         return list;
     }
@@ -343,7 +344,12 @@ public final class MenuSetupGuide {
     }
 
     private void confirmStyle() {
-        if (offersKeep() && !style.changes(config, aspect).isEmpty()) { prompt = Prompt.APPLY; promptChoice = 0; return; }
+        // A single tap can skip the focused preview. Disclose the rewind and FM changes on fresh installs too.
+        if ((offersKeep() || style == SetupGuidePreset.PERFORMANCE) && !style.changes(config, aspect).isEmpty()) {
+            prompt = Prompt.APPLY;
+            promptChoice = 0;
+            return;
+        }
         go(Step.READY, 0);
     }
 
@@ -616,6 +622,7 @@ public final class MenuSetupGuide {
     static String styleName(SetupGuidePreset preset) {
         return switch (preset) {
             case KEEP -> UiMessages.text("menu.setup.style.keep");
+            case PERFORMANCE -> UiMessages.text("menu.setup.style.performance");
             case STOCK -> UiMessages.text("menu.setup.style.stock");
             case BALANCED -> UiMessages.text("menu.setup.style.balanced");
             case ENHANCED -> UiMessages.text("menu.setup.style.enhanced");
@@ -626,6 +633,7 @@ public final class MenuSetupGuide {
     private String styleNote(SetupGuidePreset preset) {
         return switch (preset) {
             case KEEP -> UiMessages.text("menu.setup.style.keep_note");
+            case PERFORMANCE -> UiMessages.text("menu.setup.style.others_kept");
             case STOCK -> UiMessages.text("menu.setup.style.stock_note");
             case BALANCED, ENHANCED -> {
                 String ratio = (String) preset.writes(previewAspect()).get(SonicConfiguration.DISPLAY_ASPECT);
@@ -641,7 +649,9 @@ public final class MenuSetupGuide {
         if (preset.offersAspectChoice() && previewAspect() == WidescreenAspect.NATIVE_4_3)
             return preset == SetupGuidePreset.ENHANCED ? List.of(UiMessages.text("menu.setup.style.smooth_caveat")) : List.of();
         return switch (preset) {
-            case STOCK -> List.of(UiMessages.text("menu.setup.style.stock_caveat"));
+            case PERFORMANCE -> List.of(UiMessages.text("menu.setup.style.stock_note"));
+            case STOCK -> List.of(UiMessages.text(PlatformRuntime.capabilities().touch()
+                    ? "settings.key.audio_fm_core.help" : "menu.setup.style.stock_caveat"));
             case BALANCED -> List.of(UiMessages.text("menu.setup.style.native_scope"));
             case ENHANCED -> List.of(UiMessages.text("menu.setup.style.native_scope"),
                     UiMessages.text("menu.setup.style.smooth_caveat"));
@@ -657,6 +667,8 @@ public final class MenuSetupGuide {
             case DISPLAY_INTERPOLATION -> UiMessages.text("settings.key.display_interpolation.label");
             case REWIND_BUDGET_SCOPE, LIVE_REWIND_ENABLED -> UiMessages.text("settings.key.live_rewind_enabled.label");
             case DISPLAY_SPRITE_SCANLINE_LIMIT -> UiMessages.text("settings.key.display_sprite_scanline_limit.label");
+            case FPS -> UiMessages.text("settings.key.fps.label");
+            case DISPLAY_PACING -> UiMessages.text("settings.key.display_pacing.label");
             case AUDIO_FM_CORE -> UiMessages.text("settings.key.audio_fm_core.label");
             case LOAD_TIME_SIMULATION -> UiMessages.text("settings.key.load_time_simulation.label");
             default -> key.name();
@@ -676,6 +688,8 @@ public final class MenuSetupGuide {
             case "EDGE" -> UiMessages.text("settings.value.EDGE");
             case "TRUE" -> UiMessages.text("settings.value.on");
             case "FALSE" -> UiMessages.text("settings.value.off");
+            case "AUTO" -> UiMessages.text("settings.value.AUTO");
+            case "EXACT" -> UiMessages.text("settings.value.EXACT");
             case "ACCURATE" -> UiMessages.text("settings.value.accurate");
             case "FAST" -> UiMessages.text("settings.value.FAST");
             case "PROFILED" -> UiMessages.text("settings.value.PROFILED");
@@ -1063,6 +1077,7 @@ public final class MenuSetupGuide {
     private static MenuChrome.Icon styleIcon(SetupGuidePreset preset) {
         return switch (preset) {
             case KEEP -> MenuChrome.Icon.CHECK;
+            case PERFORMANCE -> MenuChrome.Icon.PLAY;
             case STOCK -> MenuChrome.Icon.CARTRIDGE;
             case BALANCED -> MenuChrome.Icon.BALANCE;
             case ENHANCED -> MenuChrome.Icon.WIDE;
@@ -1087,7 +1102,9 @@ public final class MenuSetupGuide {
             MenuChrome.icon(font, styleIcon(preset), rx + 8, y + (rh - MenuChrome.ICON_SIZE) / 2, focused ? MenuChrome.GOLD : MenuChrome.CYAN);
             String tag = preset == recommended() ? UiMessages.text("menu.setup.style.recommended_caps") : null;
             int room = rw - 30 - (tag == null ? 0 : MenuChrome.tagWidth(tag) + 10);
-            MenuChrome.compact(font, MenuChrome.fitCompact(styleName(preset), room), rx + 22,
+            String name = preset == SetupGuidePreset.STOCK && PlatformRuntime.capabilities().touch()
+                    ? UiMessages.text("menu.setup.style.stock_touch") : styleName(preset);
+            MenuChrome.compact(font, MenuChrome.fitCompact(name, room), rx + 22,
                     y + (rh - MenuChrome.compactLineHeight()) / 2 + above(), focused ? MenuChrome.WHITE : MenuChrome.TEXT);
             if (tag != null) MenuChrome.tag(font, rx + rw - MenuChrome.tagWidth(tag) - 8, y + (rh - Math.max(10, line() + 2)) / 2, tag, MenuChrome.GOLD);
             target(i, rx, y, rw, rh);

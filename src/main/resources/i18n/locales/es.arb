@@ -23559,6 +23559,22 @@
       "reviewed": false
     }
   },
+  "menu.setup.style.performance": "Rendimiento (FM rápida)",
+  "@menu.setup.style.performance": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "024192c824e0965b8e035982237cdebf68c21895fd6d9669d2c98527197fddc0",
+      "reviewed": false
+    }
+  },
+  "menu.setup.style.stock_touch": "Original (FM precisa usa más CPU)",
+  "@menu.setup.style.stock_touch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0f4be2065c9d684c1ce39a1e40c5c3bb1fb78c21ebf0360f94cfc1087a9c7e6e",
+      "reviewed": false
+    }
+  },
   "menu.setup.style.stock": "Original",
   "@menu.setup.style.stock": {
     "x-openggf": {

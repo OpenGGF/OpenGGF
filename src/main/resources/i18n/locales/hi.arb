@@ -23559,6 +23559,22 @@
       "reviewed": false
     }
   },
+  "menu.setup.style.performance": "प्रदर्शन (तेज़ FM)",
+  "@menu.setup.style.performance": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "024192c824e0965b8e035982237cdebf68c21895fd6d9669d2c98527197fddc0",
+      "reviewed": false
+    }
+  },
+  "menu.setup.style.stock_touch": "मूल (सटीक FM ज़्यादा CPU लेता है)",
+  "@menu.setup.style.stock_touch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0f4be2065c9d684c1ce39a1e40c5c3bb1fb78c21ebf0360f94cfc1087a9c7e6e",
+      "reviewed": false
+    }
+  },
   "menu.setup.style.stock": "मूल",
   "@menu.setup.style.stock": {
     "x-openggf": {

@@ -26,6 +26,16 @@ import java.util.function.Consumer;
 final class AndroidHost implements PlatformHost {
     private final AndroidSession session;
     private final Application application;
+    private AndroidDiagnostics diagnostics;
+
+    AndroidDiagnostics startDiagnostics(long created) {
+        if (!"off".equals(BuildConfig.PERF_TRIAL)) {
+            diagnostics = new AndroidDiagnostics(session, application, created);
+        }
+        return diagnostics;
+    }
+
+    @Override public AndroidDiagnostics diagnostics() { return diagnostics; }
     private final StorageLocations storage;
     private final CatalogueFeed catalogue = AndroidCatalogue.configured();
     private final AtomicReference<Consumer<List<Path>>> pickerResult = new AtomicReference<>();

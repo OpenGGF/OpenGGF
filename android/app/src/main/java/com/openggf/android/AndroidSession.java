@@ -41,7 +41,17 @@ final class AndroidSession {
     private MainActivity activity;
     private Drawable drawable;
     private Surface claimed;
+    private final long created = System.nanoTime();
+    private volatile boolean loading = true;
     private boolean started;
+
+    boolean loading() { return loading; }
+
+    void presented() {
+        if (!loading) return;
+        loading = false;
+        if (host.diagnostics() != null) host.diagnostics().startup("firstSwap");
+    }
     private boolean ended;
     private boolean exitRequested;
     private volatile double requestedRate;
@@ -157,7 +167,9 @@ final class AndroidSession {
     private void run() {
         String failure = null;
         try {
-            Engine.run(host);
+            try (var diagnostics = host.startDiagnostics(created)) {
+                Engine.run(host);
+            }
         } catch (Throwable fault) {
             Log.e("OpenGGF", "Engine stopped", fault);
             failure = fault.toString();

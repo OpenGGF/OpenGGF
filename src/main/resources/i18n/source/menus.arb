@@ -717,6 +717,14 @@
   "@menu.setup.later_note": {
     "description": "First-run setup guide: Reassurance that games can be added later from the hub."
   },
+  "menu.setup.style.performance": "Performance (Fast FM)",
+  "@menu.setup.style.performance": {
+    "description": "Setup guide on touch devices. Play style using the Fast FM sound chip and a smaller picture."
+  },
+  "menu.setup.style.stock_touch": "Stock (Accurate FM uses more CPU)",
+  "@menu.setup.style.stock_touch": {
+    "description": "Setup guide on touch devices. Warn about the processor cost before a tap selects Stock."
+  },
   "menu.setup.style.stock": "Stock",
   "@menu.setup.style.stock": {
     "description": "First-run setup guide: Play style name: the original 4:3 games, closest to the originals."

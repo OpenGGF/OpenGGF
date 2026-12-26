@@ -152,6 +152,13 @@ under the matching area heading; see the
   Rewind and Jackson use a packaged record index across Android 10 and later.
 - Size the Android PCM queue from the device's reported burst and writable
   capacity, and refill a starved track without waiting for the full startup reserve.
+  After a stall, skip excess audio still waiting in the engine. Drop stale
+  sound when another app takes audio focus.
+- Show a spinner until Android presents the first picture. The setup guide
+  now offers **Performance (Fast FM)** for a smaller picture with rewind and
+  interpolation off. Stock flags the extra processor cost of Accurate FM.
+- Allocate rewind audio samples when recording history starts. With rewind
+  off, a 60-second history at 48 kHz saves about 11 MiB of sample storage.
 
 - With FPS and Display Pacing both on Auto, a slow draw can now share
   the next picture across up to four due game updates. This helps keep

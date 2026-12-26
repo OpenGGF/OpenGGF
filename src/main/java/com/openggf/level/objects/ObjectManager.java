@@ -1,5 +1,6 @@
 package com.openggf.level.objects;
 
+import com.openggf.platform.FrameDiagnostics;
 import com.openggf.game.EngineOnly;
 import com.openggf.game.ModApi;
 import com.openggf.game.session.EngineServices;
@@ -2391,7 +2392,10 @@ public class ObjectManager {
      * boundary. No-op unless the display is wider than the native simulation window.
      */
     void prepareDormantPresentation(com.openggf.game.rewind.RewindRegistry registry) {
+        var diagnostics = FrameDiagnostics.current();
+        long start = diagnostics == null ? 0 : System.nanoTime();
         dormantLayer.prepareAtFrameBoundary(registry);
+        if (diagnostics != null) diagnostics.sample(FrameDiagnostics.Phase.DORMANT, System.nanoTime() - start);
     }
 
     @EngineOnly

@@ -171,7 +171,10 @@ want to play, then starts a game. **Stock** uses the original 4:3 view.
 **Balanced** keeps the original gameplay with a 16:9 picture on desktop.
 **Enhanced** adds smooth motion and rewind. On Android, both offer a
 [choice of aspect ratio](../../../android/README.md#choose-the-game-picture)
-with the closest fit for your screen highlighted. Desktop players can also
+with the closest fit for your screen highlighted. If play slows down on Android,
+try **Performance (Fast FM)**. It selects 4:3, sets FPS and display pacing to
+Auto and turns off rewind and interpolation. Stock uses Accurate FM, which
+takes more processor time. Desktop players can also
 go straight to multiplayer. If OpenGGF finds your existing settings,
 the guide offers **Keep my settings**. Reopen it from **Extras › Setup guide**.
 

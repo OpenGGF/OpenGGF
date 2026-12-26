@@ -40,11 +40,11 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     private boolean crashed;
     private HostWindow.Insets insets = HostWindow.Insets.NONE;
     private ProgressBar decodeSpinner;
-    // While resumed, a plain spinner covers long voice-clip decodes; it never takes touches.
+    // While resumed, a plain spinner covers startup and long voice-clip decodes; it never takes touches.
     private final Runnable decodeWatch = new Runnable() {
         @Override public void run() {
             if (decodeSpinner == null) return;
-            decodeSpinner.setVisibility(DecodeActivity.showSpinner() ? View.VISIBLE : View.GONE);
+            decodeSpinner.setVisibility(session.loading() || DecodeActivity.showSpinner() ? View.VISIBLE : View.GONE);
             decodeSpinner.postDelayed(this, 200);
         }
     };

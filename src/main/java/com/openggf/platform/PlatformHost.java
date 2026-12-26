@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 
 /** Live process services installed before creating the engine's runtime services. */
 public interface PlatformHost {
+    default FrameDiagnostics diagnostics() { return null; }
     HostWindow openWindow(String title, int width, int height, HostWindow.Events events);
     StorageLocations storage();
     HostCapabilities capabilities();

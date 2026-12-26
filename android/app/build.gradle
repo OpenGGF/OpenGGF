@@ -65,6 +65,11 @@ android {
         }
     }
 
+    def trial = providers.gradleProperty('openggfPerfTrial').orElse('off').get()
+    if (!(trial in ['off', 'baseline', 'priority', 'adpf'])) {
+        throw new GradleException('openggfPerfTrial must be off, baseline, priority or adpf')
+    }
+    defaultConfig.buildConfigField 'String', 'PERF_TRIAL', '"off"'
     buildTypes {
         debug {
             applicationIdSuffix '.dev'
@@ -73,6 +78,7 @@ android {
         }
         localRelease {
             initWith debug
+            buildConfigField 'String', 'PERF_TRIAL', groovy.json.JsonOutput.toJson(trial)
             applicationIdSuffix '.dev'
             debuggable false
             signingConfig signingConfigs.debug

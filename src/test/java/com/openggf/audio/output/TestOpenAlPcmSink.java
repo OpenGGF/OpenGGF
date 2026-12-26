@@ -713,18 +713,84 @@ class TestOpenAlPcmSink {
         }
     }
 
+    @Test
+    void streamingRecoveryRespectsPartialNativeWriteAndNewRoutePrime() {
+        StreamingDevice device = new StreamingDevice();
+        try (var sink = new QueuedPcmSink(device, failure -> { throw new AssertionError(failure); },
+                System::nanoTime, ignored -> { })) {
+            sink.acceptStereoPcm(stereoRamp(2_400));
+            sink.updateDevice();
+            assertEquals(400, device.queued);
+            device.buffering = new StreamingDevice.StreamBuffering(1_800, 2_800, 100);
+            sink.acceptStereoPcm(stereoRamp(4_000));
+            sink.updateDevice();
+            assertEquals(2_800, sink.backlogStereoFrames());
+            assertEquals(1_800, device.queued);
+            assertEquals(1_000, sink.queuedStereoFrames());
+            assertEquals(3_600, sink.droppedStereoFrames());
+            assertEquals(0, sink.consumedStereoFrames(), "the old device head still plays");
+            device.queued = 1_401;
+            assertEquals(399, sink.consumedStereoFrames());
+            device.queued--;
+            assertEquals(4_000, sink.consumedStereoFrames(), "skip only at the software join");
+
+            device.queued = 0;
+            device.underruns++;
+            sink.acceptStereoPcm(stereoRamp(3_000));
+            sink.updateDevice();
+            assertEquals(2_800, sink.backlogStereoFrames(), "starvation uses the smaller recovery margin");
+            assertEquals(4_800, sink.droppedStereoFrames());
+            assertEquals(0, device.written.get(1_800 * 2).shortValue(), "fade in from silence");
+            sink.onReverseBoundary();
+            assertEquals(0, sink.consumedStereoFrames());
+            assertEquals(0, sink.underrunCount());
+            device.underruns++;
+            assertEquals(2, sink.cumulativeUnderrunCount());
+        }
+    }
+
+    @Test
+    void focusInterruptionRetiresStalePcmWithoutResettingTheSourceCursor() {
+        StreamingDevice device = new StreamingDevice();
+        try (var sink = new QueuedPcmSink(device, failure -> { throw new AssertionError(failure); },
+                System::nanoTime, ignored -> { })) {
+            sink.acceptStereoPcm(stereoRamp(2_400));
+            sink.updateDevice();
+            device.interrupted = true;
+            sink.updateDevice();
+            assertEquals(2_400, sink.consumedStereoFrames());
+            sink.acceptStereoPcm(stereoRamp(800));
+            sink.updateDevice();
+            assertEquals(3_200, sink.consumedStereoFrames());
+            assertEquals(0, sink.queuedStereoFrames());
+            assertEquals(0, device.queued);
+            device.interrupted = false;
+            sink.acceptStereoPcm(new short[800 * 2]);
+            sink.updateDevice();
+            assertEquals(0, device.queued, "restore the reserve after focus returns");
+            sink.acceptStereoPcm(new short[1_600 * 2]);
+            sink.updateDevice();
+            assertEquals(1_600, device.queued);
+            assertTrue(device.written.subList(400 * 2, device.written.size()).stream().allMatch(s -> s == 0));
+            assertEquals(3_200, sink.consumedStereoFrames());
+        }
+    }
+
     private static final class StreamingDevice implements OpenAlPcmSink.Device {
-        private static final StreamBuffering BUFFERING = new StreamBuffering(1_600, 2_400, 100);
+        private StreamBuffering buffering = new StreamBuffering(1_600, 2_400, 100);
         private final int sampleRate;
         private final List<Short> written = new ArrayList<>();
         private int queued;
         private boolean partial = true;
+        private boolean interrupted;
+        private int underruns;
+        private int flushedFrames;
 
         private StreamingDevice() { this(48_000); }
         private StreamingDevice(int sampleRate) { this.sampleRate = sampleRate; }
 
         @Override public int initialize() { return sampleRate; }
-        @Override public StreamBuffering streamBuffering() { return BUFFERING; }
+        @Override public StreamBuffering streamBuffering() { return buffering; }
         @Override public QueueState update() { return new QueueState(0, queued, queued > 0); }
         @Override public void enqueue(short[] pcm, int frames, int rate) { throw new AssertionError(); }
         @Override public int writeAvailable(short[] pcm, int frames, int rate) {
@@ -734,7 +800,16 @@ class TestOpenAlPcmSink {
             queued += count;
             return count;
         }
-        @Override public void flush() { queued = 0; }
+        @Override public boolean discardInterruptedStream() {
+            if (interrupted) queued = 0;
+            return interrupted;
+        }
+        @Override public long consumedStereoFrames() { return written.size() / 2 - flushedFrames - queued; }
+        @Override public long underrunCount() { return underruns; }
+        @Override public void flush() {
+            queued = underruns = 0;
+            flushedFrames = written.size() / 2;
+        }
         @Override public void pause() { }
         @Override public void resume() { }
         @Override public void close() { }
