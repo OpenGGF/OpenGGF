@@ -162,7 +162,6 @@ public final class Combatant {
     /** Ticks this fighter's own status counters at the start of its turn. */
     void startTurn() {
         guarding = false;
-        if (haste > 0) haste--;
         if (defDown > 0) defDown--;
         if (invincible > 0) invincible--;
         if (taunt > 0) taunt--;

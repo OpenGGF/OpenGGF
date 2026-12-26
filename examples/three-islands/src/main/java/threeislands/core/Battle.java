@@ -185,6 +185,8 @@ public final class Battle {
         for (Combatant c : foes) if (c.alive()) all.add(c);
         List<long[]> keyed = new ArrayList<>();
         for (int i = 0; i < all.size(); i++) keyed.add(new long[] {all.get(i).spd() * 8L + rng.nextInt(24), i});
+        // Haste affects initiative only. Consume it once per queue it actually changes.
+        for (Combatant c : all) if (c.haste > 0) c.haste--;
         keyed.sort((a, b) -> Long.compare(b[0], a[0]));
         queue.clear();
         for (long[] k : keyed) queue.addLast(all.get((int) k[1]));
@@ -439,7 +441,7 @@ public final class Battle {
                 revive(target, skill.power);
             }
             case Kinds.HASTE -> {
-                for (Combatant ally : livingParty()) ally.haste = Math.max(ally.haste, skill.power + (ally == hero ? 1 : 0));
+                for (Combatant ally : livingParty()) ally.haste = Math.max(ally.haste, skill.power);
                 TextRef ref = TextRef.of("battle.hero.skill_haste",
                         Map.of("who", who, "skill", skillLabel),
                         who + " uses " + skill.label + "! The party speeds up!");
@@ -498,7 +500,7 @@ public final class Battle {
                 events.add(new BattleEvent(BattleEvent.EP, user, target, target.ep - before, useRef, Element.NONE, false, actionKey, BattleEvent.STATUS_NONE));
             }
             case Kinds.HASTE -> {
-                for (Combatant ally : livingParty()) ally.haste = Math.max(ally.haste, item.amount + (ally == user ? 1 : 0));
+                for (Combatant ally : livingParty()) ally.haste = Math.max(ally.haste, item.amount);
                 TextRef ref = TextRef.of("battle.hero.item_haste",
                         Map.of("hero", labelOf(user), "item", itemLabel),
                         user.name + " uses a " + item.label + "! The party speeds up!");

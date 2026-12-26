@@ -81,6 +81,26 @@ class BattleTest {
     }
 
     @Test
+    void bothHasteSourcesChangeTheNextThreeQueuesForEveryone() {
+        for (boolean shoes : List.of(true, false)) {
+            Progress p = party(99, 10, HeroId.TAILS);
+            p.addItem(Item.SPEED_SHOES, 1);
+            Battle battle = new Battle(p, List.of(EnemyKind.YADRIN), 0);
+            battle.start();
+            toHeroTurn(battle);
+            assertEquals(HeroId.SONIC, battle.actor().hero.id);
+            battle.submit(shoes ? Command.item(Item.SPEED_SHOES, null) : Command.skill(Skill.PEEL_OUT, null));
+            int start = battle.round();
+            for (int i = 0; i < 10; i++) {
+                toHeroTurn(battle);
+                int expected = Math.max(0, 3 - (battle.round() - start));
+                for (var ally : battle.party) assertEquals(expected, ally.haste);
+                battle.submit(Command.guard());
+            }
+        }
+    }
+
+    @Test
     void aTechNeedsItsPartnerStillWaitingAndSpendsBothTurns() {
         Progress progress = party(3, 8, HeroId.TAILS);
         Battle battle = new Battle(progress, List.of(EnemyKind.SPINY, EnemyKind.SPINY), 4);
