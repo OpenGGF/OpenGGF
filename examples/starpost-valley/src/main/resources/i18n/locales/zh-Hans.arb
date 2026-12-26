@@ -15117,11 +15117,11 @@
       "reviewed": false
     }
   },
-  "weather.4": "坏蛋机器人群",
+  "weather.4": "坏蛋机器人潮",
   "@weather.4": {
     "x-openggf": {
       "sourceHash": "b78a8f508fff61ee8b88debca14d3d53c432b29a565fc5bbd836730979f8b3e5",
-      "origin": "openai-codex-gpt-6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }

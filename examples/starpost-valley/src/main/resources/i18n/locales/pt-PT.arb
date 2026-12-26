@@ -15101,27 +15101,27 @@
       "reviewed": false
     }
   },
-  "museum.band.0": "MÁRMORE",
+  "museum.band.0": "de mármore",
   "@museum.band.0": {
     "x-openggf": {
       "sourceHash": "49abd5ea67a58c2f36ba173433d346db91a1c08ba78501ec1313b9c9ded09fe7",
-      "origin": "openai-codex-gpt-6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "museum.band.1": "LABYRINTH",
+  "museum.band.1": "Labyrinth",
   "@museum.band.1": {
     "x-openggf": {
       "sourceHash": "550406b299beb429575c096a5e463be53675350583ce71b759b30c93cd8e71d4",
-      "origin": "openai-codex-gpt-6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
-  "museum.band.2": "SCRAP BRAIN",
+  "museum.band.2": "Scrap Brain",
   "@museum.band.2": {
     "x-openggf": {
       "sourceHash": "218dece5db9ca8a13149e1d1f0f3dacf065c84ac91fbd5f6d48270898f903952",
-      "origin": "openai-codex-gpt-6",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   }
