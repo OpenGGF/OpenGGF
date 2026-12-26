@@ -13639,6 +13639,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.settings_unreadable": "OpenGGF আপনার মডের সেটিংস পড়তে পারেনি। পরিবর্তনগুলো সংরক্ষিত হবে না। modstate.json ফাইলটি পড়ার অনুমতি আছে কি না দেখে OpenGGF আবার চালু করুন।",
+  "@menu.mods.settings_unreadable": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0278bb9b7c152ef0c78a54fee18a9bb1916343630d5a25d3839b29aafdf62585",
+      "reviewed": false
+    }
+  },
   "menu.mods.save_failed": "সংরক্ষণ ব্যর্থ: {error}",
   "@menu.mods.save_failed": {
     "x-openggf": {

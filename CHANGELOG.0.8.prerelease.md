@@ -80,8 +80,9 @@ under the matching area heading; see the
   when your relics rule out every action. Losing your last HP in an event now
   uses a spare life or ends the run. Shop discounts and combat bonuses apply
   when their descriptions say they do.
-- **Mod preferences** survive a temporary read error. Reload them before
-  saving changes so an empty list cannot replace your settings.
+- **Mod preferences** survive a temporary read error. If OpenGGF cannot
+  safely save your changes, the Mods page tells you to check access to
+  `modstate.json` and restart the game.
 - **A mod that fails during play now says so.** When a mod's code fails and the
   game turns the mod off, a crash report is saved in `crash-reports/` with the
   mod's name, version, the game and zone, and where the mod's code failed. The

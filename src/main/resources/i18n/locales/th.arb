@@ -13639,6 +13639,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.settings_unreadable": "OpenGGF อ่านการตั้งค่าม็อดไม่ได้ การเปลี่ยนแปลงจะไม่ถูกบันทึก โปรดตรวจสอบสิทธิ์เข้าถึงไฟล์ modstate.json แล้วเปิด OpenGGF ใหม่",
+  "@menu.mods.settings_unreadable": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0278bb9b7c152ef0c78a54fee18a9bb1916343630d5a25d3839b29aafdf62585",
+      "reviewed": false
+    }
+  },
   "menu.mods.save_failed": "บันทึกไม่สำเร็จ: {error}",
   "@menu.mods.save_failed": {
     "x-openggf": {

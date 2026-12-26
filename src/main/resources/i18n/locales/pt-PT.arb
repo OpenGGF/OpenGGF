@@ -13639,6 +13639,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.settings_unreadable": "O OpenGGF não conseguiu ler as definições dos mods. As alterações não serão guardadas. Verifica as permissões de acesso a modstate.json e reinicia o OpenGGF.",
+  "@menu.mods.settings_unreadable": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0278bb9b7c152ef0c78a54fee18a9bb1916343630d5a25d3839b29aafdf62585",
+      "reviewed": false
+    }
+  },
   "menu.mods.save_failed": "Falha ao guardar: {error}",
   "@menu.mods.save_failed": {
     "x-openggf": {

@@ -192,11 +192,8 @@ class TestModStateStore {
         assertFalse(Files.exists(root.resolve("modstate.json")));
     }
 
-    @Test
-    void transientReadFailurePreservesPreferencesUntilReload() {
-        Path root = temp.toAbsolutePath().normalize();
-        var original = new ModState(1, List.of(new ModState.Entry("first", true, 0)));
-        var store = new ModStateStore(root, ModInputLimits.production(), new DelegatingOperations() {
+    private ModStateStore failFirstRead(Path root) {
+        return new ModStateStore(root, ModInputLimits.production(), new DelegatingOperations() {
             boolean first = true;
             @Override public void checkpoint(ModStateStore.Boundary boundary, Path path) throws IOException {
                 if (first && boundary == ModStateStore.Boundary.AFTER_ROOT_CAPTURE) {
@@ -205,10 +202,47 @@ class TestModStateStore {
                 }
             }
         });
+    }
+
+    @Test
+    void retrySavesWhenThereWereNoPreferencesToRecover() throws Exception {
+        Path root = temp.toAbsolutePath().normalize();
+        var draft = new ModState(1, List.of(new ModState.Entry("new", true, 0)));
+        for (boolean filePresent : List.of(false, true)) {
+            if (filePresent) {
+                assertInstanceOf(ModStateSaveResult.Saved.class, new ModStateStore(root).save(ModState.EMPTY));
+            }
+            var store = failFirstRead(root);
+            assertTrue(store.load().message().isPresent());
+            assertInstanceOf(ModStateSaveResult.Saved.class, store.save(draft));
+            assertEquals(draft, new ModStateStore(root).load().state());
+        }
+    }
+
+    @Test
+    void saveRetryNeverMovesAnUnreadableFile() throws Exception {
+        Path root = temp.toAbsolutePath().normalize();
+        var store = failFirstRead(root);
+        Files.writeString(store.statePath(), "unreadable");
+        assertTrue(store.load().message().isPresent());
+        for (int attempt = 0; attempt < 2; attempt++) {
+            var failure = assertInstanceOf(ModStateSaveResult.Failed.class, store.save(ModState.EMPTY));
+            assertEquals(com.openggf.i18n.UiMessages.text("menu.mods.settings_unreadable"), failure.message());
+            assertEquals("unreadable", Files.readString(store.statePath()));
+        }
+        assertNoTemporaryFiles(root);
+    }
+
+    @Test
+    void transientReadFailurePreservesPreferencesUntilReload() {
+        Path root = temp.toAbsolutePath().normalize();
+        var original = new ModState(1, List.of(new ModState.Entry("first", true, 0)));
+        var store = failFirstRead(root);
         assertInstanceOf(ModStateSaveResult.Saved.class, new ModStateStore(root).save(original));
         var result = store.load();
         assertTrue(result.message().isPresent());
         assertTrue(result.quarantinedPath().isEmpty());
+        assertInstanceOf(ModStateSaveResult.Failed.class, store.save(ModState.EMPTY));
         assertInstanceOf(ModStateSaveResult.Failed.class, store.save(ModState.EMPTY));
         assertEquals(original, store.load().state());
         assertInstanceOf(ModStateSaveResult.Saved.class, store.save(ModState.EMPTY));

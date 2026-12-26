@@ -13639,6 +13639,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.settings_unreadable": "OpenGGF は MOD の設定を読み込めませんでした。変更は保存されません。modstate.json のアクセス権を確認し、OpenGGF を再起動してください。",
+  "@menu.mods.settings_unreadable": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0278bb9b7c152ef0c78a54fee18a9bb1916343630d5a25d3839b29aafdf62585",
+      "reviewed": false
+    }
+  },
   "menu.mods.save_failed": "保存に失敗しました: {error}",
   "@menu.mods.save_failed": {
     "x-openggf": {

@@ -13639,6 +13639,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.settings_unreadable": "OpenGGF आपकी मॉड सेटिंग नहीं पढ़ सका। बदलाव सेव नहीं होंगे। modstate.json को पढ़ने की अनुमति जाँचें और OpenGGF फिर से शुरू करें।",
+  "@menu.mods.settings_unreadable": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0278bb9b7c152ef0c78a54fee18a9bb1916343630d5a25d3839b29aafdf62585",
+      "reviewed": false
+    }
+  },
   "menu.mods.save_failed": "सहेजना विफल: {error}",
   "@menu.mods.save_failed": {
     "x-openggf": {

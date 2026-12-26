@@ -2479,6 +2479,10 @@
       }
     }
   },
+  "menu.mods.settings_unreadable": "OpenGGF could not read your mod settings. Changes will not be saved. Check access to modstate.json and restart OpenGGF.",
+  "@menu.mods.settings_unreadable": {
+    "description": "Shown when the startup read failed and saving could erase existing preferences. Keep OpenGGF and modstate.json unchanged."
+  },
   "menu.mods.save_failed": "Save failed: {error}",
   "@menu.mods.save_failed": {
     "description": "OpenGGF host UI: menu.mods.save_failed. Translate the complete message; preserve named arguments.",
