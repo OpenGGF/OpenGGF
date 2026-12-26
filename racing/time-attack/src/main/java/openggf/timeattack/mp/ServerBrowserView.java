@@ -539,6 +539,7 @@ public final class ServerBrowserView {
         if (refreshInFlight || !directory.isOpen()) {
             return;
         }
+        if (lastRefreshAt != Long.MIN_VALUE && now - lastRefreshAt < REFRESH_INTERVAL_MILLIS) return;
         refreshInFlight = true;
         lastRefreshAt = now;
         directory.listRooms(gameId, page).whenComplete((result, error) -> {

@@ -413,4 +413,22 @@ class TestServerBrowserView {
         assertTrue(details.contains("Official Sonic 2 Classics Room") && details.contains("official room"), details);
         assertTrue(details.contains("Rounds start on their own"), details);
     }
+
+    @Test
+    void fastPageChangeAndRefreshShareOneLaterRequest() {
+        Directory directory = new Directory(List.of(room("b")));
+        directory.scripted.add(CompletableFuture.completedFuture(
+                new ControlMessage.RoomListResult(List.of(room("a")), 0, 2)));
+        var now = new java.util.concurrent.atomic.AtomicLong(100);
+        ServerBrowserView view = new ServerBrowserView(directory, "s2", actions, cues::add, now::get);
+        input.idle(view::update);
+        now.set(200);
+        input.tapRight(view::update);
+        input.tapKey(view::update, SceneKeys.R);
+        assertEquals(List.of(0), directory.requestedPages);
+        now.set(2100);
+        input.idle(view::update);
+        assertEquals(List.of(0, 1), directory.requestedPages);
+        assertFalse(cues.contains(MenuCue.ERROR));
+    }
 }
