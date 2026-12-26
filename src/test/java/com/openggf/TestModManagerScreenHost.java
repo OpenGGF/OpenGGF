@@ -72,6 +72,44 @@ class TestModManagerScreenHost {
         assertTrue(font.drawn.contains("No mods. Apply to rescan jars."));
     }
 
+    @Test
+    void loadingHostIsNullSafeAndForwardsTouchPresentationOnceScreenArrives() {
+        RecordingFont font = new RecordingFont();
+        var gate = new java.util.concurrent.CompletableFuture<Void>();
+        ModCatalog catalog = new ModCatalog(List.of(), EffectiveModCatalog.EMPTY, Map.of());
+        PendingModStateEditor editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(),
+                new ModStateStore(temp.resolve("mods-late")));
+        ModManagerScreenHost host = ModManagerScreenHost.loading(font, gate, () ->
+                new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(),
+                        ModManagerScreenHost.textSink(font)));
+
+        // Every ModManagerView query must be null-safe while the screen is still loading.
+        org.junit.jupiter.api.Assertions.assertTrue(host.isLoading());
+        org.junit.jupiter.api.Assertions.assertFalse(host.showingCover());
+        org.junit.jupiter.api.Assertions.assertNull(host.screenshot());
+        org.junit.jupiter.api.Assertions.assertNull(host.reloadSelection());
+        org.junit.jupiter.api.Assertions.assertNull(host.consumeLocateRomRequest());
+        org.junit.jupiter.api.Assertions.assertFalse(host.consumeActivationRequested());
+        host.activationFailed("ignored while loading");
+
+        InputHandler input = new InputHandler();
+        InputHandlerInternalAccess.noteTouch(input);
+        assertTrue(ModManagerScreenHost.menuInput(input).touch());
+        host.update(input);
+        host.render();
+
+        // Once the worker completes, the host promotes and forwards touch input cleanly.
+        gate.complete(null);
+        font.drawn.clear();
+        host.update(input);
+        host.render();
+
+        org.junit.jupiter.api.Assertions.assertFalse(host.isLoading());
+        org.junit.jupiter.api.Assertions.assertFalse(host.showingCover());
+        assertTrue(font.drawn.contains("MOD MANAGER"));
+        assertTrue(font.drawn.contains("No mods. Apply to rescan jars."));
+    }
+
     private static final class RecordingFont extends PixelFont {
         private final List<String> drawn = new ArrayList<>();
 

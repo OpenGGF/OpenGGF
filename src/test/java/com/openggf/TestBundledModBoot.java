@@ -199,6 +199,520 @@ class TestBundledModBoot {
         assertEquals(List.of("BUNDLED"), screen.rows().getFirst().badges());
     }
 
+    @Test void switchedOffBundledModDefersExtractionAndValidationUntilManagerOpens() throws Exception {
+        Path mods = Files.createDirectories(temp.resolve("mods"));
+        Path cache = temp.resolve("saves/bundled-mod-cache");
+        byte[] bytes = modJarWithCatalog("time-attack", "1.0.0", "Ring Race", "Rennen");
+        String sha = sha256(bytes);
+        Path classpath = Files.createDirectories(temp.resolve("engine-deferred"));
+        Path manifest = classpath.resolve(BundledModManifest.RESOURCE);
+        Files.createDirectories(manifest.getParent());
+        Files.write(manifest, new BundledModManifest(List.of(new BundledModManifest.Entry("time-attack",
+                SemanticVersion.parse("1.0.0"), "time-attack-1.0.0.jar", sha, bytes.length, false))).toJson());
+        Path embedded = classpath.resolve(BundledModManifest.EMBEDDED_PREFIX + "time-attack-1.0.0.jar");
+        Files.createDirectories(embedded.getParent());
+        Files.write(embedded, bytes);
+        URLClassLoader resources = new URLClassLoader(new URL[]{classpath.toUri().toURL()}, null);
+        opened.add(resources);
+
+        BundledModSource.Locator deferredLocator = new BundledModSource.Locator() {
+            @Override public BundledModSource open(ModInputLimits limits) {
+                return BundledModSource.open(resources, Optional.empty(), cache, limits);
+            }
+            @Override public BundledModSource openForBoot(ModInputLimits limits,
+                                                         java.util.Set<String> enabledInState,
+                                                         java.util.Set<String> disabledInState) {
+                return BundledModSource.openDeferred(resources, Optional.empty(), cache, limits,
+                        enabledInState, disabledInState);
+            }
+        };
+
+        var loader = ModSubsystem.normalBootLoader(() -> mods.toAbsolutePath().normalize(),
+                ModInputLimits.production(), (game, id) -> true, new Boundary(), deferredLocator);
+        ModSubsystem subsystem = loader.get();
+        opened.add(subsystem);
+
+        assertTrue(subsystem.processCatalog().effective().orderedEnabled().isEmpty());
+        assertTrue(subsystem.installedModIds().contains("time-attack"), "ID stays reserved even when deferred");
+        assertFalse(Files.exists(cache.resolve(sha + ".jar")),
+                "switched-off bundled mod must not be extracted at boot");
+
+        // Opening the Mods page materializes & validates it, including localized text in the chosen language.
+        com.openggf.i18n.UiMessages.selectLanguage("de");
+        try {
+            ModManagerScreen screen = subsystem.createManager(null).screen();
+            assertTrue(Files.exists(cache.resolve(sha + ".jar")), "opening Mods page extracts and verifies");
+            assertEquals(1, screen.rows().size());
+            assertEquals("time-attack", screen.rows().getFirst().identity());
+            assertEquals("Rennen", screen.rows().getFirst().label(),
+                    "localized name appears in the chosen language on the Mods page");
+            assertFalse(screen.rows().getFirst().enabled());
+            assertEquals(List.of("BUNDLED"), screen.rows().getFirst().badges());
+
+            // Switching it on and reloading validates eagerly at boot and activates it.
+            com.openggf.i18n.UiMessages.selectLanguage("en");
+            screen.select(0);
+            press(screen, Key.ACCEPT);
+            apply(screen);
+        } finally {
+            com.openggf.i18n.UiMessages.selectLanguage("en");
+        }
+
+        ModSubsystem reloaded = loader.get();
+        opened.add(reloaded);
+        assertEquals("time-attack", reloaded.processCatalog().effective().orderedEnabled().getFirst().manifest().id());
+    }
+
+    @Test void switchedOffUserModSkipsCatalogParsingAtBootAndShowsLocalizedNameAndProblemsInManager() throws Exception {
+        Path mods = Files.createDirectories(temp.resolve("mods"));
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        entries.put("META-INF/openggf-mod.yaml", """
+                formatVersion: 1
+                id: user-off-mod
+                name: User Mod
+                version: 1.0.0
+                authors: [Creator]
+                description: Installed user mod.
+                engineApiRange: "*"
+                type: patch
+                baseGame: s2
+                dependencies: []
+                audioOverrides: {}
+                artOverrides: {}
+                """.getBytes(StandardCharsets.UTF_8));
+        String sourceHash = sha256("User Mod\n\n".getBytes(StandardCharsets.UTF_8));
+        entries.put("i18n/source/mod.arb", "{\"@@locale\":\"en\",\"mod.name\":\"User Mod\"}".getBytes(StandardCharsets.UTF_8));
+        entries.put("i18n/locales/de.arb", ("{\"@@locale\":\"de\",\"@@name\":\"Deutsch\",\"mod.name\":\"Benutzermod\","
+                + "\"@mod.name\":{\"x-openggf\":{\"sourceHash\":\"" + sourceHash + "\"}}}").getBytes(StandardCharsets.UTF_8));
+        entries.put("i18n/locales/fr.arb", "{ broken json".getBytes(StandardCharsets.UTF_8));
+        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(mods.resolve("user-off-mod.jar")))) {
+            for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
+                JarEntry jarEntry = new JarEntry(entry.getKey());
+                jarEntry.setTime(315_532_800_000L);
+                out.putNextEntry(jarEntry);
+                out.write(entry.getValue());
+                out.closeEntry();
+            }
+        }
+
+        var loader = ModSubsystem.normalBootLoader(() -> mods.toAbsolutePath().normalize(),
+                ModInputLimits.production(), (game, id) -> true, new Boundary());
+        ModSubsystem subsystem = loader.get();
+        opened.add(subsystem);
+
+        ModDescriptor bootDesc = assertInstanceOf(ModDescriptor.class, subsystem.processCatalog().scanned().getFirst());
+        assertFalse(bootDesc.messages().present(), "switched-off user mod must not parse i18n catalogs at boot");
+
+        com.openggf.i18n.UiMessages.selectLanguage("de");
+        try {
+            ModManagerScreen screen = subsystem.createManager(null).screen();
+            assertEquals("Benutzermod", screen.rows().getFirst().label(),
+                    "Mods page must show localized name in the chosen language");
+            screen.select(0);
+            assertTrue(screen.detailLines().stream().anyMatch(line -> line.contains("MOD_CATALOG_LOCALE_INVALID")),
+                    "Mods page must still report broken locale catalogs on switched-off mods");
+        } finally {
+            com.openggf.i18n.UiMessages.selectLanguage("en");
+        }
+    }
+
+    @Test void failureSinkDisableAfterOpeningModsPersistsAcrossReopenAndNextSave() throws Exception {
+        Path mods = Files.createDirectories(temp.resolve("mods"));
+        Path cache = temp.resolve("saves/bundled-mod-cache");
+        byte[] enabledJar = modJarWithCatalog("enabled-mod", "1.0.0", "Enabled Mod", "Aktiv");
+        byte[] deferredJar = modJarWithCatalog("deferred-mod", "1.0.0", "Deferred Mod", "Verzögert");
+        ModSubsystem subsystem = bootDeferredPair(mods, cache, enabledJar, true, deferredJar, false);
+
+        // 1. Open Mods (materializes deferred-mod) and back out.
+        ModManagerScreen firstOpen = subsystem.createManager(null).screen();
+        assertEquals(2, firstOpen.rows().size());
+        assertTrue(rowById(firstOpen, "enabled-mod").enabled());
+
+        // 2. Runtime failure switches enabled-mod off and saves modstate.json via the subsystem's editor.
+        subsystem.recordOwnerFailures(java.util.Set.of("enabled-mod"),
+                new RuntimeException("boom"), "MOD_RUNTIME_FAILED");
+
+        // 3. Reopen Mods: enabled-mod must show OFF and restartRequired must stay true.
+        ModManagerScreen secondOpen = subsystem.createManager(null).screen();
+        assertFalse(rowById(secondOpen, "enabled-mod").enabled(),
+                "failure sink disable must be visible on reopen");
+        assertTrue(secondOpen.restartRequired());
+
+        // 4. Toggle deferred-mod and save: enabled-mod must STAY off in modstate.json.
+        int deferredIdx = indexById(secondOpen, "deferred-mod");
+        secondOpen.select(deferredIdx);
+        press(secondOpen, Key.ACCEPT);
+        apply(secondOpen);
+
+        ModState saved = new ModStateStore(mods).load().state();
+        ModState.Entry enabledSaved = saved.entries().stream()
+                .filter(e -> e.id().equals("enabled-mod")).findFirst().orElseThrow();
+        ModState.Entry deferredSaved = saved.entries().stream()
+                .filter(e -> e.id().equals("deferred-mod")).findFirst().orElseThrow();
+        assertFalse(enabledSaved.enabled(), "saving another mod must not re-enable the failed mod");
+        assertTrue(deferredSaved.enabled());
+    }
+
+    @Test void savedAndUnsavedChangesBeforeMaterializingSurviveDeferredAbsorption() throws Exception {
+        Path mods = Files.createDirectories(temp.resolve("mods"));
+        Path cache = temp.resolve("saves/bundled-mod-cache");
+        byte[] enabledJar = modJarWithCatalog("enabled-mod", "1.0.0", "Enabled Mod", "Aktiv");
+        byte[] deferredJar = modJarWithCatalog("deferred-mod", "1.0.0", "Deferred Mod", "Verzögert");
+
+        // Case A: unsaved edit before materialization survives absorption (dirty & restartRequired preserved).
+        ModSubsystem unsavedSub = bootDeferredPair(mods, cache, enabledJar, true, deferredJar, false);
+        var editorA = unsavedSub.pendingEditorForTest();
+        editorA.disable("enabled-mod");
+        assertTrue(editorA.dirty());
+        assertTrue(editorA.restartRequired());
+        ModManagerScreen screenA = unsavedSub.createManager(null).screen();
+        assertFalse(rowById(screenA, "enabled-mod").enabled());
+        assertFalse(rowById(screenA, "deferred-mod").enabled());
+        assertTrue(editorA.dirty(), "unsaved draft must remain dirty after absorbing deferred mods");
+        assertTrue(editorA.restartRequired(), "restartRequired must survive absorbing deferred mods");
+
+        // Case B: saved failure-sink disable before materialization survives absorption and preserves
+        // persisted entries for deferred mods in modstate.json.
+        Path modsB = Files.createDirectories(temp.resolve("mods-b"));
+        new ModStateStore(modsB).save(new ModState(ModState.CURRENT_FORMAT_VERSION, List.of(
+                new ModState.Entry("enabled-mod", true, 0),
+                new ModState.Entry("deferred-mod", false, 1))));
+        ModSubsystem savedSub = bootDeferredPair(modsB, temp.resolve("cache-b"), enabledJar, true, deferredJar, false);
+        savedSub.recordOwnerFailures(java.util.Set.of("enabled-mod"),
+                new RuntimeException("fail"), "MOD_RUNTIME_FAILED");
+        ModState persistedBeforeMat = new ModStateStore(modsB).load().state();
+        assertTrue(persistedBeforeMat.entries().stream().anyMatch(e -> e.id().equals("deferred-mod")),
+                "saving before materialization must preserve persisted preferences for deferred mods");
+
+        var editorB = savedSub.pendingEditorForTest();
+        assertFalse(editorB.dirty());
+        assertTrue(editorB.restartRequired());
+        ModManagerScreen screenB = savedSub.createManager(null).screen();
+        assertFalse(rowById(screenB, "enabled-mod").enabled());
+        assertFalse(editorB.dirty(), "saved change must remain clean after absorption");
+        assertTrue(editorB.restartRequired(), "restartRequired must survive absorption of saved changes");
+    }
+
+    @Test void openingModsShowsLoadingFrameSupportsEarlyExitCachesResultAndProtectsSnapshotsOnClose() throws Exception {
+        Path mods = Files.createDirectories(temp.resolve("mods-async"));
+        Path cache = temp.resolve("cache-async");
+        byte[] enabledJar = modJarWithCatalog("enabled-mod", "1.0.0", "Enabled Mod", "Aktiv");
+        byte[] deferredJar = modJarWithCatalog("deferred-mod", "1.0.0", "Deferred Mod", "Verzögert");
+        ModSubsystem subsystem = bootDeferredPair(mods, cache, enabledJar, true, deferredJar, false);
+
+        var entered = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        subsystem.setBeforeManagerWorkerHookForTest(() -> {
+            entered.countDown();
+            try { release.await(10, java.util.concurrent.TimeUnit.SECONDS); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        });
+
+        List<String> drawn = new ArrayList<>();
+        com.openggf.graphics.PixelFont font = new com.openggf.graphics.PixelFont() {
+            @Override public void beginMegaBatch() { }
+            @Override public void endMegaBatch() { }
+            @Override public void drawText(String text, int x, int y, float scale,
+                                           float r, float g, float b, float a) { drawn.add(text); }
+        };
+
+        ModManagerScreenHost host = subsystem.createManager(font);
+        assertTrue(host.isLoading(), "opening Mods with deferred entries must not block UI thread");
+        assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS), "worker started on Mods open");
+
+        var input = new com.openggf.control.InputHandler();
+        host.update(input);
+        host.render();
+        assertTrue(drawn.contains("MOD MANAGER"), "normal manager frame title must draw while loading");
+        assertTrue(drawn.contains(com.openggf.i18n.UiMessages.text("menu.mods.catalogue.loading")),
+                "translated loading line must draw while loading");
+        assertTrue(drawn.contains(com.openggf.i18n.UiMessages.text("menu.mods.ui.back")),
+                "Back hint must draw while loading");
+
+        // Backing out early closes the view without cancelling or losing the worker's work.
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        host.update(input);
+        assertTrue(host.consumeCloseRequested(), "Back must leave the loading screen cleanly");
+
+        release.countDown();
+        // Wait for the in-flight worker by opening again and asking for screen(); subsequent open must be instant.
+        ModManagerScreen ready = subsystem.createManager(null).screen();
+        assertEquals(2, ready.rows().size());
+        ModManagerScreenHost cachedOpen = subsystem.createManager(font);
+        assertFalse(cachedOpen.isLoading(), "cached result must open immediately on next visit");
+
+        // Closing the subsystem while a worker is still in flight must not close snapshots under it.
+        Path modsClose = Files.createDirectories(temp.resolve("mods-close"));
+        ModSubsystem closingSub = bootDeferredPair(modsClose, temp.resolve("cache-close"),
+                enabledJar, false, deferredJar, false);
+        var enteredClose = new java.util.concurrent.CountDownLatch(1);
+        var releaseClose = new java.util.concurrent.CountDownLatch(1);
+        closingSub.setBeforeManagerWorkerHookForTest(() -> {
+            enteredClose.countDown();
+            try { releaseClose.await(10, java.util.concurrent.TimeUnit.SECONDS); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        });
+        ModManagerScreenHost closingHost = closingSub.createManager(null);
+        assertTrue(enteredClose.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        closingSub.close(); // must defer bootResource close until worker exits
+        releaseClose.countDown();
+        assertDoesNotThrow(() -> closingHost.screen(), "worker must finish cleanly without snapshot errors on close");
+    }
+
+    @Test void enabledModDependingOnSwitchedOffBundledModReportsDependencyDisabledNotMissing() throws Exception {
+        Path mods = Files.createDirectories(temp.resolve("mods-dep"));
+        Path cache = temp.resolve("cache-dep");
+        byte[] baseJar = modJarWithCatalog("base-lib", "1.0.0", "Base Lib", "Basis");
+        String sha = sha256(baseJar);
+        Path classpath = Files.createDirectories(temp.resolve("engine-dep"));
+        Path manifest = classpath.resolve(BundledModManifest.RESOURCE);
+        Files.createDirectories(manifest.getParent());
+        Files.write(manifest, new BundledModManifest(List.of(new BundledModManifest.Entry("base-lib",
+                SemanticVersion.parse("1.0.0"), "base-lib-1.0.0.jar", sha, baseJar.length, false))).toJson());
+        Path embedded = classpath.resolve(BundledModManifest.EMBEDDED_PREFIX + "base-lib-1.0.0.jar");
+        Files.createDirectories(embedded.getParent());
+        Files.write(embedded, baseJar);
+        URLClassLoader resources = new URLClassLoader(new URL[]{classpath.toUri().toURL()}, null);
+        opened.add(resources);
+
+        // User mod enabled in modstate.json depending on switched-off bundled base-lib.
+        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(mods.resolve("dependent.jar")))) {
+            JarEntry entry = new JarEntry("META-INF/openggf-mod.yaml");
+            entry.setTime(315_532_800_000L);
+            out.putNextEntry(entry);
+            out.write("""
+                    formatVersion: 1
+                    id: dependent-mod
+                    name: Dependent Mod
+                    version: 1.0.0
+                    authors: [Creator]
+                    description: Needs base-lib.
+                    engineApiRange: "*"
+                    type: patch
+                    baseGame: s2
+                    dependencies:
+                      - id: base-lib
+                        versionRange: ">=1.0.0"
+                    audioOverrides: {}
+                    artOverrides: {}
+                    """.getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        new ModStateStore(mods).save(new ModState(ModState.CURRENT_FORMAT_VERSION,
+                List.of(new ModState.Entry("dependent-mod", true, 0))));
+
+        BundledModSource.Locator locator = new BundledModSource.Locator() {
+            @Override public BundledModSource open(ModInputLimits limits) {
+                return BundledModSource.open(resources, Optional.empty(), cache, limits);
+            }
+            @Override public BundledModSource openForBoot(ModInputLimits limits, java.util.Set<String> enabled,
+                                                         java.util.Set<String> disabled) {
+                return BundledModSource.openDeferred(resources, Optional.empty(), cache, limits, enabled, disabled);
+            }
+        };
+        ModSubsystem subsystem = ModSubsystem.normalBootLoader(() -> mods.toAbsolutePath().normalize(),
+                ModInputLimits.production(), (g, id) -> true, new Boundary(), locator).get();
+        opened.add(subsystem);
+
+        ModEligibility eligibility = subsystem.processCatalog().eligibility().get("dependent-mod");
+        assertNotNull(eligibility);
+        assertEquals(ModEligibility.Status.BLOCKED, eligibility.status());
+        assertEquals(List.of("DEPENDENCY_DISABLED"),
+                eligibility.reasons().stream().map(ModEligibility.Reason::code).toList(),
+                "must keep DEPENDENCY_DISABLED rather than DEPENDENCY_MISSING for a switched-off bundled mod");
+    }
+
+    @Test void managerWorkerFailureShowsErrorWithoutCrashingAndNextOpenRetries() throws Exception {
+        com.openggf.i18n.UiMessages.selectLanguage("en");
+        Path mods = Files.createDirectories(temp.resolve("mods-worker-fail"));
+        Path cache = temp.resolve("saves/bundled-worker-fail");
+        byte[] firstJar = modJarWithCatalog("enabled-mod", "1.0.0", "Enabled English", "Enabled Deutsch");
+        byte[] secondJar = modJarWithCatalog("deferred-mod", "1.0.0", "Deferred English", "Deferred Deutsch");
+        ModSubsystem sub = bootDeferredPair(mods, cache, firstJar, true, secondJar, false);
+        var input = new com.openggf.control.InputHandler();
+
+        sub.setBeforeManagerWorkerHookForTest(() -> {
+            throw new IllegalStateException("simulated storage failure");
+        });
+        ModManagerScreenHost failedHost = sub.createManager(null);
+
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        while (failedHost.isLoading() && System.nanoTime() < deadline) {
+            failedHost.update(input);
+            failedHost.render();
+            Thread.sleep(5);
+        }
+        assertFalse(failedHost.isLoading());
+        assertEquals(com.openggf.i18n.UiMessages.text("menu.mods.catalogue.unavailable"), failedHost.loadingError());
+        assertNull(failedHost.screen());
+
+        // Player can press Escape to leave the error screen cleanly.
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        failedHost.update(input);
+        assertTrue(failedHost.consumeCloseRequested());
+
+        // Next open retries on a fresh worker and loads normally.
+        sub.setBeforeManagerWorkerHookForTest(() -> { });
+        ModManagerScreenHost retryHost = sub.createManager(null);
+        ModManagerScreen screen = retryHost.screen();
+        assertNotNull(screen);
+        assertNull(retryHost.loadingError());
+        assertEquals("Enabled English", rowById(screen, "enabled-mod").label());
+        assertEquals("Deferred English", rowById(screen, "deferred-mod").label());
+    }
+
+    @Test void materializeDeferredRemovesEachEntryIncrementallySoPartialFailureRetryDoesNotDuplicate() throws Exception {
+        byte[] firstJar = modJarWithCatalog("alpha-mod", "1.0.0", "Alpha", "Alpha DE");
+        byte[] secondJar = modJarWithCatalog("beta-mod", "1.0.0", "Beta", "Beta DE");
+        Path classpath = Files.createTempDirectory(temp, "engine-partial-");
+        Path manifestPath = classpath.resolve(BundledModManifest.RESOURCE);
+        Files.createDirectories(manifestPath.getParent());
+        Files.write(manifestPath, new BundledModManifest(List.of(
+                new BundledModManifest.Entry("alpha-mod", SemanticVersion.parse("1.0.0"),
+                        "alpha-mod-1.0.0.jar", sha256(firstJar), firstJar.length, false),
+                new BundledModManifest.Entry("beta-mod", SemanticVersion.parse("1.0.0"),
+                        "beta-mod-1.0.0.jar", sha256(secondJar), secondJar.length, false))).toJson());
+        Path emb1 = classpath.resolve(BundledModManifest.EMBEDDED_PREFIX + "alpha-mod-1.0.0.jar");
+        Path emb2 = classpath.resolve(BundledModManifest.EMBEDDED_PREFIX + "beta-mod-1.0.0.jar");
+        Files.createDirectories(emb1.getParent());
+        Files.write(emb1, firstJar);
+        Files.write(emb2, secondJar);
+
+        var failOnce = new AtomicBoolean(true);
+        URL realBeta = emb2.toUri().toURL();
+        URL flakyBeta = URL.of(java.net.URI.create("flaky:///beta-mod-1.0.0.jar"), new java.net.URLStreamHandler() {
+            @Override protected java.net.URLConnection openConnection(URL u) throws IOException {
+                if (failOnce.compareAndSet(true, false)) {
+                    throw new IllegalStateException("transient stream failure");
+                }
+                return realBeta.openConnection();
+            }
+        });
+        URLClassLoader baseLoader = new URLClassLoader(new URL[]{classpath.toUri().toURL()}, null);
+        opened.add(baseLoader);
+        ClassLoader flakyLoader = new ClassLoader(baseLoader) {
+            @Override public URL getResource(String name) {
+                if ((BundledModManifest.EMBEDDED_PREFIX + "beta-mod-1.0.0.jar").equals(name)) {
+                    return flakyBeta;
+                }
+                return super.getResource(name);
+            }
+        };
+
+        // First test materializeDeferred(): alpha succeeds, beta throws once, retry finishes beta without duplicating alpha.
+        try (BundledModSource source = BundledModSource.openDeferred(
+                flakyLoader, Optional.empty(), temp.resolve("cache-partial-all"),
+                ModInputLimits.production(), java.util.Set.of(), java.util.Set.of())) {
+            assertEquals(java.util.Set.of("alpha-mod", "beta-mod"), source.deferredIds());
+            assertThrows(IllegalStateException.class, () -> source.materializeDeferred(ModInputLimits.production()));
+            assertEquals(java.util.Set.of("beta-mod"), source.deferredIds(),
+                    "alpha-mod must be removed from deferred immediately after it materialized");
+            assertEquals(1, source.entries().size());
+
+            source.materializeDeferred(ModInputLimits.production());
+            assertFalse(source.hasDeferred());
+            assertEquals(List.of("alpha-mod", "beta-mod"), source.entries().stream()
+                    .map(e -> ((ModDescriptor) e).manifest().id()).toList(),
+                    "retry must not duplicate already-materialized entries");
+        }
+
+        // Same incremental guarantee for materializeDeferredIds().
+        failOnce.set(true);
+        try (BundledModSource source = BundledModSource.openDeferred(
+                flakyLoader, Optional.empty(), temp.resolve("cache-partial-ids"),
+                ModInputLimits.production(), java.util.Set.of(), java.util.Set.of())) {
+            assertThrows(IllegalStateException.class, () -> source.materializeDeferredIds(
+                    java.util.Set.of("alpha-mod", "beta-mod"), ModInputLimits.production()));
+            assertEquals(java.util.Set.of("beta-mod"), source.deferredIds());
+            assertEquals(1, source.entries().size());
+
+            source.materializeDeferredIds(java.util.Set.of("alpha-mod", "beta-mod"), ModInputLimits.production());
+            assertFalse(source.hasDeferred());
+            assertEquals(List.of("alpha-mod", "beta-mod"), source.entries().stream()
+                    .map(e -> ((ModDescriptor) e).manifest().id()).toList());
+        }
+    }
+
+    private ModSubsystem bootDeferredPair(Path mods, Path cache, byte[] firstJar, boolean firstEnabled,
+                                          byte[] secondJar, boolean secondEnabled) throws IOException {
+        Path classpath = Files.createTempDirectory(temp, "engine-pair-");
+        Path manifest = classpath.resolve(BundledModManifest.RESOURCE);
+        Files.createDirectories(manifest.getParent());
+        String sha1 = sha256(firstJar);
+        String sha2 = sha256(secondJar);
+        Files.write(manifest, new BundledModManifest(List.of(
+                new BundledModManifest.Entry("enabled-mod", SemanticVersion.parse("1.0.0"),
+                        "enabled-mod-1.0.0.jar", sha1, firstJar.length, firstEnabled),
+                new BundledModManifest.Entry("deferred-mod", SemanticVersion.parse("1.0.0"),
+                        "deferred-mod-1.0.0.jar", sha2, secondJar.length, secondEnabled))).toJson());
+        Path emb1 = classpath.resolve(BundledModManifest.EMBEDDED_PREFIX + "enabled-mod-1.0.0.jar");
+        Path emb2 = classpath.resolve(BundledModManifest.EMBEDDED_PREFIX + "deferred-mod-1.0.0.jar");
+        Files.createDirectories(emb1.getParent());
+        Files.write(emb1, firstJar);
+        Files.write(emb2, secondJar);
+        URLClassLoader resources = new URLClassLoader(new URL[]{classpath.toUri().toURL()}, null);
+        opened.add(resources);
+        BundledModSource.Locator locator = new BundledModSource.Locator() {
+            @Override public BundledModSource open(ModInputLimits limits) {
+                return BundledModSource.open(resources, Optional.empty(), cache, limits);
+            }
+            @Override public BundledModSource openForBoot(ModInputLimits limits, java.util.Set<String> enabled,
+                                                         java.util.Set<String> disabled) {
+                return BundledModSource.openDeferred(resources, Optional.empty(), cache, limits, enabled, disabled);
+            }
+        };
+        ModSubsystem sub = ModSubsystem.normalBootLoader(() -> mods.toAbsolutePath().normalize(),
+                ModInputLimits.production(), (g, id) -> true, new Boundary(), locator).get();
+        opened.add(sub);
+        return sub;
+    }
+
+    private static ModManagerScreen.RowView rowById(ModManagerScreen screen, String id) {
+        return screen.rows().stream().filter(r -> r.identity().equals(id)).findFirst().orElseThrow();
+    }
+
+    private static int indexById(ModManagerScreen screen, String id) {
+        for (int i = 0; i < screen.rows().size(); i++) {
+            if (screen.rows().get(i).identity().equals(id)) return i;
+        }
+        throw new AssertionError("Missing mod row: " + id);
+    }
+
+    private static byte[] modJarWithCatalog(String id, String version, String enName, String deName) throws IOException {
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        entries.put("META-INF/openggf-mod.yaml", ("""
+                formatVersion: 1
+                id: %s
+                name: %s
+                version: %s
+                authors: [OpenGGF]
+                description: Bundled test mod.
+                engineApiRange: "*"
+                type: patch
+                baseGame: s2
+                dependencies: []
+                audioOverrides: {}
+                artOverrides: {}
+                """).formatted(id, enName, version).getBytes(StandardCharsets.UTF_8));
+        String sourceHash = sha256((enName + "\n\n").getBytes(StandardCharsets.UTF_8));
+        entries.put("i18n/source/mod.arb", ("{\"@@locale\":\"en\",\"mod.name\":\"" + enName + "\"}")
+                .getBytes(StandardCharsets.UTF_8));
+        entries.put("i18n/locales/de.arb", ("{\"@@locale\":\"de\",\"@@name\":\"Deutsch\",\"mod.name\":\""
+                + deName + "\",\"@mod.name\":{\"x-openggf\":{\"sourceHash\":\"" + sourceHash + "\"}}}")
+                .getBytes(StandardCharsets.UTF_8));
+        var bytes = new java.io.ByteArrayOutputStream();
+        try (JarOutputStream output = new JarOutputStream(bytes)) {
+            for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
+                JarEntry jarEntry = new JarEntry(entry.getKey());
+                jarEntry.setTime(315_532_800_000L);
+                output.putNextEntry(jarEntry);
+                output.write(entry.getValue());
+                output.closeEntry();
+            }
+        }
+        return bytes.toByteArray();
+    }
+
     private enum Key { ACCEPT, LEFT, RIGHT }
 
     private static void press(ModManagerScreen screen, Key key) {
