@@ -20,13 +20,21 @@ public record LogicalInputSnapshot(
         boolean debugAltDown,
         boolean debugSuperDown) {
 
+    private static final LogicalInputSnapshot NEUTRAL = new LogicalInputSnapshot(
+            PlayerInputState.neutral(), PlayerInputState.neutral(),
+            false, false, false, false, false, false, false, false, false, false, false, false, false);
+
     public static LogicalInputSnapshot neutral() {
-        return ofPlayers(PlayerInputState.neutral(), PlayerInputState.neutral());
+        return NEUTRAL;
     }
 
     public static LogicalInputSnapshot ofPlayers(PlayerInputState player1, PlayerInputState player2) {
-        PlayerInputState p1 = player1 != null ? player1 : PlayerInputState.neutral();
-        PlayerInputState p2 = player2 != null ? player2 : PlayerInputState.neutral();
+        PlayerInputState neutral = PlayerInputState.neutral();
+        PlayerInputState p1 = player1 != null ? player1 : neutral;
+        PlayerInputState p2 = player2 != null ? player2 : neutral;
+        if (p1 == neutral && p2 == neutral) {
+            return NEUTRAL;
+        }
         int p1Pressed = p1.pressedMask();
         boolean p1ActionPressed = p1.actionPressedMask() != 0;
         boolean p2ActionPressed = p2.actionPressedMask() != 0;

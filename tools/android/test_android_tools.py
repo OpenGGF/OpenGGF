@@ -408,11 +408,11 @@ class PackagingTest(unittest.TestCase):
                         var url = new java.io.File(args[0]).toURI().toURL();
                         for (int reload = 0; reload < 2; reload++) {
                             try (var mod = new java.net.URLClassLoader(new java.net.URL[] {url})) {
-                                HostModClasses.open(mod, java.util.Set.of("example.Mod"));
+                                HostModClasses.open("mod", mod, java.util.Set.of("example.Mod"));
                                 Class<?> type = mod.loadClass("example.Mod");
                                 if (type.getMethod("caller").invoke(null) != type) throw new AssertionError("Mod caller changed");
                                 try {
-                                    HostModClasses.open(CallerFixture.class.getClassLoader(), java.util.Set.of("example.Mod"));
+                                    HostModClasses.open("other", CallerFixture.class.getClassLoader(), java.util.Set.of("example.Mod"));
                                     throw new AssertionError("Two mods share a class name");
                                 } catch (IllegalArgumentException expected) { }
                                 HostModClasses.close(mod);

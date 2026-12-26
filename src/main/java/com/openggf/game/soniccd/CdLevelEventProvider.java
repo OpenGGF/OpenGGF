@@ -138,7 +138,8 @@ final class CdLevelEventProvider implements LevelEventProvider {
         if (level.flags().scrollLock) return;
         com.openggf.game.soniccd.objects.boss.CdBossLevelEvents.run(level, camera, camera.getFocusedSprite(),
                 levels.getObjectManager());
-        CdStageEvents.run(level.payload(), camera, camera.getFocusedSprite());
+        var timer = levels.getLevelGamestate();
+        CdStageEvents.run(level.payload(), camera, camera.getFocusedSprite(), timer != null && !timer.isTimerPaused());
     }
 
     private void runTimeWarp() {

@@ -12,6 +12,8 @@ Required fields are `formatVersion`, `id`, `name`, `version`, `authors`,
 `standalone`. `entrypoint` is syntactically optional, but validation requires it when
 the jar contains classes. `insertAfter` is valid only with a supported patch-game
 stock anchor. `patternWindows` and `composition` are optional.
+An optional `campaign` path names a data-only campaign. Set `type: patch`
+and name one stock game. Omit `entrypoint` and `insertAfter`.
 Unknown, duplicate, null, alias/merge, shorthand dependency, and alternate-union
 shapes are errors.
 

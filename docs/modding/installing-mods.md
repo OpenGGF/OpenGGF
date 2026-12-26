@@ -11,13 +11,25 @@ while you edit. Come back here to try the final JAR the way a player will.
 
 ## Discover a data pack
 
-Open **Mods → Discover → Online mods**. Apply or discard pending changes
-in Mods first. The desktop build uses WebZone unless you
+Apply or discard pending changes in **Mods**, then open **Discover**.
+The next step depends on your build.
+
+- If the list opens directly with downloadable mods and bundled examples,
+  your build has an official feed. Discover reads saved listings and
+  checks for updates on the first visit. Open a listing and choose **Get**
+  to download it. Use **Show in Mods** to enable it and choose **Apply**.
+  Choose **Refresh** in the listing to check again.
+- If you see **Online mods**, choose it to open the data catalogue.
+  The steps below describe this screen.
+- If you see only bundled examples, you can
+  [browse those offline](#mods-bundled-with-openggf).
+
+The standard desktop build uses WebZone unless you
 [change or disable the feed](../../CONFIGURATION.md#optional-mod-catalogue).
-On Android the option appears in builds with a [catalogue](formats/catalogue.md).
-Only choosing **Online mods** contacts the service. The first request is for
-the signed index and its signature. An empty index means there are no packs
-to install yet.
+On Android the data catalogue requires a build with a
+[configured feed](formats/catalogue.md). Opening **Online mods** requests
+the signed index and its signature. An empty index means there are no
+packs to install yet.
 
 - Switch filters with Left and Right or a sideways swipe. **Compatible**
   checks for the required game on this device and a supported Mod API.
@@ -125,7 +137,7 @@ it to read the full description, credits and version. You can also tap the
 category arrows and a listing. **Back** returns to the same place in the list.
 
 To change an example, look for the [creator kit instructions](guides/discover-examples.md)
-in its details. Work on your own copy of the source. The bundled mod stays intact.
+in its details. Work on your own copy of the source. The bundled example stays intact.
 
 **Locate ROM** opens the usual file picker when the title cannot find the
 mod's base cartridge. Some mods need more than one game, so check the
@@ -133,23 +145,26 @@ description too. **Show in Mods** highlights the installed entry. Switch it
 on there and choose **Apply** to save your choices.
 
 Without a configured feed, Discover only appears when the current list
-contains a valid bundled mod. You can also reach this list from the
+contains a valid bundled example. You can also reach this list from the
 **Bundled with OpenGGF** filter in Online mods. Manual installs
 and damaged bundles stay in the manager, where **Details** explains any
 problems.
 
-Some first-party mods ship inside the JVM distribution and appear in **MODS** with a
+The examples in the JVM distribution appear in **Mods** with a
 **BUNDLED** badge. They are trusted by default, with no trust prompt, because
-the engine build itself pins their exact jar hashes; they are still validated like any
-other code mod. Time Attack starts enabled. MICA and TALON and the additional mods
-in `OpenGGF-universal-all-mods.jar` start disabled. Enable the mod you want to play
+the build pins their exact JAR hashes. The engine still validates each example.
+
+On desktop, the Time Attack and Boss Rush examples start enabled.
+The MICA and TALON example and the extra examples in
+`OpenGGF-universal-all-mods.jar` start disabled. Enable the mod you want to play
 and choose Apply. For mods that replace a game's startup scene, enable one at a time.
 Saved choices survive upgrades
 (see [trust](concepts/trust.md#first-party-bundled-mods-a-deliberate-narrowing)).
 
-- Disable or re-enable one like any mod, then Apply and restart. Your choice is kept in
-  `mods/modstate.json` and survives engine upgrades. A bundled mod cannot be uninstalled
-  from the manager; disabling it is the supported opt-out.
+- Switch an example off or on and choose **Apply**. The title reloads the mods.
+  Your choice is kept in
+  `mods/modstate.json` and survives engine upgrades. You can disable a bundled
+  example. You cannot uninstall it from the manager.
 - The universal jar carries bundled mods inside itself and extracts them to
   `saves/bundled-mod-cache/` (re-verified every start; safe to delete). A distribution
   with a `bundled/` folder beside the engine jar or native executable reads them
@@ -158,7 +173,7 @@ Saved choices survive upgrades
 - Do not copy a bundled mod into `mods/`: its id is reserved, so the copy is ignored and
   reported as `BUNDLED_MOD_ID_RESERVED`. A modified or damaged bundled jar is not loaded
   (`BUNDLED_MOD_*` errors); reinstall OpenGGF to repair it.
-- Native packages carry the standard bundle of Time Attack and MICA and TALON.
+- Native packages include the Time Attack, Boss Rush and MICA and TALON examples.
   Trace, test and other deterministic launches never load bundled mods.
 
 ## Update or roll back

@@ -119,6 +119,25 @@ class TestMmzObjectMotion {
         }
     }
 
+    @Test
+    void amyHoldsTheCyclingColorsEvenBeforeTheFirstBrightening() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            bootStage(boot, disc);
+            var amy = new MmzBossAmy(0xEA0, 0x1CC);
+            GameServices.level().getObjectManager().addDynamicObject(amy);
+            amy.setRoutine(0xE);
+            var cycle = GameServices.level().getAnimatedPaletteManager();
+            var sonic = GameServices.camera().getFocusedSprite();
+            int before = amy.paletteWord(0x26);
+            for (int i = 0; i < 10; i++) {
+                amy.update(i, sonic);
+                cycle.update();
+                assertEquals(before, amy.paletteWord(0x26));
+            }
+        }
+    }
+
     private static void bootStage(HeadlessGameBoot boot, CdDiscDataSource disc) throws Exception {
         var payload = CdStagePayload.R83D;
         boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload),
