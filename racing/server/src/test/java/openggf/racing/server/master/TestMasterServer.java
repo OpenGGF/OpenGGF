@@ -82,6 +82,42 @@ public class TestMasterServer {
     }
 
     @Test
+    void maintenanceRunsAgainAfterATransientFailure() {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        Runnable task = MasterServer.recurring(() -> {
+            if (calls.incrementAndGet() == 1) throw new IllegalStateException("transient storage failure");
+        });
+        task.run();
+        task.run();
+        assertEquals(2, calls.get());
+    }
+
+    @Test
+    void malformedSanctionsAreRefusedWithoutAnAuditRecord(@TempDir Path dir) throws Exception {
+        server = MasterServer.start(testConfig(), dir);
+        String id = PlayerIdentity.loadOrCreate(dir.resolve("player")).fingerprint();
+        String request = """
+                {"fingerprint":"%s","type":"BAN","reason":"invalid","durationHours":%s}
+                """;
+        var client = HttpClient.newHttpClient();
+        var endpoint = URI.create("http://127.0.0.1:" + server.adminPort() + "/admin/sanction");
+        org.junit.jupiter.api.Assertions.assertAll(
+                List.of("null", request.formatted("abc", 1), request.formatted(id, -1), request.formatted(id, 0.5),
+                        request.formatted(id, "0.00000000000000000001"), request.formatted(id, "1.00000000000000000001"))
+                        .stream().<org.junit.jupiter.api.function.Executable>map(body -> () -> {
+                            var response = client.send(HttpRequest.newBuilder(endpoint)
+                                    .header("Authorization", "Bearer secret-admin-token")
+                                    .POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+                                    HttpResponse.BodyHandlers.ofString());
+                            assertEquals(400, response.statusCode(), body);
+                        }));
+        assertFalse(Files.exists(dir.resolve("admin-audit.jsonl")));
+        try (SqliteIdentityStore store = new SqliteIdentityStore(dir.resolve("ids.db"))) {
+            assertTrue(store.activeSanctions(id, System.currentTimeMillis()).isEmpty());
+        }
+    }
+
+    @Test
     void healthIsAuthenticatedReadOnlyAndRejectsMutatingMethods(@TempDir Path dir)
             throws Exception {
         server = MasterServer.start(testConfig(), dir);
@@ -115,6 +151,14 @@ public class TestMasterServer {
     @Test
     void browsesOverRealSocketWithIdentityPow(@TempDir Path dir) throws Exception {
         server = MasterServer.start(testConfig(), dir);
+        // A refused attack-mode write must leave the ordinary single-challenge handshake intact.
+        Files.createDirectory(dir.resolve("admin-audit.jsonl"));
+        var rejected = HttpClient.newHttpClient().send(HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + server.adminPort() + "/admin/attack-mode"))
+                .header("Authorization", "Bearer secret-admin-token")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"enabled\":true}")).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(500, rejected.statusCode());
         PlayerIdentity identity = PlayerIdentity.loadOrCreate(dir.resolve("id"));
         ClientHandshake handshake = new ClientHandshake(identity, "A", "0.6:cafe", null,
                 com.openggf.net.protocol.AuthenticationTranscript.Role.MASTER,
@@ -158,7 +202,7 @@ public class TestMasterServer {
                                 + "/admin/sanction"))
                         .header("Authorization", "Bearer secret-admin-token")
                         .POST(HttpRequest.BodyPublishers.ofString("""
-                                {"fingerprint":"abc","type":"BAN","reason":"cheating","durationHours":0}
+                                {"fingerprint":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","type":"BAN","reason":"cheating","durationHours":0}
                                 """))
                         .build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(200, ok.statusCode());
