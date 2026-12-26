@@ -76,8 +76,9 @@ class PersistenceTest {
 
     @Test void medalToastOnlyOnNewNonPracticeTier() throws Exception {
         var scene = new FlappyScene();
-        var ctx = context(new MemoryStorage());
         for (boolean practice : new boolean[]{true, false}) {
+            var sounds = new java.util.ArrayList<Integer>();
+            var ctx = context(new MemoryStorage(), sounds);
             var run = new Run(Mode.CLASSIC, 7919, 0, practice);
             var pilot = new Autopilot();
             int goal = practice ? 10 : 60;
@@ -86,6 +87,7 @@ class PersistenceTest {
             set(scene, "screenTick", 100L);
             call(scene, "present", ctx, run);
             assertNotEquals(100L, field(scene, "medalAt"));
+            assertEquals(1, java.util.Collections.frequency(sounds, Sounds.SFX_BIG_RING));
         }
     }
 
@@ -149,12 +151,18 @@ class PersistenceTest {
         throw new NoSuchMethodException(name);
     }
     private static SceneContext context(MemoryStorage storage, int... pressed) {
+        return context(storage, new java.util.ArrayList<>(), pressed);
+    }
+    private static SceneContext context(MemoryStorage storage, List<Integer> sounds, int... pressed) {
         return (SceneContext) Proxy.newProxyInstance(SceneContext.class.getClassLoader(), new Class<?>[]{SceneContext.class}, (proxy, method, args) -> switch (method.getName()) {
             case "storage" -> storage;
             case "width" -> 400; case "height" -> 224; case "ticks" -> 100L;
             case "mouse" -> SceneMouse.none(); case "input" -> LogicalInputSnapshot.neutral(); case "physicalInput" -> PhysicalInput.neutral();
             case "art" -> Proxy.newProxyInstance(SceneArt.class.getClassLoader(), new Class<?>[]{SceneArt.class}, (p, m, a) -> m.getName().equals("availableGames") ? List.of() : null);
-            case "audio" -> Proxy.newProxyInstance(SceneAudio.class.getClassLoader(), new Class<?>[]{SceneAudio.class}, (p, m, a) -> m.getReturnType() == boolean.class ? false : null);
+            case "audio" -> Proxy.newProxyInstance(SceneAudio.class.getClassLoader(), new Class<?>[]{SceneAudio.class}, (p, m, a) -> {
+                if (m.getName().equals("playSfx")) sounds.add((int) a[0]);
+                return m.getReturnType() == boolean.class ? false : null;
+            });
             case "keyPressed" -> java.util.Arrays.stream(pressed).anyMatch(key -> key == (int) args[0]);
             default -> method.getReturnType() == boolean.class ? false : null;
         });

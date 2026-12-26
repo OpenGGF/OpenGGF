@@ -269,8 +269,8 @@ public final class FlappyScene implements ModScene, DebuggableScene {
                     if (!r.practice && tier > Hud.medal(event.value() - 1)) {
                         medalTier = Math.max(1, Math.min(5, event.value() / Zone.GATES));
                         medalAt = screenTick;
-                        ctx.audio().playSfx(Sounds.SFX_BIG_RING);
                     }
+                    ctx.audio().playSfx(Sounds.SFX_BIG_RING);
                 }
                 case ZONE -> {
                     cardStart = screenTick;
