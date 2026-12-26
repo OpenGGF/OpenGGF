@@ -36,9 +36,9 @@ interface ModClasses extends Closeable {
     }
 
     /** A verified download in a loader of its own, which the host made from the archive's Android bytecode. */
-    static ModClasses downloaded(ClassLoader loader, SnapshotModAssetRoot archive) throws IOException {
+    static ModClasses downloaded(String mod, ClassLoader loader, SnapshotModAssetRoot archive) throws IOException {
         Set<String> names = classNames(archive);
-        HostModClasses.open(loader, names);
+        HostModClasses.open(mod, loader, names);
         return new ModClasses() {
             @Override public Class<?> loadClass(String binaryName) throws ClassNotFoundException {
                 if (!names.contains(binaryName)) throw new ClassNotFoundException(binaryName);

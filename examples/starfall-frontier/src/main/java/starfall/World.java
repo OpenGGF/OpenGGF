@@ -145,9 +145,27 @@ public final class World {
         // Bonus treasure rooms and heartstones are fixed to the seed, never player progress.
         for(int n=0;n<12*width/256;n++) {
             int tx=15+random(width-30),ty=depthTiles(40)+random(depthTiles(43));
-            for(int a=-2;a<=2;a++) for(int b=-2;b<0;b++) set(tx+a,ty+b,AIR);
-            for(int a=-2;a<=2;a++) set(tx+a,ty,STONE);
-            set(tx,ty-1,CHEST);
+            placeTreasureRoom(tx,ty);
+        }
+    }
+    void placeTreasureRoom(int tx,int ty) {
+        // Keep the two random draws per room. Move only rooms that would destroy a reward.
+        search: for(int offset=0;offset<width-30;offset++) {
+            int cx=15+(tx-15+offset)%(width-30);
+            for(int a=-2;a<=2;a++)for(int b=-2;b<=0;b++) {
+                int t=tile(cx+a,ty+b);
+                if(t==SHRINE||t==CHEST)continue search;
+            }
+            for(int a=-2;a<=2;a++)for(int b=-2;b<0;b++)set(cx+a,ty+b,AIR);
+            for(int a=-2;a<=2;a++)set(cx+a,ty,STONE);
+            set(cx,ty-1,CHEST);
+            return;
+        }
+    }
+    void restoreBuriedShrines() {
+        for(int i=0;i<shrineX.length;i++) {
+            int tx=shrineX[i],ty=shrineY[i]-1,t=tile(tx,ty);
+            if(t==AIR)set(tx,ty,SHRINE);
         }
     }
     private void tree(int tx,int base,int height) {
@@ -305,6 +323,7 @@ public final class World {
             };
             add(loot,1);popupLoot(tx*T,ty*T,loot,1,loot.color);
         }
+        restoreBuriedShrines();
         burst(tx*T+6,ty*T+6,color(t),8);actionCooldown=4;advanceQuests();return true;
     }
     public boolean place(int tx,int ty,Content.Item i) {
@@ -332,7 +351,7 @@ public final class World {
         int t=tile(tx,ty);
         if(t==BUSH){set(tx,ty,AIR);add(BERRY,3);burst(tx*T,ty*T,BERRY.color,6);say("notice.berries");return true;}
         if(t==CHEST) {
-            set(tx,ty,AIR);add(Content.Item.IRON,6);add(Content.Item.COPPER,9);add(POTION,2);add(Content.Item.CRYSTAL,3);add(HEART,1);
+            set(tx,ty,AIR);restoreBuriedShrines();add(Content.Item.IRON,6);add(Content.Item.COPPER,9);add(POTION,2);add(Content.Item.CRYSTAL,3);add(HEART,1);
             say("notice.cache");burst(tx*T,ty*T,0xFFFFDC91,20);return true;
         }
         if(t==SHRINE) {

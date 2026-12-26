@@ -38,6 +38,7 @@ public final class CdGameOver extends CdObject implements ObjectVisualFacing.Non
     private int restartTimer;
     /** Time Attack's death sets the timer without loading the text object (Sonic/Main.asm:2431-2437). */
     private boolean timerOnly;
+    private boolean drawText;
 
     public CdGameOver(ObjectSpawn spawn) {
         super(spawn, "GameOver");
@@ -74,12 +75,14 @@ public final class CdGameOver extends CdObject implements ObjectVisualFacing.Non
             return;
         }
         if (routine == 0 && !init()) return;
+        drawText = true;
         // ObjGameOver_Main: step 8 toward oGmOverDestX (Game Over/Main.asm:92-101).
         if (x != destX) x += destX > x ? 8 : -8;
     }
 
-    /** ObjGameOver_Init (Game Over/Main.asm:27-88); false when it deletes itself. */
+    /** ObjGameOver_Init (Game Over/Main.asm:27-88); false when it returns before Main. */
     private boolean init() {
+        services().playMusic(CdSoundRequests.FADE_PCM);
         routine = 2;
         screenY = 96 + 128;
         x = 128;
@@ -98,7 +101,10 @@ public final class CdGameOver extends CdObject implements ObjectVisualFacing.Non
         }
         var objects = services().objectManager();
         if (objects != null) objects.addDynamicObject(new CdGameOver(timeOverText));
-        if (lives == 0) services().playMusic(com.openggf.game.soniccd.audio.CdSubCpuAudio.commandId("SCMD_GMOVERMUS"));
+        if (lives == 0) {
+            services().playMusic(com.openggf.game.soniccd.audio.CdSubCpuAudio.commandId("SCMD_GMOVERMUS"));
+            return false; // ObjGameOver_Init (Level/_Objects/Game Over/Main.asm:84-87) jumps out before Main.
+        }
         return true;
     }
 
@@ -121,7 +127,7 @@ public final class CdGameOver extends CdObject implements ObjectVisualFacing.Non
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (routine == 0) return;
+        if (!drawText) return;
         PatternSpriteRenderer renderer = art(timeOverText ? CommonObjectArt.TIME_OVER : CommonObjectArt.GAME_OVER);
         var camera = services().camera();
         if (renderer == null || camera == null) return;

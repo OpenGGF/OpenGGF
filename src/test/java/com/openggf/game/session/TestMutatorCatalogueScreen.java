@@ -99,6 +99,38 @@ class TestMutatorCatalogueScreen {
         assertFalse(levelScreen.pausesGameplay());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"START", "RESUME", "FULL_RESTART", "RETURN_TO_HUB"})
+    void failedSaveCanBeCancelledOrBypassedForTheChosenAction(String action) throws Exception {
+        var world = open("s2");
+        var screen = new MutatorConfigurationScreen(world, "Catalogue", null, cue -> {});
+        screen.initialize();
+        var input = new InputHandler();
+        boolean overlay = !action.equals("START");
+        if (overlay) {
+            openFromPause(screen, input);
+            int target = switch (action) {
+                case "RESUME" -> 11;
+                case "FULL_RESTART" -> 12;
+                default -> 14;
+            };
+            for (int i = 0; i < target; i++) press(screen, input, GLFW_KEY_DOWN, true);
+        }
+        // A directory at the file path fails even for privileged test users.
+        java.nio.file.Files.createDirectory(temp.resolve("player/mutators/mutator-preferences-s2.json"));
+        press(screen, input, GLFW_KEY_ENTER, overlay);
+        assertFalse(MutatorWorldAccess.saveError(world).isEmpty());
+        assertFalse(screen.isExiting());
+        assertEquals(LevelInputOverlay.Command.NONE, screen.consumeCommand());
+        press(screen, input, GLFW_KEY_ESCAPE, overlay);
+        press(screen, input, GLFW_KEY_ENTER, overlay);
+        assertFalse(screen.isExiting());
+        assertEquals(LevelInputOverlay.Command.NONE, screen.consumeCommand());
+        press(screen, input, GLFW_KEY_ENTER, overlay);
+        if (overlay) assertEquals(LevelInputOverlay.Command.valueOf(action), screen.consumeCommand());
+        else assertTrue(screen.isExiting());
+    }
+
     @Test
     void releasingUpEarlyClearsProgressAndTheNextHoldStartsOver() {
         var input = liveKeyboard();
