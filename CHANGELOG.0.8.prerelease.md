@@ -17,3 +17,10 @@ under the matching area heading; see the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
+
+## Multiplayer
+
+- **Official rooms:** a build with local changes, or one that doesn't know which
+  commit it was made from, no longer passes as an official release. Its gameplay
+  may differ, so it reports its own name and can't join. The 0.8.20261225 and
+  0.8.20261226 downloads still race each other as before.

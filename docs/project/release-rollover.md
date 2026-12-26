@@ -40,6 +40,10 @@ published Mod API 0.8.0:
   `nextLine=0.9`, `currentApi=0.8.0`, `currentStatus=published` and
   `publishedBaselines=0.8.0`. This is the only case where `develop` may share
   master's line or name a published API.
+- `master` and `next` may name the same shared lines. `master` does so only with its
+  published API. `next` does so only with a candidate on its own line (`0.9.0`) and
+  an API from the shared line (`0.8.0`) among its `publishedBaselines`. Keep the
+  policy parser identical on all three branches.
 - The signatures must match the published 0.8.0 list exactly, so an update keeps
   loading mods made for the release. Add new API on `next`.
 - New entries go in `CHANGELOG.0.8.prerelease.md`. For a release, move them into
