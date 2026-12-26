@@ -77,4 +77,17 @@ class StandTest {
         animal.x += 256;
         assertFalse(stand.onScreen(course, 1));
     }
+
+    @Test void endlessWaitsForRoomWithoutBankingWaves() throws Exception {
+        Course course = course(LaunchIntent.Mode.ENDLESS);
+        var stand = Encounter.stand(course, 1, List.of());
+        var arrivals = schedule(stand);
+        for (int i = 1; i <= 25; i++) arrivals.add(flyer(i));
+        for (int i = 0; i < 40; i++) stand.advance(course);
+        assertEquals(24, stand.enemies().size());
+        stand.enemies().removeFirst();
+        stand.advance(course);
+        assertEquals(24, stand.enemies().size());
+        assertTrue(arrivals.isEmpty());
+    }
 }

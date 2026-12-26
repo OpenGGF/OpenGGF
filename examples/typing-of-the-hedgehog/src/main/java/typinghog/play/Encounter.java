@@ -182,8 +182,15 @@ public final class Encounter {
 
     // ---- per advanced row ------------------------------------------------------------------------
 
+    static final int ENDLESS_LIMIT = 24;
+
+    static int nextScheduleRow(int row, boolean endless, int live) {
+        return endless && live >= ENDLESS_LIMIT ? row : row + 1;
+    }
+
     void advance(Course course) {
-        row++;
+        // Only pause the schedule. Keep motion, homing, prompt input and effects running.
+        row = nextScheduleRow(row, endless, enemies.size());
         extendEndless(course);
         int px = course.anchorX();
         int py = course.anchorY();
