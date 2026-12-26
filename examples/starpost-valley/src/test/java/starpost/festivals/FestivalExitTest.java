@@ -44,6 +44,28 @@ class FestivalExitTest {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource({"race, valley_race", "snowboard, ice_cap"})
+    void twoMinuteLimitStillShowsResultsAndPaysThePurse(String kind, String id) throws Exception {
+        var shell = PersistenceTest.festivalShell();
+        var sys = FestivalSystem.forPlay(new PlayScreen(shell));
+        var festival = sys.festivals.book.get(id);
+        boolean race = kind.equals("race");
+        FestivalScreen screen = race ? new RaceScreen(sys, festival) : new IceCapScreen(sys, festival);
+        var destination = new ZoneKey.Mod("starpost-valley", kind);
+        var rivals = Race.rivals(shell.game).stream().map(who -> new Race.Rival(who, 0, 192)).toList();
+        var state = Map.of("activity.kind", kind, "activity.points", "350", "activity.rings", "7",
+                "activity.place", Integer.toString(Race.place(-1, rivals)), "activity.ticks", "7200");
+        int rings = shell.game.rings;
+        var result = screen.getClass().getDeclaredMethod("result", ActResult.class);
+        result.setAccessible(true);
+        result.invoke(screen, new ActResult(destination, ActExit.TIME_UP, 0, 7200, state));
+        assertTrue(screen.showingResults());
+        assertEquals(race ? rivals.size() + 1 : 2, sys.festivals.place(id, 1));
+        int purse = rivals.size() == 2 ? Race.THIRD_PURSE : Race.LAST_PURSE;
+        assertEquals(rings + (race ? purse : 7 * Snowboard.RINGS_EACH), shell.game.rings);
+    }
+
     @org.junit.jupiter.api.Test void aSkipPressReachesTheParadeButNotTheTown() throws Exception {
         for (boolean confirm : new boolean[]{true, false}) {
             var shell = PersistenceTest.festivalShell();

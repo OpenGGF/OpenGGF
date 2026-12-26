@@ -96,9 +96,10 @@ public final class Race {
 
     /** The farmer's place: one plus everyone who finished first (a dead heat goes to the farmer). */
     public static int place(int farmerFinish, List<Rival> rivals) {
+        if (farmerFinish < 0) return rivals.size() + 1;
         int place = 1;
         for (Rival r : rivals) {
-            if (r.finish >= 0 && (farmerFinish < 0 || r.finish < farmerFinish)) {
+            if (r.finish >= 0 && r.finish < farmerFinish) {
                 place++;
             }
         }
