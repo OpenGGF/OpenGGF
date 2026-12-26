@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Leaving a bonus stage** during its title card no longer carries the
+  pending bonus into the next game. Switching to a solo custom character
+  also clears followers left over from the previous team.
 - **Saves and custom campaigns** keep your original slot if its zone is
   unavailable. Campaigns can save past the third act, start from Data Select
   in Sonic 1 and advance after results in Sonic 3 & Knuckles.
