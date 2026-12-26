@@ -93,7 +93,6 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
     private static final int BOMB_ANGLE_INCREMENT = 0x90;
 
     // Prize spawn radius - ROM CalcSine returns ~256, divided by 2 = 128 pixels
-    private static final int PRIZE_RADIUS = 0x80;  // 128 pixels (from s2.asm line 58631-58638)
 
     // State tracking
     private int playerState = STATE_IDLE;
@@ -263,8 +262,11 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
         var roster = nativeRoster();
         // loc_2BBF8 (s2.asm:59183-59191): the shared in-use latch rejects
         // a second linked capture before touching the actor or either state bank.
-        if (roster != null && (player.isObjectControlled()
-                || (isLinkedMode && getSlotMachineManager().isInUse()))) return;
+        if (player.isObjectControlled()) return;
+        if (isLinkedMode) {
+            slotMachineManager = getSlotMachineManager();
+            if (slotMachineManager != null && slotMachineManager.isInUse()) return;
+        }
         if (roster != null) prizeOwnerNativeSlot = roster.slotOf(player);
         // Force rolling state FIRST - this changes player height from 38 to 28.
         // Must be done before setCentreY, otherwise the center calculation uses
@@ -308,7 +310,6 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
 
         if (isLinkedMode) {
             // Linked mode: try to trigger slot machine
-            slotMachineManager = getSlotMachineManager();
             if (slotMachineManager != null && slotMachineManager.isAvailable()) {
                 slotMachineManager.activate();
                 if (roster != null) {
@@ -318,12 +319,12 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
                     nativeBombRemaining = 0xFFFF;
                 }
                 playerState = STATE_WAITING_SLOT;
-            } else if (nativeRoster() != null) {
+            } else if (slotMachineManager != null || nativeRoster() != null) {
                 // loc_2BC0C captures during the initial reel roll too, but only
                 // starts a new spin / sets InUse when routine is already $18.
                 playerState = STATE_WAITING_SLOT;
             } else {
-                // Slot machine busy - use simple countdown instead
+                // A custom level with no slot controller uses the simple countdown.
                 playerState = STATE_OCCUPIED;
                 countdown = COUNTDOWN_FRAMES;
             }
@@ -333,9 +334,7 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
             countdown = COUNTDOWN_FRAMES;
         }
 
-        // loc_2BC0C (s2.asm:59190-59216) does not play a capture sound.
-        // Ordinary campaign behavior stays with its existing path.
-        if (roster == null) playCasinoBonusSound();
+        // loc_2BC0C (s2.asm:59190-59216) leaves the sound to the occupied routine.
     }
 
     /**
@@ -551,8 +550,7 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
         // DO NOT update here - that would cause 2x speed reels!
 
         // Check if slot machine is done
-        if (slotMachineManager != null && (nativeRoster() != null
-                ? !slotMachineManager.isRunning() : slotMachineManager.isComplete())) {
+        if (slotMachineManager != null && !slotMachineManager.isRunning()) {
             // ROM ObjD6 branches to prize/release handling as soon as
             // SlotMachine_Routine returns to $18; reward 0 immediately ejects
             // (s2.asm:58727-58731, 58628-58638).
@@ -609,10 +607,8 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
             updateWaitingSlot(player, vIntRunCount);
             return;
         }
-        // Keep player locked
+        if (releaseIfOccupiedOffScreen(player)) return;
         keepPlayerLocked(player);
-
-        // Animate cage (Bug fix #2: toggle between frames 0 and 1)
         updateCageAnimation();
 
         runPayoutPass(player, vIntRunCount);
@@ -914,17 +910,9 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
         // return before spending reward, angle or active count when AllocateObject fails.
         if (nativeMode && reservedSlot < 0) return false;
 
-        // Calculate spawn position using sin/cos
-        // ROM uses angle 0-255 format, we convert to radians
-        double radians = (prizeAngle / 256.0) * 2.0 * Math.PI;
-        int offsetX = (int) (Math.sin(radians) * PRIZE_RADIUS);
-        int offsetY = (int) (Math.cos(radians) * PRIZE_RADIUS);
-        if (nativeMode) {
-            // loc_2BD4E (s2.asm:59289-59300): CalcSine d1=cos -> X,
-            // d0=sin -> Y; ASR rounds negative values down, not toward zero.
-            offsetX = com.openggf.physics.TrigLookupTable.cosHex(prizeAngle & 0xFF) >> 1;
-            offsetY = com.openggf.physics.TrigLookupTable.sinHex(prizeAngle & 0xFF) >> 1;
-        }
+        // loc_2BD4E (s2.asm:59291-59301) uses cosine for X, sine for Y.
+        int offsetX = com.openggf.physics.TrigLookupTable.cosHex(prizeAngle & 0xFF) >> 1;
+        int offsetY = com.openggf.physics.TrigLookupTable.sinHex(prizeAngle & 0xFF) >> 1;
 
         int startX = spawn.x() + offsetX;
         int startY = spawn.y() + offsetY;

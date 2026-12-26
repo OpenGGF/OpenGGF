@@ -1,0 +1,67 @@
+package com.openggf.game.sonic2.objects;
+
+import com.openggf.audio.GameSound;
+import com.openggf.game.sonic2.Sonic2ZoneFeatureProvider;
+import com.openggf.game.sonic2.slotmachine.CNZSlotMachineManager;
+import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectServices;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.SolidContact;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import org.junit.jupiter.api.Test;
+
+import java.util.function.Supplier;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class TestPrizeCage {
+    private static final SolidContact TOP = new SolidContact(true, false, false, true, false);
+
+    private static class Cage extends PointPokeyObjectInstance {
+        boolean visible = true;
+        AbstractObjectInstance prize;
+
+        Cage(int mode) {
+            super(new ObjectSpawn(160, 112, 0xD6, mode, 0, false, 0), "cage");
+        }
+
+        @Override protected boolean isWithinOnScreenRenderBounds() { return visible; }
+
+        @Override
+        protected <T extends AbstractObjectInstance> T spawnFreeChild(Supplier<T> factory) {
+            T child = factory.get();
+            prize = child;
+            return child;
+        }
+    }
+
+    @Test
+    void busyReelsKeepTheRiderUntilPayoutAndScrollingAwayReleasesThem() {
+        var services = mock(ObjectServices.class, RETURNS_DEEP_STUBS);
+        when(services.worldSession()).thenReturn(null);
+        when(services.levelManager().getFrameCounter()).thenReturn(1);
+        var zone = mock(Sonic2ZoneFeatureProvider.class);
+        var reels = mock(CNZSlotMachineManager.class);
+        when(services.zoneFeatureProvider()).thenReturn(zone);
+        when(zone.getSlotMachineManager()).thenReturn(reels);
+        when(reels.isRunning()).thenReturn(true, false);
+        when(reels.getReward()).thenReturn(3);
+        var cage = new Cage(1);
+        cage.setServices(services);
+        var rider = mock(AbstractPlayableSprite.class);
+        cage.onSolidContact(rider, TOP, 0);
+        verify(services, never()).playSfx(GameSound.CASINO_BONUS);
+        cage.update(16, rider);
+        verify(services).playSfx(GameSound.CASINO_BONUS);
+        assertNull(cage.prize);
+        cage.update(17, rider);
+        assertInstanceOf(RingPrizeObjectInstance.class, cage.prize);
+        assertEquals(288, cage.prize.getX());
+        assertEquals(112, cage.prize.getY());
+        cage.visible = false;
+        cage.update(18, rider);
+        verify(rider).setYSpeed((short) 0x400);
+        verify(rider).setOnObject(false);
+    }
+}
