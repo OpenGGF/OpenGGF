@@ -33,10 +33,11 @@ ROM level without replacing the concrete native level or its terrain, events,
 PLCs or art owners. `ModContext.registerLevelPlacementPlan(levelIndex, plan)`
 freezes the plan with this manifest's base game and trusted registration owner.
 The plan is effective only when that content patch is active in the resolved
-session. Registration is restart-loaded; it is not a live-world editing API.
+session. **Apply** reloads installed mods at the title. Start a new game to see
+its placements. For a development build, rebuild and run again after edits.
 
 ```java
-context.registerObject("sentry", spawn -> new Sentry(spawn));
+context.registerObject("sentry", (spawn, registry) -> new Sentry(spawn));
 context.registerLevelPlacementPlan(nativeLevelIndex, new LevelPlacementPlan(
         new LevelPlacementPlan.Bounds(0x1D00, 0x0100, 0x1F00, 0x0280),
         List.of(new RingSpawn(safeX, safeY, nativePlacementId)),

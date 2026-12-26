@@ -23,6 +23,14 @@ under the matching area heading; see the
 - **Saves and custom campaigns** keep your original slot if its zone is
   unavailable. Campaigns can save past the third act, start from Data Select
   in Sonic 1 and advance after results in Sonic 3 & Knuckles.
+- **Sonic CD** now shows Amy waiting in Collision Chaos. She and Metal Sonic
+  turn as soon as you cross their path. Restarting the act after Metal
+  Sonic takes her no longer repeats the chase. The scenery stops cycling colours
+  as the final boss scene fades to white. The Tidal Tempest geyser also
+  sets its water colours when it appears.
+- **Sonic CD** leaves the wreck of a destroyed robot generator on screen
+  in the past. Broken monitors stay broken when you backtrack, and
+  passing a goal clears any time travel you had armed.
 - **Boss Rush:** after the Ice Cap, Mushroom Hill and Sandopolis act 2 bosses, the
   Egg Capsule no longer appears on the way to the next boss and then vanishes.
   Boss Rush acts never show their capsule now.
@@ -58,6 +66,10 @@ under the matching area heading; see the
 ## Mods
 
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
+  You can also return to the title after victory or defeat, and leave a Starpost
+  when your relics rule out every action. Losing your last HP in an event now
+  uses a spare life or ends the run. Shop discounts and combat bonuses apply
+  when their descriptions say they do.
 - **Mod preferences** survive a temporary read error. Reload them before
   saving changes so an empty list cannot replace your settings.
 - **A mod that fails during play now says so.** When a mod's code fails and the
@@ -75,6 +87,10 @@ under the matching area heading; see the
   interpolation off. Stock flags the extra processor cost of Accurate FM.
 - Allocate rewind audio samples when recording history starts. With rewind
   off, a 60-second history at 48 kHz saves about 11 MiB of sample storage.
+- Centre the Android main menu and fill the usable height inside display
+  cutouts and gesture bars, using the wide menu layout on wide screens even
+  when games are set to 4:3 or integer scaling. In-game integer scaling is
+  unchanged when selected.
 
 ## Multiplayer
 
