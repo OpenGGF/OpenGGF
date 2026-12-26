@@ -89,4 +89,33 @@ class TestPrizeCage {
         verify(player).addRings(-1);
         verify(player).addRings(1);
     }
+
+    @Test
+    void simpleCageReleasesBothRidersAfterRewindWithoutPinningAnExtraFollower() {
+        var services = mock(ObjectServices.class, RETURNS_DEEP_STUBS);
+        var sonic = mock(AbstractPlayableSprite.class);
+        var tails = mock(AbstractPlayableSprite.class);
+        var extra = mock(AbstractPlayableSprite.class);
+        when(services.worldSession()).thenReturn(null);
+        when(services.playerQuery().mainPlayerOrNull()).thenReturn(sonic);
+        when(services.playerQuery().nativeP2OrNull()).thenReturn(tails);
+        when(services.playerQuery().sidekicks()).thenReturn(List.of(tails, extra));
+        var cage = new Cage(0);
+        cage.setServices(services);
+        cage.onSolidContact(tails, TOP, 1);
+        cage.onSolidContact(sonic, TOP, 1);
+        cage.onSolidContact(extra, TOP, 1);
+        verify(sonic).setRolling(true);
+        verify(tails).setRolling(true);
+        verify(extra, never()).setRolling(true);
+        var occupied = cage.captureRewindState();
+        cage.releasePlayersForVisualDirection();
+        cage.restoreRewindState(occupied);
+        cage.visible = false;
+        cage.update(2, sonic);
+        for (var rider : List.of(sonic, tails)) {
+            verify(rider, times(2)).setYSpeed((short) 0x400);
+            verify(rider, times(2)).setOnObject(false);
+        }
+    }
 }

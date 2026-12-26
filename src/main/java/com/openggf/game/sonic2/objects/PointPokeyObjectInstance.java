@@ -127,6 +127,7 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
     private int secondCountdown;
     private boolean secondOccupied;
     private boolean secondUsesRideState;
+    private int secondSidekickIndex = -1;
     @com.openggf.game.rewind.RewindTransient(reason = "object-pass selector; always restored to P1 before returning")
     private int nativePlayerSlotBeingUpdated;
     private int prizeOwnerNativeSlot = -1;
@@ -140,6 +141,9 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
     }
 
     private void swapCaptureBanks() {
+        int index = capturedSidekickIndex;
+        capturedSidekickIndex = secondSidekickIndex;
+        secondSidekickIndex = index;
         int state = playerState; playerState = secondPlayerState; secondPlayerState = state;
         int timer = countdown; countdown = secondCountdown; secondCountdown = timer;
         boolean occupied = playerOccupied; playerOccupied = secondOccupied; secondOccupied = occupied;
@@ -173,6 +177,25 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
 
     @Override
     public void releasePlayersForVisualDirection() {
+        releaseBank();
+        if (secondOccupied) {
+            swapCaptureBanks();
+            nativePlayerSlotBeingUpdated = 1;
+            try {
+                releaseBank();
+            } finally {
+                swapCaptureBanks();
+                nativePlayerSlotBeingUpdated = 0;
+            }
+        }
+        if (!playerOccupied && !secondOccupied) {
+            mappingFrame = FRAME_IDLE;
+            nativeLastAnimationActive = false;
+            animationTimer = 0;
+        }
+    }
+
+    private void releaseBank() {
         if (!playerOccupied) return;
         var main = services().playerQuery().mainPlayerOrNull();
         var player = capturedPlayerFor(main instanceof AbstractPlayableSprite sprite ? sprite : null);
@@ -229,6 +252,8 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
         var roster = nativeRoster();
         int slot = roster != null && playerEntity instanceof AbstractPlayableSprite actor ? roster.slotOf(actor) : -1;
         if (roster != null && slot < 0) return;
+        if (roster == null && !isLinkedMode && playerEntity instanceof AbstractPlayableSprite sprite
+                && sidekickIndexFor(sprite) >= 0) slot = 1;
         if (slot == 1) swapCaptureBanks();
         try { onSolidContactSingle(playerEntity, contact, frameCounter); }
         finally { if (slot == 1) swapCaptureBanks(); }
@@ -302,7 +327,7 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
 
         // Switch to appropriate state based on mode
         nativeCageAnimationActive = true;
-        if (roster == null) {
+        if (roster == null && isLinkedMode) {
             mappingFrame = FRAME_ACTIVE;
             animationTimer = 0;
         }
@@ -374,8 +399,8 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
         // and SlotMachineInUse only after this timer expires.
         playerState = STATE_RELEASE_COOLDOWN;
         countdown = 0x1E;
-        nativeCageAnimationActive = false;
-        if (nativeRoster() == null) {
+        nativeCageAnimationActive = nativeRoster() == null && secondOccupied;
+        if (nativeRoster() == null && isLinkedMode) {
             mappingFrame = FRAME_IDLE;
             animationTimer = 0;
         }
@@ -397,13 +422,14 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
      */
     private void resetCageState() {
         playerState = STATE_IDLE;
-        nativeCageAnimationActive = false;
-        if (nativeRoster() == null) {
+        nativeCageAnimationActive = nativeRoster() == null && secondOccupied;
+        if (nativeRoster() == null && isLinkedMode) {
             mappingFrame = FRAME_IDLE;
             animationTimer = 0;
         }
         playerOccupied = false;
         capturedPlayerUsesRideState = false;
+        capturedSidekickIndex = -1;
 
         // Clear the cage ownership latch without stopping the reels. ROM
         // ObjD6 clears SlotMachineInUse here, while LevEvents_CNZ keeps
@@ -430,25 +456,36 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         var roster = nativeRoster();
         if (roster != null) {
-            updateNativePlayers(roster, vIntRunCount);
+            updatePair(roster.player(0), roster.player(1), vIntRunCount);
+            return;
+        }
+        if (!isLinkedMode && playerEntity instanceof AbstractPlayableSprite lead
+                && services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite partner
+                && lead != partner) {
+            updatePair(lead, partner, vIntRunCount);
             return;
         }
         updateSingle(vIntRunCount, playerEntity);
+        if (!isLinkedMode) flushNativeCageAnimation();
     }
 
-    private void updateNativePlayers(com.openggf.game.competition.NativeCompetitionRoster roster, int vIntRunCount) {
+    private void updatePair(AbstractPlayableSprite lead, AbstractPlayableSprite partner, int vIntRunCount) {
         for (int slot = 0; slot < 2; slot++) {
             nativePlayerSlotBeingUpdated = slot;
             if (slot == 1) swapCaptureBanks();
             try {
-                var actor = roster.player(slot);
+                var actor = slot == 0 ? lead : partner;
                 if (playerState == STATE_IDLE) {
                     // loc_2BBF8 guards BEFORE its SingleCharacter solid call.
                     // P1 can set InUse before P2 reaches this same check.
-                    if (actor.isObjectControlled()
-                            || (isLinkedMode && getSlotMachineManager().isInUse())) continue;
-                    var result = services().solidExecution().resolveSolidNowOnly(actor);
-                    if (capturesFromSolidReturn(result)) capturePlayer(actor, result);
+                    if (slot == 1 && nativeRoster() == null) {
+                        // Extra campaign followers can use the second bank while it is free.
+                        for (var follower : services().playerQuery().sidekicks()) {
+                            if (follower instanceof AbstractPlayableSprite candidate && tryCapture(candidate)) break;
+                        }
+                    } else {
+                        tryCapture(actor);
+                    }
                 } else updateSingle(vIntRunCount, actor);
             } finally {
                 if (slot == 1) swapCaptureBanks();
@@ -457,6 +494,14 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
         }
         // ObjD6_Main animates once after BOTH player routines.
         flushNativeCageAnimation();
+    }
+
+    private boolean tryCapture(AbstractPlayableSprite actor) {
+        if (actor.isObjectControlled() || (isLinkedMode && getSlotMachineManager().isInUse())) return false;
+        var result = services().solidExecution().resolveSolidNowOnly(actor);
+        if (!capturesFromSolidReturn(result)) return false;
+        capturePlayer(actor, result);
+        return true;
     }
 
     private void updateSingle(int vIntRunCount, PlayableEntity playerEntity) {
@@ -789,7 +834,7 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
      * This creates the two-color flashing effect from Ani_objD6 animation 1.
      */
     private void updateCageAnimation() {
-        if (nativeRoster() == null) animateCageOnce();
+        if (nativeRoster() == null && isLinkedMode) animateCageOnce();
     }
 
     private void flushNativeCageAnimation() {
