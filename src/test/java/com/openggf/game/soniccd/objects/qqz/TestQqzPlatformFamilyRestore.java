@@ -42,6 +42,34 @@ class TestQqzPlatformFamilyRestore {
         }
     }
 
+    @Test
+    void platformHeadsNeedOneDrawBeforeTheyCanSupportSonic() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            var payload = CdStagePayload.R52C;
+            boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload),
+                    SonicCdZoneRegistry.actIndex(payload));
+            var camera = GameServices.camera();
+            var player = GameServices.camera().getFocusedSprite();
+            var world = GameServices.level().getObjectManager();
+            int x = camera.getX() + 128;
+            int y = camera.getY() + 112;
+            var circle = new ObjCirclePlatform(new com.openggf.level.objects.ObjectSpawn(x, y, 0x27, 0, 0, false, 0));
+            var sine = new ObjSinePlatform(new com.openggf.level.objects.ObjectSpawn(x, y, 0x29, 0, 0, false, 0));
+            for (QqzObject head : List.<QqzObject>of(circle, sine)) {
+                world.addDynamicObject(head);
+                head.snapshotPreUpdatePosition();
+                head.update(0, player);
+                head.refreshPostCameraRenderState();
+                assertFalse(head.solidRenderedOnScreen(), "init returns before DrawObject");
+                head.snapshotPreUpdatePosition();
+                head.update(1, player);
+                head.refreshPostCameraRenderState();
+                assertTrue(head.solidRenderedOnScreen(), "first motion ends in DrawObject");
+            }
+        }
+    }
+
     private static void check(CdDiscDataSource disc, CdStagePayload payload, int id,
             Class<? extends QqzObject> type) throws Exception {
         try (var boot = new HeadlessGameBoot(320, 224)) {
