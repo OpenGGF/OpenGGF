@@ -1238,7 +1238,7 @@ The allowance and stage/life-loss controls are in Settings → Gameplay and are 
 | `TRACE_SHOW_DESYNC_GHOSTS` | `debug.traceRender.showDesyncGhosts` | bool | `true` | In Trace Test Mode and trace capture, render the desync ghost(s). |
 | `TRACE_SHOW_GAME_HUD` | `debug.traceRender.showGameHud` | bool | `true` | Render the game HUD (rings/score/time) during trace replay/capture. |
 | `TRACE_SHOW_DEBUG_HUD` | `debug.traceRender.showDebugHud` | bool | `false` | Render the debug HUD during trace replay/capture; individual panels follow the existing `DebugOverlayToggle` states. |
-| `DISCORD_RICH_PRESENCE_ENABLED` | `discord.enabled` | bool | `true` | Publish OpenGGF menu and gameplay status through the local Discord desktop client when available. Set this to `false` to opt out. Tests, headless tools and launches from linked Git worktrees automatically suppress presence. |
+| `DISCORD_RICH_PRESENCE_ENABLED` | `discord.enabled` | bool | `true` | Publish OpenGGF menu and gameplay status through the local Discord desktop client when available. Set this to `false` to opt out. Tests, CI, coding agents, hidden windows and linked Git worktrees skip Discord automatically. For a single launch, set `OPENGGF_DISCORD_PRESENCE=off` or pass `-Dopenggf.discord.presence=off` to Java. |
 | `DISCORD_RICH_PRESENCE_SHOW_TIMER` | `discord.showTimer` | bool | `true` | Show the level timer in Discord. Special stages, their results and bonus stages omit the level timer. |
 | `DISCORD_RICH_PRESENCE_SHOW_ZONE` | `discord.showZone` | bool | `true` | Show the zone and act, special stage number or bonus stage name in Discord. The special stage number stays visible through results. Turn this off to hide stage details while keeping the game and character or team visible. |
 
