@@ -318,6 +318,29 @@ public class PersistenceTest {
         return menu;
     }
 
+    @Test
+    void workshopOnlyMarksToolsBuiltWhenTheyFitAfterPaying() {
+        Shell shell = shell(new Store());
+        Game g = shell.game = shell.newGame(1, "sonic");
+        var inv = g.inventory;
+        inv.set(2, "scrap", 6);
+        for (int i = 3; i < inv.size(); i++) inv.set(i, "fibre", 999);
+        WorkshopMenu menu = new WorkshopMenu();
+        shell.in.downPressed = true;
+        for (int i = 0; i < 3; i++) menu.update(shell); // tank, slots, land, Fire Shield
+        shell.in.downPressed = false;
+        shell.in.confirm = true;
+        menu.update(shell);
+        assertEquals(500, g.rings);
+        assertEquals(6, inv.total("scrap"));
+        assertFalse(g.flags.contains("built_fire_shield"));
+        inv.set(2, "scrap", 5);
+        menu.update(shell);
+        assertEquals(200, g.rings);
+        assertTrue(g.flags.contains("built_fire_shield"));
+        assertEquals(1, inv.total("fire_shield"));
+    }
+
     public static Shell festivalShell() {
         var fixture = new starpost.art.ArtRetryTest.Fixture();
         Shell shell = shell(new Store(), fixture);
