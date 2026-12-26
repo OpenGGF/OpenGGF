@@ -8,7 +8,6 @@ import com.openggf.isolation.SessionLauncher;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.PcmDevice;
-import com.openggf.platform.PlatformHost;
 import com.openggf.platform.StorageLocations;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.lwjgl.BufferUtils;
@@ -55,8 +54,8 @@ public final class LiveEngineScript {
     }
 
     /**
-     * The same in the build that players have, which leaves every package of others to {@code workers}. Without
-     * {@code workers} it is the author's build.
+     * The same in a build that isolates mods, which leaves every package of others to {@code workers}. Without
+     * {@code workers} it is an ordinary launch.
      */
     public static void play(Path data, int width, int height, SessionLauncher workers,
                             Consumer<SonicConfigurationService> settings, Script script) {
@@ -183,14 +182,18 @@ public final class LiveEngineScript {
 
         private Player(Path data, SessionLauncher workers) { super(data); this.workers = workers; }
 
+        @Override public Role modRole() { return Role.PLAYER; }
+
         @Override public SessionLauncher sessionLauncher() { return workers; }
         @Override public boolean acceptsExternalPackages() { return true; }
     }
 
-    private class Host implements PlatformHost {
+    private class Host implements com.openggf.mods.code.ModExecutionHost {
         private final StorageLocations storage;
 
         private Host(Path data) { storage = StorageLocations.rootedAt(data); }
+
+        @Override public Role modRole() { return com.openggf.mods.code.ModExecutionHost.ordinaryRole(); }
 
         @Override public HostWindow openWindow(String title, int asked, int askedHeight, HostWindow.Events target) {
             events = target;

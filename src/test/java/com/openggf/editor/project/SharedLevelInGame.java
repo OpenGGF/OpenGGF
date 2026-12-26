@@ -19,6 +19,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredObjectProperties.Creation;
 import com.openggf.level.objects.creation.*;
 import com.openggf.level.objects.creation.CreationBehaviour.*;
+import com.openggf.mods.code.ModExecutionHost;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.RomTestUtils;
 import org.junit.jupiter.api.io.TempDir;
@@ -48,6 +49,7 @@ import static org.lwjgl.glfw.GLFW.*;
 class SharedLevelInGame {
     @TempDir Path data;
     private LiveEngineScript live;
+    private String owner = "my-bundle";
 
     @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
     void aBundleIsPlayedFromTheModsScreenAndLeavesTheGameAlone(GameId id) throws Exception {
@@ -73,22 +75,82 @@ class SharedLevelInGame {
         config.setConfigValue(SonicConfiguration.AUDIO_MUSIC_VOLUME, 0);
     }
 
+    /** The ordinary download plays a dropped file and the editor's finished file itself, and keeps both as mods. */
+    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
+    void theDownloadPlaysAFriendsFileItself(GameId id) throws Exception {
+        File rom = rom(id);
+        var module = GameModuleRegistry.createStockModule(id);
+        Path drop = Files.createDirectories(data.resolve("drop"));
+        var bundle = bundle(drop, id, module);
+        var document = act(id);
+        var finished = new LevelShareService().shareLevel(document, new LevelShareService.ShareRequest("My level", "Me", "One level", true,
+                drop.resolve("level.jar")), module);
+        LiveEngineScript.play(data, 1280, 720, config -> configure(config, id, rom),
+                engine -> { live = engine; downloadScript(id, bundle, document, finished); });
+    }
+
+    private void downloadScript(GameId id, LevelShareService.ShareResult bundle, EditorProjectDocument document,
+                                LevelShareService.ShareResult finished) throws Exception {
+        assertEquals(ModExecutionHost.Role.STANDARD, ModExecutionHost.ordinaryRole(), "Else the other process plays it, as the test below");
+        var page = live.importPage();
+        reach("the title", 600, () -> mode() == GameMode.MASTER_TITLE_SCREEN);
+        live.frames(120);
+        live.drop(bundle.outputJar());
+        reach("the page of the file", 3000, () -> page.isOpen() && !page.busy());
+        picture(id, "download-dropped");
+        assertNull(page.error());
+        owner = bundle.info().modId();
+        live.tap(GLFW_KEY_ENTER);
+        level(0);
+        picture(id, "download-level");
+        assertNull(page.session(), "no second process");
+        finish();
+        level(1);
+        finish();
+        reach("the title after the last level", 1200, () -> mode() == GameMode.MASTER_TITLE_SCREEN);
+        live.frames(90);
+        picture(id, "download-title-again");
+
+        var workspace = live.engine().getEditorProjectWorkspace();
+        live.inEngine(() -> workspace.openProject(document));
+        reach("the editor", 600, () -> mode() == GameMode.EDITOR);
+        live.inEngine(() -> workspace.shareFlow().showShareResult(finished, false));
+        live.frames(5);
+        picture(id, "download-shared");
+        owner = finished.info().modId();
+        live.tap(GLFW_KEY_ENTER);
+        level(0);
+        picture(id, "download-as-a-friend");
+        live.hold(GLFW_KEY_RIGHT);
+        reach("the editor after the goal", 1800, () -> mode() == GameMode.EDITOR);
+        live.release(GLFW_KEY_RIGHT);
+        live.frames(5);
+        picture(id, "download-editor-again");
+        assertSame(document, workspace.document());
+        try (var mods = Files.list(data.resolve("mods"))) {
+            assertEquals(2, mods.filter(file -> file.toString().endsWith(".jar")).count(), "both files are mods now");
+        }
+    }
+
+    private static LevelShareService.ShareResult bundle(Path folder, GameId id, GameModule module) throws Exception {
+        var files = List.of(folder.resolve("one.ogfproject"), folder.resolve("two.ogfproject"));
+        for (Path file : files) new EditorProjectStore().save(file, act(id));
+        return new LevelShareService().shareBundle(files, new LevelShareService.ShareRequest("My bundle", "A friend",
+                "Two short levels", true, folder.resolve("bundle.jar")), module);
+    }
+
     /**
-     * The build that players have never opens a file from somebody else. There the levels run in a second process,
+     * A player's build that isolates mods never opens a file from somebody else. There the levels run in a second process,
      * and they do here: a dropped file, the library and the editor's finished file. Only the sandbox of the
      * operating system around that process is missing.
      */
     @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
-    void thePlayersBuildPlaysAFriendsFileInAnotherProcess(GameId id) throws Exception {
+    void anIsolatingBuildPlaysAFriendsFileInAnotherProcess(GameId id) throws Exception {
         File rom = rom(id);
         var module = GameModuleRegistry.createStockModule(id);
-        Path drop = Files.createDirectories(data.resolve("drop")), bundle = drop.resolve("bundle.jar");
-        var files = List.of(drop.resolve("one.ogfproject"), drop.resolve("two.ogfproject"));
-        for (Path file : files) new EditorProjectStore().save(file, act(id));
-        var sharing = new LevelShareService();
-        sharing.shareBundle(files, new LevelShareService.ShareRequest("My bundle", "A friend", "Two short levels", true, bundle), module);
+        Path drop = Files.createDirectories(data.resolve("drop")), bundle = bundle(drop, id, module).outputJar();
         var document = act(id);
-        var finished = sharing.shareLevel(document, new LevelShareService.ShareRequest("My level", "Me", "One level", true,
+        var finished = new LevelShareService().shareLevel(document, new LevelShareService.ShareRequest("My level", "Me", "One level", true,
                 drop.resolve("level.jar")), module);
         LiveEngineScript.play(data, 1280, 720, () -> new WorkerProcess(data.resolve("worker.log")), config -> configure(config, id, rom),
                 engine -> { live = engine; playerScript(id, bundle, document, finished); });
@@ -192,7 +254,7 @@ class SharedLevelInGame {
     }
 
     /**
-     * The packaged game plays mods in a process of their own. This is that process's own entry, wire and
+     * A build that isolates mods plays them in a process of their own. This is that process's own entry, wire and
      * window, driven by the real player end; only the process boundary is missing.
      */
     @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
@@ -268,9 +330,9 @@ class SharedLevelInGame {
         catch (java.io.IOException unwritten) { throw new java.io.UncheckedIOException(unwritten); }
     }
 
-    private static boolean standing(int act) {
+    private boolean standing(int act) {
         return Engine.getInstance() != null && Engine.getInstance().getCurrentGameMode() == GameMode.LEVEL && GameServices.levelOrNull() != null
-                && manager().getCurrentAct() == act && zone() instanceof ZoneKey.Mod key && key.ownerModId().equals("my-bundle")
+                && manager().getCurrentAct() == act && zone() instanceof ZoneKey.Mod key && key.ownerModId().equals(owner)
                 && player() != null && !player().getDead() && !player().isControlLocked() && !player().getAir() && player().getCentreX() < 100;
     }
 
