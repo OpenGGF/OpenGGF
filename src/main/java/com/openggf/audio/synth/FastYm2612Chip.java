@@ -64,6 +64,9 @@ public final class FastYm2612Chip implements FmChip {
     private final int[] runOut = new int[FmDsp.CHANNELS * MAX_RUN];
     private final int[] runLeft = new int[MAX_RUN];
     private final int[] runRight = new int[MAX_RUN];
+    /** The current run's DAC bytes and the frames they land in. */
+    private final int[] runDacFrames = new int[MAX_RUN];
+    private final int[] runDacValues = new int[MAX_RUN];
     private final BlipResampler resampler = new BlipResampler(INTERNAL_RATE, Ym2612Chip.getDefaultOutputRate());
     private final boolean[] mutes = new boolean[6];
     /** Presentation gains ({@link FmChip#setOutputGain}); never part of a snapshot or backup. */
@@ -314,31 +317,59 @@ public final class FastYm2612Chip implements FmChip {
      * drum rates (about one byte per 4 frames) that is sub-sample jitter.
      */
     private void serviceDacFrame() {
+        int value = nextDacByte(internalCycles);
+        if (value != NO_DAC_VALUE) {
+            dsp.writeRegister(0, DAC_REGISTER, value);
+        }
+    }
+
+    /** Advances the stream by the frame starting at {@code cycle}: its byte, or {@link #NO_DAC_VALUE}. */
+    private int nextDacByte(long cycle) {
         if (dacSampleId == NO_DAC_VALUE) {
-            return;
+            return NO_DAC_VALUE;
         }
         dacAccumulator += FmDacTiming.TICK_UNITS_PER_FRAME;
         if (dacAccumulator < dacPeriod) {
-            return;
+            return NO_DAC_VALUE;
         }
         dacAccumulator -= dacPeriod;
         int value = dacSampleAt(dacIndex);
         if (value == NO_DAC_VALUE) {
             dacSampleId = NO_DAC_VALUE;
             dacSampleEndPending++;
-            return;
+            return NO_DAC_VALUE;
         }
         dacIndex++;
-        dsp.writeRegister(0, DAC_REGISTER, value);
         // Observable like any other write: the ROM sends it over the same
         // address/data pair the sequencer uses.
         writeObserver.onYm2612Write(0, DAC_REGISTER, value);
         if (writeObserver.observesPhysicalWrites()) {
-            writeObserver.onYm2612BusWrite(internalCycles, 0, DAC_REGISTER,
+            writeObserver.onYm2612BusWrite(cycle, 0, DAC_REGISTER,
                     ChipWriteObserver.PhysicalWriteOrigin.DAC_STREAM);
-            writeObserver.onYm2612BusWrite(internalCycles, 1, value,
+            writeObserver.onYm2612BusWrite(cycle, 1, value,
                     ChipWriteObserver.PhysicalWriteOrigin.DAC_STREAM);
         }
+        return value;
+    }
+
+    /** Streams the run's bytes into {@link #runDacFrames} and {@link #runDacValues}. */
+    private int collectDacBytes(int frames) {
+        int count = 0;
+        for (int frame = 0; frame < frames; frame++) {
+            int value = nextDacByte(internalCycles + (long) CYCLES_PER_FRAME * frame);
+            if (dacSampleId == NO_DAC_VALUE) {
+                break; // the sample ended, and its clock with it
+            }
+            if (value != NO_DAC_VALUE) {
+                runDacFrames[count] = frame;
+                runDacValues[count++] = value;
+            }
+            int idle = Math.clamp((dacPeriod - 1 - dacAccumulator) / FmDacTiming.TICK_UNITS_PER_FRAME,
+                    0, frames - frame - 1);
+            dacAccumulator += FmDacTiming.TICK_UNITS_PER_FRAME * idle;
+            frame += idle;
+        }
+        return count;
     }
 
     private int dacSampleAt(int index) {
@@ -553,18 +584,14 @@ public final class FastYm2612Chip implements FmChip {
 
     /**
      * {@link #renderInternalFrame} for up to {@code limit} frames: the first may land writes, and the
-     * run stops before the next frame that can.
+     * run stops before the next frame that can. The DAC stream's bytes are part of the run.
      */
     private void renderInternalRun(int limit) {
         busCredit = Math.max(0, busCredit - CYCLES_PER_FRAME);
         landPendingOps();
-        serviceDacFrame();
         int frames = 1 + Math.min(framesUntilWrite(), limit - 1);
         busCredit = Math.max(0, busCredit - CYCLES_PER_FRAME * (frames - 1));
-        if (dacSampleId != NO_DAC_VALUE) {
-            dacAccumulator += FmDacTiming.TICK_UNITS_PER_FRAME * (frames - 1);
-        }
-        dsp.renderFrames(runOut, MAX_RUN, frames);
+        dsp.renderFrames(runOut, MAX_RUN, frames, runDacFrames, runDacValues, collectDacBytes(frames));
         Arrays.fill(runLeft, 0, frames, 0);
         Arrays.fill(runRight, 0, frames, 0);
         for (int ch = 0; ch < 6; ch++) {
@@ -576,12 +603,9 @@ public final class FastYm2612Chip implements FmChip {
         internalCycles += (long) CYCLES_PER_FRAME * frames;
     }
 
-    /** Frames after the current one in which neither the bus nor the DAC stream can write. */
+    /** Frames after the current one in which the bus cannot write. */
     private int framesUntilWrite() {
-        int bus = pendingCount == 0 ? MAX_RUN : busCredit / CYCLES_PER_FRAME - 1;
-        int dac = dacSampleId == NO_DAC_VALUE ? MAX_RUN
-                : (dacPeriod - 1 - dacAccumulator) / FmDacTiming.TICK_UNITS_PER_FRAME;
-        return Math.max(0, Math.min(bus, dac));
+        return pendingCount == 0 ? MAX_RUN : Math.max(0, busCredit / CYCLES_PER_FRAME - 1);
     }
 
     private void mixRun(int offset, int frames, int gain, int enabled) {

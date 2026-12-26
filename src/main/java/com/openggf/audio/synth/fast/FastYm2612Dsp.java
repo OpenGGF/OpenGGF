@@ -999,10 +999,14 @@ public final class FastYm2612Dsp implements FmDsp {
      * is about to change, as one run over local variables.
      */
     @Override
-    public void renderFrames(int[] out, int stride, int frames) {
+    public void renderFrames(int[] out, int stride, int frames, int[] dacFrames, int[] dacValues, int dacWrites) {
         if (scalar[S_SSG_ENABLED_MASK] != 0) {
             // SSG-EG tests every keyed operator on every frame.
+            int written = 0;
             for (int i = 0; i < frames; i++) {
+                if (written < dacWrites && dacFrames[written] == i) {
+                    writeRegister(0, 0x2A, dacValues[written++]);
+                }
                 renderFrame(singleFrame);
                 for (int channel = 0; channel < CHANNELS; channel++) {
                     out[channel * stride + i] = singleFrame[channel];
@@ -1044,14 +1048,28 @@ public final class FastYm2612Dsp implements FmDsp {
         for (int channel = 0; channel < CHANNELS; channel++) {
             renderUntil(channel, frames, out, stride);
         }
+        // The DAC only replaces channel 6's output, so its writes never split the channels' runs.
         int dac = 5 * stride;
-        int first = 0;
+        int from = 0;
+        for (int i = 0; i < dacWrites; i++) {
+            replaceWithDac(out, dac + from, dac + dacFrames[i]);
+            from = dacFrames[i];
+            writeRegister(0, 0x2A, dacValues[i]);
+        }
+        replaceWithDac(out, dac + from, dac + frames);
+    }
+
+    /** Channel 6 for {@code out[from..to)}, where the only DAC write left to admit is the first frame's. */
+    private void replaceWithDac(int[] out, int from, int to) {
+        if (from == to) {
+            return;
+        }
         if (dacOutputSlots[6] != 0) {
-            out[dac] = mixDacSlots(out[dac]);
-            first = 1;
+            out[from] = mixDacSlots(out[from]);
+            from++;
         }
         if (scalar[S_DAC_ENABLED] != 0) {
-            Arrays.fill(out, dac + first, dac + frames, (scalar[S_DAC_VALUE] - 0x80) << 6);
+            Arrays.fill(out, from, to, (scalar[S_DAC_VALUE] - 0x80) << 6);
         }
     }
 
