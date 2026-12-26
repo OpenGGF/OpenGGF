@@ -131,6 +131,17 @@ class SceneTest {
             assertTrue(kit.disabledOwners().isEmpty());assertTrue(kit.findings().isEmpty(),kit.findings()::toString);
         }
     }
+    @Test void hudClicksUseTheVisibleMapLabelAndLastRowOfHotbar() throws Exception {
+        try(var kit=open(work.resolve("mods"),work.resolve("saves"))) {
+            begin(kit);assertFalse(kit.draw().isEmpty());
+            click(kit,180,209);
+            Object world=call(kit,"world");
+            assertEquals(1,world.getClass().getField("slot").getInt(world));
+            assertFalse(kit.draw().isEmpty());
+            click(kit,167,216);
+            assertEquals("MAP",call(kit,"screen"));
+        }
+    }
     @Test void atlasPansAcrossTheExpandedWorldWithoutAdvancingGameplay() throws Exception {
         try(var kit=open(work.resolve("mods"),work.resolve("saves"))) {
             begin(kit);press(kit,GLFW_KEY_M);

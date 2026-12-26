@@ -51,16 +51,19 @@ public final class FrontierScene implements ModScene,DebuggableScene {
         if(ctx.keyPressed(SceneKeys.M)){openMap();return;}
         if(ctx.keyPressed(SceneKeys.F1)){help("PLAY");return;}
         if(ctx.mouse().leftPressed()) {
-            if(ctx.mouse().over(ctx.width()-170,7,162,30)){screen="JOURNAL";journalPage=-1;return;}
-            if(ctx.mouse().over(8,210,212,14)) {
-                int mx=ctx.mouse().x();screen=mx<63?"INVENTORY":mx<115?"CRAFT":mx<174?"JOURNAL":"MAP";if(screen.equals("JOURNAL"))journalPage=-1;if(screen.equals("MAP"))openMap();return;
+            String panel=view.hudHit(ctx.mouse(),ctx.width());
+            if(panel!=null) {
+                screen=panel;
+                if(screen.equals("JOURNAL"))journalPage=-1;
+                if(screen.equals("MAP"))openMap();
+                return;
             }
         }
         for(int i=0;i<8;i++)if(ctx.keyPressed(SceneKeys.DIGIT_1+i))world.slot=i;
         if(ctx.keyPressed(SceneKeys.Q))world.slot=(world.slot+7)%8;
         if(ctx.keyPressed(SceneKeys.R))world.slot=(world.slot+1)%8;
         if(ctx.mouse().wheel()!=0)world.slot=Math.floorMod(world.slot-Integer.signum(ctx.mouse().wheel()),8);
-        if(ctx.mouse().leftPressed()&&ctx.mouse().over((ctx.width()-240)/2,181,240,28)) {
+        if(ctx.mouse().leftPressed()&&view.overBar(ctx.mouse(),ctx.width())) {
             world.slot=(ctx.mouse().x()-(ctx.width()-240)/2)/30;return;
         }
         int move=(ctx.buttonDown(SceneButtons.RIGHT)||ctx.keyDown(SceneKeys.D)?1:0)-(ctx.buttonDown(SceneButtons.LEFT)||ctx.keyDown(SceneKeys.A)?1:0);
@@ -83,7 +86,8 @@ public final class FrontierScene implements ModScene,DebuggableScene {
         tx=Math.max(1,Math.min(world.width-2,tx));ty=Math.max(0,Math.min(world.height-3,ty));world.aimX=tx;world.aimY=ty;
         if(ctx.keyPressed(SceneKeys.E)||ctx.buttonPressed(SceneButtons.UP))interact(ctx,tx,ty);
         if(ctx.keyPressed(SceneKeys.H)&&world.heal())ctx.audio().playSfx(0x33);
-        boolean mouseWorld=ctx.mouse().inside()&&ctx.mouse().y()>32&&ctx.mouse().y()<180;
+        boolean mouseWorld=ctx.mouse().inside()&&ctx.mouse().y()>32&&ctx.mouse().y()<180
+                &&!view.overBar(ctx.mouse(),ctx.width())&&view.hudHit(ctx.mouse(),ctx.width())==null;
         if(ctx.buttonDown(SceneButtons.C)||ctx.keyDown(SceneKeys.F)||mouseWorld&&ctx.mouse().leftDown()) {
             if(world.use(tx,ty)){ctx.audio().playSfx(world.selected().weapon()?0x42:0x3D);}
         }else {world.mining=0;}
