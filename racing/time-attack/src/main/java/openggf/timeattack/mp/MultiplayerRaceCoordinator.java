@@ -118,13 +118,13 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
 
     public MultiplayerRaceCoordinator(RaceTransport transport, ClientRaceSession session) {
         this(transport, session, System::currentTimeMillis, null, false,
-                new GhostStore(Path.of("ghosts")));
+                new GhostStore(openggf.timeattack.TimeAttackScene.dataPath("ghosts")));
     }
 
     public MultiplayerRaceCoordinator(RaceTransport transport, ClientRaceSession session,
                                       LongSupplier clockMillis) {
         this(transport, session, clockMillis, null, false,
-                new GhostStore(Path.of("ghosts")));
+                new GhostStore(openggf.timeattack.TimeAttackScene.dataPath("ghosts")));
     }
 
     public MultiplayerRaceCoordinator(RaceTransport transport, ClientRaceSession session,

@@ -42,7 +42,7 @@ android {
             buildConfigField 'String', 'CATALOGUE_KEY', groovy.json.JsonOutput.toJson(catalogueKey)
         }
         versionCode setting('openggfVersionCode', 'OPENGFF_VERSION_CODE').orElse('1').get().toInteger()
-        versionName setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.8.0-prerelease').get()
+        versionName setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.8.20261226').get()
     }
 
     lint {

@@ -5,7 +5,8 @@ readable and historical versions can be referenced directly.
 
 ## Release files
 
-- [0.8 prerelease / current development snapshot](CHANGELOG.0.8.prerelease.md) — the 0.8 development line on `develop`.
+- [0.8.20261226](CHANGELOG.0.8.md)
+- [0.8.20261225](CHANGELOG.0.8.md)
 - [0.7.20261105](CHANGELOG.0.7.md)
 - [0.6.20260917](CHANGELOG.0.6.md)
 - [0.6.20260911](CHANGELOG.0.6.md)
@@ -17,9 +18,11 @@ readable and historical versions can be referenced directly.
 - [0.05](CHANGELOG.0.05.md)
 - [0.01](CHANGELOG.0.01.md)
 
-## 0.8 development documentation
+## 0.8 release documentation
 
-- [Development summary](docs/changelog/v0.8-release-summary.md)
+- [Release summary](docs/changelog/v0.8-release-summary.md)
+- Release notes: [0.8.20261226](RELEASE_NOTES_v0.8.20261226.md), [0.8.20261225](RELEASE_NOTES_v0.8.20261225.md)
+- [Updating a mod for API 0.8.0](docs/modding/getting-started.md#updating-an-older-project)
 - [Development ledger](docs/changelog/v0.8-prerelease-detailed.md)
 - [Release-8 trace scope](docs/status/trace-scope-release-8.md)
 - [0.8 roadmap](docs/project/v0.8-roadmap.md)
@@ -47,8 +50,8 @@ separate.
 
 0.7 shipped re-scoped: the complete S3K character routes, the four full-run
 trace chains and whole-campaign qualification named by the roadmap were not met
-and are accepted limitations, listed in the release summary. The Mod API remains
-an unpublished candidate and publishes with 0.8.
+and are accepted limitations, listed in the release summary. The Mod API was an
+unpublished candidate in 0.7. Version 0.8.0 is the first published contract.
 
 ## Published 0.6 documentation
 

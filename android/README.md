@@ -207,7 +207,8 @@ without changing it. Choose **Use global** or **Use stock** to reset an override
 Tap the title to start. Native menus show a directional pad, a gold check to
 confirm, and Back where available. Tap a Data Select slot, a visible title
 choice, a level row or a Sonic 2 Competition card to select it, then tap the
-same choice again to confirm.
+same choice again to confirm. On the Sonic CD title screen, tap either
+arrow to change the option, then tap the option itself to choose it.
 
 On the Blue Spheres menu, tap **Back** to return to the game shelf. If the
 shelf shows a paused card, choose **Resume** to return to the same level

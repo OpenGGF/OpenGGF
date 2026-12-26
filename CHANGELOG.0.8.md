@@ -1,8 +1,35 @@
-# OpenGGF 0.8.prerelease — Development changelog
+# OpenGGF 0.8.20261226
 
-Unreleased. Development since the [0.7.20261105](CHANGELOG.0.7.md) release. Add entries
-under the matching area heading; see the
-[documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
+26 December 2026. Fixes three crashes in 0.8.20261225, four Boss Rush fights
+that could break, and modified Sonic 2 ROMs that wouldn't start. Time Attack
+gameplay and Mod API 0.8.0 are unchanged, so players on the two versions can
+race each other in the same rooms.
+
+- **Teams with two partners:** the title screen no longer stops with "Mod key
+  must contain exactly one colon" when a team has more than one partner.
+- **Super Sonic in mods:** loading Super Sonic's sprites no longer uses up the
+  memory on a phone. This crashed Super Sonic Bros when Sonic broke a Super
+  monitor. It could also affect Slay the Robotnik and Three Islands.
+- **Blue Spheres:** clearing a stage as Sonic no longer runs out of memory on
+  a phone. This was the Blue Spheres game in **Extras**. Special Stages in
+  Sonic 3 & Knuckles weren't affected. On wide screens, the stage is also back
+  in the middle instead of over to the right.
+- **Boss Rush:** the Chemical Plant, Casino Night and Metropolis bosses no
+  longer vanish when you run in from the previous fight. That left the arena
+  locked with nothing to hit. The Mystic Cave fight no longer crashes after
+  the same kind of arrival.
+- **Modified Sonic 2 ROMs:** a ROM whose sound driver has been changed starts
+  again instead of stopping with "Could not decode Sonic 2 PSG envelopes". Some
+  notes play without their volume changes. For full sound, use an unmodified
+  World REV00 or REV01 ROM.
+- **Sonic 1's Sonic:** he now curls into a spinning ball while charging a Spin
+  Dash from another game. Before, he stood still or ducked.
+
+# OpenGGF 0.8.20261225
+
+25 December 2026. Changes since [0.7.20261105](CHANGELOG.0.7.md).
+For downloads, upgrade instructions and known limits, see the
+[release summary](docs/changelog/v0.8-release-summary.md).
 
 ## Frame-deadline performance
 
@@ -3138,8 +3165,7 @@ under the matching area heading; see the
 - **S2 and KiS2 touch checks reach off-screen objects:** the ROM's touch scan
   has no on-screen test, so objects outside the main camera can now hurt,
   give rings or be destroyed. Sonic 1 keeps its on-screen test. The rule is a
-  new `ObjectInteractionRules` component, which changes that record in the
-  unpublished 0.7 candidate Mod API.
+  new `ObjectInteractionRules` component in Mod API 0.8.0.
 
 - **S2 Casino Night conveyor belts carry the sidekick:** `Obj72` moves both
   players, as the ROM does, so a CPU sidekick rides the belts too, in Sonic 2
@@ -3232,6 +3258,13 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Mod API 0.8.0** is the first published contract. Rebuild code mods made
+  with the 0.7.0 candidate using the engine and SDK in `OpenGGF-creator-kit.zip`.
+  Set `engineApiRange` to `">=0.8.0 <0.9.0"` and test the new JAR.
+  The [creator handbook](docs/modding/getting-started.md#updating-an-older-project)
+  covers the import changes. The development entries below describe the API
+  as it was when each change landed.
+
 - Give mods that ask for a wide view the full camera width, even with
   Native drawing selected. This keeps Sonic Survivors' menus centred and
   gives Infinite Sonic and Putt-Putt Paradise the playfield they request.
@@ -3269,7 +3302,9 @@ under the matching area heading; see the
   **Will It Run?** needs a Doom WAD and stays on desktop. Stageplay scenes
   need a second program that Android cannot run, so **Stageplay Demo** is
   left out and **Three Islands** shows its written scenes instead. **Time Attack**
-  offers solo races on Android. LAN and online rooms stay on desktop.
+  offers solo races on Android and saves their best times and ghosts in the
+  app's own storage. Its Settings page there leaves out the name and the
+  online rows. LAN and online rooms stay on desktop.
   **Putt-Putt Paradise** offers Practice and Local Two Players on Android.
   Host and Join stay on desktop.
   **Sitar Hero**'s menus work by touch; playing a song needs a controller or
@@ -4245,8 +4280,7 @@ under the matching area heading; see the
   CD authored acts support fixed-height water, collectible rings with disc art,
   fixed vertical and horizontal springs, ten-ring monitors, and owned objects, which
   spawn in X order whether or not the act has rings. Audio-state
-  restoration also restores the native/streamed music selection. This extends
-  unpublished API candidate 0.7.0.
+  restoration also restores the native/streamed music selection.
 
 
 - **Game rules belong to the module:** `GameModule.getPolicies()` now returns an
@@ -4259,7 +4293,7 @@ under the matching area heading; see the
   `getPolicies()` instead of wrapping physics. Cross-game donation goes through
   one composer that takes whole policies and the donor's declared capabilities,
   so only the listed player abilities can come from the donor. Gameplay is
-  unchanged. Compiled mods need rebuilding against the 0.7.0 candidate; see the
+  unchanged. Rebuild compiled mods with the 0.8 Creator Kit. See the
   [migration note](docs/architecture/mod-api-compatibility.md#game-policy-ownership-candidate-migration).
   The same record now holds `AudioRules` for playback modes and SMPS fade timing.
   Audio profiles keep the ROM catalogue and driver services. Patches that change

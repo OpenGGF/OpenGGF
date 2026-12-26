@@ -205,12 +205,12 @@ run the testing guide's actual tool preflight with Lua 5.4 before release checks
 without executing or awarding coverage. Omit `--expected-candidate` for routine
 mutable development; only the strict `--run` invocation binds qualification.
 
-The strict mode reuses the committed
-`tools/testing/aiz-hcz-route-obligations.json` inventory: 26 meaningful native
-Sonic+Tails cases across six classes, covering independent AIZ1/HCZ1 routes,
-seven AIZ1 and ten HCZ1 rewind spots, HCZ1 arena admission at all five menu widths
-(320, 352, 400, 528 and 800), and both outgoing
-reload boundaries. It does not permit a substituted inventory or old `--reports`.
+Strict mode requires all 27 Sonic and Tails cases in the six classes listed in
+`tools/testing/aiz-hcz-route-obligations.json`. They cover independent AIZ1 and
+HCZ1 routes, a fast restart after the AIZ1 forest fire, seven AIZ1 and ten HCZ1
+rewind spots, HCZ1 arena admission at all five menu widths (320, 352, 400, 528
+and 800), and both outgoing reloads.
+It does not permit a substituted inventory or old `--reports`.
 It enforces HEAD equality, a clean checkout (optional research submodules
 excluded), committed build/source contents, and no ignored extra source/fixture
 inputs. It verifies the inventory's original S3&K SHA-1 and required fixtures,

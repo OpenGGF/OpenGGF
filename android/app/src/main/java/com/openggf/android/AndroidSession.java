@@ -50,6 +50,9 @@ final class AndroidSession {
         // Players see the version the APK was released under, as Android's app info shows it.
         System.setProperty(com.openggf.version.AppVersion.RELEASE_NAME_PROPERTY, BuildConfig.VERSION_NAME);
         host = new AndroidHost(this, application);
+        // The process working directory is "/", so Time Attack keeps ghosts and identity in the
+        // app's files folder (TimeAttackScene.DATA_DIR_PROPERTY). Set before any mod loads.
+        System.setProperty("openggf.timeAttack.dataDir", host.storage().files().toString());
         gamepads = new AndroidGamepads(application, ui);
     }
 

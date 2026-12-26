@@ -66,7 +66,7 @@ explains what was tested.
 
 ## Working on the engine or an older mod
 
-- [Candidate API changes and rebuilding](getting-started.md#updating-an-older-project)
+- [Updating a project built with the candidate SDK](getting-started.md#updating-an-older-project)
 - [Maintained sample gallery](samples/index.md) and [the repository's mod-authoring skill](../../.agents/skills/mod-authoring/SKILL.md)
 - [Catalogue size tests](tools/scalability.md), [framework audit](../architecture/audits/2026-10-12-mod-author-framework-audit.md),
   [deferred work](BACKLOG.md) and [GUI tooling evaluation](GUI_TOOLING_EVALUATION.md).

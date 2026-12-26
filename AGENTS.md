@@ -17,7 +17,7 @@ OpenGGF is an alpha Java 25 reimplementation of Sonic 1, Sonic 2,
 Knuckles in Sonic 2 and Sonic 3 & Knuckles for research and preservation.
 [Sonic CD is in development preview](docs/guide/playing/game-status.md#sonic-cd-development-preview).
 Players supply their own ROMs and disc images. The editor is experimental
-and the Mod API is an unpublished candidate. The project has no Sega affiliation.
+and this release publishes Mod API 0.8.0. The project has no Sega affiliation.
 
 Accuracy means reproducing the shipped ROMs, never tuning to make a fixture pass. Explain differences with the disassembly. Prioritise S3K playable routes and keep AIZ → HCZ stable; pick later work by route blockers and trace frontiers. Cleanup must serve the task or remove an active risk.
 

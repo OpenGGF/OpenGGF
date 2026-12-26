@@ -21,7 +21,9 @@ You can also [change one playable pose](quickstarts/playable-skin.md) or
 1. Install a **Java 25 JDK** and **Python 3**. The JDK includes `javac`, which turns
    Java files into code the game can run. A player installation of OpenGGF alone
    doesn't include the tools to build a mod.
-2. Get **one creator kit**. If you already have `OpenGGF-creator-kit.zip`, use it.
+2. Get **one creator kit**. Download `OpenGGF-creator-kit.zip` from the
+   [0.8 release](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261226)
+   for the first published API, `0.8.0`.
    For a development build, sign in to GitHub, open [Candidate creator kit](https://github.com/OpenGGF/OpenGGF/actions/workflows/creator-kit.yml)
    and choose a successful build of a revision you trust. Under **Artifacts** download
    `OpenGGF-unpublished-creator-kit`. If the download contains another ZIP, unpack
@@ -177,9 +179,10 @@ It describes the API in this kit. [See the extraction command and kit contents](
 ## Updating an older project
 
 Keep `engine.jar`, `sdk.jar` and `mod-testkit.jar` from one build. Look up
-`apiVersion`, `apiStatus` and `sourceCommit` in `creator-kit.json`. A candidate API
-can change between commits without a version bump. Rebuild your code when changing
-candidates. The two common import changes below apply to older projects only.
+`apiVersion`, `apiStatus` and `sourceCommit` in `creator-kit.json`. If you
+used the 0.7.0 candidate, rebuild with the 0.8 kit, update `engineApiRange`
+to `">=0.8.0 <0.9.0"` and test your new JAR in the matching engine.
+The two common import changes below apply to older projects only.
 
 ## Game contract import migration
 

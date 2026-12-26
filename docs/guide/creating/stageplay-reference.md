@@ -5,7 +5,7 @@ for looking things up. To learn Stageplay, start with
 [your first film](stageplay-first-film.md); for the terminal tools, see
 [Stageplay from the terminal](stageplay-authoring.md).
 
-It describes the **0.8.prerelease development line**. The screenplay is
+It describes **OpenGGF 0.8.20261226**. The screenplay is
 version 8 and the saved scene (`.stageplay`) is version 10. OpenGGF 0.7 wrote
 screenplay version 7 and scene version 9; both still load unchanged and are
 saved in the current version. Older versions are rejected.

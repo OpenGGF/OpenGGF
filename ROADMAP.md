@@ -4,11 +4,13 @@ Current release planning is owned by the [0.8 feature roadmap](docs/project/v0.8
 0.7 shipped as 0.7.20261105, re-scoped: the [0.7 campaign roadmap](docs/project/v0.7-roadmap.md)
 milestones it did not meet moved to 0.8 as accepted limitations (see the
 [release summary](docs/changelog/v0.7-release-summary.md#known-limitations-and-release-status)).
-Master carries 0.7.20261105, develop 0.8.prerelease and next 0.9.prerelease. Implemented
-additions keep their explicit experimental/support limits; 0.8 graduation does
-not require removing them from 0.7. See the [availability matrix](docs/project/v0.7-roadmap.md#feature-availability-during-07).
+The [0.8 release](docs/changelog/v0.8-release-summary.md) publishes
+Mod API 0.8.0. The [release policy](mod-api-release-policy.properties) assigns
+0.8 to `master`, 0.9 to `develop` and 0.10 to `next` after rollover. The
+[0.7 availability matrix](docs/project/v0.7-roadmap.md#feature-availability-during-07)
+records what the earlier release included.
 
-## Additions to the 0.8 candidate
+## Additions to 0.8
 
 The [experimental Android app](android/README.md) shares the desktop engine.
 It supports Android 10 and newer. The [signed catalogue](docs/modding/formats/catalogue.md)

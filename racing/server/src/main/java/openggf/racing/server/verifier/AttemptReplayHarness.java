@@ -26,7 +26,6 @@ import com.openggf.game.patch.ModuleResolutionService;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tools.RecordingFrameDriver;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
-import com.openggf.version.AppVersion;
 
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -80,8 +79,8 @@ public final class AttemptReplayHarness {
             if (!rom.open(romPath.toString())) {
                 return failure("ROM open failed");
             }
-            String actualFingerprint = new DeterminismFingerprint(
-                    AppVersion.get(), rom.calculateChecksum()).asString();
+            String actualFingerprint = DeterminismFingerprint.ofThisBuild(
+                    rom.calculateChecksum()).asString();
             if (!actualFingerprint.equals(recording.start().fingerprint())) {
                 return failure("fingerprint mismatch");
             }
@@ -327,8 +326,8 @@ public final class AttemptReplayHarness {
             if (!rom.open(romPath.toString())) {
                 throw new IllegalArgumentException("ROM open failed");
             }
-            return new DeterminismFingerprint(
-                    AppVersion.get(), rom.calculateChecksum()).asString();
+            return DeterminismFingerprint.ofThisBuild(
+                    rom.calculateChecksum()).asString();
         } catch (java.io.IOException failure) {
             throw new IllegalArgumentException("ROM checksum failed", failure);
         }
