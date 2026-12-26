@@ -470,4 +470,16 @@ class PeopleRulesTest {
                 .filter(view -> "marble_chip".equals(view.item())).findFirst().orElseThrow();
         assertEquals(4, letter.count());
     }
+
+    @Test void translatorReactionsFollowTheEventForTheChosenFarmer() {
+        var reaction = new Line("HELLO").after("tails_2", 2);
+        for (String farmer : java.util.List.of("tails", "sonic")) {
+            String event = farmer.equals("tails") ? "sonic_2t" : "tails_2";
+            for (int days : new int[]{1, 3}) {
+                var situation = new Situation(1, 0, 1, 1, 20 + days, 720, false, farmer,
+                        java.util.Set.of(), 4, true, false, java.util.Map.of(event, 20));
+                assertEquals(days <= 2, reaction.matches(situation), farmer);
+            }
+        }
+    }
 }
