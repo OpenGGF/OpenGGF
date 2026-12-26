@@ -117,6 +117,19 @@ class StandTest {
         assertFalse(homing.busy());
     }
 
+    @Test void arrowNavigationDiscardsTheOldPausePrefix() throws Exception {
+        Course course = course(LaunchIntent.Mode.ARCADE);
+        var hud = course.hud();
+        var selection = Hud.class.getDeclaredField("pauseIndex");
+        selection.setAccessible(true);
+        hud.pauseInput(course, "R", false, false, false);
+        hud.pauseInput(course, "", false, false, true);
+        assertEquals(2, selection.getInt(hud));
+        hud.pauseInput(course, "", false, true, false);
+        hud.pauseInput(course, "QUIT", false, false, false);
+        assertEquals(2, selection.getInt(hud));
+    }
+
     @Test void onlyMonitorMusicRestoresOnExpiry() {
         var music = new Sounds.MonitorMusic();
         assertFalse(music.restoreOnExpiry(0));
