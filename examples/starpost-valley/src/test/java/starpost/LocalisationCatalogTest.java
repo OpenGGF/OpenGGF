@@ -184,4 +184,8 @@ final class LocalisationCatalogTest {
         }
         assertNotEquals(Msg.professionDesc(messages, "smelter"), Msg.professionDesc(messages, "scrapper"));
     }
+
+    @Test void swarmForecastResolvesInTheMorningCatalog() throws Exception {
+        assertEquals(Game.weatherName(Game.SWARM), Msg.weather(loadSource(), Game.SWARM));
+    }
 }

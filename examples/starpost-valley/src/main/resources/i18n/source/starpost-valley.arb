@@ -5253,6 +5253,7 @@
     "description": "Weather label."
   },
   "prof.inactive": "NO EFFECT IN THIS VERSION.",
+  "weather.4": "BADNIK SWARM",
   "weather.3": "SNOW",
   "@weather.3": {
     "description": "Weather label."
