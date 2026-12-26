@@ -90,7 +90,7 @@ class GamePersistenceTest {
                     default -> throw new AssertionError(method.getName());
                 });
         ModMessages messages = new ModMessages() {
-            public String text(String id) { return id; }
+            public String text(String id) { return id.equals("field.monitor_empty") ? "Translated ".repeat(40) : id; }
             public String text(String id, Map<String, ?> args) { return id; }
             public String languageTag() { return "en"; }
         };
@@ -147,5 +147,35 @@ class GamePersistenceTest {
         } finally {
             Locale.setDefault(old);
         }
+    }
+
+    @Test void anEmptyChestStaysOnScreenForTheWholeTranslatedMessage() throws Exception {
+        Game game = game(new Storage());
+        game.progress = new Progress(1);
+        var zone = threeislands.core.Zone.STAR_LIGHT;
+        int[] pixels = new int[32 * 32];
+        java.util.Arrays.setAll(pixels, i -> 0xFF304050 + i % 3);
+        var terrain = new com.openggf.mods.scene.SceneImage(32, 32, pixels);
+        var kit = (SceneLevelKit) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{SceneLevelKit.class}, (p, m, args) -> switch (m.getName()) {
+                    case "palette", "playableArea" -> new int[]{0, 0, 800, 600};
+                    case "rows", "blockSize" -> 32;
+                    case "blockCount" -> 2;
+                    case "blockImage" -> terrain;
+                    case "backdrop" -> null;
+                    default -> throw new AssertionError(m);
+                });
+        var stage = new threeislands.field.Stage(zone, kit, null, null);
+        var field = new threeislands.field.Field(zone, null, threeislands.field.Dungeon.of(zone));
+        var screen = new threeislands.screen.FieldScreen(game, stage, field);
+        var chest = field.spots.stream().filter(s -> s.kind == threeislands.field.Field.Kind.CHEST)
+                .findFirst().orElseThrow();
+        chest.done = true;
+        var touch = screen.getClass().getDeclaredMethod("touch", Game.class, chest.getClass());
+        touch.setAccessible(true);
+        touch.invoke(screen, game, chest);
+        var ticks = screen.getClass().getDeclaredField("toastTicks");
+        ticks.setAccessible(true);
+        assertEquals(threeislands.view.Ui.textHoldTicks(game.messages.text("field.monitor_empty")), ticks.getInt(screen));
     }
 }
