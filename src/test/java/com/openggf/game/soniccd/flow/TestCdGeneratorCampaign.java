@@ -95,6 +95,31 @@ class TestCdGeneratorCampaign {
         game.until(() -> game.row().timerPaused(), 480, CdFlowHarness.RIGHT);
     }
 
+    @Test
+    void rememberedMonitorReturnsAsShell(@TempDir Path save) throws Exception {
+        try (var game = campaign(save)) {
+            game.newGame();
+            playable(game, CdStagePayload.R11A);
+            var objects = GameServices.level().getObjectManager();
+            var type = com.openggf.game.soniccd.objects.common.CdMonitor.class;
+            game.place(0x950, 0x4A0, 0x8B0, 0x430);
+            game.idle(2);
+            var box = objects.activeObjectsOfType(type).stream()
+                    .filter(o -> o.getX() == 0x99A).findFirst().orElseThrow();
+            assertEquals(0x46, box.getCollisionFlags());
+            com.openggf.level.objects.ObjectLifetimeOps.markSpawnRemembered(objects, box.getSpawn());
+            game.place(0xBA0, 0x400, 0xB00, 0x390);
+            game.idle(3);
+            assertFalse(objects.activeObjectsOfType(type).contains(box));
+            game.place(0x950, 0x4A0, 0x8B0, 0x430);
+            game.idle(2);
+            var shell = objects.activeObjectsOfType(type).stream()
+                    .filter(o -> o.getX() == 0x99A).findFirst().orElseThrow();
+            assertEquals(0, shell.getCollisionFlags());
+            assertEquals(0x11, shell.mapFrame());
+        }
+    }
+
     private static void warp(CdFlowHarness game, boolean past, CdStagePayload target) {
         // As in TestCdStageLoadRewind, start in open air and advance the post timer.
         // The live warp, destination choice, fade and program load must still run.
