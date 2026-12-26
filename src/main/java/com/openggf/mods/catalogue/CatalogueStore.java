@@ -15,6 +15,7 @@ import com.openggf.mods.ModStateStore;
 import com.openggf.mods.ModType;
 import com.openggf.mods.SemanticVersion;
 import com.openggf.mods.VersionRange;
+import com.openggf.mods.catalogue.ModCatalogue.Official;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 
 import java.io.IOException;
@@ -44,8 +45,10 @@ final class CatalogueStore {
     private final Path index;
     private final CatalogueVerifier verifier;
     private final ModStateStore preferences;
+    private final CatalogueDevice device;
 
-    CatalogueStore(Path state, CatalogueVerifier verifier) {
+    CatalogueStore(Path state, CatalogueVerifier verifier, CatalogueDevice device) {
+        this.device = device;
         this.state = state;
         index = state.resolve("installed.json");
         this.verifier = verifier;
@@ -125,10 +128,21 @@ final class CatalogueStore {
     }
 
     List<ModCatalogEntry> scan(Set<String> reserved, Set<String> activeIds) throws IOException {
+        return check(reserved, activeIds).stream().map(Checked::entry).toList();
+    }
+
+    /** @param official the signed details from the installed copy's own proof, or null for data and invalid proofs */
+    record Checked(Release release, Official official, ModCatalogEntry entry) { }
+
+    List<Checked> check(Set<String> reserved) throws IOException {
+        return check(reserved, null);
+    }
+
+    private List<Checked> check(Set<String> reserved, Set<String> activeIds) throws IOException {
         var library = load();
         if (library.installed.isEmpty()) return List.of();
         var floor = verifier.cached().index();
-        var entries = new ArrayList<ModCatalogEntry>();
+        var entries = new ArrayList<Checked>();
         // Read each shared proof once without retaining an entire catalogue per installation.
         var groups = new LinkedHashMap<String, List<Copy>>();
         for (Copy copy : library.installed)
@@ -138,18 +152,21 @@ final class CatalogueStore {
             try {
                 signed = proof(group.getKey(), floor);
             } catch (IOException invalid) {
-                for (Copy copy : group.getValue()) entries.add(rejected(copy, "Invalid signed installation receipt"));
+                for (Copy copy : group.getValue())
+                    entries.add(new Checked(copy.release, null, rejected(copy, "Invalid signed installation receipt")));
                 continue;
             }
             for (Copy copy : group.getValue()) {
+                ModCatalogEntry entry;
                 try {
                     if (reserved.contains(copy.release.id())) throw new IOException("Mod ID already in use");
                     boolean eager = activeIds == null || activeIds.contains(copy.release.id());
-                    entries.add(eager ? inspect(copy, signed, floor, CataloguePack.Check.BOOT)
-                            : inspectDeferred(copy, signed, floor));
+                    entry = eager ? inspect(copy, signed, floor, CataloguePack.Check.BOOT)
+                            : inspectDeferred(copy, signed, floor);
                 } catch (IOException | IllegalArgumentException invalid) {
-                    entries.add(rejected(copy, invalid.getMessage()));
+                    entry = rejected(copy, invalid.getMessage());
                 }
+                entries.add(new Checked(copy.release, signed.official(copy.release), entry));
             }
         }
         return List.copyOf(entries);
@@ -159,6 +176,7 @@ final class CatalogueStore {
         Release release = copy.release;
         if (floor.revokedSha256().contains(release.sha256())) throw new IOException("Package withdrawn");
         if (!signed.releases().contains(release)) throw new IOException("Release missing from signed receipt");
+        if (!device.runs(signed, release)) throw new IOException("Waiting for a version for this copy of OpenGGF");
         Path file = state.resolve(release.fileName());
         if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) != release.size())
             throw new IOException("Installed package is missing or resized");
@@ -167,7 +185,8 @@ final class CatalogueStore {
                 VersionRange.parse(release.engineApiRange()), ModType.PATCH, release.baseGame(),
                 null, List.of(), Map.of(), Map.of(), null, OptionalInt.empty(),
                 ModCompositionMetadata.EMPTY, null);
-        return new ModDescriptor(file, manifest, release.sha256(), false, List.of());
+        // Never claim "no code" for an official code-store pack without inspecting the JAR.
+        return new ModDescriptor(file, manifest, release.sha256(), verifier.official(), List.of());
     }
 
     private InvalidModEntry rejected(Copy copy, String message) {
@@ -187,9 +206,10 @@ final class CatalogueStore {
         Release release = copy.release;
         if (floor.revokedSha256().contains(release.sha256())) throw new IOException("Package withdrawn");
         if (!signed.releases().contains(release)) throw new IOException("Release missing from signed receipt");
+        if (!device.runs(signed, release)) throw new IOException("Waiting for a version for this copy of OpenGGF");
         Path file = state.resolve(release.fileName());
         checkFile(file, release);
-        return validate(file, release, check);
+        return validate(file, release, check, verifier.official());
     }
 
     private static void checkFile(Path file, Release release) throws IOException {
@@ -200,19 +220,28 @@ final class CatalogueStore {
         }
     }
 
-    static ModDescriptor validate(Path file, Release release, CataloguePack.Check check) throws IOException {
+    static ModDescriptor validate(Path file, Release release, CataloguePack.Check check, boolean code) throws IOException {
         try (var assets = ModAssetRoot.jar(file.getParent(), file, CataloguePack.LIMITS, release.size())) {
             if (!assets.immutableSha256().equals(release.sha256())) throw new IOException("Package changed");
-            var checked = CataloguePack.validate(assets, check);
+            var checked = CataloguePack.validate(assets, check, code ? release.kind() : null);
             if (!checked.release().equals(release)) throw new IOException("Package differs from signed listing");
-            return new ModDescriptor(file, checked.manifest(), release.sha256(), false, List.of());
+            boolean classes = code && assets.validatedEntryNames().stream().anyMatch(name -> name.endsWith(".class"));
+            return new ModDescriptor(file, checked.manifest(), release.sha256(), classes, List.of());
         }
     }
 
     static boolean newer(Release next, Release current) {
-        return next.id().equals(current.id()) && next.kind() == current.kind()
-                && next.baseGame().equals(current.baseGame())
+        return next.kind() == current.kind() && next.baseGame().equals(current.baseGame()) && later(next, current);
+    }
+
+    private static boolean later(Release next, Release current) {
+        return next.id().equals(current.id())
                 && SemanticVersion.parse(next.version()).compareTo(SemanticVersion.parse(current.version())) > 0;
+    }
+
+    /** A data pack may never change its purpose. Our own mods may be filed under another kind later. */
+    boolean updates(Release next, Release current) {
+        return verifier.official() ? later(next, current) : newer(next, current);
     }
 
     private Copy expected(Library library, String id, Release expected) throws IOException {
@@ -222,14 +251,19 @@ final class CatalogueStore {
         return old;
     }
 
-    void publish(Path pending, Release release, Release expected, CatalogueVerifier.Receipt receipt) throws IOException {
+    /** @param floor the last accepted list, which can be newer than the receipt of a local file */
+    void publish(Path pending, Release release, Release expected, CatalogueVerifier.Receipt receipt, ModCatalogue floor)
+            throws IOException {
         var before = load();
         Copy old = expected(before, release.id(), expected);
-        if (old != null && !newer(release, old.release)) throw new IOException("Expected a newer compatible release");
+        boolean code = verifier.official();
+        // Installing the same official version again repairs a damaged copy.
+        boolean repair = code && old != null && old.release.equals(release);
+        if (old != null && !repair && !updates(release, old.release)) throw new IOException("Expected a newer compatible release");
         String digest = CatalogueFiles.sha256(receipt.signed());
-        var withdrawn = receipt.index().revokedSha256();
-        Copy keep = old;
-        if (keep != null && withdrawn.contains(keep.release.sha256())) {
+        var withdrawn = floor.revokedSha256();
+        Copy keep = repair ? before.find(release.id(), before.previous) : old;
+        if (!repair && keep != null && withdrawn.contains(keep.release.sha256())) {
             // An emergency replacement can skip over a withdrawn version.
             keep = before.find(release.id(), before.previous);
             if (keep != null && withdrawn.contains(keep.release.sha256())) keep = null;
@@ -241,15 +275,18 @@ final class CatalogueStore {
         checkFile(pending, release);
         var created = new HashSet<Path>();
         try {
-            if (Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) {
+            if (repair) Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            else if (Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) {
                 Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE);
                 created.add(target);
             } else checkFile(target, release);
             if (Files.notExists(proof, LinkOption.NOFOLLOW_LINKS)) {
                 CatalogueFiles.atomicWrite(proof, receipt.signed());
                 created.add(proof);
-            } else proof(digest, receipt.index());
-            commit(release.id(), before, after);
+            } else if (repair) CatalogueFiles.atomicWrite(proof, receipt.signed());
+            else proof(digest, floor);
+            // Only our own signed updates keep the player's choice. Everything new starts switched off.
+            commit(code && old != null ? null : release.id(), before, after);
         } catch (IOException | IllegalArgumentException | SecurityException failure) {
             discard(created, before);
             throw failure;
@@ -260,10 +297,10 @@ final class CatalogueStore {
         var before = load();
         expected(before, expected.id(), expected);
         var restore = before.find(expected.id(), before.previous);
-        if (restore == null || !restore.release.equals(previous) || !newer(expected, previous))
+        if (restore == null || !restore.release.equals(previous) || !updates(expected, previous))
             throw new IOException("No matching rollback available");
         inspect(restore, proof(restore.receipt, floor), floor, CataloguePack.Check.INSTALL);
-        commit(expected.id(), before, before.replace(expected.id(), restore, null));
+        commit(verifier.official() ? null : expected.id(), before, before.replace(expected.id(), restore, null));
     }
 
     void remove(Release expected, boolean sharedId) throws IOException {

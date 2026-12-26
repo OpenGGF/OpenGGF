@@ -443,6 +443,7 @@ public final class ModSubsystem implements AutoCloseable {
         Runnable hook = beforeManagerWorkerHook;
         FutureTask<ModCatalog> task = new FutureTask<>(() -> {
             Runnable deferredClose = null;
+            boolean completedOk = false;
             try {
                 hook.run();
                 if (bundled.hasDeferred()) {
@@ -475,6 +476,7 @@ public final class ModSubsystem implements AutoCloseable {
                                 .validate(toValidate, deferredIds).entries();
                 synchronized (ModSubsystem.this) {
                     if (closing) {
+                        completedOk = true;
                         return processCatalog;
                     }
                     ModState fullStartup = bundled.applyStartupDefaults(pending.reconciledState(), validatedEntries);
@@ -485,11 +487,15 @@ public final class ModSubsystem implements AutoCloseable {
                     validatedManagerEntries = List.copyOf(validatedEntries);
                     managerCatalog = new EffectiveCatalogBuilder().build(validatedManagerEntries, effectiveStartup);
                     deferredManager = null;
+                    completedOk = true;
                     return managerCatalog;
                 }
             } finally {
                 synchronized (ModSubsystem.this) {
                     workerInFlight = false;
+                    if (!completedOk) {
+                        managerPrepTask = null;
+                    }
                     if (closeBootResourceAfterWorker) {
                         closeBootResourceAfterWorker = false;
                         deferredClose = bootResourceClose;

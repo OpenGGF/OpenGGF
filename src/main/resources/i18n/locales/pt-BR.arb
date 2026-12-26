@@ -33175,6 +33175,30 @@
       "reviewed": false
     }
   },
+  "menu.mods.discover.space": "Espaço adicional a liberar",
+  "@menu.mods.discover.space": {
+    "x-openggf": {
+      "sourceHash": "cbb56e0c0b2a89295c178ea3a83ec760b3c1b54c34affc4de9f098b35040d4f0",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.invalid": "Não foi possível verificar este arquivo.",
+  "@menu.mods.discover.invalid": {
+    "x-openggf": {
+      "sourceHash": "097416f300ea9f92d20504abb37f9b2052a6f538f77008c9a369cd407c3915ee",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.keep": "Seus jogos salvos serão mantidos.",
+  "@menu.mods.discover.keep": {
+    "x-openggf": {
+      "sourceHash": "3cc4eb20279d9aa103fb2b253dea9fadd28e717f445391a0ac129d66259e36c1",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.discover.title": "Descobrir",
   "@menu.mods.discover.title": {
     "x-openggf": {

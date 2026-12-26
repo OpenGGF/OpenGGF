@@ -70,6 +70,24 @@ public interface FmDsp {
      */
     void renderFrame(int[] out);
 
+    /**
+     * Advances {@code frames} internal frames with no register write between
+     * them; exactly equivalent to that many {@link #renderFrame} calls.
+     *
+     * @param out channel-major output: frame {@code i} of channel {@code ch}
+     *            goes to {@code out[ch * stride + i]}
+     * @param stride distance between channels, at least {@code frames}
+     */
+    default void renderFrames(int[] out, int stride, int frames) {
+        int[] frame = new int[CHANNELS];
+        for (int i = 0; i < frames; i++) {
+            renderFrame(frame);
+            for (int ch = 0; ch < CHANNELS; ch++) {
+                out[ch * stride + i] = frame[ch];
+            }
+        }
+    }
+
     /** Status byte: bit 0 timer A overflow, bit 1 timer B overflow. */
     int readStatus();
 

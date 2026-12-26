@@ -197,6 +197,11 @@ final class ModShelfScreen implements AutoCloseable {
         picture = null;
     }
 
+    void feature(PixelFont font, Map<String, Boolean> games, int ticks) {
+        Item item = selected();
+        DiscoverShelfView.feature(font, item.row(enabled.contains(item.id()), snapshot, games), picture != null, ticks);
+    }
+
     void render(PixelFont font, boolean touch, MenuInput input, Map<String, Boolean> games, int ticks) {
         var view = new DiscoverShelfView(touch);
         scroll(view.visible());
@@ -213,6 +218,7 @@ final class ModShelfScreen implements AutoCloseable {
         hints.add(new Hint(input.horizontalKey(), text("hub.ui.tab_caps")));
         if (!items.isEmpty()) hints.add(new Hint(input.confirmLabel(), text("menu.mods.merge.details")));
         else hints.add(new Hint(input.backLabel(), text("menu.mods.merge.back")));
+        hints.add(new Hint(input.detailsLabel(), text("hub.ui.more_caps")));
         // Localize only the visible slice, even for a long catalogue.
         var rows = new AbstractList<Row>() {
             @Override public Row get(int i) {

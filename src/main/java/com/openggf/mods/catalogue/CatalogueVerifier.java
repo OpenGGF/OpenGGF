@@ -1,5 +1,9 @@
 package com.openggf.mods.catalogue;
 
+import com.openggf.mods.catalogue.ModCatalogue.Official;
+import com.openggf.mods.marketplace.ModShelf.Failure;
+import com.openggf.mods.marketplace.ModShelf.ShelfException;
+
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.OverlappingFileLockException;
@@ -13,6 +17,7 @@ import java.security.PublicKey;
 import java.security.Signature;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -31,21 +36,46 @@ public final class CatalogueVerifier {
         boolean verify(byte[] bytes, byte[] signature) throws GeneralSecurityException;
     }
     private final Key key;
+    private final Key codeKey;
     private final Path state;
 
     /** Use one private, persistent state directory per catalogue, outside the distribution. */
     public CatalogueVerifier(PublicKey trustedKey, Path state) {
-        this((bytes, signature) -> {
+        this(ed25519(trustedKey), state);
+    }
+
+    CatalogueVerifier(Key key, Path state) { this(key, null, state); }
+
+    /**
+     * @param codeKey accepts the signature on each official package. The list key alone can then only
+     *                renew, list and withdraw: it can never introduce code. Null for lists of data packs.
+     */
+    CatalogueVerifier(Key key, Key codeKey, Path state) {
+        this.codeKey = codeKey;
+        this.key = Objects.requireNonNull(key);
+        this.state = state.toAbsolutePath().normalize();
+    }
+
+    /** Whether this store holds OpenGGF's own code mods, not data packs. */
+    boolean official() { return codeKey != null; }
+
+    static Key ed25519(PublicKey trustedKey) {
+        return (bytes, signature) -> {
             Signature verifier = Signature.getInstance("Ed25519");
             verifier.initVerify(trustedKey);
             verifier.update(bytes);
             return verifier.verify(signature);
-        }, state);
+        };
     }
 
-    CatalogueVerifier(Key key, Path state) {
-        this.key = Objects.requireNonNull(key);
-        this.state = state.toAbsolutePath().normalize();
+    /** A spare key is pinned beside the current one, so losing one does not need an engine update. */
+    static Key anyOf(List<Key> keys) {
+        var pinned = List.copyOf(keys);
+        if (pinned.isEmpty()) throw new IllegalArgumentException("Expected at least one pinned key");
+        return (bytes, signature) -> {
+            for (Key key : pinned) if (key.verify(bytes, signature)) return true;
+            return false;
+        };
     }
 
     public ModCatalogue accept(Path repository, Instant now) throws IOException {
@@ -69,8 +99,28 @@ public final class CatalogueVerifier {
 
     ModCatalogue accept(byte[] bytes, byte[] signature, Instant now) throws IOException {
         ModCatalogue next = authenticate(bytes, signature);
-        if (!Instant.parse(next.expires()).isAfter(now)) throw new IOException("Catalogue has expired");
+        if (!Instant.parse(next.expires()).isAfter(now))
+            throw new ShelfException(Failure.LIST_EXPIRED, "Catalogue has expired");
         return advance(next, bytes, signature);
+    }
+
+    /**
+     * The list which came with a local file. It may have expired, because the code signature on its
+     * package has not. {@link #adopt} still lets a newer list raise the withdrawal floor.
+     */
+    Receipt imported(byte[] bytes, byte[] signature) throws IOException {
+        ModCatalogue list = authenticate(bytes, signature);
+        byte[] signed = Arrays.copyOf(signature, SIGNATURE_BYTES + bytes.length);
+        System.arraycopy(bytes, 0, signed, SIGNATURE_BYTES, bytes.length);
+        return new Receipt(list, signed);
+    }
+
+    void adopt(Receipt imported) throws IOException {
+        Path saved = state.resolve("last-accepted");
+        if (Files.exists(saved, LinkOption.NOFOLLOW_LINKS)
+                && imported.index().revision() < cached().index().revision()) return;
+        advance(imported.index(), Arrays.copyOfRange(imported.signed(), SIGNATURE_BYTES, imported.signed().length),
+                Arrays.copyOf(imported.signed(), SIGNATURE_BYTES));
     }
 
     @FunctionalInterface
@@ -78,17 +128,17 @@ public final class CatalogueVerifier {
         T run() throws IOException;
     }
 
-    /** Serialize changes to both the withdrawal floor and the installed-version pointers. */
-    <T> T locked(Operation<T> operation) throws IOException {
+    /** Threads here take turns. Another process is refused. Serialize changes to both the withdrawal floor and the installed-version pointers. */
+    synchronized <T> T locked(Operation<T> operation) throws IOException {
         if (!Files.isDirectory(state, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Invalid catalogue state directory");
         try (var channel = FileChannel.open(state.resolve("catalogue.lock"), StandardOpenOption.CREATE,
                 StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
              var lock = channel.tryLock()) {
-            if (lock == null) throw new IOException("Catalogue state is busy");
+            if (lock == null) throw new ShelfException(Failure.BUSY, "Catalogue state is busy");
             return operation.run();
         } catch (OverlappingFileLockException busy) {
-            throw new IOException("Catalogue state is busy", busy);
+            throw new ShelfException(Failure.BUSY, "Catalogue state is busy", 0, busy);
         }
     }
 
@@ -144,6 +194,20 @@ public final class CatalogueVerifier {
         } catch (GeneralSecurityException failure) {
             throw new IOException("Cannot verify catalogue signature", failure);
         }
-        return ModCatalogue.decode(bytes);
+        ModCatalogue list = ModCatalogue.decode(bytes);
+        // Never let one kind of list stand in for the other, even if they shared a key.
+        if ((codeKey != null) != (list.formatVersion() == ModCatalogue.OFFICIAL_FORMAT))
+            throw new IOException("Unexpected kind of catalogue");
+        try {
+            for (int i = 0; i < list.official().size(); i++) {
+                Official item = list.official().get(i);
+                if (!codeKey.verify(Official.statement(list.releases().get(i), item.minimumEngine(), item.unavailable()),
+                        item.signatureBytes()))
+                    throw new IOException("Invalid code signature for " + item.id());
+            }
+        } catch (GeneralSecurityException failure) {
+            throw new IOException("Cannot verify code signature", failure);
+        }
+        return list;
     }
 }

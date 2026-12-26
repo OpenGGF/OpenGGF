@@ -522,6 +522,45 @@ class TestBundledModBoot {
                 "must keep DEPENDENCY_DISABLED rather than DEPENDENCY_MISSING for a switched-off bundled mod");
     }
 
+    @Test void managerWorkerFailureShowsErrorWithoutCrashingAndNextOpenRetries() throws Exception {
+        com.openggf.i18n.UiMessages.selectLanguage("en");
+        Path mods = Files.createDirectories(temp.resolve("mods-worker-fail"));
+        Path cache = temp.resolve("saves/bundled-worker-fail");
+        byte[] firstJar = modJarWithCatalog("enabled-mod", "1.0.0", "Enabled English", "Enabled Deutsch");
+        byte[] secondJar = modJarWithCatalog("deferred-mod", "1.0.0", "Deferred English", "Deferred Deutsch");
+        ModSubsystem sub = bootDeferredPair(mods, cache, firstJar, true, secondJar, false);
+        var input = new com.openggf.control.InputHandler();
+
+        sub.setBeforeManagerWorkerHookForTest(() -> {
+            throw new IllegalStateException("simulated storage failure");
+        });
+        ModManagerScreenHost failedHost = sub.createManager(null);
+
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        while (failedHost.isLoading() && System.nanoTime() < deadline) {
+            failedHost.update(input);
+            failedHost.render();
+            Thread.sleep(5);
+        }
+        assertFalse(failedHost.isLoading());
+        assertEquals(com.openggf.i18n.UiMessages.text("menu.mods.catalogue.unavailable"), failedHost.loadingError());
+        assertNull(failedHost.screen());
+
+        // Player can press Escape to leave the error screen cleanly.
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        failedHost.update(input);
+        assertTrue(failedHost.consumeCloseRequested());
+
+        // Next open retries on a fresh worker and loads normally.
+        sub.setBeforeManagerWorkerHookForTest(() -> { });
+        ModManagerScreenHost retryHost = sub.createManager(null);
+        ModManagerScreen screen = retryHost.screen();
+        assertNotNull(screen);
+        assertNull(retryHost.loadingError());
+        assertEquals("Enabled English", rowById(screen, "enabled-mod").label());
+        assertEquals("Deferred English", rowById(screen, "deferred-mod").label());
+    }
+
     private ModSubsystem bootDeferredPair(Path mods, Path cache, byte[] firstJar, boolean firstEnabled,
                                           byte[] secondJar, boolean secondEnabled) throws IOException {
         Path classpath = Files.createTempDirectory(temp, "engine-pair-");

@@ -1,8 +1,6 @@
 package com.openggf.i18n;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.ibm.icu.util.LocaleMatcher;
-import com.ibm.icu.util.ULocale;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -137,7 +135,7 @@ public final class ScopedCatalog {
     /** The view negotiated for {@code requested}: the same tag, a same-language-and-script relative, or English. */
     public LocaleView view(Locale requested, long revision) {
         if (englishRepository == null) return new LocaleView(Locale.ENGLISH, revision, Map.of());
-        String tag = negotiate(requested.toLanguageTag());
+        String tag = CatalogRepository.negotiate(requested.toLanguageTag(), validLocales);
         if ("en".equals(tag)) {
             return englishRepository.view("en", revision);
         }
@@ -175,25 +173,6 @@ public final class ScopedCatalog {
         for (String parent : parentsByTag.getOrDefault(tag, List.of())) {
             collectParents(parent, out);
         }
-    }
-
-    private String negotiate(String requested) {
-        String tag;
-        try { tag = CatalogRepository.canonicalTag(requested); }
-        catch (IllegalArgumentException e) { return "en"; }
-        if ("en".equals(tag) || validLocales.contains(tag)) return tag;
-        ULocale wanted = ULocale.forLanguageTag(tag);
-        String wantedScript = script(tag);
-        List<ULocale> candidates = validLocales.stream()
-                .filter(candidate -> Locale.forLanguageTag(candidate).getLanguage().equals(wanted.getLanguage()))
-                .filter(candidate -> script(candidate).equals(wantedScript))
-                .sorted().map(ULocale::forLanguageTag).toList();
-        if (candidates.isEmpty()) return "en";
-        return LocaleMatcher.builder().setSupportedULocales(candidates).build().getBestMatch(wanted).toLanguageTag();
-    }
-
-    private static String script(String tag) {
-        return ULocale.addLikelySubtags(ULocale.forLanguageTag(tag)).getScript();
     }
 
     private static byte[] deflate(String text) {

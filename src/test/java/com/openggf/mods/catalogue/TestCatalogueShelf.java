@@ -1,0 +1,461 @@
+package com.openggf.mods.catalogue;
+
+import com.openggf.mods.DefaultModRepositoryScanner;
+import com.openggf.mods.EffectiveCatalogBuilder;
+import com.openggf.mods.InvalidModEntry;
+import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.ModState;
+import com.openggf.mods.ModStateStore;
+import com.openggf.mods.SemanticVersion;
+import com.openggf.mods.catalogue.ModCatalogue.Kind;
+import com.openggf.mods.catalogue.ModCatalogue.Listing;
+import com.openggf.mods.catalogue.ModCatalogue.Official;
+import com.openggf.mods.catalogue.ModCatalogue.Release;
+import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
+import com.openggf.mods.marketplace.ModShelf.Entry;
+import com.openggf.mods.marketplace.ModShelf.Failure;
+import com.openggf.mods.marketplace.ModShelf.ShelfException;
+import com.openggf.mods.marketplace.ModShelf.Snapshot;
+import com.openggf.mods.marketplace.ModShelf.Source;
+import com.openggf.mods.marketplace.ModShelf.State;
+import com.openggf.mods.marketplace.ModShelf.Transfer;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.Signature;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class TestCatalogueShelf {
+    private static final String ID = "sample-game", ENGINE = "0.8.20270110";
+    private static final SemanticVersion BUILD = SemanticVersion.parse(ENGINE);
+    private static KeyPair list, code, spare;
+    private static byte[] coverPng;
+    private static Screenshot cover;
+
+    @TempDir Path temp;
+    private final Map<String, byte[]> feed = new HashMap<>();
+    private final Instant now = Instant.parse("2026-12-26T00:00:00Z");
+    private Path mods;
+    private Path state;
+    private CatalogueShelf shelf;
+    private Package first;
+
+    private record Package(Release release, byte[] jar) { }
+
+    @BeforeEach void setUp() throws Exception {
+        if (list == null) {
+            var keys = KeyPairGenerator.getInstance("Ed25519");
+            list = keys.generateKeyPair();
+            code = keys.generateKeyPair();
+            spare = keys.generateKeyPair();
+            coverPng = PngCodec.encode(PixelImage.blank(104, 60));
+            cover = new Screenshot(CatalogueFiles.sha256(coverPng), coverPng.length, 104, 60);
+        }
+        mods = temp.resolve("mods");
+        state = mods.resolve(".official");
+        first = pack(1);
+        publish(1, first, List.of());
+        shelf = shelf(now, BUILD, "java", Set.of());
+    }
+
+    private CatalogueShelf shelf(Instant clock, SemanticVersion engine, String platform, Set<String> reserved) {
+        return new CatalogueShelf(client(clock, engine, platform, reserved, this::open), null, mods,
+                game -> !game.equals("s2"), Set.of(ID, "other-game", "time-attack"));
+    }
+
+    private CatalogueClient client(Instant clock, SemanticVersion engine, String platform, Set<String> reserved,
+                                   CatalogueSource source) {
+        var codeKeys = CatalogueVerifier.anyOf(List.of(
+                CatalogueVerifier.ed25519(code.getPublic()), CatalogueVerifier.ed25519(spare.getPublic())));
+        return new CatalogueClient(state, source,
+                new CatalogueVerifier(CatalogueVerifier.ed25519(list.getPublic()), codeKeys, state),
+                Clock.fixed(clock, ZoneOffset.UTC), reserved, true, new CatalogueDevice(engine, platform));
+    }
+
+    private InputStream open(String name, long limit) throws IOException {
+        if (!feed.containsKey(name)) throw new IOException("Offline");
+        return new ByteArrayInputStream(feed.get(name));
+    }
+
+    private static Package pack(int version) throws IOException {
+        return pack(ID, version, "s3k", Kind.GAME, "");
+    }
+
+    private static Package pack(String id, int version, String game, Kind kind, String extra) throws IOException {
+        String manifest = """
+                formatVersion: 1
+                id: %s
+                name: Sample
+                version: %d.0.0
+                authors:
+                  - OpenGGF
+                description: A sample.
+                engineApiRange: ">=0.8.0 <0.9.0"
+                type: patch
+                baseGame: %s
+                entrypoint: sample.Sample
+                dependencies: []
+                audioOverrides: {}
+                artOverrides: {}
+                %s""".formatted(id, version, game, extra);
+        byte[] type;
+        try (var in = Package.class.getResourceAsStream("TestCatalogueShelf$Package.class")) { type = in.readAllBytes(); }
+        byte[] jar = zip(Map.of("META-INF/openggf-mod.yaml", manifest.getBytes(StandardCharsets.UTF_8),
+                "sample/Sample.class", type));
+        return new Package(new Release(id, version + ".0.0", "Sample", List.of("OpenGGF"), "A sample.", game,
+                com.openggf.mods.VersionRange.parse(">=0.8.0 <0.9.0").toString(), kind, jar.length,
+                CatalogueFiles.sha256(jar)), jar);
+    }
+
+    private static byte[] zip(Map<String, byte[]> files) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(bytes)) {
+            for (var file : files.entrySet()) {
+                zip.putNextEntry(new ZipEntry(file.getKey()));
+                zip.write(file.getValue());
+            }
+        }
+        return bytes.toByteArray();
+    }
+
+    private static byte[] sign(KeyPair key, byte[] bytes) throws Exception {
+        var signer = Signature.getInstance("Ed25519");
+        signer.initSign(key.getPrivate());
+        signer.update(bytes);
+        return signer.sign();
+    }
+
+    private static Official official(Release release, KeyPair key, String minimum, Map<String, String> unavailable)
+            throws Exception {
+        return new Official(release.id(), minimum, unavailable, cover, Base64.getEncoder().encodeToString(
+                sign(key, Official.statement(release, minimum, unavailable))));
+    }
+
+    private void publish(int revision, Package item, List<String> withdrawn) throws Exception {
+        publish(revision, item, withdrawn, item == null ? null : official(item.release(), code, ENGINE, Map.of()));
+    }
+
+    private void publish(int revision, Package item, List<String> withdrawn, Official details) throws Exception {
+        byte[] json = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, revision, now.plusSeconds(3600).toString(),
+                item == null ? List.of() : List.of(item.release()), withdrawn, List.of(),
+                details == null ? List.of() : List.of(details)).encode();
+        feed.put("catalogue.json", json);
+        feed.put("catalogue.sig", sign(list, json));
+        feed.put("previews/" + cover.fileName(), coverPng);
+        if (item != null) feed.put("packages/" + item.release().fileName(), item.jar());
+    }
+
+    private Path download(Package item) throws IOException {
+        var files = new LinkedHashMap<String, byte[]>();
+        for (String name : List.of("catalogue.json", "catalogue.sig", "previews/" + cover.fileName(),
+                "packages/" + item.release().fileName())) files.put(name, feed.get(name));
+        return Files.write(temp.resolve("download-" + item.release().version() + ".zip"), zip(files));
+    }
+
+    private static Entry only(Snapshot snapshot) {
+        assertEquals(1, snapshot.entries().size());
+        return snapshot.entries().getFirst();
+    }
+
+    private static void fails(Failure expected, Executable action) {
+        assertEquals(expected, assertThrows(ShelfException.class, action).failure());
+    }
+
+    private Entry installFirst() throws IOException {
+        return only(shelf.install(only(shelf.refresh(new Transfer())), new Transfer()));
+    }
+
+    private void enable() throws IOException {
+        new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry(ID, true, 0))));
+    }
+
+    @Test void installsSwitchedOffThenUpdatesKeepingTheChoiceAndRollsBackOffline() throws Exception {
+        assertTrue(shelf.current().entries().isEmpty());
+        Entry offer = only(shelf.refresh(new Transfer()));
+        assertEquals(State.AVAILABLE, offer.state());
+        assertEquals(Source.OPENGGF, offer.source());
+        enable(); // Left behind by a mod which has since gone.
+        var transfer = new Transfer();
+        Entry installed = only(shelf.install(offer, transfer));
+        assertEquals(State.INSTALLED, installed.state());
+        assertEquals(first.jar().length, transfer.done());
+        assertFalse(transfer.cancel());
+        assertFalse(new ModStateStore(mods).load().state().entries().getFirst().enabled());
+        assertTrue(assertInstanceOf(ModDescriptor.class, shelf.launchable().getFirst()).containsCode());
+        assertTrue(new DefaultModRepositoryScanner().scan(mods).isEmpty());
+
+        enable();
+        Package second = pack(2);
+        publish(2, second, List.of());
+        fails(Failure.CHANGED, () -> shelf.install(offer, new Transfer()));
+        Entry update = only(shelf.refresh(new Transfer()));
+        assertEquals(State.UPDATE_AVAILABLE, update.state());
+        assertTrue(update.playable());
+        installed = only(shelf.install(update, new Transfer()));
+        assertEquals("2.0.0", installed.installed().number());
+        assertEquals("1.0.0", installed.previous().number());
+        assertTrue(new ModStateStore(mods).load().state().entries().getFirst().enabled());
+
+        feed.clear();
+        shelf = shelf(now.plusSeconds(7200), BUILD, "java", Set.of());
+        var offline = shelf.refresh(new Transfer());
+        assertTrue(offline.offline() && offline.expired());
+        assertEquals(State.INSTALLED, only(offline).state());
+        assertNotNull(shelf.launchable().getFirst());
+        Entry restored = only(shelf.rollback(only(offline)));
+        assertEquals("1.0.0", restored.installed().number());
+        assertNull(restored.previous());
+        assertTrue(shelf.remove(restored).entries().getFirst().installed() == null);
+        assertTrue(shelf.launchable().isEmpty());
+    }
+
+    @Test void onlyACodeKeyCanIntroduceCodeAndTheSpareIsAlreadyTrusted() throws Exception {
+        publish(1, first, List.of(), official(first.release(), list, ENGINE, Map.of()));
+        assertTrue(shelf.refresh(new Transfer()).entries().isEmpty());
+        for (var claim : List.of(official(pack(2).release(), code, ENGINE, Map.of()),
+                new Official(ID, "0.8.1", Map.of(), cover, official(first.release(), code, ENGINE, Map.of()).signature()),
+                new Official(ID, ENGINE, Map.of("android", "No"), cover,
+                        official(first.release(), code, ENGINE, Map.of()).signature()))) {
+            publish(1, first, List.of(), claim);
+            assertTrue(shelf.refresh(new Transfer()).entries().isEmpty(), claim::toString);
+        }
+        publish(1, first, List.of(), official(first.release(), spare, ENGINE, Map.of()));
+        assertEquals(State.AVAILABLE, only(shelf.refresh(new Transfer())).state());
+
+        // The two feeds never accept each other's lists, even with one list key.
+        var data = new CatalogueVerifier(list.getPublic(), temp.resolve("data"));
+        assertThrows(IOException.class, () -> data.imported(feed.get("catalogue.json"), feed.get("catalogue.sig")));
+        byte[] gallery = new ModCatalogue(1, 9, now.plusSeconds(60).toString(), List.of(), List.of()).encode();
+        feed.put("catalogue.json", gallery);
+        feed.put("catalogue.sig", sign(list, gallery));
+        assertTrue(shelf.refresh(new Transfer()).offline());
+    }
+
+    @Test void saysWhyAModCannotRunHere() throws Exception {
+        shelf = shelf(now, SemanticVersion.parse("0.8.20270109"), "java", Set.of());
+        Entry entry = only(shelf.refresh(new Transfer()));
+        assertEquals(State.NEEDS_NEWER_ENGINE, entry.state());
+        assertEquals(ENGINE, entry.needs());
+        assertNull(entry.offered());
+        assertEquals(State.AVAILABLE, only(shelf(now, CatalogueDevice.engine("0.8.prerelease"), "java", Set.of()).current()).state());
+
+        publish(2, first, List.of(), official(first.release(), code, ENGINE, Map.of("android", "Needs a mouse")));
+        shelf = shelf(now, BUILD, "android", Set.of());
+        entry = only(shelf.refresh(new Transfer()));
+        assertEquals(State.NOT_ON_THIS_DEVICE, entry.state());
+        assertEquals("Needs a mouse", entry.needs());
+
+        publish(3, pack(ID, 1, "s2", Kind.GAME, ""), List.of());
+        entry = only(shelf.refresh(new Transfer()));
+        assertEquals(State.NEEDS_GAME, entry.state());
+        assertEquals("s2", entry.needs());
+        publish(4, first, List.of());
+        shelf = shelf(now, BUILD, "java", Set.of(ID));
+        Entry taken = only(shelf.refresh(new Transfer()));
+        assertEquals(State.ID_CONFLICT, taken.state());
+        fails(Failure.NOT_SUPPORTED, () -> shelf.install(taken, new Transfer()));
+    }
+
+    @Test void anInstalledModWaitsWhenThisEngineCannotRunItAndReturnsWithItsMatch() throws Exception {
+        installFirst();
+        shelf = shelf(now, SemanticVersion.parse("0.8.20270101"), "java", Set.of());
+        Entry entry = only(shelf.current());
+        assertEquals(State.WAITING_FOR_UPDATE, entry.state());
+        assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
+        Package second = pack(2);
+        publish(2, second, List.of(), official(second.release(), code, "0.8.20270101", Map.of()));
+        entry = only(shelf.refresh(new Transfer()));
+        assertEquals(State.UPDATE_AVAILABLE, entry.state());
+        assertFalse(entry.playable());
+        assertEquals(State.INSTALLED, only(shelf.install(entry, new Transfer())).state());
+    }
+
+    @Test void withdrawnCodeNeverRunsAndCanOnlyBeReplacedOrRemoved() throws Exception {
+        installFirst();
+        publish(2, null, List.of(first.release().sha256()));
+        Path unlisted = download(first);
+        Entry entry = only(shelf.refresh(new Transfer()));
+        assertEquals(State.WITHDRAWN, entry.state());
+        assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
+        shelf.remove(entry);
+        fails(Failure.NOT_OFFICIAL, () -> shelf.importFile(unlisted, new Transfer()));
+        publish(1, first, List.of()); // A file saved before the withdrawal.
+        fails(Failure.WITHDRAWN, () -> shelf.importFile(download(first), new Transfer()));
+    }
+
+    @Test void importsAnExpiredDownloadWithoutAConnectionAndRefusesAnyChangeToIt() throws Exception {
+        Path file = download(first);
+        byte[] good = Files.readAllBytes(file);
+        feed.clear();
+        shelf = shelf(now.plusSeconds(1_000_000), BUILD, "android", Set.of());
+        Entry entry = only(shelf.importFile(file, new Transfer()));
+        assertEquals(State.INSTALLED, entry.state());
+        assertArrayEquals(first.jar(), Files.readAllBytes(state.resolve(first.release().fileName())));
+        assertEquals(104, shelf.screenshot(entry.cover(), new Transfer()).getWidth());
+        shelf.remove(entry);
+
+        for (byte[] bad : List.of(first.jar(), new byte[100], zip(Map.of("catalogue.json", new byte[3]))))
+            fails(Failure.NOT_OFFICIAL, () -> shelf.importFile(Files.write(file, bad), new Transfer()));
+        // Change one byte of the stored package while its name still claims the signed hash.
+        Files.write(file, good);
+        try (var zip = java.nio.file.FileSystems.newFileSystem(file)) {
+            byte[] changed = first.jar().clone();
+            changed[changed.length / 2] ^= 1;
+            Files.write(zip.getPath("packages/" + first.release().fileName()), changed);
+        }
+        fails(Failure.BAD_DOWNLOAD, () -> shelf.importFile(file, new Transfer()));
+        fails(Failure.STORAGE, () -> shelf.importFile(temp.resolve("missing.zip"), new Transfer()));
+        assertTrue(shelf.launchable().isEmpty());
+        try (var files = Files.list(state)) { assertTrue(files.noneMatch(path -> path.toString().endsWith(".tmp"))); }
+    }
+
+    @Test void aNewerInstalledVersionIsNotReplacedByAnOlderFile() throws Exception {
+        Path old = download(first);
+        publish(2, pack(2), List.of());
+        shelf.install(only(shelf.refresh(new Transfer())), new Transfer());
+        fails(Failure.CHANGED, () -> shelf.importFile(old, new Transfer()));
+        assertEquals("2.0.0", only(shelf.current()).installed().number());
+    }
+
+    @Test void aDamagedCopyStaysOffUntilTheSameVersionIsInstalledAgain() throws Exception {
+        installFirst();
+        enable();
+        Path jar = state.resolve(first.release().fileName());
+        Files.write(jar, new byte[first.jar().length]);
+        Entry damaged = only(shelf.current());
+        assertEquals(State.UPDATE_AVAILABLE, damaged.state());
+        assertFalse(damaged.playable());
+        assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
+        assertEquals(State.INSTALLED, only(shelf.install(damaged, new Transfer())).state());
+        assertArrayEquals(first.jar(), Files.readAllBytes(jar));
+    }
+
+    @Test void aCancelledBrokenOrForgedDownloadChangesNothing() throws Exception {
+        Entry offer = only(shelf.refresh(new Transfer()));
+        String name = "packages/" + first.release().fileName();
+        var transfer = new Transfer();
+        var cancelling = new CatalogueShelf(client(now, BUILD, "java", Set.of(), (object, limit) ->
+                new FilterInputStream(open(object, limit)) {
+                    @Override public int read(byte[] bytes, int offset, int length) throws IOException {
+                        transfer.cancel();
+                        return super.read(bytes, offset, length);
+                    }
+                }), null, mods, game -> true, Set.of());
+        fails(Failure.CANCELLED, () -> cancelling.install(offer, transfer));
+        feed.put(name, new byte[first.jar().length]);
+        fails(Failure.BAD_DOWNLOAD, () -> shelf.install(offer, new Transfer()));
+        feed.remove(name);
+        fails(Failure.OFFLINE, () -> shelf.install(offer, new Transfer()));
+        assertEquals(State.AVAILABLE, only(shelf.current()).state());
+        try (var files = Files.list(state)) { assertTrue(files.noneMatch(path -> path.toString().endsWith(".tmp"))); }
+        shelf = shelf(now.plusSeconds(3600), BUILD, "java", Set.of());
+        fails(Failure.LIST_EXPIRED, () -> shelf.install(offer, new Transfer()));
+    }
+
+    @Test void remembersWhichBundledModsToOfferAgain() throws Exception {
+        new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry("other-game", true, 0),
+                new ModState.Entry(ID, true, 1), new ModState.Entry("time-attack", true, 2),
+                new ModState.Entry("someone-elses", true, 3))));
+        shelf = shelf(now, BUILD, "java", Set.of("time-attack"));
+        assertEquals(List.of("other-game", ID), shelf.previouslyEnabledOfficialIds());
+        installFirst();
+        assertEquals(List.of("other-game"), shelf.previouslyEnabledOfficialIds());
+    }
+
+    @Test void theOfficialModWinsWhenAReviewedPackHasItsId() throws Exception {
+        var dataState = mods.resolve(".catalogue");
+        var pack = new Release(ID, "1.0.0", "Tune", List.of("Someone"), "Music.", "s3k",
+                first.release().engineApiRange(), Kind.MUSIC, 10, "d".repeat(64));
+        var other = new Release("tune", "1.0.0", "Tune", List.of("Someone"), "Music.", "s3k",
+                first.release().engineApiRange(), Kind.MUSIC, 10, "e".repeat(64));
+        byte[] json = new ModCatalogue(2, 1, now.plusSeconds(60).toString(), List.of(pack, other), List.of(),
+                List.of(pack, other).stream().map(item ->
+                        new Listing(item.id(), false, "2026-12-01", "New", "CC0", List.of())).toList()).encode();
+        var objects = Map.of("catalogue.json", json, "catalogue.sig", sign(list, json));
+        var data = new CatalogueClient(dataState, (name, limit) -> new ByteArrayInputStream(objects.get(name)),
+                new CatalogueVerifier(list.getPublic(), dataState), Clock.fixed(now, ZoneOffset.UTC), Set.of(), true);
+        var both = new CatalogueShelf(client(now, BUILD, "java", Set.of(), this::open), data, mods, game -> true, Set.of());
+        assertEquals(List.of(Source.OPENGGF, Source.REVIEWED_DATA),
+                both.refresh(new Transfer()).entries().stream().map(Entry::source).toList());
+    }
+
+    @Test void identifiesEveryBuildAndPlatform() {
+        assertEquals("android", CatalogueDevice.platform("Dalvik", false, "Linux"));
+        assertEquals("java", CatalogueDevice.platform("OpenJDK 64-Bit Server VM", false, "Mac OS X"));
+        assertEquals("macos", CatalogueDevice.platform("Substrate VM", true, "Mac OS X"));
+        assertEquals("windows", CatalogueDevice.platform("Substrate VM", true, "Windows 11"));
+        assertEquals("linux", CatalogueDevice.platform("Substrate VM", true, "Linux"));
+        assertEquals(new SemanticVersion(0, 0, 0), CatalogueDevice.engine("dev"));
+        assertTrue(CatalogueDevice.current().engine().compareTo(new SemanticVersion(0, 8, 0)) > 0);
+    }
+
+    @Test void switchedOffOfficialCodePackNeverClaimsNoCodeAndRefusesTamperedJarOnReload() throws Exception {
+        installFirst();
+        CatalogueClient bootClient = client(now, BUILD, "java", Set.of(), this::open);
+
+        // Light boot scan for a switched-off official pack never claims "no code".
+        var lightEntries = bootClient.scanInstalled(Set.of());
+        assertEquals(1, lightEntries.size());
+        ModDescriptor light = assertInstanceOf(ModDescriptor.class, lightEntries.getFirst());
+        assertEquals(ID, light.manifest().id());
+        assertTrue(light.containsCode(), "Light scan of an official code pack must not claim containsCode=false");
+
+        // Light boot scan still enforces device.runs(signed, release) before opening the package.
+        CatalogueClient olderEngine = client(now, SemanticVersion.parse("0.8.0"), "java", Set.of(), this::open);
+        var refusedLight = olderEngine.scanInstalled(Set.of());
+        assertEquals(1, refusedLight.size());
+        assertInstanceOf(InvalidModEntry.class, refusedLight.getFirst());
+
+        // Switch the mod on, tamper one byte in place (same file size), and reload.
+        Path jar = state.resolve(first.release().fileName());
+        byte[] tampered = Files.readAllBytes(jar);
+        tampered[tampered.length / 2] ^= 0x5A;
+        Files.write(jar, tampered);
+        assertEquals(first.release().size(), Files.size(jar));
+
+        ModState enabled = new ModState(ModState.CURRENT_FORMAT_VERSION,
+                List.of(new ModState.Entry(ID, true, 0, true, first.release().sha256())));
+        new ModStateStore(mods).save(enabled);
+
+        var reloaded = bootClient.scanInstalled(Set.of(ID));
+        assertEquals(1, reloaded.size());
+        assertInstanceOf(InvalidModEntry.class, reloaded.getFirst());
+        assertTrue(new EffectiveCatalogBuilder().build(reloaded, enabled).effective().orderedEnabled().isEmpty(),
+                "Tampered official code pack must never enter the effective catalog or load classes");
+        assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
+    }
+}

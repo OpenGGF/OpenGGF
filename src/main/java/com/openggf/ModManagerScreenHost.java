@@ -21,15 +21,19 @@ import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.function.Supplier;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
 
 /** Root composition adapter between engine input/rendering and the neutral mod UI. */
 public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerView {
+    private static final Logger LOG = Logger.getLogger(ModManagerScreenHost.class.getName());
     private ModManagerScreen screen;
     private final PixelFont loadingFont;
     private final Future<?> ready;
     private final Supplier<ModManagerScreen> screenBuilder;
+    private String loadingError;
     private Pointer pointer = Pointer.NONE;
     private String pendingGameFilter;
     private Map<String, Boolean> pendingCartridgeAvailability;
@@ -69,32 +73,39 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     }
 
     boolean isLoading() {
-        return screen == null && ready != null;
+        return screen == null && loadingError == null && ready != null;
     }
 
-    private void awaitReady() {
+    String loadingError() {
+        return loadingError;
+    }
+
+    private void awaitAndPromote(boolean block) {
+        if (screen != null || loadingError != null || ready == null) return;
+        if (!block && !ready.isDone()) return;
         try {
             ready.get();
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while preparing mods", interrupted);
+            loadingError = UiMessages.text("menu.mods.catalogue.unavailable");
+            return;
         } catch (ExecutionException failed) {
             Throwable cause = failed.getCause();
-            if (cause instanceof RuntimeException runtime) throw runtime;
-            if (cause instanceof Error error) throw error;
-            throw new IllegalStateException("Unable to prepare mods", cause);
+            if (cause instanceof VirtualMachineError fatal) throw fatal;
+            LOG.log(Level.WARNING, "Unable to prepare mod manager", cause);
+            loadingError = UiMessages.text("menu.mods.catalogue.unavailable");
+            return;
         }
-    }
-
-    private void promoteWhenReady() {
-        if (screen != null || ready == null || !ready.isDone()) return;
-        awaitReady();
         ModManagerScreen built = Objects.requireNonNull(screenBuilder.get(), "mod manager screen");
         if (pendingGameFilter != null) built.setGameFilter(pendingGameFilter);
         if (pendingCartridgeAvailability != null) built.setCartridgeAvailability(pendingCartridgeAvailability);
         if (pendingFocusInstalled != null) built.focusInstalled(pendingFocusInstalled);
         if (pendingSuppressInput) built.suppressInputUntilNeutral();
         screen = built;
+    }
+
+    private void promoteWhenReady() {
+        awaitAndPromote(false);
     }
 
     @Override
@@ -149,9 +160,10 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
             MenuChrome.page(loadingFont, W, UiMessages.text("menu.mods.ui.mod_manager_caps"), null, null);
             MenuChrome.fill(loadingFont, 8, 52, W - 16, 120, MenuChrome.NAVY, .96f);
             MenuChrome.outline(loadingFont, 8, 52, W - 16, 120, MenuChrome.EDGE, 1f, 1);
-            String label = UiMessages.text("menu.mods.catalogue.loading");
+            String label = loadingError != null ? loadingError : UiMessages.text("menu.mods.catalogue.loading");
+            float[] tone = loadingError != null ? MenuChrome.RED : MenuChrome.MUTED;
             int width = MenuChrome.compactWidth(label);
-            MenuChrome.compact(loadingFont, label, Math.max(16, (W - width) / 2), 104, MenuChrome.MUTED);
+            MenuChrome.compact(loadingFont, label, Math.max(16, (W - width) / 2), 104, tone);
             MenuChrome.footer(loadingFont, W, null,
                     List.of(MenuChrome.hint(loadingBackLabel, UiMessages.text("menu.mods.ui.back"))),
                     loadingController, loadingTicks);
@@ -182,9 +194,8 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     }
     /** The neutral screen this host adapts; waits for background materialization when called directly in tests. */
     ModManagerScreen screen() {
-        if (screen == null && ready != null) {
-            awaitReady();
-            promoteWhenReady();
+        if (screen == null && loadingError == null && ready != null) {
+            awaitAndPromote(true);
         }
         return screen;
     }
