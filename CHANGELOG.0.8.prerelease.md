@@ -46,6 +46,8 @@ under the matching area heading; see the
 - **Time Attack** keeps unreadable settings intact and recovers the latest retry key from older installations. Back cancels key capture, and leaving a solo run no longer triggers a retry. The room browser handles quick page changes, and the race display keeps distant runners and long lap lists visible.
 - **Boss Rush** protects custom routes when their file cannot be read and keeps save warnings visible on the results screen.
 - **Sonic 2** reuses sprite texture space when you restart Hill Top or Metropolis.
+- **Sonic 2 REV00** uses the correct two-player sprite mappings, including
+  the pieces of collapsing platforms in Mystic Cave.
 - **Sonic 2 with a borrowed game:** the first title screen demo and **2 PLAYER VS**
   no longer crash when **Borrow from** is set. The demo starts by itself if you
   leave the title screen alone, so waiting there was enough to crash 0.8. These

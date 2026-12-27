@@ -1,6 +1,8 @@
 package com.openggf.game.sonic2.competition.view;
 
+import com.openggf.data.RomByteReader;
 import com.openggf.game.ObjectArtProvider;
+import com.openggf.game.sonic2.Sonic2RomAddresses;
 import com.openggf.game.sonic2.competition.view.Sonic2CompetitionDisplayInputs.Mapping;
 import com.openggf.game.sonic2.competition.view.Sonic2CompetitionDisplayInputs.ObjectSlot;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -58,9 +60,28 @@ public final class Sonic2CompetitionObjectDisplay {
                 .thenComparingInt(p->p.nativeCall()?0:1)
                 .thenComparingInt(p->p.nativeCall()?p.order():p.slot()));
         var result=new java.util.ArrayList<Sonic2CompetitionDisplayInputs.Admission>();
-        for(var p:projected) result.add(new Sonic2CompetitionDisplayInputs.Admission(
-                p.slot(),p.bucket(),result.size(),p.display()));
+        if (projected.isEmpty()) return java.util.List.of();
+        final RomByteReader rom;
+        try {
+            rom = manager.getObjectServices().romReader();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        for (var p : projected) {
+            result.add(new Sonic2CompetitionDisplayInputs.Admission(
+                    p.slot(), p.bucket(), result.size(), resolveMapping(rom, p.display())));
+        }
         return java.util.List.copyOf(result);
+    }
+
+    private static ObjectSlot resolveMapping(RomByteReader rom, ObjectSlot slot) {
+        // Dust already resolves its own map. Static mappings (Obj1F fragments,
+        // Obj2E contents) point directly at a piece in the loaded image.
+        if (rom == null || slot.id() == 8 || (slot.renderFlags() & 0x20) != 0) return slot;
+        int address = Sonic2RomAddresses.address(rom, slot.mapping().address());
+        if (address == slot.mapping().address()) return slot;
+        return new ObjectSlot(slot.id(), slot.renderFlags(), slot.x(), slot.y(), slot.width(), slot.yRadius(),
+                new Mapping(address, slot.mapping().frame()), slot.artTile(), slot.multiSprite());
     }
 
     private static java.util.List<Sonic2NativeDisplaySource.DisplaySlot> projectNativeRole(
@@ -124,14 +145,14 @@ public final class Sonic2CompetitionObjectDisplay {
             int x=pose[layer*4]&0xFFFF,y=pose[layer*4+1]&0xFFFF;
             int angle=pose[layer*4+2],cursor=pose[layer*4+3];
             // Obj35_Layers (s2.asm:42452-42463), Obj35_Layer0Frames (s2.asm:42665-42666).
-            int descriptor=0x1D992+(layer-1)*6;
-            int frames=layer==0 ? 0x1DB82 : rom.readU32BE(descriptor);
+            int descriptor=Sonic2RomAddresses.address(rom, 0x1D992)+(layer-1)*6;
+            int frames=layer==0 ? Sonic2RomAddresses.address(rom, 0x1DB82) : rom.readU32BE(descriptor);
             int primary=rom.readU8(frames+cursor);
             int secondary=layer==0 ? primary : rom.readU8(frames+cursor+rom.readU8(descriptor+5));
             var children=new java.util.ArrayList<Sonic2CompetitionDisplayInputs.Child>();
             for(int child=0;child<2;child++) {
                 // Obj35_GetSpriteParams (s2.asm:42618-42626), Obj35_PositionOffsetTable (s2.asm:42628-42663).
-                int offset=0x1DB42+((angle+child*32)&0x3E);
+                int offset=Sonic2RomAddresses.address(rom, 0x1DB42)+((angle+child*32)&0x3E);
                 children.add(new Sonic2CompetitionDisplayInputs.Child(
                         (x+(byte)rom.readU8(offset))&0xFFFF,(y+(byte)rom.readU8(offset+1))&0xFFFF,
                         child==0 ? secondary : primary));
