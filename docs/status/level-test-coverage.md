@@ -1,5 +1,10 @@
 # Level test coverage backlog
 
+S3K release checks cover a Hydrocity loop and water column, the IceCap
+freezer, a Marble Garden top, Carnival Night bumper timing and Launch Base
+cup and boss riders. Scripted third-player cases exercise engine extensions.
+They do not certify whole acts or all team and viewport combinations.
+
 The S3K rider checks exercise the Carnival Night cannon and cylinder,
 Hydrocity hand and vortex, Launch Base grapples, Marble Garden loop and
 stomp bridge, Mushroom Hill bar and an IceCap rope with only P2 standing.

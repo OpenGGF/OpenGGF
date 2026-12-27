@@ -1014,6 +1014,9 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             mainExternalFrameTimer = next.timer();
             mainExternalFrameIndex = next.index();
         }
+        // loc_72C9E advances one P2 script. Every additional follower samples
+        // the same step, so commit the shared cursor after the whole group.
+        ExternalAnimationState advanced = null;
         for (PlayableEntity candidate : services().playerQuery()
                 .playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
             if (candidate == player) {
@@ -1023,14 +1026,16 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                 // loc_72C9E clears Player_2's anim byte before every external
                 // animation call, leaving mapping_frame under script control.
                 sidekick.setAnimationId(0);
-                ExternalAnimationState next = animateExternalPlayerSprite(
+                advanced = animateExternalPlayerSprite(
                         sidekick,
                         SIDEKICK_LAUNCH_LOOK_FRAMES,
                         sidekickExternalFrameTimer,
                         sidekickExternalFrameIndex);
-                sidekickExternalFrameTimer = next.timer();
-                sidekickExternalFrameIndex = next.index();
             }
+        }
+        if (advanced != null) {
+            sidekickExternalFrameTimer = advanced.timer();
+            sidekickExternalFrameIndex = advanced.index();
         }
     }
 
@@ -2360,6 +2365,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                     continue;
                 }
                 if (candidate.getDead()) {
+                    allPosed = false;
                     continue;
                 }
                 if (candidate.getAir()) {

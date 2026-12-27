@@ -899,7 +899,7 @@ public final class LbzCupElevatorInstance extends AbstractObjectInstance
                 && player == nativeP2OrNull()) {
             return p2;
         }
-        return p1;
+        return extensionStates.getOrDefault(playerEntity, p1);
     }
 
     private boolean isSolidAngle() {

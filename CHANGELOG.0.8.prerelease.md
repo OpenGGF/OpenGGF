@@ -6,6 +6,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **IceCap** lines Knuckles up inside the ice and stops the freezer
+  sound when you leave. Marble Garden tops let go off screen and
+  Launch Base cup lifts track each extra rider's cooldown separately.
+
 - **Carnival Night cannons** finish firing before they turn back.
   Hydrocity's hand waits for a fresh jump press, Marble Garden loops
   carry your momentum through release and IceCap ropes follow the rider

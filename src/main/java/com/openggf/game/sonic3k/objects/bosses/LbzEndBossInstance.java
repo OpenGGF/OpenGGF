@@ -905,6 +905,9 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         setFlag(FLAG_DEFEAT_DONE);
         var svc = tryServices();
         if (svc != null) {
+            if (svc.playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite tails) {
+                tails.setRollingJump(false);
+            }
             if (svc.gameState() != null) {
                 svc.gameState().setCurrentBossId(0);
             }

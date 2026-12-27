@@ -302,7 +302,7 @@ public class HCZTwistingLoopObjectInstance extends AbstractObjectInstance implem
     // =========================================================================
 
     private void phaseDetect(AbstractPlayableSprite player, PlayerState state) {
-        if (player.isObjectControlled()) return;
+        if (player.isDebugMode() || player.isObjectControlled()) return;
 
         if (reverseEntry) {
             detectReverseEntry(player, state);
@@ -649,6 +649,7 @@ public class HCZTwistingLoopObjectInstance extends AbstractObjectInstance implem
         // Delete_Sprite_If_Not_In_Range. A captured player can carry the
         // invisible controller beyond its placement window, but an idle loop
         // must release its SST slot just like any other placed object.
-        return p1State.phase != 0 || p2State.phase != 0;
+        return p1State.phase != 0 || p2State.phase != 0
+                || extensionStates.values().stream().anyMatch(state -> state.phase != 0);
     }
 }
