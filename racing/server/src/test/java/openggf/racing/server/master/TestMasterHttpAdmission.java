@@ -48,6 +48,7 @@ class TestMasterHttpAdmission {
 
     @Test
     void recordingLimitAppliesInsideTheLargerHttpEnvelope() {
+        assertEquals(119_720, MAX_HTTP_BODY);
         var config = MasterConfig.defaults();
         var channel = new EmbeddedChannel(new MasterHttpRoutes(config, "session"::equals,
                 null, null, null, null, () -> 0, Runnable::run, (job, pass) -> { }));

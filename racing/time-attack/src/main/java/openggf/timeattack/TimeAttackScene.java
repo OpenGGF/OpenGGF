@@ -835,8 +835,8 @@ public final class TimeAttackScene implements ModScene {
         }
         String sub = subtitle();
         MenuPage.page(canvas, title, MenuPage.gameName(state.currentGameId()), sub);
-        String playfield = playfieldNote();
-        int noteY = MenuPage.FOOTER_Y - LocalizedText.bodyHeight(playfield) - 2;
+        String playfield = width > 320 ? playfieldNote() : null;
+        int noteY = playfield == null ? MenuPage.FOOTER_Y : MenuPage.FOOTER_Y - LocalizedText.bodyHeight(playfield) - 2;
         int menuTop = MenuPage.bodyTop(sub) - 2;
         java.util.List<TimeAttackMenuState.Row> rows = state.visibleRows();
         java.util.List<String> labels = new java.util.ArrayList<>();
@@ -898,8 +898,10 @@ public final class TimeAttackScene implements ModScene {
             LocalizedText.drawBody(canvas, LocalizedText.fitBody(canvas, summary, width - 28, lang()), 14, y,
                     MenuPage.DIM);
         }
-        LocalizedText.drawBody(canvas, LocalizedText.fitBody(canvas, playfield, width - 28, lang()),
-                14, noteY, MenuPage.MUTED);
+        if (playfield != null) {
+            LocalizedText.drawBody(canvas, LocalizedText.fitBody(canvas, playfield, width - 28, lang()),
+                    14, noteY, MenuPage.MUTED);
+        }
         MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, menuHints(rows.size()), messages);
     }
 
@@ -1050,7 +1052,8 @@ public final class TimeAttackScene implements ModScene {
                     .line(t("menu.empty.body", "Add your games from the title screen, then come back."))
                     .field(t("common.status", "Status"), currentStatus());
         }
-        FullTextReader.Text text = FullTextReader.Text.of(title, subtitle()).line(playfieldNote());
+        FullTextReader.Text text = FullTextReader.Text.of(title, subtitle());
+        if (context.width() > 320) text.line(playfieldNote());
         for (TimeAttackMenuState.Row row : state.visibleRows()) text.field(label(row), value(row));
         if (joining()) text.field(t("menu.row.invite", "Invite"), joinInvite.isBlank()
                 ? t("menu.value.invite_not_entered", "Not entered")
