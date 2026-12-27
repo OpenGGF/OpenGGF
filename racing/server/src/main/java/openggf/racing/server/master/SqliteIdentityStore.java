@@ -135,6 +135,29 @@ public final class SqliteIdentityStore implements IdentityStore {
     }
 
     @Override
+    public void persistCleanRound(String fingerprint, long firstSeenMillis, long nowMillis) {
+        execute("""
+                INSERT INTO identities
+                  (fingerprint, first_seen, last_seen, display_name, tier, clean_rounds)
+                VALUES (?, ?, ?, '', 'NEW', 1)
+                ON CONFLICT(fingerprint) DO UPDATE SET
+                  last_seen = excluded.last_seen, clean_rounds = identities.clean_rounds + 1""",
+                fingerprint, firstSeenMillis, nowMillis);
+    }
+
+    @Override
+    public void persistDisplayNameClaim(String fingerprint, long firstSeenMillis, long nowMillis,
+                                        String displayName) {
+        execute("""
+                INSERT INTO identities
+                  (fingerprint, first_seen, last_seen, display_name, tier, clean_rounds)
+                VALUES (?, ?, ?, ?, 'NEW', 0)
+                ON CONFLICT(fingerprint) DO UPDATE SET
+                  last_seen = excluded.last_seen, display_name = excluded.display_name""",
+                fingerprint, firstSeenMillis, nowMillis, displayName);
+    }
+
+    @Override
     public void recordCleanRound(String fingerprint, long nowMillis) {
         execute("""
                 UPDATE identities SET clean_rounds = clean_rounds + 1, last_seen = ?

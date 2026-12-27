@@ -5,12 +5,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.sql.DriverManager;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestTrustLadder {
@@ -123,6 +125,70 @@ class TestTrustLadder {
 
     private static final String HOST = "1".repeat(64);
     private static final String OTHER = "2".repeat(64);
+
+    @Test
+    void firstRoundAndFirstNameKeepCachedAgeAndSurviveLaterClaims(@TempDir Path dir) {
+        TrustLadder ladder = ladder(dir);
+        IdentityStore store = stores.getFirst();
+        long firstSeen = now;
+        ladder.tierOf(HOST);
+        ladder.tierOf(OTHER);
+
+        now += 1000;
+        ladder.onCleanRound(HOST);
+        ladder.onDisplayNameClaim(OTHER, "Kit");
+        assertEquals(new IdentityStore.IdentityRecord(HOST, firstSeen, now, "", "NEW", 1),
+                store.find(HOST).orElseThrow());
+        assertEquals(new IdentityStore.IdentityRecord(OTHER, firstSeen, now, "Kit", "NEW", 0),
+                store.find(OTHER).orElseThrow());
+
+        ladder.admitHost(HOST, "Operator", "checked", "first room");
+        now += TrustLadder.ACCRUAL_MIN_INTERVAL_MILLIS;
+        ladder.onDisplayNameClaim(HOST, "Ray");
+        ladder.onCleanRound(OTHER);
+        long roundTime = now;
+        now++;
+        ladder.onDisplayNameClaim(HOST, "Ray");
+        stores.removeFirst().close();
+
+        try (IdentityStore reopened = new SqliteIdentityStore(dir.resolve("ids.db"))) {
+            assertEquals(new IdentityStore.IdentityRecord(HOST, firstSeen, now, "Ray", "ESTABLISHED", 1),
+                    reopened.find(HOST).orElseThrow());
+            assertEquals(new IdentityStore.IdentityRecord(OTHER, firstSeen, roundTime, "Kit", "NEW", 1),
+                    reopened.find(OTHER).orElseThrow());
+        }
+    }
+
+    @Test
+    void rejectedWritesLeaveLastSeenAndRoundEligibilityIntact(@TempDir Path dir) throws Exception {
+        TrustLadder ladder = ladder(dir);
+        IdentityStore store = stores.getFirst();
+        ladder.onDisplayNameClaim(HOST, "Ray");
+        var before = store.find(HOST).orElseThrow();
+        now++;
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + dir.resolve("ids.db"));
+             var statement = connection.createStatement()) {
+            statement.execute("""
+                    CREATE TRIGGER reject_event BEFORE UPDATE OF clean_rounds, display_name ON identities
+                    BEGIN SELECT RAISE(ABORT, 'event rejected'); END""");
+            assertThrows(IllegalStateException.class, () -> ladder.onCleanRound(HOST));
+            assertEquals(before, store.find(HOST).orElseThrow());
+            assertThrows(IllegalStateException.class, () -> ladder.onDisplayNameClaim(HOST, "Kit"));
+            assertEquals(before, store.find(HOST).orElseThrow());
+            statement.execute("""
+                    CREATE TRIGGER reject_new_name BEFORE INSERT ON identities WHEN NEW.display_name = 'Kit'
+                    BEGIN SELECT RAISE(ABORT, 'name rejected'); END""");
+            assertThrows(IllegalStateException.class, () -> ladder.onDisplayNameClaim(OTHER, "Kit"));
+            assertTrue(store.find(OTHER).isEmpty(), "a failed first claim must not create an identity");
+            statement.execute("DROP TRIGGER reject_event");
+            statement.execute("DROP TRIGGER reject_new_name");
+        }
+
+        ladder.onCleanRound(HOST);
+        ladder.onCleanRound(HOST);
+        assertEquals(new IdentityStore.IdentityRecord(HOST, before.firstSeenMillis(), now, "Ray", "NEW", 1),
+                store.find(HOST).orElseThrow());
+    }
 
     @Test
     void operatorAdmissionLetsOneIdentityHostAndSurvivesRestartUntilWithdrawn(@TempDir Path dir) {
