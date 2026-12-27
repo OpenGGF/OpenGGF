@@ -17,6 +17,7 @@ import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSessionPolicyAccess;
+import com.openggf.game.session.WorldSessionPolicyProvider;
 import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
@@ -236,8 +237,37 @@ class TestGameLoopMutatorPacing {
         assertEquals(com.openggf.game.GameplayObservation.Phase.PAUSED,probe.phases.getLast());
         assertEquals(0,f.pacing.capture().remainder());
     }
+    @Test void parkedWorldDoesNotDrawOverTheHubAndResumesItsOverlay() {
+        EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
+        var probe = new PresentationProbe();
+        var module = new com.openggf.game.patch.DelegatingGameModule(new Sonic2GameModule(), "test:overlay") {
+            @Override public <T> T getGameService(Class<T> type) {
+                if (type == WorldSessionPolicyProvider.class) {
+                    return type.cast((WorldSessionPolicyProvider) world -> probe);
+                }
+                return super.getGameService(type);
+            }
+        };
+        TestEnvironment.configureGameModuleFixture(module);
+        GameLoop loop = new GameLoop(new InputHandler());
+        loop.setGameMode(GameMode.LEVEL);
+        loop.renderHostedRunOverlay();
+        assertEquals(1, probe.draws);
+
+        var oldMode = loop.suspension.park();
+        assertEquals(GameMode.MASTER_TITLE_SCREEN, loop.getCurrentGameMode());
+        loop.renderHostedRunOverlay();
+        assertEquals(1, probe.draws, "the suspended world still exists but its overlay belongs to the game");
+
+        loop.suspension.unpark(oldMode);
+        loop.renderHostedRunOverlay();
+        assertEquals(2, probe.draws);
+    }
+
     private static final class PresentationProbe implements com.openggf.game.session.WorldSessionPolicyState,
             com.openggf.game.rewind.RewindSnapshottable<Boolean> {
+        int draws;
+        @Override public void drawOverlay(com.openggf.mods.ui.PixelCanvas canvas) { draws++; }
         boolean held;final List<com.openggf.game.GameplayObservation.Phase> phases=new ArrayList<>();
         public <T>T getService(Class<T>type){return null;}
         public com.openggf.game.rewind.RewindSnapshottable<?> rewindAdapter(){return this;}

@@ -6,6 +6,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Pausing a game** now hides its overlays on the main menu. Chaos Mode banners no longer cover the menu buttons.
+
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
 
