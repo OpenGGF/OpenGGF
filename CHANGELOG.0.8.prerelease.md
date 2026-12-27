@@ -34,6 +34,8 @@ under the matching area heading; see the
 - **Sonic 1 special stages** can animate 32 items at once. A busy maze
   could lose the emerald animation that ends the stage. Crossing empty
   space between a ghost block and its switch also cancels the switch.
+- **Resuming Sonic CD** picks up the rewind and debug settings you saved
+  for the game in Game Setup.
 - **Sonic CD special stages** offer another time UFO if the clock drops
   below 20 seconds again after you break the first one.
 - **Sonic CD** now sends you to the good future boss if you win the seventh
