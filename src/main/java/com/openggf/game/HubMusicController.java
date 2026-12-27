@@ -15,7 +15,6 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -32,13 +31,15 @@ public final class HubMusicController implements AutoCloseable {
         @Override void close();
     }
     interface Factory { Session open(String gameId, SonicConfigurationService config) throws Exception; }
-    private record Request(String gameId, boolean enabled, int volume, boolean ducked, String romKey) { }
+    private record Request(String gameId, int volume, boolean ducked, String romKey) { }
+    private enum State { IDLE, PENDING, SELECTED }
     private final SonicConfigurationService config;
     private final Factory factory;
     private final Executor executor;
-    private final AtomicBoolean pending = new AtomicBoolean();
+    // Guarded by this. A failed open still has a selected source until the worker clears it.
+    private State state = State.IDLE;
     private volatile boolean closed;
-    private volatile Request request;
+    private volatile Request request; // null asks the worker to stop
     // Owned exclusively by the worker. A failed source is retried only after its identity changes.
     private String source;
     private Session session;
@@ -58,48 +59,72 @@ public final class HubMusicController implements AutoCloseable {
     }
 
     /** Called once per hub update, including child menus. Slow ROM/device work stays off the UI. */
-    public void update(String gameId, boolean ducked) {
+    public synchronized void update(String gameId, boolean ducked) {
         if (closed) return;
-        boolean stock = StockGameCatalog.isStockCode(gameId);
-        request = new Request(gameId, stock && config.getBoolean(AUDIO_ENABLED)
-                && config.getBoolean(AUDIO_HUB_MUSIC_ENABLED), config.getInt(AUDIO_HUB_MUSIC_VOLUME), ducked,
+        boolean enabled = config.getBoolean(AUDIO_HUB_MUSIC_ENABLED) && config.getBoolean(AUDIO_ENABLED)
+                && StockGameCatalog.isStockCode(gameId);
+        if (!enabled && state == State.IDLE) return;
+        request = enabled ? capture(gameId, ducked) : null;
+        if (state == State.PENDING) return;
+        state = State.PENDING;
+        executor.execute(this::presentLatest);
+    }
+
+    private Request capture(String gameId, boolean ducked) {
+        return new Request(gameId, config.getInt(AUDIO_HUB_MUSIC_VOLUME), ducked,
                 config.getString(ROMS_DIRECTORY) + "|" + config.getString(SONIC_1_ROM) + "|"
                         + config.getString(SONIC_2_ROM) + "|" + config.getString(SONIC_3K_ROM)
                         + "|" + config.getString(SONIC_3_ROM) + "|" + config.getString(SONIC_KNUCKLES_ROM)
                         + "|" + config.getBoolean(ROMS_PREFER_COMPOSITE) + "|" + config.getString(SONIC_CD_DISC)
                         + "|" + LaunchProfileStore.usesSonic3Music(gameId, config));
-        if (pending.compareAndSet(false, true)) executor.execute(() -> {
-            try { if (!closed) present(request); }
-            finally { pending.set(false); }
-        });
+    }
+
+    private void presentLatest() {
+        Request next = request;
+        try {
+            if (!closed) present(next);
+        } finally {
+            synchronized (this) {
+                // A stop or re-enable can arrive mid-service, with no later update to deliver it.
+                Request handled = source == null ? null : next;
+                if (!closed && !Objects.equals(request, handled)) {
+                    executor.execute(this::presentLatest);
+                } else {
+                    state = source == null ? State.IDLE : State.SELECTED;
+                }
+            }
+        }
     }
 
     private void present(Request next) {
-        String nextSource = next.enabled ? next.gameId + "|" + next.romKey : null;
-        if (!Objects.equals(source, nextSource)) {
+        if (next == null) { closeSession(); return; }
+        String nextSource = next.gameId + "|" + next.romKey;
+        if (!nextSource.equals(source)) {
             closeSession();
+            // Closing the previous device and opening its replacement can each block.
+            if (closed || request == null) return;
             source = nextSource;
-            if (source != null) {
-                try { session = factory.open(next.gameId, config); }
-                catch (Exception failure) { LOGGER.log(Level.FINE, "Hub ROM theme unavailable", failure); }
-            }
+            try { session = factory.open(next.gameId, config); }
+            catch (Exception failure) { LOGGER.log(Level.FINE, "Hub ROM theme unavailable", failure); }
         }
-        if (closed) { closeSession(); return; }
+        if (closed || request == null) { closeSession(); return; }
         if (session != null) {
             session.volume(next.volume, next.ducked);
             session.frame();
-            if (session.complete()) session.restart();
+            if (session.complete() && request != null) session.restart();
         }
     }
 
     private void closeSession() {
         if (session != null) { session.close(); session = null; }
+        source = null;
     }
 
-    @Override public void close() {
+    @Override public synchronized void close() {
         if (closed) return;
         closed = true;
-        executor.execute(() -> {
+        request = null;
+        if (state != State.IDLE) executor.execute(() -> {
             for (int attempt = 0; attempt < 2; attempt++) {
                 try { closeSession(); return; }
                 catch (RuntimeException failure) {

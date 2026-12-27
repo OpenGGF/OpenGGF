@@ -51,6 +51,8 @@ under the matching area heading; see the
   you again. Triangle bumpers give you back your midair move.
 - **Pausing a game** now hides its overlays on the main menu. Chaos Mode
   banners no longer cover the menu buttons.
+- **The main menu** no longer wakes the music worker every frame when
+  Hub music is off.
 - **Japanese recording and playback details** can wrap after a Latin name even
   when there is no space before the next word.
 - **Fullscreen startup** now shows the game window with exclusive fullscreen
