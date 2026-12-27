@@ -43,7 +43,6 @@ record FbzVisualCadenceRomContract(int duration, List<String> framePayloadHashes
         throw new IllegalStateException("Destination absent from FBZ AniPLC ROM list");
     }
 
-    boolean stableArt() { return framePayloadHashes.stream().distinct().count() == 1; }
     int nextIndex(int before) { return before >= framePayloadHashes.size() ? 1 : before + 1; }
     String submittedHash(int index) {
         if (index < 1 || index > framePayloadHashes.size())

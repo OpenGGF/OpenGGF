@@ -323,21 +323,6 @@ public class Sonic2EndingProvider implements EndingProvider, NativeFadeLifecycle
         return null;
     }
 
-    // ========================================================================
-    // Manager accessors (for GameLoop integration)
-    // ========================================================================
-
-    /**
-     * Returns the logo flash manager for GameLoop integration.
-     * GameLoop needs direct access to pass the InputHandler for button skip
-     * detection during the POST_CREDITS phase.
-     *
-     * @return the logo flash manager, or null if not yet in POST_CREDITS phase
-     */
-    public Sonic2LogoFlashManager getLogoFlashManager() {
-        return logoFlashManager;
-    }
-
     @Override
     public void updatePostCredits(com.openggf.control.InputHandler inputHandler) {
         if (logoFlashManager != null) {
@@ -354,14 +339,6 @@ public class Sonic2EndingProvider implements EndingProvider, NativeFadeLifecycle
             return true;
         }
         return isComplete();
-    }
-
-    /**
-     * Returns the current credit slide index (0-20), or 21 after the last slide.
-     * Useful for debugging/testing.
-     */
-    public int getCurrentSlide() {
-        return currentSlide;
     }
 
     // ========================================================================
@@ -401,12 +378,6 @@ public class Sonic2EndingProvider implements EndingProvider, NativeFadeLifecycle
         return "PAL".equalsIgnoreCase(GameServices.configuration().getString(SonicConfiguration.REGION))
                 ? Sonic2CreditsData.SLIDE_DURATION_50FPS
                 : Sonic2CreditsData.SLIDE_DURATION_60FPS;
-    }
-
-    void beginCreditsTextExitForLifecycleTest() {
-        state = InternalState.CREDITS_TEXT;
-        currentSlide = 0;
-        slideTimer = creditsSlideWait();
     }
 
     /**

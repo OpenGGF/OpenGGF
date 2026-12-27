@@ -81,10 +81,6 @@ public class Sonic1StomperDoorObjectInstance extends AbstractObjectInstance
         sbz3Instance = null;
     }
 
-    /** Returns whether v_obj6B currently has a Java owner. */
-    public static boolean hasSbz3Singleton() {
-        return sbz3Instance != null;
-    }
 
     /**
      * Clears the pre-restore v_obj6B owner before ObjectManager reconstruction.

@@ -861,7 +861,4 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         return ringBonus;
     }
 
-    public int getActNumber() {
-        return actNumber;
-    }
 }

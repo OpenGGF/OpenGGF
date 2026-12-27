@@ -92,14 +92,6 @@ public enum CNZBumperType {
     }
 
     /**
-     * Get the base reflection angle for diagonal bumper types.
-     * Returns -1 for non-diagonal types.
-     */
-    public int getBaseAngle() {
-        return baseAngle;
-    }
-
-    /**
      * Check if this bumper type uses diagonal angle-based reflection physics.
      */
     public boolean isDiagonal() {

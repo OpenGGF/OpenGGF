@@ -299,31 +299,4 @@ public final class Sonic2TrackLookupTables {
      */
     public static final int RLE_LUT_PART2_OFFSET = 0x40;
 
-    /**
-     * Gets a pattern name from the uncompressed lookup table.
-     *
-     * @param index The index (0-0x263)
-     * @param extended True if using 10-bit extended index
-     * @return The pattern name word
-     */
-    public static int getUncPattern(int index, boolean extended) {
-        int actualIndex = extended ? index + UNC_LUT_PART2_OFFSET : index;
-        if (actualIndex >= 0 && actualIndex < UNC_LUT.length) {
-            return UNC_LUT[actualIndex];
-        }
-        return 0;
-    }
-
-    /**
-     * Gets an RLE entry from the lookup table.
-     *
-     * @param index The index (0-0x85)
-     * @return Array of [pattern, count]
-     */
-    public static int[] getRleEntry(int index) {
-        if (index >= 0 && index < RLE_LUT.length) {
-            return RLE_LUT[index];
-        }
-        return new int[] {0, 0};
-    }
 }

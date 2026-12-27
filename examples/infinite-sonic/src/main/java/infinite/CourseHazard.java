@@ -91,13 +91,6 @@ public final class CourseHazard extends AbstractObjectInstance
     public int kind() { return spawn.subtype() & 0x0f; }
     private int phase() { return (spawn.subtype() >> 4) & 0xff; }
     public int floor() { return floor; }
-    /** The hurt boxes this tick, as {x, y} centres (empty while harmless). */
-    public int[][] hurtCentres() {
-        var regions = regions();
-        int[][] centres = new int[regions.length][];
-        for (int i = 0; i < regions.length; i++) centres[i] = new int[]{regions[i].x(), regions[i].y()};
-        return centres;
-    }
     @Override public int getX() { return x; }
     @Override public int getY() { return floor; }
     @Override public boolean isPersistent() { return !isDestroyed(); }

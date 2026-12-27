@@ -173,16 +173,5 @@ public class Sonic2SpecialStagePalette {
         // Palette reads belong to the supplied immutable ROM; no process-global cache.
     }
 
-    /**
-     * Debug method to dump palette data to logs.
-     */
-    public static void dumpPaletteData(int stageIndex) {
-        try {
-            Palette[] palettes = createPalettes(GameServices.rom().getRom(), stageIndex);
-            LOGGER.fine("Loaded " + palettes.length + " special-stage palettes for " + stageIndex);
-        } catch (IOException failure) {
-            LOGGER.warning("Failed to dump palette data: " + failure.getMessage());
-        }
-    }
 }
 

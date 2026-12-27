@@ -104,7 +104,6 @@ public final class CourseController extends AbstractObjectInstance implements Mo
         var options = menuOptions();
         return options.get(Math.min(menuChoice, options.size() - 1));
     }
-    public boolean restartSelected() { return RESTART.equals(menuSelection()); }
     public boolean exitRequested() { return exitRequested; }
     /** Spare lives: the session starts with none and earns one per 100 rings. */
     public int displayLives() { return gameOver ? session().livesLeft() : services().gameState().getLives(); }

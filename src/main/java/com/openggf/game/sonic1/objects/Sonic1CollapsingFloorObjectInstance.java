@@ -412,11 +412,6 @@ public class Sonic1CollapsingFloorObjectInstance extends AbstractObjectInstance
     // sprite_customheight_bit (docs/s1disasm/_inc/BuildSprites.asm:84-91).
     private static final int ASSUMED_HEIGHT = 32;
 
-    /** ExitPlatform's X band alone, without its airborne short-circuit. */
-    static boolean exitsPlatformByX(int playerX, int objectX) {
-        int relX = (short) (playerX - objectX + PLATFORM_HALF_WIDTH);
-        return relX < 0 || relX >= PLATFORM_HALF_WIDTH * 2;
-    }
 
     static boolean exitsPlatform(boolean playerAirborne, int playerX, int objectX) {
         if (playerAirborne) {

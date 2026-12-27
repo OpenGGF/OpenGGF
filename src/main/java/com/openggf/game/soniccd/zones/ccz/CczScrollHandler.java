@@ -553,18 +553,4 @@ public final class CczScrollHandler extends AbstractZoneScrollHandler implements
         return bgY;
     }
 
-    /** The i-th deformation long (rates first, then the curve), for tests; each advance adds the stage's rate. */
-    public int deformationLong(int index) {
-        return deform[index];
-    }
-
-    /** cameraBg2X long. */
-    public int background2CameraX() {
-        return bg2X;
-    }
-
-    /** cameraBg3X long. */
-    public int background3CameraX() {
-        return bg3X;
-    }
 }

@@ -12,7 +12,6 @@ public final class CompetitiveHalfpipeObjectRam<T> {
     public static final int SLOT_COUNT = 128;
     public static final int FIRST_DYNAMIC_SLOT = 8;
     public static final int LAST_DYNAMIC_SLOT = 126;
-    public static final int GUARD_SLOT = 127;
 
     /** Null state is an explicitly empty physical slot, not an omitted entry. */
     public record Slot<S>(int index, S state) {

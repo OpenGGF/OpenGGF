@@ -55,7 +55,6 @@ public final class Sonic2CompetitionSpriteArtTable {
     public static Row fixedRole(int id) {
         return FIXED_ROLE_ROWS.stream().filter(row->row.id()==id).findFirst().orElseThrow();
     }
-    public static java.util.List<Row> fixedRoleRows() { return FIXED_ROLE_ROWS; }
 
     /** One ROM Init variant; masks are the actual placement byte selectors. */
     public record Row(String role, int id, Entry display, int priorityBucket, int subtypeMask, int subtypeValue) {

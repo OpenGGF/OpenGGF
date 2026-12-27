@@ -37,11 +37,6 @@ public final class BadnikFrames {
         };
     }
 
-    /** A Caterkiller body segment's frame. */
-    public static int caterkillerBody(Badnik b, int segment) {
-        return 8;
-    }
-
     private static int seq(long ticks, int hold, int... frames) {
         return frames[(int) (ticks / hold % frames.length)];
     }

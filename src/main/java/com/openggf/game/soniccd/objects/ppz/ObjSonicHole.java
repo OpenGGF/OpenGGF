@@ -90,6 +90,4 @@ public final class ObjSonicHole extends CdObject implements ObjectVisualFacing.N
         String key = PpzObjectArt.key(provider, PpzObjectArt.PPZ_HOLE, tileWord, services().camera().getX());
         if (key != null) drawFrame(key, 0, false, false);
     }
-
-    public boolean isDisplayed() { return routine == DISPLAY; }
 }

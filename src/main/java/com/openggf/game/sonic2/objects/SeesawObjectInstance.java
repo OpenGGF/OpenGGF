@@ -361,38 +361,6 @@ public class SeesawObjectInstance extends BoxObjectInstance
         this.mappingFrame = angle;
     }
 
-    /**
-     * Gets player 1 if standing on this seesaw.
-     * ROM: Uses p1_standing_bit in object status.
-     */
-    public AbstractPlayableSprite getStandingPlayer1() {
-        return standingPlayer1;
-    }
-
-    /**
-     * Gets player 2 if standing on this seesaw.
-     * ROM: Uses p2_standing_bit in object status.
-     */
-    public AbstractPlayableSprite getStandingPlayer2() {
-        return standingPlayer2;
-    }
-
-    /**
-     * Clears player 1 standing tracking (called after player is launched).
-     * ROM: bclr #p1_standing_bit,status(a1)
-     */
-    public void clearStandingPlayer1() {
-        this.standingPlayer1 = null;
-    }
-
-    /**
-     * Clears player 2 standing tracking (called after player is launched).
-     * ROM: bclr #p2_standing_bit,status(a1)
-     */
-    public void clearStandingPlayer2() {
-        this.standingPlayer2 = null;
-    }
-
     List<AbstractPlayableSprite> getStandingPlayersInNativeOrder() {
         ArrayList<AbstractPlayableSprite> players = new ArrayList<>();
         if (standingPlayer1 != null) {
