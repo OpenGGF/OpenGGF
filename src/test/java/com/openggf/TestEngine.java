@@ -106,6 +106,21 @@ class TestEngine {
     Path tempDir;
 
     @Test
+    void screenshotRequestIsConsumedWhileTheViewportIsEmpty() throws Exception {
+        var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), new GraphicsManager());
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(
+                160, 112, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            for (int[] size : new int[][] {{0, 0}, {160, 0}, {0, 112}}) {
+                setPrivateField(engine, "viewportWidth", size[0]);
+                setPrivateField(engine, "viewportHeight", size[1]);
+                setPrivateField(engine, "screenshotRequested", true);
+                invokePrivateMethod(engine, "captureScreenshotIfRequested", new Class<?>[]{});
+                assertEquals(false, getPrivateField(engine, "screenshotRequested"));
+            }
+        }
+    }
+
+    @Test
     void screenshotExcludesBothBarsAndIncludesTheFarCorner() throws Exception {
         var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), new GraphicsManager());
         setPrivateField(engine, "viewportX", 40);

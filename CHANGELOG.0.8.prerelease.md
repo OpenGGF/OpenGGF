@@ -7,7 +7,8 @@ under the matching area heading; see the
 ## Gameplay and presentation
 
 - **Screenshots** now capture the whole game picture when the window has
-  black bars. Saving settings keeps an unreadable number in the file so
+  black bars. F12 skips empty frames while the window is minimised.
+  Saving settings keeps an unreadable number in the file so
   a mistyped music volume no longer becomes a permanent mute.
 
 - **Display settings** survive a restart when you also change the object

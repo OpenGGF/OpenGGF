@@ -4429,6 +4429,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			return;
 		}
 		screenshotRequested = false;
+		// A minimised window can have no framebuffer area to read.
+		if (viewportWidth <= 0 || viewportHeight <= 0) {
+			return;
+		}
 		try {
 			String timestamp = java.time.LocalDateTime.now()
 					.format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
