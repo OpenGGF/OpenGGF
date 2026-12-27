@@ -151,6 +151,9 @@ under the matching area heading; see the
   title card is showing.
 - **Relay rooms** now close a failed connection and report the error if the
   client cannot send its first message. Joining used to hang.
+- **Racing server moderation** checks one item by ID before recording a
+  decision. Filtered lists now load only matching records from SQLite,
+  so a long history takes less time and memory to search.
 
 ## Installation
 

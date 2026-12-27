@@ -1,5 +1,6 @@
 package openggf.racing.server.master;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -10,6 +11,7 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -25,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @Timeout(60)
 class TestModerationCommand {
+    private static final ObjectMapper JSON = new ObjectMapper();
     private static final String PLAYER = "ab".repeat(32);
     private static final String WORKER = "cd".repeat(32);
     private static final String OTHER_WORKER = "ef".repeat(32);
@@ -61,11 +64,7 @@ class TestModerationCommand {
         assertTrue(output.toString().contains("\"jobId\" : \"vj-1\"")
                 && output.toString().contains("\"jobId\" : \"vj-2\"")
                 && output.toString().contains("\"active\" : true"), output.toString());
-        assertEquals(0, moderation(config, output, "list", "--worker", WORKER), output.toString());
-        assertTrue(output.toString().contains("vj-1") && !output.toString().contains("vj-2"),
-                output.toString());
-        assertEquals(0, moderation(config, output, "list", "--fingerprint", "00".repeat(32)));
-        assertFalse(output.toString().contains("vj-1"), output.toString());
+        assertHistory(config, List.of("vj-1"), List.of(PLAYER), "list", "--worker", WORKER);
         assertEquals(1, moderation(config, output, "list", "--worker", "nope"));
         assertTrue(output.toString().contains("Refused (400)"), output.toString());
 
@@ -78,13 +77,15 @@ class TestModerationCommand {
         assertEquals(1, moderation(config, output, "decide", "--item", "99", "--outcome", "clear",
                 "--by", "mod-a", "--reason", "x"));
         assertTrue(output.toString().contains("Refused (404)"), output.toString());
+        assertFalse(Files.exists(dir.resolve("admin-audit.jsonl")));
         assertEquals(0, moderation(config, output, "decide", "--item", "1", "--outcome", "clear",
                 "--by", "mod-a", "--reason", "desync on a known-bad track"), output.toString());
         assertTrue(output.toString().contains("1 open item(s) left"), output.toString());
         assertTrue(onBroker(() -> server.isSoftBanned(PLAYER)));
         assertEquals(1, moderation(config, output, "decide", "--item", "1", "--outcome", "clear",
                 "--by", "mod-a", "--reason", "again"));
-        assertTrue(output.toString().contains("Refused (409)"), output.toString());
+        assertTrue(output.toString().contains("Refused (409): moderation item already decided: clear"),
+                output.toString());
         assertEquals(0, moderation(config, output, "decide", "--item", "2", "--outcome", "clear",
                 "--by", "mod-a", "--reason", "same desync"), output.toString());
         assertTrue(output.toString().contains("soft ban lifted; restored " + established
@@ -124,6 +125,52 @@ class TestModerationCommand {
     }
 
     @Test
+    void workerFiltersOnlyItemsAndIdentityFiltersBothHistories(@TempDir Path dir) throws Exception {
+        server = MasterServer.start(TestMasterServer.testConfig(), dir);
+        String other = "01".repeat(32);
+        run(() -> {
+            server.failCheckForTest(job(1), WORKER);
+            server.failCheckForTest(job(other, 2), WORKER);
+            server.failCheckForTest(job(3), OTHER_WORKER);
+            server.failCheckForTest(job(other, 4), WORKER);
+        });
+        Path config = operatorConfig(dir.resolve("operator"));
+        assertHistory(config, List.of("vj-1", "vj-2", "vj-3", "vj-4"),
+                List.of(PLAYER, other), "list");
+        assertHistory(config, List.of("vj-3"), List.of(PLAYER, other),
+                "list", "--worker", OTHER_WORKER);
+        assertHistory(config, List.of("vj-1", "vj-3"), List.of(PLAYER),
+                "list", "--fingerprint", PLAYER);
+        assertHistory(config, List.of("vj-1"), List.of(PLAYER),
+                "list", "--fingerprint", PLAYER, "--worker", WORKER);
+        assertHistory(config, List.of(), List.of(other),
+                "list", "--fingerprint", other, "--worker", OTHER_WORKER);
+        assertHistory(config, List.of(), List.of(), "list", "--fingerprint", "00".repeat(32));
+    }
+
+    private static void assertHistory(Path config, List<String> jobs, List<String> bans,
+                                      String... command) throws IOException {
+        StringBuilder output = new StringBuilder();
+        assertEquals(0, moderation(config, output, command), output.toString());
+        var result = JSON.readTree(output.toString());
+        assertEquals(jobs, result.required("items").findValuesAsText("jobId"));
+        assertEquals(bans, result.required("softBans").findValuesAsText("fingerprint"));
+    }
+
+    @Test
+    void failedAuditLeavesTheItemOpen(@TempDir Path dir) throws Exception {
+        server = MasterServer.start(TestMasterServer.testConfig(), dir);
+        run(() -> server.failCheckForTest(job(1), WORKER));
+        Files.createDirectory(dir.resolve("admin-audit.jsonl"));
+        Path config = operatorConfig(dir.resolve("operator"));
+        StringBuilder output = new StringBuilder();
+        assertEquals(1, moderation(config, output, "decide", "--item", "1", "--outcome", "clear",
+                "--by", "mod-a", "--reason", "known desync"));
+        assertTrue(output.toString().contains("Refused (500)"), output.toString());
+        assertTrue(onBroker(() -> server.moderationItem(1).orElseThrow().open()));
+    }
+
+    @Test
     void usageErrorsNeverReachTheMaster(@TempDir Path dir) throws Exception {
         Path config = dir.resolve("unused.yaml");
         Files.writeString(config, "adminPort: 1\n");
@@ -137,7 +184,11 @@ class TestModerationCommand {
     }
 
     private static VerificationJobQueue.Job job(int attempt) {
-        return new VerificationJobQueue.Job("vj-" + attempt, "official-s3k-classics", 0, PLAYER,
+        return job(PLAYER, attempt);
+    }
+
+    private static VerificationJobQueue.Job job(String player, int attempt) {
+        return new VerificationJobQueue.Job("vj-" + attempt, "official-s3k-classics", 0, player,
                 "official-s3k-classics#1#" + attempt, "0.6:cafe", "s3k:0:0", "sonic", 100, 1,
                 101, String.format("%064x", attempt), "ee".repeat(32), true,
                 System.currentTimeMillis());
