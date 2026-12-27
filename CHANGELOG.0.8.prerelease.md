@@ -157,7 +157,9 @@ under the matching area heading; see the
 ## Installation
 
 - **Crash reports** can open the issue form even with a long list of mods.
-  Closing a ROM now reports a read error to any remaining readers.
+  The crash screen also shows the full button labels in every language,
+  even in a 4:3 window.
+- Closing a ROM now reports a read error to any remaining readers.
 - Sonic CD reads several blocks of a CHD together to shorten the wait when
   loading an act or travelling through time.
 
