@@ -46,10 +46,8 @@ final class DownloadedCode {
 
         @Override protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
             if (packages.contains(name.substring(0, Math.max(0, name.lastIndexOf('.'))))) {
-                synchronized (getClassLoadingLock(name)) {
-                    Class<?> known = findLoadedClass(name);
-                    return known != null ? known : findClass(name);
-                }
+                Class<?> known = findLoadedClass(name);
+                return known != null ? known : findClass(name);
             }
             return super.loadClass(name, resolve);
         }
