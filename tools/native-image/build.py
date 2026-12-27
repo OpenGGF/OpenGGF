@@ -207,7 +207,7 @@ def build(graal, classes, dependencies, output, mods=None, compile_image=True):
         # Preserve Java members, without blanket JNI exports of every member.
         # Actual JNI users (including LWJGL) retain their normal JNI metadata.
         '-H:+UnlockExperimentalVMOptions', '-H:+RuntimeClassLoading', '-H:-PreserveIncludesJNI', '-H:Preserve=' + preserve,
-        r'-H:IncludeResources=com/openggf/.*\.class|META-INF/openggf/bundled-mods.json|META-INF/openggf/marketplace.properties|native-mod-members.tsv|native-reflection.json',
+        r'-H:IncludeResources=com/openggf/.*\.class|META-INF/openggf/bundled-mods.json|native-mod-members.tsv|native-reflection.json',
         '-H:ConfigurationFileDirectories=' + str(metadata),
         '-J--add-exports=org.graalvm.nativeimage.builder/com.oracle.svm.core.hub=ALL-UNNAMED',
         '-J--add-exports=org.graalvm.nativeimage.shared/com.oracle.svm.shared.option=ALL-UNNAMED',
