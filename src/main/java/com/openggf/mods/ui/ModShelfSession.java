@@ -62,9 +62,9 @@ final class ModShelfSession implements AutoCloseable {
         page.installedDetails();
     }
 
-    boolean installedPicture(ModShelf.Entry entry) {
+    boolean installedPicture(ModShelfScreen.Item item) {
         cover = true;
-        texture(installedCover.read(store, entry == null ? null : entry.cover(), true));
+        texture(installedCover.read(store, item == null ? null : item.cover(), true));
         return texture != null;
     }
 

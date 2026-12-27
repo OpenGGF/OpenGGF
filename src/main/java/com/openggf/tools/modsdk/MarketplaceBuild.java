@@ -46,6 +46,7 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.zip.ZipEntry;
@@ -55,18 +56,27 @@ import java.util.zip.ZipOutputStream;
 /**
  * Checks OpenGGF's own mod packages, signs a feed for review and rehearses it through the real store.
  * Run it with {@code tools/modding/marketplace/build.py}. It only ever signs with test keys it made
- * itself: publishing with the real keys is a separate step which Farrell controls.
+ * itself. {@code store.py} signs with the real ones, and {@link #verify} then checks its list the same way.
  */
 final class MarketplaceBuild {
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
     private static final int DAYS = 30;
+    private static final String ALL_MODS = "OpenGGF-mods.zip";
 
     private MarketplaceBuild() { }
 
     private record Item(Release release, Official details, byte[] cover) { }
 
-    /** Arguments: packages, covers, settings JSON, test key folder, revision, new output folder. */
+    /**
+     * Arguments: packages, covers, settings JSON, test key folder, revision, new output folder.
+     * Or: verify, signed feed, settings JSON, list key, code keys, new output folder.
+     */
     public static void main(String[] args) throws Exception {
+        if (args.length == 6 && args[0].equals("verify")) {
+            verify(Path.of(args[1]).toAbsolutePath().normalize(), new ObjectMapper().readTree(Path.of(args[2]).toFile()),
+                    args[3], args[4], Path.of(args[5]).toAbsolutePath().normalize());
+            return;
+        }
         if (args.length != 6) throw new IllegalArgumentException("Run tools/modding/marketplace/build.py");
         build(Path.of(args[0]), Path.of(args[1]), new ObjectMapper().readTree(Path.of(args[2]).toFile()),
                 Path.of(args[3]), Long.parseLong(args[4]), Path.of(args[5]).toAbsolutePath().normalize());
@@ -87,6 +97,33 @@ final class MarketplaceBuild {
             if (!passed) delete(output); // A folder that failed a check must not be there to publish.
         }
         System.out.println("Ready to review: " + output.resolve("review.md"));
+    }
+
+    /** Installs every mod from an already signed feed, as a player would, and makes the files for Import. */
+    static void verify(Path feed, JsonNode settings, String listKeys, String codeKeys, Path output) throws Exception {
+        if (real(output).startsWith(real(feed))) throw new IOException("Keep the output apart from the feed");
+        var list = ModCatalogue.mapper().readValue(Files.readAllBytes(feed.resolve(CatalogueVerifier.INDEX)), ModCatalogue.class);
+        var items = list.releases().stream().map(release -> new Item(release, list.official(release), null)).toList();
+        Files.createDirectory(output);
+        boolean passed = false;
+        try {
+            Path downloads = Files.createDirectory(output.resolve("downloads"));
+            for (Item item : items) download(feed, item, downloads);
+            zip(feed, items, downloads.resolve(ALL_MODS));
+            rehearse(feed, downloads, items, builtIn(settings), listKeys, codeKeys, output);
+            Files.delete(output.resolve("test-feed.args")); // Only for feeds signed with test keys.
+            report(items, "Revision " + list.revision() + ", expires " + list.expires() + ".", output.resolve("review.md"));
+            passed = true;
+        } finally {
+            if (!passed) delete(output);
+        }
+        System.out.println(items.size() + " mods installed from the signed feed and from files. " + output.resolve("review.md"));
+    }
+
+    private static Set<String> builtIn(JsonNode settings) {
+        var builtIn = new HashSet<String>();
+        settings.path("builtIn").forEach(id -> builtIn.add(id.asText()));
+        return builtIn;
     }
 
     /** Where a path really is, though its last folders may not exist yet. */
@@ -152,8 +189,7 @@ final class MarketplaceBuild {
             }
         }
         expected.keySet().forEach(id -> problems.add(id + ": no package was built"));
-        var builtIn = new HashSet<String>();
-        settings.path("builtIn").forEach(id -> builtIn.add(id.asText()));
+        var builtIn = builtIn(settings);
         for (Item item : items) problems.addAll(unmet(item, items, builtIn));
         if (!problems.isEmpty()) throw new IOException("Not published:\n  " + String.join("\n  ", problems));
         items.sort(Comparator.comparing(item -> item.release().id()));
@@ -173,8 +209,9 @@ final class MarketplaceBuild {
         Files.write(feed.resolve(CatalogueVerifier.SIGNATURE), sign(list, index));
         Path downloads = Files.createDirectory(output.resolve("downloads"));
         for (Item item : items) download(feed, item, downloads);
-        rehearse(feed, downloads, items, builtIn, keys, output);
-        report(items, output.resolve("review.md"));
+        zip(feed, items, downloads.resolve(ALL_MODS));
+        rehearse(feed, downloads, items, builtIn, publicKey(keys, "list"), publicKey(keys, "code"), output);
+        report(items, "Signed with test keys. Nothing here is live.", output.resolve("review.md"));
         System.out.println(items.size() + " mods checked, signed with test keys and installed from the feed and from files");
     }
 
@@ -186,6 +223,8 @@ final class MarketplaceBuild {
             Release unlisted = CataloguePack.inspectOfficial(assets, Kind.GAME);
             JsonNode listed = expected.get(unlisted.id());
             if (listed == null) throw new IOException("Not listed in mods.json");
+            if (CatalogueClient.GAME_ONLY.contains(unlisted.id()))
+                throw new IOException("Only ever comes with the game, because it decides online results");
             Release release = CataloguePack.inspectOfficial(assets, Kind.valueOf(listed.required("kind").asText()));
             var unavailable = new HashMap<String, String>();
             listed.path("unavailable").properties().forEach(reason -> unavailable.put(reason.getKey(), reason.getValue().asText()));
@@ -243,9 +282,18 @@ final class MarketplaceBuild {
 
     private static void download(Path feed, Item item, Path target) throws IOException {
         Path file = target.resolve(item.release().id() + "-" + item.release().version() + ".zip");
+        zip(feed, List.of(item), file);
+    }
+
+    /** What Import reads. tools/modding/marketplace/offline.py makes the same file from the live store. */
+    private static void zip(Path feed, List<Item> items, Path file) throws IOException {
+        var names = new java.util.LinkedHashSet<>(List.of(CatalogueVerifier.INDEX, CatalogueVerifier.SIGNATURE));
+        for (Item item : items) {
+            names.add("previews/" + item.details().cover().fileName());
+            names.add("packages/" + item.release().fileName());
+        }
         try (var zip = new ZipOutputStream(Files.newOutputStream(file, StandardOpenOption.CREATE_NEW))) {
-            for (String name : List.of(CatalogueVerifier.INDEX, CatalogueVerifier.SIGNATURE,
-                    "previews/" + item.details().cover().fileName(), "packages/" + item.release().fileName())) {
+            for (String name : names) {
                 var entry = new ZipEntry(name);
                 entry.setTimeLocal(java.time.LocalDateTime.of(1980, 1, 1, 0, 0));
                 zip.putNextEntry(entry);
@@ -253,20 +301,23 @@ final class MarketplaceBuild {
                 zip.closeEntry();
             }
         }
+        if (Files.size(file) > ModCatalogue.MAX_DOWNLOAD_BYTES)
+            throw new IOException(file.getFileName() + " is larger than the " + (ModCatalogue.MAX_DOWNLOAD_BYTES >> 20)
+                    + " MiB which Import accepts");
     }
 
-    /** Installs everything as a player would, once from the feed and once from the files alone. */
-    private static void rehearse(Path feed, Path downloads, List<Item> items, Set<String> builtIn, Path keys, Path output)
-            throws Exception {
-        var settings = Map.of("openggf.marketplace.directory", feed.toString(),
-                "openggf.marketplace.listKey", publicKey(keys, "list"), "openggf.marketplace.codeKeys", publicKey(keys, "code"));
-        // Java and the native build both take these as they stand.
-        Files.write(output.resolve("test-feed.args"), settings.entrySet().stream().sorted(Map.Entry.comparingByKey())
-                .map(setting -> "-D" + setting.getKey() + "=" + setting.getValue()).toList());
+    /** Installs everything as a player would, from the feed, from each file, and from the one file with all of them. */
+    private static void rehearse(Path feed, Path downloads, List<Item> items, Set<String> builtIn, String listKeys,
+                                 String codeKeys, Path output) throws Exception {
+        var settings = new Properties();
+        settings.putAll(Map.of("directory", feed.toString(), "listKeys", listKeys, "codeKeys", codeKeys));
+        // Java and the native build both take these as they stand, if they were built with -Dopenggf.storeTest=true.
+        Files.write(output.resolve("test-feed.args"), settings.entrySet().stream()
+                .map(setting -> "-Dopenggf.marketplace." + setting.getKey() + "=" + setting.getValue()).sorted().toList());
         Path scratch = Files.createTempDirectory(output, ".rehearsal-");
-        settings.forEach(System::setProperty);
         try {
-            ModShelf online = shelf(scratch.resolve("online"), builtIn), offline = shelf(scratch.resolve("files"), builtIn);
+            ModShelf online = shelf(scratch.resolve("online"), builtIn, settings), offline = shelf(scratch.resolve("files"), builtIn, settings),
+                    together = shelf(scratch.resolve("one-file"), builtIn, settings);
             var offered = online.refresh(new Transfer());
             for (Item item : items) {
                 String id = item.release().id();
@@ -274,7 +325,9 @@ final class MarketplaceBuild {
                 online.install(entry(offered, id), new Transfer());
                 offline.importFile(downloads.resolve(id + "-" + item.release().version() + ".zip"), new Transfer());
             }
-            for (var shelf : List.of(online, offline)) {
+            if (!together.importFile(downloads.resolve(ALL_MODS), new Transfer()).failed().isEmpty())
+                throw new IOException("Did not install everything from " + ALL_MODS);
+            for (var shelf : List.of(online, offline, together)) {
                 var now = shelf.current();
                 for (Item item : items)
                     if (!item.details().unavailable().containsKey("java")
@@ -282,16 +335,15 @@ final class MarketplaceBuild {
                         throw new IOException("Did not install: " + entry(now, item.release().id()));
             }
         } finally {
-            settings.keySet().forEach(System::clearProperty);
             delete(scratch);
         }
     }
 
-    private static ModShelf shelf(Path mods, Set<String> builtIn) throws IOException {
+    private static ModShelf shelf(Path mods, Set<String> builtIn, Properties settings) throws IOException {
         Files.createDirectories(mods);
-        var official = CatalogueClient.official(mods, builtIn, true);
+        var official = CatalogueClient.rehearsal(mods, builtIn, settings);
         if (official == null) throw new IOException("The store refused the test feed");
-        return new CatalogueShelf(official, null, mods, game -> true, Set.of());
+        return new CatalogueShelf(official, null, mods, game -> true);
     }
 
     private static ModShelf.Entry entry(ModShelf.Snapshot snapshot, String id) throws IOException {
@@ -299,8 +351,8 @@ final class MarketplaceBuild {
                 .orElseThrow(() -> new IOException("Not on the shelf: " + id));
     }
 
-    private static void report(List<Item> items, Path file) throws IOException {
-        var text = new StringBuilder("# Marketplace feed for review\n\nSigned with test keys. Nothing here is live.\n\n"
+    private static void report(List<Item> items, String signed, Path file) throws IOException {
+        var text = new StringBuilder("# Marketplace feed for review\n\n" + signed + "\n\n"
                 + "| Mod | Version | Kind | Game | Size | Needs | Not available on | What's new |\n|---|---|---|---|---:|---|---|---|\n");
         long total = 0;
         for (Item item : items) {

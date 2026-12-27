@@ -170,6 +170,9 @@ Saved choices survive upgrades
   with a `bundled/` folder beside the engine jar or native executable reads them
   from there instead. That folder is located from the application install directory;
   set `-Dopenggf.installDir=<dir>` only if you moved the executable away from it.
+- When Discover offers a newer version of a bundled mod, the download is used in its place
+  with the same on/off choice, order and saves. Removing the download, or a download
+  which can no longer be used, brings the bundled version back.
 - Do not copy a bundled mod into `mods/`: its id is reserved, so the copy is ignored and
   reported as `BUNDLED_MOD_ID_RESERVED`. A modified or damaged bundled jar is not loaded
   (`BUNDLED_MOD_*` errors); reinstall OpenGGF to repair it.

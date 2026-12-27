@@ -47,6 +47,21 @@ interface CatalogueSource {
         };
     }
 
+    /** Builds check the same two patterns in tools/modding/marketplace/settings.py, so that both agree on whether the store is on. */
+    Pattern STORE = Pattern.compile("https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)*[a-z]([a-z0-9-]*[a-z0-9])?(:([1-9][0-9]{0,4}))?/"
+            + "([A-Za-z0-9_-][A-Za-z0-9._-]*/)*");
+    Pattern STORE_HOST = Pattern.compile("([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]([a-z0-9-]*[a-z0-9])?");
+
+    /** The source for our own signed mods. {@code redirectHosts} are separated by commas. */
+    static CatalogueSource store(String url, String redirectHosts) {
+        var address = STORE.matcher(url);
+        var hosts = redirectHosts.isEmpty() ? new String[0] : redirectHosts.split(",", -1);
+        if (!address.matches() || address.group(5) != null && Integer.parseInt(address.group(5)) > 65535
+                || !java.util.Arrays.stream(hosts).allMatch(host -> STORE_HOST.matcher(host).matches()))
+            throw new IllegalArgumentException("Invalid store address or redirect host");
+        return https(url, Set.of(hosts));
+    }
+
     static CatalogueSource https(String url) { return https(url, Set.of()); }
 
     /** @param redirectHosts exact host names which package and list requests may be redirected to */

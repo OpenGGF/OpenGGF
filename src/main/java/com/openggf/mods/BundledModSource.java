@@ -73,6 +73,7 @@ public final class BundledModSource implements AutoCloseable {
     private final Set<String> disabledByDefault = new LinkedHashSet<>();
     private final List<DeferredEntry> deferred;
     private final Path deferredCache;
+    private BundledModManifest shipped = BundledModManifest.EMPTY;
 
     private BundledModSource(List<ModCatalogEntry> entries, Map<String, String> trustedSha256ById,
                              Set<String> reservedIds, Set<Path> sourcePaths,
@@ -243,6 +244,7 @@ public final class BundledModSource implements AutoCloseable {
             throw failure;
         }
         BundledModSource source = new BundledModSource(entries, trusted, reserved, paths, snapshots, deferred, cache);
+        source.shipped = manifest;
         manifest.mods().stream().filter(entry -> !entry.enabledByDefault())
                 .forEach(entry -> source.disabledByDefault.add(entry.id()));
         return source;
@@ -464,11 +466,27 @@ public final class BundledModSource implements AutoCloseable {
      * duplicate is reported instead of blocking both.
      */
     public List<ModCatalogEntry> withUserEntries(List<? extends ModCatalogEntry> userEntries) {
+        return withUserEntries(userEntries, Map.of());
+    }
+
+    /**
+     * As above, but a newer copy signed by OpenGGF is used instead of the bundled one, which stays
+     * available for a start where that copy is gone or fails its checks.
+     *
+     * @param signed the exact hashes the official store vouches for, by ID
+     */
+    public List<ModCatalogEntry> withUserEntries(List<? extends ModCatalogEntry> userEntries, Map<String, String> signed) {
         Objects.requireNonNull(userEntries, "userEntries");
+        Objects.requireNonNull(signed, "signed");
+        Set<String> replaced = new java.util.HashSet<>();
+        for (ModCatalogEntry entry : userEntries)
+            if (entry instanceof ModDescriptor descriptor && updates(descriptor, signed)) replaced.add(descriptor.manifest().id());
         List<ModCatalogEntry> merged = new ArrayList<>(entries.size() + userEntries.size());
-        merged.addAll(entries);
+        for (ModCatalogEntry entry : entries)
+            if (!(entry instanceof ModDescriptor descriptor) || !replaced.contains(descriptor.manifest().id())) merged.add(entry);
         for (ModCatalogEntry entry : userEntries) {
-            if (entry instanceof ModDescriptor descriptor && reservedIds.contains(descriptor.manifest().id())) {
+            if (entry instanceof ModDescriptor descriptor && reservedIds.contains(descriptor.manifest().id())
+                    && !updates(descriptor, signed)) {
                 List<ModFinding> findings = new ArrayList<>(descriptor.findings());
                 findings.add(error("BUNDLED_MOD_ID_RESERVED", "Mod id " + descriptor.manifest().id()
                         + " belongs to a mod bundled with OpenGGF; this installed copy is ignored. "
@@ -481,6 +499,15 @@ public final class BundledModSource implements AutoCloseable {
         return List.copyOf(merged);
     }
 
+    private boolean updates(ModDescriptor descriptor, Map<String, String> signed) {
+        String id = descriptor.manifest().id();
+        return descriptor.sha256().equals(signed.get(id)) && shipped.mods().stream().anyMatch(own ->
+                own.id().equals(id) && descriptor.manifest().version().compareTo(own.version()) > 0);
+    }
+
+    /** What the build manifest lists, whether or not each jar verified. */
+    public List<BundledModManifest.Entry> shipped() { return shipped.mods(); }
+
     /**
      * Applies bundled defaults to persisted startup state: a verified bundled mod without a
      * persisted entry uses its manifest enable default and is placed before user mods, so user overrides still win; an
@@ -488,12 +515,19 @@ public final class BundledModSource implements AutoCloseable {
      * derived here on every boot and never persisted (see {@link PendingModStateEditor}).
      */
     public ModState applyStartupDefaults(ModState persisted, List<? extends ModCatalogEntry> validated) {
+        return applyStartupDefaults(persisted, validated, Map.of());
+    }
+
+    /** A signed update of a bundled mod starts with the same defaults as the copy it replaces. */
+    public ModState applyStartupDefaults(ModState persisted, List<? extends ModCatalogEntry> validated,
+                                         Map<String, String> signed) {
         Objects.requireNonNull(persisted, "persisted");
         Objects.requireNonNull(validated, "validated");
         Map<String, String> present = new LinkedHashMap<>();
         for (ModCatalogEntry entry : validated) {
             if (entry instanceof ModDescriptor descriptor
-                    && descriptor.sha256().equals(trustedSha256ById.get(descriptor.manifest().id()))) {
+                    && (descriptor.sha256().equals(trustedSha256ById.get(descriptor.manifest().id()))
+                    || updates(descriptor, signed))) {
                 present.put(descriptor.manifest().id(), descriptor.sha256());
             }
         }

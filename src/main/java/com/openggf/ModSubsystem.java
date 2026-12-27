@@ -251,6 +251,11 @@ public final class ModSubsystem implements AutoCloseable {
     /** Official mods and data packs in one store, or null while this build has no official feed. */
     public ModShelf shelf() { return shelf; }
 
+    /** Whether the store can give back a mod the player has on, which an older version of the game included. */
+    public boolean modsToGetBack() {
+        return shelf instanceof CatalogueShelf store && store.missesBundled(startupModState, processCatalog.scanned());
+    }
+
     private BundledModSource bundledSource() {
         return bootSource instanceof BundledModSource source ? source : BundledModSource.EMPTY;
     }
@@ -499,7 +504,8 @@ public final class ModSubsystem implements AutoCloseable {
                 List<ModCatalogEntry> installed = new java.util.ArrayList<>(pending.userEntries());
                 if (activeOfficial != null) installed.addAll(activeOfficial.scanInstalled());
                 if (activeCatalogue != null) installed.addAll(activeCatalogue.scanInstalled());
-                List<ModCatalogEntry> allScanned = bundled.withUserEntries(installed);
+                List<ModCatalogEntry> allScanned = bundled.withUserEntries(installed,
+                        activeOfficial == null ? Map.of() : activeOfficial.trusted(installed));
                 Set<String> deferredIds = new java.util.HashSet<>();
                 List<ModCatalogEntry> toValidate = new java.util.ArrayList<>(allScanned.size());
                 for (ModCatalogEntry entry : allScanned) {
@@ -525,10 +531,10 @@ public final class ModSubsystem implements AutoCloseable {
                         completedOk = true;
                         return processCatalog;
                     }
-                    ModState fullStartup = bundled.applyStartupDefaults(pending.reconciledState(), validatedEntries);
+                    Map<String, String> signed = activeOfficial == null ? Map.of() : activeOfficial.trusted(validatedEntries);
+                    ModState fullStartup = bundled.applyStartupDefaults(pending.reconciledState(), validatedEntries, signed);
                     var derivedTrust = new LinkedHashMap<>(bundled.trustedSha256ById());
                     if (activeOfficial != null) {
-                        var signed = activeOfficial.trusted(validatedEntries);
                         derivedTrust.putAll(signed);
                         fullStartup = CatalogueClient.trust(fullStartup, signed);
                     }
@@ -798,6 +804,7 @@ public final class ModSubsystem implements AutoCloseable {
             List<ModCatalogEntry> userInstalled = List.of();
             List<ModCatalogEntry> scanned;
             boolean hasDeferredMarketplace = false;
+            Map<String, String> signed = Map.of();
             if (development != null) {
                 scanned = development.scan();
             } else {
@@ -805,15 +812,21 @@ public final class ModSubsystem implements AutoCloseable {
                 if (external) installed.addAll(new DefaultModRepositoryScanner(limits).scan(root));
                 userInstalled = List.copyOf(installed);
                 if (normal.mayImportCatalogueData()) {
-                    var reserved = new java.util.HashSet<>(bundled.reservedIds());
+                    var reserved = new java.util.HashSet<String>();
                     for (var entry : installed)
                         if (entry instanceof ModDescriptor item) reserved.add(item.manifest().id());
                     official = CatalogueClient.official(root, reserved, external);
+                    reserved.addAll(bundled.reservedIds());
                     if (official != null) {
+                        var builtIn = new LinkedHashMap<String, com.openggf.mods.marketplace.ModShelf.Version>();
+                        for (var own : bundled.shipped()) builtIn.put(own.id(),
+                                new com.openggf.mods.marketplace.ModShelf.Version(own.version().toString(), own.size(), own.sha256()));
+                        official = official.withBuiltIn(builtIn);
                         // Our own mods which are switched off are not read until the Mods page opens.
                         var ours = official.scanInstalled(activeIds);
                         installed.addAll(ours);
-                        reserved.addAll(official.trusted(ours).keySet());
+                        signed = official.trusted(ours);
+                        reserved.addAll(signed.keySet());
                     }
                     catalogue = CatalogueClient.configured(root, reserved, external);
                     if (catalogue != null) {
@@ -823,7 +836,7 @@ public final class ModSubsystem implements AutoCloseable {
                 hasDeferredMarketplace = installed.stream().skip(userInstalled.size())
                         .anyMatch(entry -> entry instanceof ModDescriptor descriptor
                                 && !activeIds.contains(descriptor.manifest().id()));
-                scanned = bundled.withUserEntries(installed);
+                scanned = bundled.withUserEntries(installed, signed);
                 // If an active mod declares a dependency on a switched-off bundled mod, materialize
                 // that bundled entry now so EffectiveCatalogBuilder reports DEPENDENCY_DISABLED
                 // (and version/baseGame checks) rather than DEPENDENCY_MISSING.
@@ -840,7 +853,7 @@ public final class ModSubsystem implements AutoCloseable {
                     }
                     if (needed.isEmpty()) break;
                     bundled.materializeDeferredIds(needed, limits);
-                    scanned = bundled.withUserEntries(installed);
+                    scanned = bundled.withUserEntries(installed, signed);
                 }
             }
             Set<String> eagerValidationIds = development == null ? activeIds : null;
@@ -851,9 +864,9 @@ public final class ModSubsystem implements AutoCloseable {
             var derivedTrust = new LinkedHashMap<>(bundled.trustedSha256ById());
             if (development == null) {
                 trust = reconcileBootTrust(loadedState, validated.entries(), stateStore::save);
-                startup = bundled.applyStartupDefaults(trust.state(), validated.entries());
+                signed = official == null ? Map.of() : official.trusted(validated.entries());
+                startup = bundled.applyStartupDefaults(trust.state(), validated.entries(), signed);
                 if (official != null) {
-                    var signed = official.trusted(validated.entries());
                     derivedTrust.putAll(signed);
                     startup = CatalogueClient.trust(startup, signed);
                 }
@@ -898,7 +911,7 @@ public final class ModSubsystem implements AutoCloseable {
             subsystem.catalogue = catalogue;
             subsystem.official = official;
             if (official != null)
-                subsystem.shelf = new CatalogueShelf(official, catalogue, root, ModSubsystem::gameAvailable, Set.of());
+                subsystem.shelf = new CatalogueShelf(official, catalogue, root, ModSubsystem::gameAvailable);
             if (development == null) {
                 boolean hasUnvalidatedDescriptor = false;
                 Map<String, ModDescriptor> validatedEagerById = new LinkedHashMap<>();

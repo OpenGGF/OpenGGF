@@ -8,7 +8,6 @@ import android.net.Uri;
 import android.util.Log;
 
 import com.openggf.mods.catalogue.ModCatalogue;
-import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.platform.PickedModPackage;
 
 import java.io.IOException;
@@ -22,9 +21,7 @@ final class ModPackagePicker {
     // The ROM picker owns codes 1 and 2. Android returns the low 16 bits.
     static final int FIRST_REQUEST = 3;
     record Request(int code, CompletableFuture<PickedModPackage> result) { }
-    // Signed package, list, cover, signature and room for ZIP headers.
-    static final long LIMIT = ModCatalogue.MAX_PACKAGE_BYTES + ModCatalogue.MAX_BYTES
-            + ModShelf.MAX_COVER_BYTES + 64 + 64 * 1024;
+    static final long LIMIT = ModCatalogue.MAX_DOWNLOAD_BYTES;
     // Cancellation ends the caller's wait, but Android can still deliver its document later.
     private final BitSet outstanding = new BitSet();
     private Request pending;

@@ -298,6 +298,46 @@ class TestModDiscoverScreen {
         }
     }
 
+    /** The picture the title draws in the card once it had time to load, or null for the icon. */
+    private byte[] card() throws Exception {
+        for (int i = 0; i < 200; i++, Thread.sleep(2)) {
+            press(ModManagerScreen.MenuInput.NEUTRAL);
+            render();
+            var image = screen.screenshot();
+            if (image != null) {
+                assertTrue(screen.showingCover());
+                return image.rgba();
+            }
+        }
+        return null;
+    }
+
+    @Test void theModsInEveryDownloadShowTheirCoversOnEveryPageWithoutTheStore() throws Exception {
+        var store = mock(ModShelf.class);
+        for (String id : List.of("time-attack", "boss-rush", "mica-and-talon")) {
+            byte[] approved = ModCatalogueScreen.image(TestShippedCovers.approved(id)).rgba();
+            var mod = mod(id, id, "any", "Ours");
+            open(List.of(mod), Set.of(mod), true);
+            screen.connectShelf(store, new ModShelf.Snapshot(List.of(), true, false), shelfFont,
+                    () -> CompletableFuture.completedFuture(null));
+            assertArrayEquals(approved, card(), id + " in Installed");
+            press(Key.RIGHT);
+            assertTrue(render().contains("Built in"));
+            assertArrayEquals(approved, card(), id + " in Discover");
+            press(Key.ACCEPT);
+            assertTrue(render().contains("v1.2.3"));
+            assertArrayEquals(approved, card(), id + " in its details");
+            screen.close();
+
+            open(List.of(mod), Set.of(), true); // The player's own file with the same ID.
+            screen.connectShelf(store, new ModShelf.Snapshot(List.of(), true, false), shelfFont,
+                    () -> CompletableFuture.completedFuture(null));
+            assertNull(card());
+            screen.close();
+        }
+        verifyNoInteractions(store);
+    }
+
     @Test void sitarHeroKeepsItsMusicCategoryAcrossInstalledAndDiscover() {
         var mod = mod("sitar-hero", "Sitar Hero", "any", "Play music");
         open(List.of(mod), Set.of(mod), true);
@@ -399,7 +439,7 @@ class TestModDiscoverScreen {
                 "Theme", "Music", List.of(), "any", null, List.of(), null,
                 new ModShelf.Version("1.0", 10, "a".repeat(64)), null, ModShelf.State.INSTALLED, true, "");
         when(store.importFile(eq(file), any()))
-                .thenReturn(new ModShelf.Snapshot(List.of(imported), true, false));
+                .thenReturn(new ModShelf.Batch(new ModShelf.Snapshot(List.of(imported), true, false), java.util.Map.of()));
         screen.connectShelf(store, empty, shelfFont, () -> picker);
         press(Key.ACCEPT);
         assertTrue(render().contains("Refresh"));

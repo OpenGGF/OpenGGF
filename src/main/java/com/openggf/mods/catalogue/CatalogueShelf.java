@@ -2,6 +2,8 @@ package com.openggf.mods.catalogue;
 
 import com.openggf.mods.ModCatalogEntry;
 import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.ModState;
+import com.openggf.mods.ModStateSaveResult;
 import com.openggf.mods.ModStateStore;
 import com.openggf.mods.catalogue.CatalogueStore.Checked;
 import com.openggf.mods.catalogue.ModCatalogue.Official;
@@ -32,37 +34,108 @@ public final class CatalogueShelf implements ModShelf {
     private final CatalogueClient official;
     private final CatalogueClient data;
     private final Predicate<String> ownsGame;
-    private final Set<String> formerlyBundled;
     private final ModStateStore preferences;
-    private volatile boolean online;
+    /** The lists which answered the last refresh. */
+    private volatile Set<CatalogueClient> online = Set.of();
 
     /**
      * @param official         null when this build has no official feed
      * @param data             null when this build has no reviewed data feed
      * @param ownsGame         whether the player has added the stock game with this code
-     * @param formerlyBundled  IDs which older versions shipped inside the game
      */
-    public CatalogueShelf(CatalogueClient official, CatalogueClient data, Path mods, Predicate<String> ownsGame,
-                   Set<String> formerlyBundled) {
+    public CatalogueShelf(CatalogueClient official, CatalogueClient data, Path mods, Predicate<String> ownsGame) {
         this.official = official;
         this.data = data;
         this.ownsGame = Objects.requireNonNull(ownsGame, "ownsGame");
-        this.formerlyBundled = Set.copyOf(formerlyBundled);
         preferences = new ModStateStore(mods);
     }
 
     @Override public Snapshot current() throws ShelfException {
         return run(() -> {
             var entries = new LinkedHashMap<String, Entry>();
+            var feeds = new java.util.EnumMap<Source, Feed>(Source.class);
             boolean listed = false, expired = true;
             for (var client : clients()) {
-                var shelf = client.shelf(!online);
+                var shelf = client.shelf(!online.contains(client));
+                feeds.put(client == official ? Source.OPENGGF : Source.REVIEWED_DATA,
+                        new Feed(shelf.offline(), shelf.index() != null && shelf.expired()));
                 listed |= shelf.index() != null;
                 expired &= shelf.expired();
                 for (Entry entry : entries(client, shelf)) entries.putIfAbsent(entry.id(), entry);
             }
-            return new Snapshot(List.copyOf(entries.values()), !online, listed && expired);
+            return new Snapshot(List.copyOf(entries.values()), online.isEmpty(), listed && expired, missing(entries), feeds);
         });
+    }
+
+    /**
+     * The same question at start-up, from what is on this device. It leaves out mods which the saved list cannot
+     * give this player, so that nothing points them to an empty offer.
+     */
+    public boolean missesBundled(ModState choices, List<? extends ModCatalogEntry> scanned) {
+        if (official == null) return false;
+        var present = scanned.stream().filter(ModDescriptor.class::isInstance)
+                .map(entry -> ((ModDescriptor) entry).manifest().id()).collect(java.util.stream.Collectors.toSet());
+        var missed = choices.entries().stream().filter(choice -> choice.enabled() && !present.contains(choice.id())
+                && FormerlyBundled.NAMES.containsKey(choice.id())).map(ModState.Entry::id).toList();
+        return !missed.isEmpty() && official.mayOffer(missed);
+    }
+
+    private List<Missing> missing(Map<String, Entry> entries) throws IOException {
+        if (official == null) return List.of();
+        var added = official.claimed();
+        return preferences.load().state().entries().stream().filter(choice -> choice.enabled()
+                        && FormerlyBundled.NAMES.containsKey(choice.id()) && official.builtIn(choice.id()) == null
+                        && !added.contains(choice.id()))
+                .filter(choice -> !entries.containsKey(choice.id()) || entries.get(choice.id()).installed() == null)
+                .sorted(java.util.Comparator.comparingInt(ModState.Entry::order))
+                .map(choice -> new Missing(choice.id(), FormerlyBundled.NAMES.get(choice.id()))).toList();
+    }
+
+    @Override public Batch installAll(List<Entry> shown, Transfer transfer) throws ShelfException {
+        var failed = each(shown, Entry::name, entry -> entry.offered().bytes(), this::install, transfer);
+        return new Batch(current(), failed);
+    }
+
+    private interface Step<T> { void run(T item, Transfer transfer) throws ShelfException; }
+
+    /** Gets each one it can. Returns what went wrong with the others by name, and throws only if it got none. */
+    private static <T> Map<String, ShelfException> each(List<T> items, java.util.function.Function<T, String> name,
+            java.util.function.ToLongFunction<T> size, Step<T> step, Transfer transfer) throws ShelfException {
+        long total = items.stream().mapToLong(size).sum(), done = 0;
+        var failed = new LinkedHashMap<String, ShelfException>();
+        ShelfException stopped = null;
+        for (T item : items) {
+            if (stopped != null) {
+                failed.put(name.apply(item), stopped);
+                continue;
+            }
+            try {
+                transfer.advance(done, total);
+                step.run(item, transfer.step(done, total));
+            } catch (ShelfException failure) {
+                failed.put(name.apply(item), failure);
+                LOG.log(Level.INFO, "Did not get " + name.apply(item) + ": " + failure.failure(), failure);
+                if (Set.of(Failure.CANCELLED, Failure.OFFLINE, Failure.NOT_ENOUGH_SPACE, Failure.LIST_EXPIRED)
+                        .contains(failure.failure())) stopped = failure;
+            }
+            done += size.applyAsLong(item);
+        }
+        if (!failed.isEmpty() && failed.size() == items.size()) throw failed.values().iterator().next();
+        return failed;
+    }
+
+    @Override public Snapshot forgetMissing(List<Missing> shown) throws ShelfException {
+        var ids = current().missing().stream().filter(shown::contains).map(Missing::id).toList();
+        run(() -> {
+            var saved = preferences.load();
+            if (saved.message().isPresent()) throw new IOException("Cannot read mod preferences");
+            var state = saved.state();
+            if (preferences.save(new ModState(state.formatVersion(), state.entries().stream()
+                    .map(entry -> ids.contains(entry.id()) ? new ModState.Entry(entry.id(), false, entry.order()) : entry)
+                    .toList())) instanceof ModStateSaveResult.Failed failure) throw new IOException(failure.message());
+            return null;
+        });
+        return current();
     }
 
     @Override public Snapshot refresh(Transfer transfer) throws ShelfException {
@@ -78,16 +151,16 @@ public final class CatalogueShelf implements ModShelf {
                 }
             }
             transfer.commit();
-            boolean accepted = false;
+            var accepted = new HashSet<CatalogueClient>();
             for (var list : lists.entrySet()) {
                 try {
                     list.getKey().accept(list.getValue());
-                    accepted = true;
+                    accepted.add(list.getKey());
                 } catch (IOException refused) {
                     LOG.log(Level.WARNING, "Refused a downloaded catalogue, keeping the signed copy", refused);
                 }
             }
-            online = accepted;
+            online = Set.copyOf(accepted);
             return null;
         });
         return current();
@@ -124,20 +197,25 @@ public final class CatalogueShelf implements ModShelf {
         run(() -> {
             var client = client(shown);
             Release installed = installed(client.shelf(false), shown);
-            if (installed == null) throw new ShelfException(Failure.CHANGED, "Not installed: " + shown.id());
+            if (installed == null || shown.usesBuiltIn())
+                throw new ShelfException(Failure.CHANGED, "Not installed: " + shown.id());
             client.remove(installed);
             return null;
         });
         return current();
     }
 
-    @Override public Snapshot importFile(Path file, Transfer transfer) throws ShelfException {
+    @Override public Batch importFile(Path file, Transfer transfer) throws ShelfException {
+        var failed = new LinkedHashMap<String, ShelfException>();
         run(() -> {
             if (official == null) throw new ShelfException(Failure.NOT_SUPPORTED, "No official store in this build");
-            official.importFile(file, transfer);
+            try (var download = official.open(file)) {
+                failed.putAll(each(download.wanted(), Release::name, Release::size,
+                        (release, step) -> run(() -> { download.install(release, step); return null; }), transfer));
+            }
             return null;
         });
-        return current();
+        return new Batch(current(), failed);
     }
 
     @Override public PixelImage screenshot(Screenshot screenshot, Transfer transfer) throws ShelfException {
@@ -176,16 +254,6 @@ public final class CatalogueShelf implements ModShelf {
         return List.copyOf(entries);
     }
 
-    @Override public List<String> previouslyEnabledOfficialIds() throws ShelfException {
-        return run(() -> {
-            var present = official == null ? new HashSet<String>() : new HashSet<>(official.claimed());
-            if (official != null) for (Checked item : official.check()) present.add(item.release().id());
-            return preferences.load().state().entries().stream()
-                    .filter(entry -> entry.enabled() && formerlyBundled.contains(entry.id()) && !present.contains(entry.id()))
-                    .map(entry -> entry.id()).toList();
-        });
-    }
-
     private List<CatalogueClient> clients() {
         return Arrays.asList(official, data).stream().filter(Objects::nonNull).toList();
     }
@@ -199,6 +267,8 @@ public final class CatalogueShelf implements ModShelf {
     /** The installed copy the player was shown, or null when they were shown none. */
     private static Release installed(CatalogueClient.Shelf shelf, Entry shown) throws ShelfException {
         var installed = shelf.installed().get(shown.id());
+        // A stored copy which gave way to the built-in one is replaced by the next version.
+        if (shown.usesBuiltIn()) return installed == null ? null : installed.current();
         if (installed == null ? shown.installed() != null : shown.installed() == null
                 || !shown.installed().sha256().equals(installed.current().sha256()))
             throw new ShelfException(Failure.CHANGED, "Installed version changed for " + shown.id());
@@ -210,6 +280,7 @@ public final class CatalogueShelf implements ModShelf {
         Set<String> claimed = client.claimed();
         var ids = new ArrayList<String>();
         if (shelf.index() != null) shelf.index().releases().forEach(item -> ids.add(item.id()));
+        if (client == official) ids.removeAll(CatalogueClient.GAME_ONLY);
         for (String id : shelf.installed().keySet()) if (!ids.contains(id)) ids.add(id);
         var entries = new ArrayList<Entry>();
         for (String id : ids) {
@@ -232,6 +303,9 @@ public final class CatalogueShelf implements ModShelf {
             return null;
         }
         boolean playable = !claimed && checked != null && checked.entry() instanceof ModDescriptor;
+        Version own = client.builtIn(id);
+        boolean ownInUse = own != null && !claimed && !playable;
+        if (ownInUse && listed == null) return null; // The game describes its own copy.
         Version offered = null;
         State blocked = null;
         String needs = "";
@@ -255,6 +329,8 @@ public final class CatalogueShelf implements ModShelf {
         boolean game = shown.baseGame().equals("any") || ownsGame.test(shown.baseGame());
         State state;
         if (claimed) state = State.ID_CONFLICT;
+        else if (ownInUse) state = offered != null && client.beatsBuiltIn(listed) ? State.UPDATE_AVAILABLE
+                : game ? State.INSTALLED : State.NEEDS_GAME;
         else if (have == null) state = blocked != null ? blocked : game ? State.AVAILABLE : State.NEEDS_GAME;
         else if (offered != null && (client.updates(listed, have.current())
                 || code && !playable && listed.equals(have.current()))) state = State.UPDATE_AVAILABLE;
@@ -262,16 +338,18 @@ public final class CatalogueShelf implements ModShelf {
         else state = game ? State.INSTALLED : State.NEEDS_GAME;
         if (state == State.NEEDS_GAME) needs = shown.baseGame();
         else if (state != blocked) needs = "";
-        if (have != null && state != State.UPDATE_AVAILABLE) offered = null;
-        Release previous = have == null || have.previous() == null || shelf.withdrawn(have.previous()) ? null : have.previous();
+        if ((have != null || ownInUse) && state != State.UPDATE_AVAILABLE) offered = null;
+        Release previous = have == null || ownInUse || have.previous() == null || shelf.withdrawn(have.previous())
+                || !client.beatsBuiltIn(have.previous()) ? null : have.previous();
         List<Screenshot> pictures = shelf.index() == null ? List.of() : shelf.index().listings().stream()
                 .filter(item -> item.id().equals(id)).findFirst().map(ModCatalogue.Listing::screenshots).orElse(List.of());
         var requires = new ArrayList<Requirement>();
         if (code) details.requires().forEach((mod, version) -> requires.add(new Requirement(mod, version)));
         return new Entry(id, code ? Source.OPENGGF : Source.REVIEWED_DATA, Kind.valueOf(shown.kind().name()),
                 shown.name(), shown.description(), shown.authors(), shown.baseGame(), code ? details.cover() : null, pictures,
-                offered, have == null ? null : version(have.current()), previous == null ? null : version(previous),
-                state, playable && game, needs, requires, code ? details.whatsNew() : "");
+                offered, ownInUse ? own : have == null ? null : version(have.current()),
+                previous == null ? null : version(previous), state, (playable || ownInUse) && game, needs, requires,
+                code ? details.whatsNew() : "", own);
     }
 
     private static Version version(Release release) {

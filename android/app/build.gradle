@@ -11,23 +11,37 @@ def keystorePath = setting('openggfKeystorePath', 'OPENGFF_KEYSTORE_PATH').orNul
 def catalogueUrl = setting('openggfCatalogueUrl', 'OPENGGF_CATALOGUE_URL').orElse('').get()
 def catalogueKey = setting('openggfCatalogueKey', 'OPENGGF_CATALOGUE_KEY').orElse('').get()
 def hasCatalogue = !catalogueUrl.isEmpty() || !catalogueKey.isEmpty()
-// OpenGGF's own signed mods. No released build sets these yet. Code keys and redirect hosts are comma-separated.
-def marketplace = ['Url', 'ListKey', 'CodeKeys', 'RedirectHosts'].collectEntries {
-    [it, providers.gradleProperty('openggfMarketplace' + it).orElse('').get()]
+def appVersionName = setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.8.0-prerelease').get()
+// OpenGGF's own signed mods. Every build reads one checked-in file, through one parser which refuses anything unclear.
+// Only a build whose version says it is a rehearsal may replace the settings, and then it replaces all of them.
+def marketplaceNames = ['url', 'listKeys', 'codeKeys', 'redirectHosts']
+def testStore = marketplaceNames.collectEntries {
+    [it, providers.gradleProperty('openggfMarketplace' + it.capitalize()).orElse('').get()]
 }
+def isTestStore = testStore.values().any { !it.isEmpty() }
+def isRehearsal = appVersionName.endsWith('-store-test')
+if (isTestStore && !isRehearsal) {
+    throw new GradleException('Only a version name ending in -store-test may use openggfMarketplace settings.')
+}
+// A rehearsal is another app to Android, so it can neither replace a player's game nor be published as it.
+if (isRehearsal && keystorePath) {
+    throw new GradleException('A -store-test build is never signed with a release key. Remove openggfKeystorePath.')
+}
+def settingsReader = providers.exec {
+    commandLine System.getProperty('os.name').startsWith('Windows') ? 'python' : 'python3',
+            rootProject.file('../tools/modding/marketplace/settings.py').path,
+            *(isTestStore ? ['--test', testStore.collect { name, value -> "$name=$value" }.join('\n')] : [])
+    ignoreExitValue = true
+}
+if (settingsReader.result.get().exitValue != 0) {
+    throw new GradleException(settingsReader.standardError.asText.get().strip())
+}
+def marketplace = new groovy.json.JsonSlurper().parseText(settingsReader.standardOutput.asText.get()).subMap(marketplaceNames)
 def hasMarketplace = marketplace.values().any { !it.isEmpty() }
 def hasFeed = hasCatalogue || hasMarketplace
 def checkedKey = { String key ->
     java.security.KeyFactory.getInstance('Ed25519')
             .generatePublic(new java.security.spec.X509EncodedKeySpec(key.decodeBase64())).encoded.encodeBase64().toString()
-}
-if (hasMarketplace) {
-    def location = new URI(marketplace.Url)
-    if (location.scheme != 'https' || !location.host || marketplace.ListKey.isEmpty() || marketplace.CodeKeys.isEmpty()) {
-        throw new GradleException('Supply a marketplace HTTPS directory, a list key and a code key together.')
-    }
-    marketplace.ListKey = checkedKey(marketplace.ListKey)
-    marketplace.CodeKeys = marketplace.CodeKeys.split(',').collect(checkedKey).join(',')
 }
 if (hasCatalogue) {
     def location = new URI(catalogueUrl)
@@ -49,7 +63,7 @@ android {
     sourceSets.main.java.srcDir(hasFeed ? 'src/catalogue/java' : 'src/offline/java')
 
     defaultConfig {
-        applicationId 'com.openggf.android'
+        applicationId isRehearsal ? 'com.openggf.android.storetest' : 'com.openggf.android'
         minSdk 29
         targetSdk 37
         buildConfigField 'boolean', 'EXAMPLE_MODS', 'false'
@@ -61,7 +75,7 @@ android {
             buildConfigField 'String', 'CATALOGUE_KEY', groovy.json.JsonOutput.toJson(catalogueKey)
         }
         versionCode setting('openggfVersionCode', 'OPENGFF_VERSION_CODE').orElse('1').get().toInteger()
-        versionName setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.8.0-prerelease').get()
+        versionName appVersionName
     }
 
     lint {
@@ -117,6 +131,8 @@ android {
             proguardFiles 'engine-debug.pro'
             if (keystorePath) {
                 signingConfig signingConfigs.release
+            } else if (isRehearsal) {
+                signingConfig signingConfigs.debug
             }
         }
         // The signed release with the built-in mods: same ID, signing and R8 rules as release,

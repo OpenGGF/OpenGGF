@@ -72,7 +72,10 @@ public final class CatalogueVerifier {
         };
     }
 
-    /** A spare key is pinned beside the current one, so losing one does not need an engine update. */
+    /**
+     * Each kind has several pinned keys: the one in use, a spare, and every one used before. So a change of
+     * key strands nobody, and older lists, installed copies and withdrawals stay valid.
+     */
     static Key anyOf(List<Key> keys) {
         var pinned = List.copyOf(keys);
         if (pinned.isEmpty()) throw new IllegalArgumentException("Expected at least one pinned key");
@@ -201,10 +204,10 @@ public final class CatalogueVerifier {
             Path saved = state.resolve("last-accepted");
             if (!Files.notExists(saved, LinkOption.NOFOLLOW_LINKS)) {
                 var prior = floor();
-                Receipt previous = last();
                 if (next.revision() < prior.revision()) throw new IOException("Catalogue rollback refused");
-                if (previous != null && next.revision() == prior.revision()) {
-                    if (!Arrays.equals(bytes, Arrays.copyOfRange(previous.signed(), SIGNATURE_BYTES, previous.signed().length)))
+                if (next.revision() == prior.revision()) {
+                    byte[] previous = saved(saved);
+                    if (!Arrays.equals(bytes, Arrays.copyOfRange(previous, SIGNATURE_BYTES, previous.length)))
                         throw new IOException("Catalogue revision reused with different bytes");
                     return next;
                 }

@@ -276,10 +276,24 @@ public final class ModManagerScreen {
     private Map<String, ModShelf.Entry> downloads = Map.of();
     private ModShelf.Snapshot displayed;
 
+    private boolean offerMissing;
+
+    /** Mods which an older version of the game included are offered on Discover as soon as the page is quiet. */
+    private boolean openOffer() {
+        if (offerMissing && !shelfOpen() && !detailsPage && !noticesPage && !orderPage && !discardPrompt && !moreInstalled
+                && discover == null && armedTrust == null && armedCascade == null && !editor.dirty()) {
+            offerMissing = false;
+            openDiscover();
+            return true;
+        }
+        return false;
+    }
+
     private void syncInstalled() {
         var current = shelf.local();
         if (current == displayed) return;
         displayed = current;
+        offerMissing |= ModShelfBrowser.offers(current);
         var known = new HashMap<String, ModShelf.Entry>();
         var extra = new ArrayList<ModShelf.Entry>();
         for (var entry : current.entries()) {
@@ -302,7 +316,7 @@ public final class ModManagerScreen {
         Row row = rows.get(index);
         if (row.descriptor() == null) return null;
         var entry = downloads.get(row.identity());
-        if (entry != null && !isBundled(row.descriptor())) return new ModShelfScreen.Item(null, entry);
+        if (entry != null && (!isBundled(row.descriptor()) || ModShelfScreen.updatesBuiltIn(entry))) return new ModShelfScreen.Item(null, entry);
         return new ModShelfScreen.Item(new ModDiscoverScreen.Listing(index, row.descriptor().manifest(), toView(row)), null);
     }
 
@@ -328,6 +342,7 @@ public final class ModManagerScreen {
 
     private void updateInstalled(MenuInput input, int dx, int dy, boolean accept, boolean options) {
         syncInstalled();
+        if (openOffer()) return;
         int size = rows.size() + unavailable.size();
         int x = input.pointerX(), y = input.pointerY();
         boolean click = input.pointerClick();
@@ -405,7 +420,7 @@ public final class ModManagerScreen {
         int size = rows.size() + unavailable.size();
         var item = size == 0 ? null : installedItem(installedIndex());
         installed.render(previousInput, cartridgeAvailability, ticks, installedIndex(), size,
-                this::installedRow, item == null ? null : item.entry(), status,
+                this::installedRow, item, status,
                 storedIndex < 0 && item != null ? isEnabled(item.id()) : null);
     }
 
@@ -1467,7 +1482,7 @@ public final class ModManagerScreen {
         }
         editor.setEnabled(id, !enabled);
         armedTrust = null;
-        statusMessage = UiMessages.text("menu.mods.toggled", java.util.Map.of("enabled", !enabled ? "yes" : "no", "id", id));
+        statusMessage = UiMessages.text("menu.mods.toggled", java.util.Map.of("enabled", !enabled ? "yes" : "no", "id", modName(id)));
         saveFailure = null;
         rebuildRows(id);
     }
