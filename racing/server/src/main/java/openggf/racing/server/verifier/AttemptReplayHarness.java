@@ -258,14 +258,12 @@ public final class AttemptReplayHarness {
     private static PlayerInputState replayInput(AttemptInputRecording recording, int frame) {
         int held = recording.heldMaskAt(frame) & 0x1F;
         int previous = frame == 0 ? 0 : recording.heldMaskAt(frame - 1);
-        int pressed = held & ~previous;
+        int directionsPressed = held & ~previous & 0x0F;
         // Acts and arenas test the union of A/B/C for jump, independently for held and pressed.
         // Tails_Test_For_Flight (sonic3k.asm:28663-28668) reads the pressed byte.
-        boolean jumpPressed = (pressed & AbstractPlayableSprite.INPUT_JUMP) != 0
-                || recording.extraJumpPressAt(frame);
-        return PlayerInputState.of(held, pressed,
+        return PlayerInputState.of(held, directionsPressed,
                 (held & AbstractPlayableSprite.INPUT_JUMP) != 0 ? InputActionMasks.ACTION_A : 0,
-                jumpPressed ? InputActionMasks.ACTION_A : 0, false, false);
+                recording.jumpPressedAt(frame) ? InputActionMasks.ACTION_A : 0, false, false);
     }
 
     private static Result replayArena(AttemptInputRecording recording, EngineContext services,

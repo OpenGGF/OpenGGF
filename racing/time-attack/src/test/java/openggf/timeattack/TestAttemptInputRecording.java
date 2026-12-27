@@ -84,7 +84,25 @@ class TestAttemptInputRecording {
     }
 
     @Test
-    void onlyExtraPressesNeedVersionFiveAndTheyNeverEnterTheHeldMask() throws Exception {
+    void ordinaryPressesMatchVersionFourByteForByte() throws Exception {
+        // Captured from the version 4 encoder at 0922bded5483.
+        byte[] original = java.util.HexFormat.of().parseHex(
+                "04000373336b00000005736f6e6963000c302e363a63616665313233340003414354"
+                + "000b54494d455f41545441434b00064e4f524d414c000f464153545f46524f4d5f"
+                + "535441525400000a4d415443485f524143450500000007002818182810000000");
+        var recording = new AttemptInputRecording(start());
+        int[] masks = {0, 8, 24, 24, 8, 16, 0};
+        for (int i = 0; i < masks.length; i++) {
+            recording.appendFrame(masks[i], masks[i] == 8, i == 2 || i == 5);
+        }
+        assertArrayEquals(original, recording.encode());
+        var decoded = AttemptInputRecording.decodeChecked(original);
+        assertArrayEquals(original, decoded.encode());
+        for (int i = 0; i < masks.length; i++) assertEquals(i == 2 || i == 5, decoded.jumpPressedAt(i));
+    }
+
+    @Test
+    void extraPressesNeedVersionFiveAndNeverEnterTheHeldMask() throws Exception {
         var held = new AttemptInputRecording(start());
         var overlap = new AttemptInputRecording(start());
         for (int i = 0; i < 4; i++) {
@@ -99,12 +117,12 @@ class TestAttemptInputRecording {
         assertArrayEquals(overlap.sha256(), decoded.sha256());
         for (int i = 0; i < 4; i++) {
             assertEquals(0x38, decoded.heldMaskAt(i));
-            assertEquals(i == 1 || i == 3, decoded.extraJumpPressAt(i));
+            assertEquals(i != 2, decoded.jumpPressedAt(i));
         }
     }
 
     @Test
-    void rejectsExtraPressOutsideAContinuousHoldOrInALegacyRecording() {
+    void overrideRequiresHeldJumpAndVersionFive() throws Exception {
         var rec = new AttemptInputRecording(start());
         rec.appendFrame(0x10, false);
         rec.appendFrame(0x10, false, true);
@@ -117,6 +135,8 @@ class TestAttemptInputRecording {
         assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(bytes));
         bytes[second] = 0x50;
         bytes[second - 1] = 0;
+        assertFalse(AttemptInputRecording.decodeChecked(bytes).jumpPressedAt(1));
+        bytes[second] = (byte) 0xD0;
         assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(bytes));
         bytes[second] = 0x10;
         assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(bytes));

@@ -217,14 +217,36 @@ class TestAttemptReplayHarness {
                 i -> movie.getFrame(i).p1InputMask() | (i >= 140 && i < 160 ? INPUT_JUMP : 0));
     }
 
+    @Test
+    @RequiresRom(SonicGame.SONIC_1)
+    void greenHillJumpHeldThroughGoDoesNotJumpAtSpawn(@TempDir Path root) throws Exception {
+        Path rom = Path.of(System.getProperty("sonic1.rom.path", "s1.gen"));
+        var movie = new Bk2MovieLoader().load(Path.of(
+                "src/test/resources/traces/s1/ghz1_fullrun/ghz1_fullrun.bk2"));
+        var inputs = new AttemptInputRecording(new AttemptStartDescriptor(
+                "s1", 0, 0, "sonic", AttemptReplayHarness.fingerprintForRom(rom)));
+        for (int i = 840; i < movie.getFrameCount(); i++) {
+            inputs.appendFrame(movie.getFrame(i).p1InputMask() | (i < 848 ? INPUT_JUMP : 0), false);
+        }
+        // The press already happened on the countdown, before the first recorded frame.
+        var held = PlayerInputState.of(0, 0, InputActionMasks.ACTION_A, 0, false, false);
+        var live = captureLive(inputs, rom, root, -1, held);
+        checkRecording(root, rom, inputs.start(), live);
+    }
+
     private static void checkOverlap(Path root, Path rom, String game, int zone, String character,
             int count, int press, IntUnaryOperator masks) throws Exception {
         var inputs = new AttemptInputRecording(new AttemptStartDescriptor(
                 game, zone, 0, character, AttemptReplayHarness.fingerprintForRom(rom)));
         for (int i = 0; i < count; i++) inputs.appendFrame(masks.applyAsInt(i), false);
-        var live = captureLive(inputs, rom, root, press);
+        var live = captureLive(inputs, rom, root, press, PlayerInputState.neutral());
+        checkRecording(root, rom, inputs.start(), live);
+    }
+
+    private static void checkRecording(Path root, Path rom, AttemptStartDescriptor start,
+                                       List<GhostFrame> live) throws Exception {
         var store = new GhostStore(root);
-        var best = store.loadBest(game, zone, 0, character).orElseThrow().header();
+        var best = store.loadBest(start.gameId(), start.zone(), start.act(), start.character()).orElseThrow().header();
         var upload = store.findInputRecording(HexFormat.of().formatHex(best.inputRecordingHash())).orElseThrow();
         var replay = new ArrayList<GhostFrame>();
         var result = AttemptReplayHarness.replay(AttemptInputRecording.decodeChecked(upload), rom, replay::add);
@@ -243,11 +265,11 @@ class TestAttemptReplayHarness {
 
     static List<GhostFrame> captureLive(AttemptInputRecording recording,
                                                 Path romPath, Path root) throws Exception {
-        return captureLive(recording, romPath, root, -1);
+        return captureLive(recording, romPath, root, -1, PlayerInputState.neutral());
     }
 
     private static List<GhostFrame> captureLive(AttemptInputRecording recording, Path romPath,
-            Path root, int secondPress) throws Exception {
+            Path root, int secondPress, PlayerInputState previous) throws Exception {
         AttemptReplayHarness.disableExternalContentForDeterminism();
         SonicConfigurationService configuration = null;
         Object oldMain = null;
@@ -310,7 +332,6 @@ class TestAttemptReplayHarness {
             runtime.onLevelReady(new RunLevelStart(runtime.runSpec(),
                     recording.start().fingerprint(), false, 0, 0, false));
             RecordingFrameDriver driver = new RecordingFrameDriver(player);
-            var previous = PlayerInputState.neutral();
             for (int index = 0; index < recording.frameCount(); index++) {
                 int mask = recording.heldMaskAt(index);
                 int buttons = (mask & AbstractPlayableSprite.INPUT_JUMP) != 0 ? InputActionMasks.ACTION_A : 0;

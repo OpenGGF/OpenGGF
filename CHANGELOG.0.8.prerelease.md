@@ -23,9 +23,9 @@ under the matching area heading; see the
 - **Saves and custom campaigns** keep your original slot if its zone is
   unavailable. Campaigns can save past the third act, start from Data Select
   in Sonic 1 and advance after results in Sonic 3 & Knuckles.
-- **Time Attack and online races** now record a second jump button pressed
-  while you’re holding the first. The verifier could miss a jump or Tails’
-  flight and reject a run you’d finished.
+- **Time Attack and online races** now record when you press a second jump
+  button while holding the first, or hold jump through the countdown or a
+  pause. The verifier could miss a move or add a jump and reject your run.
 - **Time Attack** can race your 0.7 act ghosts again. Beat your old time and
   the original goes into an archive beside the new record. Damaged or newer
   ghosts are also kept there so you can carry on saving best times.
