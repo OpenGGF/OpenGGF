@@ -219,10 +219,8 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
             isMoving = true;
             services().playSfx(Sonic2Sfx.DRAWBRIDGE_MOVE.id);
 
-            // Special case: if X-flip is set, immediately adjust X position
-            // ROM (line 56508-56511): cmpi.b #status.npc.no_balancing|status.npc.x_flip,status(a0)
-            //                         / bne.s + / move.w objoff_30(a0),x_pos(a0) / subi.w #$48,x_pos(a0)
-            if (xFlipped) {
+            // Obj81_BridgeUp (s2.asm:57116-57130) shifts early only for X flip alone.
+            if (xFlipped && !yFlipped) {
                 collisionX = originalX - DOWN_X_OFFSET;
             }
         }
@@ -233,7 +231,7 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
             //                         / cmpi.b #$80,angle(a0) / bne.s loc_2A180
             int unsignedAngle = angle & 0xFF;
             if (unsignedAngle == ANGLE_COMPLETE_ZERO || unsignedAngle == ANGLE_COMPLETE_180) {
-                // Bridge reached horizontal target
+                // loc_2A154 (s2.asm:57141-57152) always sets the final centre from the angle.
                 isMoving = false;
                 bridgeDown = true;
                 services().playSfx(Sonic2Sfx.DRAWBRIDGE_DOWN.id);
@@ -244,9 +242,7 @@ public class MCZDrawbridgeObjectInstance extends AbstractObjectInstance
                 // ROM: move.w #$48,d1 / cmpi.b #$80,angle(a0) / bne.s + / neg.w d1
                 //      move.w objoff_30(a0),x_pos(a0) / add.w d1,x_pos(a0)
                 int xOffset = (unsignedAngle == ANGLE_COMPLETE_180) ? -DOWN_X_OFFSET : DOWN_X_OFFSET;
-                if (!xFlipped) {
-                    collisionX = originalX + xOffset;
-                }
+                collisionX = originalX + xOffset;
             } else {
                 // Still rotating: increment angle
                 // ROM (line 56534-56536): move.w objoff_34(a0),d0 / add.w d0,angle(a0)

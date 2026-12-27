@@ -68,6 +68,8 @@ under the matching area heading; see the
 - **Sonic 2 vines** let you grab again as soon as the cooldown ends.
   Losing your grip on a moving vine without jumping leaves its switch on.
 - **Wing Fortress in Sonic 2** no longer lets you land on a retracted cannon.
+- **Mystic Cave in Sonic 2** puts the solid surface under the raised drawbridge
+  on the correct side when it swings down.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
