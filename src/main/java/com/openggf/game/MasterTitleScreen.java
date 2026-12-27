@@ -260,6 +260,17 @@ public class MasterTitleScreen {
     private final HubProgressStore hubProgress;
     private final TitleGameLibrary library;
     private boolean libraryOpen;
+    @FunctionalInterface
+    public interface ModCoverProvider {
+        Image load(String owner) throws IOException;
+    }
+
+    private ModCoverProvider modCovers = owner -> null;
+
+    public void setModCoverProvider(ModCoverProvider covers) {
+        modCovers = Objects.requireNonNull(covers);
+    }
+
     private java.util.function.Consumer<String> modTitleOpener = this::showModLaunchError;
 
     public void setModTitleOpener(java.util.function.Consumer<String> opener) {
@@ -3082,7 +3093,7 @@ public class MasterTitleScreen {
     private RomPreviewState customCardPreview(MasterTitleEntry entry) {
         RomPreviewState result = modPreviews.computeIfAbsent(entry.gameId(), id -> {
             try {
-                Image image = com.openggf.mods.ui.ShelfCover.card(id);
+                Image image = modCovers.load(id);
                 return image == null ? new RomPreviewState() : cardPreview(image);
             } catch (IOException failure) {
                 LOGGER.warning("Cannot load card art for " + id + ": " + failure.getMessage());

@@ -2735,6 +2735,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void installModRuntime(ModSubsystem subsystem, ModRuntime replacement) {
 		modCards = null;
 		modRuntime = replaceModRuntime(modRuntime, replacement);
+		subsystem.bindLaunchOwners(replacement::launchOwners);
 		replacement.installFaultBoundary(subsystem.createFaultBoundary(replacement));
 		replacement.installSaveFindingSink((owner, finding) ->
 				subsystem.runtimeFindings().upsertOwnerFinding(owner,
@@ -2797,11 +2798,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					if (cue == MasterTitleScreen.AudioCue.CONFIRM && touchControls != null && inputHandler != null
 							&& InputHandlerInternalAccess.touchPresentation(inputHandler)) touchPulse();
 				});
-		screen.setModTitleOpener(owner -> {
-			var entry = modRuntime.titleEntries().stream().filter(e -> e.ownerModId().equals(owner)).findFirst();
-			if (entry.isEmpty()) screen.showModLaunchError(owner);
-			else gameLoop.requestTitleEntryOpen(() -> openTitleEntryScene(entry.get(), screen.availableStockGames()));
-		});
+		screen.setModCoverProvider(com.openggf.mods.ui.ShelfCover::card);
 		screen.setPlaybackSelectionMemory(playbackSelection);
 		if (PlatformRuntime.capabilities().editors()) screen.setEditorProjectsOpenHandler(editorProjects::openMenu);
 		suspension.installCard(screen, suspensionEffects);
@@ -2825,6 +2822,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				com.openggf.game.BuiltInNativeExtras.available(romManager);
 		List<com.openggf.mods.code.OwnedTitleEntry> titleEntries =
 				modsAtBoot ? List.copyOf(modRuntime.titleEntries()) : List.of();
+		screen.setModTitleOpener(owner -> {
+			var entry = titleEntries.stream().filter(e -> e.ownerModId().equals(owner)).findFirst();
+			if (entry.isEmpty()) screen.showModLaunchError(owner);
+			else gameLoop.requestTitleEntryOpen(() -> openTitleEntryScene(entry.get(), screen.availableStockGames()));
+		});
 		List<String> extraLabels = new ArrayList<>();
 		for (var extra : extras) extraLabels.add(extra.label());
 		for (var entry : titleEntries) extraLabels.add(entry.displayLabel());
@@ -2919,8 +2921,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private boolean validStandaloneTitlePayload(String owner, Map<String, Object> payload) {
 		try {
 			StandaloneSavePayload parsed = parseStandalonePayload(payload);
-			GameModule module = modRuntime.standaloneModules().get(owner);
-			if (module == null) return false;
+			GameModule module = modRuntime.prepareStandaloneModule(owner).orElseThrow(() ->
+					new IOException("Standalone module is unavailable"));
 			validateStandaloneTeam(module, parsed.team());
 			validateStandaloneLocation(module, parsed.zone(), parsed.act());
 			return true;
@@ -2950,9 +2952,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			// tracks/SFX through the launch-owned port, so prepare that port for
 			// every content-enabled session even when no device backend is opened.
 			if (subsystem.policy().mayUseInSession()) {
-				subsystem.beginNormalSession(audioManager.outputSampleRate(), module.getGameCode(),
-						modCards == null || com.openggf.mods.DevelopmentModSource.isConfigured()
-								? null : modCards.owners(playingCard));
+				subsystem.beginNormalSession(audioManager.outputSampleRate(), module.getGameCode());
 			}
 			return true;
 		} catch (RuntimeException error) {

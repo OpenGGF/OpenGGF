@@ -72,6 +72,11 @@ public final class ModSubsystem implements AutoCloseable {
     private ExternalContentPolicy policy;
     private SessionExternalContentView sessionView = SessionExternalContentView.EMPTY;
     private long sessionEpoch;
+    private Supplier<Set<String>> launchOwners = () -> null;
+
+    void bindLaunchOwners(Supplier<Set<String>> owners) {
+        launchOwners = Objects.requireNonNull(owners);
+    }
     private RewindClassResolver rewindClassResolver = RewindClassResolver.ENGINE_ONLY;
     private Object bootSource;
     private Runnable bootResourceClose = () -> { };
@@ -581,17 +586,13 @@ public final class ModSubsystem implements AutoCloseable {
     }
 
     public void beginNormalSession(int outputRate, String gameCode) {
-        beginNormalSession(outputRate, gameCode, null);
-    }
-
-    void beginNormalSession(int outputRate, String gameCode, Set<String> owners) {
         long expectedEpoch;
         synchronized (this) {
             if (!policy.mayUseInSession()) return;
             expectedEpoch = sessionEpoch;
         }
         SessionExternalContentView replacement = Objects.requireNonNull(
-                sessionFactory.prepare(outputRate, gameCode, owners), "prepared session view");
+                sessionFactory.prepare(outputRate, gameCode, launchOwners.get()), "prepared session view");
         synchronized (this) {
             if (sessionEpoch != expectedEpoch || !policy.mayUseInSession()) {
                 replacement.close();

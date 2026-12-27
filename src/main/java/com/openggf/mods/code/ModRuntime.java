@@ -43,6 +43,10 @@ public final class ModRuntime implements AutoCloseable {
     public synchronized void selectLaunchOwners(Set<String> selected) {
         launchOwners = selected == null ? null : Set.copyOf(selected);
     }
+
+    /** The immutable scope also controls audio prepared for this launch. */
+    public synchronized Set<String> launchOwners() { return launchOwners; }
+
     private ModFaultBoundary faultBoundary;
     private java.nio.file.Path storageRoot = com.openggf.game.save.SavePaths.root();
     private java.util.function.BiConsumer<String,
@@ -250,10 +254,11 @@ public final class ModRuntime implements AutoCloseable {
         return new ModuleResolutionService.PatchPlan(registrations, dependencies, ordering);
     }
 
-    /** Runs one fresh registration pass and returns the atomically published standalone module. */
+    /** A launch registers afresh. At the stock shelf, validate saves against the discovery snapshot. */
     public synchronized Optional<com.openggf.game.GameModule> prepareStandaloneModule(String ownerModId) {
         String owner = com.openggf.game.ModKeySyntax.requireManifestId(ownerModId);
-        newRegistrationPlan();
+        if (launchOwners == null || launchOwners.contains(owner)) newRegistrationPlan();
+        if (closed || runtimeDisabledOwners.contains(owner)) return Optional.empty();
         return Optional.ofNullable(standaloneModules.get(owner));
     }
 
