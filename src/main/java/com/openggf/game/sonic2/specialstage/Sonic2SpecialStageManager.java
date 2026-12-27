@@ -3445,7 +3445,6 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         lastDecodedFrameIndex = -1;
         lastDecodedFlipped = false;
         palettes = Sonic2SpecialStageSnapshot.clonePalettes(snapshot.palettes);
-        recacheRestoredPalettes();
         if (trackAnimator != null && snapshot.trackAnimator != null) {
             trackAnimator.restoreRewindSnapshot(snapshot.trackAnimator);
         }
@@ -3454,6 +3453,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             intro.attachNativeSlotPool(nativeSlotPool);
             intro.restoreRewindSnapshot(snapshot.intro);
         }
+        recacheRestoredPalettes();
         if (objectManager != null && snapshot.objectManager != null) {
             objectManager.restoreRewindSnapshot(snapshot.objectManager, this);
         }

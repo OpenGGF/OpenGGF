@@ -18,6 +18,21 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TestSonic2SpecialStageRewindSnapshot {
+    @Test void restoredIntroSelectsPaletteUpload() throws Exception {
+        var manager = new Sonic2SpecialStageManager();
+        manager.reset();
+        seedFullInitializedGraph(manager);
+        set(manager, "palettes", createPalettes(10));
+        var intro = get(manager, "intro");
+        var stage = manager.captureRewindSnapshot();
+        set(intro, "currentPhase", Sonic2SpecialStageIntro.Phase.PRE_ROLL);
+        var entry = manager.captureRewindSnapshot();
+        manager.restoreRewindSnapshot(stage);
+        assertEquals(true, get(manager, "stagePalettesUploaded"));
+        manager.restoreRewindSnapshot(entry);
+        assertEquals(false, get(manager, "stagePalettesUploaded"));
+    }
+
     @Test
     void restoreReconstructsDerivedTrackPlanesForImmediateDrawAndReusesDecodeCache() throws Exception {
         Sonic2SpecialStageManager manager = new Sonic2SpecialStageManager();
