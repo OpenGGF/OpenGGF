@@ -54,8 +54,8 @@ under the matching area heading; see the
   the first release (REV00). Sonic CD's icon, and borrowing CD Sonic, no longer
   wait for the whole disc to be checked again once it has passed.
 - **Death Egg in Sonic 2** restores damage from Mecha Sonic's spikes and
-  front sensor. The first boss explodes on the original beat and the stage
-  music stays silent. Eggman's running animation starts with his first step.
+  front sensor. After the last hit, Mecha Sonic explodes in steady bursts,
+  and the music stays off. Eggman's run animation starts on his first step.
 - **The Death Egg Robot** keeps its bomb arcs and tracks fractional movement
   with the reticle. Footsteps and the front arm follow the original order,
   and broken forearms fall away again.
