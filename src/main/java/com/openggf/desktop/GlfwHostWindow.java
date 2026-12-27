@@ -87,6 +87,13 @@ final class GlfwHostWindow implements HostWindow {
         GL.createCapabilities();
     }
 
+    @Override public boolean visibleOnDisplay() {
+        return handle != 0 && glfwGetPlatform() != GLFW_PLATFORM_NULL
+                && glfwGetWindowAttrib(handle, GLFW_VISIBLE) == GLFW_TRUE
+                && glfwGetPrimaryMonitor() != 0
+                && (glfwGetPlatform() != GLFW_PLATFORM_X11 || !X11Display.isVirtual(System::getenv));
+    }
+
     @Override public Size size() {
         int[] width = new int[1], height = new int[1];
         glfwGetWindowSize(handle, width, height);

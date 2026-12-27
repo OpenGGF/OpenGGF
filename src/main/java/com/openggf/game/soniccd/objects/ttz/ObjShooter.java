@@ -15,7 +15,6 @@ import java.util.List;
  * ({@code x ± $20}, {@code y + 4}) as the same ID with subtype $FF ({@link ObjShooterMissile}). It ends in
  * CheckObjectDespawn.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjShooter extends TtzObject implements ObjectVisualFacing.NonDirectional {
     /** ShooterObject: move.l #-$30000,obj.var_2c(a0) (objects/r4/shooter.asm:16). */
     private static final int MISSILE_SPEED = -0x30000;

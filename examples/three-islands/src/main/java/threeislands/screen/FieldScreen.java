@@ -75,7 +75,7 @@ public final class FieldScreen implements Screen {
                 || (dx > 0 && field.x() >= field.exitX() - (game.canTravelForward(zone) ? 0 : 18) && Math.abs(field.y() - 336) < 44))) {
             if (!game.travel(this, dx > 0)) {
                 if (dx > 0) speak(game, "Sonic", TextRef.of("field.barrier_powered", "The barrier's still powered. I can't get through here yet."));
-                else say(TextRef.of("field.trail_surf", "The trail disappears into the surf."));
+                else say(game, TextRef.of("field.trail_surf", "The trail disappears into the surf."));
                 exitCooldown = 90;
             }
             return;
@@ -135,19 +135,19 @@ public final class FieldScreen implements Screen {
             case GUARDIAN -> game.battle(this, spot, spot.group);
             case RELIC -> {
                 if (!field.relicReady()) {
-                    say(TextRef.of("field.relic_locked", "The inner chamber needs its sentries defeated and its mechanisms restored."));
+                    say(game, TextRef.of("field.relic_locked", "The inner chamber needs its sentries defeated and its mechanisms restored."));
                     return;
                 }
                 game.replayStory(zone.key + "-memory", this, () -> {
                     game.completeDungeon(this, spot);
-                    say(TextRef.of("field.party_breathe", "The party catches its breath."));
+                    say(game, TextRef.of("field.party_breathe", "The party catches its breath."));
                 });
             }
             case MERCHANT -> game.swap(new ShopScreen(game, this));
             case CHEST -> {
                 if (spot.done || game.progress.owns(spot.gear)) {
                     field.complete(game.progress, spot);
-                    say(TextRef.of("field.monitor_empty", "The monitor is empty."));
+                    say(game, TextRef.of("field.monitor_empty", "The monitor is empty."));
                     return;
                 }
                 field.complete(game.progress, spot);
@@ -155,7 +155,7 @@ public final class FieldScreen implements Screen {
                 game.audio.sfx(Audio.SFX_BREAK);
                 game.save();
                 game.playStory("gear-tutorial", this, () -> game.swap(this));
-                say(TextRef.of("field.found_gear",
+                say(game, TextRef.of("field.found_gear",
                         Map.of("gear", spot.gear.label(game.messages), "desc", spot.gear.description(game.messages)),
                         "Found the " + spot.gear.label + "! " + spot.gear.description + " Equip it from the menu."));
             }
@@ -171,13 +171,13 @@ public final class FieldScreen implements Screen {
                     if (gift != null && game.progress.addGear(gift)) {
                         game.save();
                         game.replayStory("animals-" + count, this, () -> {
-                            say(TextRef.of("field.rescue_gift",
+                            say(game, TextRef.of("field.rescue_gift",
                                     Map.of("gear", gift.label(game.messages), "desc", gift.description(game.messages)),
                                     "Received the " + gift.label + "! " + gift.description));
                             game.swap(this);
                         });
                     } else {
-                        say(TextRef.of("field.rescue_animal",
+                        say(game, TextRef.of("field.rescue_animal",
                                 Map.of("animal", Field.animalName(zone), "count", count),
                                 Field.animalName(zone) + " heads for home. Animals rescued: " + count + "/10. +50 rings."));
                         game.swap(this);
@@ -190,7 +190,7 @@ public final class FieldScreen implements Screen {
                 field.complete(game.progress, spot);
                 game.progress.addItem(spot.item, 2);
                 game.audio.sfx(Audio.SFX_BREAK);
-                say(TextRef.of("field.found_items",
+                say(game, TextRef.of("field.found_items",
                         Map.of("count", 2, "item", spot.item.label(game.messages)),
                         "Found 2 " + spot.item.label + "!"));
             }
@@ -202,13 +202,13 @@ public final class FieldScreen implements Screen {
                 boolean saved = game.save();
                 game.audio.sfx(Audio.SFX_STARPOST);
                 if (field.dungeon != null) {
-                    say(saved ? TextRef.of("field.rest_saved_dungeon", "Party restored. Journey saved inside the dungeon.")
+                    say(game, saved ? TextRef.of("field.rest_saved_dungeon", "Party restored. Journey saved inside the dungeon.")
                             : TextRef.of("field.rest_save_failed", "Party restored. Could not save; progress kept in memory."));
                     return;
                 }
                 game.playStory(zone.key + "-camp", this, () -> {
                     boolean published = game.save();
-                    say(published ? TextRef.of("field.rest_saved", "Party restored. Journey saved.")
+                    say(game, published ? TextRef.of("field.rest_saved", "Party restored. Journey saved.")
                             : TextRef.of("field.rest_save_failed", "Party restored. Could not save; progress kept in memory."));
                     game.swap(this);
                 });
@@ -219,7 +219,7 @@ public final class FieldScreen implements Screen {
                 if (helped) game.progress.addItem(Item.SUPER_RING, 2);
                 game.save();
                 Runnable returnToField = () -> {
-                    if (helped) say(TextRef.of("field.friend_gift",
+                    if (helped) say(game, TextRef.of("field.friend_gift",
                             Map.of("count", 2, "item", Item.SUPER_RING.label(game.messages)),
                             "Received 2 Super Ring."));
                     game.swap(this);
@@ -242,7 +242,7 @@ public final class FieldScreen implements Screen {
                     game.progress.restAll();
                     game.progress.setResume(zone, spot.id.equals("signal") ? 2 : 1);
                     game.save();
-                    say(TextRef.of("field.journal_updated", "Journal updated. The party is restored."));
+                    say(game, TextRef.of("field.journal_updated", "Journal updated. The party is restored."));
                     game.swap(this);
                 });
             }
@@ -261,7 +261,7 @@ public final class FieldScreen implements Screen {
                     return;
                 }
                 if (!game.chapterBossReady(zone)) {
-                    say(TextRef.of("field.other_anchors", "The shield pulses in time with the island's other anchors."));
+                    say(game, TextRef.of("field.other_anchors", "The shield pulses in time with the island's other anchors."));
                     return;
                 }
                 game.battle(this, spot, spot.group, zone.key + "-boss");
@@ -278,10 +278,6 @@ public final class FieldScreen implements Screen {
         toast = text;
         toastTicks = Ui.textHoldTicks(text == null ? "" : text.format(game.messages));
     }
-    private void say(TextRef text) {
-        toast = text;
-        toastTicks = Ui.textHoldTicks(text == null ? "" : text.fallback());
-    }
     public void afterBattle(Game game, Field.Spot spot, boolean won) {
         afterBattle(game, spot, won, this);
     }
@@ -293,7 +289,7 @@ public final class FieldScreen implements Screen {
                 game.progress.setResume(zone, 1);
                 game.progress.setResumeDungeon(true);
                 game.save();
-                say(spot.kind == Field.Kind.GUARDIAN
+                say(game, spot.kind == Field.Kind.GUARDIAN
                         ? TextRef.of("field.sentries_fall", "The sentries fall. The gate opens.")
                         : TextRef.of("field.recovered", "Caught your breath: recovered HP and EP."));
                 game.swap(this);
@@ -306,14 +302,14 @@ public final class FieldScreen implements Screen {
                 game.progress.addItem(Item.ONE_UP, 1);
                 game.save();
                 game.replayStory("echo-clear", this, () -> {
-                    say(TextRef.of("field.echo_prize",
+                    say(game, TextRef.of("field.echo_prize",
                             Map.of("gear", spot.gear.label(game.messages), "desc", spot.gear.description(game.messages)),
                             "The echo leaves behind the " + spot.gear.label + "! " + spot.gear.description + " +300 rings, 1-Up."));
                     game.swap(this);
                 });
                 return;
             }
-            say(TextRef.of("field.recovered", "Caught your breath: recovered HP and EP."));
+            say(game, TextRef.of("field.recovered", "Caught your breath: recovered HP and EP."));
         } else field.retreat(spot);
         game.swap(this);
     }

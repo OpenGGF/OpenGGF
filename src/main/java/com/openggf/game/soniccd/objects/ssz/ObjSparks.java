@@ -13,7 +13,6 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
  * (delay 3, frames 0 1 0 1, then {@code $FC}); the {@code $FC} steps to routine 4, which deletes the
  * object (:25-32). It is drawn every frame and never range-checked, and its priority stays 0 (:19-23).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjSparks extends SszObject
         implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     private final SszAnimator.Rewindable animator = new SszAnimator.Rewindable();

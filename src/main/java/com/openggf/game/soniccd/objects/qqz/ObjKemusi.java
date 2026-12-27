@@ -21,7 +21,6 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
  * {@code $24} frames it returns to 6. Only the head runs {@code DestroyInGoodFuture} and CheckObjectDespawn2
  * (at its start X). Shipped {@code FixBugs = 0}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjKemusi extends QqzBadnik implements SpawnRewindRecreatable {
     private int phase;              // oVar2A
     private int cycleLength;        // oVar2C

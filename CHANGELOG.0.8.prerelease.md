@@ -47,10 +47,14 @@ under the matching area heading; see the
   leave the title screen alone, so waiting there was enough to crash 0.8. These
   two-player acts now always use Sonic 2's own Sonic and Tails. Borrowing comes
   back when you return to the title screen.
+- **Super partners:** a Sonic or Knuckles partner no longer turns Super on its own
+  and uses up your rings. Only you can, as in the original games. Heroes mode teams
+  still transform together.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
+- Discord Rich Presence now names the mod when you play its game, scene, mode or level. Character and graphics changes keep the original game name.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
@@ -59,6 +63,9 @@ under the matching area heading; see the
   water doors in the stages that lost them, the diagonal springs of Collision
   Chaos, Quartz Quadrant, Stardust Speedway and Metallic Madness, and two swings
   in Palmtree Panic act 2's past.
+- **Sonic CD enemies and platforms:** outside Palmtree Panic they switch to a new
+  area's art on a game step. With in-between frames on, one could show the wrong
+  tiles for a moment as the camera crossed into the next area.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
 - **When OpenGGF closes after an error, the next launch says so.** On Windows,
@@ -83,9 +90,13 @@ under the matching area heading; see the
   leaving black bars at the sides, and Sonic 2's dashing Sonic now enters and
   exits across the real screen edges while staying aligned with the centred
   logo reveal.
+- **Sonic 3 & Knuckles Blue Spheres in widescreen:** clipped the scrolling
+  starfield background to the centred 320-pixel stage window, removing the
+  8-pixel blue strip along the right edge.
 
 ## Mods
 
+- **The Typing of the Hedgehog** protects unreadable profiles and keeps your score when a result cannot be written. Endless remains endless after a retry, and the pause menu respects arrow keys after typing.
 - **Starfall Frontier** keeps saves made just as enemies fall and preserves backup data after a read error. Menu and toolbar clicks now follow the displayed controls. Treasure rooms no longer bury shrines.
 - **Eggman’s Sky** recovers expeditions with a stranded Starpost, saves your current position, and leaves cargo that does not fit at the wreck. Failed saves keep the menu open for another try.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
@@ -96,13 +107,17 @@ under the matching area heading; see the
 - **Mod preferences** survive a temporary read error. If OpenGGF cannot
   safely save your changes, the Mods page tells you to check access to
   `modstate.json` and restart the game.
+- **Slay the Robotnik** keeps your Tornado offers and skipped rewards when you continue. The victory prompt works as soon as it appears.
 - **A mod that fails during play now says so.** When a mod's code fails and the
   game turns the mod off, a crash report is saved in `crash-reports/` with the
   mod's name, version, the game and zone, and where the mod's code failed. The
   games menu then names the mod and the report's file. Each mod saves at most one
   report per session. On desktop and Android.
+- **Three Islands** protects your party when Retry cannot read its save. Comparing gear preserves HP and EP, and battle effects last for their advertised turns.
+- **Will It Run** ignores save commands in demos and can save on the next map after taking a hit near the exit. Changing the look keeps paused games silent.
 - **Mica & Talon and Mutator Lab** can save settings on Windows. If a save
   fails, you can still start, resume, restart or return to the Game Hub.
+- **Starpost Valley** resumes the winter evaluation after loading a farm. Full bags protect harvests, finds and one-time rewards. You can dig in town again, and leaving a contest early no longer awards a prize.
 
 ## Android
 
@@ -129,6 +144,9 @@ under the matching area heading; see the
   commit it was made from, no longer passes as an official release. Its gameplay
   may differ, so it reports its own name and can't join. The 0.8.20261225 and
   0.8.20261226 downloads still race each other as before.
+- **Putt Putt Paradise** shows guests the score for the hole they just finished.
+- **Sitar Hero** lets either player bend a shared part and lets a guest retry from pause.
+- **Super Sonic Bros** keeps unreadable records safe and counts last-second falls before settling timed matches. A disconnected controller no longer traps you in the menu.
 
 ## Installation
 
@@ -146,7 +164,14 @@ under the matching area heading; see the
 - **Route editing** keeps a stopped repair with its own route. Finishing
   a save no longer overwrites goals you changed while it was running.
 
+- **Hello Scene** lets the runner come to a stop when you click at the edge of the screen.
+- **Act Practice** keeps your ghost across retries and clears it when you switch games.
+- **Robotnik Tower Defense** accepts clicks right up to the edges of its menu buttons.
+- **Flappy Tails** clears the Super Tails banner on restart and announces medals only when you earn a new tier outside practice.
+- **Sonic Survivors** clears enemies hit just before the boss falls, applies Elite Horde to the opening wave and shows the correct starting level bonus.
 - **Level editor:** **Import art** works in every desktop download, and **Export
   playable campaign** works in the JARs again. The JARs left out classes that both
   need, so choosing either closed the game. The Windows, macOS and Linux programs
   could export, but **Import art** always failed with an error.
+- Leaving a startup scene with `exitToGameTitle()` now shows the game's title
+  screen again. The screen used to stay black and block Start.

@@ -83,6 +83,7 @@ def main():
                 "LAUNCH_S3K_MAIN_CHARACTER": character,
                 "LAUNCH_S3K_SIDEKICK": "tails" if character == "sonic" and not args.solo else ""}, indent=2) + "\n")
         run([tool("java"), "--enable-native-access=ALL-UNNAMED",
+             "-Dopenggf.discord.presence=off",
              "-Dggfmod.dev.modDir=" + str(classes), "-Dopenggf.saveRoot=" + str(profile / "saves"),
              "-cp", classpath, "com.openggf.Engine"], cwd=profile)
 

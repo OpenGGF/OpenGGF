@@ -19,7 +19,6 @@ import java.util.List;
  * negative subtype) a frame; the position is the centre plus {@code (cos, sin) >> (subtype & $7F)}. The
  * entry deletes itself by CheckObjectDespawn; the other balls follow it and delete when it is gone.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjCircleSpikeBall extends TtzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional,
         SpawnRewindRecreatable {
     /** CircleSpikeBallObject (objects/r4/circle_spike_ball.asm:3-19) tests the parent's slot for each child. */

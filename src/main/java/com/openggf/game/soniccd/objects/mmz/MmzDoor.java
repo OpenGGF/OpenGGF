@@ -26,7 +26,6 @@ import java.util.List;
  * so both solids see the halves where they were before the move. R83C-fight row 3199: the player's head meets the
  * opening top half on its unmoved position.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzDoor extends MmzObject implements ReevaluatingSolidObject, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     public static final int ID = 0x29;
 

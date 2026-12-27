@@ -14,7 +14,6 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
  * and the sprite lands at screen {@code (oX - $80, oXSub - $80)}: never over the Noro. Nothing is drawn here;
  * the touch pass still sees it because that path marks the slot drawn unconditionally.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjNoroSpikes extends QqzObject implements SpawnRewindRecreatable {
     /** oVar3E: the parent's slot; loc_20D130 tests the ID byte and the secondary subtype there each turn. */
     private int parentSlot;

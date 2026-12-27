@@ -12,7 +12,6 @@ import com.openggf.level.objects.TouchResponseResult;
  * routine 0, subtype 1) keeping {@code oLayer}, and the shared kill chain scores. The decision to attack
  * or to hurt is the shared touch response's (Sonic 1's React_Enemy). Shipped {@code FixBugs = 0}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 abstract class QqzBadnik extends QqzObject implements TouchResponseAttackable {
     protected QqzBadnik(ObjectSpawn spawn, String name) {
         super(spawn, name);

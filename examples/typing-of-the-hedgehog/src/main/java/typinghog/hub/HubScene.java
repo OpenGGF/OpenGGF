@@ -88,6 +88,13 @@ public final class HubScene implements ModScene, DebuggableScene {
     Screen screen = title;
 
     public HubScene(CourseAssets assets, HubAssets files) {
+        this(assets, files, new ActResult.ReturnSlot());
+    }
+
+    private final ActResult.ReturnSlot returnSlot;
+
+    public HubScene(CourseAssets assets, HubAssets files, ActResult.ReturnSlot returnSlot) {
+        this.returnSlot = returnSlot;
         this.assets = assets;
         this.files = files;
     }
@@ -96,7 +103,7 @@ public final class HubScene implements ModScene, DebuggableScene {
 
     @Override public void enter(SceneContext ctx) {
         this.ctx = ctx;
-        profile = Profile.decode(ctx.storage().read(Profile.FILE).orElse(null));
+        profile = readProfile(ctx.storage());
         readKeyboard();
         try {
             story = StoryBook.parse(files.story());
@@ -114,7 +121,8 @@ public final class HubScene implements ModScene, DebuggableScene {
         voiceMode();
         stage = art.titleStage(game, (int) (profile.launches() % 97), ctx.width(), ctx.height());
 
-        ActResult result = ctx.storage().read(ActResult.FILE).map(HubScene::decodeResult).orElse(null);
+        ActResult result = returnSlot.take(() ->
+                ctx.storage().read(ActResult.FILE).map(HubScene::decodeResult).orElse(null));
         ctx.storage().delete(ActResult.FILE);
         Handoff.Pending pending = ctx.storage().read(Handoff.PENDING).map(Handoff.Pending::decode).orElse(null);
         ctx.storage().delete(Handoff.PENDING);
@@ -194,8 +202,13 @@ public final class HubScene implements ModScene, DebuggableScene {
     /** The screen's stable name, for tests and tools. */
     public String screen() { return screen.name(); }
 
+    static Profile readProfile(com.openggf.mods.scene.SceneStorage storage) {
+        var stored = storage.read(Profile.FILE);
+        return Profile.load(stored.orElse(null), stored.isEmpty() && storage.list().contains(Profile.FILE));
+    }
+
     void save() {
-        if (ctx != null && !ctx.storage().write(Profile.FILE, profile.encode())) {
+        if (ctx != null && !profile.save(text -> ctx.storage().write(Profile.FILE, text))) {
             toast(msg("toast.save_failed"), Gfx.RED);
         }
     }
@@ -376,8 +389,11 @@ public final class HubScene implements ModScene, DebuggableScene {
                 refuse(msg("toast.switch_team_failed", java.util.Map.of("game", gameName(g))));
                 return false;
             }
-            ctx.storage().write(Handoff.PENDING,
-                    new Handoff.Pending(mode, g, zone, act, demo, demo ? 0 : sessionPerfectCombo).encode());
+            if (!ctx.storage().write(Handoff.PENDING,
+                    new Handoff.Pending(mode, g, zone, act, demo, demo ? 0 : sessionPerfectCombo).encode())) {
+                refuse(msg("toast.save_failed"));
+                return false;
+            }
             save();
             if (ctx.relaunch(new SceneLaunch(g, Handoff.MAIN_CHARACTER, Handoff.sidekicks(g)))) {
                 leave();
@@ -394,9 +410,12 @@ public final class HubScene implements ModScene, DebuggableScene {
         } else {
             intent = Handoff.intent(mode, g, zone, act, profile, bossStars, Handoff.seed(profile.nextLaunch(), ticks),
                     sessionPerfectCombo);
-            ctx.storage().write(Handoff.LAUNCHED, intent.encode());
         }
-        ctx.storage().write(LaunchIntent.FILE, intent.encode());
+        if (!Handoff.prepare(intent, ctx.storage()::write)) {
+            ctx.storage().delete(Handoff.LAUNCHED);
+            refuse(msg("toast.save_failed"));
+            return false;
+        }
         save();
         if (ctx.startStockAct(zone, act)) {
             leave();
@@ -412,7 +431,10 @@ public final class HubScene implements ModScene, DebuggableScene {
     boolean startRush(String g, List<String> bosses) {
         if (bosses.isEmpty()) return false;
         Handoff.Rush state = new Handoff.Rush(g, bosses, 0, 0);
-        ctx.storage().write(Handoff.RUSH, state.encode());
+        if (!ctx.storage().write(Handoff.RUSH, state.encode())) {
+            refuse(msg("toast.save_failed"));
+            return false;
+        }
         boolean ok = play(LaunchIntent.Mode.BOSS_RUSH, g, state.nextZone(), state.nextAct(),
                 profile.stars(g, state.nextZone(), state.nextAct()) + 1);
         if (!ok) ctx.storage().delete(Handoff.RUSH);

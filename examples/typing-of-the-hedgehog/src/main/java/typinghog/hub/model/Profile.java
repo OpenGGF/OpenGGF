@@ -90,6 +90,19 @@ public final class Profile {
     private int bestPerfectCombo;
     private final Map<String, String> unknown = new LinkedHashMap<>();
 
+    private boolean writable = true;
+
+    /** A listed profile that failed to read must survive every autosave in this session. */
+    public static Profile load(String text, boolean listed) {
+        Profile p = decode(text);
+        p.writable = text != null || !listed;
+        return p;
+    }
+
+    public boolean save(java.util.function.Predicate<String> write) {
+        return writable && write.test(encode());
+    }
+
     // ---- codec ------------------------------------------------------------------------------
 
     /** Parses saved text; null, blank or damaged text gives a fresh profile. */

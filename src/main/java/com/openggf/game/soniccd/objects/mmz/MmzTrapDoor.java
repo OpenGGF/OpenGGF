@@ -17,7 +17,6 @@ import java.util.List;
  *
  * <p>R82x assembles {@code TrapDoorObject} as a bare {@code DeleteObject} (objects/r8/trap_2.asm:22-23): see {@link #deleted}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzTrapDoor extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     /** byte_20C1B4 / byte_20C1C4 / byte_20C194 / byte_20C1A4 (objects/r8/trap_1.asm:378-417): (frame, width) per step. */
     private static final int[][] OPEN_LEFT = rows(0, 1, 2, 3, 4, 5, 6, 7);

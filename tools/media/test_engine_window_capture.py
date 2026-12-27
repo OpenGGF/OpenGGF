@@ -157,6 +157,7 @@ class VirtualDisplayIsolation(unittest.TestCase):
                 try:
                     environment = virtual.start()
                     self.assertEqual(environment['DISPLAY'], ':1234')
+                    self.assertEqual(environment['OPENGGF_DISCORD_PRESENCE'], 'off')
                     self.assertNotIn('WAYLAND_DISPLAY', environment)
                     self.assertEqual(environment['XDG_SESSION_TYPE'], 'x11')
                     self.assertEqual(environment['XAUTHORITY'], '/dev/null')

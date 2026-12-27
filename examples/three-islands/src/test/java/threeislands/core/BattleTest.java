@@ -44,6 +44,33 @@ class BattleTest {
     }
 
     @Test
+    void guardianHalvesThreeDamageWindowsIncludingTheFirst() {
+        Battle a = new Battle(party(44, 10, HeroId.KNUCKLES), List.of(EnemyKind.MOTOBUG), 3);
+        Battle b = new Battle(party(44, 10, HeroId.KNUCKLES), List.of(EnemyKind.MOTOBUG), 3);
+        for (Battle battle : List.of(a, b)) {
+            battle.start();
+            toHeroTurn(battle);
+            battle.submit(Command.guard());
+            toHeroTurn(battle);
+            assertEquals(HeroId.KNUCKLES, battle.actor().hero.id);
+        }
+        var stance = a.actor();
+        var normal = b.actor();
+        a.submit(Command.skill(Skill.GUARDIAN, null));
+        b.submit(Command.guard());
+        for (int i = 0; i < 4; i++) {
+            normal.guarding = i < 3;
+            assertEquals(i < 3, stance.taunt > 0);
+            assertEquals(b.strike(b.foes.getFirst(), normal, 40, Element.NONE, false),
+                    a.strike(a.foes.getFirst(), stance, 40, Element.NONE, false));
+            stance.hp = stance.maxHp;
+            normal.hp = normal.maxHp;
+            stance.startTurn();
+            normal.startTurn();
+        }
+    }
+
+    @Test
     void roundsAreOrderedBySpeed() {
         Battle battle = new Battle(party(2, 10), List.of(EnemyKind.YADRIN), 0);
         battle.start();
@@ -51,6 +78,29 @@ class BattleTest {
         // Level-10 Sonic (SPD 32) always outruns a tier-0 Yadrin (SPD 4) despite the small random spread.
         assertEquals(Battle.Phase.CHOOSE, battle.phase());
         assertEquals("Sonic", battle.actor().name);
+    }
+
+    @Test
+    void bothHasteSourcesChangeTheNextThreeQueuesForEveryone() {
+        for (boolean shoes : List.of(true, false)) {
+            Progress p = party(99, 10, HeroId.TAILS);
+            p.addItem(Item.SPEED_SHOES, 1);
+            Battle battle = new Battle(p, List.of(EnemyKind.YADRIN), 0);
+            battle.start();
+            toHeroTurn(battle);
+            assertEquals(HeroId.SONIC, battle.actor().hero.id);
+            battle.submit(shoes ? Command.item(Item.SPEED_SHOES, null) : Command.skill(Skill.PEEL_OUT, null));
+            int start = battle.round();
+            for (int i = 0; i < 10; i++) {
+                toHeroTurn(battle);
+                int expected = Math.max(0, 3 - (battle.round() - start));
+                for (var ally : battle.party) {
+                    assertEquals(expected, ally.haste);
+                    assertEquals(battle.round() - start <= 3, ally.hasted(), "haste tag in round " + battle.round());
+                }
+                battle.submit(Command.guard());
+            }
+        }
     }
 
     @Test
@@ -204,6 +254,31 @@ class BattleTest {
         battle.advance();
         toHeroTurn(battle);
         assertTrue(progress.rings() <= rings - 2 * Battle.SUPER_DRAIN, "each turn drains rings");
+    }
+
+    @Test
+    void protectionCoversBurnAndSpikedRecoil() {
+        for (boolean transform : List.of(false, true)) {
+            Progress progress = party(8, 19);
+            for (int i = 0; i < 7; i++) progress.addEmerald(i);
+            progress.addRings(200);
+            progress.addItem(Item.INVINCIBILITY, 1);
+            Battle b = new Battle(progress, List.of(EnemyKind.SILVER_SONIC), 11);
+            b.start();
+            toHeroTurn(b);
+            Combatant sonic = b.actor();
+            sonic.burn = 2;
+            int hp = sonic.hp;
+            b.submit(transform ? Command.transform() : Command.item(Item.INVINCIBILITY, sonic));
+            toHeroTurn(b);
+            assertEquals(1, sonic.burn);
+            assertEquals(hp, sonic.hp);
+            Combatant silver = b.foes.getFirst();
+            silver.stance = true;
+            b.submit(Command.attack(silver));
+            assertTrue(silver.stance);
+            assertEquals(hp, sonic.hp);
+        }
     }
 
     @Test

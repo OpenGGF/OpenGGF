@@ -15,7 +15,6 @@ import java.util.List;
  * nine frames, waits, returns, waits and repeats, humming every $20 on-screen frames. A negative subtype starts at the
  * far end of the rail. Its handle ({@link Handle}) is a second object that stays where the saw started.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzBuzzsaw extends MmzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional {
     private final int initialX;                  // oVar36
     private boolean initialised;
@@ -177,7 +176,6 @@ public final class MmzBuzzsaw extends MmzObject implements TouchResponseProvider
      * The saw's handle ({@code BuzzsawObject} with {@code oSubtype2 = $FF}, objects/r8/buzzsaw.asm:162-183): drawn one priority
      * behind the saw at the point the rail starts, deleted when the saw is gone.
      */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     static final class Handle extends MmzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         /** oVar2A: the saw's slot, which the handle tests each turn (loc_20CBDC, objects/r8/buzzsaw.asm:162-165). */
         private int parentSlot = -1;

@@ -35,7 +35,6 @@ public final class CczDrain {
     private static final int[] LIGHT_Y = {0x498, 0x4B0, 0x4C8};
 
     /** The drain switch (objects/r3/drain_switch.asm:13-139): $20 square trigger zone around its centre, $80 frame cooldown. */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     public static final class Switch extends CczObject implements ObjectVisualFacing.NonDirectional {
         private int cooldown;            // drain_switch.cooldown
         private int stage = -2;          // drain_switch.stage
@@ -156,7 +155,6 @@ public final class CczDrain {
      * is 2, and throws a player landing on it up at -$400 with zero X speed (he leaves the ground and any push or object
      * state). The switch raises it (animation 0) on the third step and lowers it (animation 1) on the reset.
      */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     public static final class Block extends CczObject implements ReevaluatingSolidObject,
             ObjectVisualFacing.NonDirectional, RewindRecreatable {
         /** The switch that allocated it ({@code obj.var_34}); a rewind restores it by object id. */
@@ -241,7 +239,6 @@ public final class CczDrain {
     }
 
     /** The indicator light (objects/r3/drain_light.asm:5-47): an 8 by 8 sprite that sits until the switch resets. */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     public static final class Light extends CczObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
         /** The switch that allocated it; a rewind restores it by object id. */
         private Switch drainSwitch;

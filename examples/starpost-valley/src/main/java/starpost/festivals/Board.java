@@ -251,7 +251,14 @@ public final class Board {
                 out.add(id);
             }
         }
+        var fish = new starpost.fishing.FishTable();
         for (Item item : game.catalog.items()) {
+            if (item.kind() == Kind.FISH) {
+                var def = fish.get(item.id());
+                if (def == null || def.once() || !def.bitesIn(season)
+                        || (def.flag() != null && !game.flags.contains(def.flag()))
+                        || !starpost.fishing.FishTable.weatherFits(def.weather(), game.weather, game.aurora)) continue;
+            }
             if ((item.kind() == Kind.MINERAL || item.kind() == Kind.FISH) && item.price() > 0) {
                 out.add(item.id());
             }

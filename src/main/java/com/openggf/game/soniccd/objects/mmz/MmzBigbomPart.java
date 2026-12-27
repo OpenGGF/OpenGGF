@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.objects.mmz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -18,7 +17,6 @@ import java.util.List;
  * calls (subtype 6) and the seven debris pieces that fly out and hurt (subtype 8, collision $A7, off on
  * {@code stage_layer} 1 for an {@code oSubtype2} 2 bomb).
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 final class MmzBigbomPart extends MmzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional,
         SpawnRewindRecreatable {
     enum Kind { FUSE, EXPLOSION, DEBRIS }

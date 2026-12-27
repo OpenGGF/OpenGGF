@@ -46,4 +46,5 @@ final class Pickup {
     }
 
     int px() { return x >> 8; }
+    boolean visibleBetween(int left, int right) { return px() >= left && px() <= right; }
 }

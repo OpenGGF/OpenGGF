@@ -19,7 +19,6 @@ import com.openggf.level.objects.TouchResponseResult;
  * <p>Pieces are copies of the wall (objects/r5/large_break_wall.asm:loc_20EA98, 67-77) with routine 4; their
  * positions accumulate: a copy takes the wall's position after the first piece's offset, then adds its own.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 abstract class QqzBreakable extends QqzObject implements ReevaluatingSolidObject, TouchResponseListener {
     /** Set by the touch response: {@code oColStatus} of the wall (cleared with the hit). */
     private boolean hit;

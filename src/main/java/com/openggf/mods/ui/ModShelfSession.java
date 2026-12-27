@@ -1,5 +1,9 @@
 package com.openggf.mods.ui;
 
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import com.openggf.platform.EngineThreads;
+import com.openggf.mods.ModManifest;
 import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.graphics.PixelFont;
 import com.openggf.mods.marketplace.ModShelf;
@@ -24,20 +28,61 @@ final class ModShelfSession implements AutoCloseable {
     private ModShelf.Snapshot snapshot;
     private ModShelfBrowser page;
     private boolean checked;
+    private final ShelfCover installedCover = new ShelfCover();
+    private ModShelf.Snapshot local;
+    private FutureTask<ModShelf.Snapshot> reading;
+    private Map<String, ModManifest> manifests = Map.of();
+
     private CompletableFuture<PickedModPackage> selection;
     private PixelImage pixels;
     private Image texture;
     private boolean cover;
 
+    void manifests(Map<String, ModManifest> values) { manifests = Map.copyOf(values); }
+    PixelFont font() { return font; }
+
+    ModShelf.Snapshot local() {
+        if (reading != null && reading.isDone()) {
+            try {
+                local = reading.get();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (ExecutionException unavailable) {
+                // Manual mods remain usable. Discover can retry the read.
+            }
+            reading = null;
+        }
+        return local;
+    }
+
+    void details(ModShelfScreen.Item item, Set<String> enabled, int count) {
+        var builtIns = item.local() == null ? List.<ModDiscoverScreen.Listing>of() : List.of(item.local());
+        page = new ModShelfBrowser(store, local(), builtIns, enabled, count, item.id());
+        page.manifests(manifests);
+        page.installedDetails();
+    }
+
+    boolean installedPicture(ModShelf.Entry entry) {
+        cover = true;
+        texture(installedCover.read(store, entry == null ? null : entry.cover(), true));
+        return texture != null;
+    }
+
     ModShelfSession(ModShelf store, ModShelf.Snapshot snapshot, PixelFont font, Supplier<CompletableFuture<PickedModPackage>> choose) {
         this.store = Objects.requireNonNull(store);
         this.snapshot = snapshot;
+        local = snapshot == null ? new ModShelf.Snapshot(List.of(), false, false) : snapshot;
+        if (snapshot == null) {
+            reading = new FutureTask<>(store::current);
+            EngineThreads.start("installed-mods", reading);
+        }
         this.font = Objects.requireNonNull(font);
         this.choose = Objects.requireNonNull(choose);
     }
 
     void open(List<ModDiscoverScreen.Listing> builtIns, Set<String> enabled, int installed, String lastId) {
         page = new ModShelfBrowser(store, snapshot, builtIns, enabled, installed, lastId);
+        page.manifests(manifests);
     }
 
     boolean open() { return page != null; }
@@ -80,15 +125,26 @@ final class ModShelfSession implements AutoCloseable {
         PixelImage next = page.screenshot();
         cover = next == null;
         if (cover) next = page.cover();
+        texture(next);
+        page.render(font, input.touch(), input, games, ticks);
+    }
+
+    private void texture(PixelImage next) {
         if (pixels != next) {
             pixels = next;
             texture = next == null ? null : ModCatalogueScreen.image(next);
         }
-        page.render(font, input.touch(), input, games, ticks);
     }
 
     @Override public void close() {
-        if (page != null) page.close();
+        installedCover.close();
+        if (page != null) {
+            if (!page.busy()) {
+                local = page.snapshot();
+                reading = null;
+            }
+            page.close();
+        }
         page = null;
         if (selection != null) {
             selection.thenAccept(file -> {

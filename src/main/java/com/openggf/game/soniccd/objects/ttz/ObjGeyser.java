@@ -19,7 +19,6 @@ import java.util.List;
  * on {@code (xSpeed, ySpeed)} with ySpeed gaining 8 a frame and delete when the byte {@code oVar3B} carries
  * again after counting up by 2 (about 128 frames).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjGeyser extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     /** word_20D250 (objects/r4/geyser.asm:82-92): x offset, y offset, x speed, y speed. */
     private static final int[][] DROPS = {
@@ -86,7 +85,6 @@ public final class ObjGeyser extends TtzObject implements ReevaluatingSolidObjec
     }
 
     /** A thrown drop (loc_20D290 and GeyserObject_0_Routine4, objects/r4/geyser.asm:94-127): a free-flying frame-5 sprite. */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     static final class Drop extends TtzObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
         private int xFixed;
         private int yFixed;

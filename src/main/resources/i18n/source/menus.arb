@@ -6036,6 +6036,22 @@
   "@menu.mods.discover.downloading": {
     "description": "Discover. Progress while a mod or update is downloading, before the package is checked."
   },
+  "menu.mods.discover.turn_on": "Turn on",
+  "@menu.mods.discover.turn_on": {
+    "description": "Discover. Enable the selected mod."
+  },
+  "menu.mods.discover.turn_off": "Turn off",
+  "@menu.mods.discover.turn_off": {
+    "description": "Discover. Disable the selected mod."
+  },
+  "menu.mods.discover.alongside": "Downloaded mods appear here alongside bundled ones.",
+  "@menu.mods.discover.alongside": {
+    "description": "Discover. Installed tab hint when space permits."
+  },
+  "menu.mods.discover.any": "ANY",
+  "@menu.mods.discover.any": {
+    "description": "Discover. Short game badge for a mod compatible with any game."
+  },
   "menu.mods.discover.title": "Discover",
   "@menu.mods.discover.title": {
     "description": "Action and page title for browsing the mods that ship with this build."

@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.mmz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
@@ -20,7 +19,6 @@ import java.util.List;
  * roles swap. The controller's {@code oVar2A} is the phase (2: the right platform is the pivot, 6: the left one),
  * {@code oVar2B} the number of steps left ($C) and {@code oVar2C} the rope angle.
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzTwinWalker extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional,
         SpawnRewindRecreatable {
     private enum Role { MAIN, RIGHT, LINK }
