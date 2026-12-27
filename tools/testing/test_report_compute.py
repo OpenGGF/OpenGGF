@@ -30,6 +30,16 @@ class ComputeReportTest(unittest.TestCase):
             self.assertEqual(['a', 'f'], [r['id'] for r in selected])
             self.assertEqual(6, report(jobs([old, current], roots))['jobs'])
 
+    def test_label_prefix_groups_variants_without_exposing_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, 'input.jsonl')
+            labels = ['route private', 'route private 2', 'Route private', 'router', 'other route ', None]
+            path.write_text(''.join(json.dumps(job(label=s)) + '\n' for s in labels))
+            data = report(jobs([path], [Path('/checkout')], label_prefix='route ',
+                               until=timestamp('1970-01-01T00:01:41Z')))
+            self.assertEqual(2, data['jobs'])
+            self.assertNotIn('private', json.dumps(data))
+
     def test_missing_usage_and_unobserved_wait_stay_visible(self):
         data = report([job(exit_code=1, cores=2, mem=2**30, usage={
             'avg_cores': 2.5, 'wall_seconds': 36, 'peak_rss': 2 * 2**30
@@ -77,11 +87,12 @@ class ComputeReportTest(unittest.TestCase):
         # either threshold should stay out of the short-job count.
         data = report([job(time=5430, hold_seconds=30),
                        job(time=1802, wait_seconds=600, hold_seconds=2),
-                       job(time=9002, wait_seconds=1800, hold_seconds=2),
+                       job(time=9002, wait_seconds=1800, hold_seconds=2, exit_code=1),
                        job(time=3660)])
         self.assertEqual(2.667, data['queued_job_hours'])
         self.assertEqual(2, data['estimated_clock_hours_with_waiters'])
-        self.assertEqual({'jobs': 1, 'queued_job_hours': .5}, data['wait_over_10m_run_under_30s'])
+        self.assertEqual({'jobs': 1, 'nonzero_exits': 1, 'queued_job_hours': .5, 'admitted_job_hours': .001},
+                         data['wait_over_10m_run_under_30s'])
         self.assertEqual(0, report([])['estimated_clock_hours_with_waiters'])
 
     def test_polling_overshoot_is_clamped_per_job_and_names_never_appear(self):

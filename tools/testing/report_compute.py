@@ -28,7 +28,7 @@ def wait_kind(reason):
     return 'memory' if memory else 'other'
 
 
-def jobs(files, roots, agents_only=False, label=None, since=None, until=None):
+def jobs(files, roots, agents_only=False, label=None, since=None, until=None, *, label_prefix=None):
     seen = set()
     for path in files:
         opener = gzip.open if path.suffix == '.gz' else open
@@ -41,6 +41,8 @@ def jobs(files, roots, agents_only=False, label=None, since=None, until=None):
                 if agents_only and not row.get('agent'):
                     continue
                 if label is not None and row.get('label') != label:
+                    continue
+                if label_prefix is not None and not (row.get('label') or '').startswith(label_prefix):
                     continue
                 if since is not None and row['time'] < since:
                     continue
@@ -70,7 +72,8 @@ def queued_seconds(intervals):
 def report(events, *, memory_by_request=False):
     wait = []
     intervals = []
-    short_jobs = []
+    short_jobs = short_nonzero = 0
+    short_wait = short_held = 0.
     rss = []
     request_peaks = defaultdict(list)
     reasons = Counter()
@@ -84,7 +87,10 @@ def report(events, *, memory_by_request=False):
         admitted = row['time'] - row['hold_seconds']
         intervals.append((admitted - row['wait_seconds'], admitted))
         if row['wait_seconds'] > 600 and row['hold_seconds'] < 30:
-            short_jobs.append(row['wait_seconds'])
+            short_jobs += 1
+            short_wait += row['wait_seconds']
+            short_held += row['hold_seconds']
+            short_nonzero += row['exit_code'] != 0
         nonzero += row['exit_code'] != 0
         usage = row.get('usage') or {}
         if memory_by_request:
@@ -131,7 +137,8 @@ def report(events, *, memory_by_request=False):
         'waits_above_ten_minutes': sum(s > 600 for s in wait),
         'hours_in_waits_above_ten_minutes': hours(sum(s for s in wait if s > 600)),
         'wait_over_10m_run_under_30s': {
-            'jobs': len(short_jobs), 'queued_job_hours': hours(sum(short_jobs)),
+            'jobs': short_jobs, 'nonzero_exits': short_nonzero,
+            'queued_job_hours': hours(short_wait), 'admitted_job_hours': hours(short_held),
         },
         'waits_at_least_one_hour': sum(s >= 3600 for s in wait),
         'queue_hours_by_reason': {k: hours(v) for k, v in sorted(reasons.items())},
@@ -153,6 +160,8 @@ def report(events, *, memory_by_request=False):
 
 
 def timestamp(text):
+    if text.endswith('Z'):  # Python 3.10 needs the numeric UTC offset.
+        text = text[:-1] + '+00:00'
     date = datetime.fromisoformat(text)
     return (date if date.tzinfo else date.replace(tzinfo=timezone.utc)).timestamp()
 
@@ -163,7 +172,9 @@ def main():
     parser.add_argument('--root', type=Path, action='append',
                         help='checkout or worktree parent, repeatable (defaults to this checkout)')
     parser.add_argument('--agents-only', action='store_true', help='require an agent tag')
-    parser.add_argument('--label', help='exact job label')
+    labels = parser.add_mutually_exclusive_group()
+    labels.add_argument('--label', help='exact job label')
+    labels.add_argument('--label-prefix', help='case-sensitive start of a job label')
     parser.add_argument('--memory-by-request', action='store_true',
                         help='group peak RSS by requested cores, memory and duration')
     parser.add_argument('--since', type=timestamp, help='inclusive ISO completion time, UTC by default')
@@ -171,7 +182,8 @@ def main():
     args = parser.parse_args()
     roots = [p.resolve() for p in args.root] if args.root else [Path(__file__).resolve().parents[2]]
     try:
-        events = jobs(args.files, roots, args.agents_only, args.label, args.since, args.until)
+        events = jobs(args.files, roots, args.agents_only, args.label, args.since, args.until,
+                      label_prefix=args.label_prefix)
         result = report(events, memory_by_request=args.memory_by_request)
     except (OSError, EOFError, ValueError, KeyError) as error:
         parser.error(str(error))

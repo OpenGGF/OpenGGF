@@ -182,8 +182,10 @@ python3 tools/testing/report_compute.py --agents-only --root "$PWD" \
 ```
 
 - Use `--since` and `--until` for an inclusive start and exclusive end by
-  completion time, in ISO format with UTC as the default. `--label` matches
-  exactly. A generic `mvn` label can cover several workloads.
+  completion time, in ISO format with UTC as the default. Use `--label` for
+  an exact match or `--label-prefix 'route '` for a family of jobs with
+  different run numbers. The prefix is literal and case-sensitive. A generic
+  `mvn` label can cover several workloads.
 - Add `--label mvn --memory-by-request` to separate jobs by requested cores,
   memory and duration. Each group shows the median and 95th percentile of
   sampled peak RSS, and how often the peak exceeded the reservation. A short
@@ -196,8 +198,11 @@ python3 tools/testing/report_compute.py --agents-only --root "$PWD" \
 - Queued job-hours add across overlapping jobs. The clock estimate counts
   overlapping waits once. It uses the full waits of jobs completed in the
   selected interval, including any time spent waiting before `--since`.
-  Jobs waiting over ten minutes for less than 30 seconds of work are worth
-  checking for batching opportunities. Some may have failed at startup.
+  For jobs waiting over ten minutes and running under 30 seconds, compare
+  queued and admitted hours. Review nonzero exits for startup failures.
+  When many short jobs succeed, look for independent checks that can share
+  one admission. For a set of route searches, try a complete search and
+  verification first so a missing input or bad command only costs one slot.
 - Each recorded interval has one category, with simultaneous CPU and
   memory pressure counted together.
   The report scales polling overshoot back to that job's wait and leaves
