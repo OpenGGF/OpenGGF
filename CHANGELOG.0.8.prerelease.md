@@ -60,6 +60,7 @@ under the matching area heading; see the
   Opening one with neither can cost a life.
   Rolling into a monitor near a launcher no longer counts as landing on it.
 - **Sonic 2** Aquatic Ruin drops only the riders still on a falling platform.
+- **Sonic 2** Casino Night blocks release each rider when they disappear.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
