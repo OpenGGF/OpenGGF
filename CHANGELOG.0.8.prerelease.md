@@ -70,6 +70,8 @@ under the matching area heading; see the
   when there is no space before the next word.
 - **Fullscreen startup** now shows the game window with exclusive fullscreen
   saved on macOS and Wayland. This also fixes borderless startup on Wayland.
+- **Palmtree Panic** no longer shows a strip of bare background past the end
+  of the level on wide screens.
 - **Sonic CD** can rewind while the big door opens in Tidal Tempest 2
   without crashing. The floor door in Palmtree Panic 2 closes on the
   same frame after a rewind.
