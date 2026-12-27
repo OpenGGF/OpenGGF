@@ -1,6 +1,15 @@
 package com.openggf.game.sonic3k.competition;
 
+import com.openggf.audio.NullAudioBackend;
+import com.openggf.control.InputHandler;
+import com.openggf.game.GameServices;
+import com.openggf.game.arena.HostedArenaRequest;
+import com.openggf.game.nativemenu.NativeMenuHostContext;
 import com.openggf.game.resources.PlcLifecyclePhase;
+import com.openggf.game.session.EngineServices;
+import com.openggf.game.session.SessionManager;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -12,6 +21,27 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestS3kCompetitionViewRegisters {
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void splitViewCanDrawBetweenLoadingAndTheFirstVInt() {
+        var engine = EngineServices.current();
+        var module = GameServices.module();
+        SessionManager.clear();
+        engine.audio().setBackend(new NullAudioBackend());
+        engine.graphics().initHeadless();
+        var context = new NativeMenuHostContext(engine, module, new InputHandler(), ignored -> {});
+        var views = new S3kCompetitionViews(engine.graphics());
+        var provider = new S3kHostedArenaProvider(ignored -> views);
+        try (var arena = provider.open(new HostedArenaRequest(0, "sonic", true), context)) {
+            var initial = views.capture();
+            assertFalse(initial.registers().published());
+            arena.draw();
+            assertEquals(initial, views.capture());
+        } finally {
+            SessionManager.clear();
+        }
+    }
+
     @ParameterizedTest @EnumSource(value = PlcLifecyclePhase.class,
             names = {"ORDINARY_LEVEL", "LEVEL_TITLE_CARD", "NORMAL_PAUSE"})
     void levelHandlersPublishBothVscrollCopiesAndTheFull108By116ScrollImage(PlcLifecyclePhase phase) {
