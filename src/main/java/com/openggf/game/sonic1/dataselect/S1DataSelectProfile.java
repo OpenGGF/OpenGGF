@@ -52,7 +52,46 @@ public final class S1DataSelectProfile implements DataSelectGameProfile {
 
     @Override
     public boolean isPayloadValid(Map<String, Object> payload) {
-        return DataSelectPayloadValidators.validateCommonPayload(payload, 6, 6);
+        if (!payload.containsKey("savedZone")) {
+            return DataSelectPayloadValidators.validateCommonPayload(payload, 6, 6);
+        }
+        if (payload.containsKey("zone") || modZone(payload) == null) return false;
+        var normalized = new java.util.LinkedHashMap<>(payload);
+        normalized.put("zone", 0);
+        return DataSelectPayloadValidators.validateCommonPayload(normalized, 6, 6, true);
+    }
+
+    private final java.util.function.Supplier<com.openggf.game.ZoneRegistry> zones;
+
+    public S1DataSelectProfile() {
+        this(com.openggf.game.sonic1.Sonic1ZoneRegistry::new);
+    }
+
+    public S1DataSelectProfile(java.util.function.Supplier<com.openggf.game.ZoneRegistry> zones) {
+        this.zones = zones;
+    }
+
+    private static com.openggf.game.ZoneKey modZone(Map<String, Object> payload) {
+        if (payload.get("savedZone") instanceof Map<?, ?> tagged && tagged.size() == 1
+                && tagged.get("mod") instanceof Map<?, ?> mod && mod.size() == 2
+                && mod.get("owner") instanceof String owner && mod.get("local") instanceof String local) {
+            try {
+                return com.openggf.game.ZoneKey.mod(owner, local);
+            } catch (IllegalArgumentException invalid) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    @Override public DataSelectDestination resolveLoadDestination(Map<String, Object> payload) {
+        var key = payload == null ? null : modZone(payload);
+        if (key == null) return DataSelectGameProfile.super.resolveLoadDestination(payload);
+        var registry = zones.get();
+        int zone = registry.resolveZoneKey(key).orElse(-1);
+        int act = com.openggf.game.save.SavePayloadReader.readInt(payload, "act", 0);
+        return zone >= 0 && act >= 0 && act < registry.getActCount(zone)
+                ? new DataSelectDestination(zone, act) : new DataSelectDestination(0, 0);
     }
 
     @Override

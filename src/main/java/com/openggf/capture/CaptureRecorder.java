@@ -15,6 +15,7 @@ import java.time.Duration;
 public class CaptureRecorder {
 
     private final EncoderSink sink;
+    private final boolean limitSubmitStalls;
     private final Path outputFile;
     private boolean aborted;
     private final int maxPixelBuffers;
@@ -35,6 +36,12 @@ public class CaptureRecorder {
      */
     public CaptureRecorder(CaptureEncoder encoder, BackpressurePolicy policy, int queueCapacity,
                            Path outputDir, String label, String timestamp, String container) {
+        this(encoder, policy, queueCapacity, outputDir, label, timestamp, container, false);
+    }
+
+    CaptureRecorder(CaptureEncoder encoder, BackpressurePolicy policy, int queueCapacity,
+                    Path outputDir, String label, String timestamp, String container, boolean live) {
+        this.limitSubmitStalls = live;
         this.maxPixelBuffers = Math.addExact(queueCapacity, 2);
         this.sink = new EncoderSink(encoder, policy, queueCapacity);
         this.outputFile = outputDir.resolve(
@@ -66,7 +73,7 @@ public class CaptureRecorder {
     }
 
     public void submit(CapturedFrame frame) throws CaptureException {
-        sink.submit(frame);
+        sink.submit(frame, limitSubmitStalls);
     }
 
     /** Capture directly into bounded storage owned until the encoder finishes the frame. */

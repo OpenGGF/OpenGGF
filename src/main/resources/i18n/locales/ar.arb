@@ -13695,6 +13695,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.settings_unreadable": "تعذّرت على OpenGGF قراءة إعدادات التعديلات. لن تُحفظ تغييراتك. تحقّق من أذونات الوصول إلى modstate.json ثم أعد تشغيل OpenGGF.",
+  "@menu.mods.settings_unreadable": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0278bb9b7c152ef0c78a54fee18a9bb1916343630d5a25d3839b29aafdf62585",
+      "reviewed": false
+    }
+  },
   "menu.mods.save_failed": "فشل الحفظ: {error}",
   "@menu.mods.save_failed": {
     "x-openggf": {

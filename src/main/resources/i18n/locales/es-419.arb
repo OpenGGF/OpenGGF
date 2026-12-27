@@ -5,6 +5,14 @@
   "@@parents": [
     "es"
   ],
+  "menu.mods.settings_unreadable": "OpenGGF no pudo leer la configuración de tus mods. No se guardarán los cambios. Revisa los permisos de acceso a modstate.json y reinicia OpenGGF.",
+  "@menu.mods.settings_unreadable": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0278bb9b7c152ef0c78a54fee18a9bb1916343630d5a25d3839b29aafdf62585",
+      "reviewed": false
+    }
+  },
   "mutator.menu.continue_unsaved": "No se pudo guardar la configuración. ¿Continuar sin guardar?",
   "@mutator.menu.continue_unsaved": {
     "x-openggf": {
