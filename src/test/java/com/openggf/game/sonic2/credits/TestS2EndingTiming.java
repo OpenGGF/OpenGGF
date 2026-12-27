@@ -1,9 +1,19 @@
 package com.openggf.game.sonic2.credits;
 
 import com.openggf.game.sonic2.credits.Sonic2EndingCutsceneManager.CutsceneState;
+import com.openggf.game.GameServices;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.PatternDesc;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 
 class TestS2EndingTiming {
     private final Sonic2EndingCutsceneManager scene = new Sonic2EndingCutsceneManager();
@@ -77,18 +87,18 @@ class TestS2EndingTiming {
         step("updateDeparture");
         var helix = scene.getClass().getDeclaredField("objCfHelixActive");
         helix.setAccessible(true);
-        assertEquals(false, helix.getBoolean(scene));
+        assertFalse(helix.getBoolean(scene));
         step("updateDeparture");
-        assertEquals(true, helix.getBoolean(scene));
+        assertTrue(helix.getBoolean(scene));
         step("updateCameraPan");
         assertEquals(-58, read("horizScrollOffset"));
         assertEquals(136, read("vscrollOffset"));
         var standing = scene.getClass().getDeclaredField("standingFlag");
         standing.setAccessible(true);
         for (int i = 2; i <= 21; i++) step("updateCameraPan");
-        assertEquals(false, standing.getBoolean(scene));
+        assertFalse(standing.getBoolean(scene));
         step("updateCameraPan");
-        assertEquals(true, standing.getBoolean(scene));
+        assertTrue(standing.getBoolean(scene));
         for (int i = 1; i <= 21; i++) step("updateSuperFinal");
         assertEquals(0x31, read("charOnTornadoX"));
         step("updateSuperFinal");
@@ -96,10 +106,10 @@ class TestS2EndingTiming {
     }
 
     @Test
-    @com.openggf.tests.rules.RequiresRom(com.openggf.tests.rules.SonicGame.SONIC_2)
+    @RequiresRom(SonicGame.SONIC_2)
     void blankLeadInAndPhotoWaitsUseSignedUnderflow() throws Exception {
         var scene = new Sonic2EndingCutsceneManager();
-        scene.initialize(com.openggf.game.GameServices.rom().getRom());
+        scene.initialize(GameServices.rom().getRom());
         for (int tick = 1; tick <= 615; tick++) {
             scene.update();
             switch (tick) {
@@ -113,9 +123,9 @@ class TestS2EndingTiming {
     }
 
     @Test
-    @com.openggf.tests.rules.RequiresRom(com.openggf.tests.rules.SonicGame.SONIC_2)
+    @RequiresRom(SonicGame.SONIC_2)
     void backgroundFadesAfterTheCharacterAndCloudsWaitForMainEnding() throws Exception {
-        scene.initialize(com.openggf.game.GameServices.rom().getRom());
+        scene.initialize(GameServices.rom().getRom());
         step("enterCharacterAppear");
         assertEquals(1, read("paletteFadeEndLine"));
         for (int tick = 0; tick < 64; tick++) scene.update();
@@ -131,7 +141,16 @@ class TestS2EndingTiming {
         scene.update();
         assertEquals(CutsceneState.MAIN_ENDING, scene.getState());
         scene.update();
-        assertEquals(1, ((java.util.List<?>) clouds.get(scene)).size());
+        var active = (java.util.List<?>) clouds.get(scene);
+        assertEquals(0, active.size(), "the initial cloud timer counts through zero");
+        scene.update();
+        assertEquals(1, active.size());
+        var first = active.getFirst();
+        var y = first.getClass().getDeclaredField("ySub");
+        y.setAccessible(true);
+        assertEquals(0x100 << 8, y.getInt(first), "ObjCB_Init returns at its spawn position");
+        scene.update();
+        assertTrue(y.getInt(first) < (0x100 << 8));
     }
 
     @Test
@@ -145,5 +164,29 @@ class TestS2EndingTiming {
             assertEquals(0xA0 + Math.min(i, 64) / 2, read("charOnTornadoX"));
             assertEquals(0x50 + Math.min(i, 64), read("charOnTornadoY"));
         }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void tailsJumpUsesTheSecondPaletteLine() throws Exception {
+        scene.initialize(GameServices.rom().getRom());
+        set("routine", Sonic2EndingArt.EndingRoutine.TAILS);
+        step("enterCharacterAppear");
+        step("enterMainEnding");
+        step("startObjCc");
+        step("spawnDepartureChildObjects");
+        set("objCeFrame", 0x11);
+        var graphics = mock(GraphicsManager.class);
+        var palettes = new java.util.ArrayList<Integer>();
+        // Map_objCF_02DE begins at tile $4C. Capture the reused descriptor at submission.
+        doAnswer(call -> {
+            palettes.add(call.getArgument(1, PatternDesc.class).getPaletteIndex());
+            return null;
+        }).when(graphics).renderPatternWithId(eq(Sonic2EndingArt.PATTERN_BASE_VRAM + 0x4C),
+                any(PatternDesc.class), anyInt(), anyInt());
+        var draw = scene.getClass().getDeclaredMethod("drawMainEnding", GraphicsManager.class);
+        draw.setAccessible(true);
+        draw.invoke(scene, graphics);
+        assertEquals(java.util.List.of(1), palettes);
     }
 }

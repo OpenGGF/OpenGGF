@@ -1,27 +1,36 @@
 package com.openggf.game.sonic2.objects;
 
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
-import com.openggf.level.objects.*;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.game.sonic2.runtime.HtzRuntimeState;
+import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.ObjectServices;
+import com.openggf.level.objects.ObjectSpawn;
+import java.util.ArrayList;
+import java.util.Optional;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.*;
 
 class TestLavaDebug {
-    @Test
-    void debugViewMarksBothHarmfulSubtypesRed() throws Exception {
-        var item = new RisingLavaObjectInstance(new ObjectSpawn(160,112,0x30,4,0,false,0),"lava");
-        var s=mock(ObjectServices.class, RETURNS_DEEP_STUBS);
-        item.setServices(s);
+    @ParameterizedTest
+    @CsvSource({"4,0", "6,0", "2,0.5"})
+    void debugViewMarksOnlyHarmfulSubtypesRed(int subtype, float green) throws Exception {
+        var lava = new RisingLavaObjectInstance(new ObjectSpawn(160, 112, 0x30, subtype, 0, false, 0), "lava");
+        var services = mock(ObjectServices.class, RETURNS_DEEP_STUBS);
+        lava.setServices(services);
         var routeEnabled = RisingLavaObjectInstance.class.getDeclaredField("routeEnabled");
         routeEnabled.setAccessible(true);
-        routeEnabled.set(item, true);
-        when(s.configuration().getBoolean(com.openggf.configuration.SonicConfiguration.DEBUG_VIEW_ENABLED)).thenReturn(true);
-        var zone=mock(com.openggf.game.sonic2.runtime.HtzRuntimeState.class);
+        routeEnabled.set(lava, true);
+        when(services.configuration().getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED)).thenReturn(true);
+        var zone = mock(HtzRuntimeState.class);
         when(zone.earthquakeActive()).thenReturn(true);
-        when(s.zoneRuntimeRegistry().currentAs(com.openggf.game.sonic2.runtime.HtzRuntimeState.class))
-                .thenReturn(java.util.Optional.of(zone));
-        var out=new java.util.ArrayList<com.openggf.graphics.GLCommand>();
-        item.appendRenderCommands(out);
-        assertFalse(out.isEmpty());
-        assertEquals(0f,out.getFirst().getColour2());
+        when(services.zoneRuntimeRegistry().currentAs(HtzRuntimeState.class)).thenReturn(Optional.of(zone));
+        var commands = new ArrayList<GLCommand>();
+        lava.appendRenderCommands(commands);
+        assertFalse(commands.isEmpty());
+        assertEquals(green, commands.getFirst().getColour2());
     }
 }

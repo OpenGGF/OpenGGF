@@ -355,6 +355,7 @@ public class Sonic2EndingCutsceneManager {
         int xVel, yVel;
         int frame;
         boolean horizontal;
+        boolean visible;
 
         Cloud(int xSub, int ySub, int xVel, int yVel, int frame, boolean horizontal) {
             this.xSub = xSub;
@@ -949,7 +950,8 @@ public class Sonic2EndingCutsceneManager {
         birdSpawnCounter = 0;
         birdSpawnDelay = 0;
         birdsSpawning = false;
-        cloudSpawnTimer = 0;
+        // EndingSequence (s2.asm:13112-13116) seeds ObjCA +$30 before the photos.
+        cloudSpawnTimer = 1;
 
         // Reset ObjCE/ObjCF
         objCeActive = false;
@@ -959,7 +961,11 @@ public class Sonic2EndingCutsceneManager {
     }
 
     private void updateMainEnding() {
-        spawnCloudIfNeeded(); // ObjCA $E precedes ObjCC
+        int creditsTrigger = palTiming
+                ? Sonic2CreditsData.CREDITS_TRIGGER_50FPS
+                : Sonic2CreditsData.CREDITS_TRIGGER_60FPS;
+        // loc_A38E (s2.asm:13506-13523) skips the spawner on the credits pass.
+        Cloud newCloud = frameCounter < creditsTrigger ? createCloudIfNeeded() : null;
         if (!objCcActive) {
             // ROM ObjCA routine $E waits before spawning ObjCC.
             charAnimTimer++;
@@ -991,13 +997,11 @@ public class Sonic2EndingCutsceneManager {
         }
         updateBirds();
         updateClouds();
+        // ObjCB_Init (s2.asm:14063-14090) returns before motion and display.
+        if (newCloud != null) clouds.add(newCloud);
         updateObjCe();
         updateObjCfHelix();
 
-        // Check global credits trigger
-        int creditsTrigger = palTiming
-                ? Sonic2CreditsData.CREDITS_TRIGGER_50FPS
-                : Sonic2CreditsData.CREDITS_TRIGGER_60FPS;
         if (frameCounter >= creditsTrigger) {
             state = CutsceneState.TRIGGER_CREDITS;
             LOGGER.info("Ending cutscene complete, triggering credits");
@@ -1096,7 +1100,6 @@ public class Sonic2EndingCutsceneManager {
                 birdSpawnDelay = nextDelay;
             }
         }
-
 
         // sub_A524 dispatches loc_A55C from Ending_Routine==2. The patched
         // normal route uses loc_A53A's fixed position even with Super_Sonic_flag set.
@@ -1362,19 +1365,20 @@ public class Sonic2EndingCutsceneManager {
         }
     }
 
-    // loc_A38E (s2.asm:13506-13523) dispatches loc_AB9C once per main ending pass.
-    private void spawnCloudIfNeeded() {
-        if (--cloudSpawnTimer >= 0) return;
+    // loc_AB9C (s2.asm:14235-14244) takes the delay from the seed before ObjCB rotates it.
+    private Cloud createCloudIfNeeded() {
+        if (--cloudSpawnTimer >= 0) return null;
         cloudSpawnTimer = Sonic2Rng.currentEndingSeedDelay(GameServices.rng(), 0x1F);
         Sonic2Rng.EndingCloudSpawn spawn = Sonic2Rng.nextEndingCloudSpawn(GameServices.rng(), cutSceneFlag);
-        clouds.add(new Cloud(spawn.x() << 8, spawn.y() << 8,
-                spawn.xVel(), spawn.yVel(), spawn.frame(), cutSceneFlag));
+        return new Cloud(spawn.x() << 8, spawn.y() << 8,
+                spawn.xVel(), spawn.yVel(), spawn.frame(), cutSceneFlag);
     }
 
     private void updateClouds() {
         var it = clouds.iterator();
         while (it.hasNext()) {
             Cloud cloud = it.next();
+            cloud.visible = true;
             // ROM ObjCB routine 2 checks CutScene+$34 and, once set, transitions
             // cloud motion from vertical to horizontal by moving y_vel into x_vel.
             if (!cloud.horizontal && cutSceneFlag) {
@@ -1515,7 +1519,9 @@ public class Sonic2EndingCutsceneManager {
         // ObjCE jumping character — ROM: art_tile = ArtTile_ArtKos_LevelArt ($0000)
         // Uses ObjCF_MapUnc mappings with absolute tile indices.
         if (objCeActive && objCeFrame >= 0 && objCfFrames != null && objCeFrame < objCfFrames.size()) {
-            drawObjCfFrame(gm, objCeFrame, objCeX, objCeY, -1, 0);
+            // ObjCE_Init (s2.asm:13928-13940) adds palette line 1 for Tails.
+            int palette = routine == Sonic2EndingArt.EndingRoutine.TAILS ? 1 : 0;
+            drawObjCfFrame(gm, objCeFrame, objCeX, objCeY, palette, 0);
         }
 
         // ObjCF plane helixes — render after ObjCE so rotor stays visible on top.
@@ -1663,6 +1669,7 @@ public class Sonic2EndingCutsceneManager {
         if (cloudFrames == null || cloudFrames.isEmpty()) return;
 
         for (Cloud cloud : clouds) {
+            if (!cloud.visible) continue;
             int cx = cloud.xSub >> 8;
             int cy = cloud.ySub >> 8;
             if (cx < -64 || cx > SCREEN_WIDTH + 64 || cy < -64 || cy > SCREEN_HEIGHT + 64) {
@@ -1679,6 +1686,7 @@ public class Sonic2EndingCutsceneManager {
         if (animalFrames == null || animalFrames.isEmpty()) return;
 
         for (Bird bird : birds) {
+            if (bird.birdState == BirdState.FLY_RIGHT && bird.stateTimer == 0) continue;
             int bx = bird.xSub >> 8;
             int by = bird.ySub >> 8;
             if (bx < -32 || bx > SCREEN_WIDTH + 32 || by < -32 || by > SCREEN_HEIGHT + 32) {
@@ -1940,7 +1948,7 @@ public class Sonic2EndingCutsceneManager {
 
     /**
      * Runs one step of PaletteFadeFrom/PaletteFadeTo: changes each color component
-     * by one MD level toward the target palette. Only steps every {@code paletteFadeDelay}
+     * by one MD level toward the target palette. Only steps every {@code paletteFadeDelay + 1}
      * frames, matching ROM's ObjC9 fadeinTime counter. Deactivates when all colors match.
      */
     private void runPaletteFadeStep() {

@@ -74,19 +74,16 @@ under the matching area heading; see the
   tiles for a moment as the camera crossed into the next area.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
-- **Sonic 2 two-player races** sound the countdown warning when the second player has eleven seconds left.
-- **Sonic 2’s title screen** keeps its original last entrance pose. Skipping the opening no longer causes a late flash.
-- **Sonic 2 title cards** can reload the zone name after an earlier art load failed.
-- **Sonic 2 special stage results** show the original bright whites and flash emeralds on odd interrupt counts.
-- **Tails in the Sonic 2 ending** jumps along the original path using his own poses.
-- **Birds in the Sonic 2 ending** pause on arrival and hover around the height they reached.
-- **The Sonic 2 ending** holds the camera pan and final flight poses for their original durations.
-- **The Sonic 2 ending photos** start after a short blank interval and remain on screen for the full wait.
-- **The Sonic 2 ending** restores the cloud sequence, separate character and background fades and half-pixel flight path.
-- **Spring previews** show the idle pose for horizontal and diagonal Sonic 2 springs.
-- **Special Stage debug completion** now awards the required ring count for your Sonic 2 stage and team.
-- **Two-player pause controls** keep the slow-motion unlock when entering competition in Sonic 2.
-- **Hill Top debug view** marks both damaging lava surfaces in red.
+- **Sonic 2 competition** keeps the slow-motion unlock and plays the countdown
+  warning when the second player has eleven seconds left.
+- **The Sonic 2 ending** restores the wait before the first photo, the sky
+  fade, cloud and bird motion, Tails’ colours and the flight paths for Tails and Super Sonic.
+- **Sonic 2 title and results screens** keep the final entrance pose, avoid a
+  flash when skipping the intro and restore the emerald flash and bright whites
+  in special stage results. Title cards can reload a missing zone name.
+- **Sonic 2 editing and debug tools** show idle springs in the correct pose,
+  mark both harmful Hill Top lava surfaces red and award the emerald gate's
+  ring count for your stage and team when you finish a special stage with End.
 - **When OpenGGF closes after an error, the next launch says so.** On Windows,
   Linux and macOS, an error the crash page cannot show (running out of memory, a
   stack overflow, or a second error while the crash page is open) used to close
