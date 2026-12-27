@@ -366,7 +366,7 @@ public class RisingLavaObjectInstance extends AbstractObjectInstance
         // Subtype 4 uses jsrto (JSR) for DropOnFloor at line 49149, so execution returns
         // and falls directly into the hurt routine. Subtype 6 has an explicit bra.s to it.
         // Subtypes 0/2/8 use jmpto (JMP = tail call) so they never reach the hurt code.
-        if ((subtype == 4 || subtype == 6) && contact.standing()) {
+        if (hurtsRiders() && contact.standing()) {
             if (!player.getInvulnerable()) {
                 applyHurt(player);
                 // Obj30 hurts supported players after SolidObject_Always and DropOnFloor.
@@ -403,6 +403,11 @@ public class RisingLavaObjectInstance extends AbstractObjectInstance
         // Obj30 subtype 4/6 runs SolidObject_Always/DropOnFloor before
         // Obj30_HurtSupportedPlayers; Hurt_Sidekick then sets InAir without
         // clearing OnObj (docs/s2disasm/s2.asm:49603-49615,49635-49642,85468-85472).
+        return hurtsRiders();
+    }
+
+    // Obj30_HurtSupportedPlayers (s2.asm:49620) applies to both harmful subtypes.
+    private boolean hurtsRiders() {
         return subtype == 4 || subtype == 6;
     }
 
@@ -438,8 +443,8 @@ public class RisingLavaObjectInstance extends AbstractObjectInstance
         int y2 = currentY + halfHeight;
 
         // Red for hurt subtypes, orange for normal
-        float r = (subtype == 6) ? 1.0f : 1.0f;
-        float g = (subtype == 6) ? 0.0f : 0.5f;
+        float r = 1.0f;
+        float g = hurtsRiders() ? 0.0f : 0.5f;
         float b = 0.0f;
 
         // Semi-transparent fill

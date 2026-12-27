@@ -232,7 +232,7 @@ final class StoryScreen implements Screen {
         int y = feet - (sprite.height() - sprite.originY());
         float bob = (float) Math.sin(t * 0.08) * 1.5f;
         c.draw(sprite, cx, y + bob, com.openggf.mods.scene.SceneDraw.plain());
-        String word = who.name().toLowerCase();
+        String word = enemyWord(who);
         int plateW = hub.font.width(word, 1) + 6;
         int plateCx = Math.min(cx, c.width() - 12 - plateW / 2);
         int plateTop = Math.max(PANEL_Y + 3, y - sprite.originY() - 14);
@@ -427,5 +427,9 @@ final class StoryScreen implements Screen {
             }
             default -> guard(hub, c, stop, s, cx, floor, t);
         }
+    }
+
+    static String enemyWord(ZoneCast.Badnik who) {
+        return who.name().toLowerCase(java.util.Locale.ROOT);
     }
 }

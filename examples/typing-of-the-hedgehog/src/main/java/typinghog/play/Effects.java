@@ -74,10 +74,7 @@ public final class Effects {
         hop.vx = course.random().nextBoolean() ? 0x180 : -0x180;
         hop.vy = -0x400;
         props.add(hop);
-        var score = stagehand.add("points", x, y - 8);
-        score.bucket = 1;
-        score.frame = switch (points) { case 100 -> 0; case 200 -> 1; case 500 -> 2; default -> 3; };
-        props.add(new Prop(score, Kind.POINTS));
+        score(course, x, y, points);
     }
 
     /** An explosion alone, as a beaten boss throws off while it burns. */
@@ -89,9 +86,18 @@ public final class Effects {
 
     /** A score sprite rising from {@code x, y} (rescues and bonuses), without an explosion. */
     void score(Course course, int x, int y, int points) {
+        // The ROM sheet only has these four awards. A rescue can pay any multiple of ten.
+        int frame = switch (points) {
+            case 100 -> 0;
+            case 200 -> 1;
+            case 500 -> 2;
+            case 1000 -> 3;
+            default -> -1;
+        };
+        if (frame < 0) return;
         var score = course.stagehand().add("points", x, y - 8);
         score.bucket = 1;
-        score.frame = switch (points) { case 100 -> 0; case 200 -> 1; case 500 -> 2; default -> 3; };
+        score.frame = frame;
         props.add(new Prop(score, Kind.POINTS));
     }
 

@@ -38,6 +38,14 @@ public enum SetupGuidePreset {
             SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE",
             SonicConfiguration.DISPLAY_INTERPOLATION, Boolean.TRUE,
             SonicConfiguration.REWIND_BUDGET_SCOPE, "on")),
+    /** Opt-in on touch hosts. Keep the player's per-game overrides and scaling preference. */
+    PERFORMANCE(ordered(
+            SonicConfiguration.DISPLAY_ASPECT, "NATIVE_4_3",
+            SonicConfiguration.AUDIO_FM_CORE, "fast",
+            SonicConfiguration.REWIND_BUDGET_SCOPE, "off",
+            SonicConfiguration.DISPLAY_INTERPOLATION, Boolean.FALSE,
+            SonicConfiguration.FPS, "AUTO",
+            SonicConfiguration.DISPLAY_PACING, "AUTO")),
     /** Opens Play together; writes no settings. */
     MULTIPLAYER(Map.of());
 

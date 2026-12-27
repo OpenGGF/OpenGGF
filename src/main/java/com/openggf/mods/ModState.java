@@ -120,7 +120,7 @@ public record ModState(int formatVersion, List<Entry> entries) {
             if (!trusted) {
                 trustedJarSha256 = null;
             } else if (trustedJarSha256 == null
-                    || !trustedJarSha256.matches("[0-9a-f]{64}")) {
+                    || !ModDescriptor.isLowerHexSha256(trustedJarSha256)) {
                 throw new IllegalArgumentException(
                         "Trusted mod-state entries require a lowercase SHA-256");
             }

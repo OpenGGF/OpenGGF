@@ -5,7 +5,7 @@ import java.util.Arrays;
 public final class PcmHistoryRing {
     private static final int CHANNELS = 2;
 
-    private final short[] samples;
+    private short[] samples;
     private final int capacityFrames;
     private long nextFrameIndex;
     private int storedFrames;
@@ -23,6 +23,7 @@ public final class PcmHistoryRing {
 
     public record DiagnosticSnapshot(
             int capacityFrames,
+            int allocatedFrames,
             long nextFrameIndex,
             int storedFrames,
             long epoch,
@@ -62,11 +63,27 @@ public final class PcmHistoryRing {
     }
 
     public PcmHistoryRing(int capacityFrames) {
+        this(capacityFrames, true);
+    }
+
+    /** Unarmed developer rewind needs a timeline and empty cursors, but no sample array. */
+    public PcmHistoryRing(int capacityFrames, boolean allocateStorage) {
         if (capacityFrames <= 0) {
             throw new IllegalArgumentException("capacityFrames must be positive");
         }
         this.capacityFrames = capacityFrames;
-        this.samples = new short[capacityFrames * CHANNELS];
+        if (allocateStorage) prepareStorage();
+    }
+
+    /** Called at consumer installation, never from the packet write path. */
+    public void prepareStorage() {
+        if (samples == null) samples = new short[Math.multiplyExact(capacityFrames, CHANNELS)];
+    }
+
+    /** Discard an inactive timeline and invalidate any outstanding cursors. */
+    public void releaseStorage() {
+        startNewTimeline();
+        samples = null;
     }
 
     /**
@@ -77,16 +94,21 @@ public final class PcmHistoryRing {
      * is computed from {@code sampleRate * seconds}.
      */
     public static int capacityFramesFor(int sampleRate, String limitType, int seconds, int sizeMB) {
-        if ("size".equalsIgnoreCase(limitType)) {
-            long bytes = (long) Math.max(1, sizeMB) * 1024L * 1024L;
-            long frames = bytes / (CHANNELS * (long) Short.BYTES);
-            return (int) Math.max(1, Math.min(Integer.MAX_VALUE, frames));
+        long framesPerMiB = 1024L * 1024 / (CHANNELS * Short.BYTES);
+        long frames = "size".equalsIgnoreCase(limitType)
+                ? Math.max(1, sizeMB) * framesPerMiB
+                : (long) sampleRate * Math.max(1, seconds);
+        // An unrepresentable stereo array would abort audio startup. Use the default
+        // 10 MiB budget instead of trying to allocate a nearly 4 GiB short array.
+        if (frames > (Integer.MAX_VALUE - 8) / CHANNELS) {
+            return (int) (10 * framesPerMiB);
         }
-        return Math.max(1, sampleRate * Math.max(1, seconds));
+        return (int) Math.max(1, frames);
     }
 
     public void write(short[] source, int frames) {
         validateBuffer(source, frames);
+        if (samples == null) throw new IllegalStateException("PCM history storage was not prepared");
         int copied = 0;
         while (copied < frames) {
             int chunk = Math.min(frames - copied, capacityFrames - writeSlot);
@@ -118,7 +140,7 @@ public final class PcmHistoryRing {
 
     public void clear() {
         startNewTimeline();
-        Arrays.fill(samples, (short) 0);
+        if (samples != null) Arrays.fill(samples, (short) 0);
     }
 
     /** Reuse the buffer in constant time. All readers are bounded by the
@@ -132,7 +154,8 @@ public final class PcmHistoryRing {
 
     public DiagnosticSnapshot diagnosticSnapshot() {
         return new DiagnosticSnapshot(
-                capacityFrames, nextFrameIndex, storedFrames, epoch, writeSlot,
+                capacityFrames, samples == null ? 0 : samples.length / CHANNELS,
+                nextFrameIndex, storedFrames, epoch, writeSlot,
                 readablePcmFingerprint());
     }
 

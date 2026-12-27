@@ -193,6 +193,27 @@ class TestTimeAttackSettings {
     }
 
     @Test
+    void logicalBackAloneCancelsRetryKeyCapture() {
+        for (boolean online : new boolean[]{false, true}) {
+            TimeAttackSettings settings = new TimeAttackSettings();
+            int original = settings.retryKey();
+            SettingsView view = new SettingsView(settings, () -> org.junit.jupiter.api.Assertions.fail("unexpected save"),
+                    cue -> { }, "s2", "sonic", null, null, online);
+            FakeViewInput input = new FakeViewInput();
+            for (int row = 0; row < (online ? 6 : 2); row++) input.tapDown(view::update);
+            input.accept = true;
+            view.update(input);
+            input.idle(view::update);
+            assertTrue(view.isEditingText());
+            input.back = true;
+            view.update(input);
+            assertFalse(view.isEditingText());
+            assertFalse(view.consumeCloseRequested());
+            assertEquals(original, settings.retryKey());
+        }
+    }
+
+    @Test
     void retryKeyCaptureSavesAndEscapeCancelsWithoutLosingTheCurrentBinding() {
         TimeAttackSettings settings = new TimeAttackSettings();
         AtomicInteger saves = new AtomicInteger();
@@ -471,5 +492,22 @@ class TestTimeAttackSettings {
         for (int i = 0; i < 40; i++) input.tapKey(view::update, com.openggf.mods.scene.SceneKeys.BACKSPACE);
         input.tapKey(view::update, com.openggf.mods.scene.SceneKeys.ENTER);
         assertEquals(new MasterSelection.BuildDefault(), settings.masterSelection());
+    }
+
+    @Test
+    void movingPastBlueMaximumDoesNotChangeClassic() {
+        TimeAttackSettings settings = new TimeAttackSettings();
+        ProfileView view = new ProfileView(settings, "s3k", "sonic", () -> { }, cue -> { });
+        FakeViewInput input = new FakeViewInput();
+        for (int i = 0; i < 4; i++) input.tapDown(view::update);
+        assertEquals(ProfileView.Row.BLUE, view.focusedRow());
+        input.tapRight(view::update);
+        input.tapDown(view::update);
+        input.tapEnter(view::update);
+        ProfileView again = new ProfileView(settings, "s3k", "sonic", () -> { }, cue -> { });
+        assertEquals(com.openggf.net.identity.PlayerAppearance.NO_BASE_COLOUR, again.appearance().baseColour());
+        for (int i = 0; i < 4; i++) input.tapDown(again::update);
+        input.tapLeft(again::update);
+        org.junit.jupiter.api.Assertions.assertNotEquals(com.openggf.net.identity.PlayerAppearance.NO_BASE_COLOUR, again.appearance().baseColour());
     }
 }

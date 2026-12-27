@@ -8,6 +8,8 @@ import com.openggf.game.presentation.RewindPresentation;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSessionPolicyAccess;
+import com.openggf.graphics.pipeline.RenderPhase;
+import com.openggf.mods.ui.LevelOverlayCanvasAccess;
 
 import java.util.function.BooleanSupplier;
 
@@ -17,21 +19,37 @@ final class GameLoopWorldPolicyPresentation {
 
     private GameLoopWorldPolicyPresentation() { }
 
-    static void renderOverlay(GameLoop loop, EngineContext engineServices) {
+    /** Observer menus and diagnostics remain readable after the gameplay fade. */
+    static void renderWorldOverlay(GameLoop loop, EngineContext engineServices) {
+        // A parked game keeps its world published for resume. Its last HUD belongs to that game.
+        if (loop.suspension.parked()) return;
         var context = loop.resolveGameplayModeContext();
         var world = context == null ? SessionManager.getCurrentWorldSession() : context.getWorldSession();
-        boolean drawPolicies = WorldSessionPolicyAccess.hasPolicies(world);
-        boolean drawHostedRun = loop.hostedRuns.isActive() && loop.camera != null;
-        if (!drawPolicies && !drawHostedRun) return;
+        if (!WorldSessionPolicyAccess.hasPolicies(world)) return;
         var graphics = engineServices.graphics();
         graphics.resetForFixedFunction();
+        var ui = graphics.getUiRenderPipeline();
+        if (ui != null) ui.getRenderOrderRecorder().recordPostFadeDiagnostic("WorldPolicyOverlay");
+        WorldSessionPolicyAccess.drawOverlay(world, new com.openggf.mods.ui.LevelOverlayCanvas(
+                graphics, graphics.getProjectionWidth(), graphics.getConfiguredScreenHeightPx()));
+        graphics.flushScreenSpace();
+    }
+
+    static void renderOverlay(GameLoop loop, EngineContext engineServices) {
+        boolean replay = loop.hostedRuns.hasResultOverlay();
+        if (loop.camera == null || (!loop.hostedRuns.isActive() && !replay)) return;
+        var graphics = engineServices.graphics();
+        graphics.resetForFixedFunction();
+        var ui = graphics.getUiRenderPipeline();
+        if (ui != null) ui.getRenderOrderRecorder().record(RenderPhase.OVERLAY, "HostedRunOverlay");
         // Native widescreen can draw a wider picture around the 320-pixel simulation camera.
-        var canvas = new com.openggf.mods.ui.LevelOverlayCanvas(
-                graphics, graphics.getProjectionWidth(), graphics.getConfiguredScreenHeightPx());
-        if (drawPolicies) WorldSessionPolicyAccess.drawOverlay(world, canvas);
-        if (drawHostedRun) loop.hostedRuns.drawOverlay(canvas);
-        // PixelCanvas queues rectangles. Complete them in this post-fade pass,
-        // rather than letting the following frame draw them beneath its fade.
+        var canvas = LevelOverlayCanvasAccess.forHud(graphics);
+        loop.hostedRuns.drawOverlay(canvas);
+        if (replay) {
+            graphics.flushScreenSpace();
+            ModSceneLauncher.drawOver(loop, graphics, canvas.width(), canvas.height());
+        }
+        // Complete every queued rectangle before the screen transition.
         graphics.flushScreenSpace();
     }
 

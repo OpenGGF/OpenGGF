@@ -1,6 +1,9 @@
 package com.openggf.mods.catalogue;
 
 import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
+import com.openggf.mods.marketplace.ModShelf.Failure;
+import com.openggf.mods.marketplace.ModShelf.ShelfException;
+import com.openggf.mods.marketplace.ModShelf.Transfer;
 import com.openggf.platform.HexBytes;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
@@ -12,12 +15,22 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 /** Shared bounds for the static publisher, browser cache and package staging area. */
 public final class CatalogueFiles {
     private CatalogueFiles() { }
+
+    /** Tells an unchanged file from a replaced or edited one, without reading it. */
+    record Stamp(long size, FileTime modified, Object key) {
+        static Stamp of(Path file) throws IOException {
+            var info = Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            return new Stamp(info.isRegularFile() ? info.size() : -1, info.lastModifiedTime(), info.fileKey());
+        }
+    }
 
     static void requireSafePath(Path path) throws IOException {
         for (Path part = path; part != null; part = part.getParent()) {
@@ -84,18 +97,25 @@ public final class CatalogueFiles {
 
     /** Never interpret an archive until its exact signed length and digest have matched. */
     public static void copyPackage(InputStream input, OutputStream output, ModCatalogue.Release release) throws IOException {
+        copyPackage(input, output, release, new Transfer());
+    }
+
+    static void copyPackage(InputStream input, OutputStream output, ModCatalogue.Release release, Transfer transfer)
+            throws IOException {
         var digest = digest();
         long remaining = release.size();
         byte[] buffer = new byte[32 * 1024];
         for (int n; (n = input.read(buffer, 0, (int) Math.min(buffer.length, remaining + 1))) != -1; ) {
             if (Thread.currentThread().isInterrupted()) throw new java.io.InterruptedIOException("Cancelled");
             remaining -= n;
-            if (remaining < 0) throw new IOException("Package grew during copy " + release.id());
+            if (remaining < 0)
+                throw new ShelfException(Failure.BAD_DOWNLOAD, "Package grew during copy " + release.id());
+            transfer.advance(release.size() - remaining, release.size());
             digest.update(buffer, 0, n);
             output.write(buffer, 0, n);
         }
         if (remaining != 0 || !HexBytes.format(digest.digest()).equals(release.sha256()))
-            throw new IOException("Package digest mismatch for " + release.id());
+            throw new ShelfException(Failure.BAD_DOWNLOAD, "Package digest mismatch for " + release.id());
     }
 
     public static PixelImage image(byte[] png, Screenshot expected) throws IOException {

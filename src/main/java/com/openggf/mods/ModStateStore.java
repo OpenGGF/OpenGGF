@@ -6,6 +6,7 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.core.StreamReadFeature;
+import com.openggf.i18n.UiMessages;
 import com.openggf.io.ModInputLimits;
 
 import java.io.ByteArrayOutputStream;
@@ -76,7 +77,15 @@ public final class ModStateStore {
         return statePath;
     }
 
-    public LoadResult load() {
+    private boolean unresolvedRead;
+
+    public synchronized LoadResult load() {
+        LoadResult result = loadState(true);
+        unresolvedRead = result.message().isPresent() && result.quarantinedPath().isEmpty();
+        return result;
+    }
+
+    private LoadResult loadState(boolean allowQuarantine) {
         RootIdentity identity = null;
         try {
             if (Files.notExists(root, LinkOption.NOFOLLOW_LINKS)) {
@@ -91,18 +100,33 @@ public final class ModStateStore {
             }
             byte[] bytes = readMetadataBounded(identity);
             identity.verify();
-            return new LoadResult(parse(bytes), Optional.empty(), Optional.empty());
-        } catch (UnsafeRoot error) {
-            return unsafeLoad(error);
-        } catch (IOException | IllegalArgumentException error) {
-            return identity == null ? unsafeLoad(new UnsafeRoot(
-                    "Mod root identity was not stabilized before load failure", error))
-                    : quarantine(error, identity);
+            try {
+                return new LoadResult(parse(bytes), Optional.empty(), Optional.empty());
+            } catch (IOException | IllegalArgumentException malformed) {
+                return allowQuarantine ? quarantine(malformed, identity) : readFailure(malformed);
+            }
+        } catch (InvalidMetadata error) {
+            return allowQuarantine ? quarantine(error, identity) : readFailure(error);
+        } catch (IOException | SecurityException error) {
+            return readFailure(error);
         }
     }
 
-    public ModStateSaveResult save(ModState state) {
+    private static final class InvalidMetadata extends IOException {
+        InvalidMetadata(String message) { super(message); }
+    }
+
+    public synchronized ModStateSaveResult save(ModState state) {
         Objects.requireNonNull(state, "state");
+        if (unresolvedRead) {
+            // The draft was built from EMPTY. Retry without moving any file.
+            // Even a successful read needs a fresh editor if it reveals saved
+            // order, enablement or trust that the draft never saw.
+            LoadResult retry = loadState(false);
+            if (retry.message().isPresent() || !retry.state().entries().isEmpty()) {
+                return new ModStateSaveResult.Failed(UiMessages.text("menu.mods.settings_unreadable"));
+            }
+        }
         RootIdentity identity = null;
         StagingDirectory staging = null;
         try {
@@ -129,6 +153,7 @@ public final class ModStateStore {
                     StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             identity.verify();
             validateOwnedStateFile(statePath, temporary.fileKey(), encoded, staging);
+            unresolvedRead = false;
             return new ModStateSaveResult.Saved();
         } catch (IOException | SecurityException error) {
             return new ModStateSaveResult.Failed(safeMessage(error));
@@ -149,7 +174,7 @@ public final class ModStateStore {
                 statePath, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
         identity.verify();
         if (!attributes.isRegularFile() || attributes.size() > limits.maxMetadataBytes()) {
-            throw new IOException("modstate.json is not a bounded regular file");
+            throw new InvalidMetadata("modstate.json is not a bounded regular file");
         }
         identity.verify();
         FileChannel opened = FileChannel.open(statePath,
@@ -168,7 +193,7 @@ public final class ModStateStore {
                 buffer.flip();
                 total = Math.addExact(total, buffer.remaining());
                 if (total > limits.maxMetadataBytes()) {
-                    throw new IOException("modstate.json exceeds metadata byte limit");
+                    throw new InvalidMetadata("modstate.json exceeds metadata byte limit");
                 }
                 output.write(buffer.array(), 0, buffer.remaining());
                 buffer.clear();
@@ -320,14 +345,14 @@ public final class ModStateStore {
             return new LoadResult(ModState.EMPTY, Optional.of(quarantine),
                     Optional.of(safeMessage(parseFailure)));
         } catch (UnsafeRoot unsafe) {
-            return unsafeLoad(unsafe);
+            return readFailure(unsafe);
         } catch (IOException | SecurityException quarantineFailure) {
             return new LoadResult(ModState.EMPTY, Optional.empty(), Optional.of(
                     safeMessage(parseFailure) + "; quarantine failed: " + safeMessage(quarantineFailure)));
         }
     }
 
-    private static LoadResult unsafeLoad(UnsafeRoot error) {
+    private static LoadResult readFailure(Throwable error) {
         return new LoadResult(ModState.EMPTY, Optional.empty(), Optional.of(safeMessage(error)));
     }
 

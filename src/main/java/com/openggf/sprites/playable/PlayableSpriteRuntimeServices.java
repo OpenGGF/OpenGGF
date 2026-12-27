@@ -156,6 +156,142 @@ final class PlayableSpriteRuntimeServices {
                 return sprites != null
                                 && com.openggf.sprites.managers.SpriteManagerInternalAccess.usesNativeScriptedArt(sprites, sprite);
         }
+
+        /**
+         * Translates a host-numbered raw mapping frame (e.g. an S3K vine or gimmick pose) into the
+         * nearest existing frame on a borrowed donor's sheet, without mutating gameplay mappingFrame.
+         * Frame 0 (MS_Null / fr_Null) stays blank, and native / creator sheets pass through untouched.
+         */
+        static int resolveDrawnMappingFrame(AbstractPlayableSprite sprite, int requestedFrame) {
+                if (requestedFrame == 0) {
+                        return 0;
+                }
+                var donation = sprite.currentCrossGameFeatures();
+                if (!wearsDonorArt(sprite, donation)) {
+                        return requestedFrame;
+                }
+                var renderer = sprite.getSpriteRenderer();
+                boolean missingOrEmpty = isFrameEmpty(renderer, requestedFrame);
+                if (!sprite.objectMappingFrameControl && !missingOrEmpty) {
+                        return requestedFrame;
+                }
+                var pose = hostNativeFramePose(sprite, requestedFrame);
+                if (pose != null) {
+                        // Horizontal twirl gimmicks (CNZ cylinder, HCZ column, LBZ cup, MGZ loop,
+                        // DEZ teleporter) have a 5-frame horizontal float twirl in earlier donors.
+                        CanonicalAnimation canonical = pose.key().startsWith("twist/")
+                                ? CanonicalAnimation.FLOAT2
+                                : pose.fallback();
+                        int picked = pickScriptFrame(sprite, renderer, canonical, parsePoseStep(pose.key()));
+                        if (picked > 0) {
+                                return picked;
+                        }
+                } else if (!missingOrEmpty) {
+                        return requestedFrame;
+                }
+                int waitFrame = pickScriptFrame(sprite, renderer, CanonicalAnimation.WAIT, 0);
+                if (waitFrame > 0) {
+                        return waitFrame;
+                }
+                int first = firstNonEmptyFrame(renderer);
+                return first > 0 ? first : requestedFrame;
+        }
+
+        private static com.openggf.game.DonorCapabilities.NativeFramePose hostNativeFramePose(
+                        AbstractPlayableSprite sprite, int hostFrame) {
+                GameModule host = sprite.currentGameModule();
+                if (host == null) {
+                        return null;
+                }
+                var caps = host.getDonorCapabilities();
+                if (caps == null) {
+                        return null;
+                }
+                var character = sprite.characterKey();
+                if (com.openggf.game.CharacterKey.TAILS.equals(character)) {
+                        caps = caps.forPlayableCharacter(com.openggf.game.PlayerCharacter.TAILS_ALONE);
+                } else if (com.openggf.game.CharacterKey.KNUCKLES.equals(character)) {
+                        caps = caps.forPlayableCharacter(com.openggf.game.PlayerCharacter.KNUCKLES);
+                }
+                return caps.getNativeFramePoses().get(hostFrame);
+        }
+
+        private static int parsePoseStep(String key) {
+                int slash = key.lastIndexOf('/');
+                if (slash < 0 || slash + 1 >= key.length()) {
+                        return 0;
+                }
+                int value = 0;
+                for (int i = slash + 1; i < key.length(); i++) {
+                        char ch = key.charAt(i);
+                        if (ch < '0' || ch > '9') {
+                                return 0;
+                        }
+                        value = value * 10 + (ch - '0');
+                }
+                return value;
+        }
+
+        private static boolean isFrameEmpty(com.openggf.sprites.render.PlayerSpriteRenderer renderer, int frameIndex) {
+                if (renderer == null) {
+                        return false;
+                }
+                var frames = com.openggf.sprites.render.PlayerResidentBanks.presentationArt(renderer).mappingFrames();
+                return frameIndex < 0 || frameIndex >= frames.size() || frames.get(frameIndex).pieces().isEmpty();
+        }
+
+        private static int pickScriptFrame(AbstractPlayableSprite sprite,
+                        com.openggf.sprites.render.PlayerSpriteRenderer renderer,
+                        CanonicalAnimation canonical, int step) {
+                var scripts = sprite.getAnimationSet();
+                if (scripts == null || canonical == null) {
+                        return -1;
+                }
+                int animId = resolveAnimationId(sprite, canonical);
+                if (animId < 0) {
+                        return -1;
+                }
+                var script = scripts.getScript(animId);
+                if (script == null) {
+                        return -1;
+                }
+                var frames = script.frames();
+                int count = 0;
+                for (int i = 0; i < frames.size(); i++) {
+                        int f = frames.get(i);
+                        if (f > 0 && !isFrameEmpty(renderer, f)) {
+                                count++;
+                        }
+                }
+                if (count == 0) {
+                        return -1;
+                }
+                int target = Math.floorMod(step, count);
+                int seen = 0;
+                for (int i = 0; i < frames.size(); i++) {
+                        int f = frames.get(i);
+                        if (f > 0 && !isFrameEmpty(renderer, f)) {
+                                if (seen == target) {
+                                        return f;
+                                }
+                                seen++;
+                        }
+                }
+                return -1;
+        }
+
+        private static int firstNonEmptyFrame(com.openggf.sprites.render.PlayerSpriteRenderer renderer) {
+                if (renderer == null) {
+                        return -1;
+                }
+                var frames = com.openggf.sprites.render.PlayerResidentBanks.presentationArt(renderer).mappingFrames();
+                for (int i = 1; i < frames.size(); i++) {
+                        if (!frames.get(i).pieces().isEmpty()) {
+                                return i;
+                        }
+                }
+                return -1;
+        }
         static TimerManager timers(AbstractPlayableSprite sprite) { return sprite.runtimeServices != null ? sprite.runtimeServices.timers : GameServices.timers(); }
         static GameStateManager gameState(AbstractPlayableSprite sprite) {
                 NativeCompetitionRoster roster = competitionRoster(sprite);

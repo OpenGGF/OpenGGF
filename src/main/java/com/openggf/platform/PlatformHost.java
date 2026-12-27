@@ -5,16 +5,33 @@ import com.openggf.platform.text.FontShaper;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /** Live process services installed before creating the engine's runtime services. */
 public interface PlatformHost {
+    /** Null uses the in-game browser. A native picker completes with null when dismissed. */
+    default CompletableFuture<PickedModPackage> pickModPackage() { return null; }
+
+    default FrameDiagnostics diagnostics() { return null; }
     HostWindow openWindow(String title, int width, int height, HostWindow.Events events);
     StorageLocations storage();
     HostCapabilities capabilities();
     /** Optional host-pinned HTTPS source for platforms without desktop key providers. */
     record CatalogueFeed(String url, java.util.function.BiPredicate<byte[], byte[]> verifies) { }
     default CatalogueFeed catalogueFeed() { return null; }
+    /**
+     * OpenGGF's own signed mods, separate from the data packs above. No released build has one yet.
+     * The list key lists and withdraws. Only the code key can introduce code.
+     */
+    record MarketplaceFeed(String url, java.util.Set<String> redirectHosts,
+                           java.util.function.BiPredicate<byte[], byte[]> list,
+                           java.util.function.BiPredicate<byte[], byte[]> code) { }
+    default MarketplaceFeed marketplaceFeed() { return null; }
+    /** Loads one verified mod's own bytecode, on a platform which cannot run its Java classes. */
+    default ClassLoader modClasses(String sha256, byte[] code) throws java.io.IOException {
+        throw new UnsupportedOperationException("This host cannot load downloaded code");
+    }
     PcmDevice openPcmDevice(boolean isolated);
 
     default NativePointers nativePointers() {

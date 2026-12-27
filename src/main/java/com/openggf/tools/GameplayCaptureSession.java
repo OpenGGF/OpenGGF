@@ -688,6 +688,15 @@ public final class GameplayCaptureSession implements AutoCloseable {
                 ? screen.presentationHeight() : HEIGHT;
     }
 
+    /** Same final gameplay layers as Engine.renderAdvancedFrame, including menu and stage captures. */
+    private void finishPresentation(GraphicsManager graphics, boolean showRewind) {
+        loop.renderHostedRunOverlay();
+        UiRenderPipeline ui = graphics.getUiRenderPipeline();
+        if (ui != null) ui.renderFadePass();
+        if (showRewind) drawLiveRewindPresentation(graphics);
+        loop.renderWorldPolicyOverlay();
+    }
+
     private void drawFrame(boolean includeSprites) {
         requireBooted();
         GraphicsManager graphics = GameServices.graphics();
@@ -710,8 +719,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
             title.drawOverlay(new com.openggf.mods.ui.LevelOverlayCanvas(graphics,
                     graphics.getProjectionWidth(), graphics.getConfiguredScreenHeightPx()));
             graphics.flushScreenSpace();
-            if (graphics.getUiRenderPipeline()!=null) graphics.getUiRenderPipeline().renderFadePass();
-            loop.renderHostedRunOverlay();
+            finishPresentation(graphics, false);
             glFinish(); return;
         }
         if (loop.getCurrentGameMode() == GameMode.DATA_SELECT) {
@@ -720,8 +728,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
             dataSelect.setClearColor(); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
             graphics.resetForFixedFunction();
             dataSelect.draw(); graphics.flushScreenSpace();
-            if (graphics.getUiRenderPipeline()!=null) graphics.getUiRenderPipeline().renderFadePass();
-            loop.renderHostedRunOverlay();
+            finishPresentation(graphics, false);
             glFinish(); return;
         }
         if (com.openggf.game.nativemenu.NativeMenuController.handles(loop.getCurrentGameMode())) {
@@ -732,8 +739,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
             graphics.resetForFixedFunction();
             nativeScreen.draw();
             graphics.flushScreenSpace();
-            if (graphics.getUiRenderPipeline() != null) graphics.getUiRenderPipeline().renderFadePass();
-            loop.renderHostedRunOverlay();
+            finishPresentation(graphics, false);
             glFinish(); return;
         }
         level.setClearColor();
@@ -776,12 +782,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         var overlay = loop.getCurrentGameMode()==GameMode.LEVEL
                 ? GameServices.module().getGameService(com.openggf.game.LevelInputOverlay.class) : null;
         if (overlay != null) { graphics.resetForFixedFunction(); overlay.drawOverlay(); graphics.flushScreenSpace(); }
-        UiRenderPipeline ui = graphics.getUiRenderPipeline();
-        if (ui != null) {
-            ui.renderFadePass();
-        }
-        drawLiveRewindPresentation(graphics);
-        loop.renderHostedRunOverlay();
+        finishPresentation(graphics, true);
         lastLevelSubmissionNanos = System.nanoTime();
         glFinish();
     }
@@ -843,12 +844,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
             }
         }
         graphics.flush();
-        UiRenderPipeline ui = graphics.getUiRenderPipeline();
-        if (ui != null) {
-            ui.renderFadePass();
-        }
-        drawLiveRewindPresentation(graphics);
-        loop.renderHostedRunOverlay();
+        finishPresentation(graphics, true);
         glFinish();
     }
 
@@ -882,11 +878,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
             }
             graphics.flushScreenSpace();
         }
-        UiRenderPipeline ui = graphics.getUiRenderPipeline();
-        if (ui != null) {
-            ui.renderFadePass();
-        }
-        loop.renderHostedRunOverlay();
+        finishPresentation(graphics, false);
         glFinish();
     }
 

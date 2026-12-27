@@ -32,13 +32,16 @@ public record ModCompositionMetadata(List<String> before, List<String> after,
         frozen.forEach(ModKeySyntax::requireManifestId);
         return frozen;
     }
+    private static final java.util.regex.Pattern AUDIO_CONTRIBUTION =
+            java.util.regex.Pattern.compile("audio:(0|[1-9][0-9]*)");
+
     public static String requireContribution(String key) {
         Objects.requireNonNull(key, "contribution");
         if (Set.of("startup-scene", "display-width", "game-start").contains(key)) return key;
         if (key.startsWith("art:") && key.length() > 4) {
             ModManifest.requireArtOverrideKey(key.substring(4)); return key;
         }
-        if (key.matches("audio:(0|[1-9][0-9]*)")) {
+        if (AUDIO_CONTRIBUTION.matcher(key).matches()) {
             Integer.parseInt(key.substring(6)); return key;
         }
         throw new IllegalArgumentException("Unknown exclusive contribution: " + key);

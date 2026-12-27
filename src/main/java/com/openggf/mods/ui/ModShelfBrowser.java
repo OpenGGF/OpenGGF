@@ -1,0 +1,521 @@
+package com.openggf.mods.ui;
+
+import com.openggf.mods.ModManifest;
+import com.openggf.i18n.UiMessages;
+import com.openggf.game.MenuStyle;
+import com.openggf.graphics.PixelFont;
+import com.openggf.mods.marketplace.ModShelf;
+import com.openggf.mods.marketplace.ModShelf.*;
+import com.openggf.mods.ui.ModManagerScreen.MenuInput;
+import com.openggf.platform.EngineThreads;
+import com.openggf.platform.PickedModPackage;
+import com.openggf.platform.image.PixelImage;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+
+import static com.openggf.game.MenuChrome.*;
+import static com.openggf.game.MenuStyle.COMPACT;
+import static com.openggf.i18n.UiMessages.text;
+import static com.openggf.mods.ui.ModManagerScreen.over;
+
+/** One visit to Discover. The manager owns Apply, the file chooser and rebuilding its draft after changes. */
+final class ModShelfBrowser implements AutoCloseable {
+    enum Result { NONE, CACHED, CLOSE, INSTALLED, RELOAD, IMPORT, LOCATE, BUILT_IN, TOGGLE, REPORT, DISCOVER }
+    enum Action {
+        CURRENT("menu.mods.catalogue.loading"), GET("menu.mods.discover.get"), UPDATE("menu.mods.catalogue.update"),
+        REMOVE("menu.mods.catalogue.remove"), ROLLBACK("menu.mods.catalogue.rollback"),
+        SCREENSHOTS("menu.mods.catalogue.preview"), REFRESH("menu.mods.catalogue.refresh"),
+        IMPORT("hub.ui.import_content"), TURN_ON("menu.mods.discover.turn_on"), TURN_OFF("menu.mods.discover.turn_off"),
+        INFO("menu.details.more"), LESSON("menu.mods.ui.details"), REPORT("menu.mods.ui.mod_details_caps"),
+        LOCATE("hub.ui.locate_rom"), CANCEL("menu.mods.catalogue.cancel"), BACK("menu.mods.ui.back");
+
+        final String key;
+        Action(String key) { this.key = key; }
+        String caption() { return text(key); }
+    }
+
+    private record Completion(Snapshot snapshot, PixelImage image) {}
+    private final ModShelf store;
+    private final List<ModDiscoverScreen.Listing> builtIns;
+    private final Set<String> enabled;
+    private final int installedCount;
+    private Snapshot snapshot;
+    private final String initialId;
+    private boolean checking;
+    private ModShelfScreen list;
+    private Entry detail;
+    private boolean fromInstalled, info, localDetail;
+    private Map<String, ModManifest> manifests = Map.of();
+
+    void manifests(Map<String, ModManifest> values) { manifests = values; }
+
+    void installedDetails() {
+        fromInstalled = true;
+        localDetail = selected().local() != null;
+        detail = selected().entry();
+    }
+
+    private boolean showingDetails() { return detail != null || localDetail; }
+
+    private Action toggle() {
+        return enabled.contains(selected().id()) ? Action.TURN_OFF : Action.TURN_ON;
+    }
+    private Action confirmation;
+    private ShelfException error;
+    private int choice, offset, shot;
+    private PixelImage image;
+    private FutureTask<Completion> task;
+    private Transfer transfer;
+    private Action busy;
+    private boolean cancelling, more;
+    private static final int CANCEL_GUARD_TICKS = 20;
+    private int cancelGuard;
+
+    ModShelfBrowser(ModShelf store, Snapshot snapshot, List<ModDiscoverScreen.Listing> builtIns,
+                    Set<String> enabled, int installedCount, String lastId) {
+        this.store = store;
+        this.builtIns = List.copyOf(builtIns);
+        this.enabled = Set.copyOf(enabled);
+        this.installedCount = installedCount;
+        initialId = lastId;
+        if (snapshot == null) {
+            show(new Snapshot(List.of(), true, false), lastId);
+            start(Action.CURRENT, null);
+        } else show(snapshot, lastId);
+    }
+
+    private void show(Snapshot next, String lastId) {
+        if (list != null) list.close();
+        snapshot = next;
+        list = new ModShelfScreen(builtIns, next, enabled, installedCount, lastId);
+        detail = null;
+        localDetail = false;
+        more = false;
+        reset();
+    }
+
+    private void reset() {
+        info = false;
+        confirmation = null;
+        error = null;
+        image = null;
+        choice = offset = 0;
+    }
+
+    ModShelfScreen.Item selected() { return list.selected(); }
+    Snapshot snapshot() { return snapshot; }
+    Object feedbackState() {
+        return List.of(selected() == null ? "" : selected().id(), more, showingDetails(), info, error != null,
+                confirmation != null, choice, offset, shot, busy(), image != null);
+    }
+    void importFailed() {
+        reset();
+        error = new ShelfException(Failure.STORAGE, "File picker unavailable");
+    }
+    boolean busy() { return task != null; }
+    PixelImage screenshot() { return image; }
+    private boolean browsing() { return !more && !showingDetails() && error == null && selected() != null && (!busy() || checking); }
+    PixelImage cover() { return browsing() || showingDetails() && image == null ? list.cover(store, fromInstalled) : null; }
+
+    List<Action> actions() {
+        if (busy()) return transfer == null || cancelling ? List.of() : List.of(Action.CANCEL);
+        if (confirmation != null) return List.of(Action.CANCEL, confirmation);
+        if (error != null && showingDetails()) return List.of(Action.BACK);
+        if (info) {
+            var extra = new ArrayList<Action>();
+            if (localDetail && !fromInstalled) extra.add(Action.LESSON);
+            if (fromInstalled && manifests.containsKey(selected().id())) extra.add(Action.REPORT);
+            if (detail != null && !detail.screenshots().isEmpty() && detail.state() != State.WITHDRAWN)
+                extra.add(Action.SCREENSHOTS);
+            extra.add(Action.BACK);
+            return extra;
+        }
+        if (localDetail) return List.of(toggle(), Action.INFO, Action.BACK);
+        if (error != null || detail == null) return List.of(Action.REFRESH, Action.IMPORT, Action.BACK);
+        var actions = new ArrayList<Action>();
+        if (!snapshot.offline() && !snapshot.expired()) {
+            if (detail.state() == State.AVAILABLE) actions.add(Action.GET);
+            if (detail.state() == State.UPDATE_AVAILABLE) actions.add(Action.UPDATE);
+        }
+        if (detail.state() == State.NEEDS_GAME) actions.add(Action.LOCATE);
+        if (actions.isEmpty() && detail.playable() && detail.state() != State.WITHDRAWN) actions.add(toggle());
+        if (detail.installed() != null && detail.state() != State.ID_CONFLICT) {
+            if (detail.previous() != null && detail.state() != State.WITHDRAWN && !snapshot.expired())
+                actions.add(Action.ROLLBACK);
+            actions.add(Action.REMOVE);
+        }
+        actions.add(Action.INFO);
+        actions.add(Action.BACK);
+        return actions;
+    }
+
+    /** Called by the file chooser only after an explicit selection. */
+    void importFile(PickedModPackage file) {
+        if (!busy() && file != null) start(Action.IMPORT, file);
+    }
+
+    private void start(Action action, PickedModPackage file) {
+        Entry shown = detail;
+        int number = shot;
+        Transfer request = switch (action) {
+            case CURRENT, REMOVE, ROLLBACK -> null;
+            default -> new Transfer();
+        };
+        reset();
+        cancelGuard = CANCEL_GUARD_TICKS;
+        busy = action;
+        transfer = request;
+        cancelling = false;
+        task = new FutureTask<>(() -> {
+            if (action == Action.SCREENSHOTS)
+                return new Completion(null, store.screenshot(shown.screenshots().get(number), request));
+            Snapshot next = switch (action) {
+                case CURRENT -> store.current();
+                case REFRESH -> store.refresh(request);
+                case IMPORT -> {
+                    try (file) {
+                        yield store.importFile(file.file(), request);
+                    }
+                }
+                case GET, UPDATE -> store.install(shown, request);
+                case ROLLBACK -> store.rollback(shown);
+                case REMOVE -> store.remove(shown);
+                default -> throw new IllegalStateException(action.name());
+            };
+            return new Completion(next, null);
+        });
+        EngineThreads.start("mod-shelf", task);
+    }
+
+    void checkOnOpen() {
+        checking = true;
+        start(Action.REFRESH, null);
+    }
+
+    private void clearTask() {
+        checking = false;
+        task = null;
+        transfer = null;
+        busy = null;
+    }
+
+    private Result finish() {
+        try {
+            Completion done = task.get();
+            if (busy == Action.SCREENSHOTS) {
+                if (!cancelling) image = done.image();
+                return Result.NONE;
+            }
+            if (busy == Action.CURRENT) {
+                show(done.snapshot(), initialId);
+                return Result.CACHED;
+            }
+            // Refresh can withdraw an installed copy even though the player did not install anything.
+            boolean reload = busy != Action.REFRESH || !installedState(snapshot).equals(installedState(done.snapshot()));
+            String focus = selected() == null ? null : selected().id();
+            if (busy == Action.IMPORT) {
+                var before = installed(snapshot);
+                focus = installed(done.snapshot()).stream().filter(item -> !before.contains(item))
+                        .map(Entry::id).findFirst().orElse(focus);
+            }
+            show(done.snapshot(), focus);
+            return reload ? Result.RELOAD : Result.NONE;
+        } catch (ExecutionException failed) {
+            var reason = failed.getCause() instanceof ShelfException cause ? cause
+                    : new ShelfException(Failure.STORAGE, "Unexpected store failure");
+            if (reason.failure() != Failure.CANCELLED) error = reason;
+            return Result.NONE;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return Result.CLOSE;
+        } finally {
+            clearTask();
+        }
+    }
+
+    // A new offer or a reordered list does not change the code loaded at title.
+    private record InstalledState(Version version, boolean playable, boolean withdrawn) { }
+
+    private static Map<String, InstalledState> installedState(Snapshot snapshot) {
+        var result = new java.util.HashMap<String, InstalledState>();
+        for (var entry : installed(snapshot)) {
+            result.put(entry.id(), new InstalledState(entry.installed(), entry.playable(), entry.state() == State.WITHDRAWN));
+        }
+        return result;
+    }
+
+    private static List<Entry> installed(Snapshot snapshot) {
+        return snapshot.entries().stream().filter(e -> e.installed() != null).toList();
+    }
+
+    private Result back() {
+        if (info || image != null || confirmation != null || error != null) reset();
+        else if (fromInstalled) return Result.CLOSE;
+        else if (showingDetails()) { detail = null; localDetail = false; reset(); }
+        else if (more) { more = false; reset(); }
+        else return Result.CLOSE;
+        return Result.NONE;
+    }
+
+    Result update(MenuInput input, boolean touch, int dx, int dy, boolean accept, boolean options, boolean back) {
+        int x = input.pointerX(), y = input.pointerY();
+        boolean click = input.pointerClick();
+        if (busy()) {
+            if (task.isDone()) return finish();
+            if (busy == Action.CURRENT && back) return Result.CLOSE;
+            if (checking && back && transfer.cancel()) return Result.CLOSE;
+            if (checking && browsing()) {
+                // Keep the cached cards usable. Once the store commits we must consume its result.
+                if (back) return Result.NONE;
+                if (options || accept || click || dx != 0 || input.horizontalSwipe() != 0) {
+                    if (!transfer.cancel()) return Result.NONE;
+                    clearTask();
+                } else {
+                    list.update(input, touch, dx, dy, false, false);
+                    return Result.NONE;
+                }
+            }
+        }
+        if (busy()) {
+            // Get and Cancel share a hit target. Back stays available from the first frame.
+            boolean cancelPressed = cancelGuard == 0 && (accept || click && hit(x, y, 0, 1));
+            if (cancelGuard > 0) cancelGuard--;
+            if (transfer != null && !cancelling && (back || cancelPressed)) {
+                // Even a late Cancel must consume the committed snapshot and reload.
+                transfer.cancel();
+                cancelling = true;
+            }
+            return Result.NONE;
+        }
+        if (back) return back();
+        var target = DiscoverShelfView.target(input, installedCount);
+        if (browsing()) {
+            if (options || target == DiscoverShelfView.Target.MORE) {
+                more = true;
+                list.close();
+                return Result.NONE;
+            }
+            return switch (list.update(input, touch, dx, dy, accept, false)) {
+                case CLOSE -> Result.CLOSE;
+                case INSTALLED -> Result.INSTALLED;
+                case NONE -> Result.NONE;
+                case DETAILS -> {
+                    localDetail = selected().local() != null;
+                    detail = selected().entry();
+                    reset();
+                    yield Result.NONE;
+                }
+            };
+        }
+        if (image == null && error == null && confirmation == null
+                && (target == DiscoverShelfView.Target.DISCOVER || target == DiscoverShelfView.Target.INSTALLED)) {
+            if (fromInstalled) return target == DiscoverShelfView.Target.INSTALLED ? Result.CLOSE : Result.DISCOVER;
+            if (target == DiscoverShelfView.Target.INSTALLED) return Result.INSTALLED;
+            localDetail = false;
+            more = false;
+            detail = null;
+            reset();
+            return Result.NONE;
+        }
+        if (showingDetails() && error == null && confirmation == null && image == null &&
+                (options || target == DiscoverShelfView.Target.MORE)) {
+            info = !info;
+            choice = offset = 0;
+            return Result.NONE;
+        }
+        if (input.horizontalSwipe() != 0) dx = -input.horizontalSwipe();
+        if (image != null) {
+            if (accept || click && y >= actionY()) return back();
+            if (click) dx = x < 160 ? -1 : 1;
+            if (dx != 0 && detail.screenshots().size() > 1) {
+                shot = Math.floorMod(shot + dx, detail.screenshots().size());
+                start(Action.SCREENSHOTS, null);
+            }
+            return Result.NONE;
+        }
+        if (input.wheel() != 0) dy = -input.wheel();
+        offset = Math.clamp(offset + dy, 0, Math.max(0, lines().size() - visible()));
+        List<Action> actions = actions();
+        choice = Math.floorMod(choice + dx, actions.size());
+        int count = actions.size();
+        for (int i = 0; click && i < count; i++) {
+            if (hit(x, y, i, count)) { choice = i; accept = true; }
+        }
+        if (!accept) return Result.NONE;
+        Action action = actions.get(choice);
+        switch (action) {
+            case BACK, CANCEL -> { return back(); }
+            case LOCATE -> { return Result.LOCATE; }
+            case IMPORT -> { return Result.IMPORT; }
+            case TURN_ON, TURN_OFF -> { return Result.TOGGLE; }
+            case LESSON -> { info = false; choice = offset = 0; return Result.BUILT_IN; }
+            case REPORT -> { return Result.REPORT; }
+            case INFO -> { info = true; choice = offset = 0; }
+            case SCREENSHOTS -> { shot = 0; start(action, null); }
+            case REFRESH, GET -> start(action, null);
+            case UPDATE, ROLLBACK, REMOVE -> {
+                if (confirmation == action) start(action, null);
+                else { confirmation = action; choice = offset = 0; }
+            }
+        }
+        return Result.NONE;
+    }
+
+    private static int pitch() { return Math.max(11, compactLineHeight() + 1); }
+    private static int actionY() { return FOOTER_Y - Math.max(26, pitch() + 11); }
+    private int panelY() { return !showingDetails() ? 35 : 109; }
+    private int visible() { return Math.max(1, (actionY() - panelY() - 18) / pitch()); }
+    private static int buttonX(int i, int count) { return 8 + 308 * i / count; }
+    private static int buttonWidth(int i, int count) { return buttonX(i + 1, count) - buttonX(i, count) - 4; }
+
+    private static boolean hit(int x, int y, int i, int count) {
+        return over(x, y, buttonX(i, count), actionY(), buttonWidth(i, count), FOOTER_Y - actionY() - 7);
+    }
+
+    private static String release(Version version) { return release(null, version); }
+
+    private static String release(Version previous, Version version) {
+        String number = previous == null ? version.number() : previous.number() + " → v" + version.number();
+        var format = java.text.NumberFormat.getNumberInstance(UiMessages.locale());
+        format.setMaximumFractionDigits(1);
+        String amount = version.bytes() < 100_000 ? "<" + format.format(0.1) : format.format(version.bytes() / 1_000_000.0);
+        return text("menu.mods.catalogue.release", Map.of("version", number, "size", amount + " MB"));
+    }
+
+    private String failure() {
+        return switch (error.failure()) {
+            case OFFLINE -> text("menu.mods.catalogue.noFeed");
+            case LIST_EXPIRED -> text("menu.mods.catalogue.old");
+            case NOT_ENOUGH_SPACE -> text("menu.mods.discover.space") + " " + ModCatalogueScreen.size(error.bytesNeeded());
+            case NOT_OFFICIAL, BAD_DOWNLOAD -> text("menu.mods.discover.invalid");
+            case WITHDRAWN -> text("menu.mods.catalogue.withdrawnNote");
+            case NOT_SUPPORTED -> text("mutator.menu.not_supported_here");
+            case NEEDS_MOD -> text("menu.mods.missing_dependency", Map.of("id", error.needs()));
+            case BUSY -> text("menu.mods.catalogue.inUse");
+            case STORAGE, CHANGED, CANCELLED -> text("menu.mods.catalogue.retry");
+        };
+    }
+
+    private static void requirements(List<String> lines, String game, ModManifest manifest) {
+        if (game != null && !"any".equals(game)) {
+            String name = switch (game) {
+                case "s1", "s2", "s3k", "scd" -> text("settings.value." + game);
+                default -> game;
+            };
+            lines.add(text("menu.mods.catalogue.needs", Map.of("game", name)));
+        }
+        if (manifest != null) for (var dependency : manifest.dependencies())
+            lines.add(text("menu.mods.catalogue.needs", Map.of("game", dependency.id() + " " + dependency.versionRange())));
+    }
+
+    List<String> lines() {
+        List<String> paragraphs = new ArrayList<>();
+        if (error != null) paragraphs.add(failure());
+        else if (busy()) {
+            long total = transfer == null ? 0 : transfer.total();
+            long done = transfer == null ? 0 : transfer.done();
+            paragraphs.add(text(switch (busy) {
+                case CURRENT, REFRESH -> "menu.mods.catalogue.loading";
+                case SCREENSHOTS -> "menu.mods.catalogue.imageBusy";
+                case REMOVE, ROLLBACK -> "menu.mods.catalogue.applying";
+                case GET, UPDATE -> done < (total > 0 ? total : detail.offered().bytes())
+                        ? "menu.mods.discover.downloading" : "menu.mods.catalogue.busy";
+                default -> "menu.mods.catalogue.busy";
+            }));
+            if (total > 0) {
+                paragraphs.add(ModCatalogueScreen.size(done) + " / " + ModCatalogueScreen.size(total));
+            } else if (done > 0) {
+                paragraphs.add(ModCatalogueScreen.size(done));
+            }
+        } else if (confirmation != null) {
+            paragraphs.add(confirmation.caption());
+            if (confirmation == Action.REMOVE) paragraphs.add(text("menu.mods.discover.keep"));
+            else paragraphs.add(release(detail.installed(),
+                    confirmation == Action.UPDATE ? detail.offered() : detail.previous()));
+        } else if (info) {
+            paragraphs.add(text("menu.mods.catalogue.packageId", Map.of("id", selected().id())));
+        } else if (localDetail) {
+            var manifest = selected().local().manifest();
+            paragraphs.add("v" + manifest.version());
+            requirements(paragraphs, manifest.baseGame(), manifest);
+            paragraphs.add(manifest.description());
+        } else if (detail == null) {
+            paragraphs.add(text(snapshot.offline() ? "menu.mods.catalogue.noFeed" :
+                    snapshot.expired() ? "menu.mods.catalogue.old" : more ? "menu.mods.merge.actions" : "menu.mods.discover.empty"));
+        } else {
+            if (detail.state() == State.UPDATE_AVAILABLE)
+                paragraphs.add(release(detail.installed(), detail.offered()));
+            else if (detail.installed() != null) paragraphs.add(release(detail.installed()));
+            else if (detail.offered() != null) paragraphs.add(release(detail.offered()));
+            String game = detail.state() == State.NEEDS_GAME ? detail.needs() : detail.baseGame();
+            requirements(paragraphs, game, manifests.get(detail.id()));
+            if (detail.state() == State.WITHDRAWN) paragraphs.add(text("menu.mods.catalogue.withdrawnNote"));
+            else if (detail.state() == State.ID_CONFLICT) paragraphs.add(text("menu.mods.catalogue.blocked"));
+            else if (detail.state() == State.NEEDS_MOD) paragraphs.add(text("menu.mods.missing_dependency", Map.of("id", detail.needs())));
+            else if (detail.state() != State.NEEDS_GAME && !detail.needs().isBlank()) paragraphs.add(list.selected().row(false, snapshot, Map.of()).state() + " · " + detail.needs());
+            else if (detail.state() == State.WAITING_FOR_UPDATE) paragraphs.add(text("menu.mods.discover.waiting"));
+            if (snapshot.expired()) paragraphs.add(text("menu.mods.catalogue.old"));
+            else if (snapshot.offline()) paragraphs.add(text("menu.mods.catalogue.offline"));
+            paragraphs.add(detail.summary());
+        }
+        return paragraphs.stream().flatMap(p -> MenuStyle.wrap(p, 284, COMPACT).stream()).toList();
+    }
+
+    void render(PixelFont font, boolean touch, MenuInput input, Map<String, Boolean> games, int ticks) {
+        if (browsing()) { list.render(font, touch, input, games, ticks); return; }
+        String title = image == null ? text("menu.mods.discover.title") : detail.name();
+        if (image == null) DiscoverShelfView.header(font, ModShelfScreen.header(snapshot, games, installedCount), fromInstalled, ticks);
+        else page(font, 320, MenuStyle.pageText(title, 296, 1, ticks), null, null);
+        boolean scrollable = false;
+        if (image != null) {
+            String caption = text("menu.mods.catalogue.images", Map.of("number", shot + 1,
+                    "count", detail.screenshots().size()));
+            compact(font, MenuStyle.pageText(caption, 296, COMPACT, ticks), 12, actionY(), CYAN);
+        } else {
+            List<String> lines = lines();
+            scrollable = lines.size() > visible();
+            offset = Math.min(offset, Math.max(0, lines.size() - visible()));
+            if (showingDetails()) list.feature(font, games, ticks);
+            int top = panelY(), height = actionY() - top - 8;
+            fill(font, 8, top, 304, height, NAVY);
+            outline(font, 8, top, 304, height, EDGE, 1, 1);
+            for (int i = 0; i < visible() && i + offset < lines.size(); i++)
+                compact(font, lines.get(i + offset), 15, top + 6 + i * pitch(), error != null ? AMBER : i == 0 ? CYAN : TEXT);
+            scrollbar(font, 305, top + 5, height - 10, offset, visible(), lines.size());
+            if (busy() && transfer != null && transfer.total() > 0) {
+                int width = (int) Math.clamp(284.0 * transfer.done() / transfer.total(), 0, 284);
+                fill(font, 16, actionY() - 22, 284, 6, HEAD);
+                if (width > 0) fill(font, 16, actionY() - 22, width, 6, CYAN);
+            }
+            List<Action> actions = actions();
+            int count = actions.size();
+            for (int i = 0; i < count; i++) {
+                int width = buttonWidth(i, count);
+                String caption = MenuStyle.pageText(actions.get(i).caption(), width - 10, COMPACT, ticks);
+                button(font, buttonX(i, count), actionY(), width, FOOTER_Y - actionY() - 7,
+                        caption, i == choice, false, ticks);
+            }
+        }
+        var hints = new ArrayList<Hint>();
+        if (!busy()) {
+            if (scrollable) hints.add(new Hint(input.verticalKey(), text("menu.mods.merge.read")));
+            hints.add(new Hint(input.horizontalKey(), text("menu.mods.merge.choose")));
+            if (image == null) hints.add(new Hint(input.confirmLabel(), text("menu.mods.merge.select")));
+        }
+        if (!busy() || busy == Action.CURRENT || transfer != null && !cancelling)
+            hints.add(new Hint(input.backLabel(), text(busy() && busy != Action.CURRENT ? "menu.mods.catalogue.cancel" : "menu.mods.merge.back")));
+        footer(font, 320, null, hints, input.controller(), ticks);
+    }
+
+    @Override public void close() {
+        list.close();
+        if (busy == Action.CURRENT) task.cancel(true);
+        if (transfer != null) transfer.cancel();
+        image = null;
+    }
+}

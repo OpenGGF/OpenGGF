@@ -746,6 +746,7 @@ public final class TimeAttackRuntime implements RunHost {
         FrameCompanion partner = companion;
         boolean admitted = partner == null || partner.admit(input);
         // Arenas give Start to the host: a room's race menu, or a solo arena's restart/leave menu.
+        boolean soloMenuWasOpen = soloArena() && liveRaceMenu != null;
         if ((competition() || soloArena()) && input.input() != null) {
             if (input.input().menuStart() || input.keyPressed(com.openggf.mods.scene.SceneKeys.ESCAPE)) {
                 if (liveRaceMenu == null) liveRaceMenu = new openggf.timeattack.mp.RaceLobbyScreen.RaceMenu(soloArena(), messages);
@@ -762,7 +763,9 @@ public final class TimeAttackRuntime implements RunHost {
                 }
             }
         }
-        if (retryKey != null && (partner == null || !partner.consumesRetryKey())
+        // A menu press can also be the physical retry binding (including on Leave).
+        if (!soloMenuWasOpen && !(soloArena() && liveRaceMenu != null)
+                && retryKey != null && (partner == null || !partner.consumesRetryKey())
                 && input.keyPressed(retryKey.getAsInt())
                 && (partner == null || partner.mayRetry())) {
             requestRetry();

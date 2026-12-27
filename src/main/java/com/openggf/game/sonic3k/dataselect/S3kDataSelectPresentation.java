@@ -172,6 +172,12 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
 
     @Override
     public void initialize() {
+        launchErrorMessage = null;
+        renderer.reset();
+        characterPortraits.clear();
+        characterLifeIcons.clear();
+        characterContinueIcons.clear();
+        cachedPortraitComposer = null;
         sessionController.reset();
         com.openggf.game.dataselect.NativeDataSelectLaunchFlow.loadAvailableTeams(sessionController,
                 config.getString(SonicConfiguration.DATA_SELECT_EXTRA_PLAYER_COMBOS));
@@ -246,6 +252,15 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
 
         if (upPressed || downPressed || leftPressed || rightPressed || backPressed || confirmPressed)
             lastTappedRow = -1;
+        if (hostProfile instanceof S3kDataSelectProfile && confirmPressed && (upPressed || downPressed)
+                && !leftPressed && !rightPressed && !backPressed && !selectorState.isMoving()
+                && !menuModel().isDeleteMode() && menuModel().getSelectedRow() < sessionController.deleteRowIndex()) {
+            // loc_D518 (sonic3k.asm:16982-17013) updates a replay before
+            // confirming. New files and No Save confirm before team changes.
+            if (sessionController.shouldCycleClearRestart()) handleVerticalAdjustment(downPressed ? -1 : 1);
+            confirmCurrentChoice();
+            return;
+        }
         if (upPressed) {
             handleVerticalAdjustment(1);
             return;
@@ -370,6 +385,13 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
         characterPortraits.clear();
         characterLifeIcons.clear();
         characterContinueIcons.clear();
+        cachedPortraitComposer = null;
+        cachedPortraitFrames.clear();
+        cachedNoSavePortraitFrames.clear();
+        cachedObjectState = null;
+        cachedAnimBits = -1;
+        cachedEmeraldFrames = null;
+        cachedEmeraldSummaries = null;
         if (sessionController != null) {
             sessionController.reset();
         }
@@ -613,8 +635,11 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
                 deleteTargetRow = selectedRow;
                 deleteRobotnikState = DeleteRobotnikState.PROMPT_ANIMATING;
                 resetDeleteAnimationsForPrompt();
-                return true;
             }
+            // loc_D7EA (sonic3k.asm:17236-17260) and loc_D8C4 (sonic3k.asm:17313-17327)
+            // erase only after the prompt. An unreadable slot cannot show one,
+            // so consume the press here before the generic delete action.
+            return true;
         }
         return false;
     }
@@ -979,7 +1004,12 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
         return switch (kind) {
             case EMPTY -> S3kSaveScreenObjectState.SlotLabelKind.BLANK;
             case OCCUPIED -> S3kSaveScreenObjectState.SlotLabelKind.ZONE;
-            case CLEAR -> S3kSaveScreenObjectState.SlotLabelKind.CLEAR;
+            // loc_C8E6 (sonic3k.asm:16296-16318) switches to ZONE when the
+            // selected index differs from the saved finish marker.
+            case CLEAR -> selected && hostProfile instanceof S3kDataSelectProfile
+                    && sessionController.currentClearRestartDestination() != null
+                    ? S3kSaveScreenObjectState.SlotLabelKind.ZONE
+                    : S3kSaveScreenObjectState.SlotLabelKind.CLEAR;
         };
     }
 
@@ -987,11 +1017,15 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
                                          S3kSaveScreenObjectState.SlotVisualKind kind,
                                          boolean selected,
                                          S3kSaveScreenObjectState.SlotLabelKind labelKind) {
+        if (kind == S3kSaveScreenObjectState.SlotVisualKind.CLEAR
+                && labelKind == S3kSaveScreenObjectState.SlotLabelKind.ZONE) {
+            return sessionController.currentClearRestartIndex() + 1;
+        }
         if (summary == null || !summary.hasRecoverablePayload()) {
             return 0;
         }
         if (kind == S3kSaveScreenObjectState.SlotVisualKind.CLEAR) {
-            return S3kSaveProgressions.terminalClearMarkerIndex(summary.payload()) + 1;
+            return S3kSaveProgressions.terminalClearMarkerIndex(summary.payload());
         }
         return Math.max(0, S3kSaveProgressions.progressCodeForPayload(summary.payload()));
     }
@@ -1007,12 +1041,18 @@ public class S3kDataSelectPresentation extends AbstractDataSelectProvider implem
 
     private int resolveFinishPaletteIndex(Map<String, Object> payload) {
         int clearState = Math.max(0, S3kSaveProgressions.clearStateForPayload(payload));
+        // Load_Icon_Art (sonic3k.asm:17389-17425) uses four portrait cards
+        // after the fourteen stages, each with its own ZoneCard palette.
+        int option = headerStyleIndexFor(SavePayloadReader.readTeam(payload));
+        if (option > 1 && (clearState == 1 || clearState == 2)) {
+            return (option == 3 ? 14 : 16) + clearState - 1;
+        }
         return Math.max(0, Math.min(2, clearState == 0 ? 0 : clearState - 1));
     }
 
     private int resolveFinishCardMappingFrame(Map<String, Object> payload) {
         SelectedTeam team = SavePayloadReader.readTeam(payload);
-        if (headerStyleIndexFor(team) > 1) {
+        if (headerStyleIndexFor(team) > 1 && S3kSaveProgressions.clearStateForPayload(payload) != 3) {
             return 0x23;
         }
         return switch (Math.max(0, S3kSaveProgressions.clearStateForPayload(payload))) {

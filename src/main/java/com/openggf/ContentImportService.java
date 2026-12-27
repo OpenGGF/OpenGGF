@@ -39,6 +39,7 @@ import com.openggf.mods.code.ModLevelDefinitionParser;
 import com.openggf.mods.validation.ModValidationFinding;
 import com.openggf.mods.validation.ModValidator;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -55,6 +56,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.jar.Manifest;
+import java.util.zip.ZipInputStream;
 
 /**
  * Host composition between editor documents and bounded mod packages.
@@ -69,7 +72,8 @@ public final class ContentImportService {
     public static final class ImportException extends IOException implements ShareUserMessages.LocalizableFailure {
         public enum Kind {
             WRONG_FILE, SYMLINK, DAMAGED_ARCHIVE, MISSING_MANIFEST, INVALID_MANIFEST,
-            ALREADY_INSTALLED, MOD_LIMIT_REACHED, TOO_BIG, AUDIO_DAMAGED, AUDIO_TOO_BIG, ZIPPED_MOD, WITHDRAWN
+            ALREADY_INSTALLED, MOD_LIMIT_REACHED, TOO_BIG, AUDIO_DAMAGED, AUDIO_TOO_BIG, ZIPPED_MOD, WITHDRAWN,
+            GAME_DOWNLOAD
         }
 
         private final Kind kind;
@@ -101,6 +105,7 @@ public final class ContentImportService {
                 case AUDIO_TOO_BIG -> messages.text("share.error.audio_too_big");
                 case ZIPPED_MOD -> messages.text("share.error.import_zipped_mod");
                 case WITHDRAWN -> messages.text("menu.isolated.rejected");
+                case GAME_DOWNLOAD -> messages.text("import.ui.player_jar");
             };
         }
     }
@@ -179,6 +184,9 @@ public final class ContentImportService {
             throw new ImportException(ImportException.Kind.WRONG_FILE,
                     "Choose an .ogfproject, .ogfsprite, .png, .wav, .ogg, level directory, level.json, level ZIP, or mod/mutator JAR");
         }
+        if (name.endsWith(".jar") && looksLikePlayer(source)) {
+            throw new ImportException(ImportException.Kind.GAME_DOWNLOAD, UiMessages.text("import.ui.player_jar"));
+        }
         PackedModAssetRoot assets = openPackedArchive(source.getParent(), source);
         boolean retained = false;
         try {
@@ -248,6 +256,24 @@ public final class ContentImportService {
             throw new ImportException(ImportException.Kind.TOO_BIG, tooBig.getMessage(), tooBig);
         } catch (IOException | IllegalArgumentException archiveError) {
             throw new ImportException(ImportException.Kind.DAMAGED_ARCHIVE, archiveError.getMessage(), archiveError);
+        }
+    }
+
+    // Both universal downloads put the manifest first. Bound the compressed and expanded
+    // probe separately. This is a hint only, never a reason to trust or execute a file.
+    private static boolean looksLikePlayer(Path source) {
+        try (var file = Files.newInputStream(source, LinkOption.NOFOLLOW_LINKS);
+             var zip = new ZipInputStream(new ByteArrayInputStream(file.readNBytes(16384)))) {
+            var first = zip.getNextEntry();
+            if (first == null || !"META-INF/MANIFEST.MF".equals(first.getName())) return false;
+            byte[] bytes = zip.readNBytes(8193);
+            if (bytes.length > 8192) return false;
+            var manifest = new Manifest(new ByteArrayInputStream(bytes));
+            String mainClass = manifest.getMainAttributes().getValue("Main-Class");
+            // Older downloads started Engine directly, before the Java version check.
+            return "com.openggf.JarLauncher".equals(mainClass) || "com.openggf.Engine".equals(mainClass);
+        } catch (IOException | IllegalArgumentException invalid) {
+            return false; // Preserve the archive reader's diagnostic.
         }
     }
 

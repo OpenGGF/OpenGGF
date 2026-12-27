@@ -62,6 +62,19 @@ class TestLegacyTimeAttackSettings {
         assertFalse(settings.minimap());
     }
 
+    @Test void liveJsonRetryOutranksYamlBackupsButNotLiveYaml() throws Exception {
+        Files.writeString(directory.resolve("config.json"), "{\"TIME_ATTACK_RETRY_KEY\":295}");
+        Files.writeString(directory.resolve("config.yaml.bak.2"), "timeAttack: {retryKey: F1}\n");
+        Path live = Files.writeString(directory.resolve("config.yaml"), "format: 2\n");
+        var storage = new MemoryModStorage();
+        LegacyTimeAttackSettings.importOnce(storage, directory);
+        assertEquals(295, TimeAttackSettings.load(storage).retryKey());
+        Files.writeString(live, "timeAttack: {retryKey: F2}\n");
+        var second = new MemoryModStorage();
+        LegacyTimeAttackSettings.importOnce(second, directory);
+        assertEquals(291, TimeAttackSettings.load(second).retryKey());
+    }
+
     @Test void existingModSettingsAreNeverOverwritten() throws Exception {
         Files.writeString(directory.resolve("config.yaml"), "timeAttack:\n  retryKey: F1\n");
         MemoryModStorage storage = new MemoryModStorage();
@@ -87,6 +100,17 @@ class TestLegacyTimeAttackSettings {
         assertEquals(27888, settings.hostPort());
         assertEquals("Runner", settings.displayName());
         assertFalse(settings.masterTrustInsecure());
+    }
+
+    @Test void brokenOlderBackupCannotHideALaterRetryKey() throws Exception {
+        Files.writeString(directory.resolve("config.yaml.bak"), "timeAttack: [");
+        MemoryModStorage storage = new MemoryModStorage();
+        assertThrows(java.io.IOException.class, () -> LegacyTimeAttackSettings.importOnce(storage, directory));
+        assertTrue(storage.list().isEmpty());
+        Files.writeString(directory.resolve("config.yaml.bak.2"), "timeAttack: {retryKey: F6}\n");
+        Files.writeString(directory.resolve("config.yaml"), "format: 2\n");
+        LegacyTimeAttackSettings.importOnce(storage, directory);
+        assertEquals(295, TimeAttackSettings.load(storage).retryKey());
     }
 
     @Test void oversizedConfigDoesNotCreateAMigrationResult() throws Exception {

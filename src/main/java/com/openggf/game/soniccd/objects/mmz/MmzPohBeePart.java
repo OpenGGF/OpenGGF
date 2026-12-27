@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.mmz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -12,7 +11,6 @@ import com.openggf.physics.TrigLookupTable;
 import java.util.List;
 
 /** One of Poh-Bee's swinging weights or a link. All parts use the body's native object ID. */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 final class MmzPohBeePart extends MmzObject implements TouchResponseProvider, SpawnRewindRecreatable,
         ObjectVisualFacing.NonDirectional {
     /** loc_20DAA2 (objects/r8/poh_bee.asm:112-136): the two weights start at different angles and lengths. */

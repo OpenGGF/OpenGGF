@@ -14,6 +14,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 
 sys.dont_write_bytecode = True
@@ -103,11 +104,15 @@ def prepare(task, home, started):
         timings['lease_wait_seconds'] = time.monotonic() - float(started)
         leases = (agent_lease(required=True), *activity)
         if not stage.exists():
-            stage.mkdir()
             archive = subprocess.check_output(['git', '-C', str(ROOT / 'tools/tracechaser'),
                                               'archive', PIN, 'bizhawk', 'bizhawk-headless', 'dependencies', 'docs'])
-            with tarfile.open(fileobj=io.BytesIO(archive)) as files:
-                files.extractall(stage, filter='data')
+            # A retry reuses any existing stage. Only expose a complete extraction.
+            with tempfile.TemporaryDirectory(dir=task) as scratch:
+                candidate = Path(scratch) / 'tree'
+                candidate.mkdir()
+                with tarfile.open(fileobj=io.BytesIO(archive)) as files:
+                    files.extractall(candidate, filter='data')
+                candidate.rename(stage)
         records = []
         selected_before_build = runtime_binding(home, stage)['installation']
         for name, cmd in (

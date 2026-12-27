@@ -22,6 +22,7 @@ import com.openggf.game.sonic2.resources.Sonic2RuntimePlcPublisher;
 import com.openggf.game.sonic2.specialstage.Sonic2SpecialStageResultsScreen;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.sonic2.specialstage.Sonic2SpecialStageIntro;
+import com.openggf.game.sonic2.specialstage.Sonic2SpecialStageConstants;
 import com.openggf.game.sonic2.specialstage.Sonic2SpecialStageManager;
 import com.openggf.game.sonic2.specialstage.Sonic2SpecialStagePlayer;
 import com.openggf.game.sonic2.specialstage.Sonic2SpecialStageRewindAdapter;
@@ -276,21 +277,18 @@ public class Sonic2SpecialStageProvider implements SpecialStageProvider, TouchSt
 
     @Override
     public int getDebugCompletionRingCount(int stageIndex) {
-        // Ring requirements at final checkpoint (checkpoint 3) for each stage
-        // From s2.asm Ring_Requirement_Table (solo mode)
-        int[][] requirements = {
-                { 30, 60, 90, 120 },   // Stage 1
-                { 40, 80, 120, 160 },   // Stage 2
-                { 50, 100, 140, 180 },  // Stage 3
-                { 50, 100, 140, 180 },  // Stage 4
-                { 60, 110, 160, 200 },  // Stage 5
-                { 70, 120, 180, 220 },  // Stage 6
-                { 80, 140, 200, 240 }   // Stage 7
-        };
-        if (stageIndex >= 0 && stageIndex < requirements.length) {
-            return requirements[stageIndex][3];
+        var loader = manager.getDataLoader();
+        if (loader == null || stageIndex < 0 || stageIndex >= Sonic2SpecialStageConstants.SPECIAL_STAGE_COUNT) {
+            return 100;
         }
-        return 100;
+        // SSStartNewAct (s2.asm:10132-10149) selects by roster. The emerald gate
+        // is quarter 2. The fourth entry in each row is unused (s2.asm:10187-10211).
+        boolean team = manager.getSonicPlayer() != null && manager.getTailsPlayer() != null;
+        try {
+            return loader.getRingRequirement(stageIndex, 2, team);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException("Cannot read the emerald ring requirement", e);
+        }
     }
 
     // ==================== Debug Methods ====================

@@ -31,7 +31,7 @@ public final class Sonic2CompetitionPolicy implements WorldSessionPolicyState {
         }
         session.bindPlayers(sonic, tails);
     }
-    @Override public void afterNativeTick(LevelFrameContext context, LogicalInputSnapshot input) { session.advanceActFlow(); }
+    @Override public void afterNativeTick(LevelFrameContext context, LogicalInputSnapshot input) { session.advanceActFlow(com.openggf.game.GameServices.audio()); }
     @Override public void failedAssembly(LevelLoadCause cause) { session.reset(); }
     @Override public void closeScreens() { }
     @Override public void retire() { session.reset(); }

@@ -4,6 +4,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+import wave
 
 import numpy as np
 from PIL import Image
@@ -214,6 +215,21 @@ class EditChecks(unittest.TestCase):
         self.assertEqual(frame.shape, (90, 160, 3))
         self.assertEqual(frame.dtype, np.uint8)
         self.assertGreater(frame.mean(), 200)
+
+    def test_mix_refuses_24_bit_audio_instead_of_decoding_noise(self):
+        with tempfile.TemporaryDirectory() as d:
+            clip = self.frames(d)
+            source = Path(d) / 'source.wav'
+            with wave.open(str(source), 'wb') as wav:
+                wav.setnchannels(2)
+                wav.setsampwidth(3)
+                wav.setframerate(kit.SR)
+                wav.writeframes(bytes(48))
+            edit = SmallEdit()
+            edit.S(kit.Game(0, 10, clip))
+            edit.bed(source, 0, 1.0)
+            with self.assertRaisesRegex(ValueError, '16-bit'):
+                edit.mix()
 
     def test_mix_places_bed_and_sfx_and_masters_below_full_scale(self):
         with tempfile.TemporaryDirectory() as d:

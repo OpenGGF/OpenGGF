@@ -16,6 +16,22 @@ public record ActResult(LaunchIntent.Mode mode, String game, int zone, int act, 
                         String keyMisses, int perfectCombo, int bestPerfectCombo) {
     public static final String FILE = "result.txt";
 
+    /** One live course and its returning hub share a registration. The file survives a restart. */
+    public static final class ReturnSlot {
+        private ActResult pending;
+
+        public void put(ActResult result, java.util.function.BiPredicate<String, String> write) {
+            pending = result;
+            write.test(FILE, result.encode());
+        }
+
+        public ActResult take(java.util.function.Supplier<ActResult> read) {
+            var current = pending;
+            pending = null;
+            return current == null ? read.get() : current;
+        }
+    }
+
     public ActResult(LaunchIntent.Mode mode, String game, int zone, int act, boolean cleared, long score,
                      double wpm, double accuracy, int bestChain, int kills, int hitsTaken, int rescues,
                      int rings, String grade, long tallyTotal, boolean emerald, String keyHits,

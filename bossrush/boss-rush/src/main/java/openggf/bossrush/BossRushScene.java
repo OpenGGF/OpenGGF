@@ -13,7 +13,6 @@ import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.SceneMenuChrome;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -26,7 +25,7 @@ final class BossRushScene implements ModScene {
     private List<String> installed = List.of();
     private List<BossRushGames> choices = List.of();
     private List<BossRushEncounter> route = List.of();
-    private Map<BossRushSettings.Character, List<String>> savedCustomRoutes = new EnumMap<>(BossRushSettings.Character.class);
+    private BossRushCustomRoute.LoadedRoutes savedCustomRoutes;
     private BossRushRoutePicker picker;
     private BossRushRun run;
     private BossRushRecords records;
@@ -130,7 +129,7 @@ final class BossRushScene implements ModScene {
 
     private void openPicker() {
         var catalog = BossRushCustomRoute.catalog(installed, settings.character());
-        var current = BossRushCustomRoute.resolve(savedCustomRoutes.get(settings.character()), catalog);
+        var current = BossRushCustomRoute.resolve(savedCustomRoutes.routes().get(settings.character()), catalog);
         picker = new BossRushRoutePicker(catalog, current);
         loadFailed = false;
         routeSaveFailed = false;
@@ -139,13 +138,13 @@ final class BossRushScene implements ModScene {
     private void commitCustomRoute(SceneContext ctx, List<BossRushCustomRoute.Unit> units,
                                    List<BossRushCustomRoute.Unit> catalog) {
         var merged = BossRushCustomRoute.mergePreservingUnavailable(
-                savedCustomRoutes.get(settings.character()), units, catalog);
+                savedCustomRoutes.routes().get(settings.character()), units, catalog);
         if (merged.isEmpty()) {
-            savedCustomRoutes.remove(settings.character());
+            savedCustomRoutes.routes().remove(settings.character());
         } else {
-            savedCustomRoutes.put(settings.character(), merged);
+            savedCustomRoutes.routes().put(settings.character(), merged);
         }
-        routeSaveFailed = !BossRushCustomRoute.saveAll(ctx.storage(), savedCustomRoutes);
+        routeSaveFailed = !savedCustomRoutes.save(ctx.storage());
         var expanded = BossRushCustomRoute.expand(units);
         settings = settings.withCustomRoute(expanded);
         route = settings.route();
@@ -154,7 +153,7 @@ final class BossRushScene implements ModScene {
 
     private List<BossRushEncounter> resolvedCustomEncounters(BossRushSettings.Character character) {
         var catalog = BossRushCustomRoute.catalog(installed, character);
-        var resolved = BossRushCustomRoute.resolve(savedCustomRoutes.get(character), catalog);
+        var resolved = BossRushCustomRoute.resolve(savedCustomRoutes.routes().get(character), catalog);
         return BossRushCustomRoute.expand(resolved);
     }
 

@@ -7,6 +7,7 @@ import com.openggf.net.identity.PlayerAppearance;
 import com.openggf.net.protocol.ReadyRules;
 import com.openggf.net.protocol.ChatMode;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -42,6 +43,7 @@ import java.util.TreeMap;
 public final class TimeAttackSettings {
     /** Storage file name inside the mod's private storage. */
     public static final String FILE_NAME = "settings.txt";
+    private static final String RECOVERY_FILE = "settings-recovered.txt";
     public static final int DEFAULT_HOST_PORT = 27888;
     /** Longest accepted text value (a full IPv6 LAN invite fits in 192 characters). */
     public static final int MAX_TEXT_LENGTH = 192;
@@ -68,17 +70,60 @@ public final class TimeAttackSettings {
     private static final int RETRY_TICKS = 60;
     private String publishedEncoding = encode();
     private boolean publicationConfirmed;
+    private String saveFile = FILE_NAME;
     private boolean pendingPublication;
     private int retryTicks;
     private String publicationNotice = "";
     private String publicationNoticeId = "";
+
+    static boolean settingsFile(String file) {
+        return FILE_NAME.equals(file) || file.matches("settings-recovered(-[0-9]+)?\\.txt");
+    }
 
     /** Reads the stored settings, or the defaults when none are stored or the store is null. */
     public static TimeAttackSettings load(ModStorage storage) {
         if (storage == null) {
             return new TimeAttackSettings();
         }
-        return storage.read(FILE_NAME).map(TimeAttackSettings::parse).orElseGet(TimeAttackSettings::new);
+        var primary = storage.read(FILE_NAME);
+        if (primary.isPresent()) return parse(primary.get());
+        var files = storage.list();
+        if (!files.contains(FILE_NAME)) {
+            // The user may have removed the damaged original and left only a numbered recovery.
+            for (String file : files) {
+                if (!settingsFile(file)) continue;
+                var recovered = storage.read(file);
+                if (recovered.isEmpty()) continue;
+                var settings = parse(recovered.get());
+                settings.saveFile = file;
+                return settings;
+            }
+            return new TimeAttackSettings();
+        }
+
+        // If the binary limit prevents checking a recovery file, preserve it too.
+        String file = RECOVERY_FILE;
+        for (int n = 2; ; n++) {
+            var replacement = storage.read(file);
+            if (replacement.isPresent() || !files.contains(file)
+                    || storage.readBytes(file).map(TimeAttackSettings::damagedText).orElse(false)) {
+                var settings = replacement.map(TimeAttackSettings::parse).orElseGet(TimeAttackSettings::new);
+                settings.saveFile = file;
+                return settings;
+            }
+            file = "settings-recovered-" + n + ".txt";
+        }
+    }
+
+    // Only replace an existing recovery file when its bytes confirm damage.
+    private static boolean damagedText(byte[] bytes) {
+        if (bytes.length > ModStorage.MAX_TEXT_BYTES) return true;
+        try {
+            StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes));
+            return false;
+        } catch (java.nio.charset.CharacterCodingException invalid) {
+            return true;
+        }
     }
 
     /** Checked publication: refusals and nonfatal storage faults retain the current accepted values. */
@@ -86,7 +131,14 @@ public final class TimeAttackSettings {
         String candidate = encode();
         boolean saved;
         try {
-            saved = storage != null && storage.write(FILE_NAME, candidate);
+            // A restored original takes priority over the recovery file.
+            if (!FILE_NAME.equals(saveFile) && storage != null && storage.read(FILE_NAME).isPresent()) {
+                publicationNotice = "Save not confirmed";
+                publicationNoticeId = "settings.pub.unconfirmed";
+                pendingPublication = false;
+                return false;
+            }
+            saved = storage != null && storage.write(saveFile, candidate);
         } catch (RuntimeException failure) {
             saved = false;
         }

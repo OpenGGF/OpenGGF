@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.graphics.FadeManagerInternalAccess.ScopedCompletion;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunHost;
@@ -94,10 +95,12 @@ final class SceneRunLauncher implements SceneGameplay {
             if (reason == RunEndReason.LOAD_FAILED) {
                 returnToScene.accept(reason); // the launch fade already left the screen black
             } else {
-                gameLoop.fadeOutTo(() -> returnToScene.accept(reason));
+                Runnable abandonVisit = gameLoop.modSceneHost.beginRunReturn();
+                gameLoop.fadeOutTo(new ScopedCompletion(gameLoop.hostedRuns::releaseExitPicture,
+                        () -> returnToScene.accept(reason), abandonVisit));
             }
         });
-        gameLoop.hostedRuns.keepClockForSceneExit();
+        gameLoop.hostedRuns.returnThroughSceneFade();
         if (behindScene) {
             gameLoop.hostedRuns.setSceneOverlay(new HostedRunController.SceneOverlay() {
                 @Override public void update(com.openggf.control.InputHandler input) {

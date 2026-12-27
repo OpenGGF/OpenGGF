@@ -465,6 +465,10 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
 
     void setTwoAxisCursorPlacement(boolean twoAxisCursorPlacement) {
         this.twoAxisCursorPlacement = twoAxisCursorPlacement;
+        ensureTwoAxisRespawnCapacity();
+    }
+
+    private void ensureTwoAxisRespawnCapacity() {
         if (twoAxisCursorPlacement && objState.length < spawns.size()) {
             objState = Arrays.copyOf(objState, spawns.size());
         }
@@ -935,6 +939,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
     void replaceSpawnsAndReset(List<ObjectSpawn> newSpawns, boolean upfrontActive) {
         nativeUpfrontActive = upfrontActive;
         replaceSpawns(newSpawns);
+        ensureTwoAxisRespawnCapacity();
         occurrenceKeys.clear();
         noncanonicalIndexKeys.clear();
         nativePlacementSource = List.copyOf(newSpawns);

@@ -626,10 +626,18 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, com.openggf.g
         }
         sheets.put(key, sheet);
         PatternSpriteRenderer renderer = new PatternSpriteRenderer(sheet);
-        renderers.put(key, renderer);
-        rendererKeys.add(key);
-        sheetOrder.add(sheet);
-        rendererOrder.add(renderer);
+        PatternSpriteRenderer previous = renderers.put(key, renderer);
+        if (previous == null) {
+            rendererKeys.add(key);
+            sheetOrder.add(sheet);
+            rendererOrder.add(renderer);
+        } else {
+            // Same-zone reloads rebuild sheets from the new level tiles. Results has
+            // a renderer key but a separate atlas, so only use the regular upload order.
+            int index = rendererOrder.indexOf(previous);
+            sheetOrder.set(index, sheet);
+            rendererOrder.set(index, renderer);
+        }
     }
 
     @Override

@@ -774,6 +774,31 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
         }
         exitPublicationComplete = true;
 
+        // Authored goals have separate layouts and no native screen event
+        // to consume an in-place Apparent_act change.
+        var levelManager = services().levelManager();
+        var module = services().gameModule();
+        if (levelManager != null && module != null) {
+            var zones = module.getZoneRegistry();
+            int current = levelManager.getCurrentZone();
+            if (zones != null && current >= 0 && current < zones.getZoneCount()
+                    && zones.zoneKey(current) instanceof com.openggf.game.ZoneKey.Mod) {
+                var next = zones.progressionPlan().next(zones.progressionTopology(), current, services().currentAct());
+                services().gameState().setEndOfLevelActive(false);
+                if (next instanceof com.openggf.game.ZoneProgressionPlan.Successor destination) {
+                    com.openggf.game.sonic3k.dataselect.S3kSaveSnapshotProvider.saveCampaignExit(
+                            services(), zones.zoneKey(destination.zone()), destination.act());
+                    com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
+                            services(), destination.zone(), destination.act());
+                } else {
+                    services().requestSessionSave(com.openggf.game.save.SaveReason.PROGRESSION_SAVE);
+                    services().requestCreditsTransition();
+                }
+                ObjectLifetimeOps.deleteNoRespawn(this);
+                return;
+            }
+        }
+
         int zone = services().romZoneId();
         // Zones whose Act 1 → Act 2 boundary is a seamless level reload:
         //   HCZ (zone $01): HCZ1BGE_DoTransition

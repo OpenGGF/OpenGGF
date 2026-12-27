@@ -1,7 +1,10 @@
 package com.openggf.control;
 
 import com.openggf.game.TouchControlsRenderer;
+import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.OrthoMatrix;
+import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.graphics.TexturedQuadRenderer;
 import com.openggf.graphics.PixelFontTextRenderer;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.TouchPreferences;
@@ -451,6 +454,57 @@ class TestTouchControls {
                 assertEquals(0, channelAt(pad.x() - pad.radius(), pad.y() - pad.radius(), 2));
                 assertEquals(0, channelAt(240, pad.y(), 2));
                 assertTrue(channelAt(jump.x(), jump.y(), 0) > 200);
+            } finally {
+                renderer.cleanup();
+            }
+        }
+    }
+
+    @Test
+    void unchangedControlsReuseResidentVerticesAndRebuildAfterOtherDraws() {
+        class CountingQuads extends TexturedQuadRenderer {
+            int uploads;
+            @Override public void drawColoredTextureBatch(int texture, float[] data, int count) {
+                uploads++;
+                super.drawColoredTextureBatch(texture, data, count);
+            }
+        }
+        try (var context = PresentationOffscreenTestContext.openConfigured(480, 240,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            var quads = new CountingQuads();
+            var renderer = new PixelFontTextRenderer(new MenuPixelFont()) {
+                @Override protected TexturedQuadRenderer createRenderer() { return quads; }
+            };
+            try {
+                glViewport(0, 0, 480, 240);
+                glClearColor(0, 0, 0, 1);
+                renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, 320, 0, 224));
+                var controls = enabledControls();
+                var layout = geometry(true);
+                var overlay = new TouchControlsRenderer();
+                java.util.function.Function<Float, int[]> picture = opacity -> {
+                    glClear(GL_COLOR_BUFFER_BIT);
+                    overlay.draw(layout, controls.appearance(layout), renderer,
+                            TouchControlContext.GAMEPLAY, TouchStageControls.Directions.ALL, opacity);
+                    return ScreenshotCapture.captureFramebuffer(480, 240).pixels();
+                };
+                int[] first = picture.apply(1f);
+                int initial = quads.uploads;
+                assertTrue(initial > 0);
+                assertArrayEquals(first, picture.apply(1f));
+                assertEquals(initial, quads.uploads);
+                var font = (MenuPixelFont) renderer.font();
+                font.fillRect(0, 0, 4, 4, 1, 1, 1, 1);
+                assertArrayEquals(first, picture.apply(1f));
+                assertTrue(quads.uploads > initial + 1);
+                var jump = layout.jump();
+                controls.touch(1, DOWN, layout, jump.x(), jump.y(), true);
+                int[] pressed = picture.apply(1f);
+                assertFalse(java.util.Arrays.equals(first, pressed));
+                assertArrayEquals(pressed, picture.apply(1f));
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                assertFalse(java.util.Arrays.equals(picture.apply(1f), picture.apply(.4f)));
             } finally {
                 renderer.cleanup();
             }

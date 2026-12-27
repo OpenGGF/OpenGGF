@@ -46,6 +46,23 @@ class PersistenceTest {
         }
     }
 
+    @Test void ghostFollowsRetriesButNeverChangesGames() {
+        MemoryStorage storage = new MemoryStorage();
+        PracticeHost host = new PracticeHost();
+        host.prepare("s2", storage);
+        host.onLevelReady(null);
+        host.afterStep(step(0, false));
+        host.onLevelReady(null);
+        host.afterStep(step(0, false));
+        assertEquals(1, host.ghosts().size());
+        host.afterStep(step(1, true));
+        host.onRunEnded(RunEndReason.ACT_COMPLETED);
+        host.prepare("s1", storage);
+        host.onLevelReady(null);
+        host.afterStep(step(0, false));
+        assertTrue(host.ghosts().isEmpty());
+    }
+
     private static RunStep step(long index, boolean complete) {
         return new RunStep(index, 8, false, new PlayerPose(100, 200, 0, false, false, 2, false), complete, -1, false);
     }

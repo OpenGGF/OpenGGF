@@ -15,7 +15,6 @@ import java.util.List;
  * ({@code byte_20695E}, :47-49: {@code $A0}, {@code $60} sign-extended: {@code camera X + $A0 - $60} and
  * {@code + $A0 + $60}) and sits two pixels below {@code water_y}; it never despawns.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjWaterSurface extends TtzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** {@code object_spawn_pool}, the first dynamic slot, where InitStage creates it (r4/main.asm:249). */
     public static final int LEVEL_START_SLOT = 32;

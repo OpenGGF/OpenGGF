@@ -471,7 +471,8 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         }
 
         // Load zone-specific letters if zone changed
-        if (lastLoadedZone != zoneIndex) {
+        if (artLoaded && combinedPatterns != null && titleCard2RawPatterns != null
+                && lastLoadedZone != zoneIndex) {
             loadZoneLetters(zoneIndex);
             lastLoadedZone = zoneIndex;
             // Force GPU cache refresh when letters change

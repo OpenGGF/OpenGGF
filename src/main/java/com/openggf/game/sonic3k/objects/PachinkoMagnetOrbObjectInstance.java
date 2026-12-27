@@ -90,12 +90,12 @@ public class PachinkoMagnetOrbObjectInstance extends AbstractObjectInstance impl
         }
 
         if (state.cooldownFrames > 0) {
+            // loc_4A53A returns even on the decrement to zero.
             state.cooldownFrames--;
             if (state.cooldownFrames == 0) {
                 restoreReleasedPlayerPriority(player);
-            } else {
-                return;
             }
+            return;
         }
 
         if (player.isDebugMode() || player.getDead() || player.isHurt()) {
@@ -303,7 +303,8 @@ public class PachinkoMagnetOrbObjectInstance extends AbstractObjectInstance impl
     }
 
     private void restoreReleasedPlayerPriority(AbstractPlayableSprite player) {
-        setRenderPriority(player, RenderPriority.PLAYER_DEFAULT, true);
+        // loc_4A4F6 and loc_4A53A write priority alone. Keep the last orbit art bit.
+        setRenderPriority(player, RenderPriority.PLAYER_DEFAULT, player.isHighPriority());
     }
 
     private void setRenderPriority(AbstractPlayableSprite player, int bucket, boolean highPriority) {

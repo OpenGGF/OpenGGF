@@ -285,7 +285,7 @@ public class GameLoop {
                 this::doEnterLevelSelectFromTitleScreen, this::startLevelFromTitleScreenImmediate,
                 this::publishNativeGameplayMode, () -> inputHandler, () -> currentGameMode);
         this.liveRewindManager = new LiveRewindManager(
-                configService, audioManager, () -> currentGameMode);
+                configService, audioManager, () -> currentGameMode, this::isRewindBlocked);
         this.liveRewindBoundaryReporter = new GameLoopRewindBoundaryReporter(
                 liveRewindManager, () -> TraceSessionLauncher.active() == null);
         this.levelIterationAdmission = new LevelIterationAdmissionController(context ->
@@ -349,9 +349,11 @@ public class GameLoop {
         installLiveRewindBoundaryReporter();
     }
 
+    private final java.util.function.Supplier<InputHandler> inputHandlerSupplier = this::getInputHandler;
+
     void refreshRuntimeBindings() {
         GameplayModeContext currentGameplayMode = resolveGameplayModeContext();
-        liveRewindManager.bindOwner(TraceSessionLauncher.active() == null
+        liveRewindManager.refreshOwner(TraceSessionLauncher.active() == null
                         ? (suspension.parked() ? suspension.parkedOwner() : currentGameplayMode) : null,
                 suspension.parked(), currentGameMode);
         if (currentGameplayMode == null || !currentGameplayMode.isGameplayRuntimeReady()) {
@@ -379,7 +381,7 @@ public class GameLoop {
         }
         this.gameplayMode = currentGameplayMode;
         this.spriteManager = currentGameplayMode.getSpriteManager();
-        com.openggf.sprites.managers.SpriteManagerInternalAccess.bindLevelEntryController(spriteManager, this::getInputHandler);
+        com.openggf.sprites.managers.SpriteManagerInternalAccess.bindLevelEntryController(spriteManager, inputHandlerSupplier);
         this.camera = currentGameplayMode.getCamera();
         this.timerManager = currentGameplayMode.getTimerManager();
         this.levelManager = currentGameplayMode.getLevelManager();
@@ -468,6 +470,11 @@ public class GameLoop {
     /** Draws the hosted run's screen-space overlay above the level and stock HUD. */
     public void renderHostedRunOverlay() {
         GameLoopWorldPolicyPresentation.renderOverlay(this, engineServices);
+    }
+
+    /** Non-hosted gameplay observers own a separate, post-fade layer. */
+    public void renderWorldPolicyOverlay() {
+        GameLoopWorldPolicyPresentation.renderWorldOverlay(this, engineServices);
     }
 
     public boolean shouldSuppressUserRecordingSceneRendering() {
@@ -1554,6 +1561,7 @@ public class GameLoop {
         }
 
         syncPlaybackInputBridge();
+        boolean titleCard = currentGameMode == GameMode.TITLE_CARD;
         LevelFrameResult admission = levelIterationAdmission.admit(
                 currentGameMode, () -> updateTitleCardMode(doFrameStep),
                 titleCardLifecycle::releaseResult, levelManager, gameplayMode,
@@ -1576,6 +1584,11 @@ public class GameLoop {
             return false;
         }
         if (admission == LevelFrameResult.SETUP_ONLY) {
+            // A title release that admits gameplay already updates the menu in admitStep.
+            if (titleCard && hostedRuns.updateMenuDuringTitleCard(inputHandler)
+                    && !resolveFadeManager().isActive()) {
+                handleHostedRunRequest(false);
+            }
             // Locked title/load iterations skip the ordinary frame tail, but
             // still consume host input edges (including the unpause press).
             inputHandler.update();
@@ -1785,17 +1798,7 @@ public class GameLoop {
                 updateNonGameplayAudio(doFrameStep);
                 return false;
             }
-            RunEndReason leaveReason = hostedRuns.consumeLeave();
-            if (leaveReason != null) {
-                userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
-                endHostedRun(leaveReason);
-                levelIterationAdmission.finishPlaybackBoundary(
-                        false, playbackDebugManager, userRecordingControls);
-                updateNonGameplayAudio(doFrameStep);
-                return false;
-            }
-            if (hostedRuns.consumeRetry()) {
-                requestHostedRunRetry(false);
+            if (handleHostedRunRequest(true)) {
                 levelIterationAdmission.finishPlaybackBoundary(
                         false, playbackDebugManager, userRecordingControls);
                 updateNonGameplayAudio(doFrameStep);
@@ -2022,6 +2025,19 @@ public class GameLoop {
      */
     private void requestHostedRunRetry(boolean actCompleted) {
         hostedRuns.requestRetry(levelManager, resolveGameplayModeContext(), actCompleted);
+    }
+
+    /** A menu can leave during a title card. Retrying still requires the ordinary level boundary. */
+    private boolean handleHostedRunRequest(boolean allowRetry) {
+        RunEndReason reason = hostedRuns.consumeLeave();
+        if (reason != null) {
+            userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
+            endHostedRun(reason);
+            return true;
+        }
+        if (!allowRetry || !hostedRuns.consumeRetry()) return false;
+        requestHostedRunRetry(false);
+        return true;
     }
 
     /** Ends the session's hosted run and hands control back to its host. */
@@ -2311,7 +2327,7 @@ public class GameLoop {
                 || GameLoopLevelDemo.find(currentGameMode, levelManager) != null;
     }
 
-    private boolean protectedInputSession() {
+    boolean protectedInputSession() {
         return demoOwnsInput() || TraceSessionLauncher.active() != null
                 || playbackDebugManager.hasActiveOrScheduledSession()
                 || userRecordingSessionLauncher.hasActiveRecordingSession();
@@ -2541,6 +2557,10 @@ public class GameLoop {
     /** Gameplay teardown shared by the master-title return and a hosted run's scene return. */
     void tearDownGameplayForReturn() {
         escapeToMasterTitleController.reset();
+        // A parked visit can resume. A discarded one must never release into the next game.
+        titleCardLifecycle.destination(PostTitleCardDestination.LEVEL);
+        bonusSession.retireForSessionReset();
+        endingSession.retireForSessionReset();
         levelIterationAdmission.reset();
         userRecordingSessionLauncher.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
         userRecordingSessionLauncher.endPlaybackSession();

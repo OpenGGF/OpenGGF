@@ -11,7 +11,6 @@ import com.openggf.level.objects.ObjectVisualFacing;
  * The routine ends in {@code CheckObjectDespawn} (:9). Its sprite flags set only bit 2, so there is no
  * on-screen width ({@code oWidth} stays 0) and the despawn range is the chunk test alone.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjMesh extends SszObject implements ObjectVisualFacing.NonDirectional {
     public ObjMesh(ObjectSpawn spawn) {
         super(spawn, "Mesh");

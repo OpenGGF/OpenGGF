@@ -159,7 +159,9 @@ The engine asks its `beforeFrame` method what to do on every frame.
 ```
 
 `HOLD` freezes the world, and `ADVANCE_NATIVE_INPUT` gives the player normal control. This is the
-heart of the controller, not a complete class. Register it with a
+part that decides whether to advance. Your controller must also implement
+`beforeTick(CourseControl, LogicalInputSnapshot)`, `afterTick(CourseControl, boolean)` and
+`RewindSnapshottable` with your snapshot type. Register it with a
 [GameServiceBundle](../../src/main/java/com/openggf/game/GameServiceBundle.java) through
 `ModContext.registerServiceBundle`, using `builder().frameController(localKey, controller)`. That also
 connects it to rewind, so use the same controller object for both.
@@ -172,8 +174,9 @@ still follow their own rules, which are in the
 [controlled level reference](content-mods.md#controlled-level-modes-and-course-views).
 
 Two similar options cause confusion. `ADVANCE_CONTROLLED` runs the game with input that you supply,
-which is no input at all by default. The older `beforeTick(true)` does the same, so neither one gives
-control back to the player.
+which is no input at all by default. If you use the default `beforeFrame`, returning `true`
+from `beforeTick` selects `ADVANCE_CONTROLLED`. To pass through player input, return
+`ADVANCE_NATIVE_INPUT` from your own `beforeFrame` as shown above.
 
 ### Look after the menu
 
@@ -290,7 +293,7 @@ tests the factories themselves.
 
 Use the [level editor](../guide/creating/level-editor.md) before you write any code.
 
-1. Make a level and press F5 to play it.
+1. Make a level and press **F5** (**Playtest from level start**).
 2. Put the goal, `openggf:authored-goal`, where the act should end. The editor doesn't add one for you.
 3. Add your saved levels to **Campaign levels** in order, then choose **Export playable campaign**.
 

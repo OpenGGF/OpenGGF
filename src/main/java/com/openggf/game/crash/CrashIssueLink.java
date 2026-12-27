@@ -36,11 +36,21 @@ public final class CrashIssueLink {
             query = encode(fields(report, reportFileName, report.shortTrace(frames)));
             if (query.length() <= MAX_QUERY_LENGTH) return query;
         }
-        // Even one line per throwable is too long (a huge message): cut the error text itself.
+        // A long mod list can exceed the limit even with no trace. Keep the exception
+        // and report filename in preference to facts already in the attached report.
+        var fields = fields(report, reportFileName, "");
+        for (String key : List.of("session", "version", "report-file", "title")) {
+            if (encode(fields).length() <= MAX_QUERY_LENGTH - 512) break;
+            fields.remove(key);
+        }
         String trace = report.shortTrace(0);
-        while (query.length() > MAX_QUERY_LENGTH && trace.length() > 80) {
-            trace = trace.substring(0, trace.length() * 3 / 4) + "\n... (shortened; see the attached report)";
-            query = encode(fields(report, reportFileName, trace));
+        fields.put("error", trace);
+        query = encode(fields);
+        while (query.length() > MAX_QUERY_LENGTH) {
+            // Shorten only the original text. Repeatedly cutting the suffix can stall.
+            trace = trace.substring(0, trace.length() - (trace.length() + 3) / 4);
+            fields.put("error", trace + "\n... (shortened; see the attached report)");
+            query = encode(fields);
         }
         return query;
     }

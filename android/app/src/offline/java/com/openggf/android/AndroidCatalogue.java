@@ -6,4 +6,5 @@ import com.openggf.platform.PlatformHost;
 final class AndroidCatalogue {
     private AndroidCatalogue() { }
     static PlatformHost.CatalogueFeed configured() { return null; }
+    static PlatformHost.MarketplaceFeed marketplace() { return null; }
 }

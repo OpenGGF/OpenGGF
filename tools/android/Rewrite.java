@@ -471,7 +471,7 @@ class Rewrite {
     };
 
     // Native record annotations crash the Android 14 collector during scene entry.
-    // Retain java.lang.Record, accessors and the canonical constructor. The worker's
+    // Retain java.lang.Record, accessors and the canonical constructor.
     // IndexedRecords reads the ordered names directly from the defining class.
     private static ClassVisitor creatorRecord(ClassVisitor target) {
         return new ClassVisitor(ASM9, target) {

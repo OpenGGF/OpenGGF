@@ -836,5 +836,45 @@
       "origin": "gemini-4-neon",
       "reviewed": false
     }
+  },
+  "prof.inactive": "Sin efecto en esta versión.",
+  "@prof.inactive": {
+    "x-openggf": {
+      "sourceHash": "2ef42101caa13c6d8b875704583c416da90c167509d9f1dd8eb1635fdb625abc",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "weather.4": "ENJAMBRE DE BADNIKS",
+  "@weather.4": {
+    "x-openggf": {
+      "sourceHash": "b78a8f508fff61ee8b88debca14d3d53c432b29a565fc5bbd836730979f8b3e5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "museum.band.0": "de mármol",
+  "@museum.band.0": {
+    "x-openggf": {
+      "sourceHash": "49abd5ea67a58c2f36ba173433d346db91a1c08ba78501ec1313b9c9ded09fe7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "museum.band.1": "Labyrinth",
+  "@museum.band.1": {
+    "x-openggf": {
+      "sourceHash": "550406b299beb429575c096a5e463be53675350583ce71b759b30c93cd8e71d4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "museum.band.2": "Scrap Brain",
+  "@museum.band.2": {
+    "x-openggf": {
+      "sourceHash": "218dece5db9ca8a13149e1d1f0f3dacf065c84ac91fbd5f6d48270898f903952",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
   }
 }

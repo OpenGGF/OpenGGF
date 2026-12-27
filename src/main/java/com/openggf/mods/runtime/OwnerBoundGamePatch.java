@@ -80,6 +80,23 @@ public final class OwnerBoundGamePatch {
         return handler instanceof Handler owned && owned.base instanceof GameModule inherited ? inherited : null;
     }
 
+    /** Find the innermost patch that returned this exact level. Outer patches may delegate
+     * an override unchanged. Never reload a level or ask a patch about its ownership. */
+    public static String levelOwner(GameModule module, com.openggf.level.Level level) {
+        if (level == null) return null;
+        String owner = null;
+        while (module != null) {
+            if (module instanceof DelegatingGameModule decorator) {
+                module = decorator.base();
+            } else if (Proxy.isProxyClass(module.getClass())
+                    && Proxy.getInvocationHandler(module) instanceof Handler handler) {
+                if (handler.override != null && handler.override.get() == level) owner = handler.owner;
+                module = handler.inheritedModule();
+            } else break;
+        }
+        return owner;
+    }
+
     /** Engine-only BOOL proof for the fixed native title operation, never delegate access. */
     public static boolean hasNativeTitleWorldUpdate(Object provider) {
         requireEngineCaller();
@@ -115,6 +132,7 @@ public final class OwnerBoundGamePatch {
         // The delegate/base class pair is fixed for this handler and dies with the projection.
         private final Map<Method, Boolean> inheritedMethods;
         String rewindKey;
+        private java.lang.ref.WeakReference<com.openggf.level.Level> override;
 
         Handler(String owner, Object delegate, Object base, ModFaultBoundary boundary,
                 IdentityHashMap<Object, Object> wrappers, boolean rewindOnly) {
@@ -174,10 +192,21 @@ public final class OwnerBoundGamePatch {
                     && declaring == base.getClass().getMethod(method.getName(), method.getParameterTypes()).getDeclaringClass();
         }
         private Object returned(Method method, Object[] args, Object value, Object inherited, boolean adapters) {
+            if (delegate instanceof GameModule && method.getName().equals("loadLevelOverride")
+                    && value instanceof com.openggf.level.Level level) {
+                // An override can replace a stock act without registering a new zone.
+                override = new java.lang.ref.WeakReference<>(level);
+            }
             if (method.getName().equals("freshLevelStartPosition")
                     && (!(value instanceof Optional<?> position)
                     || position.isPresent() && !(position.orElseThrow() instanceof com.openggf.game.LevelStartPosition))) {
                 throw new IllegalArgumentException("freshLevelStartPosition must return Optional<LevelStartPosition>");
+            }
+            // ControlledFrameRuntime requires both values. Reject a missing result
+            // here while the callback is still attributed to its registered owner.
+            if (value == null && delegate instanceof com.openggf.game.mode.GameplayFrameController
+                    && (method.getName().equals("beforeFrame") || method.getName().equals("nativeInput"))) {
+                throw new IllegalArgumentException(method.getName() + " returned null");
             }
             value = OwnerBoundInitialization.returned(owner,boundary,com.openggf.io.ModInputLimits.DEFAULT_MAX_COLLECTION_ENTRIES,
                     delegate,method,value);
@@ -239,7 +268,7 @@ public final class OwnerBoundGamePatch {
                 Handler handler = new Handler(owner, value, inherited, boundary, wrappers, false);
                 ClassLoader loader = contract.getClassLoader() == null ? GameModule.class.getClassLoader() : contract.getClassLoader();
                 Object wrapped = Proxy.newProxyInstance(loader, interfaces.toArray(Class<?>[]::new),
-                        com.openggf.game.internal.NativeProviderDispatch.authenticate(handler, value));
+                        com.openggf.game.internal.NativeProviderDispatch.authenticate(handler, value, owner));
                 if (value instanceof RewindSnapshottable<?> adapter) {
                     handler.rewindKey = com.openggf.game.rewind.RewindAdapterOwnership.bindDelegate(wrapped, value, owner,
                             boundary.call(owner, adapter::key));

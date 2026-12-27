@@ -122,6 +122,18 @@ public final class AudioPresentationProducer {
 
     private static final int MAX_PCM_OVERLAYS = 4;
 
+    /**
+     * Whether a forward packet depends only on audio-owned state. Scene PCM,
+     * overlays, captures and recorded replays belong to code that runs with
+     * the game, so they keep the presentation on the host.
+     */
+    public boolean canPresentAwayFromHost() {
+        assertOwnerThread();
+        return !closed && !presenting && smpsSession != null && captureCount == 0
+                && scenePcmSource == null && pcmOverlays.isEmpty()
+                && recordedReplayCount == 0 && activeReplay == null && outgoing == null;
+    }
+
     private boolean canChangePcmOverlays() {
         assertOwnerThread();
         if (closed || presenting) return false;
@@ -277,7 +289,7 @@ public final class AudioPresentationProducer {
             throw new IllegalArgumentException(
                     "crossfadeFrames must be non-negative");
         }
-        ownerThread = Thread.currentThread();
+        ownerThread = AudioPresentationHandover.currentOwner();
         this.sampleRate = sampleRate;
         this.frameRate = frameRate;
         maxStereoFrames = (sampleRate + frameRate - 1) / frameRate;
@@ -291,7 +303,7 @@ public final class AudioPresentationProducer {
         }
         this.sink = requireCompatibleSink(sink);
         clock = new AudioFrameClock(sampleRate, frameRate);
-        history = new PcmHistoryRing(historyFrames);
+        history = new PcmHistoryRing(historyFrames, false);
         silence = new short[maxStereoFrames * CHANNELS];
         reversePcm = new short[maxStereoFrames * CHANNELS];
         forwardPcm = new short[maxStereoFrames * CHANNELS];
@@ -669,7 +681,7 @@ public final class AudioPresentationProducer {
 
     public void clearHistory() {
         assertOwnerBoundary();
-        history.clear();
+        resetHistoryStorage();
         selectedRestore = null;
         selectedRestoreResolver = null;
         discardPreparedRestore(preparedSelectedRestore);
@@ -679,8 +691,16 @@ public final class AudioPresentationProducer {
         }
     }
 
+    private void resetHistoryStorage() {
+        if (historyArmed) history.clear();
+        else history.releaseStorage();
+    }
+
     public void setHistoryArmed(boolean armed) {
         assertOwnerBoundary();
+        // A parked consumer disarms temporarily. Keep its samples and any
+        // held cursor until a hard boundary, then reclaim unused storage.
+        if (armed && !historyArmed) history.prepareStorage();
         historyArmed = armed;
     }
 
@@ -829,7 +849,7 @@ public final class AudioPresentationProducer {
         }
         commitPreparedRestore(preparePresentationRestore(snapshot, resolver));
         if (!preservePresentation) {
-            history.clear();
+            resetHistoryStorage();
             reverseCursor = null;
             reverseActive = false;
             selectedRestore = null;
@@ -1119,12 +1139,13 @@ public final class AudioPresentationProducer {
         // The retiring session supplies only a mixed tail. Move the single
         // output timeline's backing store *after* compatibility checks. Its
         // old samples must never become readable in the next world. Give the
-        // retired graph our scratch packet so close cannot wipe the new PCM.
+        // retired graph our unused timeline so close cannot wipe the new PCM.
         var scratch = history;
         history = previous.history;
         previous.history = scratch;
         history.startNewTimeline();
         historyArmed = previous.historyArmed;
+        previous.historyArmed = false;
         outgoing = previous;
     }
 
@@ -1250,7 +1271,7 @@ public final class AudioPresentationProducer {
                 registry.clear();
             } finally {
                 try {
-                    history.clear();
+                    history.releaseStorage();
                 } finally {
                     try {
                         sink.close();
@@ -1780,7 +1801,7 @@ public final class AudioPresentationProducer {
     }
 
     private void assertOwnerThread() {
-        if (Thread.currentThread() != ownerThread) {
+        if (AudioPresentationHandover.currentOwner() != ownerThread) {
             throw new IllegalStateException(
                     "audio presentation producer accessed off owner thread");
         }

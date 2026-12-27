@@ -47,7 +47,7 @@ public final class CardRecipes {
             }
             int colon = line.indexOf(": ");
             if (colon < 0) {
-                throw new IllegalArgumentException("cards.txt line " + (n + 1) + ": expected 'card-id: layers'");
+                throw new IllegalArgumentException("art recipe line " + (n + 1) + ": expected 'card-id: layers'");
             }
             String id = line.substring(0, colon).strip();
             List<Layer> layers = new ArrayList<>();
@@ -75,10 +75,10 @@ public final class CardRecipes {
         int required = switch (kind) {
             case "hero", "rom" -> 3;
             case "bg", "icon", "fx", "monitor" -> 2;
-            default -> throw new IllegalArgumentException("cards.txt line " + line + ": unknown layer '" + kind + "'");
+            default -> throw new IllegalArgumentException("art recipe line " + line + ": unknown layer '" + kind + "'");
         };
         if (t.length < required) {
-            throw new IllegalArgumentException("cards.txt line " + line + ": '" + text + "' is missing words");
+            throw new IllegalArgumentException("art recipe line " + line + ": '" + text + "' is missing words");
         }
         String key = t[1];
         int[] frames = {0};
@@ -121,7 +121,7 @@ public final class CardRecipes {
                 x = Float.parseFloat(xy[0]);
                 y = Float.parseFloat(xy[1]);
             } else {
-                throw new IllegalArgumentException("cards.txt line " + line + ": unknown word '" + w + "'");
+                throw new IllegalArgumentException("art recipe line " + line + ": unknown word '" + w + "'");
             }
         }
         return new Layer(kind, key, frames, ticks, anim, x, y, flip, scale, alpha);

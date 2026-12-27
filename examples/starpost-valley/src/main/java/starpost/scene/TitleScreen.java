@@ -58,7 +58,7 @@ final class TitleScreen implements Screen {
                     if (game != null) {
                         shell.game = game;
                         shell.sfx(Sfx.STARPOST);
-                        shell.go(new PlayScreen(shell));
+                        shell.go(DayEndScreen.morningSequence(shell));
                     }
                 }
                 case 2 -> shell.push(new OptionsMenu(false));

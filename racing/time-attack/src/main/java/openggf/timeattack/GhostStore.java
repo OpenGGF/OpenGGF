@@ -99,14 +99,17 @@ public final class GhostStore {
         IOException rejected=null;
         for(Path path:List.of(best,stemSuffix(best,"-prev1"),stemSuffix(best,"-prev2"))) {
             if(!Files.exists(path))continue;
-            try { return Optional.of(readMatching(path,key)); }
+            try {
+                var recording=readMatching(path,key);
+                if(comparable(recording))return Optional.of(recording);
+            }
             catch(IOException invalid) { if(rejected==null)rejected=invalid; }
         }
         if(rejected!=null)throw rejected;
         return Optional.empty();
     }
 
-    /** Visible outcome for callers; rejected primaries never acquire overwrite authority from recovery. */
+    /** A rejected record can be superseded only after it has been archived. */
     public SaveResult saveBest(GhostRecording candidate,AttemptInputRecording inputs) {
         try { return saveChecked(candidate,inputs); }
         catch(RejectedPrimary rejected) { return new SaveResult(SaveStatus.REJECTED_PRIMARY,"EXISTING RECORD PRESERVED","hud.save.existing_preserved"); }
@@ -136,12 +139,14 @@ public final class GhostStore {
         if(!sameRoute(h,checked.start()))
             throw new IllegalArgumentException("ghost and input recording routes differ");
         if(stored!=null)return stored.save(key,candidate,encoded);
-        GhostRecording existing=null;
-        if(Files.exists(best)) {
-            try { existing=readMatching(best,key); }
-            catch(IOException rejected) { throw new RejectedPrimary(rejected); }
-        } else existing=loadBest(key).orElse(null);
-        if(existing!=null && existing.header().finalTimeFrames()<=h.finalTimeFrames())return new SaveResult(SaveStatus.NOT_BEST,"");
+        Path prev1=stemSuffix(best,"-prev1"),prev2=stemSuffix(best,"-prev2");
+        Slot primary=inspect(best,key), previous=inspect(prev1,key), oldest=inspect(prev2,key);
+        // Use the same fallback order as playback. Rejected bytes carry no time to beat.
+        for(Slot slot:List.of(primary,previous,oldest)) {
+            if(slot.recording()==null || !comparable(slot.recording()))continue;
+            if(slot.recording().header().finalTimeFrames()<=h.finalTimeFrames())return new SaveResult(SaveStatus.NOT_BEST,"");
+            break;
+        }
         Files.createDirectories(best.getParent());
         Path staged=Files.createTempFile(best.getParent(),".ghost-",".tmp");
         boolean published=false;
@@ -152,13 +157,15 @@ public final class GhostStore {
             if(!h.equals(verified.header()) || !Arrays.equals(candidate.frameData(),verified.frameData()))
                 throw new IOException("Ghost staging verification failed");
             putInputs(best,h,encoded);
-            Optional<byte[]> previousInputs=preserveInputs(best);
-            Path prev1=stemSuffix(best,"-prev1"),prev2=stemSuffix(best,"-prev2");
-            Optional<byte[]> olderInputs=preserveInputs(prev1);
-            copyIfExists(prev1,prev2);
-            if(olderInputs.isPresent())atomicBytes(olderInputs.orElseThrow(),sibling(prev2,".ggfinputs"));
-            copyIfExists(best,prev1);
-            if(previousInputs.isPresent())atomicBytes(previousInputs.orElseThrow(),sibling(prev1,".ggfinputs"));
+            // Archive before replacing anything. A 0.7 input recording predates the current
+            // decoder, so preserve it verbatim and keep it out of the upload/rotation path.
+            if(primary.current()) {
+                if(previous.current()) {
+                    archiveIfNeeded(best,oldest);
+                    rotate(prev1,prev2);
+                } else archiveIfNeeded(best,previous);
+                rotate(best,prev1);
+            } else archiveIfNeeded(best,primary);
             // One atomic publication authority selects the already-verified immutable hash sidecar.
             // The legacy filename alias can lag publication; it is not the pair's authority.
             publisher.move(staged,best);
@@ -171,8 +178,55 @@ public final class GhostStore {
         } finally {
             try { Files.deleteIfExists(staged); }
             catch(IOException cleanup) { if(!published)throw cleanup; }
-            pruneInputs(best);
+            if(published)pruneInputs(best);
         }
+    }
+
+    private static boolean comparable(GhostRecording recording) {
+        GhostHeader h=recording.header();
+        // 0.7 started every act at first input. A delayed press omits time on release-clock acts.
+        return h.formatVersion()!=1 || h.firstInputFrame()==0
+                || !TimeAttackTrackCatalog.clockStartsAtRelease(h.gameId(),h.zone(),h.act());
+    }
+
+    private record Slot(Path path, GhostRecording recording) {
+        boolean current() {
+            return recording!=null && recording.header().formatVersion()==GhostFileCodec.FORMAT_VERSION;
+        }
+    }
+
+    private Slot inspect(Path file, RecordKey key) throws IOException {
+        if(Files.notExists(file,LinkOption.NOFOLLOW_LINKS))return new Slot(file,null);
+        if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS))
+            throw new RejectedPrimary(new IOException("Not a regular ghost file"));
+        try { return new Slot(file,readMatching(file,key)); }
+        catch(GhostFileCodec.InvalidGhost rejected) { return new Slot(file,null); }
+    }
+
+    private void archiveIfNeeded(Path best, Slot slot) throws IOException {
+        Path ghost=slot.path();
+        if(slot.current() || Files.notExists(ghost,LinkOption.NOFOLLOW_LINKS))return;
+        try {
+            Path archive=Files.createTempDirectory(best.getParent(),"archive-");
+            archiveFile(ghost,archive);
+            Path alias=sibling(ghost,".ggfinputs");
+            if(!Files.notExists(alias,LinkOption.NOFOLLOW_LINKS))archiveFile(alias,archive);
+            if(slot.recording()!=null) {
+                Path selected=inputPath(best,slot.recording().header());
+                if(!Files.notExists(selected,LinkOption.NOFOLLOW_LINKS))archiveFile(selected,archive);
+            }
+        } catch(IOException failure) { throw new RejectedPrimary(failure); }
+    }
+
+    private static void archiveFile(Path file, Path archive) throws IOException {
+        if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS))throw new IOException("Unsafe archive source");
+        Files.copy(file,archive.resolve(file.getFileName()),LinkOption.NOFOLLOW_LINKS);
+    }
+
+    private void rotate(Path source,Path target) throws IOException {
+        Optional<byte[]> inputs=preserveInputs(source);
+        copyIfExists(source,target);
+        if(inputs.isPresent())atomicBytes(inputs.orElseThrow(),sibling(target,".ggfinputs"));
     }
 
     public List<Path> listImports(String gameId) throws IOException {
@@ -241,7 +295,8 @@ public final class GhostStore {
     }
     private GhostRecording readMatching(Path file,RecordKey key) throws IOException {
         GhostRecording recording=GhostFileCodec.read(file);
-        if(!key.matches(recording.header()))throw new IOException("Ghost route does not match its saved identity");
+        if(!key.matches(recording.header()) || recording.header().mode()!=CompetitionRoomSettings.Mode.TIME_ATTACK)
+            throw new GhostFileCodec.InvalidGhost("Ghost route does not match its saved identity");
         return recording;
     }
     /** The ghost and its input recording describe the same start: route, track kind and arena rules. */

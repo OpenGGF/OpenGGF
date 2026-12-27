@@ -10,6 +10,7 @@ import com.openggf.mods.validation.ModValidator;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.io.SnapshotModAssetRoot;
+import com.openggf.platform.PlatformRuntime;
 
 import java.io.IOException;
 import java.net.URL;
@@ -19,10 +20,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** Builds one frozen, dependency-ordered compiled-mod runtime per engine boot. */
 public final class ModClassLoaderFactory {
+    /** Where an official package keeps its Android bytecode, beside its Java classes. */
+    public static final String ANDROID_CODE = "META-INF/openggf/android/classes.dex";
     static final String ISOLATED_ONLY = "Creator code runs only in an isolated session on this platform";
 
     /** Code this process may run itself, apart from an isolated worker's own linker. */
@@ -86,17 +90,21 @@ public final class ModClassLoaderFactory {
 
     public ModRuntime create(EffectiveModCatalog catalog, Set<String> trustedCodeOwners)
             throws IOException {
-        return create(catalog, trustedCodeOwners, BundledModSource.EMPTY);
+        return create(catalog, trustedCodeOwners, BundledModSource.EMPTY, descriptor -> false);
     }
 
     /**
      * An isolated worker links code through its own platform policy. The isolated player never
      * executes creator code, bundled or not: such code runs only in an isolated session. Prelinked
-     * hosts admit code only from the build-verified source for this boot ({@code bundled}).
+     * hosts admit code only from the build-verified source for this boot ({@code bundled}) and the
+     * official store.
+     *
+     * @param official accepts a copy whose signatures the official store checked during this boot
      */
     public ModRuntime create(EffectiveModCatalog catalog, Set<String> trustedCodeOwners,
-                             BundledModSource bundled) throws IOException {
+                             BundledModSource bundled, Predicate<ModDescriptor> official) throws IOException {
         Objects.requireNonNull(catalog, "catalog");
+        Objects.requireNonNull(official, "official");
         Objects.requireNonNull(bundled, "bundled");
         IsolatedModLoader isolated = isolatedLoader.get();
         LocalCode local = isolated == null ? localCode.get() : LocalCode.NONE;
@@ -118,7 +126,8 @@ public final class ModClassLoaderFactory {
                             ISOLATED_ONLY));
                     continue;
                 }
-                if (descriptor.containsCode() && prelinked && !bundled.owns(descriptor)) {
+                if (descriptor.containsCode() && prelinked && !bundled.owns(descriptor)
+                        && !official.test(descriptor)) {
                     rejections.put(owner, rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,
                             "Loading creator classes is unavailable on this platform"));
                     continue;
@@ -216,6 +225,19 @@ public final class ModClassLoaderFactory {
                     }
                     if (loaders.putIfAbsent(owner, ModClasses.isolated(linked)) != null) {
                         throw new IOException("Duplicate compiled-mod owner: " + owner);
+                    }
+                } else if (loadCode && prelinked && !bundled.owns(descriptor)) {
+                    try {
+                        // Taken from the snapshot whose hash was just matched to the signed list.
+                        byte[] code = snapshot.readBounded(ANDROID_CODE, limits.maxAssetBytes());
+                        loaders.put(owner, ModClasses.downloaded(owner,
+                                PlatformRuntime.host().modClasses(snapshotHash, code), snapshot));
+                    } catch (IOException | IllegalArgumentException | SecurityException refused) {
+                        rejections.put(owner, rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,
+                                "Downloaded code could not be loaded: " + refused.getMessage()));
+                        closeRejected(snapshot);
+                        snapshots.remove(owner);
+                        continue;
                     }
                 } else if (loadCode && prelinked) {
                     // The packager validated these exact bytes before linking the classes.

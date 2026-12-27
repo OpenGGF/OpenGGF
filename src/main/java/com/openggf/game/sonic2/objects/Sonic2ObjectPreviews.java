@@ -20,7 +20,8 @@ final class Sonic2ObjectPreviews {
             boolean yellow = (spawn.subtype() & 2) != 0;
             String direction = type == 1 ? "horizontal" : type >= 3 ? "diagonal" : "vertical";
             String key = "spring_" + direction + (yellow ? "_red" : "");
-            return new ObjectPreview(java.util.List.of(new ObjectPreview.Part(key, 0, 0, 0, false, type == 2 || type == 4)));
+            int frame = SpringObjectInstance.resolveIdleMappingFrame(spawn.subtype());
+            return new ObjectPreview(java.util.List.of(new ObjectPreview.Part(key, frame, 0, 0, false, type == 2 || type == 4)));
         }
 
         if (id == Sonic2ObjectIds.SPIKES) {

@@ -118,6 +118,25 @@ class TestNativeMenuRaster {
         assertEquals(0,hidden.indexedPixels()[0]>>>8);
     }
 
+    @Test void widescreenDestinationRectCentersFixedNativeRasterWithoutHorizontalStretch() {
+        assertArrayEquals(new int[]{0, 0, 320, 224},
+                NativeMenuRasterRenderer.destinationRect(new int[]{0, 0, 320, 224}, 320));
+        assertArrayEquals(new int[]{0, 0, 640, 448},
+                NativeMenuRasterRenderer.destinationRect(new int[]{0, 0, 640, 448}, 0));
+        assertArrayEquals(new int[]{40, 0, 360, 224},
+                NativeMenuRasterRenderer.destinationRect(new int[]{0, 0, 400, 224}, 400));
+        assertArrayEquals(new int[]{104, 0, 424, 224},
+                NativeMenuRasterRenderer.destinationRect(new int[]{0, 0, 528, 224}, 528));
+        assertArrayEquals(new int[]{240, 0, 560, 224},
+                NativeMenuRasterRenderer.destinationRect(new int[]{0, 0, 800, 224}, 800));
+        // Scaled 16:9 picture inside a 1600x720 phone display (viewport x=158, w=1285, h=720)
+        assertArrayEquals(new int[]{286, 0, 1314, 720},
+                NativeMenuRasterRenderer.destinationRect(new int[]{158, 0, 1285, 720}, 400));
+        // 1920x1080 desktop at 16:9
+        assertArrayEquals(new int[]{192, 0, 1728, 1080},
+                NativeMenuRasterRenderer.destinationRect(new int[]{0, 0, 1920, 1080}, 400));
+    }
+
     private static NativeMenuRaster.Picture picture(int a, int b, Pattern[] patterns,
             List<SpriteSatEntry> entries, boolean intensity) {
         return NativeMenuRaster.compose(new NativeMenuRaster.Plane(1, 1, new int[]{a}, 0, 0),

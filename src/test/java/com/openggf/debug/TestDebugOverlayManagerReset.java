@@ -4,6 +4,9 @@ import com.openggf.control.InputHandler;
 import com.openggf.configuration.KeyChord;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.platform.PerformanceReport;
+import com.openggf.platform.PlatformHost;
+import com.openggf.platform.PlatformRuntime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.lwjgl.glfw.GLFW;
@@ -16,6 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.withSettings;
 
 public class TestDebugOverlayManagerReset {
 
@@ -47,6 +52,11 @@ public class TestDebugOverlayManagerReset {
     public void buildShortcutLines_reusesCachedStringsUntilToggleStateChanges() {
         DebugOverlayManager manager = DebugOverlayManager.getInstance();
         manager.resetState();
+
+        var rows = manager.buildShortcutLines();
+        int count = rows.size();
+        rows.add(0, "Overlay Off");
+        assertEquals(count, manager.buildShortcutLines().size());
 
         String initialOverlayLine = manager.buildShortcutLines().get(DebugOverlayToggle.OVERLAY.ordinal());
         String repeatedOverlayLine = manager.buildShortcutLines().get(DebugOverlayToggle.OVERLAY.ordinal());
@@ -330,5 +340,32 @@ public class TestDebugOverlayManagerReset {
         assertFalse(DebugOverlayToggle.RING_BOUNDS.keyCode() == levelSelectKey,
                 "Ring-bounds overlay must not share the runtime level-select debug shortcut");
     }
-}
 
+    @Test
+    public void phonePanelStaysOnThroughGameAndLevelResets() {
+        DebugOverlayManager manager = DebugOverlayManager.getInstance();
+        PlatformHost previous = PlatformRuntime.host();
+        PlatformRuntime.clear();
+        try {
+            manager.setEnabled(DebugOverlayToggle.PERFORMANCE, true);
+            manager.resetState();
+            assertFalse(manager.isEnabled(DebugOverlayToggle.PERFORMANCE), "desktop resets the panel");
+
+            PlatformRuntime.install(mock(PlatformHost.class,
+                    withSettings().extraInterfaces(PerformanceReport.Host.class)));
+            manager.setEnabled(DebugOverlayToggle.PERFORMANCE, true);
+            manager.setEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER, true);
+            manager.resetState();
+            assertTrue(manager.isEnabled(DebugOverlayToggle.PERFORMANCE));
+            assertFalse(manager.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER));
+
+            manager.setEnabled(DebugOverlayToggle.PERFORMANCE, false);
+            manager.resetState();
+            assertFalse(manager.isEnabled(DebugOverlayToggle.PERFORMANCE));
+        } finally {
+            PlatformRuntime.clear();
+            if (previous != null) PlatformRuntime.install(previous);
+            manager.resetState();
+        }
+    }
+}

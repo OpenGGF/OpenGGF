@@ -342,6 +342,9 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         this.exitWaitFramesRemaining = 0;
         this.firstUpdateCall = true;
         this.entryInputLatch = null;
+        // Native setup can finish after the last input poll. Reset before the
+        // fade so the physical predecessor survives that masked load.
+        tailsAI.initialize();
         this.mainLoopSpritesPublished = false;
         this.preBootFadeHoldFrames = PAL_FADE_TO_WHITE_FRAMES;
         this.postBootFadeHoldFrames = 22;
@@ -405,7 +408,6 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         background.initialize(player.getXPos(), player.getYPos());
         hud.initialize();
         banner.initialize();
-        tailsAI.initialize();
         tailsAnimTimer = 0;
         tailsMappingFrame = 0;
         tailsJumping = 0;
@@ -847,6 +849,9 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
                 // (sonic3k.asm:10621-10628). loc_8454 (sonic3k.asm:10750-10761)
                 // runs Process_Sprites before the next Wait_VSync.
                 entryInputLatch = new EntryInput(heldButtons, pressedButtons, p2HeldButtons);
+            } else {
+                // Keep the poll before the latched one for Ctrl_2_pressed at boot.
+                tailsAI.pollDuringFade(p2HeldButtons);
             }
             return;
         }
@@ -863,14 +868,15 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         // Wait_VSync, sonic3k.asm:10777, before its first Process_Sprites
         // call at sonic3k.asm:10780). frameCounter above still advances --
         // it is comparator-facing stepped-frame bookkeeping, not a ROM RAM
-        // field -- but nothing else in this method (player/tails/collision/
-        // banner/HUD/background) may observe these frames.
+        // field -- but apart from latching the physical pad for the next edge, no
+        // sprite, collision, banner, HUD or background may advance here.
         EntryInput bootInput = firstUpdateCall ? entryInputLatch : null;
         if (firstUpdateCall) {
             firstUpdateCall = false;
             entryInputLatch = null;
         } else if (postBootFadeHoldFrames > 0) {
             postBootFadeHoldFrames--;
+            tailsAI.pollDuringFade(p2HeldButtons);
             return;
         } else {
             mainLoopSpritesPublished = true;
@@ -910,23 +916,19 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
 
         // Update Tails (P2)
         if (tailsEnabled) {
-            // Tails AI: replay P1 input with delay, or use P2 controller
+            // loc_92C4 checks the delayed cell independently of manual control.
+            tailsAI.sampleCell(grid.getCellAtPosition(player.getXPos(), player.getYPos()));
+            boolean spring = tailsAI.shouldAutoSpringJump() && clearRoutine == 0
+                    && (tailsJumping & 0x80) == 0 && (player.getAngle() & 0x3F) == 0;
             int tailsInput = tailsAI.update(frameHeldButtons, player.getJumping(), frameP2HeldButtons);
-
-            // Tails jump — uses delayed input from AI (4 frames behind Sonic)
-            if ((tailsInput & 0x70) != 0 && tailsJumping == 0) {
-                // Check if this is a spring jump or normal jump
-                if (tailsAI.shouldAutoSpringJump()) {
-                    tailsJumpVelocity = Sonic3kSpecialStageConstants.SPRING_JUMP_VELOCITY;
-                    tailsJumping = 0x81;
-                    GameServices.audio().playSfx(
-                            com.openggf.game.sonic3k.audio.Sonic3kSfx.SPRING.id);
-                } else {
-                    tailsJumpVelocity = -0x100000; // Normal jump
-                    tailsJumping = 0x80;
-                    GameServices.audio().playSfx(
-                            com.openggf.game.sonic3k.audio.Sonic3kSfx.JUMP.id);
-                }
+            if (spring) {
+                tailsJumpVelocity = Sonic3kSpecialStageConstants.SPRING_JUMP_VELOCITY;
+                tailsJumping = 0x81;
+                GameServices.audio().playSfx(com.openggf.game.sonic3k.audio.Sonic3kSfx.SPRING.id);
+            } else if ((tailsInput & 0x70) != 0 && tailsJumping == 0) {
+                tailsJumpVelocity = Sonic3kSpecialStageConstants.JUMP_VELOCITY;
+                tailsJumping = 0x80;
+                GameServices.audio().playSfx(com.openggf.game.sonic3k.audio.Sonic3kSfx.JUMP.id);
             }
             // Tails jump physics
             if ((tailsJumping & 0x80) != 0) {

@@ -37,6 +37,24 @@ class RuinsRulesTest {
     }
 
     @Test
+    void scrapperAddsOneOnBothSuccessfulAndFailedBaseRolls() {
+        Game g = new Game(catalog, 13);
+        var skills = new starpost.core.Skills();
+        g.sections.add(skills);
+        skills.add(starpost.core.Skills.SCRAPPING, 2150);
+        skills.announce(starpost.core.Skills.SCRAPPING, 5, "scrapper");
+        SnapshotRandom base = new SnapshotRandom(14), boosted = new SnapshotRandom(14);
+        for (int i = 0; i < 50; i++) {
+            int expected = base.nextInt(100) < RuinsRules.SCRAP_CHANCE ? 2 : 1;
+            assertEquals(expected, RuinsRules.scrapYield(g, boosted));
+        }
+        g.inventory.add(g.item("spark_topaz"), 1);
+        assertEquals(2, RuinsRules.scrapYield(g, boosted));
+        starpost.fishing.Fishing.land(g, "chopper_shell", false);
+        assertEquals(1, g.inventory.total("scrap"));
+    }
+
+    @Test
     void chamberSeedsHoldForADay() {
         assertEquals(RuinsRules.chamberSeed(9, 4, 7), RuinsRules.chamberSeed(9, 4, 7));
         assertNotEquals(RuinsRules.chamberSeed(9, 4, 7), RuinsRules.chamberSeed(9, 5, 7));

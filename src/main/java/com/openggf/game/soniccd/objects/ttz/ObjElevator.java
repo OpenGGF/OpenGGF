@@ -16,7 +16,6 @@ import java.util.List;
  * speeds are the object's velocity, which a rider inherits. It deletes itself by its own chunk test, which
  * ignores the on-screen bit and clears the spawner's loaded bit (ElevatorObject, objects/r4/elevator.asm:3-46).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjElevator extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     /** word_20CB1C (word_20CB1C, objects/r4/elevator.asm:89-92): x speed, y speed and frame count for time zones 0-2. */
     private static final int[][] TABLE = {{0x100, -0x100, 0xA0}, {0x100, -0x100, 0xA0}, {0x200, -0x200, 0x50}};

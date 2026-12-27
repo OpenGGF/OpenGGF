@@ -32,6 +32,7 @@ import com.openggf.mods.run.RunSpec;
 import com.openggf.mods.run.RunStep;
 import com.openggf.ghost.GhostFrame;
 import com.openggf.mods.ui.LevelOverlayCanvas;
+import com.openggf.mods.ui.LevelOverlayCanvasAccess.HudFrame;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.HostedPlayerBoost;
 import com.openggf.sprites.render.HostedPlayerBody;
@@ -108,7 +109,12 @@ final class HostedRunController {
     private int hudLives = -1;
     private int hudTimeFrames = -1;
     private boolean hudTimeHundredths;
-    private boolean keepClockForSceneExit;
+    private boolean sceneLaunch;
+    // Only engine-owned drawings can outlive a run. The handle, input, audio and
+    // all creator callbacks retire before the first frame of the return fade.
+    private record ExitPicture(HostedPlayerBody body, HostedSignpost sign, HudFrame hud) { }
+    private HudFrame lastHud;
+    private ExitPicture exitPicture;
     private boolean inputSuspended;
 
     HostedRunController(SonicConfigurationService configuration) {
@@ -128,6 +134,7 @@ final class HostedRunController {
         if (this.host != null) {
             throw new IllegalStateException("A run is already active");
         }
+        releaseExitPicture();
         this.spec = Objects.requireNonNull(spec, "spec");
         this.host = Objects.requireNonNull(host, "host");
         this.handle = new Handle();
@@ -137,6 +144,7 @@ final class HostedRunController {
         retryRequested = false;
         leaveReason = null;
         overlay = null;
+        lastHud = null;
         controlsHeld = false;
         inputSuspended = false;
         controlsHoldApplied = false;
@@ -165,7 +173,12 @@ final class HostedRunController {
                 || spec.policy().deathRestart() == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT);
     }
 
+    private boolean menuHoldsControls() {
+        return host != null && overlay != null && controlsHeld;
+    }
+
     boolean ownsStart(com.openggf.game.GameMode mode) {
+        if (mode == com.openggf.game.GameMode.TITLE_CARD) return menuHoldsControls();
         return host != null && (mode == com.openggf.game.GameMode.LEVEL || mode == com.openggf.game.GameMode.COMPETITION)
                 && (overlay != null || spec.kind() == com.openggf.mods.run.TrackKind.ARENA || spec.policy().deathRestart()
                 == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT);
@@ -219,9 +232,20 @@ final class HostedRunController {
         com.openggf.level.LevelHudCoverAccess.setRunTime(level, hudTimeFrames, hudTimeHundredths);
     }
 
-    /** A scene launch retires the level after its return fade. Keep its last clock on that level. */
-    void keepClockForSceneExit() {
-        keepClockForSceneExit = true;
+    /** The level remains on screen until the return to the launching scene reaches black. */
+    void returnThroughSceneFade() {
+        sceneLaunch = true;
+    }
+
+    boolean hasResultOverlay() {
+        return exitPicture != null && exitPicture.hud() != null;
+    }
+
+    void releaseExitPicture() {
+        if (exitPicture == null) return;
+        if (exitPicture.body() != null) exitPicture.body().clear();
+        exitPicture.sign().clear();
+        exitPicture = null;
     }
 
     /** The run's own clock for the HUD's TIME, or -1 for the act timer (tests). */
@@ -436,6 +460,13 @@ final class HostedRunController {
         com.openggf.control.InputHandlerInternalAccess.discardOrderedGameplayInput(input);
     }
     void suspendInput() { inputSuspended = true; }
+
+    /** Updates the menu without an act step and reports a leave waiting for a free fade. */
+    boolean updateMenuDuringTitleCard(InputHandler input) {
+        if (!menuHoldsControls()) return false;
+        if (leaveReason == null) guarded(() -> overlay.update(input));
+        return leaveReason != null;
+    }
 
     /** Asks the host whether this frame's step may run; false holds the run. */
     boolean admitStep(InputHandler input) {
@@ -744,16 +775,26 @@ final class HostedRunController {
 
     /** Draws the host's screen-space overlay. */
     void drawOverlay(LevelOverlayCanvas canvas) {
+        if (hasResultOverlay()) {
+            exitPicture.hud().replay(canvas);
+            return;
+        }
         if (host != null && leaveReason == null) {
             // Also runs on paused and held frames, so a look set then shows from the next frame.
             refreshLocalLook();
             applyLevelCover();
-            // Covered by the host's menu: the nameplate clock still runs, but nothing is drawn.
+            // Tags leave with the ghost sprites. Under a menu their clock still runs.
             if (canvas != null) {
                 var nameplates = levelCovered ? new HiddenCanvas(canvas.width(), canvas.height()) : canvas;
                 ghostRenderer.drawNameplates(nameplates, canvas.hudOriginX());
             }
-            guarded(() -> host.drawOverlay(canvas));
+            Runnable draw = () -> host.drawOverlay(canvas);
+            if (sceneLaunch && !levelCovered && canvas != null) {
+                if (lastHud == null) lastHud = new HudFrame();
+                lastHud.record(canvas, () -> guarded(draw));
+            } else {
+                guarded(draw);
+            }
             if (overlay != null && leaveReason == null) {
                 // Scene drawing renders at once; finish the queued rectangles beneath it first.
                 GameServices.graphics().flushScreenSpace();
@@ -765,19 +806,27 @@ final class HostedRunController {
 
     /** Ends the run, telling the host why. Safe to call when no run is active. */
     void end(RunEndReason reason) {
+        releaseExitPicture(); // Also reached on a cancelled return or session teardown.
         if (host == null) {
             return;
         }
         RunHost ended = host;
+        if (sceneLaunch && (reason == RunEndReason.LEFT || reason == RunEndReason.ACT_COMPLETED)) {
+            // Keep the final in-game overlay with a completed act, never the menu used to leave.
+            exitPicture = new ExitPicture(handle.body, handle.signpost,
+                    reason == RunEndReason.ACT_COMPLETED ? lastHud : null);
+            handle.body = null;
+        }
         LevelFrameRuntimeAccess.clearRunway(GameServices.levelOrNull());
         holdPlayerInput(false);
         stopSpectating();
         overlay = null;
+        lastHud = null;
         controlsHeld = false;
         applyControlHold();
         levelCovered = false;
         hudProfile = null;
-        if (!keepClockForSceneExit || reason != RunEndReason.LEFT || hudTimeFrames < 0) {
+        if (!sceneLaunch || reason != RunEndReason.LEFT || hudTimeFrames < 0) {
             hudLives = -1;
             hudTimeFrames = -1;
             hudTimeHundredths = false;
@@ -786,12 +835,13 @@ final class HostedRunController {
         hudLives = -1;
         hudTimeFrames = -1;
         hudTimeHundredths = false;
-        keepClockForSceneExit = false;
+        sceneLaunch = false;
         detachRenderer();
         ghostRenderer.clearSlots();
         localLook.request(com.openggf.net.identity.PlayerAppearance.STOCK);
         localLook.clear();
-        handle.resetAct();
+        if (exitPicture == null) handle.resetAct();
+        else handle.boost.clear();
         handle.closeMovementAudio();
         handle.active = false;
         var retiringLevel = GameServices.levelOrNull();
@@ -809,6 +859,7 @@ final class HostedRunController {
         try {
             ended.onRunEnded(reason);
         } catch (com.openggf.mods.code.ModFaultBoundary.CallbackAborted aborted) {
+            releaseExitPicture();
             // The owner is disabled: the outer engine boundary must close its scene,
             // not resume it through the ordinary run-completion path.
             throw aborted;
@@ -1189,6 +1240,8 @@ final class HostedRunController {
         @Override
         public void leave() {
             if (active && leaveReason == null) {
+                // A tally can consume this request as ACT_COMPLETED before the next draw.
+                lastHud = null;
                 leaveReason = RunEndReason.LEFT;
             }
         }
@@ -1221,6 +1274,7 @@ final class HostedRunController {
         public void setLevelCovered(boolean covered) {
             if (active) {
                 levelCovered = covered;
+                if (covered) lastHud = null;
             }
         }
 
@@ -1340,6 +1394,7 @@ final class HostedRunController {
         }
 
         private void resetAct() {
+            lastHud = null;
             boost.clear();
             clearSprite();
             signpost.clear();

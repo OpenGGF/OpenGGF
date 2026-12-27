@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 final class IndexedRecords implements Records.Backend {
     private static final String RESOURCE = "/META-INF/openggf/records-v1.bin";
 
-    /** The creator packager keeps component order on the class in its own loader. */
+    /** package_mod_dex.py keeps a downloaded mod's component order on the class itself. */
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.TYPE)
     @interface Components {
@@ -31,9 +31,10 @@ final class IndexedRecords implements Records.Backend {
         if (type.getClassLoader() == IndexedRecords.class.getClassLoader()) {
             return index.containsKey(type.getName());
         }
+        // Our packager writes this for every record. D8 may have moved those to RecordTag.
+        if (type.isAnnotationPresent(Components.class)) return true;
         Class<?> parent = type.getSuperclass();
         if (parent == null || !Records.BASE_TYPE_NAME.equals(parent.getName())) return false;
-        if (type.isAnnotationPresent(Components.class)) return true;
         // Older hybrids on newer ART can still carry native records. Keep the API 29
         // engine free of static references to native record reflection.
         try {

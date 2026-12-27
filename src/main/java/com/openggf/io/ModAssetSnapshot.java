@@ -53,12 +53,14 @@ public final class ModAssetSnapshot implements AutoCloseable {
     private final Path content;
     private final Object rootIdentity;
     private final String ownerToken;
+    private final String sha256;
     private boolean closed;
 
-    private ModAssetSnapshot(Path root, Path content, String ownerToken) throws IOException {
+    private ModAssetSnapshot(Path root, Path content, String ownerToken, String sha256) throws IOException {
         this.root = root;
         this.content = content;
         this.ownerToken = ownerToken;
+        this.sha256 = sha256;
         this.rootIdentity = Files.readAttributes(root, BasicFileAttributes.class,
                 LinkOption.NOFOLLOW_LINKS).fileKey();
     }
@@ -80,7 +82,7 @@ public final class ModAssetSnapshot implements AutoCloseable {
         Objects.requireNonNull(expectedSha256, "expectedSha256");
         if (size < 1 || size > limits.maxJarBytes()) throw new IOException("Invalid package length");
         ModAssetSnapshot received = writeSnapshot(createPrivateTempDirectory(), "asset.jar", content -> {
-            MessageDigest digest = sha256Digest();
+            MessageDigest digest = newSha256();
             try (var out = Files.newOutputStream(content, StandardOpenOption.CREATE_NEW)) {
                 byte[] buffer = new byte[Math.min(size, 65536)];
                 for (int left = size; left > 0;) {
@@ -92,6 +94,8 @@ public final class ModAssetSnapshot implements AutoCloseable {
                 }
             }
             if (!expectedSha256.equals(HexBytes.format(digest.digest()))) throw new IOException("Bad package hash");
+            // The caller checks the bytes on disk again, so do not hand it the hash of the incoming ones.
+            return null;
         });
         return new JarModAssetRoot("isolated package", limits, (long) size, received);
     }
@@ -115,18 +119,21 @@ public final class ModAssetSnapshot implements AutoCloseable {
         return writeSnapshot(root, directory ? "tree" : "asset.jar", content -> {
             hook.snapshotAllocated(source, content);
             hook.beforeCopy(source);
+            String sha256 = null;
             if (directory) {
                 copyDirectoryVerified(source, content, directoryLimits, hook);
             } else {
-                copyFileVerified(source, content, maxFileBytes, null, hook);
+                sha256 = copyFileVerified(source, content, maxFileBytes, null, hook, true);
             }
             hook.afterCopy(source, content);
+            return sha256;
         });
     }
 
+    /** Returns the content's SHA-256 when writing it already produced one, or null. */
     @FunctionalInterface
     private interface SnapshotWriter {
-        void write(Path content) throws IOException;
+        String write(Path content) throws IOException;
     }
 
     private static ModAssetSnapshot writeSnapshot(Path root, String name, SnapshotWriter writer) throws IOException {
@@ -135,8 +142,8 @@ public final class ModAssetSnapshot implements AutoCloseable {
             Files.writeString(root.resolve(OWNER_MARKER), token,
                     StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
             Path content = root.resolve(name);
-            writer.write(content);
-            return new ModAssetSnapshot(root, content, token);
+            String sha256 = writer.write(content);
+            return new ModAssetSnapshot(root, content, token, sha256);
         } catch (IOException | RuntimeException e) {
             try {
                 deleteCreatedTree(root);
@@ -151,16 +158,11 @@ public final class ModAssetSnapshot implements AutoCloseable {
         return content;
     }
 
-    private static MessageDigest sha256Digest() {
-        try {
-            return getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("Required SHA-256 digest is unavailable", e);
-        }
-    }
-
     String sha256() throws IOException {
-        MessageDigest digest = sha256Digest();
+        if (sha256 != null) {
+            return sha256;
+        }
+        MessageDigest digest = newSha256();
         try (var input = Files.newInputStream(content)) {
             byte[] buffer = new byte[8192];
             int read;
@@ -169,6 +171,14 @@ public final class ModAssetSnapshot implements AutoCloseable {
             }
         }
         return HexBytes.format(digest.digest());
+    }
+
+    private static MessageDigest newSha256() {
+        try {
+            return getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Required SHA-256 digest is unavailable", e);
+        }
     }
 
     private static Path createPrivateTempDirectory() throws IOException {
@@ -205,7 +215,7 @@ public final class ModAssetSnapshot implements AutoCloseable {
                     if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
                         Files.createDirectory(target);
                     } else if (Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
-                        copyFileVerified(path, target, limits.maxAssetBytes(), budget, hook);
+                        copyFileVerified(path, target, limits.maxAssetBytes(), budget, hook, false);
                     } else {
                         throw new IOException("Special files are not allowed in directory snapshots: " + path);
                     }
@@ -218,12 +228,14 @@ public final class ModAssetSnapshot implements AutoCloseable {
         }
     }
 
-    private static void copyFileVerified(Path source, Path destination, long maxBytes,
-                                         DirectoryCopyBudget budget, SnapshotHook hook) throws IOException {
+    private static String copyFileVerified(Path source, Path destination, long maxBytes,
+                                           DirectoryCopyBudget budget, SnapshotHook hook,
+                                           boolean computeSha256) throws IOException {
         BasicFileAttributes before = attributes(source);
         if (!before.isRegularFile() || before.size() > maxBytes) {
             throw new IOException("Snapshot source must be a bounded regular non-symlink file: " + source);
         }
+        MessageDigest digest = computeSha256 ? newSha256() : null;
         try (FileChannel input = FileChannel.open(source,
                 StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
              FileChannel output = FileChannel.open(destination,
@@ -238,6 +250,9 @@ public final class ModAssetSnapshot implements AutoCloseable {
                 }
                 if (budget != null) {
                     budget.reserveActualBytes(buffer.remaining());
+                }
+                if (digest != null) {
+                    digest.update(buffer.array(), buffer.position(), buffer.remaining());
                 }
                 while (buffer.hasRemaining()) {
                     output.write(buffer);
@@ -255,6 +270,7 @@ public final class ModAssetSnapshot implements AutoCloseable {
         if (budget != null) {
             hook.afterFileCopied(source, destination, budget.actualBytes());
         }
+        return digest != null ? HexBytes.format(digest.digest()) : null;
     }
 
     private static BasicFileAttributes attributes(Path path) throws IOException {

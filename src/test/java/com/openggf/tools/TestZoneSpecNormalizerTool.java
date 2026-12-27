@@ -2,15 +2,76 @@ package com.openggf.tools;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
- * Tests for {@link ZoneSpecNormalizerTool}. JUnit 5 / Jupiter only. No ROM, filesystem, or
- * OpenGL dependency — exercises the pure {@code normalize(String)} function directly.
+ * Tests for {@link ZoneSpecNormalizerTool}. Covers normalization and CLI file errors.
  */
 class TestZoneSpecNormalizerTool {
+
+    @Test
+    void runningTwiceInPlaceKeepsTheSameNotesSectionsAndPlaceholders(@TempDir Path root) throws IOException {
+        Path spec = root.resolve("spec.md");
+        Files.writeString(spec, "# Zone\n\n> Corrections\n## Summary\nSome notes\n## Other\nExtra");
+        String[] args = {spec.toString(), "-o", spec.toString()};
+        ZoneSpecNormalizerTool.main(args);
+        String once = Files.readString(spec);
+        ZoneSpecNormalizerTool.main(args);
+        assertEquals(once, Files.readString(spec));
+        assertEquals(2, once.split("Normalized by", -1).length);
+    }
+
+    @Test
+    void inlineBacktickSpanDoesNotHideLaterSections() {
+        String out = ZoneSpecNormalizerTool.normalize("# Zone\n```x``` sample\n## Events\nStart here");
+        assertTrue(out.contains("```x``` sample"));
+        assertTrue(out.contains("### Events\nStart here"));
+    }
+
+    @Test
+    void preservesNotesBeforeAndAfterTheTitleAndWithoutHeadings() {
+        String normalized = ZoneSpecNormalizerTool.normalize("Before\n# Zone\nCorrections\n## Summary\nDetails");
+        assertTrue(normalized.startsWith("# Zone\n"));
+        for (String note : new String[]{"Before", "Corrections", "Details"}) {
+            assertEquals(2, normalized.split(note, -1).length, note);
+        }
+        assertTrue(ZoneSpecNormalizerTool.normalize("Only a note").contains("Only a note"));
+    }
+
+    @Test
+    void fencedExamplesCannotSupplyTheTitleOrMoveSections() {
+        String opening = "~~~~text\n# sample\n~~~\n## Summary\n~~~~~";
+        String body = "```sh\n# comment\n## Objects\n```";
+        String normalized = ZoneSpecNormalizerTool.normalize(opening + "\n# Zone\n## Events\n" + body
+                + "\n## Tests\nAfter");
+        assertTrue(normalized.startsWith("# Zone\n"));
+        assertTrue(normalized.contains(opening));
+        assertTrue(normalized.contains("### Events\n" + body));
+        assertTrue(normalized.contains("### Tests\nAfter"));
+    }
+
+    @Test
+    void reportsReadAndWriteFailures(@TempDir Path root) throws IOException {
+        Path input = root.resolve("spec.md");
+        assertThrows(IOException.class, () -> ZoneSpecNormalizerTool.main(new String[]{input.toString()}));
+        Files.writeString(input, "Notes");
+        Path occupied = Files.createDirectory(root.resolve("occupied"));
+        Path original = Files.writeString(occupied.resolve("keep"), "original");
+        assertThrows(IOException.class, () -> ZoneSpecNormalizerTool.main(
+                new String[]{input.toString(), "-o", occupied.toString()}));
+        assertEquals("original", Files.readString(original));
+        try (var files = Files.list(root)) {
+            assertEquals(2, files.count(), "temporary output left behind");
+        }
+    }
 
     /** Canonical section headings in the exact order the normalizer must emit them. */
     private static final String[] CANONICAL_ORDER = {

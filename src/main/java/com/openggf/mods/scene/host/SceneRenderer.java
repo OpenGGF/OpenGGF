@@ -38,12 +38,14 @@ import static com.openggf.platform.gl.GL.glGenBuffers;
 import static com.openggf.platform.gl.GL.glEnableVertexAttribArray;
 import static com.openggf.platform.gl.GL.glGetUniformLocation;
 import static com.openggf.platform.gl.GL.glUniform1i;
+import static com.openggf.platform.gl.GL.glUniform2i;
 import static com.openggf.platform.gl.GL.glUniformMatrix4fv;
 import static com.openggf.platform.gl.GL.glVertexAttribPointer;
 import static com.openggf.platform.gl.GL.glBindVertexArray;
 import static com.openggf.platform.gl.GL.glDeleteVertexArrays;
 import static com.openggf.platform.gl.GL.glGenVertexArrays;
 
+import com.openggf.graphics.PaletteFadePresentation;
 import com.openggf.graphics.ShaderProgram;
 import com.openggf.mods.scene.SceneImage;
 import com.openggf.platform.memory.MemoryUtil;
@@ -72,6 +74,7 @@ final class SceneRenderer implements SceneTextureCache.Gpu {
     private ShaderProgram shader;
     private int projectionLocation;
     private int textureLocation;
+    private int fadeLocation;
     private int vao;
     private int vbo;
     private int boundTexture;
@@ -83,6 +86,7 @@ final class SceneRenderer implements SceneTextureCache.Gpu {
         shader = new ShaderProgram("shaders/shader_scene.vert", "shaders/shader_scene.frag");
         projectionLocation = glGetUniformLocation(shader.getProgramId(), "ProjectionMatrix");
         textureLocation = glGetUniformLocation(shader.getProgramId(), "Texture");
+        fadeLocation = glGetUniformLocation(shader.getProgramId(), "HudPaletteFade");
         vao = glGenVertexArrays();
         vbo = glGenBuffers();
         glBindVertexArray(vao);
@@ -111,30 +115,56 @@ final class SceneRenderer implements SceneTextureCache.Gpu {
      * is the framebuffer rectangle {x, y, w, h} the logical screen is scaled into.
      */
     void render(List<SceneDrawOp> ops, float[] projection, int logicalWidth, int logicalHeight, int[] viewport) {
+        render(ops, projection, logicalWidth, logicalHeight, viewport, null);
+    }
+
+    void render(List<SceneDrawOp> ops, float[] projection, int logicalWidth, int logicalHeight, int[] viewport,
+                PaletteFadePresentation fade) {
         try {
             if (!ops.isEmpty()) {
-                submit(ops, projection, logicalWidth, logicalHeight, viewport);
+                submit(ops, projection, logicalWidth, logicalHeight, viewport, fade, false);
             }
         } finally {
             textures.endFrame();
         }
     }
 
+    /**
+     * Resubmit only the last displayed overlay. The cache remains on that frame throughout
+     * the return fade, even if a creator reused a streaming image in onRunEnded.
+     */
+    void replay(List<SceneDrawOp> ops, float[] projection, int logicalWidth, int logicalHeight,
+                int[] viewport, PaletteFadePresentation fade) {
+        if (!ops.isEmpty()) submit(ops, projection, logicalWidth, logicalHeight, viewport, fade, true);
+    }
+
     private void submit(List<SceneDrawOp> ops, float[] projection, int logicalWidth, int logicalHeight,
-            int[] viewport) {
+            int[] viewport, PaletteFadePresentation fade, boolean replay) {
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         shader.use();
         glUniformMatrix4fv(projectionLocation, false, projection);
         glUniform1i(textureLocation, 0);
+        // Screen fades run later. Only a displayed native fade that includes the HUD
+        // line belongs here. Reset the uniform on ordinary scenes using this renderer.
+        int mode = fade == null || !fade.affects(0) ? 0 : switch (fade.mode()) {
+            case NONE -> 0;
+            case FROM_BLACK -> 1;
+            case TO_BLACK -> 2;
+            case FROM_WHITE -> 3;
+            case TO_WHITE -> 4;
+        };
+        glUniform2i(fadeLocation, mode, mode == 0 ? 0 : Math.min(fade.steps(), PaletteFadePresentation.COLOR_STEPS));
         glActiveTexture(GL_TEXTURE0);
         boundTexture = -1; // Other passes may have changed unit zero since our last submission.
         glBindVertexArray(vao);
         glBindBuffer(GL_ARRAY_BUFFER, vbo);
 
         // Upload and resolve any atlas promotions before drawing. Uploads rebind texture unit zero.
-        boolean pixelAligned = pixelAlignedCanvas(projection, logicalWidth, logicalHeight, viewport);
-        textures.prepare(ops, pixelAligned);
+        if (!replay) {
+            boolean pixelAligned = pixelAlignedCanvas(projection, logicalWidth, logicalHeight, viewport);
+            textures.prepare(ops, pixelAligned);
+        }
         SceneDrawOp batchClip = null;
         int quads = 0;
         vertices.clear();

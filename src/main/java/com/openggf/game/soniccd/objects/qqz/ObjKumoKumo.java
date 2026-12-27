@@ -15,7 +15,6 @@ import com.openggf.level.objects.ObjectSpawn;
  * 4 fall ({@code $4000} gravity) to the floor; 6 settle (collision {@code $36}, 180 frames), falling into 8;
  * 8 watch and animate; A pause 60 frames; C spit. Shipped {@code FixBugs = 0}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjKumoKumo extends QqzBadnik {
     private int hopImpulse;        // oVar30
     private int fallVelocity;      // oVar34

@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.ccz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
@@ -19,7 +18,6 @@ import java.util.List;
  * delay on closing, neither of which gates the motion. The despawn is the object's own chunk test on the base X with
  * no on-screen exemption, then {@code DespawnObjectR3} (:25-39).
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczDoor extends CczObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     private int baseX;               // oVar36
     private int offset;              // oVar3B (byte)

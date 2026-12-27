@@ -1,6 +1,6 @@
 # Configuration Reference
 
-This reference follows **0.8 on develop**, which matches 0.8.20261226. Published 0.7 packages may
+This reference follows **0.8 on develop**, which matches 0.8.20261227. Published 0.7 packages may
 have fewer settings and different menus.
 
 The native build keeps `config.yaml` beside the executable. On macOS
@@ -331,17 +331,17 @@ A player's Sonic CD disc is resolved in this order, first match wins:
 
 A configured sheet that is not the USA disc is refused with the same message as a
 wrong disc found by the search. The disc is verified against the USA release when
-the game starts, and `roms.default: scd` boots it without the master title. Sonic CD
-has no launch profile. Its saves
-are `<save root>/soniccd/slot0.json`. Tests and tools name the disc, and the
+the game starts. For a direct launch set `roms.default` to `scd` and
+`startup.masterTitleScreen` to `false`. The hub saves Sonic CD's **Game Setup**
+under `launch.cd`. The game keeps its saves in `<save root>/soniccd/slot0.json`. Tests and tools name the disc, and the
 native recordings the tests compare with, by JVM system properties
 (`-D<name>=<value>`); nothing of either is committed. See
 [game status](docs/guide/playing/game-status.md#sonic-cd-development-preview).
 
 | Property | Read by | Meaning |
 |----------|---------|---------|
-| `soniccd.media.root` | Sonic CD tests; `GameplayCaptureTool --game scd`, `TraceCaptureTool` for a Sonic CD trace directory, `SonicCdEndingCaptureTool`; the launcher | Directory holding `USA/<disc>.cue` (the first `.cue` there, with its track files). When set, it wins over `roms.soniccd` and the ROM-folder search. Unset: the launcher and tools search the ROM folder; the tests skip. |
-| `soniccd.disc.path` | Sonic CD tests; the same tools and the launcher | The USA disc's `.cue` sheet or `.chd` itself. Used when `soniccd.media.root` is unset; like it, wins over `roms.soniccd` and the ROM-folder search, and a disc that is not the USA one is refused. The queued test wrappers set it from a USA CHD in the worktree, `--rom-directory` or the main checkout, identified by the CHD v5 header's raw-data SHA-1. Tests that need the regional folders or a CUE sheet still need `soniccd.media.root`. |
+| `soniccd.media.root` | Sonic CD tests, `GameplayCaptureTool --game scd`, `TraceCaptureTool` for CD traces, `SonicCdEndingCaptureTool` and the launcher | Directory containing `USA/`. The launcher prefers the first `.cue` with its track files. If no `.cue` is present it looks for a `.chd` there. When set, it wins over `roms.soniccd` and the ROM-folder search. If unset, the launcher and tools check `soniccd.disc.path` before the configured disc and folder. Tests needing a regional layout still require the root. |
+| `soniccd.disc.path` | Sonic CD tests; the same tools and the launcher | The USA disc's `.cue` sheet or `.chd` itself. Used when `soniccd.media.root` is unset; like it, wins over `roms.soniccd` and the ROM-folder search, and a disc that is not the USA one is refused. The queued test wrappers set it from a USA CHD in the worktree, `--rom-dir` or the main checkout, identified by the CHD v5 header's raw-data SHA-1. Tests that need the regional folders or a CUE sheet still need `soniccd.media.root`. |
 | `soniccd.native.root` | Sonic CD tests | Root of the user-local BizHawk recordings (traces, movies, screenshots, RAM probes). Default `<soniccd.media.root>/../native` when a media root is set, else none (the tests skip). Absent files skip the test. |
 | `soniccd.fixtures.root` | `TestSonicCdFixtureFrontier`, `TestObj3Probe` | Fixture set to replay. Default `<native root>/rehost-fixtures` (14-second stage fixtures); `<native root>/rehost-long` holds the full-act routes. |
 | `soniccd.fixture.payloads` | `TestSonicCdFixtureFrontier` | Comma-separated stage programs (`R11A,R31B`); default all 70. |
@@ -371,8 +371,8 @@ set, and classifies skips with
 | `MASTER_TITLE_SCREEN_ON_STARTUP` | `startup.masterTitleScreen` | bool | `true` | Show the master title / game-selection screen on launch. When `false`, boots directly into the game set by `DEFAULT_ROM`. |
 | `TITLE_SCREEN_ON_STARTUP` | `startup.titleScreen` | bool | `true` | Show the game-specific title screen (e.g. Sonic 2 title screen) before gameplay. Ignored when `MASTER_TITLE_SCREEN_ON_STARTUP` is true and game selection is pending. |
 | `SKIP_MOD_ZONE_TITLE_CARDS` | `mods.skipModZoneTitleCards` | bool | `true` | Skip the Sonic 2 title card of a mod zone whose acts have no name of their own. Levels made in the editor and levels from a level file have one, so they always show their card. |
-| `LEVEL_SELECT_ON_STARTUP` | `debug.startup.levelSelectOnStartup` | bool | `false` | Jump straight to the level select screen instead of the title screen. Useful for development. Ignored (with the level-select key) when the active game module hides the level select. |
-| `S3K_SKIP_INTROS` | `debug.startup.s3kSkipIntros` | bool | `false` | (S3K only) Skip zone intro sequences such as the AIZ biplane cutscene and boot straight into playable gameplay. |
+| `LEVEL_SELECT_ON_STARTUP` | `debug.startup.levelSelectOnStartup` | bool | `false` | Open level select when `startup.titleScreen` is false. Also set `startup.masterTitleScreen` to false to skip the game picker. Ignored (with the level-select key) when the active game module hides the level select. |
+| `S3K_SKIP_INTROS` | `debug.startup.s3kSkipIntros` | bool | `false` | Skip Sonic 3 & Knuckles zone introductions such as the Angel Island biplane sequence. The hub and title screen have separate settings. |
 
 ---
 
@@ -459,9 +459,9 @@ Games without a ROM stay on the shelf with a **ROM MISSING** card and a
 Focus moves between three rows with Up/Down:
 
 1. **Header tabs**, engine-wide: **Mods** (with the enabled-mod count),
-   **Settings**, **Extras** (only when mods add title entries), **Advanced**, **Quit**.
+   **Settings**, **Extras** (when built-in tools, examples, other mods or licences add entries), **Advanced**, **Quit**.
 2. **The game card**. Left/Right changes game (wrapping), `Enter`/A starts it.
-3. **Actions** for the selected game: **Start**, **Game Setup**, **Recordings**.
+3. **Actions** for a stock game include **Start**, **Game Setup** and **Playback**.
    Standalone mod games offer Start only. A missing stock ROM replaces Start with
    **Locate ROM**, opening a file picker. The selected image is identified by its
    contents before its path is saved; any filename is accepted. Cancelling leaves
@@ -470,7 +470,7 @@ Focus moves between three rows with Up/Down:
 The quiet badges below the game name report the saved setup, such as
 `SONIC & TAILS`, `4:3`, `REWIND ON` or `2 MODS`; they are not controls.
 Amber means a value is set for this game only. Long configurations end with
-`+N options`; Game Setup shows the full configuration. Pagination dots are also
+`+N MORE`. Game Setup shows the full configuration. Pagination dots are also
 status only; game selection stays on the carousel. With Extras present at narrow
 widths, Advanced is labelled **More** and Mods omits its count to preserve branding.
 
@@ -608,8 +608,10 @@ Hold a direction to repeat after a short delay; confirmation and Back never repe
 Prompts use Xbox A/B/Y, PlayStation Cross/Circle/Triangle, or physical button
 positions South/East/North for unrecognized controllers.
 
-Mods also keeps a draft: **Apply** saves without leaving, while Back asks before
-discarding unsaved changes. Applied mod changes still require a restart. The Playback library loads in the background with a visible Cancel action.
+**Mods** keeps a draft. Back asks before discarding unsaved changes.
+**Apply** saves and reloads mods at the title. You can keep OpenGGF open.
+
+The Playback library loads in the background with a visible Cancel action.
 
 **Advanced** offers **Playback browser** for recordings, BK2 movies and ROM trace
 replays across all games, **Advanced settings** and **Controls / help** in compact rows.
@@ -623,9 +625,9 @@ display and capture shortcuts remain available while the game card is focused,
 but yield to the other hub rows and child pages so typing or rebinding a key
 cannot change unrelated settings. Playback shortcuts do not run on the master title.
 
-Recordings has a separate options page for the target frame, pause-on-desync,
-fast-forward, playback, and full recording details. Time Attack is the bundled
-Time Attack mod's entry; see [Time Attack (bundled mod)](#time-attack-bundled-mod). Mods exposes **Details**, **Order**, **Notices**, and
+In **Playback**, a recording has a separate options page for the target frame, pause-on-desync,
+fast-forward, playback, and full recording details. The Time Attack example adds its own entry under **Extras**.
+See the [Time Attack example](#time-attack-bundled-mod). Mods exposes **Details**, **Order**, **Notices**, and
 **Apply**, with paginated findings and confirmations. Trace replay lists,
 loading/failure pages, standalone New Game/Continue, and help share the same
 native typography and keyboard/controller navigation.
@@ -697,14 +699,14 @@ Stock defaults:
 | `LAUNCH_S3K_SIDEKICK` | `launch.s3k.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S3K_SOUNDTRACK` | `launch.s3k.soundtrack` | enum | `"s3k"` | Use `"s3k"` for Sonic 3 & Knuckles music or `"s3"` for the Sonic 3 versions. Applies on the next manual launch. |
 
-Allowed launch profile enums:
+Launch profile values
 
 | Field | Values |
 |-------|--------|
 | `crossGameSource` | `"off"`, `"s1"`, `"s2"`, `"s3k"`, `"scd"`, `"custom"`. A preset naming the host becomes `"off"`. |
 | `aspect` | `"global"`, `"NATIVE_4_3"`, `"WIDE_16_10"`, `"WIDE_16_9"`, `"ULTRA_21_9"`, `"SUPER_32_9"` |
-| `mainCharacter` | `"sonic"`, `"tails"`, `"knuckles"`; selectable values are donor-gated. |
-| `sidekick` | `"none"`, `"sonic"`, `"tails"`, `"knuckles"`; selectable values are donor-gated. |
+| `mainCharacter` | `"sonic"`, `"tails"`, `"knuckles"` or an available mod character such as `"mica-and-talon:mica"` from the MICA and TALON example. Choices depend on the host and donor. |
+| `sidekick` | `"none"` for solo play or a comma-separated list of available character codes in follow order. |
 
 ---
 
@@ -935,8 +937,9 @@ capture:
   the published container and audio mux, just as they do for live recording.
 
 Both paths require `ffmpeg` on `PATH`; live media verification and inspection
-also use `ffprobe`. Live recording is distinct from the Shift+F9
-`debug.recording.recordKey` input/movie recorder. Rewind is blocked while
+also use `ffprobe`. Live recording is separate from input recording.
+Use Shift with Record (F9 by default, `debug.recording.recordKey`) to
+start an input recording. Rewind is blocked while
 an input/movie recording is active, because its input log cannot represent
 rolling the world back. Stop that recording before rewinding.
 
@@ -1003,8 +1006,8 @@ Audio: headless capture installs `HeadlessSmpsAudioBackend`, a true no-device SM
 
 ## Time Attack (bundled mod)
 
-Time Attack and multiplayer racing ship as the bundled, enabled-by-default **Time Attack**
-mod. Open it through **Extras > Time Attack**; disable or re-enable it in **Mods**.
+The **Time Attack** example includes multiplayer racing and starts enabled on desktop.
+Open it through **Extras → Time Attack**. Switch it off or on in **Mods**.
 The engine no longer owns `timeAttack.*` settings. On its first opening, the mod imports
 previous retry, network and minimap preferences from `config.yaml` or legacy `config.json`,
 including the engine's `.bak` and numbered backup files, if it has no `settings.txt` yet.
@@ -1232,13 +1235,13 @@ The allowance and stage/life-loss controls are in Settings → Gameplay and are 
 | `PLAYBACK_FAST_RATE_KEY` | `debug.playback.fastRateKey` | key | `""` / unbound | Cycle playback rate (1x/2x/4x/8x). |
 | `PLAYBACK_RESET_TO_START_KEY` | `debug.playback.resetToStartKey` | key | `""` / unbound | Reset the BK2 cursor to `PLAYBACK_START_OFFSET_FRAME`. |
 | `PLAYBACK_START_OFFSET_FRAME` | `debug.playback.startOffsetFrame` | int | `0` | Starting frame offset for BK2 playback. |
-| `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | key | `F9` | `Shift+Record` starts recording from live `LEVEL` mode or opens the common Playback browser filtered to the selected game; plain Record stops an active recording. |
+| `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | key | `F9` | `Shift+F9` starts recording in a level or opens Playback at the hub by default. Press Record alone to stop recording. If Level select uses the same key, stopping takes priority. |
 | `TEST_MODE_ENABLED` | `debug.testMode.enabled` | bool | `false` | Open the common Playback browser locked to supported V5 traces and runs in `debug.testMode.catalogDir`, then play the selected trace in the live engine. Back or catalog cancellation/failure releases test mode; successful launch retains it. Dev-only. **When `true`, `DISPLAY_ASPECT` is always forced to `NATIVE_4_3` (320×224) regardless of its configured value** — trace replay and test-mode runs are parity-critical and must always run at 320×224. |
 | `TRACE_CATALOG_DIR` | `debug.testMode.catalogDir` | string | `"src/test/resources/traces"` | V5 trace/run directory scanned by the Playback browser, including automatic test mode. Resolved against `user.dir`. |
 | `TRACE_SHOW_DESYNC_GHOSTS` | `debug.traceRender.showDesyncGhosts` | bool | `true` | In Trace Test Mode and trace capture, render the desync ghost(s). |
 | `TRACE_SHOW_GAME_HUD` | `debug.traceRender.showGameHud` | bool | `true` | Render the game HUD (rings/score/time) during trace replay/capture. |
 | `TRACE_SHOW_DEBUG_HUD` | `debug.traceRender.showDebugHud` | bool | `false` | Render the debug HUD during trace replay/capture; individual panels follow the existing `DebugOverlayToggle` states. |
-| `DISCORD_RICH_PRESENCE_ENABLED` | `discord.enabled` | bool | `true` | Publish OpenGGF menu and gameplay status through the local Discord desktop client when available. Set this to `false` to opt out. Tests, headless tools and launches from linked Git worktrees automatically suppress presence. |
+| `DISCORD_RICH_PRESENCE_ENABLED` | `discord.enabled` | bool | `true` | Publish OpenGGF menu and gameplay status through the local Discord desktop client when available. Set this to `false` to opt out. Tests, CI, coding agents, hidden windows and linked Git worktrees skip Discord automatically. For a single launch, set `OPENGGF_DISCORD_PRESENCE=off` or pass `-Dopenggf.discord.presence=off` to Java. |
 | `DISCORD_RICH_PRESENCE_SHOW_TIMER` | `discord.showTimer` | bool | `true` | Show the level timer in Discord. Special stages, their results and bonus stages omit the level timer. |
 | `DISCORD_RICH_PRESENCE_SHOW_ZONE` | `discord.showZone` | bool | `true` | Show the zone and act, special stage number or bonus stage name in Discord. The special stage number stays visible through results. Turn this off to hide stage details while keeping the game and character or team visible. |
 
@@ -1436,7 +1439,7 @@ The gamepad Back/Select/View button on the primary connected pad is a hardcoded 
 
 | `PAUSE_KEY` | `input.pause` | `257` | Enter | Pause / unpause the game (`userPaused`): shows the top-right `PAUSE` plate and halts audio. Live Player 1 Start can also toggle this pause. In campaign levels with the cartridge slow-motion cheat unlocked, both bindings enter the cartridge pause loop, where A exits to title, held B plays every other frame, C advances one frame, and Start resumes. |
 | `FRAME_STEP_KEY` | `debug.keys.frameStep` | `81` | Q | Advance one frame while paused. The gamepad right bumper (RB/R1) on the primary connected pad also steps a frame, unconditionally (not remappable). |
-| `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | `298` | F9 | `Shift+Record` starts/opens user recording flows; plain Record stops active recording. |
+| `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | `298` | F9 | `Shift+F9` starts recording or opens Playback by default. Press Record alone to stop recording. |
 | `TRACE_REWIND_KEY` | `debug.traceRewind.key` | `82` | R | Hold during visual Trace Test Mode replay to rewind deterministic engine state in real time, including reverse audio presentation and restored fade snapshots. |
 | `LIVE_REWIND_KEY` | `rewind.liveKey` | `82` | R | Hold during live level play to rewind deterministic gameplay state when `LIVE_REWIND_ENABLED` is true, including reverse audio presentation and restored fade snapshots. The gamepad left bumper (L1/LB) on the primary connected pad also holds rewind, unconditionally (not remappable). |
 | `LIVE_REWIND_HALF_SPEED_KEY` | `rewind.liveHalfSpeedKey` | `341` | Left Ctrl | Modifier held together with the rewind key for half-speed rewind (one engine step every other frame; reverse audio plays slow-motion). The mirrored left/right variant of a modifier key also counts. Holding both speed modifiers cancels back to normal speed. |
@@ -1471,7 +1474,7 @@ music/menu cues continue; host pause retains the engine's silent presentation.
 |-----|-----------|---------|----------|-------------|
 | `NEXT_ACT` | `debug.keys.nextAct` | `266` | PAGE_UP | Skip to the next act within the current zone. |
 | `NEXT_ZONE` | `debug.keys.nextZone` | `267` | PAGE_DOWN | Skip to the first act of the next zone. |
-| `DEBUG_MODE_KEY` | `debug.keys.debugMode` | `68` | D | Toggle free-fly debug movement mode (requires `DEBUG_VIEW_ENABLED`). The gamepad north face button (Y/Triangle) on the primary connected pad also toggles it when debug tools are enabled (not remappable). |
+| `DEBUG_MODE_KEY` | `debug.keys.debugMode` | `68` | D | Toggle free movement. Enable `DEBUG_VIEW_ENABLED` and select `"engine"` for `debug.flags.levelDebugMode` in games with native placement. The primary pad’s north button (Y/Triangle) has the same requirements and cannot be remapped. |
 | `DEBUG_LAST_CHECKPOINT_KEY` | `debug.keys.lastCheckpoint` | `67` | C | Reload at the furthest-right checkpoint, initializing destination events without losing a life. |
 | `LEVEL_SELECT_KEY` | `debug.keys.levelSelect` | `298` | F9 | Open the level select screen at runtime. |
 | `TEST` | `debug.keys.test` | `84` | T | Generic test button used during development. |
@@ -1546,15 +1549,17 @@ stored in `config.yaml`.
 
 ### Optional mod catalogue
 
-On desktop, **Mods → Discover → Online mods** opens the
+On a standard desktop build, **Mods → Discover → Online mods** opens the
 [signed data catalogue](docs/modding/formats/catalogue.md) from WebZone.
 The [desktop defaults](src/main/resources/META-INF/openggf/webzone-catalogue.properties)
-pair the service URL with its Ed25519 public key. No code feed is enabled.
+pair the service URL with its Ed25519 public key. Builds with a separate
+official feed show [one list in Discover](docs/modding/installing-mods.md#discover-a-data-pack).
+That list checks the configured feeds on the first visit.
 
-To browse only the bundle, start with `-Dopenggf.catalogue.url=`.
+To turn off the data catalogue, start with `-Dopenggf.catalogue.url=`.
 To replace WebZone, supply one source and its independently obtained key.
 Setting any property below replaces the whole pair. An incomplete or invalid
-override leaves only the local bundle available.
+override disables the data catalogue. These settings leave a separate official feed alone.
 
 | Property | Value |
 | --- | --- |
@@ -1729,6 +1734,9 @@ rebuilt. **Extras › Setup guide** opens it at any time; Extras is then always 
   **Stock** `display.aspect: NATIVE_4_3`, `rewind.budgetScope: off`,
   `display.interpolation: false`, `display.spriteScanlineLimit: true`,
   `audio.fmCore: accurate`, `gameplay.loadTimeSimulation: PROFILED`;
+  **Performance (Fast FM)** on Android sets `display.aspect` to `NATIVE_4_3`,
+  `audio.fmCore` to `fast`, `rewind.budgetScope` to `off`, `display.interpolation`
+  to `false`, and both `display.fps` and `display.pacing` to `AUTO`.
   **Balanced** (recommended) uses `display.aspect: WIDE_16_9` and
   `display.widescreenDrawMode: NATIVE` on desktop. **Enhanced** adds
   `display.interpolation: true` and rewind on (the default `act` scope only when

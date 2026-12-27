@@ -1,5 +1,8 @@
 package com.openggf.game.sonic1;
 
+import com.openggf.game.sonic1.events.Sonic1LZWaterEvents;
+import com.openggf.game.rewind.RewindSnapshottable;
+
 import com.openggf.platform.HexBytes;
 import com.openggf.serialization.EngineMappers;
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
@@ -279,15 +282,36 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         return new Sonic1(rom);
     }
 
+    // The module can publish adapters before initZoneFeatures creates this act's water owner.
+    private final RewindSnapshottable<Sonic1LZWaterEvents.State> waterEventsAdapter =
+            new RewindSnapshottable<>() {
+                private Sonic1LZWaterEvents current() {
+                    return zoneFeatureProvider instanceof Sonic1ZoneFeatureProvider features
+                            ? features.getWaterEvents() : null;
+                }
+
+                @Override public String key() { return "s1-water-events"; }
+                @Override public Sonic1LZWaterEvents.State capture() {
+                    var events = current();
+                    return events == null ? Sonic1LZWaterEvents.State.INACTIVE : events.capture();
+                }
+                @Override public void restore(Sonic1LZWaterEvents.State state) {
+                    var events = current();
+                    if (events != null) events.restore(state);
+                }
+            };
+
     private final com.openggf.game.sonic1.scroll.Sonic1CheckpointScrollRewindAdapter checkpointScrollRewindAdapter =
             new com.openggf.game.sonic1.scroll.Sonic1CheckpointScrollRewindAdapter();
 
     @Override
-    public List<com.openggf.game.rewind.RewindSnapshottable<?>> rewindAdapters() {
+    public List<RewindSnapshottable<?>> rewindAdapters() {
         if (plcService == null) {
-            return List.of(switchStateRewindAdapter, stomperDoorSingletonRewindAdapter, checkpointScrollRewindAdapter);
+            return List.of(switchStateRewindAdapter, stomperDoorSingletonRewindAdapter,
+                    checkpointScrollRewindAdapter, waterEventsAdapter);
         }
-        return List.of(plcService, switchStateRewindAdapter, stomperDoorSingletonRewindAdapter, checkpointScrollRewindAdapter);
+        return List.of(plcService, switchStateRewindAdapter, stomperDoorSingletonRewindAdapter,
+                checkpointScrollRewindAdapter, waterEventsAdapter);
     }
 
     @Override
@@ -477,9 +501,13 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         return retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1);
     }
 
+    private final com.openggf.game.internal.UnofferedServices unofferedServices =
+            new com.openggf.game.internal.UnofferedServices();
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (unofferedServices.contains(type)) return null;
         if (type == com.openggf.game.internal.ReadyMadePieces.class) return type.cast(Sonic1ReadyMadePieces.INSTANCE);
         if (type == com.openggf.game.internal.StockActs.class) return type.cast(Sonic1StockActs.INSTANCE);
         if (type == com.openggf.level.objects.creation.CreationSounds.class)
@@ -593,7 +621,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         if (type == Sonic1FloatingBlockState.class) return (T) floatingBlockState;
         if (type == Sonic1PlcService.class) return (T) plcService;
         if (type == PlcLifecycleService.class) return (T) plcService;
-        return null;
+        return unofferedServices.record(type);
     }
 
     @Override
@@ -910,7 +938,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private static final class Sonic1CrossGameDonorProvider implements CrossGameDonorProvider, com.openggf.game.internal.DonorLifeArt {
         @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
                 throws java.io.IOException { return Sonic1CharacterFont.title(rom); }
-        @Override public int lifeArtAddress(String character) { return com.openggf.game.sonic1.constants.Sonic1Constants.ART_NEM_LIFE_ICON_ADDR; }
+        @Override public int lifeArtAddress(RomByteReader reader, String character) { return resolve(reader, Sonic1Constants.ART_NEM_LIFE_ICON_ADDR); }
 
         @Override
         public DonorCapabilities getDonorCapabilities() {

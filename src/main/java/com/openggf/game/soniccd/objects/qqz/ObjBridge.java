@@ -31,7 +31,6 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * <p>Like {@code bridge.pieces} (:48-58), the hub records the slot of each owned child.
  * The same slots identify the new instances after a destructive restore.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjBridge extends QqzObject implements ObjectVisualFacing.NonDirectional {
     private static final int[] X_OFFSETS = {0x30, 0x20, 0x10, 0, -0x10, -0x20, -0x30, -0x40};
 
@@ -153,7 +152,7 @@ public final class ObjBridge extends QqzObject implements ObjectVisualFacing.Non
      * is aligned and StandOnObject applied. Otherwise a player this bridge was holding is let go.
      */
     private boolean checkPlayer(PlayableEntity player) {
-        if (!player.getDead() && !player.isDebugMode() && player.getYSpeed() >= 0) {
+        if (!player.getDead() && !com.openggf.game.LevelDebugPlacement.bypassesInteractions(player) && player.getYSpeed() >= 0) {
             int d0 = (centreX(player) - x + 0x48) & 0xFFFF;
             if ((short) d0 >= 0 && d0 < 0x80) {
                 int top = (y - 8) & 0xFFFF;

@@ -31,6 +31,22 @@ class TestConfigYamlWriter {
     }
 
     @Test
+    void unrelatedSavesDoNotTurnMalformedNumbersIntoZero() throws Exception {
+        var writer = new ConfigYamlWriter();
+        var mapper = new YAMLMapper();
+        Map<String, Object> flat = defaults();
+        flat.put(SonicConfiguration.AUDIO_MUSIC_VOLUME.name(), "loud");
+        flat.put(SonicConfiguration.CONTROLLER_DEADZONE.name(), "unset");
+        for (int save = 0; save < 2; save++) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> parsed = mapper.readValue(writer.write(flat), Map.class);
+            flat = ConfigFlattener.flatten(parsed).flat();
+            assertEquals("loud", flat.get(SonicConfiguration.AUDIO_MUSIC_VOLUME.name()));
+            assertEquals("unset", flat.get(SonicConfiguration.CONTROLLER_DEADZONE.name()));
+        }
+    }
+
+    @Test
     void emitsParseableYamlWithSectionsAndDebugFence() throws Exception {
         String yaml = new ConfigYamlWriter().write(defaults());
         assertTrue(yaml.contains("display:"), yaml);
@@ -84,5 +100,14 @@ class TestConfigYamlWriter {
         config.put(SonicConfiguration.CAPTURE_TOGGLE_KEY.name(), "shift+o");
 
         assertTrue(new ConfigYamlWriter().write(config).contains("toggleKey: SHIFT+O"));
+    }
+
+    @Test
+    void displaySurvivesInterveningSlotOverride() throws Exception {
+        var yaml = new ConfigYamlWriter().write(Map.of("DISPLAY_ASPECT", "WIDE_16_9",
+                "OBJECT_SLOT_CAPACITY", "ROM", "DISPLAY_INTERPOLATION", true));
+        var map = new YAMLMapper().readValue(yaml, Map.class);
+        assertEquals("WIDE_16_9", ((Map<?, ?>) map.get("display")).get("aspect"));
+        assertEquals(1, yaml.lines().filter("display:"::equals).count());
     }
 }

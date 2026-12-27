@@ -68,12 +68,15 @@ public final class S3kCompetitionViews implements S3kCompetitionNativeHost.Views
     @Override public void drawArena(GameplayModeContext context, NativeCompetitionRoster roster,
             S3kCompetitionScroll scroll, S3kCompetitionPlanes planes, S3kCompetitionSpritePages.Pair pair) {
         requireOpen();
-        if (this.context != context || scrollOwner != scroll || !registers.capture().published())
-            throw new IllegalStateException("Native arena has no published VInt registers");
+        if (this.context == null || this.context != context || scrollOwner != scroll)
+            throw new IllegalStateException("Native arena draw requires its bound world and scroll");
+        // The menu can present the load frame before the first race VInt. Keep the
+        // black clear from loc_665A (sonic3k.asm:8012-8024) until a picture is published.
+        var state = registers.capture();
+        if (!state.published()) return;
         var art = nativeHost(context).artProvider();
         var p1 = prepareFrame(graphics, art, pair.player1(), 0, 108);
         var p2 = prepareFrame(graphics, art, pair.player2(), 108, 116);
-        var state = registers.capture();
         int[] horizontal = S3kCompetitionScrollWords.copyScrollWordArray(state.horizontalScroll());
         int period = planes.widthTiles() * 8;
         arena.draw(context, List.of(

@@ -1,11 +1,15 @@
 package com.openggf.tools.modsdk;
 
 import java.io.IOException;
+import java.lang.classfile.ClassFile;
+import java.lang.classfile.constantpool.ClassEntry;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.jar.JarFile;
 import javax.tools.ToolProvider;
 
@@ -24,7 +28,7 @@ public final class ModSdkArtifactVerifier {
         }
         Path engine=Path.of(args[0]), fat=Path.of(args[1]), sdk=Path.of(args[2]);
         rejectTooling(engine); rejectTooling(fat); verifySdk(sdk);
-        requireSharedTooling(engine); requireSharedTooling(fat);
+        requireOwnClasses(engine); requireOwnClasses(fat);
         verifyJavadoc(Path.of(args[3]));
         verifyCompiledConsumer(fat, sdk);
         Result combined = launch(fat, sdk);
@@ -91,13 +95,27 @@ public final class ModSdkArtifactVerifier {
         }
     }
 
-    /** Without these the packaged editor stops with a missing class when a creator shares, exports or imports. */
-    static void requireSharedTooling(Path jar) throws IOException {
+    /**
+     * Every class of ours that a packaged class names must be packaged too. A missing one only shows when a player
+     * reaches that code, and tests run from target/classes, where nothing is missing.
+     */
+    static void requireOwnClasses(Path jar) throws IOException {
         try (JarFile archive = new JarFile(jar.toFile())) {
-            for (String name : SHARED_WITH_ENGINE) {
-                if (archive.getJarEntry(TOOLS + name + ".class") == null) {
-                    throw new IllegalStateException("Engine artifact is missing " + name + ", which the editor uses: " + jar);
+            Set<String> missing = new TreeSet<>();
+            for (var entry : Collections.list(archive.entries())) {
+                if (!entry.getName().startsWith("com/openggf/") || !entry.getName().endsWith(".class")) continue;
+                byte[] bytes;
+                try (var input = archive.getInputStream(entry)) { bytes = input.readAllBytes(); }
+                for (var constant : ClassFile.of().parse(bytes).constantPool()) {
+                    if (!(constant instanceof ClassEntry used)) continue;
+                    String name = used.asInternalName().replaceFirst("^\\[+L?", "").replace(";", "");
+                    if (name.startsWith("com/openggf/") && archive.getJarEntry(name + ".class") == null) {
+                        missing.add(name + " (used by " + entry.getName() + ")");
+                    }
                 }
+            }
+            if (!missing.isEmpty()) {
+                throw new IllegalStateException(jar + " leaves out classes it uses:\n" + String.join("\n", missing));
             }
         }
     }

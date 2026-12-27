@@ -158,6 +158,35 @@ class TestSoloArenaRuntime {
     }
 
     @Test
+    void leaveConfirmationDoesNotAlsoRetry(@TempDir Path dir) {
+        var runtime = armed(dir, 1, false);
+        int[] leaves = {0};
+        runtime.attachHandle(new RunHandle() {
+            @Override public void retry() { fail(); }
+            @Override public void leave() { leaves[0]++; }
+            @Override public void spectate(boolean active, int dx, int dy) { }
+            @Override public boolean isActive() { return true; }
+        });
+        runtime.setRetryKey(() -> com.openggf.mods.scene.SceneKeys.SPACE);
+        record Press(int code, com.openggf.control.LogicalInputSnapshot input)
+                implements com.openggf.mods.run.RunInput {
+            public boolean keyDown(int key) { return key == code; }
+            public boolean keyPressed(int key) { return key == code; }
+        }
+        var idle = com.openggf.control.PlayerInputState.neutral();
+        var start = com.openggf.control.PlayerInputState.of(0, 0, 0, 0, true, true);
+        int down = com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
+        var choose = com.openggf.control.PlayerInputState.of(down, down, 0, 0, false, false);
+        var accept = com.openggf.control.PlayerInputState.of(0, 0, 1, 1, false, false);
+        runtime.admitStep(new Press(-1, com.openggf.control.LogicalInputSnapshot.ofPlayers(start, idle)));
+        runtime.admitStep(new Press(-1, com.openggf.control.LogicalInputSnapshot.ofPlayers(choose, idle)));
+        runtime.admitStep(new Press(com.openggf.mods.scene.SceneKeys.SPACE,
+                com.openggf.control.LogicalInputSnapshot.ofPlayers(accept, idle)));
+        assertEquals(1, leaves[0]);
+        assertFalse(runtime.consumeRelaunchRequested());
+    }
+
+    @Test
     void soloArenaMenuRestartsOrLeavesWithoutChatOrADnfQuestion() {
         var menu = new openggf.timeattack.mp.RaceLobbyScreen.RaceMenu(true);
         assertEquals(List.of("Restart race", "Leave race"), menu.rows().stream()

@@ -52,7 +52,8 @@ class TestRewindRecreateLinkToleranceGuard {
             Path.of("src/main/java/com/openggf/level/rings"),
             Path.of("src/main/java/com/openggf/game/sonic1"),
             Path.of("src/main/java/com/openggf/game/sonic2"),
-            Path.of("src/main/java/com/openggf/game/sonic3k")
+            Path.of("src/main/java/com/openggf/game/sonic3k"),
+            Path.of("src/main/java/com/openggf/game/soniccd")
     );
 
     private static final Path BASELINE_RESOURCE =
@@ -65,6 +66,13 @@ class TestRewindRecreateLinkToleranceGuard {
     // Counts both a literal {@code throw} statement and the throwing-Optional idiom
     // {@code Optional.orElseThrow(...)} — an absent-link lookup expressed as a throw.
     private static final Pattern THROW = Pattern.compile("\\bthrow\\b|\\borElseThrow\\b");
+
+    @Test
+    void sonicCdObjectsAreScanned() throws IOException {
+        org.junit.jupiter.api.Assertions.assertTrue(objectSources().stream()
+                .map(TestRewindRecreateLinkToleranceGuard::normalize)
+                .anyMatch(path -> path.contains("/soniccd/")));
+    }
 
     @Test
     void recreateForRewindLinkLookupsDoNotThrowBeyondBaseline() throws IOException {
@@ -139,6 +147,7 @@ class TestRewindRecreateLinkToleranceGuard {
                 class Sample {
                     Object recreateForRewind(RewindRecreateContext ctx) { return helper(); }
                     private Object helper() { return next(); }
+                    private Object helper(int unused) { return null; }
                     private Object next() {
                         // throw is only a comment; orElseThrow too.
                         if (missing) { throw new IllegalStateException("throw orElseThrow"); }
@@ -155,7 +164,7 @@ class TestRewindRecreateLinkToleranceGuard {
      * transitively from those bodies.
      */
     private static int countThrowsInRecreateScope(String text) {
-        Map<String, int[]> privateMethods = indexPrivateMethods(text);
+        Map<String, String> privateMethods = indexPrivateMethods(text);
 
         Set<String> scopedHelperNames = new LinkedHashSet<>();
         List<String> scopeBodies = new ArrayList<>();
@@ -174,11 +183,7 @@ class TestRewindRecreateLinkToleranceGuard {
         while (grew) {
             grew = false;
             for (String name : new ArrayList<>(scopedHelperNames)) {
-                int[] span = privateMethods.get(name);
-                if (span == null) {
-                    continue;
-                }
-                String body = text.substring(span[0], span[1]);
+                String body = privateMethods.get(name);
                 int before = scopedHelperNames.size();
                 collectCalledPrivateMethods(body, privateMethods.keySet(), scopedHelperNames);
                 if (scopedHelperNames.size() != before) {
@@ -192,10 +197,7 @@ class TestRewindRecreateLinkToleranceGuard {
             scope.append(body).append('\n');
         }
         for (String name : scopedHelperNames) {
-            int[] span = privateMethods.get(name);
-            if (span != null) {
-                scope.append(text, span[0], span[1]).append('\n');
-            }
+            scope.append(privateMethods.get(name)).append('\n');
         }
         return Math.toIntExact(THROW.matcher(scope.toString()).results().count());
     }
@@ -209,9 +211,9 @@ class TestRewindRecreateLinkToleranceGuard {
         }
     }
 
-    /** Maps each private method name in the file to the [start,end) index of its body. */
-    private static Map<String, int[]> indexPrivateMethods(String text) {
-        Map<String, int[]> methods = new LinkedHashMap<>();
+    /** Conservatively include all overloads of each private helper reached by name. */
+    private static Map<String, String> indexPrivateMethods(String text) {
+        Map<String, String> methods = new LinkedHashMap<>();
         Matcher m = PRIVATE_METHOD_DECL.matcher(text);
         while (m.find()) {
             int parenOpen = text.indexOf('(', m.start());
@@ -229,7 +231,7 @@ class TestRewindRecreateLinkToleranceGuard {
             if (braceClose < 0) {
                 continue;
             }
-            methods.put(m.group(1), new int[]{braceOpen, braceClose + 1});
+            methods.merge(m.group(1), text.substring(braceOpen, braceClose + 1), (a, b) -> a + "\n" + b);
         }
         return methods;
     }

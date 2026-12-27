@@ -155,4 +155,145 @@ class DefinitionsTest {
         }
         assertEquals(List.of(), bad, "chest rows that would overprint");
     }
+
+    @Test void eliteHordeHalvesOpeningInterval() throws Exception {
+        RunState run = new RunState();
+        Stage stage = new Stage(Stage.spawnAt(100, 200));
+        stage.setServices((ObjectServices) Proxy.newProxyInstance(ObjectServices.class.getClassLoader(),
+                new Class<?>[]{ObjectServices.class}, (proxy, method, args) ->
+                        args[0] == RunState.class ? run : Arena.of(Stages.EHZ, 0)));
+        var begin = Stage.class.getDeclaredMethod("beginFight");
+        begin.setAccessible(true);
+        begin.invoke(stage);
+        assertEquals(1800, stage.eliteTimer);
+        run.rules = 1 << Rules.ELITE_HORDE;
+        begin.invoke(stage);
+        assertEquals(900, stage.eliteTimer);
+    }
+
+    @Test void killingTheBossClearsAnEliteHitInTheSameFrame() throws Exception {
+        var stage = new Stage(Stage.spawnAt(100, 200));
+        var enemy = new Enemy(Enemy.spawnAt(100, 200, Species.COCONUTS, true), 10);
+        var run = new RunState();
+        var camera = new com.openggf.camera.Camera();
+        var manager = new com.openggf.level.objects.ObjectManager(List.of(), null, 0, null, null, null, camera, null) {
+            @Override public java.util.Collection<com.openggf.level.objects.ObjectInstance> getActiveObjects() {
+                return List.of(stage, enemy);
+            }
+        };
+        var defs = definitions();
+        ObjectServices services = (ObjectServices) Proxy.newProxyInstance(ObjectServices.class.getClassLoader(),
+                new Class<?>[]{ObjectServices.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "gameService" -> args[0] == RunState.class ? run : args[0] == Arena.class ? Arena.of(Stages.DEZ, 0) : defs;
+                    case "objectManager" -> manager;
+                    case "camera" -> camera;
+                    default -> method.getReturnType() == boolean.class ? false : null;
+                });
+        stage.setServices(services);
+        enemy.setServices(services);
+        assertFalse(enemy.hurt(1, 0));
+        assertTrue(enemy.alive());
+        stage.onBossBeaten();
+        assertFalse(enemy.alive());
+        assertEquals(1, run.kills);
+        assertEquals(0, run.elitesDefeated);
+    }
+
+    @Test void pickerShowsTheLevelsGrantedAtTheSelectedStage() throws Exception {
+        var storage = (com.openggf.mods.ModStorage) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{com.openggf.mods.ModStorage.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "read" -> java.util.Optional.empty();
+                    case "list" -> List.of();
+                    default -> true;
+                });
+        var profile = new Profile(storage);
+        profile.unlocked = 7;
+        var messages = new com.openggf.mods.ModMessages() {
+            int levels;
+            public String languageTag() { return "en"; }
+            public String text(String id) { return id; }
+            public String text(String id, java.util.Map<String, ?> args) {
+                if (args.containsKey("levels")) levels = (int) args.get("levels");
+                return "STAGE";
+            }
+        };
+        var title = new SurvivorsTitle(null, () -> profile, messages);
+        var selected = SurvivorsTitle.class.getDeclaredField("selected");
+        selected.setAccessible(true);
+        var picker = SurvivorsTitle.class.getDeclaredMethod("drawPicker", com.openggf.mods.ui.PixelCanvas.class, int.class, float.class);
+        picker.setAccessible(true);
+        var canvas = new com.openggf.mods.ui.PixelCanvas() {
+            public int width() { return 320; }
+            public int height() { return 224; }
+            public void fill(int x, int y, int width, int height, int argb) { }
+        };
+        for (int stage : new int[]{0, 2, 7}) {
+            var run = new RunState();
+            run.begin(stage, profile, 17);
+            selected.setInt(title, stage);
+            picker.invoke(title, canvas, 320, 1f);
+            assertEquals(run.pendingLevels, messages.levels);
+        }
+    }
+
+    @Test void standingInvincibleContactStillDamagesTheBoss() {
+        var sonic = new com.openggf.sprites.playable.Sonic("sonic", (short) 100, (short) 200);
+        sonic.setAir(false);
+        sonic.setInvincibleFrames(30);
+        Boss boss = new Boss(Boss.spawnAt(100, 200, Stages.EHZ), 10);
+        boss.setServices((ObjectServices) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{ObjectServices.class}, (p, method, args) -> null));
+        boss.onPlayerAttack(sonic, null);
+        assertTrue(boss.hp() < 10);
+    }
+
+    @Test void asteronFusesStartOnApproachWhateverTheSpawnColumn() throws Exception {
+        var defs = definitions();
+        for (int x : new int[]{0, 3}) {
+            var enemy = new Enemy(Enemy.spawnAt(x, 100, Species.ASTERON, false));
+            var shots = new java.util.concurrent.atomic.AtomicInteger();
+            enemy.setServices((ObjectServices) Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class<?>[]{ObjectServices.class}, (p, method, args) -> {
+                        if (method.getName().equals("gameService") && args[0] == Definitions.class) return defs;
+                        if (method.getName().equals("findFloorSurface"))
+                            return new com.openggf.level.objects.TerrainSurface(false, 0, 0, 0);
+                        if (method.getName().equals("spawnAuxiliary")) shots.incrementAndGet();
+                        return method.getReturnType() == boolean.class ? false : null;
+                    }));
+            for (int tick = 1; tick <= 20; tick++) {
+                enemy.updateMovement(tick, null);
+                assertEquals(0, shots.get());
+            }
+            enemy.updateMovement(21, null);
+            assertEquals(5, shots.get());
+        }
+    }
+
+    @Test void victoryKeepsBothStageAndSettlementUnlocks() throws Exception {
+        var storage = (com.openggf.mods.ModStorage) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{com.openggf.mods.ModStorage.class}, (p, m, a) -> switch (m.getName()) {
+                    case "read" -> java.util.Optional.empty();
+                    case "list" -> List.of();
+                    default -> true;
+                });
+        var profile = new Profile(storage);
+        var run = new RunState();
+        run.begin(Stages.DEZ, profile, 17);
+        var stage = new Stage(Stage.spawnAt(100, 200));
+        var camera = new com.openggf.camera.Camera();
+        stage.setServices((ObjectServices) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{ObjectServices.class}, (p, m, a) -> switch (m.getName()) {
+                    case "gameService" -> a[0] == RunState.class ? run : a[0] == Profile.class ? profile : Arena.of(Stages.DEZ, 0);
+                    case "camera" -> camera;
+                    default -> null;
+                }));
+        run.bestCombo = 25;
+        stage.newUnlocks = profile.claimNewUnlocks(profile.upgradePool(run, 0, 0));
+        run.elitesDefeated = 20;
+        var bank = Stage.class.getDeclaredMethod("bank", boolean.class, boolean.class);
+        bank.setAccessible(true);
+        bank.invoke(stage, true, false);
+        assertTrue((stage.newUnlocks & (1 << Upgrades.COMBO_KEEPER)) != 0);
+        assertTrue((stage.newUnlocks & (1 << Upgrades.REACH)) != 0);
+    }
 }

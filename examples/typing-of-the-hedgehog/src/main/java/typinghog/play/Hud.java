@@ -143,6 +143,7 @@ public final class Hud {
 
     /** Arrows or a typed prefix pick an item; Enter chooses it. */
     void pauseInput(Course course, String typed, boolean enter, boolean up, boolean down) {
+        if (up || down) pauseTyped.setLength(0);
         if (up) pauseIndex = Math.floorMod(pauseIndex - 1, pauseItems.length);
         if (down) pauseIndex = Math.floorMod(pauseIndex + 1, pauseItems.length);
         pauseTyped.append(typed.strip().toUpperCase());

@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.objects.ccz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.physics.ObjectTerrainUtils;
@@ -23,7 +22,6 @@ import java.util.List;
  * the Metal Sonic projector ({@code $38}, hosted by objects/projector) and delete themselves when its slot no longer holds
  * object $38 or it has been shot down.
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczAnimal extends CczObject
         implements ObjectVisualFacing.Source, com.openggf.game.soniccd.objects.projector.ProjectorChild,
         com.openggf.level.objects.RewindRecreatable {
@@ -236,7 +234,7 @@ public final class CczAnimal extends CczObject
         } else {
             sheet = flying ? CczObjectArt.ANIMAL_FLYING : CczObjectArt.ANIMAL_GROUND;
         }
-        String key = CczObjectArt.key(provider, sheet, tileWord & 0x7FFF, services().camera().getX());
+        String key = CczObjectArt.key(provider, sheet, tileWord & 0x7FFF);
         if (key != null) drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 

@@ -46,6 +46,27 @@ class TestObjectManagerRewindDynamicClassification {
     }
 
     @Test
+    void firstTouchWaitsAcrossReconstruction() {
+        GenericRewindEligibility.registerForTestOrMigration(TestDynamicObject.class);
+        var manager = new ObjectManager(List.of(), null, 0, null, null);
+        var child = new TestDynamicObject(new ObjectSpawn(100, 120, 1, 0, 0, false, 0));
+        manager.addDynamicObject(child);
+        child.markAwaitingFirstTouchExecution();
+        var rewind = manager.rewindSnapshottable();
+        var snapshot = rewind.capture();
+        child.clearAwaitingFirstTouchExecution();
+
+        rewind.restore(snapshot);
+        var restored = manager.getActiveObjects().stream()
+                .filter(TestDynamicObject.class::isInstance).map(TestDynamicObject.class::cast)
+                .findFirst().orElseThrow();
+        restored.snapshotPreUpdatePosition();
+        assertFalse(restored.isOnScreenForTouch(), "the child has not executed yet");
+        restored.clearAwaitingFirstTouchExecution();
+        assertTrue(restored.isOnScreenForTouch());
+    }
+
+    @Test
     void rewindRecreatableDynamicObjectCapturesAndRecreatesThroughGenericPath() {
         GenericRewindEligibility.registerForTestOrMigration(TestDynamicObject.class);
 

@@ -94,7 +94,7 @@ public final class GalaxyMode implements Mode {
         stars = g.galaxy.near(viewX, viewY, Math.max(900, g.width / scale));
         if (Math.hypot(viewX, viewY) < 2000) {
             StarSystem core = g.galaxy.core();
-            if (!stars.contains(core)) {
+            if (stars.stream().noneMatch(s -> s.id == core.id)) {
                 stars.add(core);
             }
         }
@@ -140,7 +140,7 @@ public final class GalaxyMode implements Mode {
                 }
             }
             if (best != null) {
-                if (best == selected) {
+                if (best.id == selected.id) {
                     warp(g);
                     return;
                 }
@@ -164,7 +164,7 @@ public final class GalaxyMode implements Mode {
         StarSystem best = null;
         double bestScore = Double.MAX_VALUE;
         for (StarSystem s : stars) {
-            if (s == selected) {
+            if (s.id == selected.id) {
                 continue;
             }
             double ox = s.x - selected.x;
@@ -191,7 +191,7 @@ public final class GalaxyMode implements Mode {
 
     private void warp(Game g) {
         Player p = g.player;
-        if (selected == here) {
+        if (selected.id == here.id) {
             say(g, g.t("galaxy.you_are_here"));
             return;
         }
@@ -255,7 +255,7 @@ public final class GalaxyMode implements Mode {
             c.fill((int) (hx + Math.cos(a) * range), (int) (hy + Math.sin(a) * range), 2, 1, 0x7060C0FF);
         }
         // Route.
-        if (selected != here) {
+        if (selected.id != here.id) {
             float tx = sx(g, selected.x);
             float ty = sy(g, selected.y);
             int steps = (int) Math.max(1, Math.hypot(tx - hx, ty - hy) / 4);

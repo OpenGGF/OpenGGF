@@ -55,6 +55,8 @@ public final class Sonic2CompetitionVisit implements NativeMenuScreen, NativeTou
                 context.publishMode().accept(mode);
                 bindRegistry(mode.getRewindRegistry(), false);
             }, qualifiedViews, options.teleportOnlyMonitors(), overseas, objects);
+            // PauseGame (s2.asm:1598) reads the same unlock as the campaign.
+            controls.writeSlowMotionFlag(options.isSlowMotionUnlocked());
             host.bindNativeWaitInput(NativeWaitInput.from(context.input()), controls);
             screen = new Sonic2CompetitionScreen(session, host, halfpipe, context.engine().roms().getRom(), () -> {
                 var module = GameServices.module();

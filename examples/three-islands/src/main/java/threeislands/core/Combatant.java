@@ -24,6 +24,7 @@ public final class Combatant {
     public boolean guarding;
     public Element shield;
     public int haste;
+    private boolean hastedThisRound;
     public int defDown;
     public int invincible;
     public int taunt;
@@ -132,6 +133,16 @@ public final class Combatant {
         return superForm ? def * 2 : def;
     }
 
+    /** Keep the tag through the last round whose turn order used haste. */
+    public boolean hasted() {
+        return haste > 0 || hastedThisRound;
+    }
+
+    void consumeHaste() {
+        hastedThisRound = alive() && haste > 0;
+        if (hastedThisRound) haste--;
+    }
+
     public int spd() {
         int spd = haste > 0 ? baseSpd * 3 / 2 : baseSpd;
         if (soak > 0) spd = spd * 2 / 3;
@@ -162,7 +173,6 @@ public final class Combatant {
     /** Ticks this fighter's own status counters at the start of its turn. */
     void startTurn() {
         guarding = false;
-        if (haste > 0) haste--;
         if (defDown > 0) defDown--;
         if (invincible > 0) invincible--;
         if (taunt > 0) taunt--;

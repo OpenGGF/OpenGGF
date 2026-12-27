@@ -130,6 +130,7 @@ public final class MenuMode implements Mode {
                 g.sound.sfx(Sound.PLINK, 2);
             }
             if (in.wheel != 0) {
+            confirmDiscard = -1;
                 row = Math.max(0, Math.min(rows - 1, row - in.wheel));
             }
         }
@@ -278,8 +279,7 @@ public final class MenuMode implements Mode {
                     }
                     case SAVE_QUIT -> {
                         back.exit(g);
-                        g.save();
-                        g.setMode(new TitleMode());
+                        if (g.save()) g.setMode(new TitleMode());
                     }
                     case RENAME_PLANET -> g.setMode(new NameEntryMode(this,
                             ((eggsky.surface.SurfaceMode) back).planet));
@@ -513,7 +513,8 @@ public final class MenuMode implements Mode {
                 g.t("vitals.uses.life", Map.of("oxygen", g.catalog.name(m, Catalog.OXYGEN), "gel", g.catalog.name(m, Catalog.LIFE_GEL))),
                 g.t("vitals.uses.hazard", Map.of("sodium", g.catalog.name(m, Catalog.SODIUM), "battery", g.catalog.name(m, Catalog.ION_BATTERY))),
                 g.t("vitals.uses.launch", Map.of("dihydrogen", g.catalog.name(m, Catalog.DIHYDROGEN), "jelly", g.catalog.name(m, Catalog.DIHYDROGEN_JELLY), "fuel", g.catalog.name(m, Catalog.EGG_FUEL))),
-                g.t("vitals.uses.hull", Map.of("ferrite", g.catalog.name(m, Catalog.FERRITE), "pure", g.catalog.name(m, Catalog.PURE_FERRITE), "plating", g.catalog.name(m, Catalog.METAL_PLATING))),
+                g.t("vitals.uses.hull", Map.of("ferrite", g.catalog.name(m, Catalog.FERRITE), "pure", g.catalog.name(m, Catalog.PURE_FERRITE), "plating", g.catalog.name(m, Catalog.METAL_PLATING)
+                        + " / " + g.catalog.name(m, Catalog.STARSHIP_REPAIR))),
                 g.t("vitals.uses.ship_shield", Map.of("sodium", g.catalog.name(m, Catalog.SODIUM), "cell", g.catalog.name(m, Catalog.SHIELD_CELL)))
         };
         int[] colours = {0xFF60FF80, 0xFFFFC040, 0xFFFF9020, 0xFFFF6040, 0xFF40E8FF};

@@ -23,7 +23,6 @@ import com.openggf.level.objects.ObjectVisualFacing;
  * player to leave ({@code cmpi.b} on the low byte of the distance, :115-126, as assembled). DrawObject and
  * CheckObjectDespawn run after every routine (:7-9). Shipped {@code FixBugs = 0}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjConveyorSwitch extends QqzObject implements ObjectVisualFacing.NonDirectional {
     private int seenReverse;       // oVar3C
     private int remoteMarker;      // oVar3D
@@ -79,7 +78,7 @@ public final class ObjConveyorSwitch extends QqzObject implements ObjectVisualFa
 
     /** ConveyorSwitchObject_0_Routine2 (objects/r5/conveyor_switch.asm:36-77). */
     private void waiting(PlayableEntity player) {
-        if (player != null && !player.isDebugMode()
+        if (player != null && !com.openggf.game.LevelDebugPlacement.bypassesInteractions(player)
                 && absDiff(centreY(player), y) < 0x10 && absDiff(centreX(player), x) < 8) {
             QqzScrollHandler state = state();
             if (state != null) state.setConveyorReverse(!state.conveyorReverse());   // bchg #0,r5_conveyor_reverse

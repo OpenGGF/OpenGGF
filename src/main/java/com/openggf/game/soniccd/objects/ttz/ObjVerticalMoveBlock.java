@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.ttz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
@@ -12,7 +11,6 @@ import com.openggf.physics.TrigLookupTable;
 import java.util.List;
 
 /** The $23 layouts use subtypes 1, 3, 4 and $A (VMoveBlockObject, objects/r4/v_move_block.asm:3-24). */
-@CameraRelativeDraw(CameraRelativeDraw.Use.ART_SELECTION)
 public final class ObjVerticalMoveBlock extends TtzObject
         implements ReevaluatingSolidObject, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
     static final int ID = 0x23;
