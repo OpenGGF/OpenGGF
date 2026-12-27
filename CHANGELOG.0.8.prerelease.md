@@ -63,6 +63,9 @@ under the matching area heading; see the
 - **Sound** in Sonic CD now pauses with the game when you replace a Past
   track. Tidal Tempest prize rings chime on collection. In Sonic 1, you
   can hear Scrap Brain flamethrowers start just out of view.
+- **The Playback browser** uses less memory to list long recordings. It
+  checks each input log as it goes and loads the controller inputs for
+  every frame when you start playback.
 - **Rewind** brings back the flood and rumble in Labyrinth Act 3.
   A newly spawned object waits for its first turn before it can hurt
   you, companions keep their last input and later tile edits redraw
@@ -71,9 +74,6 @@ under the matching area heading; see the
   their state through rewind. Stageplay reports the right carried items
   when seeking to a checkpoint where the holder was visible.
   Reloading a mod also lets go of its old classes in the rewind cache.
-- **The Playback browser** uses less memory to list long recordings. It
-  checks each input log as it goes and loads the controller inputs for
-  every frame when you start playback.
 - **Screenshots** now capture the whole game picture when the window has
   black bars. F12 skips empty frames while the window is minimised.
   Saving settings keeps an unreadable number in the file so
