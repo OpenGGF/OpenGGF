@@ -275,7 +275,8 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
         ObjectManager objectManager = services().objectManager();
 
         // loc_3B7BC (s2.asm:80210-80235), fixBugs=0, names an NPC bit for
-        // each rider. It is bit 3 in both cases, as is the fixed on_object bit.
+        // each rider: bit 3 (on_object) for the lead, bit 4 (roll-jump) for the
+        // sidekick, so Tails keeps on_object there. We clear on_object for both.
         for (PlayableEntity participant : playerParticipants(mainChar)) {
             if (objectManager.isRidingObject(participant, this)) {
                 objectManager.clearRidingObject(participant);
