@@ -43,7 +43,8 @@ under the matching area heading; see the
 - **Resuming Sonic CD** picks up the rewind and debug settings you saved
   for the game in Game Setup.
 - **Sonic CD special stages** offer another time UFO if the clock drops
-  below 20 seconds again after you break the first one.
+  below 20 seconds again after you break the first one. Keeping a minute
+  of rewind history uses less memory, especially in widescreen.
 - **Blue Spheres** lets a second player hold Jump without making Tails
   jump again on landing. Tails follows Sonic's jumps at the right time
   and reacts to yellow spheres under manual control.
