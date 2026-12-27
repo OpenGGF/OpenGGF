@@ -334,7 +334,7 @@ public class Sonic2EndingCutsceneManager {
         int initialYVel;
         int targetY;
         BirdState birdState;
-        int stateTimer;
+        int stateTimer = -1; // ObjCD_Init returns without moving on the spawn pass.
         int animFrame;
         int animTimer;
 
@@ -1327,7 +1327,7 @@ public class Sonic2EndingCutsceneManager {
         var it = birds.iterator();
         while (it.hasNext()) {
             Bird bird = it.next();
-            bird.stateTimer++;
+            if (++bird.stateTimer == 0) continue;
 
             // Animate: Ani_objCD speed 5, frames 0->1 loop
             bird.animTimer++;
@@ -1338,37 +1338,34 @@ public class Sonic2EndingCutsceneManager {
 
             switch (bird.birdState) {
                 case FLY_RIGHT -> {
-                    bird.xSub += bird.xVel;
-                    bird.ySub += bird.yVel;
-                    if (bird.stateTimer >= Sonic2CreditsData.BIRD_STATE0_FRAMES) {
+                    if (bird.stateTimer > Sonic2CreditsData.BIRD_STATE0_FRAMES) {
+                        // loc_AB34 (s2.asm:14192-14202) saves the arrival height before ObjectMove.
                         bird.birdState = BirdState.HOMING;
                         bird.stateTimer = 0;
                         bird.xVel = 0;
+                        bird.targetY = bird.ySub >> 8;
+                        bird.yVel = 0x80;
                     }
                 }
                 case HOMING -> {
-                    int currentY = bird.ySub >> 8;
-                    if (currentY < bird.targetY) {
-                        bird.yVel += 4;
-                    } else if (currentY > bird.targetY) {
-                        bird.yVel -= 4;
-                    }
-                    bird.ySub += bird.yVel;
-                    if (bird.stateTimer >= Sonic2CreditsData.BIRD_STATE1_FRAMES) {
+                    if (bird.stateTimer > Sonic2CreditsData.BIRD_STATE1_FRAMES) {
                         bird.birdState = BirdState.EXIT_LEFT;
                         bird.stateTimer = 0;
                         bird.xVel = -Sonic2CreditsData.BIRD_X_VEL;
                         bird.yVel = bird.initialYVel;
+                    } else {
+                        bird.yVel += (bird.ySub >> 8) < bird.targetY ? 4 : -4;
                     }
                 }
                 case EXIT_LEFT -> {
-                    bird.xSub += bird.xVel;
-                    bird.ySub += bird.yVel;
-                    if (bird.stateTimer >= Sonic2CreditsData.BIRD_STATE2_FRAMES) {
+                    if (bird.stateTimer > Sonic2CreditsData.BIRD_STATE2_FRAMES) {
                         it.remove();
+                        continue;
                     }
                 }
             }
+            bird.xSub += bird.xVel;
+            bird.ySub += bird.yVel;
         }
     }
 

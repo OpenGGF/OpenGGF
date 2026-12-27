@@ -39,4 +39,32 @@ class TestS2EndingTiming {
         assertEquals(70, read("objCeX"));
         assertEquals(22, read("objCeY"));
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void hoverUsesArrivalHeightAndStartsWithDownwardVelocity() throws Exception {
+        var scene = new Sonic2EndingCutsceneManager();
+        var ctor = Class.forName(Sonic2EndingCutsceneManager.class.getName() + "$Bird")
+                .getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class);
+        ctor.setAccessible(true);
+        var bird = ctor.newInstance(-160 << 8, 72 << 8, 256, -32, 72);
+        var x = bird.getClass().getDeclaredField("xSub");
+        var y = bird.getClass().getDeclaredField("ySub");
+        x.setAccessible(true);
+        y.setAccessible(true);
+        var birds = scene.getClass().getDeclaredField("birds");
+        birds.setAccessible(true);
+        ((java.util.List<Object>) birds.get(scene)).add(bird);
+        var update = scene.getClass().getDeclaredMethod("updateBirds");
+        update.setAccessible(true);
+        update.invoke(scene);
+        assertEquals(-160 << 8, x.getInt(bird));
+        for (int i = 0; i < 192; i++) update.invoke(scene);
+        assertEquals(48 << 8, y.getInt(bird));
+        update.invoke(scene);
+        assertEquals(32 << 8, x.getInt(bird));
+        assertEquals((48 << 8) + 128, y.getInt(bird));
+        update.invoke(scene);
+        assertEquals((48 << 8) + 252, y.getInt(bird));
+    }
 }
