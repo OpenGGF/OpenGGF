@@ -7,6 +7,7 @@ import openggf.timeattack.AttemptStartDescriptor;
 
 import com.openggf.mods.run.DeterminismFingerprint;
 import com.openggf.ModSubsystem;
+import com.openggf.LevelFrameResult;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
@@ -137,6 +138,7 @@ public final class AttemptReplayHarness {
             }
 
             RecordingFrameDriver driver = new RecordingFrameDriver(player);
+            runPendingSetup(driver);
             TimeAttackAttempt attempt = attempt(recording.start());
             var swaps = com.openggf.game.arena.RaceSwapRuntime.applier(module);
             if (swaps != null) swaps.reset();
@@ -186,6 +188,7 @@ public final class AttemptReplayHarness {
                         && GameServices.level().consumeRespawnRequest()) {
                     simulation.prepareLoad();
                     GameServices.level().restartCurrentLevelFromCheckpointAfterDeath();
+                    runPendingSetup(driver);
                     respawn = true;
                 }
                 if (attempt.phase() == TimeAttackAttempt.Phase.FINISHED) {
@@ -210,6 +213,15 @@ public final class AttemptReplayHarness {
             }
             SessionManager.clear();
             rom.close();
+        }
+    }
+
+    // GameLoop returns before RunHost.afterStep on the initial sprite pass.
+    // Service it after each load before admitting any recorded input or swap.
+    private static void runPendingSetup(RecordingFrameDriver driver) {
+        if (!GameServices.level().hasPendingInitialProcessSpritesPass()) return;
+        if (driver.stepFrame(false, false, false, false, false) != LevelFrameResult.SETUP_ONLY) {
+            throw new IllegalStateException("Expected a setup-only sprite pass");
         }
     }
 

@@ -322,7 +322,9 @@ class TestAttemptReplayHarness {
                             ? RaceClock.Failure.TIME_OVER : RaceClock.Failure.NONE;
                     clock = new RaceClock(true, 0, 0, failure);
                 }
-                runtime.afterStep(new RunStep(index, mask, false,
+                // A movie includes the initial sprite pass. GameLoop skips the host callback for it.
+                if (driver.getLastFrameResult() == com.openggf.LevelFrameResult.SETUP_ONLY) continue;
+                runtime.afterStep(new RunStep(runtime.nextStepIndex(), mask, false,
                         NativePlayerPose.capture(player), completed, checkpointIndex, false,
                         clock, RaceSignal.NONE, RaceEventResult.NONE));
                 if (recording.start().deathRestart() == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT
