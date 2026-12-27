@@ -9,6 +9,9 @@ import com.openggf.data.RomIdentity;
 import com.openggf.data.RomImageCatalogue;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.CdReleaseVariant;
+import com.openggf.platform.PlatformHost;
+import com.openggf.platform.PlatformRuntime;
+import com.openggf.platform.StorageLocations;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -17,12 +20,77 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class TestMenuGameOnboarding {
     @TempDir Path directory;
+
+    @Test void systemPickerRetriesAndDiscoversOnlyTheReturnedCopies() throws IOException {
+        var config = SonicConfigurationService.createStandalone(directory.resolve("settings"));
+        var input = new InputHandler(InputBindingFactory.supplier(config), List::of);
+        var page = new MenuGameOnboarding(config);
+        Path one = image(directory, "one.gen", 0x80000, "SONIC THE HEDGEHOG");
+        Path two = image(Files.createDirectory(directory.resolve("other")), "two.gen", 0x100000, "SONIC THE HEDGEHOG 2");
+        Path wrong = Files.writeString(directory.resolve("wrong.chd"), "not a game");
+        String original = config.getString(SonicConfiguration.ROMS_DIRECTORY);
+        var requests = new ArrayList<Boolean>();
+        var callbacks = new ArrayList<Consumer<List<Path>>>();
+        var host = mock(PlatformHost.class);
+        when(host.storage()).thenReturn(StorageLocations.rootedAt(directory));
+        when(host.importsGameCopies()).thenReturn(true);
+        when(host.pickGameFiles(anyBoolean(), any())).thenAnswer(call -> {
+            requests.add(call.getArgument(0));
+            return callbacks.add(call.getArgument(1));
+        });
+        PlatformRuntime.install(host);
+        try {
+            choose(page, input, 0);
+            choose(page, input, 1);
+            assertEquals(List.of(false), requests, "Only one system picker may own input");
+            var cancelled = callbacks.removeFirst();
+            cancelled.accept(List.of());
+            assertFalse(page.cancelled());
+            choose(page, input, 0);
+            cancelled.accept(List.of(one)); // A stale delivery cannot satisfy the retry.
+            callbacks.removeFirst().accept(List.of(wrong));
+            awaitDiscovery(page, input);
+            assertNull(page.layout().button());
+            assertNotEquals(one.toString(), config.getString(SonicConfiguration.SONIC_1_ROM));
+            choose(page, input, 1);
+            assertEquals(List.of(false, false, true), requests);
+            callbacks.removeFirst().accept(List.of(wrong, one, two));
+            awaitDiscovery(page, input);
+            assertNotNull(page.layout().button());
+            var saved = SonicConfigurationService.createStandalone(directory.resolve("settings"));
+            assertEquals(one.toString(), saved.getString(SonicConfiguration.SONIC_1_ROM));
+            assertEquals(two.toString(), saved.getString(SonicConfiguration.SONIC_2_ROM));
+            assertEquals(original, saved.getString(SonicConfiguration.ROMS_DIRECTORY),
+                    "A private file is not the selected folder");
+        } finally {
+            page.cancel();
+            PlatformRuntime.clear();
+        }
+    }
+
+    private static void choose(MenuGameOnboarding page, InputHandler input, int index) {
+        int[] point = centre(page.layout().choices().get(index));
+        page.pointer(point[0], point[1], true, true, false, 0);
+        tick(page, input);
+    }
+
+    private static void awaitDiscovery(MenuGameOnboarding page, InputHandler input) {
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            while (page.layout().button() == null && page.layout().choices().isEmpty()) {
+                tick(page, input);
+                Thread.sleep(5);
+            }
+        });
+    }
 
     @Test void findsCueAndIgnoresUnknownFiles() throws Exception {
         Path cue = directory.resolve("game.cue");

@@ -18,6 +18,7 @@ import java.util.concurrent.ExecutionException;
 /** First-run game discovery. All reads are cancellable; settings publish only on the UI thread. */
 public final class MenuGameOnboarding {
     private final SonicConfigurationService config;
+    private final MenuGamePicker picker = new MenuGamePicker();
     private MenuPathBrowser browser;
     private MenuLoadTask<SetupGuideLibrary.DiscoveryResult> discovery;
     private MasterTitlePointer pointer;
@@ -46,7 +47,7 @@ public final class MenuGameOnboarding {
     public void update(InputHandler input) {
         MasterTitlePointer mouse = pointer;
         pointer = null;
-        if (input == null || completed || cancelled) return;
+        if (input == null || completed || cancelled || picker.active()) return;
         menuInput = input;
         frame++;
         if (details != null) { if (details.update(input) || mouse != null && mouse.backClick()) details = null; return; }
@@ -83,8 +84,10 @@ public final class MenuGameOnboarding {
                 else {
                     EngineSettingsDraft draft = new EngineSettingsDraft(config);
                     result.settings().forEach(draft::set);
-                    Path location = reading.toAbsolutePath().normalize();
-                    draft.set(SonicConfiguration.ROMS_DIRECTORY, (scanning ? location : location.getParent()).toString());
+                    if (!MenuGamePicker.importsCopies()) {
+                        Path location = reading.toAbsolutePath().normalize();
+                        draft.set(SonicConfiguration.ROMS_DIRECTORY, (scanning ? location : location.getParent()).toString());
+                    }
                     try { draft.apply(); }
                     catch (IOException | IllegalArgumentException e) {
                         found = Map.of();
@@ -122,18 +125,29 @@ public final class MenuGameOnboarding {
         if (MenuInput.textUp(input) || MenuInput.textDown(input)) { choice = 1 - choice; MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE); }
         if (MenuInput.textAccept(input) || click) {
             scanning = choice == 1;
-            String initial = config.getString(SonicConfiguration.ROMS_DIRECTORY);
-            browser = scanning ? MenuPathBrowser.folder(initial, UiMessages.text("menu.onboarding.scan_folder_caps"), UiMessages.text("menu.onboarding.choose_a_folder_containing_your_games"))
-                    : new MenuPathBrowser(initial, true, UiMessages.text("menu.onboarding.locate_game_caps"), UiMessages.text("menu.onboarding.choose_a_rom_file_any_filename"));
             message = null;
             scanNotice = null;
             MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
+            if (picker.open(scanning, this::acceptHostFiles)) return;
+            String initial = config.getString(SonicConfiguration.ROMS_DIRECTORY);
+            browser = scanning ? MenuPathBrowser.folder(initial, UiMessages.text("menu.onboarding.scan_folder_caps"), UiMessages.text("menu.onboarding.choose_a_folder_containing_your_games"))
+                    : new MenuPathBrowser(initial, true, UiMessages.text("menu.onboarding.locate_game_caps"), UiMessages.text("menu.onboarding.choose_a_rom_file_any_filename"));
         }
+    }
+
+    private void acceptHostFiles(List<Path> copies) {
+        pendingPath = null;
+        if (copies.isEmpty()) return;
+        reading = copies.getFirst();
+        pendingPath = reading.toString();
+        boolean preferComposite = config.getBoolean(SonicConfiguration.ROMS_PREFER_COMPOSITE);
+        discovery = new MenuLoadTask<>(() -> SetupGuideLibrary.discoverCopies(copies, preferComposite));
     }
 
     public boolean completed() { return completed; }
     public boolean cancelled() { return cancelled; }
     public void cancel() {
+        picker.cancel();
         if (browser != null) { browser.cancel(); browser = null; }
         if (discovery != null) { discovery.cancel(); discovery = null; }
         pointer = null;
@@ -272,7 +286,7 @@ public final class MenuGameOnboarding {
             text(font, UiMessages.text("menu.onboarding.choose_your_own_mega_drive_genesis_roms"), y + introParagraph(), MenuChrome.MUTED);
             text(font, UiMessages.text("menu.onboarding.we_ll_recognize_them_by_their_contents"), y + introParagraph() + paragraphPitch(), MenuChrome.MUTED);
             String[] labels = {UiMessages.text("menu.onboarding.locate_a_game"), UiMessages.text("menu.onboarding.scan_a_folder")};
-            String[] notes = {UiMessages.text("menu.menugameonboarding.choose_one_rom_file"), UiMessages.text("menu.menugameonboarding.find_every_game_in_one_folder")};
+            String[] notes = {UiMessages.text("menu.menugameonboarding.choose_one_rom_file"), folderNote()};
             MenuChrome.Icon[] icons = {MenuChrome.Icon.FILE, MenuChrome.Icon.FOLDER};
             for (int i = 0; i < labels.length; i++) {
                 Box box = layout.choices().get(i);
@@ -302,7 +316,7 @@ public final class MenuGameOnboarding {
         text.add(UiMessages.text("menu.onboarding.locate_a_game"));
         text.add(UiMessages.text("menu.onboarding.scan_a_folder"));
         text.add(UiMessages.text("menu.menugameonboarding.choose_one_rom_file"));
-        text.add(UiMessages.text("menu.menugameonboarding.find_every_game_in_one_folder"));
+        text.add(folderNote());
         if (discovery != null) text.add(UiMessages.text(scanning ? "menu.onboarding.looking_for_your_games" : "menu.onboarding.checking_game"));
         text.add(filesNote());
         if (pendingPath != null) text.add(pendingPath);
@@ -343,10 +357,15 @@ public final class MenuGameOnboarding {
         MenuChrome.compact(font, shown, (width - MenuChrome.compactWidth(shown)) / 2, y, color);
     }
 
+    private static String folderNote() {
+        var host = com.openggf.platform.PlatformRuntime.host();
+        return UiMessages.text(host != null && host.gameFolderPickerRestricted()
+                ? "menu.setup.folder_limit.note" : "menu.menugameonboarding.find_every_game_in_one_folder");
+    }
+
     /** Where imported games live: hosts that copy them say so instead of promising files stay put. */
     static String filesNote() {
-        var host = com.openggf.platform.PlatformRuntime.host();
-        return UiMessages.text(host != null && host.importsGameCopies()
+        return UiMessages.text(MenuGamePicker.importsCopies()
                 ? "menu.onboarding.keeps_its_own_copy" : "menu.onboarding.your_files_stay_where_they_are");
     }
 }

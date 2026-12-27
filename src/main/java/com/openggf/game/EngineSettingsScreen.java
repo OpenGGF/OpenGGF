@@ -23,6 +23,8 @@ import com.openggf.platform.PlatformRuntime;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
 
 import static com.openggf.game.MenuFeedback.Cue.*;
 import static org.lwjgl.glfw.GLFW.*;
@@ -88,6 +90,8 @@ public final class EngineSettingsScreen {
     private boolean prompt;
     private int promptChoice;
     private MenuTextEditor textEditor;
+    private final MenuGamePicker gamePicker = new MenuGamePicker();
+    private MenuLoadTask<Map<SonicConfiguration, String>> gameFiles;
     private MenuDetailsScreen details;
     private InputHandler lastInput;
     private MenuContentFrame frame = MenuContentFrame.fit(320);
@@ -212,6 +216,13 @@ public final class EngineSettingsScreen {
     private SidekickTeamEditor sidekickEditor;
     private ExtraTeamsEditor teamsEditor;
 
+    void close() {
+        gamePicker.cancel();
+        if (gameFiles != null) gameFiles.cancel();
+        gameFiles = null;
+        cancelDisplayTrial();
+    }
+
     public void cancelDisplayTrial() {
         com.openggf.configuration.DisplaySettingsTrial.forConfig(config).cancel();
         displayPrompt = false;
@@ -226,9 +237,19 @@ public final class EngineSettingsScreen {
         refreshPresentation();
         ticks++;
         focusTicks++;
-        if (messageTicks > 0 && --messageTicks == 0) message = null;
+        if (gameFiles == null && messageTicks > 0 && --messageTicks == 0) message = null;
         lastInput = input;
         MenuInput.Pointer localPointer = frame.local(pointer);
+        if (gamePicker.active()) return;
+        if (gameFiles != null) {
+            if (gameFiles.done()) finishGameFiles();
+            else if (MenuInput.back(input) || localPointer.rightPressed()) {
+                gameFiles.cancel();
+                gameFiles = null;
+                message = null;
+            }
+            return;
+        }
         if (touchSettings != null) {
             if (touchSettings.update(input, localPointer, frame.width())) touchSettings = null;
             return;
@@ -956,10 +977,51 @@ public final class EngineSettingsScreen {
     }
 
     private void openTextEditor() {
+        if (MenuGamePicker.importsCopies() && fieldMode(selected()) == MenuTextEditor.Mode.PATH
+                && EngineSettingsDraft.category(selected()) == EngineSettingsDraft.Category.FILES) {
+            pickGameFiles(selected());
+            return;
+        }
         Object defaultValue = config.getDefaultValue(selected());
         textEditor = new MenuTextEditor(EngineSettingLabels.label(selected()), draft.text(selected()), 4096,
                 defaultValue == null ? "" : defaultValue.toString(), fieldMode(selected()));
         textEditor.deferAcceptanceFeedback();
+    }
+
+    /** Files edits participate in the same Save / Discard decision as typed paths. */
+    private void pickGameFiles(SonicConfiguration key) {
+        boolean folder = key == SonicConfiguration.ROMS_DIRECTORY;
+        boolean preferComposite = Boolean.parseBoolean(draft.text(SonicConfiguration.ROMS_PREFER_COMPOSITE));
+        gamePicker.open(folder, copies -> {
+            if (copies.isEmpty()) return;
+            flash(UiMessages.text(folder ? "menu.onboarding.looking_for_your_games" : "menu.onboarding.checking_game"));
+            gameFiles = new MenuLoadTask<>(() -> {
+                if (!folder) return Map.of(key, MenuRomLocator.match(key, copies).toString());
+                // The grant is temporary. Stage explicit paths, never a provider URI or a digest directory.
+                return SetupGuideLibrary.discoverCopies(copies, preferComposite).settings();
+            });
+        });
+    }
+
+    private void finishGameFiles() {
+        try {
+            var settings = gameFiles.result();
+            if (settings.isEmpty()) flash(UiMessages.text("menu.onboarding.no_supported_games_found"));
+            else {
+                settings.forEach(draft::set);
+                message = null;
+                MenuFeedback.emit(CONFIRM);
+            }
+        } catch (ExecutionException failure) {
+            flash(failure.getCause() instanceof MenuRomLocator.IncompatibleImageException
+                    ? UiMessages.text("menu.rom.wrong_game", Map.of("game", EngineSettingLabels.label(selected())))
+                    : UiMessages.text("menu.onboarding.could_not_read_this_file"));
+            MenuFeedback.emit(ERROR);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } finally {
+            gameFiles = null;
+        }
     }
 
     private List<String> options() {
@@ -1519,6 +1581,8 @@ public final class EngineSettingsScreen {
 
     private String shownValue(SonicConfiguration key) {
         if (unavailableReason(key) != null) return UiMessages.text("settings.value.unavailable");
+        if (key == SonicConfiguration.ROMS_DIRECTORY && MenuGamePicker.importsCopies())
+            return UiMessages.text("menu.onboarding.scan_a_folder");
         String value = valueLabels.get(key);
         return value == null || value.isEmpty() ? UiMessages.text("settings.screen.none") : value;
     }

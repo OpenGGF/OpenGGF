@@ -314,7 +314,12 @@ public final class SetupGuideLibrary {
     }
 
     static Findings findCopies(List<Path> selections, List<Game> games, boolean preferComposite) throws IOException {
-        return findings(discover(selections, false, MAX_SCAN_ENTRIES, preferComposite), true, games);
+        return findings(discoverCopies(selections, preferComposite), true, games);
+    }
+
+    // A tree grant also delivers individual files, each in its own private directory.
+    static DiscoveryResult discoverCopies(List<Path> selections, boolean preferComposite) throws IOException {
+        return discover(selections, false, MAX_SCAN_ENTRIES, preferComposite);
     }
 
     private static Findings findings(DiscoveryResult result, boolean includeNotice, List<Game> games) {
