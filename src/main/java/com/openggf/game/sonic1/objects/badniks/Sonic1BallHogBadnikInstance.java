@@ -1,7 +1,6 @@
 package com.openggf.game.sonic1.objects.badniks;
 
 import com.openggf.level.objects.ObjectVisualFacing;
-import com.openggf.game.GameServices;
 import com.openggf.game.PlayableEntity;
 
 import com.openggf.debug.DebugRenderContext;

@@ -62,9 +62,6 @@ public class Sonic1RollerBadnikInstance extends AbstractBadnikInstance implement
     // From disassembly: obHeight = $E, obWidth = 8
     private static final int Y_RADIUS = 0x0E;
 
-    // From disassembly: obActWid = $10
-    private static final int ACTIVE_WIDTH = 0x10;
-
     // ObjectFall gravity: addi.w #$38,obVelY(a0)
     private static final int GRAVITY = 0x38;
 

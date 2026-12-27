@@ -10,7 +10,6 @@ import com.openggf.stageplay.StageplayDocument.*;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.Objects;
 
 /**
  * Constructor-only visual preparation in a disposable source world, before the scene world opens.

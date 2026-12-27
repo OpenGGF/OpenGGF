@@ -64,8 +64,6 @@ public class Sonic1SpikedPoleHelixObjectInstance extends AbstractObjectInstance
     // v_ani0_frame timer period: v_ani0_time resets to $0B (12 frames per tick)
     private static final int ANIM_FRAME_DURATION = 12;
 
-    // Number of animation frames in the rotation cycle: andi.b #7,d0
-    private static final int FRAME_COUNT = 8;
 
     // ---- Spike data ----
 

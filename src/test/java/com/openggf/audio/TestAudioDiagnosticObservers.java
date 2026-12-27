@@ -29,14 +29,12 @@ import com.openggf.audio.driver.SmpsRequestAdmissionPolicy;
 import com.openggf.audio.driver.SmpsRequestAdmissionPolicy.AdmissionResult;
 import com.openggf.audio.driver.SmpsRequestAdmissionPolicy.RejectionReason;
 import com.openggf.audio.driver.SmpsRequestAdmissionPolicy.SmpsAdmissionContext;
-import com.openggf.audio.presentation.AudioPresentationSnapshot;
 import com.openggf.audio.presentation.AudioPresentationCommand;
 import com.openggf.audio.presentation.AudioPresentationSourceFactory;
 import com.openggf.audio.presentation.AudioPresentationSessionCommandApplier;
 import com.openggf.audio.presentation.AudioVoiceRegistry;
 import com.openggf.audio.presentation.DecodedPcm;
 import com.openggf.audio.presentation.PresentationMode;
-import com.openggf.audio.presentation.PresentationVoiceSnapshot;
 import com.openggf.audio.presentation.SampleBackedVoice;
 import com.openggf.audio.presentation.ResolvedSmpsSfxSource;
 import com.openggf.audio.presentation.AudioPresentationProducer;
@@ -2152,13 +2150,6 @@ class TestAudioDiagnosticObservers {
         return expected;
     }
 
-    private static String rootMessage(Throwable failure) {
-        Throwable cursor = failure;
-        while (cursor.getCause() != null) {
-            cursor = cursor.getCause();
-        }
-        return String.valueOf(cursor.getMessage());
-    }
 
     private static List<Long> lifecycleDriverOrdinals(
             List<String> events, String prefix) {

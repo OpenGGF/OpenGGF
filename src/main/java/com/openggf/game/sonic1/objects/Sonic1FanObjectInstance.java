@@ -61,9 +61,6 @@ public class Sonic1FanObjectInstance extends AbstractObjectInstance implements S
     // From disassembly: move.b #4,obPriority(a0)
     private static final int PRIORITY = 4;
 
-    // From disassembly: move.b #$10,obActWid(a0)
-    private static final int ACTIVE_WIDTH = 0x10;
-
     // From disassembly: move.b #0,obTimeFrame(a0) (animation tick delay)
     private static final int FRAME_DELAY = 0;
 

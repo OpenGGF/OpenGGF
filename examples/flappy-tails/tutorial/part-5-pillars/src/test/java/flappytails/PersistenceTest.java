@@ -2,12 +2,6 @@ package flappytails;
 
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PhysicalInput;
-import com.openggf.control.PhysicalInputEvent;
-import com.openggf.control.PhysicalGamepad;
-import com.openggf.mods.run.PlayerPose;
-import com.openggf.mods.run.RunEndReason;
-import com.openggf.mods.run.RunHost;
-import com.openggf.mods.run.RunStep;
 import com.openggf.mods.scene.*;
 import org.junit.jupiter.api.Test;
 
@@ -39,9 +33,6 @@ class PersistenceTest {
         assertEquals("1", storage.files.get("best.txt")); assertEquals(2, storage.writes);
     }
 
-    private static RunStep step(long index, boolean complete) {
-        return new RunStep(index, 8, false, new PlayerPose(100, 200, 0, false, false, 2, false), complete, -1, false);
-    }
     private static Object scene(String id, String type) throws Exception { return Class.forName(type).getConstructor().newInstance(); }
     private static Object field(Object target, String name) throws Exception { Field f = target.getClass().getDeclaredField(name); f.setAccessible(true); return f.get(target); }
     private static void set(Object target, String name, Object value) throws Exception { Field f = target.getClass().getDeclaredField(name); f.setAccessible(true); f.set(target, value); }

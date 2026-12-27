@@ -817,11 +817,6 @@ class LiveCaptureMediaSmokeTest {
         return lastByStream;
     }
 
-    private static void assertMonotonicPacketTimestamps(
-            String ffprobe, Path media) throws Exception {
-        lastPacketPtsByStream(ffprobe, media);
-    }
-
     private static void deleteRecursively(Path directory) throws IOException {
         try (var files = Files.list(directory)) {
             files.forEach(path -> {

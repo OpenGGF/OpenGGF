@@ -740,12 +740,6 @@ public final class StageplayLiveWorld implements AutoCloseable {
         return true; // retain ordinary full-height jump until the native ability window opens
     }
 
-    private static int steer(AbstractPlayableSprite sprite, double targetX, double urgency) {
-        return com.openggf.stageplay.route.StageplayMovementIntent.direction(sprite.getCentreX(),
-                sprite.getXSpeed(), sprite.getRunAccel(), sprite.getRunDecel(), sprite.getMax(),
-                sprite.getAir(), targetX, urgency);
-    }
-
     private double[] target(Performer p, PuppetCommand command) {
         var target = command.target();
         if (target.layoutIndex() == -1) { p.targetStatus = "COORDINATE"; return new double[]{command.x(), command.y()}; }

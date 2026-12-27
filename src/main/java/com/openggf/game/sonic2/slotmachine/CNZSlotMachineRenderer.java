@@ -48,9 +48,6 @@ public class CNZSlotMachineRenderer implements ZoneFeatureRenderer {
     //
     // Verify by checking art at ROM offset 0x4EEFE (each face is 512 bytes).
 
-    // Display dimensions
-    private static final int SLOT_WIDTH = 32;
-
     // Default offset from cage center to slot display (used when pattern scan fails)
     // These center the 96-pixel wide display and position it below the cage
     public static final int DEFAULT_OFFSET_X = -48; // Center the 96-pixel display

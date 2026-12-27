@@ -6,7 +6,6 @@ import com.openggf.graphics.FadeManagerSnapshot;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -16,11 +15,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TestRewindController {
 
-    private static CompositeSnapshot snap(int marker) {
-        var e = new LinkedHashMap<String, Object>();
-        e.put("marker", marker);
-        return new CompositeSnapshot(e);
-    }
 
     @Test
     void stepForwardCapturesKeyframesAtIntervals() {

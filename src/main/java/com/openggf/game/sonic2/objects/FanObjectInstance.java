@@ -46,8 +46,6 @@ public class FanObjectInstance extends AbstractObjectInstance implements RewindR
     private static final int ACTIVE_DURATION = 0xB4;  // 180 frames
     private static final int IDLE_DURATION = 0x78;    // 120 frames
 
-    // Number of mapping frames per variant
-    private static final int MAPPING_FRAME_COUNT = 11;
 
     private boolean isVertical;
     private boolean reverseDirection;

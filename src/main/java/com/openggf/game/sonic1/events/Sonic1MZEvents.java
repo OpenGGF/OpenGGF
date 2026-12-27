@@ -1,7 +1,6 @@
 package com.openggf.game.sonic1.events;
 
 import com.openggf.game.sonic1.objects.bosses.Sonic1MZBossInstance;
-import com.openggf.game.GameServices;
 import com.openggf.game.sonic1.audio.Sonic1Music;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.level.LevelManager;

@@ -6,7 +6,6 @@ import com.openggf.audio.AudioManager;
 import com.openggf.audio.ChannelType;
 import com.openggf.audio.output.AudioPresentationSink;
 import com.openggf.audio.presentation.AudioPresentationFrameView;
-import com.openggf.audio.presentation.PresentationVoiceSnapshot;
 import com.openggf.audio.smps.AbstractSmpsData;
 import com.openggf.audio.smps.DacData;
 import com.openggf.audio.smps.SmpsCoordFlagHandlerOwner;

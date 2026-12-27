@@ -467,12 +467,6 @@ class TestSonic1PlcProducerCoverage {
         field.setInt(credits, value);
     }
 
-    private static void drainActive(Sonic1PlcService queue) {
-        while (queue.capture().activeEntry() != null) {
-            queue.serviceFastVBlank();
-        }
-    }
-
     private static int primaryForNativeZone(int zone) throws IOException {
         int header = Sonic1Constants.LEVEL_HEADERS_ADDR + zone * 16;
         return GameServices.rom().getRom().readByte(header) & 0xFF;

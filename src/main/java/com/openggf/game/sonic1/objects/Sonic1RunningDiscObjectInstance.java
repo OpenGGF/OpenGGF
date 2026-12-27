@@ -53,9 +53,6 @@ public class Sonic1RunningDiscObjectInstance extends AbstractObjectInstance impl
     // From disassembly: move.b #4,obPriority(a0)
     private static final int DISPLAY_PRIORITY = 4;
 
-    // From disassembly: move.b #8,obActWid(a0)
-    private static final int ACTIVE_WIDTH = 8;
-
     // From disassembly: Disc_MoveSonic speed thresholds
     // cmpi.w #$400,d0 / cmpi.w #-$400,d0
     private static final int MIN_SPEED = 0x400;

@@ -13,7 +13,6 @@ import com.openggf.graphics.FadeManager;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectCallbackAbortException;
 import com.openggf.sprites.managers.SpriteManager;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.parallel.Isolated;
