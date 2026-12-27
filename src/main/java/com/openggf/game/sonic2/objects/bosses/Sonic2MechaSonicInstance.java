@@ -1254,7 +1254,8 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         }
     }
 
-    static class MechaSonicTargetingSensor extends AbstractBossChild implements RewindRecreatable {
+    static class MechaSonicTargetingSensor extends AbstractBossChild implements RewindRecreatable, com.openggf.level.objects.TouchResponseProvider {
+        @Override public int getCollisionProperty() { return 0; }
         private static final int X_OFFSET_RIGHT = 0x0C;
         private static final int X_OFFSET_LEFT = -0x0C;
         private static final int Y_OFFSET = -0x0C;
@@ -1280,6 +1281,8 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         }
 
         void setCollisionEnabled(boolean enabled) { this.collisionEnabled = enabled; }
+        // loc_39C0A (s2.asm:78112-78114) arms the sensor without giving it art.
+        @Override
         public int getCollisionFlags() { return collisionEnabled ? 0x98 : 0x00; }
 
         @Override
