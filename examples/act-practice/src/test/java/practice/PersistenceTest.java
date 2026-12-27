@@ -7,6 +7,8 @@ import com.openggf.control.PhysicalGamepad;
 import com.openggf.mods.run.PlayerPose;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHost;
+import com.openggf.mods.run.RunHandle;
+import com.openggf.mods.run.RunInput;
 import com.openggf.mods.run.RunStep;
 import com.openggf.mods.scene.*;
 import org.junit.jupiter.api.Test;
@@ -61,6 +63,48 @@ class PersistenceTest {
         host.onLevelReady(null);
         host.afterStep(step(0, false));
         assertTrue(host.ghosts().isEmpty());
+    }
+
+    @Test void touchRetryRequiresBothButtonsAndFiresOncePerChord() {
+        class Attempt implements RunHandle, RunInput {
+            int retries;
+            PhysicalInput input;
+            public void retry() { retries++; }
+            public void leave() { fail(); }
+            public void spectate(boolean active, int dx, int dy) { fail(); }
+            public boolean isActive() { return true; }
+            public boolean keyPressed(int key) { return false; }
+            public boolean keyDown(int key) { return false; }
+            public LogicalInputSnapshot input() { return LogicalInputSnapshot.neutral(); }
+            public PhysicalInput physicalInput() { return input; }
+
+            void press(int device, boolean b, boolean c) {
+                boolean[] buttons = new boolean[15];
+                buttons[PhysicalGamepad.BUTTON_A] = b;
+                buttons[PhysicalGamepad.BUTTON_B] = c;
+                var pad = new PhysicalGamepad(device, "pad", buttons, new float[6]);
+                input = new PhysicalInput(1, List.of(), List.of(pad), List.of(), 0);
+            }
+        }
+        var host = new PracticeHost();
+        var attempt = new Attempt();
+        host.prepare("s1", new MemoryStorage());
+        host.attach(attempt);
+        attempt.press(0, true, true);
+        host.admitStep(attempt);
+        attempt.press(Integer.MAX_VALUE, true, false);
+        host.admitStep(attempt);
+        assertEquals(0, attempt.retries);
+        attempt.press(Integer.MAX_VALUE, true, true);
+        host.admitStep(attempt);
+        host.onLevelReady(null);
+        host.admitStep(attempt);
+        assertEquals(1, attempt.retries);
+        attempt.press(Integer.MAX_VALUE, false, false);
+        host.admitStep(attempt);
+        attempt.press(Integer.MAX_VALUE, true, true);
+        host.admitStep(attempt);
+        assertEquals(2, attempt.retries);
     }
 
     private static RunStep step(long index, boolean complete) {

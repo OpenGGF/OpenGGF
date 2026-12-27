@@ -298,6 +298,11 @@ public final class SettingsView {
         return focus;
     }
 
+    public void draw(SceneCanvas canvas, MenuPage.Keys sceneKeys) {
+        keys = sceneKeys;
+        draw(canvas);
+    }
+
     public void draw(SceneCanvas canvas) {
         int width = canvas.width();
         if (capturingKey) {
@@ -316,14 +321,14 @@ public final class SettingsView {
             return;
         }
         if (editor != null) {
-            editor.draw(canvas);
+            editor.draw(canvas, keys);
             return;
         }
         if (profile != null) {
-            profile.draw(canvas);
+            profile.draw(canvas, keys);
             return;
         }
-        if (reader.draw(canvas)) return;
+        if (reader.draw(canvas, keys)) return;
         String subtitle = t("settings.subtitle", "Your name, controls and multiplayer");
         MenuPage.page(canvas, t("settings.title", "SETTINGS"), t("mode.time_attack", "Time Attack"), subtitle);
         String lName = t("settings.row.name", "Name");

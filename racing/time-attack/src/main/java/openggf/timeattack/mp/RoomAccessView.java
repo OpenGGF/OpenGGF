@@ -279,12 +279,17 @@ public final class RoomAccessView {
         password.clear();
     }
 
+    public void draw(SceneCanvas canvas, MenuPage.Keys sceneKeys) {
+        keys = sceneKeys;
+        draw(canvas);
+    }
+
     public void draw(SceneCanvas canvas) {
         if (editing) {
-            password.draw(canvas);
+            password.draw(canvas, keys);
             return;
         }
-        if (reader.draw(canvas)) return;
+        if (reader.draw(canvas, keys)) return;
         int width = canvas.width();
         String subtitle = route.summary(messages);
         MenuPage.page(canvas, t("access.title", "CREATE ROOM"), null, subtitle);

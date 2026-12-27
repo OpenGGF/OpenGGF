@@ -108,6 +108,24 @@ class TestTextInputSession {
             assertEquals(Composition.EMPTY, first.composition());
         }
     }
+    @Test void aPictureTapCanReshowOnlyTheCurrentOwnersKeyboard() {
+        var session = InputHandlerInternalAccess.textInput(new InputHandler());
+        int[] requests = {0};
+        session.attach(new com.openggf.platform.HostWindow.TextInput() {
+            public void showKeyboard() { requests[0]++; }
+            public void reset() { }
+            public void caretRectangle(int x, int y, int w, int h) { }
+        });
+        session.showKeyboard();
+        assertEquals(0, requests[0]);
+        session.claim(this);
+        session.showKeyboard();
+        assertEquals(1, requests[0]);
+        session.focus(false);
+        session.showKeyboard();
+        assertEquals(1, requests[0]);
+    }
+
     @Test void focusWithdrawalAndStandaloneHandlersAreIndependent() {
         var first = new InputHandler(); var second = new InputHandler();
         first.captureKeyboardText(); second.captureKeyboardText();

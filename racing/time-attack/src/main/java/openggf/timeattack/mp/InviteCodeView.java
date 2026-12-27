@@ -309,8 +309,13 @@ public final class InviteCodeView {
         return cardY + (shown.manual() ? MANUAL_CARD_H : CARD_H) + 6;
     }
 
+    public void draw(SceneCanvas canvas, MenuPage.Keys sceneKeys) {
+        keys = sceneKeys;
+        draw(canvas);
+    }
+
     public void draw(SceneCanvas canvas) {
-        if (reader.draw(canvas)) return;
+        if (reader.draw(canvas, keys)) return;
         int width = canvas.width();
         lastWidth = width;
         long now = clockMillis.getAsLong();

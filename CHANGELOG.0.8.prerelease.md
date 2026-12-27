@@ -135,6 +135,20 @@ under the matching area heading; see the
 
 ## Android
 
+- Mods in levels now receive separate **B and C** presses alongside Jump
+  and Start. Scenes over a level also receive touches on the picture.
+  You can survey and cancel shots in **Putt-Putt Paradise**, use all three
+  lanes in **Chaos Mode** and press B and C together to retry **Act Practice**.
+- Hold the picture to shield in **Super Sonic Bros** or fire the nitro in
+  **Tractor Factor**. Tap a tool to equip it on your **Starpost Valley**
+  farm. C opens Options in the inventory and Details in **Time Attack** menus.
+
+- In **Sitar Hero**, tap a lane to play a note, hold for a sustain or
+  use the touch buttons to play chords and drums. Start pauses the song.
+
+- The game fits above the on-screen keyboard in **Typing of the Hedgehog**
+  and returns to full height when the keyboard closes.
+
 - On Android, skip excess audio still waiting in the engine after a stall.
   Drop stale sound when another app takes audio focus.
 - Show static text until Android presents the first picture. The setup guide

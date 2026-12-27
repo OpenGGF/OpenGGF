@@ -11,6 +11,7 @@ import com.openggf.net.protocol.RoomInviteCode;
 import com.openggf.net.protocol.RoomPassword;
 import openggf.timeattack.ui.LocalizedText;
 import openggf.timeattack.ui.MenuCue;
+import openggf.timeattack.ui.MenuPage;
 import openggf.timeattack.ui.TextEntry;
 import openggf.timeattack.ui.ViewInput;
 
@@ -291,6 +292,11 @@ public final class LobbyInviteController implements AutoCloseable {
     public void draw(SceneCanvas canvas) {
         if (password != null) password.draw(canvas);
         else if (view != null) view.draw(canvas);
+    }
+
+    public void draw(SceneCanvas canvas, MenuPage.Keys keys) {
+        if (password != null) password.draw(canvas, keys);
+        else if (view != null) view.draw(canvas, keys);
     }
 
     @Override

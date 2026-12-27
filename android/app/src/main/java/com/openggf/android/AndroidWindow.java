@@ -307,6 +307,7 @@ final class AndroidWindow implements HostWindow {
             @Override public void editing(boolean editing) {
                 session.withActivity(activity -> activity.editText(editing));
             }
+            @Override public void showKeyboard() { session.withActivity(MainActivity::showKeyboard); }
             @Override public void reset() { session.withActivity(MainActivity::resetComposition); }
             @Override public void caretRectangle(int x, int y, int width, int height) {
                 TextViewport view = viewport.get();

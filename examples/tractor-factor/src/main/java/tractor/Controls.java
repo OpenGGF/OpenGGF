@@ -39,7 +39,10 @@ final class Controls {
             if (controller.axis(PhysicalGamepad.AXIS_RIGHT_TRIGGER) > .5f) trigger = true;
         }
         if (trigger) pad = true;
-        boost = trigger || ctx.keyDown(key);
+        // Touch has no right trigger. Keep the three jump buttons free.
+        var pointer = ctx.mouse();
+        boost = trigger || ctx.keyDown(key)
+                || pointer.inside() && pointer.leftDown() && ctx.physicalInput().gamepad(Integer.MAX_VALUE) != null;
         boostLabel = pad ? ctx.messages().text("key.trigger") : ButtonPrompts.keyName(key).orElseThrow();
         boolean enterBacks = bound(ctx, Button.B, SceneKeys.ENTER);
         boolean escapeConfirms = bound(ctx, Button.A, SceneKeys.ESCAPE)

@@ -19,6 +19,7 @@ public interface HostWindow extends AutoCloseable {
 
     interface TextInput {
         default void editing(boolean active) { }
+        default void showKeyboard() { }
         void reset();
         void caretRectangle(int x, int y, int width, int height);
     }

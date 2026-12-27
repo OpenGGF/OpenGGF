@@ -573,6 +573,7 @@ public final class ModSceneHost {
         private boolean musicTempoOwned;
         private boolean musicVolumeOwned;
         private boolean previousLeft;
+        private long lastLeftPressFrame = -1;
         private boolean previousRight;
         private int lastX = -1;
         private int lastY = -1;
@@ -1014,14 +1015,18 @@ public final class ModSceneHost {
             }
             int wheel = MouseWheel.of(handler).notches();
             // A touch can begin and end between ticks. Keep its latched click for one sample.
-            boolean left = handler.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_LEFT)
-                    || handler.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            boolean press = handler.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            boolean left = handler.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_LEFT) || press;
             boolean right = handler.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
             int[] p = handler.hasMouseInputSeen()
                     ? services.mouse().map(handler.getMouseX(), handler.getMouseY())
                     : new int[] {-1, -1, 0};
             boolean moved = handler.hasMouseInputSeen() && (p[0] != lastX || p[1] != lastY);
-            boolean leftPressed = left && !previousLeft;
+            // A setup-only level frame may tick the scene again before
+            // InputHandler.update() retires the latched pointer press.
+            long frame = com.openggf.control.InputHandlerInternalAccess.acknowledgedFrames(handler);
+            boolean leftPressed = left && !previousLeft || press && lastLeftPressFrame != frame;
+            if (leftPressed) lastLeftPressFrame = frame;
             boolean rightPressed = right && !previousRight;
             // The latest input decides: mouse activity sets it, a key or pad press clears it.
             if (moved || leftPressed || rightPressed || wheel != 0) {

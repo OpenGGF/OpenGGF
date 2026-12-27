@@ -508,6 +508,11 @@ public final class RaceLobbyView {
     boolean isShowingQuickChat() { return quickChat.isOpen(); }
     boolean isShowingRadialQuickChat() { return quickChat.isRadial(); }
 
+    public void draw(SceneCanvas canvas, MenuPage.Keys sceneKeys) {
+        keys = sceneKeys;
+        draw(canvas);
+    }
+
     public void draw(SceneCanvas canvas) {
         reconcileChatMode();
         if (resultsPage != ResultsPage.NONE) {
@@ -523,11 +528,11 @@ public final class RaceLobbyView {
             return;
         }
         if (profile != null) {
-            profile.draw(canvas);
+            profile.draw(canvas, keys);
             return;
         }
         if (editor != null) {
-            editor.draw(canvas);
+            editor.draw(canvas, keys);
             return;
         }
         if (details) {

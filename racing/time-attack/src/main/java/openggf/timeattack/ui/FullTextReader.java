@@ -154,6 +154,11 @@ public final class FullTextReader {
         });
     }
 
+    public boolean draw(SceneCanvas canvas, MenuPage.Keys sceneKeys) {
+        keys = sceneKeys;
+        return draw(canvas);
+    }
+
     public boolean draw(SceneCanvas canvas) {
         if (!isOpen()) return false;
         Text text = content.get();

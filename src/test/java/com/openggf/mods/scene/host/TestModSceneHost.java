@@ -1,5 +1,6 @@
 package com.openggf.mods.scene.host;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -495,9 +496,33 @@ class TestModSceneHost {
         tick.run();
         assertEquals(80, seen.get(8).x());
         assertTrue(seen.get(8).leftDown() && !seen.get(8).leftPressed());
+        // A second thumb can strike the next note before the first lifts.
+        touch.touchScene(input, 3, TouchAction.DOWN, 240, 80);
+        assertFalse(touch.sceneTap(2, 160, 80, 2), "the old thumb cannot reopen the keyboard");
+        assertFalse(touch.sceneTap(3, 180, 80, 2), "a drag is not a tap");
+        assertTrue(touch.sceneTap(3, 240, 80, 2));
+        touch.touchScene(input, 2, TouchAction.UP, 160, 80);
+        tick.run();
+        assertTrue(seen.get(9).leftPressed() && seen.get(9).leftDown());
+        assertEquals(120, seen.get(9).x());
+        tick.run();
+        assertTrue(seen.get(10).leftDown() && !seen.get(10).leftPressed());
+        touch.touchScene(input, 4, TouchAction.DOWN, 320, 80);
+        input.refreshLogicalSnapshot();
+        host.update(input);
+        host.update(input); // A setup-only level frame can return before input.update().
+        input.update();
+        assertTrue(seen.get(11).leftPressed());
+        touch.touchScene(input, 3, TouchAction.MOVE, 260, 80);
+        touch.touchScene(input, 4, TouchAction.UP, 320, 80);
+        tick.run();
+        assertAll(
+                () -> assertFalse(seen.get(12).leftPressed(), "one press per input sample"),
+                () -> assertTrue(seen.get(13).leftDown() && !seen.get(13).leftPressed(), "resume the hold"),
+                () -> assertEquals(130, seen.get(13).x(), "restore the older thumb at its latest position"));
         touch.cancel();
         tick.run();
-        assertTrue(seen.get(9).leftReleased());
+        assertTrue(seen.get(14).leftReleased());
         host.close();
     }
 

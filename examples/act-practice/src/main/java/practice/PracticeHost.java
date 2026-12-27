@@ -1,5 +1,6 @@
 package practice;
 
+import com.openggf.control.PhysicalGamepad;
 import com.openggf.mods.ModMessages;
 import com.openggf.mods.run.GhostPose;
 import com.openggf.mods.run.PlayerPose;
@@ -25,6 +26,7 @@ import java.util.Map;
 public final class PracticeHost implements RunHost {
     private static final String COMPACT_EXTRA = " .:-_/+><=!?%[]()*, '&;@$#";
     private RunHandle handle;
+    private boolean retryHeld;
     private SceneStorage storage;
     private ModMessages messages;
     private String game = "";
@@ -68,6 +70,7 @@ public final class PracticeHost implements RunHost {
 
     void attach(RunHandle handle) {
         this.handle = handle;
+        retryHeld = false;
     }
 
     @Override
@@ -82,7 +85,14 @@ public final class PracticeHost implements RunHost {
 
     @Override
     public boolean admitStep(RunInput input) {
-        if (handle != null && input.keyPressed(SceneKeys.R)) {
+        // The touch B and C discs report the south and east pad buttons.
+        // One deliberate chord per retry, even across the reload.
+        var physical = input.physicalInput();
+        boolean chord = physical.buttonDown(Integer.MAX_VALUE, PhysicalGamepad.BUTTON_A)
+                && physical.buttonDown(Integer.MAX_VALUE, PhysicalGamepad.BUTTON_B);
+        boolean retry = chord && !retryHeld && !input.resumedAfterPause();
+        retryHeld = chord;
+        if (handle != null && (retry || input.keyPressed(SceneKeys.R))) {
             retrySave();
             handle.retry();
         }

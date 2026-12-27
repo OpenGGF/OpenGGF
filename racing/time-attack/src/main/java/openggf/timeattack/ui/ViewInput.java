@@ -62,11 +62,18 @@ public interface ViewInput {
                     || event.code() == PhysicalGamepad.BUTTON_START));
     }
 
-    /** Read-only text access is separate from confirm, start and profile actions. */
+    /** Android's virtual controller has no stick click. Its C disc reports the east button. */
+    default boolean touchPad() {
+        var physical = physicalInput();
+        return physical != null && physical.gamepad(Integer.MAX_VALUE) != null;
+    }
+
+    /** The reader consumes the opening press before the page can confirm a selection. */
     default boolean details() {
         return keyPressed(SceneKeys.F1) || physicalInput().events().stream().anyMatch(event ->
                 event.kind()==PhysicalInputEvent.Kind.BUTTON && event.pressed()
-                        && event.code()==PhysicalGamepad.BUTTON_RIGHT_THUMB);
+                        && (event.code()==PhysicalGamepad.BUTTON_RIGHT_THUMB
+                            || event.deviceId()==Integer.MAX_VALUE && event.code()==PhysicalGamepad.BUTTON_B));
     }
 
     /**

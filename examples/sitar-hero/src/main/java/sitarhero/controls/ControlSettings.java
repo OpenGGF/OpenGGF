@@ -17,6 +17,7 @@ public final class ControlSettings {
     private int scrollSpeed = 100;
     private final int playerIndex;
 
+    boolean firstPlayer() { return playerIndex == 0; }
     public ControlSettings() { this(0); }
     public ControlSettings(int playerIndex) {
         if (playerIndex < 0 || playerIndex > 1) throw new IllegalArgumentException("playerIndex");

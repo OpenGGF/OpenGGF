@@ -83,35 +83,34 @@ public final class MenuPage {
     /** A hint for a key that repeats one of the page's rows; see {@link Hint}. */
     public static Hint shortcut(String key, String label) { return new Hint(key, label, true); }
 
-    /**
-     * Which device names the keys: true once the last button or key press this view saw came from a
-     * controller, false after a keyboard press; unchanged on a quiet tick.
-     */
-    public static boolean controller(ViewInput input, boolean previous) {
-        boolean result = previous;
-        var physical = input.physicalInput();
-        if (physical == null) return result;
-        for (PhysicalInputEvent event : physical.events()) {
-            if (!event.pressed()) continue;
-            if (event.kind() == PhysicalInputEvent.Kind.KEY) result = false;
-            else if (event.kind() == PhysicalInputEvent.Kind.BUTTON) result = true;
+    /** No key press yet is distinct from an explicit choice of keyboard on a touch device. */
+    public enum Device { DEFAULT, KEYBOARD, PAD }
+
+    public record Keys(Device device, String confirm, String back, String start, String select, String details) {
+        public Keys(boolean pad, String confirm, String back, String start, String select) {
+            this(pad ? Device.PAD : Device.KEYBOARD, confirm, back, start, select, pad ? "R3" : "F1");
         }
-        return result;
-    }
 
-    /** The keys a page names this tick, for the device pressed last ({@link #controller}). */
-    public record Keys(boolean pad, String confirm, String back, String start, String select) {
-        /** Before any input: the keyboard's own keys. */
-        public static Keys keyboard() { return new Keys(false, "ENTER", "ESC", "ENTER", ""); }
+        public boolean pad() { return device == Device.PAD; }
 
-        /** The details key: F1 on a keyboard, R3 (the right stick press) on any controller. */
-        public String details() { return pad ? "R3" : "F1"; }
+        public static Keys keyboard() { return new Keys(Device.DEFAULT, "ENTER", "ESC", "ENTER", "", "F1"); }
 
         public static Keys of(ViewInput input, Keys previous) {
-            boolean pad = controller(input, previous == null ? false : previous.pad());
+            Device device = previous == null ? Device.DEFAULT : previous.device();
+            var physical = input.physicalInput();
+            if (physical != null) {
+                for (PhysicalInputEvent event : physical.events()) {
+                    if (!event.pressed()) continue;
+                    if (event.kind() == PhysicalInputEvent.Kind.KEY) device = Device.KEYBOARD;
+                    else if (event.kind() == PhysicalInputEvent.Kind.BUTTON) device = Device.PAD;
+                }
+            }
+            if (device != Device.KEYBOARD && input.touchPad()) {
+                return new Keys(Device.PAD, "A", "B", "START", "A", "C");
+            }
             ButtonPrompts.Button a = ButtonPrompts.Button.A;
             ButtonPrompts.Button c = ButtonPrompts.Button.C;
-            if (pad) {
+            if (device == Device.PAD) {
                 String confirm = label(input, a, true, "A");
                 return new Keys(true, confirm, label(input, ButtonPrompts.Button.B, true, "B"),
                         label(input, ButtonPrompts.Button.START, true, "START"), confirm);
@@ -122,7 +121,7 @@ public final class MenuPage {
                     : select) : "ENTER";
             String back = input.escapeConfirms() ? label(input, ButtonPrompts.Button.B, false, "") : "ESC";
             String start = enterBack ? label(input, ButtonPrompts.Button.START, false, "") : "ENTER";
-            return new Keys(false, confirm, back, start, select);
+            return new Keys(device, confirm, back, start, select, "F1");
         }
 
         private static String label(ViewInput input, ButtonPrompts.Button button, boolean controller, String fallback) {

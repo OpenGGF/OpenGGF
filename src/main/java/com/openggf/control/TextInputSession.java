@@ -80,6 +80,9 @@ public final class TextInputSession {
     }
     public void attach(HostWindow.TextInput host) { nativeHost = Objects.requireNonNull(host); }
     public void detach() { withdraw(); nativeHost = INERT; }
+    public void showKeyboard() {
+        if (owner != null && focused) nativeHost.showKeyboard();
+    }
     public void focus(boolean value) { focused = value; if (!value) withdraw(); }
 
     /** Existing host ownership and its unfinished native reset take precedence over window chrome. */

@@ -270,8 +270,13 @@ public final class TextEntry {
      * Draws the editor over the whole screen. Every value wraps by measured {@link NameFont} width so
      * each character stays visible; masked fields show a fixed row of dots, never the length.
      */
+    public void draw(SceneCanvas canvas, MenuPage.Keys sceneKeys) {
+        keys = sceneKeys;
+        draw(canvas);
+    }
+
     public void draw(SceneCanvas canvas) {
-        if (reader.draw(canvas)) return;
+        if (reader.draw(canvas, keys)) return;
         int width = canvas.width();
         MenuPage.page(canvas, title, null, null);
         int y = MenuPage.HEADER_H + 5;

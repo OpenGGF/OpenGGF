@@ -14,6 +14,7 @@ import com.openggf.mods.scene.SceneGameplay;
 import com.openggf.mods.scene.host.ModSceneHost;
 import com.openggf.mods.scene.host.SceneServices;
 import openggf.timeattack.ui.MenuPage;
+import openggf.timeattack.ui.RecordingSceneCanvas;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -112,6 +113,74 @@ class TestTimeAttackControllerPrompts {
         tick();
         pads.set(List.of(pad(name)));
         tick();
+    }
+
+    private void touch(int... down) {
+        boolean[] buttons = new boolean[15];
+        for (int code : down) buttons[code] = true;
+        pads.set(List.of(GamepadStateSource.DeviceState.connected(Integer.MAX_VALUE, "Touch controls", buttons, 0, 0)));
+    }
+
+    @Test
+    void touchHintsAreReadyBeforeTheFirstPress() throws Exception {
+        // Skip desktop-only name entry without sending a key to the menu.
+        java.nio.file.Files.createFile(java.nio.file.Files.createDirectory(temp.resolve("identity"))
+                .resolve("player-identity.key"));
+        touch();
+        open();
+        assertEquals("A", scene.keysForTest().confirm());
+        assertEquals("B", scene.keysForTest().back());
+        assertEquals("C", scene.keysForTest().details());
+    }
+
+    @Test
+    void settingsInheritsTouchHintsOnItsOpeningFrameAndQuietTicks() {
+        open();
+        touch();
+        tick();
+        touch(GLFW_GAMEPAD_BUTTON_DPAD_UP);
+        tick();
+        touch();
+        tick();
+        touch(GLFW_GAMEPAD_BUTTON_X);
+        tick();
+        assertTrue(scene.isShowingSettings());
+        // Compare the rendered Details cap with a C, including the glyph.
+        for (int frame = 0; frame < 2; frame++) {
+            var canvas = new RecordingSceneCanvas(400);
+            scene.draw(null, canvas);
+            var cap = new RecordingSceneCanvas(400);
+            MenuPage.cap(cap, 0, 0, "C");
+            assertTrue(canvas.fills.stream().filter(f -> f[1] == MenuPage.FOOTER_Y + 5)
+                    .anyMatch(f -> cap.fills.stream().allMatch(run -> canvas.fills.stream().anyMatch(pixel ->
+                            pixel[0] == f[0] + run[0] && pixel[1] == f[1] - 1 + run[1]
+                            && pixel[2] == run[2] && pixel[3] == run[3] && pixel[4] == run[4]))),
+                    "missing C on frame " + frame);
+            touch();
+            tick();
+        }
+    }
+
+    @Test
+    void touchCOpensDetailsAndLeavesTheSelectionAlone() {
+        open();
+        touch();
+        tick();
+        touch(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+        tick();
+        assertEquals("A", scene.keysForTest().confirm());
+        key(GLFW_KEY_LEFT_BRACKET);
+        assertEquals("ENTER", scene.keysForTest().confirm());
+        assertEquals("ESC", scene.keysForTest().back());
+        assertEquals("F1", scene.keysForTest().details());
+        // The C disc is the virtual pad's east button.
+        touch(GLFW_GAMEPAD_BUTTON_B);
+        tick();
+        scene.draw(null, new RecordingSceneCanvas(320));
+        assertFalse(scene.detailsVisibleLines().isEmpty());
+        assertEquals("C", scene.keysForTest().details());
+        assertTrue(launched.isEmpty());
+        assertTrue(exits.isEmpty());
     }
 
     @Test

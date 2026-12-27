@@ -192,6 +192,39 @@ class TestTouchControls {
     }
 
     @Test
+    void sceneStickKeepsItsNaturalHeightOnWidescreenAndAtTabletSizes() {
+        var phone = TouchControls.Layout.fit(1280, 720, 0, 1280, 720, HostWindow.Insets.NONE,
+                294 / 25.4, TouchControlContext.SCENE, false, TouchPreferences.DEFAULT);
+        assertEquals(145, phone.pad().y());
+        for (int size : TouchPreferences.SIZES) {
+            var layout = TouchControls.Layout.fit(2048, 1536, 0, 2048, 1434, HostWindow.Insets.NONE,
+                    264 / 25.4, TouchControlContext.SCENE, false, new TouchPreferences(size, 100, false, true));
+            assertEquals(layout.bottom() - 5, layout.pad().y() + layout.pad().radius());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1280,720,720,294", "960,720,538,280", "720,720,504,294", "720,720,404,280",
+            "1280,720,720,320", "720,720,504,400"})
+    void sceneSizesRemainDistinctAndUsable(int width, int height, int viewportHeight, int dpi) {
+        for (boolean swapped : List.of(false, true)) {
+            int pad = 0, action = 0;
+            for (int size : TouchPreferences.SIZES) {
+                var layout = TouchControls.Layout.fit(width, height, 0, width, viewportHeight,
+                        HostWindow.Insets.NONE, dpi / 25.4, TouchControlContext.SCENE, false,
+                        new TouchPreferences(size, 100, swapped, true));
+                assertTrue(layout.pad().radius() > pad, layout::toString);
+                for (var disc : List.of(layout.jump(), layout.scene().b(), layout.scene().c())) {
+                    assertTrue(disc.radius() > action, layout::toString);
+                    if (size == 100) assertTrue(2 * disc.radius() * layout.scale() >= 8 * dpi / 25.4, layout::toString);
+                }
+                pad = layout.pad().radius();
+                action = layout.jump().radius();
+            }
+        }
+    }
+
+    @Test
     void modScenePadSendsDistinctActionsAndStartWithoutTakingOverThePicture() {
         var controls = enabledControls();
         controls.context(TouchControlContext.SCENE);
@@ -253,6 +286,45 @@ class TestTouchControls {
             var state = sample(controls);
             assertTrue(state.buttonDown(GLFW_GAMEPAD_BUTTON_START));
             assertFalse(state.buttonDown(GamepadInputManager.ACTION_A_BUTTON));
+        }
+    }
+
+    @Test
+    void modLevelsCanUseBAndCSeparatelyFromJump() {
+        record Screen(int width, int height, double dpi, HostWindow.Insets insets) {}
+        for (var screen : List.of(new Screen(960, 720, 280, HostWindow.Insets.NONE),
+                new Screen(1280, 720, 280, HostWindow.Insets.NONE),
+                new Screen(1600, 720, 280, HostWindow.Insets.NONE),
+                new Screen(2400, 1080, 420, new HostWindow.Insets(96, 0, 0, 0)))) {
+            for (int size : TouchPreferences.SIZES) {
+                for (int mask = 0; mask < 16; mask++) {
+                    var right = EnumSet.noneOf(Control.class);
+                    for (var control : Control.values()) if ((mask & (1 << control.ordinal())) != 0) right.add(control);
+                    var preferences = new TouchPreferences(size, 100, right, true);
+                    var layout = TouchControls.Layout.fit(screen.width(), screen.height(), 0, screen.width(),
+                            screen.height(), screen.insets(), screen.dpi() / 25.4,
+                            TouchControlContext.MOD_GAMEPLAY, true, preferences);
+                    var controls = enabledControls();
+                    controls.context(TouchControlContext.MOD_GAMEPLAY);
+                    for (var disc : List.of(layout.scene().b(), layout.scene().c())) {
+                        assertTrue(disc.radius() > 0, layout::toString);
+                        for (var other : List.of(layout.jump(), layout.scene().start(), layout.pad(), layout.rewind(),
+                                layout.pause(), layout.scene().b(), layout.scene().c())) {
+                            if (disc == other) continue;
+                            assertTrue(Math.hypot(disc.x() - other.x(), disc.y() - other.y())
+                                    > disc.radius() + other.radius() + 2 * layout.hitPadding(), layout::toString);
+                        }
+                        assertFalse(layout.inPadZone(disc.x(), disc.y()));
+                        controls.touch(1, DOWN, layout, disc.x(), disc.y(), true);
+                        controls.touch(1, UP, layout, disc.x(), disc.y(), true);
+                        var state = sample(controls);
+                        assertEquals(disc == layout.scene().b(), state.buttonDown(GamepadInputManager.ACTION_B_BUTTON));
+                        assertEquals(disc == layout.scene().c(), state.buttonDown(GamepadInputManager.ACTION_C_BUTTON));
+                        assertFalse(state.buttonDown(GamepadInputManager.ACTION_A_BUTTON));
+                        controls.acknowledge();
+                    }
+                }
+            }
         }
     }
 

@@ -675,8 +675,10 @@ final class SitarScreens {
             String modeText = SitarUi.fit(hud, s.modeLabel(), 110);
             SitarUi.text(hud, modeText, c.width() - 8 - SitarUi.width(hud, modeText), SitarUi.middle(hud, modeText, 15, 19), CYAN);
             if (s.session2 == null) {
+                int road = s.controls.touchActive(s.context.physicalInput()) ? TouchTargets.WIDTH : 196;
                 s.highway.draw(c, session, position, rate, s.settings, s.role.drums(), lanes,
-                        c.width() / 2 - 98, 53, 196, 130, now, m());
+                        (c.width() - road) / 2, 53, road, 130, now, m());
+                touchHints(c, lanes, 178);
                 SitarUi.panel(hud, 7, 47, 78, 136);
                 labelOver(hud, SitarUi.fit(hud, m().text("hud.score"), 68), 14, 53, 69, CREAM);
                 SitarUi.text(hud, Long.toString(session.score()), 14, 69, GOLD);
@@ -746,6 +748,24 @@ final class SitarScreens {
 
     static final int NATIVE_HIGHWAY_TOP = 22, NATIVE_HIGHWAY_HEIGHT = 168, NATIVE_HIGHWAY_WIDTH = 224;
 
+    private void touchHints(SceneCanvas c, int lanes, int y) {
+        if (!s.keyHelp || !s.controls.touchActive(s.context.physicalInput())) return;
+        int left = (c.width() - TouchTargets.WIDTH) / 2;
+        for (int i = 0; i < lanes; i++) {
+            int index = s.settings.lefty() ? lanes - i - 1 : i;
+            String label = switch (index) {
+                case 0 -> "A";
+                case 1 -> "B";
+                case 2 -> "C";
+                case 3 -> "<";
+                default -> ">";
+            };
+            int centre = left + (2 * i + 1) * TouchTargets.WIDTH / (2 * lanes);
+            SitarUi.overlay(c, label, centre - SitarUi.width(c, label) / 2, y, CREAM);
+        }
+        if (s.role.drums()) SitarUi.overlay(c, ">", left + TouchTargets.WIDTH - 5, y - 10, GOLD);
+    }
+
     /** Pixels a HUD label at x 16 and row {@code y} has beside the highway, which is narrower the higher the row. */
     private static int hudRoom(int width, int y) {
         return Math.max(76, HighwayView.left(width / 2, y + 16, NATIVE_HIGHWAY_TOP, NATIVE_HIGHWAY_HEIGHT, NATIVE_HIGHWAY_WIDTH) - 20);
@@ -757,8 +777,10 @@ final class SitarScreens {
         int rate = s.prepared.sampleRate();
         int lanes = s.role.drums() ? 4 : s.difficulty.lanes();
         int width = c.width();
+        int road = s.controls.touchActive(s.context.physicalInput()) ? TouchTargets.WIDTH : NATIVE_HIGHWAY_WIDTH;
         s.highway.draw(c, session, position, rate, s.settings, s.role.drums(), lanes,
-                width / 2 - NATIVE_HIGHWAY_WIDTH / 2, NATIVE_HIGHWAY_TOP, NATIVE_HIGHWAY_WIDTH, NATIVE_HIGHWAY_HEIGHT, now, m());
+                (width - road) / 2, NATIVE_HIGHWAY_TOP, road, NATIVE_HIGHWAY_HEIGHT, now, m());
+        touchHints(c, lanes, 208);
         PerformerArt art = s.actor(s.performer);
         int x = art.fitLeftOf(width - 47, width, s.role), floor = s.venue == null ? ConcertStage.FLOOR_ROW : s.venue.floorRow(x, 0);
         int feet = floor - art.footOffset() + (art.hovers() ? -6 : 1);
