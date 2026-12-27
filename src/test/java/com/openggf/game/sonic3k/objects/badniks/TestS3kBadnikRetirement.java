@@ -8,14 +8,43 @@ import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.TestObjectServices;
+import com.openggf.tests.TestablePlayableSprite;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestS3kBadnikRetirement {
+    @Test
+    void snalePublishesTheSmallVulnerableBodyOnlyOnSetup() {
+        var manager = createManager(new Camera(SonicConfigurationService.createStandalone()));
+        var spawn = new ObjectSpawn(128, 128, Sonic3kObjectIds.SNALE_BLASTER, 0, 0, false, 0);
+        var body = manager.createDynamicObject(() -> new SnaleBlasterBadnikInstance(spawn));
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        try {
+            for (int frame = 0; frame < 2; frame++) {
+                body.update(frame, null);
+                body.refreshPostCameraRenderState();
+                assertFalse(body.publishesTouchResponseListEntryThisFrame());
+                assertEquals(0, body.getCollisionFlags());
+            }
+            body.update(2, null);
+            assertTrue(body.publishesTouchResponseListEntryThisFrame());
+            assertEquals(0x0B, body.getCollisionFlags());
+            assertEquals(0, body.getCollisionProperty());
+            body.update(3, null);
+            assertEquals(0x1A, body.getCollisionFlags());
+            assertEquals(0x7F, body.getCollisionProperty());
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
     @Test
     void mantisHeadUsesParentStatusAcrossChunkEdgeAndRewind() {
         var camera = new Camera(SonicConfigurationService.createStandalone());
@@ -52,6 +81,45 @@ class TestS3kBadnikRetirement {
             camera.setX((short) 0);
             manager.update(0, null, List.of(), 5, false);
             assertTrue(manager.getActiveObjects().isEmpty());
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "48, 0, 96, 2, 128",   // Closer rolling P2 cancels the rise.
+            "88, 2, 96, 0, 126",   // Closer standing P2 keeps it moving.
+            "96, 2, 160, 0, 128",  // Equal horizontal distances keep P1.
+            "48, 0, 80, 2, 126"    // Exactly $30 is outside the close range.
+    })
+    void snaleChecksOnlyTheCloserPlayerForARoll(int x1, int anim1, int x2, int anim2, int expectedY) {
+        var camera = new Camera(SonicConfigurationService.createStandalone());
+        var sonic = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        var tails = new TestablePlayableSprite("tails", (short) 0, (short) 0);
+        sonic.setCentreX((short) x1);
+        sonic.setAnimationId(anim1);
+        sonic.setCentreY((short) 128);
+        tails.setCentreX((short) x2);
+        tails.setCentreY((short) 128);
+        tails.setAnimationId(anim2);
+        var services = new TestObjectServices().withCamera(camera).withGameModule(new Sonic3kGameModule())
+                .withSidekicks(List.of(tails));
+        var manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(),
+                0, null, null, null, camera, services);
+        services.withDirectObjectManager(manager);
+        manager.reset(0);
+        var spawn = new ObjectSpawn(128, 128, Sonic3kObjectIds.SNALE_BLASTER, 0, 0, false, 0);
+        var body = manager.createDynamicObject(() -> new SnaleBlasterBadnikInstance(spawn));
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        try {
+            body.update(0, sonic);
+            body.refreshPostCameraRenderState();
+            // Restore, setup, 33 wait ticks and 43 opening ticks precede the first rise.
+            for (int frame = 1; frame <= 2 + 33 + 43 + 1; frame++) {
+                body.update(frame, sonic);
+            }
+            assertEquals(expectedY, body.getY());
         } finally {
             AbstractObjectInstance.resetCameraBoundsForTests();
         }
@@ -128,6 +196,30 @@ class TestS3kBadnikRetirement {
     }
 
     @Test
+    void starPointerWaitsUntilFirstMovementToPublish() {
+        var manager = createManager(new Camera(SonicConfigurationService.createStandalone()));
+        var spawn = new ObjectSpawn(128, 128, Sonic3kObjectIds.STAR_POINTER, 4, 0, false, 0);
+        var body = manager.createDynamicObject(() -> new StarPointerBadnikInstance(spawn));
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        try {
+            body.refreshPostCameraRenderState(); // No placeholder has been queued yet.
+            for (int pass = 0; pass < 3; pass++) {
+                body.update(pass, null);
+                body.refreshPostCameraRenderState();
+                assertFalse(body.publishesTouchResponseListEntryThisFrame());
+                assertEquals(128, body.getX());
+                assertEquals(pass < 2 ? 1 : 5, manager.getActiveObjects().size());
+            }
+            body.update(3, null);
+            assertTrue(body.publishesTouchResponseListEntryThisFrame());
+            assertEquals(0x0B, body.getCollisionFlags());
+            assertEquals(127, body.getX());
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
+    @Test
     void skorpTailStopsHurtingBeforeItFreesItsSlots() {
         var manager = createManager(new Camera(SonicConfigurationService.createStandalone()));
         // SKL uses the same ID as S3's Blastoid.
@@ -151,6 +243,30 @@ class TestS3kBadnikRetirement {
                 assertFalse(link.publishesTouchResponseListEntryThisFrame());
                 link.update(4, null);
                 assertTrue(link.isDestroyed());
+            }
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
+    }
+
+    @Test
+    void mushmeanieJumpsLeftOnATieAndFacesItsLaunchDirection() {
+        var manager = createManager(new Camera(SonicConfigurationService.createStandalone()));
+        var player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        try {
+            for (int dx = -1; dx <= 1; dx++) {
+                player.setCentreX((short) (128 + dx));
+                var spawn = new ObjectSpawn(128, 128, Sonic3kObjectIds.MUSHMEANIE, 0, 0, false, 0);
+                var body = manager.createDynamicObject(() -> new MushmeanieBadnikInstance(spawn));
+                for (int tick = 0; tick < 16 && body.getYVelocity() == 0; tick++) {
+                    body.update(tick, player);
+                    body.refreshPostCameraRenderState();
+                }
+                assertEquals(-0x300, body.getYVelocity());
+                assertEquals(dx <= 0 ? -0x100 : 0x100, body.getXVelocity());
+                assertEquals(dx <= 0 ? ObjectVisualFacing.Basis.LEFT
+                        : ObjectVisualFacing.Basis.RIGHT, body.nativeFacing());
             }
         } finally {
             AbstractObjectInstance.resetCameraBoundsForTests();
@@ -202,6 +318,33 @@ class TestS3kBadnikRetirement {
         services.withDirectObjectManager(manager);
         manager.reset(0);
         return manager;
+    }
+
+    @Test
+    void launchBaseBodiesDoNotPublishThePlaceholderOrReleasePass() {
+        var manager = createManager(new Camera(SonicConfigurationService.createStandalone()));
+        var orb = manager.createDynamicObject(() -> new OrbinautBadnikInstance(
+                new ObjectSpawn(128, 128, Sonic3kObjectIds.ORBINAUT, 0, 0, false, 0)));
+        var ribot = manager.createDynamicObject(() -> new RibotBadnikInstance(
+                new ObjectSpawn(160, 128, Sonic3kObjectIds.RIBOT, 4, 0, false, 0)));
+        var corkey = manager.createDynamicObject(() -> new CorkeyBadnikInstance(
+                new ObjectSpawn(192, 128, Sonic3kObjectIds.CORKEY, 0x30, 0, false, 0)));
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        try {
+            assertAll(List.<AbstractS3kBadnikInstance>of(orb, ribot, corkey).stream().map(body -> () -> {
+                for (int frame = 0; frame < 2; frame++) {
+                    body.update(frame, null);
+                    body.refreshPostCameraRenderState();
+                    assertFalse(body.publishesTouchResponseListEntryThisFrame());
+                    assertEquals(0, body.getCollisionFlags());
+                }
+                body.update(2, null);
+                assertTrue(body.publishesTouchResponseListEntryThisFrame());
+                assertEquals(0x0B, body.getCollisionFlags());
+            }));
+        } finally {
+            AbstractObjectInstance.resetCameraBoundsForTests();
+        }
     }
 
     @Test

@@ -64,6 +64,24 @@ public final class CorkeyBadnikInstance extends AbstractS3kBadnikInstance implem
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // loc_85B02 (sonic3k.asm:180391-180393) only restores the continuation.
+        return state != State.INIT;
+    }
+
+    @Override
+    public int getCollisionFlags() {
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (publishesTouchResponseListEntryThisFrame()) {
+            super.appendRenderCommands(commands);
+        }
+    }
+
+    @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
         if (isDestroyed()) {
             return;

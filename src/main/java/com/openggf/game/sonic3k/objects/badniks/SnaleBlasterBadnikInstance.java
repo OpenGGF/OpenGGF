@@ -149,8 +149,23 @@ public final class SnaleBlasterBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return state != State.INIT;
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (publishesTouchResponseListEntryThisFrame()) {
+            super.appendRenderCommands(commands);
+        }
+    }
+
+    @Override
     public int getCollisionFlags() {
-        return collisionEnabled ? COLLISION_SIZE_INDEX : 0;
+        if (!publishesTouchResponseListEntryThisFrame() || !collisionEnabled) return 0;
+        // ObjDat_SnaleBlaster (sonic3k.asm:191292-191296) supplies the
+        // small unarmoured body until loc_8BFF2 (sonic3k.asm:191035-191044).
+        return state == State.CLOSED_WAIT && waitTimer == CLOSED_WAIT_FRAMES ? 0x0B : COLLISION_SIZE_INDEX;
     }
 
     @Override
@@ -188,7 +203,7 @@ public final class SnaleBlasterBadnikInstance extends AbstractS3kBadnikInstance
     }
 
     private void initialize() {
-        collisionProperty = 0x7F;
+        collisionProperty = 0;
         waitTimer = CLOSED_WAIT_FRAMES;
         state = State.CLOSED_WAIT;
         shooters.add(spawnChild(() -> new SnaleBlasterShooterChild(this, -8, 0, false)));
@@ -263,7 +278,8 @@ public final class SnaleBlasterBadnikInstance extends AbstractS3kBadnikInstance
             State completionState, int completionWait, boolean armsFiringWindow) {
         collisionEnabled = true;
         collisionProperty = 0x7F;
-        if (playerCanForceClose(player)) {
+        // sub_8C23C (sonic3k.asm:191271-191283) checks the horizontally closer player.
+        if (playerCanForceClose(closestNativePlayerByHorizontalDistance(player))) {
             state = State.CLOSING_FROM_PLAYER;
             mappingFrame = 3;
             return;
@@ -290,8 +306,8 @@ public final class SnaleBlasterBadnikInstance extends AbstractS3kBadnikInstance
         }
     }
 
-    private boolean playerCanForceClose(AbstractPlayableSprite player) {
-        if (player == null || player.getDead()) {
+    private boolean playerCanForceClose(PlayableEntity player) {
+        if (player == null) {
             return false;
         }
         int dx = Math.abs((short) (currentX - player.getCentreX()));
