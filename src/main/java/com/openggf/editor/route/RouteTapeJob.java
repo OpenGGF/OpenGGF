@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 /**
@@ -198,7 +199,7 @@ public final class RouteTapeJob implements AutoCloseable {
     }
 
     private static final int STDERR_LINES = 12;
-    private static final long WALL_LIMIT_MINUTES = 60;
+    private final long wallLimitMillis;
 
     private final Launcher launcher;
     private final Supplier<Map<String, Path>> roms;
@@ -242,6 +243,11 @@ public final class RouteTapeJob implements AutoCloseable {
     }
 
     RouteTapeJob(Supplier<Map<String, Path>> roms, Launcher launcher) {
+        this(roms, launcher, TimeUnit.MINUTES.toMillis(60));
+    }
+
+    RouteTapeJob(Supplier<Map<String, Path>> roms, Launcher launcher, long wallLimitMillis) {
+        this.wallLimitMillis = wallLimitMillis;
         this.roms = Objects.requireNonNull(roms, "roms");
         this.launcher = Objects.requireNonNull(launcher, "launcher");
     }
@@ -314,6 +320,21 @@ public final class RouteTapeJob implements AutoCloseable {
                 return;
             }
         }
+        // Either pipe can block before we get to waitFor. Keep the clock on a separate
+        // thread and stop the tree via handles, without trying to flush a blocked pipe.
+        var expired = new AtomicBoolean();
+        Thread deadline = EngineThreads.start("route-tape-deadline", () -> {
+            try {
+                if (!child.waitFor(wallLimitMillis, TimeUnit.MILLISECONDS)) {
+                    expired.set(true);
+                    var descendants = child.descendants().toList();
+                    descendants.forEach(ProcessHandle::destroyForcibly);
+                    child.toHandle().destroyForcibly();
+                }
+            } catch (InterruptedException finished) {
+                Thread.currentThread().interrupt();
+            }
+        });
         var tail = new ArrayDeque<String>();
         Thread stderr = EngineThreads.start("route-tape-diagnostics", () -> {
             try (var input = new RouteEditorProtocol.LineReader(new InputStreamReader(child.getErrorStream(), StandardCharsets.UTF_8))) {
@@ -339,7 +360,7 @@ public final class RouteTapeJob implements AutoCloseable {
             var objects = new ArrayList<LiveObject>();
             var facts = new LinkedHashMap<String,Integer>();
             try (var input = new RouteEditorProtocol.LineReader(new InputStreamReader(child.getInputStream(), StandardCharsets.UTF_8))) {
-                for (String line; (line = input.readLine(64 * 1024)) != null; ) {
+                for (String line; (line = input.readLine(RouteEditorProtocol.MAX_RECORD_CHARS)) != null; ) {
                     var record = RouteEditorProtocol.decodeResponse(line);
                     if (result != null) throw new IOException("Route worker sent records after its result");
                     if (record.progress() != null) {
@@ -388,7 +409,8 @@ public final class RouteTapeJob implements AutoCloseable {
                     }
                 }
             }
-            if (!child.waitFor(WALL_LIMIT_MINUTES, TimeUnit.MINUTES)) throw new IOException("Route worker exceeded its wall-clock limit");
+            deadline.join();
+            if (expired.get()) throw new IOException("Worker timed out while still running");
             stderr.join(2000);
             if (child.exitValue() != 0 || result == null) {
                 String diagnostics;
@@ -439,7 +461,11 @@ public final class RouteTapeJob implements AutoCloseable {
             };
             publish(token, new Update(token, phase, kind, 1, 1, rows, rows, result.detail(), content, result.row(), path,
                     saved, null, null, List.of(), facts));
+        } catch (IOException failure) {
+            if (expired.get()) throw new IOException("Route worker exceeded its wall-clock limit", failure);
+            throw failure;
         } finally {
+            deadline.interrupt();
             retire(child);
             stderr.join(2000);
         }

@@ -163,6 +163,9 @@ under the matching area heading; see the
 
 ## Installation
 
+- **Crash reports** can open the issue form even with a long list of mods.
+  Closing a ROM now reports a read error to any remaining readers.
+
 - Sonic CD rechecks failed CHD blocks one at a time after a parallel read,
   even when several fail together. If a block fails twice, the launch screen names
   the file, block and codec and points to **Settings → Files**. In 0.8.20261226
@@ -174,8 +177,12 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Scene images** over 4,096 pixels on either side are rejected before decoding.
+
 - **Route editing** keeps a stopped repair with its own route. Finishing
   a save no longer overwrites goals you changed while it was running.
+  Large repairs now reach the editor, and the one-hour limit also covers
+  workers that stop reading or sending data.
 
 - **Hello Scene** lets the runner come to a stop when you click at the edge of the screen.
 - **Act Practice** keeps your ghost across retries and clears it when you switch games.

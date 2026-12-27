@@ -39,6 +39,18 @@ class TestCrashReport {
     }
 
     @Test
+    void oversizedModListStillOpensTheCrashForm() {
+        var report = new CrashReport(FaultKind.ENGINE, new IllegalStateException("x".repeat(200)),
+                Instant.EPOCH, List.of(), List.of(new CrashReport.Field("Mods", "Some Mod, ".repeat(900))), HOME);
+        var query = assertTimeoutPreemptively(java.time.Duration.ofSeconds(2),
+                () -> CrashIssueLink.query(report, "crash.txt"));
+        assertTrue(query.length() <= CrashIssueLink.MAX_QUERY_LENGTH);
+        assertEquals("crash.yml", decoded(query).get("template"));
+        assertEquals("crash.txt", decoded(query).get("report-file"));
+        assertTrue(decoded(query).get("error").contains("IllegalStateException"));
+    }
+
+    @Test
     void faultsAreNamedByTheWorkOnTheStackNotTheMessage() {
         assertEquals(FaultKind.REWIND, FaultKind.classify(thrownAt(new IllegalStateException("level load"),
                 "com.openggf.level.Foo.bar", "com.openggf.game.rewind.RewindController.seekTo", "com.openggf.Engine.tick")));
