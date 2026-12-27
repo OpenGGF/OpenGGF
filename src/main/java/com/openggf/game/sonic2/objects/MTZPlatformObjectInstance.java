@@ -254,8 +254,7 @@ public class MTZPlatformObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        // Flip from status (objoff_2E low bits): bit0 = x_flip, bit1 = y_flip.
-        boolean yFlip = (flipState & 0x02) != 0;
+        // Obj6B_Init writes level_fg only. Keep movement flags separate.
 
         // ROM Obj6B selects mappings/art by zone (s2.asm:53911-53916):
         //   CPZ (cmpi.b #chemical_plant_zone): Obj6B_MapUnc_2800E + ArtNem_CPZStairBlock
@@ -267,7 +266,7 @@ public class MTZPlatformObjectInstance extends AbstractObjectInstance
             PatternSpriteRenderer renderer =
                     renderManager.getRenderer(Sonic2ObjectArtKeys.CPZ_STAIR_BLOCK);
             if (renderer != null && renderer.isReady()) {
-                renderer.drawFrameIndex(2, x, y, xFlip, yFlip);
+                renderer.drawFrameIndex(2, x, y, false, false);
             }
             return;
         }
@@ -294,7 +293,7 @@ public class MTZPlatformObjectInstance extends AbstractObjectInstance
                 x, y,
                 0,   // level art starts at tile 0
                 3,   // palette line 3
-                xFlip, yFlip,
+                false, false,
                 (patternIndex, pieceHFlip, pieceVFlip, paletteIndex, px, py) -> {
                     int descIndex = patternIndex & 0x7FF;
                     if (pieceHFlip) {
