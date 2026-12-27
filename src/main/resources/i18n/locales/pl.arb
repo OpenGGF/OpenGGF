@@ -33415,6 +33415,30 @@
       "reviewed": false
     }
   },
+  "menu.mods.missing.held": "Jeszcze nie w Marketplace: {names}",
+  "@menu.mods.missing.held": {
+    "x-openggf": {
+      "sourceHash": "0515196e6d48607c48562521aa9e01b64822480d1510b844d1938b294480c0ba",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.held_note": "Prace wciąż trwają. Gotowe mody będziemy proponować tutaj. Twoje wybory i zapisy gry zostaną zachowane.",
+  "@menu.mods.missing.held_note": {
+    "x-openggf": {
+      "sourceHash": "b2581f2acf92198fef6b47f5834e46eed6e98fe4d18a0f93bfc6aa947be80f9b",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.held_keep": "Aby grać do tego czasu, użyj starszego pliku OpenGGF-universal-all-mods.jar.",
+  "@menu.mods.missing.held_keep": {
+    "x-openggf": {
+      "sourceHash": "f17871b6779df5bac4b44fa067335c49db25c5a2a49a0a92bee1b5e6e96d2a0a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.onboarding.keeps_its_own_copy": "OpenGGF tworzy własną kopię i nie zmienia Twojego pliku.",
   "@menu.onboarding.keeps_its_own_copy": {
     "x-openggf": {
@@ -34358,6 +34382,118 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "7213f60c5275e2287566afff1a69b7b9ce1134e3392302f6b53ee13f684d8edd",
+      "reviewed": false
+    }
+  },
+  "speed.title": "Przyspiesz to urządzenie",
+  "speed.note": "Jednorazowa konfiguracja poprawiająca płynność gier",
+  "speed.explain": "W tej wersji Androida gry mogą na początku działać wolno. OpenGGF może to naprawić, instalując się jeszcze raz. Wystarczy to zrobić raz.\nAndroid może poprosić o zgodę na instalowanie aplikacji przez OpenGGF. Potem OpenGGF sam się zamknie. Poczekaj minutę lub dwie i otwórz go ponownie.\nTwoje gry, zapisy, mody i ustawienia zostaną zachowane.",
+  "speed.yes": "Przyspiesz",
+  "speed.no": "Nie teraz",
+  "speed.ok": "OK",
+  "speed.cancel": "Anuluj",
+  "speed.later": "Jeśli gry będą później działać wolno, otwórz {menu} i wybierz \"{entry}\".",
+  "speed.working": "Trwa konfiguracja. OpenGGF sam się zamknie. Poczekaj minutę lub dwie i otwórz go ponownie.",
+  "speed.not_allowed": "Nic nie zmieniono, bo OpenGGF nie ma zgody na instalowanie aplikacji.",
+  "speed.cancelled": "Anulowano. Nic nie zmieniono.",
+  "speed.blocked": "Nic nie zmieniono, bo Android zablokował instalację.",
+  "speed.no_space": "Nic nie zmieniono, bo brakuje wolnego miejsca.",
+  "speed.failed": "Konfiguracja nie została ukończona. Nic nie zmieniono.",
+  "@speed.title": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "eaf6f718bfdbb5d7653aee74e8b8f3cc18fe76ccd60c731081eb8967f045cd09",
+      "reviewed": false
+    }
+  },
+  "@speed.note": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "caa29dfc1292618859e21e7d9df394227049d2ecb926ccfb5efe50a285efa616",
+      "reviewed": false
+    }
+  },
+  "@speed.explain": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "faa014f6f04959eed4fd5698ef93fce6922f43e244898cf40473264347b49c86",
+      "reviewed": false
+    }
+  },
+  "@speed.yes": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "3c8ef750a17c5cd6089f69ec9c1446f822a44ddb51f040ba379a029b81ecbea5",
+      "reviewed": false
+    }
+  },
+  "@speed.no": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "70312cb1dda17fa1c7c775b2e5f668e265a91ddc1c7380fb3d8a6b9c61fcb26d",
+      "reviewed": false
+    }
+  },
+  "@speed.ok": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "5dccf6059f663b103b0bfe09bccc869867acb4b37f8b47cd1a98406a4d7e8ef8",
+      "reviewed": false
+    }
+  },
+  "@speed.cancel": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "06e26952469e194e007f4292894e424336330742219be5e598dbc8b935bb1040",
+      "reviewed": false
+    }
+  },
+  "@speed.later": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "60cea55df0d22974e0e3f8b984081203da4fb690c2bc1c82084a19cf2e1447aa",
+      "reviewed": false
+    }
+  },
+  "@speed.working": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "9e4ce8de3a3daa736d18d5b60108409e70e92eb42d5c7e8c618930bff435aea2",
+      "reviewed": false
+    }
+  },
+  "@speed.not_allowed": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "b1d03b2b22d4d764dc043b39d9e08836b9f331bf5d59e41f4addc6cd275ba331",
+      "reviewed": false
+    }
+  },
+  "@speed.cancelled": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "f2419ac78868f6041e8a967f74b2619fac8345bbba9db84acf7e6db58525977e",
+      "reviewed": false
+    }
+  },
+  "@speed.blocked": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "2df423ccfb41909547b30972a3596712fbe25cc44a28819bc636be062e25745d",
+      "reviewed": false
+    }
+  },
+  "@speed.no_space": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "5e3a9b93992901ff1383af863232396f771ebd8ebec1a601c411fa76a4be620d",
+      "reviewed": false
+    }
+  },
+  "@speed.failed": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "a2fb09863eee783ae2487853fbb20b6ddcd3ba4e92cbeaa8fda5ecd79ee32c05",
       "reviewed": false
     }
   }

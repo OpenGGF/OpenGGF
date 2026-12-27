@@ -3676,9 +3676,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var stats = instance.liveFrames.statistics();
 		return java.util.List.of(
 				String.format(java.util.Locale.ROOT, "pic %.1f svc %.1f", stats.picturesPerSecond(), stats.servicesPerSecond()),
-				String.format(java.util.Locale.ROOT, "blend %.1f a%.2f", stats.blendedPerSecond(), stats.lastAlpha()),
+				blendPanelLine(stats.blendedPerSecond(), stats.lastAlpha()),
 				"int " + stats.interpolation(),
 				LevelMotionAccess.panelOutcome(instance.levelManager));
+	}
+
+	/** No picture has been blended until interpolation runs, so there is no position to show. */
+	static String blendPanelLine(double blendedPerSecond, double alpha) {
+		return String.format(java.util.Locale.ROOT, Double.isNaN(alpha) ? "blend %.1f" : "blend %.1f a%.2f",
+				blendedPerSecond, alpha);
 	}
 
 	public static String liveSchedulingDiagnostics() {

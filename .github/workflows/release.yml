@@ -338,6 +338,17 @@ jobs:
           "$engine" "-Dggfmod.dev.modDir=$GITHUB_WORKSPACE/target/native-mods/bootstrap-control-classes" --check-engine native-bootstrap-control
           "$engine" --check-master-discovery multi.openggf.com
 
+      # Gives up by itself after 50 seconds, and tries twice. On a Mac a failure is only
+      # a warning, so it never costs the release its Mac package.
+      - name: Get, run and remove a mod from the marketplace
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          [[ "$(python tools/modding/marketplace/settings.py)" == *'"open": true'* ]] || exit 0
+          engine="target/OpenGGF${{ matrix.platform == 'windows' && '.exe' || '' }}"
+          "$engine" --check-marketplace || { sleep 10; "$engine" --check-marketplace; } ||
+            { [[ "${{ matrix.platform }}" == macos ]] && echo "::warning ::The Mac game could not get, run and remove a mod"; }
+
       - name: Package (Windows)
         if: matrix.platform == 'windows'
         shell: pwsh

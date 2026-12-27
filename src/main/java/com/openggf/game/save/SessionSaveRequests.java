@@ -15,7 +15,28 @@ public final class SessionSaveRequests {
     private static Path saveRoot;
     private static SaveManager saveManager;
 
+    record LevelExit(int zone, int act) { }
+    private static final ScopedValue<LevelExit> LEVEL_EXIT = ScopedValue.newInstance();
+
     private SessionSaveRequests() {
+    }
+
+    /**
+     * Saves while the finished act is still loaded, so that the slot resumes at the level its exit
+     * leads to. {@code zone} and {@code act} are registry indices from the owner of that exit.
+     */
+    public static void requestLevelExitSave(int zone, int act) {
+        atLevelExit(zone, act, () -> requestCurrentSessionSave(SaveReason.PROGRESSION_SAVE));
+    }
+
+    /** Runs a save request whose captured location is the exit's destination. */
+    public static void atLevelExit(int zone, int act, Runnable request) {
+        ScopedValue.where(LEVEL_EXIT, new LevelExit(zone, act)).run(request);
+    }
+
+    /** The destination of the exit being saved, or null while the slot resumes at the loaded act. */
+    static LevelExit levelExit() {
+        return LEVEL_EXIT.isBound() ? LEVEL_EXIT.get() : null;
     }
 
     public static void requestCurrentSessionSave(SaveReason reason) {

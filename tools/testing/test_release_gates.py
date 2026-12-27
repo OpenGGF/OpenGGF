@@ -256,6 +256,10 @@ class PublishChecks(unittest.TestCase):
                 self.write_mods(bad)
                 with self.assertRaisesRegex(ValueError, why):
                     self.files()
+        with patch.object(self.offline(), 'held_back', lambda: {'chess': 'Its pawns are missing.'}), \
+                self.assertRaisesRegex(ValueError, 'chess must not be in the marketplace yet. Its pawns are missing'):
+            self.write_mods(self.signed_mods(chess={}))
+            self.files()
         self.write_mods(good, (cover, good[cover]))
         with self.assertRaisesRegex(ValueError, 'twice'):
             self.files()
@@ -276,12 +280,16 @@ class PublishChecks(unittest.TestCase):
             index = offline.check_file(path, pins, '0.8.20261227')
         self.assertEqual(['sample-game'], [release['id'] for release in index['releases']])
 
-    def test_the_market_must_have_every_mod_except_the_one_races_depend_on(self):
+    def test_the_market_must_have_every_mod_except_time_attack_and_those_held_back(self):
         offline = self.offline()
         import build
         mods = offline.inventory()
-        self.assertEqual({build.mod_id(project) for project in build.all_mods_projects()} - {'time-attack'}, set(mods))
-        self.assertGreaterEqual(len(mods), 25)
+        held_back = offline.held_back()
+        self.assertEqual({build.mod_id(project) for project in build.all_mods_projects()} - {'time-attack', *held_back}, set(mods))
+        self.assertTrue(all(held_back.values()), 'each with a reason')
+        projects, data = build.settings()  # What gets built, signed and checked.
+        self.assertEqual((set(mods), set(mods)), ({build.mod_id(project) for project in projects}, set(data['mods'])))
+        self.assertGreaterEqual(len(mods), 23)
         self.assertEqual({'android'}, mods['will-it-run'][1])
         java = (ROOT / 'src/main/java/com/openggf/mods/catalogue/ModCatalogue.java').read_text()
         shelf = (ROOT / 'src/main/java/com/openggf/mods/marketplace/ModShelf.java').read_text()

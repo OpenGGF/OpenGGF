@@ -27,8 +27,10 @@ import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RecordingUnderwaterPaletteUploadOps;
+import com.openggf.level.Pattern;
 import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.sprites.render.PlayerResidentBanks;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.RomCatalogueFixture;
 import com.openggf.tests.RomTestUtils;
@@ -44,6 +46,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -184,6 +187,36 @@ class TestTeamDonations {
         assertNotNull(team.getLast().getSuperStateController());
         assertFalse(CrossGameFeatureProvider.isS3kDonorActive());
         fixture.stepIdleFrames(12);
+    }
+
+    /** Sonic 2's art queue never serves S3K's separate tail sheet, so the tails must load when drawn. */
+    @ParameterizedTest
+    @CsvSource({"tails, sonic, 0", "sonic, tails, 1"})
+    @RequiresRom(SonicGame.SONIC_2)
+    void tailsBorrowedFromSonic3kShowsHisTailsInSonic2(String leader, String partner, int slot) {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of(leader, partner), "s3k,s3k");
+        var tails = fixture.gameplayMode().getHeroesMode().team().get(slot);
+        assertEquals(CharacterKey.TAILS, tails.characterKey());
+        fixture.stepIdleFrames(12);
+        tails.setAnimationId(5); // Wait: the tails swish as a separate sprite.
+        var controller = tails.getTailsTailsController();
+        controller.update();
+        assertNotNull(controller.presentation(), "standing Tails has a separate tail pose");
+        controller.draw();
+        var bank = PlayerResidentBanks.capture(controller.getRenderer());
+        boolean loaded = bank.sharedSlots() != null
+                ? Arrays.stream(bank.sharedSlots()).anyMatch(source -> source >= 0)
+                : Arrays.stream(bank.tiles()).anyMatch(TestTeamDonations::hasPixels);
+        assertTrue(loaded, "drawing the tails loads their tiles");
+    }
+
+    private static boolean hasPixels(Pattern tile) {
+        for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++) {
+            for (int x = 0; x < Pattern.PATTERN_WIDTH; x++) {
+                if (tile.getPixel(x, y) != 0) return true;
+            }
+        }
+        return false;
     }
 
     @Test
@@ -370,8 +403,72 @@ class TestTeamDonations {
         assertEquals(normal, sonicBlues());
     }
 
+    /** The intro's fade ends on S3K Sonic's blues, which are in a different order in Sonic 1's palette. */
+    @ParameterizedTest
+    @ValueSource(strings = {"s1+moves=s3k", "s2+moves=s3k"})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void theAngelIslandIntroHandsBackABorrowedSonicsOwnColours(String choices) {
+        GameServices.configuration().setSessionOverride(SonicConfiguration.S3K_SKIP_INTROS, false);
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic"), choices);
+        var own = fixture.sprite().getSpriteRenderer().getRenderContext().getPalette(0);
+        assertNotSame(GameServices.level().getCurrentLevel().getPalette(0), own);
+        var normal = blues(own);
+        assertNotEquals(sonicBlues(), normal, "the two games order Sonic's blues differently");
+        boolean faded = false;
+        for (int i = 0; i < 2_400 && AizPlaneIntroInstance.getActiveIntroInstance() != null; i++) {
+            fixture.stepIdleFrames(1);
+            faded |= !blues(own).equals(normal);
+        }
+        assertNull(AizPlaneIntroInstance.getActiveIntroInstance(), "the intro ends");
+        for (int i = 0; i < 60; i++) {
+            fixture.stepIdleFrames(1);
+            faded |= !blues(own).equals(normal);
+        }
+        assertTrue(faded, "the fade reaches the player's own palette");
+        assertEquals(normal, blues(fixture.sprite().getSpriteRenderer().getRenderContext().getPalette(0)));
+    }
+
+    /** A borrowed leader's face is drawn with the donor's palette, so it must be the donor's face. */
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void theLivesIconAfterAHeroesSwitchMatchesABorrowedTailsInSonic2() throws Exception {
+        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_2, "sonic", "s2", "tails", "s3k");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"tails, s2", "sonic, s1"})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void theLivesIconAfterAHeroesSwitchMatchesTheBorrowedPaletteInSonic3k(String character, String donor) throws Exception {
+        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_3K, "knuckles", "s3k", character, donor);
+    }
+
+    private void assertBorrowedFace(MasterTitleScreen.GameEntry game, String first, String host,
+                                    String character, String donor) throws Exception {
+        var fixture = boot(game, List.of(first, character), host + "," + donor);
+        assertEquals(host, GameServices.module().getGameId().code());
+        fixture.stepIdleFrames(12);
+        var heroes = fixture.gameplayMode().getHeroesMode();
+        heroes.requestSwitch(1);
+        fixture.stepIdleFrames(2);
+        var leader = GameServices.sprites().getMainPlayable();
+        assertEquals(character, leader.characterKey().persisted());
+        assertEquals(donor, leader.currentCrossGameFeatures().getDonorGameId());
+        var art = com.openggf.level.LevelHudCoverAccess.staticArt(GameServices.level());
+        int face = art.livesFrame().pieces().getFirst().tileIndex();
+        var expected = CrossGameFeatureInternalAccess.loadLifeArt(leader.currentCrossGameFeatures(), character);
+        for (int tile = 0; tile < 4; tile++) {
+            for (int pixel = 0; pixel < 64; pixel++) {
+                assertEquals(expected[tile].getPixel(pixel % 8, pixel / 8),
+                        art.patterns()[face + tile].getPixel(pixel % 8, pixel / 8), "tile " + tile + " pixel " + pixel);
+            }
+        }
+    }
+
     private static List<Integer> sonicBlues() {
-        var line = GameServices.level().getCurrentLevel().getPalette(0);
+        return blues(GameServices.level().getCurrentLevel().getPalette(0));
+    }
+
+    private static List<Integer> blues(com.openggf.level.Palette line) {
         return java.util.stream.IntStream.rangeClosed(2, 4)
                 .mapToObj(i -> PaletteWriteSupport.segaWordFromColor(line.getColor(i))).toList();
     }

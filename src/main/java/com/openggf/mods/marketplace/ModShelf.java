@@ -39,6 +39,9 @@ public interface ModShelf {
      */
     Snapshot forgetMissing(List<Missing> shown) throws ShelfException;
 
+    /** Remembers that the player read about these held-back mods. Their choices stay, for when they are offered. */
+    Snapshot toldHeldBack(List<Missing> shown) throws ShelfException;
+
     /** Returns to {@link Entry#previous()}, without a download. */
     Snapshot rollback(Entry shown) throws ShelfException;
 
@@ -186,8 +189,14 @@ public interface ModShelf {
         public boolean usable() { return !offline && !expired; }
     }
 
-    /** The name comes from the game, because the player may be offline. */
-    record Missing(String id, String name) {
+    /**
+     * The name comes from the game, because the player may be offline.
+     *
+     * @param heldBack whether we can't offer it yet, so that nobody is told to connect or import a file for it
+     */
+    record Missing(String id, String name, boolean heldBack) {
+        public Missing(String id, String name) { this(id, name, false); }
+
         public Missing {
             Objects.requireNonNull(id, "id");
             Objects.requireNonNull(name, "name");

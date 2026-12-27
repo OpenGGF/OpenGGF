@@ -10,6 +10,7 @@ import tempfile
 
 from common import OUTPUT, ROOT
 from android_mods import android_projects
+from gameplay_profile import check
 from package_engine import package_engine
 
 
@@ -49,6 +50,10 @@ def main():
     gradle = ROOT / "android" / ("gradlew.bat" if os.name == "nt" else "gradlew")
     subprocess.run([str(gradle), f":app:{task}"], cwd=gradle.parent, check=True)
     apk = ROOT / f"android/app/build/outputs/apk/{variant}/app-{variant}.apk"
+    if variant != "debug":
+        problems = check(apk)
+        if problems:
+            sys.exit("error: " + "\nerror: ".join(problems))
     print(f"{apk.relative_to(ROOT)}: {apk.stat().st_size:,} bytes")
 
 

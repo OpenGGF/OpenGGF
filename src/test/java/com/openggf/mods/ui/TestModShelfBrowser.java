@@ -106,6 +106,39 @@ class TestModShelfBrowser {
         } finally { ModShelfBrowser.later = false; }
     }
 
+    @Test void aHeldBackModIsNeverPartOfTheOfferAndGetsAPlainAnswer() throws Exception {
+        ModShelfBrowser.later = false;
+        var held = new Missing("strike", "Strike", true);
+        var both = List.of(new Missing("kart", "Kart"), held);
+        for (boolean offline : new boolean[]{true, false}) {
+            page = new ModShelfBrowser(market, new Snapshot(List.of(offer("kart", "Kart")), offline, false, both), List.of(), Set.of(), 0, null);
+            assertEquals("Kart", page.lines().get(page.lines().indexOf("Not in the Marketplace yet: Strike") - 1), page.lines().toString());
+
+            var alone = new Snapshot(List.of(), offline, false, List.of(held));
+            assertTrue(ModShelfBrowser.offers(alone));
+            page = new ModShelfBrowser(market, alone, List.of(), Set.of(), 0, null);
+            assertEquals(List.of(Action.TOLD), page.actions());
+            String text = String.join(" ", page.lines()).replace("- ", "-");
+            assertTrue(text.startsWith("Not in the Marketplace yet: Strike"), text);
+            assertTrue(text.endsWith("use your older OpenGGF-universal-all-mods.jar."), text);
+            assertFalse(text.contains("Connect") || text.contains("Get your mods back"), text);
+            ModShelfBrowser.android = true;
+            try {
+                assertFalse(String.join(" ", page.lines()).contains(".jar"));
+            } finally { ModShelfBrowser.android = false; }
+        }
+        // The same words fit several mods.
+        var second = new Missing("ambush", "Ambush", true);
+        page = new ModShelfBrowser(market, new Snapshot(List.of(), false, false, List.of(held, second)), List.of(), Set.of(), 0, null);
+        assertTrue(String.join(" ", page.lines()).startsWith("Not in the Marketplace yet: Strike, Ambush Still being finished. We'll offer mods here"));
+
+        page = new ModShelfBrowser(market, new Snapshot(List.of(), false, false, List.of(held)), List.of(), Set.of(), 0, null);
+        when(market.toldHeldBack(List.of(held))).thenReturn(EMPTY);
+        enter(0);
+        assertEquals(Result.RELOAD, finish());
+        assertFalse(ModShelfBrowser.offers(EMPTY));
+    }
+
     @Test void whatABatchCouldNotGetIsNamedBeforeTheTitleReloadsWithTheRest() throws Exception {
         ModShelfBrowser.later = false;
         var kart = offer("kart", "Kart");

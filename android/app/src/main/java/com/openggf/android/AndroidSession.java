@@ -33,6 +33,8 @@ final class AndroidSession {
         return instance;
     }
 
+    static synchronized AndroidSession running() { return instance; }
+
     final Handler ui = new Handler(Looper.getMainLooper());
     final AndroidHost host;
     final AndroidGamepads gamepads;

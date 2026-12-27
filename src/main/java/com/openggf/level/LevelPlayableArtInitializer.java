@@ -1020,7 +1020,10 @@ final class LevelPlayableArtInitializer {
         cachePlayableBank(playable, tailsRenderer, com.openggf.sprites.render.PlayerResidentBanks.Role.APPENDAGE);
         playable.setTailsTailsController(new TailsTailsController(
                 playable, tailsRenderer, prepared.separate(),
-                createDynamicArtOwner(playable.getCode(), "tails-tails", tailsRenderer)));
+                // Separate tail art loads when drawn. Sonic 2's transfer queue only serves its own
+                // Obj05, so claiming a bank there would leave borrowed tails blank.
+                prepared.separate() ? null
+                        : createDynamicArtOwner(playable.getCode(), "tails-tails", tailsRenderer)));
     }
 
     private DynamicArtDecisionOwner createDynamicArtOwner(
