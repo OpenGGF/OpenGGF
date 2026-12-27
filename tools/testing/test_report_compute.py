@@ -51,6 +51,18 @@ class ComputeReportTest(unittest.TestCase):
         self.assertIsNone(report([])['cpu_core_hours'])
         self.assertIsNone(report([])['p95_wait_seconds'])
 
+    def test_elapsed_queue_time_merges_nested_and_overlapping_intervals(self):
+        # Unordered waits span [0, 5400] and [7200, 9000]. A job right on
+        # either threshold should stay out of the short-job count.
+        data = report([job(time=5430, hold_seconds=30),
+                       job(time=1802, wait_seconds=600, hold_seconds=2),
+                       job(time=9002, wait_seconds=1800, hold_seconds=2),
+                       job(time=3660)])
+        self.assertEqual(2.667, data['queued_job_hours'])
+        self.assertEqual(2, data['estimated_clock_hours_with_waiters'])
+        self.assertEqual({'jobs': 1, 'queued_job_hours': .5}, data['wait_over_10m_run_under_30s'])
+        self.assertEqual(0, report([])['estimated_clock_hours_with_waiters'])
+
     def test_polling_overshoot_is_clamped_per_job_and_names_never_appear(self):
         data = report([job(wait_reasons={'Draining for aged waiter': 1801, 'Live CPU usage': 1801}),
                        job(wait_reasons={'Exclusive job private Live CPU usage has priority': 1800,

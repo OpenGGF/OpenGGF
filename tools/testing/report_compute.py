@@ -56,8 +56,21 @@ def jobs(files, roots, agents_only=False, label=None, since=None, until=None):
                 yield row
 
 
+def queued_seconds(intervals):
+    """Count a time span once even if multiple selected jobs waited together."""
+    end = float('-inf')
+    seconds = 0.
+    for start, stop in sorted(intervals):
+        if stop > end:
+            seconds += stop - max(start, end)
+            end = stop
+    return seconds
+
+
 def report(events):
     wait = []
+    intervals = []
+    short_jobs = []
     rss = []
     reasons = Counter()
     held = cpu = 0.
@@ -65,6 +78,12 @@ def report(events):
     for row in events:
         wait.append(row['wait_seconds'])
         held += row['hold_seconds']
+        # The telemetry timestamp records completion, including for jobs
+        # that entered the queue before the requested reporting window.
+        admitted = row['time'] - row['hold_seconds']
+        intervals.append((admitted - row['wait_seconds'], admitted))
+        if row['wait_seconds'] > 600 and row['hold_seconds'] < 30:
+            short_jobs.append(row['wait_seconds'])
         nonzero += row['exit_code'] != 0
         usage = row.get('usage') or {}
         if usage.get('avg_cores') is not None and usage.get('wall_seconds') is not None:
@@ -103,9 +122,13 @@ def report(events):
         'sampled_memory_jobs': len(rss), 'jobs_above_reserved_memory': above_memory,
         'p95_peak_rss_gib': percentile(rss, .95),
         'admitted_job_hours': hours(held), 'queued_job_hours': hours(sum(wait)),
+        'estimated_clock_hours_with_waiters': hours(queued_seconds(intervals)),
         'p50_wait_seconds': percentile(wait, .5), 'p95_wait_seconds': percentile(wait, .95),
         'waits_above_ten_minutes': sum(s > 600 for s in wait),
         'hours_in_waits_above_ten_minutes': hours(sum(s for s in wait if s > 600)),
+        'wait_over_10m_run_under_30s': {
+            'jobs': len(short_jobs), 'queued_job_hours': hours(sum(short_jobs)),
+        },
         'waits_at_least_one_hour': sum(s >= 3600 for s in wait),
         'queue_hours_by_reason': {k: hours(v) for k, v in sorted(reasons.items())},
     }

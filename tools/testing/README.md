@@ -188,8 +188,13 @@ python3 tools/testing/report_compute.py --agents-only --root "$PWD" \
   core-hours use average cores times sampled wall time. The report compares
   the average core count and peak process-tree RSS with the requested
   budgets. A brief spike can exceed a reservation. Both measures are sampled.
-- Queued hours add across overlapping jobs. Each recorded interval has one
-  category, with simultaneous CPU and memory pressure counted together.
+- Queued job-hours add across overlapping jobs. The clock estimate counts
+  overlapping waits once. It uses the full waits of jobs completed in the
+  selected interval, including any time spent waiting before `--since`.
+  Jobs waiting over ten minutes for less than 30 seconds of work are worth
+  checking for batching opportunities. Some may have failed at startup.
+- Each recorded interval has one category, with simultaneous CPU and
+  memory pressure counted together.
   The report scales polling overshoot back to that job's wait and leaves
   unexplained time unclassified. Percentiles select the observed value at
   the zero-based index `floor(p × (n − 1))`. Nonzero exits include expected
