@@ -550,7 +550,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         // Deletes laser, clears collision, sets timer=$0E for shooter retract.
         // Then ObjC5_CaseLSUp: subq+beq with moveUp each frame.
         if (laser != null) {
-            laser.setDestroyed(true);
+            ObjectLifetimeOps.destroyLatched(laser);
             laser = null;
         }
         collisionActive = false;
@@ -1168,7 +1168,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
                 if (!releasingExplosions) {
                     releasingExplosions = true;
                 } else if (parent == null || parent.isDestroyed()) {
-                    setDestroyed(true);
+                    ObjectLifetimeOps.destroyLatched(this);
                 } else if ((vIntRunCount & 7) == 0 && services().objectManager().hasFreeDynamicSlot()) {
                     // Boss_LoadExplosion (s2.asm:61534-61554) draws one random word
                     // only after a successful allocation.
@@ -1339,7 +1339,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             if (parent instanceof Sonic2WFZBossInstance boss && boss.getState().defeated
                     && (boss.platformReleaser == null || boss.platformReleaser.releasingExplosions)) {
                 if (hurtChild != null) {
-                    hurtChild.setDestroyed(true);
+                    ObjectLifetimeOps.destroyLatched(hurtChild);
                 }
                 int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
                 ObjectLifetimeOps.destroyLatched(this);
