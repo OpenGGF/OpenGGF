@@ -63,6 +63,7 @@ under the matching area heading; see the
   Either player can trigger a pillar. If both land on a rising pillar,
   both roll into the air when it breaks. Falling platforms release only
   the players still riding them.
+  Detached rafts float at the waterline and drift right until they hit a wall.
 - **Sonic 2 partners** can bring the lower Emerald Hill waterfall into view.
   Disappearing blocks in Casino Night now drop the right player.
 - **Sonic 2 vines** let you grab again as soon as the cooldown ends.
