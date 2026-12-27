@@ -3,10 +3,13 @@ package com.openggf.game.sonic2.credits;
 import com.openggf.game.sonic2.credits.Sonic2EndingCutsceneManager.CutsceneState;
 import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.Palette;
 import com.openggf.level.PatternDesc;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -70,7 +73,12 @@ class TestS2EndingTiming {
         update.setAccessible(true);
         update.invoke(scene);
         assertEquals(-160 << 8, x.getInt(bird));
-        for (int i = 0; i < 192; i++) update.invoke(scene);
+        var frame = bird.getClass().getDeclaredField("animFrame");
+        frame.setAccessible(true);
+        for (int move = 1; move <= 192; move++) {
+            update.invoke(scene);
+            assertEquals(((move - 1) / 6) % 2, frame.getInt(bird), "wing pose on move " + move);
+        }
         assertEquals(48 << 8, y.getInt(bird));
         update.invoke(scene);
         assertEquals(32 << 8, x.getInt(bird));
@@ -103,6 +111,35 @@ class TestS2EndingTiming {
         assertEquals(0x31, read("charOnTornadoX"));
         step("updateSuperFinal");
         assertEquals(0x30, read("charOnTornadoX"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"enterInit,0,9", "updatePaletteSetup2,0,9", "enterCharacterAppear,0,5", "enterCameraScroll,2,5"})
+    @RequiresRom(SonicGame.SONIC_2)
+    void paletteChangerInitializesBeforeItsFirstCountdown(String start, int line, int period) throws Exception {
+        scene.initialize(GameServices.rom().getRom());
+        if (start.equals("updatePaletteSetup2")) {
+            step("enterInit");
+            for (int i = 0; i < 80; i++) scene.update();
+        }
+        if (start.equals("enterCameraScroll")) step("enterCharacterAppear");
+        step(start);
+        var display = scene.getClass().getDeclaredField("displayPalettes");
+        display.setAccessible(true);
+        var palette = ((Palette[]) display.get(scene))[line];
+        int changes = 0;
+        for (int pass = 1; pass <= 1 + period * 2; pass++) {
+            int before = brightness(palette);
+            scene.update();
+            if (before != brightness(palette)) changes++;
+            assertEquals((pass - 1) / period, changes, "palette changes by pass " + pass);
+        }
+    }
+
+    private static int brightness(Palette palette) {
+        int total = 0;
+        for (var color : palette.colors) total += (color.r & 255) + (color.g & 255) + (color.b & 255);
+        return total;
     }
 
     @Test

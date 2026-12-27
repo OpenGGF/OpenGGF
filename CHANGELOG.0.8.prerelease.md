@@ -75,7 +75,7 @@ under the matching area heading; see the
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
 - **Sonic 2 competition** keeps the slow-motion unlock and plays the countdown
-  warning when the second player has eleven seconds left.
+  warning when the player still racing has eleven seconds left.
 - **The Sonic 2 ending** restores the wait before the first photo, the sky
   fade, cloud and bird motion, Tails’ colours and the flight paths for Tails and Super Sonic.
 - **Sonic 2 title and results screens** keep the final entrance pose, avoid a

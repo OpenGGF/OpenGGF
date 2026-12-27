@@ -337,7 +337,8 @@ public class Sonic2EndingCutsceneManager {
         BirdState birdState;
         int stateTimer = -1; // ObjCD_Init returns without moving on the spawn pass.
         int animFrame;
-        int animTimer;
+        // ObjCD_Main (s2.asm:14176-14184) loads pose zero on the first movement.
+        int animTimer = -1;
 
         Bird(int xSub, int ySub, int xVel, int yVel, int targetY) {
             this.xSub = xSub;
@@ -720,12 +721,10 @@ public class Sonic2EndingCutsceneManager {
         // Enable palette fade for line 0 ONLY (ROM ObjC9 subtype 4: offset 0, length $F)
         // PaletteFadeFrom: decrement Normal toward Target (white → photo colors)
         // ROM C9PalInfo subtype 4: fadeinTime=8, fadeinAmount=7 (one step per nine passes)
-        paletteFadeActive = true;
+        startPaletteFade(8);
         paletteFadeToWhite = false;
         paletteFadeStartLine = 0;
         paletteFadeEndLine = 0;
-        paletteFadeDelay = 8;
-        paletteFadeDelayTimer = 8;
 
         // Immediately transition to PALETTE_WAIT_1 (ROM: routine 0 → routine 2)
         state = CutsceneState.PALETTE_WAIT_1;
@@ -755,12 +754,10 @@ public class Sonic2EndingCutsceneManager {
         // (loc_1348A). PaletteFadeTo increments Normal toward $EEE (white),
         // fading the photo out to white before the next photo loads.
         // ROM C9PalInfo subtype 6: fadeinTime=8, fadeinAmount=7 (one step per nine passes)
-        paletteFadeActive = true;
+        startPaletteFade(8);
         paletteFadeToWhite = true;
         paletteFadeStartLine = 0;
         paletteFadeEndLine = 0;
-        paletteFadeDelay = 8;
-        paletteFadeDelayTimer = 8;
 
         state = CutsceneState.PALETTE_WAIT_2;
         stateFrameCounter = 0;
@@ -890,10 +887,9 @@ public class Sonic2EndingCutsceneManager {
 
     private void enterCameraScroll() {
         loadBackgroundPaletteToTarget();
-        paletteFadeActive = true;
+        startPaletteFade(4);
         paletteFadeStartLine = 2;
         paletteFadeEndLine = 3;
-        paletteFadeDelay = paletteFadeDelayTimer = 4;
         state = CutsceneState.CAMERA_SCROLL;
         stateFrameCounter = 0;
         scrollProgress = 0.0f;
@@ -1946,6 +1942,14 @@ public class Sonic2EndingCutsceneManager {
         LOGGER.fine("Display palettes initialized as all-white for fade-from-white effect");
     }
 
+    private void startPaletteFade(int delay) {
+        // sub_A22A (s2.asm:13367-13375) writes an earlier slot. Its next pass
+        // runs ObjC9_Init (s2.asm:26923-26947) before the countdown starts.
+        paletteFadeActive = true;
+        paletteFadeDelay = delay;
+        paletteFadeDelayTimer = delay + 1;
+    }
+
     /**
      * Runs one step of PaletteFadeFrom/PaletteFadeTo: changes each color component
      * by one MD level toward the target palette. Only steps every {@code paletteFadeDelay + 1}
@@ -2087,10 +2091,8 @@ public class Sonic2EndingCutsceneManager {
                 }
             }
             // ROM C9PalInfo subtypes 8/$C/$E: fadeinTime=4, fadeinAmount=7
-            paletteFadeActive = true;
+            startPaletteFade(4);
             paletteFadeToWhite = false;
-            paletteFadeDelay = 4;
-            paletteFadeDelayTimer = 4;
             LOGGER.fine("Target palette restored to character palette for " + routine);
         } catch (Exception e) {
             throw new IllegalStateException("Cannot prepare character presentation", e);
