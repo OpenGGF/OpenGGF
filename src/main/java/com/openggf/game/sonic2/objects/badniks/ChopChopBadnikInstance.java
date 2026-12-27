@@ -11,6 +11,8 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.BreathingBubbleInstance;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -157,7 +159,8 @@ public class ChopChopBadnikInstance extends AbstractBadnikInstance implements Re
         }
 
         // Check for player detection
-        if (player != null && detectPlayer(player)) {
+        AbstractPlayableSprite target = nearestPlayer(player);
+        if (target != null && detectPlayer(target)) {
             // Player detected - transition to waiting state
             state = State.WAITING;
             waitTimer = WAIT_TIME;
@@ -165,6 +168,18 @@ public class ChopChopBadnikInstance extends AbstractBadnikInstance implements Re
             chargeLatched = false; // charge velocities re-latched at Waiting->Charge
         }
 
+    }
+
+    // Obj_GetOrientationToPlayer (s2.asm:72962-72988) selects by horizontal
+    // distance twice, once after patrol movement and again when the wait expires.
+    private AbstractPlayableSprite nearestPlayer(AbstractPlayableSprite player) {
+        var svc = tryServices();
+        if (svc == null) return player;
+        var players = new ObjectPlayerQuery(() -> player, svc.playerQuery()::sidekicks);
+        var nearest = players.nearestByRomX(
+                ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED,
+                currentX, candidate -> candidate instanceof AbstractPlayableSprite);
+        return (AbstractPlayableSprite) nearest.player();
     }
 
     private void spawnPatrolBubble() {
@@ -203,7 +218,7 @@ public class ChopChopBadnikInstance extends AbstractBadnikInstance implements Re
             // Waiting->Charge transition. It latches x_vel and (conditionally)
             // y_vel, then control falls into Obj91_Charge which from then on
             // only re-integrates those latched velocities via ObjectMove.
-            latchChargeVelocities(player);
+            latchChargeVelocities(nearestPlayer(player));
             state = State.CHARGING;
         }
     }
@@ -240,10 +255,8 @@ public class ChopChopBadnikInstance extends AbstractBadnikInstance implements Re
         // sign convention as detectPlayer: player to the object's left -> move
         // left. facingLeft was already aligned during detection, but re-derive
         // from the live orientation so the latch matches Obj_GetOrientationToPlayer.
-        if (player != null) {
-            facingLeft = currentX > player.getCentreX();
-        }
-        xVelocity = facingLeft ? -(CHARGE_SPEED_X << 8) : (CHARGE_SPEED_X << 8);
+        boolean moveLeft = player == null ? facingLeft : currentX >= player.getCentreX();
+        xVelocity = moveLeft ? -(CHARGE_SPEED_X << 8) : (CHARGE_SPEED_X << 8);
 
         // Vertical band gate (s2.asm:73669-73673). d3 = obj_y - player_y.
         // ROM writes the vertical speed only when the player is OUTSIDE the band:
@@ -272,7 +285,7 @@ public class ChopChopBadnikInstance extends AbstractBadnikInstance implements Re
         // Defensive: if somehow charging without a latch (e.g. restored state),
         // latch from the current orientation before integrating.
         if (!chargeLatched) {
-            latchChargeVelocities(player);
+            latchChargeVelocities(nearestPlayer(player));
         }
         applyXVelocitySubpixel();
 

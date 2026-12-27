@@ -84,6 +84,7 @@ under the matching area heading; see the
 - **Spiny in Chemical Plant** keeps the fraction of a pixel when moving left.
   Wall-mounted Spinys wait through the load tick and fire from the height
   they reach after moving up the wall.
+- **Chop Chop in Aquatic Ruin** can spot the partner and change its aim during the pause before a charge.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
