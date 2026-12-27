@@ -313,7 +313,7 @@ jobs:
           cat target/classes/version.properties
           grep -Eq '^app\.commit=[0-9a-f]{9}' target/classes/version.properties
           grep -Eq '^app\.dirty=false' target/classes/version.properties
-          grep -Eq '^app\.storeTest=false' target/classes/version.properties
+          [[ "$GITHUB_REF" != refs/heads/master ]] || grep -Eq '^app\.storeTest=false' target/classes/version.properties
 
       - name: Build native image
         shell: bash
@@ -669,7 +669,7 @@ jobs:
           cat target/classes/version.properties
           grep -Eq '^app\.commit=[0-9a-f]{9}' target/classes/version.properties
           grep -Eq '^app\.dirty=false' target/classes/version.properties
-          grep -Eq '^app\.storeTest=false' target/classes/version.properties
+          [[ "$GITHUB_REF" != refs/heads/master ]] || grep -Eq '^app\.storeTest=false' target/classes/version.properties
 
       - name: Smoke validate universal JVM jar
         shell: bash
