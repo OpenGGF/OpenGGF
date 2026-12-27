@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import struct
@@ -695,15 +696,31 @@ class ModDexPackagingTest(unittest.TestCase):
 
 
 class AndroidModListTest(unittest.TestCase):
-    """The mod builds carry the desktop all-mods list less the reviewed Android exclusions."""
+    """The release carries the desktop downloads' mods and the example build every example,
+    both less the reviewed Android exclusions."""
 
-    def test_android_list_is_all_mods_less_reviewed_exclusions(self):
+    def release_projects(self, store):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("pom.xml", android_mods.EXCLUSIONS, android_mods.STORE):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text((ROOT / name).read_text())
+            settings = root / android_mods.STORE
+            settings.write_text(re.sub(r"(?m)^url=.*$", "url=" + store, settings.read_text()))
+            return android_mods.android_projects(root)
+
+    def test_release_drops_the_examples_only_once_players_can_download_them(self):
+        self.assertEqual(self.release_projects(""), android_mods.android_projects(examples=True))
+        self.assertEqual(self.release_projects("https://store.example.invalid/"),
+                         ["racing/time-attack", "bossrush/boss-rush", "examples/mica-and-talon"])
+
+    def test_example_list_is_all_mods_less_reviewed_exclusions(self):
         projects = android_mods.all_mods_projects()
         excluded = android_mods.excluded_projects()
-        self.assertEqual(android_mods.android_projects(), [p for p in projects if p not in excluded])
-        self.assertIn("bossrush/boss-rush", android_mods.android_projects())
-        self.assertIn("racing/time-attack", android_mods.android_projects())
-        self.assertNotIn("examples/will-it-run", android_mods.android_projects())
+        listed = android_mods.android_projects(examples=True)
+        self.assertEqual(listed, [p for p in projects if p not in excluded])
+        self.assertLessEqual(set(android_mods.android_projects()), set(listed))
+        self.assertNotIn("examples/will-it-run", listed)
         for project in projects:
             android_mods.mod_id(project)
 

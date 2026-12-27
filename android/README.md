@@ -82,13 +82,16 @@ python3 tools/android/android_mods.py --apk android/app/build/outputs/apk/releas
 ```
 
 The second command checks the APK. Its built-in mods must be exactly the
-desktop all-mods edition's list (the `all-builtin-mods` profile in `pom.xml`)
-less the projects in
-[`tools/android/android-mods-excluded.json`](../tools/android/android-mods-excluded.json).
-Each archive must match its pinned hash, no mod may start switched on and
-the package may hold no WAD file. Every mod starts off until the player turns
-it on in **Mods**. The app runs only the code compiled into the APK. It never
-downloads or imports code.
+release's list, each archive must match its pinned hash, no mod may start
+switched on and the package may hold no WAD file. Every mod starts off until
+the player turns it on in **Mods**.
+
+While the [store settings](../src/main/resources/META-INF/openggf/marketplace.properties)
+have no address, the list is every example Android can run. Once they have
+one, it is the three mods in every desktop download: **Time Attack**, **Boss
+Rush** and **MICA and TALON** (`openggf.bundled.mods` in `pom.xml`). A player
+who had one of the others switched on is then offered it back as a download in
+**Mods**. Their choices, mod order and saves stay either way.
 
 The first start with a voiced mod decodes its Vorbis clips, which can take
 several seconds; a spinner shows over the game while it runs. Decoded clips go
@@ -97,9 +100,10 @@ cache format, sample rate and channel count, and capped at 128 MB with the
 oldest removed first. Each entry carries a digest of its samples. A missing,
 short or damaged entry, a full disk or a cleared cache means a normal decode.
 
-The exclusion file gives each left-out mod's reason. **Will It Run?** is left
-out because Android has no way to supply its Doom WAD. **Stageplay Demo** is
-left out because Stageplay scenes need a second program that Android cannot
+[`android-mods-excluded.json`](../tools/android/android-mods-excluded.json)
+names the mods that cannot run on Android, each with its reason. Neither build
+carries them. **Will It Run?** is left out because Android has no way to supply
+its Doom WAD. **Stageplay Demo** is left out because Stageplay scenes need a second program that Android cannot
 run. For the same reason no Stageplay scene plays on Android: **Three Islands**
 shows its written version of each cutscene instead. **Time Attack** offers
 solo runs only on Android: the app has no multiplayer, so the Mode row with its
@@ -108,7 +112,7 @@ desktop. **Putt-Putt Paradise** shows only Practice and Local Two Players on
 Android: Host and Join need a typed address and show no message when nobody
 answers. The plain `release` type still builds without mods.
 
-Three more built-in mods have Android limits:
+Three more example mods have Android limits:
 
 - **Post Two Ambush** (`hardened-s3k`) starts only with Sonic alone and a 4:3
   picture. Choose both in the Sonic 3&K **Game Setup** before you press
@@ -144,10 +148,10 @@ and **Start**. Tap or drag on the picture for mouse controls. Android Back
 opens the pause menu. Keyboard-specific actions still need a keyboard.
 Android's multiplayer restrictions still apply.
 
-The build takes the same list as the signed mod release: the desktop all-mods
-list less the Android exclusions. It validates and
-compiles their Java code into the APK and keeps each mod's assets in its
-own verified archive. Examples start switched off. Android runs only code
+The build takes every mod in the `all-builtin-mods` profile of `pom.xml` less
+the Android exclusions. Check its APK with `android_mods.py --examples --apk PATH`.
+It validates and compiles their Java code into the APK and keeps each mod's
+assets in its own verified archive. Examples start switched off. Android runs only code
 linked into the APK at build time and skips external mod discovery and
 installation. The ordinary Android builds omit the example catalog.
 

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """The built-in mods of the Android mod builds, and a check that an APK carries exactly them.
 
-The Android list is the desktop all-mods edition's list (the pom's all-builtin-mods profile)
-minus the projects named in android-mods-excluded.json, each with the reason it cannot run on
-Android. Run `python3 tools/android/android_mods.py --apk PATH` to compare an assembled APK's
-bundled-mod manifest and archives with that list.
+The local example build carries every mod in the pom's all-builtin-mods profile. So does the
+signed release until marketplace.properties holds the store's address. From then on it carries
+the mods every desktop download carries (openggf.bundled.mods in pom.xml), because players can
+get the others back from the store. Both leave out the projects named in android-mods-excluded.json, each with the reason it cannot run
+on Android. Run `python3 tools/android/android_mods.py --apk PATH` to compare a release APK's
+bundled-mod manifest and archives with its list, and add --examples for a local example build.
 """
 
 import argparse
@@ -20,7 +22,21 @@ from common import ROOT
 
 BUNDLED_MANIFEST = "META-INF/openggf/bundled-mods.json"
 EXCLUSIONS = "tools/android/android-mods-excluded.json"
+STORE = "src/main/resources/META-INF/openggf/marketplace.properties"
 POM_NAMESPACE = {"m": "http://maven.apache.org/POM/4.0.0"}
+
+
+def listed_projects(text):
+    return [entry.strip() for entry in (text or "").split(",") if entry.strip()]
+
+
+def core_projects(root=ROOT):
+    """The project directories every download carries, in pom order."""
+    pom = ElementTree.parse(root / "pom.xml")
+    projects = listed_projects(pom.findtext("m:properties/m:openggf.bundled.mods", namespaces=POM_NAMESPACE))
+    if not projects:
+        raise SystemExit("pom.xml does not list the bundled mods in openggf.bundled.mods.")
+    return projects
 
 
 def all_mods_projects(root=ROOT):
@@ -28,11 +44,16 @@ def all_mods_projects(root=ROOT):
     pom = ElementTree.parse(root / "pom.xml")
     for profile in pom.getroot().iterfind("m:profiles/m:profile", POM_NAMESPACE):
         if profile.findtext("m:id", namespaces=POM_NAMESPACE) == "all-builtin-mods":
-            listed = profile.findtext("m:properties/m:openggf.bundled.mods", namespaces=POM_NAMESPACE) or ""
-            projects = [entry.strip() for entry in listed.split(",") if entry.strip()]
+            projects = listed_projects(
+                profile.findtext("m:properties/m:openggf.bundled.mods", namespaces=POM_NAMESPACE))
             if projects:
                 return projects
     raise SystemExit("pom.xml has no all-builtin-mods profile listing the bundled mods.")
+
+
+def store_is_open(root=ROOT):
+    """Whether this build knows where players can get the mods it leaves out."""
+    return re.search(r"^url=[ \t]*\S", (root / STORE).read_text(encoding="utf-8"), re.MULTILINE) is not None
 
 
 def excluded_projects(root=ROOT, path=None):
@@ -45,12 +66,14 @@ def excluded_projects(root=ROOT, path=None):
     return excluded
 
 
-def android_projects(root=ROOT):
-    projects = all_mods_projects(root)
+def android_projects(root=ROOT, *, examples=False):
+    """The mods of the signed release, or with examples=True those of the local example build."""
+    every = all_mods_projects(root)
     excluded = excluded_projects(root)
-    unknown = sorted(set(excluded) - set(projects))
+    unknown = sorted(set(excluded) - set(every))
     if unknown:
         raise SystemExit(f"Android exclusions name projects outside the all-mods list: {', '.join(unknown)}")
+    projects = core_projects(root) if store_is_open(root) and not examples else every
     return [project for project in projects if project not in excluded]
 
 
@@ -99,7 +122,7 @@ def apk_failures(apk, expected_ids):
             failures.append("host catalog marker present without packed i18n/catalogs.json")
     actual = sorted(listed.values())
     if actual != sorted(expected_ids):
-        failures.append(f"mod IDs differ from the Android all-mods list: missing "
+        failures.append(f"mod IDs differ from the Android list: missing "
                         f"{sorted(set(expected_ids) - set(actual))}, unexpected {sorted(set(actual) - set(expected_ids))}")
     return failures
 
@@ -107,8 +130,10 @@ def apk_failures(apk, expected_ids):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--apk", type=Path, help="assembled APK to compare with the Android mod list")
+    parser.add_argument("--examples", action="store_true",
+                        help="use the local example build's list instead of the signed release's")
     args = parser.parse_args()
-    projects = android_projects()
+    projects = android_projects(examples=args.examples)
     expected = [mod_id(project) for project in projects]
     if args.apk is None:
         print("\n".join(projects))
@@ -119,7 +144,7 @@ def main():
         raise SystemExit(1)
     excluded = excluded_projects()
     print(f"{args.apk.name} carries the {len(expected)} Android built-in mods: {', '.join(sorted(expected))}")
-    for project, reason in excluded.items():
+    for project, reason in excluded.items() if args.examples else ():
         print(f"left out: {project}: {reason}")
 
 
