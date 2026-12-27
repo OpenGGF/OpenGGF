@@ -179,35 +179,30 @@ public record TraceFrame(
      */
     private static final int V5_COLUMNS_WITH_LIVES = 43;
 
-    /**
-     * Parse one fixed-width v5 level row (all values in hexadecimal).
-     */
+    /** Parse one fixed-width v5 level row without allocating a string for every field. */
     public static TraceFrame parseCsvRow(String line) {
-        String[] parts = line.split(",", -1);
-        if (parts.length != V5_COLUMNS && parts.length != V5_COLUMNS_WITH_LIVES) {
+        int width = 1;
+        for (int i = line.indexOf(','); i >= 0; i = line.indexOf(',', i + 1)) {
+            width++;
+        }
+        if (width != V5_COLUMNS && width != V5_COLUMNS_WITH_LIVES) {
             throw new IllegalArgumentException(
                     "Trace schema 5 requires " + V5_COLUMNS + " or "
                             + V5_COLUMNS_WITH_LIVES + " CSV columns, got "
-                            + parts.length + ": " + line);
+                            + width + ": " + line);
         }
-        return parseV5Row(parts);
-    }
-
-    private static TraceFrame parseV5Row(String[] parts) {
-        int frame = Integer.parseInt(parts[0].trim(), 16);
-        int input = Integer.parseInt(parts[1].trim(), 16);
-        int cameraX = Integer.parseInt(parts[2].trim(), 16);
-        int cameraY = Integer.parseInt(parts[3].trim(), 16);
-        int rings = Integer.parseInt(parts[4].trim(), 16);
-        int gameplayFrameCounter = Integer.parseInt(parts[5].trim(), 16);
-        int vblankCounter = Integer.parseInt(parts[6].trim(), 16);
-        int lagCounter = Integer.parseInt(parts[7].trim(), 16);
-
-        TraceCharacterState primary = TraceCharacterState.parseV7CsvColumns(parts, 8);
-        TraceCharacterState sidekick = TraceCharacterState.parseV7CsvColumns(parts, 25);
-        int lives = parts.length == V5_COLUMNS_WITH_LIVES
-                ? Integer.parseInt(parts[42].trim(), 16)
-                : LIVES_ABSENT;
+        CsvRow row = new CsvRow(line);
+        int frame = row.hex();
+        int input = row.hex();
+        int cameraX = row.hex();
+        int cameraY = row.hex();
+        int rings = row.hex();
+        int gameplayFrameCounter = row.hex();
+        int vblankCounter = row.hex();
+        int lagCounter = row.hex();
+        TraceCharacterState primary = TraceCharacterState.parseCharacter(row);
+        TraceCharacterState sidekick = TraceCharacterState.parseCharacter(row);
+        int lives = width == V5_COLUMNS_WITH_LIVES ? row.hex() : LIVES_ABSENT;
 
         return new TraceFrame(frame, input,
                 primary.x(), primary.y(), primary.xSpeed(), primary.ySpeed(), primary.gSpeed(),
@@ -216,6 +211,48 @@ public record TraceFrame(
                 primary.statusByte(), gameplayFrameCounter, primary.standOnObj(),
                 vblankCounter, lagCounter, primary.animationId(), primary.mappingFrame(),
                 sidekick, lives);
+    }
+
+    /** The recorder writes unquoted columns. Keep String.trim() and literal "0" semantics. */
+    private static final class CsvRow implements TraceCharacterState.Columns {
+        private final String line;
+        private int next;
+        private int start;
+        private int end;
+
+        CsvRow(String line) {
+            this.line = line;
+        }
+
+        private void advance() {
+            start = next;
+            int comma = line.indexOf(',', start);
+            end = comma < 0 ? line.length() : comma;
+            next = end + 1;
+            while (start < end && line.charAt(start) <= ' ') start++;
+            while (start < end && line.charAt(end - 1) <= ' ') end--;
+        }
+
+        @Override public int number(int radix) {
+            advance();
+            return Integer.parseInt(line, start, end, radix);
+        }
+
+        @Override public boolean flag() {
+            advance();
+            return end - start != 1 || line.charAt(start) != '0';
+        }
+
+        @Override public void skip(int count) {
+            for (int i = 0; i < count; i++) {
+                int comma = line.indexOf(',', next);
+                if (comma < 0) {
+                    next = line.length();
+                    break;
+                }
+                next = comma + 1;
+            }
+        }
     }
 
     /** Whether this frame has v2 diagnostic data. */

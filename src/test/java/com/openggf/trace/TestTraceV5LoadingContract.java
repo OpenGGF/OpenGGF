@@ -69,6 +69,52 @@ class TestTraceV5LoadingContract {
     }
 
     @Test
+    void levelFieldsKeepTheirRadixSignAndLiteralFlags() {
+        String[] fields = levelRow().split(",", -1);
+        fields[0] = "  aB ";
+        fields[8] = "00"; // only the literal zero means absent
+        fields[11] = "FFFF";
+        fields[12] = "8000";
+        fields[13] = "7FFF";
+        fields[14] = "FE";
+        fields[15] = " 0 ";
+        fields[16] = "00";
+        fields[17] = "10"; // decimal, even alongside hexadecimal fields
+        fields[25] = " 0 ";
+        fields[26] = "not a number";
+        fields[41] = "";
+        String row = String.join(",", fields);
+        TraceFrame frame = TraceFrame.parseCsvRow(row + ", 0A ");
+        assertEquals(0xAB, frame.frame());
+        assertEquals(-1, frame.xSpeed());
+        assertEquals(Short.MIN_VALUE, frame.ySpeed());
+        assertEquals(Short.MAX_VALUE, frame.gSpeed());
+        assertEquals(-2, frame.angle());
+        assertFalse(frame.air());
+        assertTrue(frame.rolling());
+        assertEquals(10, frame.groundMode());
+        assertEquals(10, frame.lives());
+        assertEquals(TraceCharacterState.absent(), frame.sidekick());
+        assertEquals(TraceCharacterState.parseV7CsvColumns(fields, 8), frame.primaryCharacterState());
+        assertEquals(TraceFrame.LIVES_ABSENT, TraceFrame.parseCsvRow(row).lives());
+        assertThrows(NumberFormatException.class, () -> TraceFrame.parseCsvRow(row + ","));
+        assertThrows(IllegalArgumentException.class, () -> TraceFrame.parseCsvRow(row + ",03,"));
+    }
+
+    @Test
+    void absentPrimaryLeavesTheSidekickAtItsOwnColumns() {
+        String[] fields = levelRow().split(",", -1);
+        fields[8] = "0";
+        fields[9] = "ignored";
+        TraceFrame parsed = TraceFrame.parseCsvRow(String.join(",", fields));
+        assertEquals(0, parsed.x());
+        assertEquals(0x60, parsed.sidekick().x());
+        assertEquals(0x42, parsed.sidekick().mappingFrame());
+        fields[41] = "bad-hex";
+        assertThrows(NumberFormatException.class, () -> TraceFrame.parseCsvRow(String.join(",", fields)));
+    }
+
+    @Test
     void ordinaryLoaderRejectsSpecialStageProfiles() throws IOException {
         Path directory = writeTrace("s1", "s1_special_stage", """
                 0,0,0,0,0,0,0,0,0,0,0,0,0,0
