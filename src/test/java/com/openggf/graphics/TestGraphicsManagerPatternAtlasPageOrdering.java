@@ -71,6 +71,45 @@ class TestGraphicsManagerPatternAtlasPageOrdering {
     }
 
     @Test
+    void repeatedTrackReusesStripGeometryButRechecksAtlasResidencyAndWords() throws Exception {
+        class CountingAtlas extends PatternAtlas {
+            int reads;
+            CountingAtlas() { super(32, 32); }
+            @Override public Entry getEntry(int id) {
+                reads++;
+                return super.getEntry(id);
+            }
+        }
+        var patterns = new CountingAtlas();
+        patterns.cachePatternHeadless(new Pattern(), 1);
+        patterns.cachePatternHeadless(new Pattern(), 2);
+        setField(manager, "patternAtlas", patterns);
+        var track = new com.openggf.game.sonic2.specialstage.Sonic2SpecialStageRenderer(manager);
+        int[] cells = new int[28 * 128];
+        java.util.Arrays.fill(cells, 1);
+        track.renderTrack(0, cells);
+        patterns.reads = 0;
+        track.renderTrack(0, cells.clone());
+        assertEquals(1, patterns.reads, "check the one live tile once across all the strips");
+        assertEquals(commandField(manager.commands.getFirst(), "instanceBuffer"),
+                commandField(manager.commands.getLast(), "instanceBuffer"));
+
+        track.setSpecialStageViewport(com.openggf.game.SpecialStageViewport.fromLogicalWidth(400));
+        track.renderTrack(0, cells);
+        assertEquals(72f, ((java.nio.FloatBuffer) commandField(manager.commands.getLast(), "instanceBuffer")).get(0));
+        track.setSpecialStageViewport(com.openggf.game.SpecialStageViewport.nativeViewport());
+        cells[0] = 0x9802;
+        track.renderTrack(0, cells);
+        assertNotEquals(commandField(manager.commands.getFirst(), "instanceBuffer"),
+                commandField(manager.commands.getLast(), "instanceBuffer"));
+        patterns.removeEntry(1);
+        track.renderTrack(0, cells);
+        assertEquals(1, commandField(manager.commands.getLast(), "instanceCount"));
+        assertEquals(cells.length, commandField(manager.commands.getFirst(), "instanceCount"));
+        manager.discardQueuedCommands();
+    }
+
+    @Test
     void stripPatternsBatchOnOverflowAtlasPage() throws Exception {
         PatternDesc desc = new PatternDesc();
         manager.beginPatternBatch();

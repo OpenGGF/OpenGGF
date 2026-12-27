@@ -3,6 +3,7 @@ package com.openggf.game.sonic2.specialstage;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.StripGrid;
 import com.openggf.level.Palette;
 import com.openggf.level.PatternDesc;
 
@@ -148,6 +149,7 @@ public class Sonic2SpecialStageRenderer {
 
     private int backgroundPatternBase;
     private int trackPatternBase;
+    private StripGrid trackGrid;
     private boolean staticBackgroundDirty = true;
     private long staticBackgroundStageGeneration;
     private long cachedBackgroundStageGeneration = -1;
@@ -683,6 +685,22 @@ public class Sonic2SpecialStageRenderer {
         // Screen parameters for H32 mode emulation
         final int H32_WIDTH = 256;
         final int SCREEN_CENTER_OFFSET = specialStageViewport.innerH32OriginX();
+
+        // SSTrack_BeginDraw (s2.asm:7094-7114) selects the mapping and orientation.
+        // Compare the decoded words, since a frame number alone omits orientation.
+        if (frameTiles.length == Sonic2TrackFrameDecoder.TOTAL_VDP_TILES
+                && DEBUG_STRIP_TO_RENDER < 0 && DEBUG_FORCE_DATA_FROM_STRIP < 0
+                && !DEBUG_FORCE_STRIP_ZERO && !DEBUG_STRIP_AS_FULL_HEIGHT
+                && DEBUG_STRIP_X_OFFSETS[0] == 0 && DEBUG_STRIP_X_OFFSETS[1] == 0
+                && DEBUG_STRIP_X_OFFSETS[2] == 0 && DEBUG_STRIP_X_OFFSETS[3] == 0) {
+            if (trackGrid == null) trackGrid = new StripGrid();
+            int shadow = Math.max(nativeIntensityPaletteBase, 0);
+            if (trackGrid.append(graphicsManager, frameTiles, H32_TILES_X, SCREEN_CENTER_OFFSET,
+                    trackPatternBase, shadow, allTerrainShadow ? shadow : 0)) {
+                graphicsManager.flushPatternBatch();
+                return;
+            }
+        }
 
         // Track Data Structure:
         // Decoded frameTiles represents the VRAM Plane A (28 rows * 128 cells).

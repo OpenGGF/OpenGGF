@@ -131,6 +131,9 @@ under the matching area heading; see the
 
 ## Android
 
+- **Sonic 2’s half-pipe** reuses the track and shadow geometry while the same
+  view stays on screen.
+
 - On Android, skip excess audio still waiting in the engine after a stall.
   Drop stale sound when another app takes audio focus.
 - Show static text until Android presents the first picture. The setup guide
