@@ -45,4 +45,17 @@ class TestChopChopCharge {
             assertEquals((i / 5) & 1, fish.captureRewindState().badnikExtra().animFrame());
         }
     }
+
+    @Test
+    void turnPassDetectsAPlayerBehindTheFishOnlyOnUnderflow() {
+        var player = mock(AbstractPlayableSprite.class);
+        when(player.getCentreX()).thenReturn((short) 0xC70);
+        when(player.getCentreY()).thenReturn((short) 0x478);
+        var fish = new ChopChopBadnikInstance(new ObjectSpawn(0xC80, 0x478, 0x91, 8, 0, true, 0x8478));
+        fish.setServices(new TestObjectServices());
+        for (int tick = 0; tick <= 530; tick++) fish.update(tick, player);
+        assertEquals(0xC00, fish.getX());
+        fish.update(531, player);
+        assertEquals(0xC02, fish.getX());
+    }
 }

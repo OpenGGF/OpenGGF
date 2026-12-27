@@ -86,6 +86,7 @@ under the matching area heading; see the
   they reach after moving up the wall.
 - **Chop Chop in Aquatic Ruin** can spot the partner and change its aim during the pause before a charge.
   Its mouth starts opening on the first waiting tick.
+  It now reverses before the first step of the return trip.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
