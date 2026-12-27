@@ -242,7 +242,12 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
         }
 
         if (bossCollisionRoutine != 0) {
+            // BossCollision_ARZ (s2.asm:85873-85886) tests the displayed position for each player.
             checkHammerCollision(vIntRunCount, player);
+            if (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite partner
+                    && partner != player) {
+                checkHammerCollision(vIntRunCount, partner);
+            }
         }
 
         switch (state.routine) {
@@ -500,8 +505,11 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
     }
 
     private void handleFace(AbstractPlayableSprite player) {
+        // Obj89_Main_HandleFace (s2.asm:65160-65188), fixBugs = 0. Both hurt routines
+        // can restart the laugh. The optional one-shot flag is absent.
         handleHoveringAndHits();
-        if (player != null && player.isHurt()) {
+        if ((player != null && player.isHurt()) || (services().playerQuery().nativeP2OrNull()
+                instanceof AbstractPlayableSprite partner && partner.isHurt())) {
             bossAnim[3] = 0x31;
         }
         if (state.invulnerabilityTimer == getInvulnerabilityDuration() - 1) {
@@ -598,7 +606,7 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
         if ((state.renderFlags & RENDER_X_FLIP) != 0) {
             hammerX += HAMMER_OFFSET_X * 2;
         }
-        int hammerY = (bossYPos >> 16) + 4;
+        int hammerY = state.y + 4;
         int dx = Math.abs(player.getCentreX() - hammerX);
         int dy = Math.abs(player.getCentreY() - hammerY);
         int rx = player.getXRadius();
