@@ -24,6 +24,12 @@ public final class Handoff {
     public static final String PENDING = "pending.txt";
     public static final String RUSH = "rush.txt";
 
+    /** Both the result's difficulty and the course's entry data must reach storage before launch. */
+    public static boolean prepare(LaunchIntent intent, java.util.function.BiPredicate<String, String> write) {
+        String text = intent.encode();
+        return (intent.demo() || write.test(LAUNCHED, text)) && write.test(LaunchIntent.FILE, text);
+    }
+
     /**
      * The team each game's acts launch with: sidekick character codes, comma-separated, empty
      * for Sonic alone. Rails are validated with this team, so change it together with them
