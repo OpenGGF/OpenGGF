@@ -46,6 +46,48 @@ class TestWwzDynamicRewind {
     private static final int POH_BEE = 0x31;
 
     @Test
+    void fullPoolRetiresSnakeControllerWhenItCannotStartAPath() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            bootStage(boot, disc, CdStagePayload.R61A);
+            var objects = GameServices.level().getObjectManager();
+            var controller = new ObjSnakeBlocks(new ObjectSpawn(128, 160, 0x2A, 0, 0, false, 0));
+            objects.addDynamicObject(controller);
+            assertTrue(controller.getSlotIndex() >= 0);
+            objects.reserveAllButNFreeSlots(0);
+            controller.update(0, null);
+            assertTrue(controller.isDestroyed(), "ObjSnakeMain_Main deletes the failed spawner");
+        }
+    }
+
+    @Test
+    void fullPoolTurnsBackAMovingSnakeBlockAndRearmsTheController() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            bootStage(boot, disc, CdStagePayload.R61A);
+            var objects = GameServices.level().getObjectManager();
+            var controller = new ObjSnakeBlocks(new ObjectSpawn(128, 160, 0x2A, 0, 0, false, 0));
+            objects.addDynamicObject(controller);
+            controller.update(0, null);
+            var copy = objects.getActiveObjects().stream().filter(TestWwzDynamicRewind::isSnakeCopy)
+                    .map(ObjSnakeBlocks.class::cast).findFirst().orElseThrow();
+            objects.reserveAllButNFreeSlots(1);
+            int last = objects.allocateDynamicSlot();
+            assertTrue(last >= 0);
+
+            // Path 0 has more steps. After 64 moving turns and 31 waiting turns it needs a slot.
+            for (int i = 0; i < 95; i++) copy.update(i, null);
+            assertEquals(0xA, copy.routine(), "start moving back instead of waiting for a missing successor");
+            objects.releaseDynamicSlot(last);
+            controller.update(96, null);
+            assertEquals(2, objects.getActiveObjects().stream().filter(TestWwzDynamicRewind::isSnakeCopy).count(),
+                    "the controller starts the next path while the first block returns");
+            for (int i = 0; i < 64; i++) copy.update(96 + i, null);
+            assertEquals(controller.getY(), copy.getY());
+        }
+    }
+
+    @Test
     void snakeCopyCarryingThePlayerReturnsWithItsMotion() throws Exception {
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
              var boot = new HeadlessGameBoot(320, 224)) {

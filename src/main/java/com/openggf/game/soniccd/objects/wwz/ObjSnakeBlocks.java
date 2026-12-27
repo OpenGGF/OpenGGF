@@ -133,11 +133,11 @@ public final class ObjSnakeBlocks extends WwzObject implements ReevaluatingSolid
     /** ObjSnakeBlocks_Spawn (:288-314): true when a copy was allocated. */
     private boolean spawnCopy(ObjSnakeBlocks spawner) {
         var provider = artProvider();
-        var objects = services().objectManager();
-        if (provider == null || objects == null) return false;
+        if (provider == null) return false;
         if ((provider.image().u8(spawner.path) & 0x80) != 0) return false;   // tst.b (a6)+ / bmi.s .End
-        objects.addDynamicObject(new ObjSnakeBlocks(spawner, spawner.path + 1));
-        return true;
+        // ObjSnakeBlocks_Spawn (Level/Wacky Workbench/Objects/Snake Blocks/Main.asm:288-314)
+        // returns FindObjSlot's failure to both the controller and ObjSnakeSub_Wait.
+        return findObjSlot(new ObjSnakeBlocks(spawner, spawner.path + 1));
     }
 
     // ---- A moving copy (:93-285) -------------------------------------------------------------
