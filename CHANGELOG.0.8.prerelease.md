@@ -76,6 +76,7 @@ under the matching area heading; see the
   Clucker shows its gun as soon as it finishes rising.
   A closer partner can also make Clucker rise.
 - **Turtloid in Sky Chase** can still fire after losing its rider.
+- **Crawl in Casino Night** reacts at the edge of its range and keeps the impact pose on contact.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and

@@ -121,7 +121,7 @@ public class CrawlBadnikInstance extends AbstractBadnikInstance implements Sonic
             TouchOverlapStopPolicy.STOP_AFTER_FIRST_OVERLAP_FOR_ALL_ACTORS);
 
     /** Animation delay for walking (frames per animation tick) */
-    private static final int ANIM_DELAY = 0x13; // 19 frames
+    private static final int ANIM_DELAY = 0x14; // script delay $13 plus the zero tick
 
     // ========================================================================
     // Animation Frames
@@ -207,7 +207,6 @@ public class CrawlBadnikInstance extends AbstractBadnikInstance implements Sonic
 
         // Reset after step 3 so the guard is clear for the next frame's step 2.
         touchAppliedThisFrame = false;
-        advanceAnimation();
     }
 
     /**
@@ -244,6 +243,9 @@ public class CrawlBadnikInstance extends AbstractBadnikInstance implements Sonic
         // ROM box: addi.w #$40,d; cmpi.w #$80,d; bhs rts  -> keep when -$40 <= d < $40.
         // ROM does NOT check rolling here; the bounce check is in loc_3D2D4.
         enterAttackIfNear(player);
+        // loc_3D27C (s2.asm:82491-82498) animates only the walking pass.
+        // loc_3D36C (s2.asm:82573-82583) keeps frame one on contact.
+        advanceAnimation();
     }
 
     private void enterAttackIfNear(AbstractPlayableSprite player) {
@@ -287,9 +289,10 @@ public class CrawlBadnikInstance extends AbstractBadnikInstance implements Sonic
      * character supplies the delta (closest of Main/Sidekick), not the box size.
      */
     private boolean withinOrientationBox(AbstractPlayableSprite character) {
-        int dx = Math.abs(character.getCentreX() - currentX);
-        int dy = Math.abs(character.getCentreY() - currentY);
-        return dx < 64 && dy < 64;
+        // loc_3D416 (s2.asm:82629-82635) accepts -64 and rejects +64.
+        int dx = (short) (currentX - character.getCentreX());
+        int dy = (short) (currentY - character.getCentreY());
+        return dx >= -64 && dx < 64 && dy >= -64 && dy < 64;
     }
 
     /**
@@ -470,8 +473,9 @@ public class CrawlBadnikInstance extends AbstractBadnikInstance implements Sonic
         }
 
         // Walking animation - alternate between frames 0 and 1
+        // Ani_objC8 (s2.asm:82648-82650) shows frame zero on the first pass.
+        animFrame = walkAnim.getFrame();
         walkAnim.tick();
-        animFrame = walkAnim.getFrame(); // 0 = FRAME_WALK_1, 1 = FRAME_WALK_2
     }
 
     /**
