@@ -153,6 +153,7 @@ public final class TimeAttackRuntime implements RunHost {
     public int[] splitFrames() { return attempt == null ? new int[0] : attempt.splitFrames(); }
 
     private AttemptInputRecording inputRecording;
+    private boolean admittedJumpPress;
     private final GhostCaptureBuffer capture = new GhostCaptureBuffer();
     private final List<GhostPlaybackCursor> opponents = new ArrayList<>();
     private final List<GhostRecording> opponentRecordings = new ArrayList<>();
@@ -599,7 +600,7 @@ public final class TimeAttackRuntime implements RunHost {
                     attempt.failure() == com.openggf.game.arena.RaceClock.Failure.NONE ? "LEFT" : attempt.failure().name());
             return;
         }
-        inputRecording.appendFrame(heldMask, !competition() && startHeld);
+        inputRecording.appendFrame(heldMask, !competition() && startHeld, admittedJumpPress);
         GhostFrame streamed = new GhostFrame(sampledFrame.x(), sampledFrame.y(),
                 sampledFrame.mappingFrame(), sampledFrame.hFlip(), sampledFrame.vFlip(),
                 false,
@@ -727,6 +728,13 @@ public final class TimeAttackRuntime implements RunHost {
     @Override
     public boolean admitStep(RunInput input) {
         boolean admitted = admitStepHeld(input);
+        // RunStep carries only held buttons. Sample the same logical pad before the step,
+        // replacing any earlier sample that never reached afterStep (e.g. a countdown).
+        // Poll_Controller (sonic3k.asm:1310-1328) detects each A/B/C edge separately.
+        // Sonic_Jump (_incObj/01 Sonic.asm:1205-1208, s2.asm:37345-37348) also accepts
+        // a new press after landing when the previous button is still held.
+        var pad = admitted && !holdsPlayerInput() ? input.input() : null;
+        admittedJumpPress = pad != null && pad.player1().actionPressedMask() != 0;
         // The lead-in admits steps with input held; only a step with control releases the run.
         countdownCues.observe(launch == null ? null : launch.gameId(), shownCountdownDigit(),
                 admitted && !holdInputThisStep);

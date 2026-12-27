@@ -21,7 +21,11 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.InputActionMasks;
+import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.control.PlayerInputState;
 import com.openggf.data.Rom;
+import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
 import com.openggf.game.StockGameDataSources;
@@ -31,6 +35,7 @@ import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.SessionManager;
+import com.openggf.mods.run.RunInput;
 import com.openggf.mods.run.RunLevelStart;
 import com.openggf.mods.run.RunStep;
 import com.openggf.net.ghost.GhostFrame;
@@ -49,7 +54,9 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.function.IntUnaryOperator;
 
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_JUMP;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -176,8 +183,71 @@ class TestAttemptReplayHarness {
         return recording;
     }
 
+    @Test
+    @RequiresRom(SonicGame.SONIC_1)
+    void greenHillSecondJumpAfterLandingSurvivesRecording(@TempDir Path root) throws Exception {
+        Path rom = Path.of(System.getProperty("sonic1.rom.path", "s1.gen"));
+        var movie = new Bk2MovieLoader().load(Path.of(
+                "src/test/resources/traces/s1/ghz1_fullrun/ghz1_fullrun.bk2"));
+        // Keep A down from the previous jump through landing. Jump with B at 235.
+        checkOverlap(root, rom, "s1", 0, "sonic", movie.getFrameCount() - 840, 235,
+                i -> movie.getFrame(i + 840).p1InputMask() | (i >= 194 && i < 235 ? INPUT_JUMP : 0));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void emeraldHillSecondJumpAfterLandingSurvivesRecording(@TempDir Path root) throws Exception {
+        Path rom = Path.of(System.getProperty("sonic2.rom.path", "s2.gen"));
+        // Jump in place, hold through landing, then jump right with B. Run through the loop.
+        checkOverlap(root, rom, "s2", 0, "sonic", 5000, 200, i -> {
+            if (i < 200) return i < 40 ? 0 : INPUT_JUMP;
+            int run = i - 200;
+            boolean jump = (run < 1780 || run >= 2150) && run % 95 < 20;
+            return AbstractPlayableSprite.INPUT_RIGHT | (jump ? INPUT_JUMP : 0);
+        });
+    }
+
+    @Test
+    void mushroomHillFlightWhileHoldingJumpSurvivesRecording(@TempDir Path root) throws Exception {
+        Path rom = s3kRom();
+        var movie = new Bk2MovieLoader().load(Path.of(
+                "src/test/resources/routes/s3k/mhz1-tails-cold-release-320.bk2"));
+        // Replace the release before flight with a continuous hold and press B in mid-air.
+        checkOverlap(root, rom, "s3k", 7, "tails", movie.getFrameCount(), 160,
+                i -> movie.getFrame(i).p1InputMask() | (i >= 140 && i < 160 ? INPUT_JUMP : 0));
+    }
+
+    private static void checkOverlap(Path root, Path rom, String game, int zone, String character,
+            int count, int press, IntUnaryOperator masks) throws Exception {
+        var inputs = new AttemptInputRecording(new AttemptStartDescriptor(
+                game, zone, 0, character, AttemptReplayHarness.fingerprintForRom(rom)));
+        for (int i = 0; i < count; i++) inputs.appendFrame(masks.applyAsInt(i), false);
+        var live = captureLive(inputs, rom, root, press);
+        var store = new GhostStore(root);
+        var best = store.loadBest(game, zone, 0, character).orElseThrow().header();
+        var upload = store.findInputRecording(HexFormat.of().formatHex(best.inputRecordingHash())).orElseThrow();
+        var replay = new ArrayList<GhostFrame>();
+        var result = AttemptReplayHarness.replay(AttemptInputRecording.decodeChecked(upload), rom, replay::add);
+        assertNull(result.failureReason());
+        assertTrue(result.finished(), "replay missed the finish at " + best.finishFrame());
+        assertEquals(best.firstInputFrame(), result.firstInputFrame());
+        assertEquals(best.finishFrame(), result.finishFrame());
+        assertEquals(java.util.Arrays.stream(best.splitFrames()).boxed().toList(), result.splitFrames());
+        assertArrayEquals(encodeFrames(live), encodeFrames(replay));
+    }
+
+    private record Pad(LogicalInputSnapshot input) implements RunInput {
+        @Override public boolean keyDown(int key) { return false; }
+        @Override public boolean keyPressed(int key) { return false; }
+    }
+
     static List<GhostFrame> captureLive(AttemptInputRecording recording,
                                                 Path romPath, Path root) throws Exception {
+        return captureLive(recording, romPath, root, -1);
+    }
+
+    private static List<GhostFrame> captureLive(AttemptInputRecording recording, Path romPath,
+            Path root, int secondPress) throws Exception {
         AttemptReplayHarness.disableExternalContentForDeterminism();
         SonicConfigurationService configuration = null;
         Object oldMain = null;
@@ -240,13 +310,26 @@ class TestAttemptReplayHarness {
             runtime.onLevelReady(new RunLevelStart(runtime.runSpec(),
                     recording.start().fingerprint(), false, 0, 0, false));
             RecordingFrameDriver driver = new RecordingFrameDriver(player);
+            var previous = PlayerInputState.neutral();
             for (int index = 0; index < recording.frameCount(); index++) {
                 int mask = recording.heldMaskAt(index);
-                driver.stepFrame((mask & AbstractPlayableSprite.INPUT_UP) != 0,
-                        (mask & AbstractPlayableSprite.INPUT_DOWN) != 0,
-                        (mask & AbstractPlayableSprite.INPUT_LEFT) != 0,
-                        (mask & AbstractPlayableSprite.INPUT_RIGHT) != 0,
-                        (mask & AbstractPlayableSprite.INPUT_JUMP) != 0);
+                int buttons = (mask & AbstractPlayableSprite.INPUT_JUMP) != 0 ? InputActionMasks.ACTION_A : 0;
+                if (index == secondPress) {
+                    assertTrue(player.isJumpPressed(), "A must still be held");
+                    assertEquals("tails".equals(start.character()), player.getAir(),
+                            "Tails presses B in the air, Sonic after landing");
+                    buttons |= InputActionMasks.ACTION_B;
+                }
+                var p1 = PlayerInputState.of(mask, mask & ~previous.heldMask(),
+                        buttons, buttons & ~previous.actionHeldMask(), false, false);
+                var snapshot = LogicalInputSnapshot.ofPlayers(p1, PlayerInputState.neutral());
+                assertTrue(runtime.admitStep(new Pad(snapshot)));
+                driver.stepFrame(snapshot);
+                if (index == secondPress) {
+                    assertTrue(player.getAir());
+                    if ("tails".equals(start.character())) assertTrue(player.getTailsFlightController().isActive());
+                }
+                previous = p1;
                 boolean completed = GameServices.gameState().isEndOfLevelActive()
                         || GameServices.gameState().isActCompletionSignalActive();
                 var checkpoint = GameServices.level().getCheckpointState();

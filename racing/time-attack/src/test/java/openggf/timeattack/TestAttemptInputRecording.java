@@ -84,6 +84,45 @@ class TestAttemptInputRecording {
     }
 
     @Test
+    void onlyExtraPressesNeedVersionFiveAndTheyNeverEnterTheHeldMask() throws Exception {
+        var held = new AttemptInputRecording(start());
+        var overlap = new AttemptInputRecording(start());
+        for (int i = 0; i < 4; i++) {
+            held.appendFrame(0x18, true);
+            overlap.appendFrame(0x18, true, i != 2);
+        }
+        assertEquals(4, held.encode()[0]);
+        assertArrayEquals(held.encode(), AttemptInputRecording.decodeChecked(held.encode()).encode());
+        assertEquals(5, overlap.encode()[0]);
+        assertFalse(java.util.Arrays.equals(held.sha256(), overlap.sha256()));
+        var decoded = AttemptInputRecording.decodeChecked(overlap.encode());
+        assertArrayEquals(overlap.sha256(), decoded.sha256());
+        for (int i = 0; i < 4; i++) {
+            assertEquals(0x38, decoded.heldMaskAt(i));
+            assertEquals(i == 1 || i == 3, decoded.extraJumpPressAt(i));
+        }
+    }
+
+    @Test
+    void rejectsExtraPressOutsideAContinuousHoldOrInALegacyRecording() {
+        var rec = new AttemptInputRecording(start());
+        rec.appendFrame(0x10, false);
+        rec.appendFrame(0x10, false, true);
+        byte[] bytes = rec.encode();
+        int second = bytes.length - 3; // followed by the two-byte event count
+        bytes[0] = 4;
+        assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(bytes));
+        bytes[0] = 5;
+        bytes[second] = 0x40;
+        assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(bytes));
+        bytes[second] = 0x50;
+        bytes[second - 1] = 0;
+        assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(bytes));
+        bytes[second] = 0x10;
+        assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(bytes));
+    }
+
+    @Test
     void foldsStartHeldIntoBit5() {
         AttemptInputRecording rec = new AttemptInputRecording(start());
         rec.appendFrame(0x10, true);

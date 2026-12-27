@@ -11,22 +11,27 @@ import java.security.NoSuchAlgorithmException;
 
 /**
  * Input and external race-event recording: one byte per executed step from spawn
- * (idle = 0). Bits 0-4 are the held input mask, bit 5 is Start. Swap payloads are
+ * (idle = 0). Bits 0-4 are the held input mask, bit 5 is Start and
+ * bit 6 records a fresh jump press during a continuous hold. Swap payloads are
  * server commands, never comparison trace data. The canonical versioned bytes bind both.
  */
 public final class AttemptInputRecording {
+    private static final int JUMP = 0x10;
+    private static final int EXTRA_JUMP_PRESS = 0x40;
     public static final int START_HELD_BIT = 0x20;
     /** Ten minutes thirty seconds, including native countdown and completion steps. */
     public static final int MAX_FRAMES = 37_800;
     public static final int MAX_ENCODED_BYTES = MAX_FRAMES + 1024 * 64 + 8192;
 
     /**
+     * 5 adds EXTRA_JUMP_PRESS. Keep writing 4 until a run needs that bit.
      * 4 adds the arena mode and lap total after the swap flag. Versions 2 and 3 (no arena options)
      * still decode, as {@link com.openggf.game.arena.ArenaOptions#DEFAULT}, and re-encode unchanged.
      */
-    public static final int FORMAT_VERSION = 4;
+    public static final int FORMAT_VERSION = 5;
     public static final int MAX_EVENTS = 1024;
-    private int encodingVersion = FORMAT_VERSION;
+    private int encodingVersion = 4;
+    private boolean jumpHeld;
     public record RecordedEvent(int step, com.openggf.game.arena.RaceEvent event) { }
     private final java.util.List<RecordedEvent> events = new java.util.ArrayList<>();
     public java.util.List<RecordedEvent> events() { return java.util.List.copyOf(events); }
@@ -54,14 +59,27 @@ public final class AttemptInputRecording {
     }
 
     public void appendFrame(int heldMask, boolean startHeld) {
+        appendFrame(heldMask, startHeld, false);
+    }
+
+    void appendFrame(int heldMask, boolean startHeld, boolean jumpPressed) {
         if (masks.size() >= MAX_FRAMES) throw new IllegalStateException("attempt frame cap");
-        masks.write((heldMask & 0x1F) | (startHeld ? START_HELD_BIT : 0));
+        boolean jump = (heldMask & JUMP) != 0;
+        boolean extraPress = jump && jumpHeld && jumpPressed;
+        if (extraPress) encodingVersion = FORMAT_VERSION;
+        masks.write((heldMask & 0x1F) | (startHeld ? START_HELD_BIT : 0)
+                | (extraPress ? EXTRA_JUMP_PRESS : 0));
+        jumpHeld = jump;
         maskSnapshot = null;
     }
 
     public AttemptStartDescriptor start() { return start; }
     public int frameCount() { return masks.size(); }
-    public int heldMaskAt(int frame) { return maskSnapshot()[frame] & 0xFF; }
+    public int heldMaskAt(int frame) { return maskSnapshot()[frame] & 0x3F; }
+
+    public boolean extraJumpPressAt(int frame) {
+        return (maskSnapshot()[frame] & EXTRA_JUMP_PRESS) != 0;
+    }
 
     public byte[] encode() {
         try (ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -148,11 +166,23 @@ public final class AttemptInputRecording {
             byte[] data = new byte[length];
             in.readFully(data);
 
-            for(byte mask:data) if((mask & 0xC0)!=0) throw new IOException("Attempt recording has invalid input mask");
+            boolean previousJump = false;
+            boolean hasExtraPress = false;
+            for (byte mask : data) {
+                boolean jump = (mask & JUMP) != 0;
+                boolean extra = (mask & EXTRA_JUMP_PRESS) != 0;
+                if ((mask & 0x80) != 0 || (extra && (version < 5 || !previousJump || !jump))) {
+                    throw new IOException("Attempt recording has invalid input mask");
+                }
+                hasExtraPress |= extra;
+                previousJump = jump;
+            }
+            if (version == 5 && !hasExtraPress) throw new IOException("Redundant attempt recording version");
             ByteArrayOutputStream masks = new ByteArrayOutputStream();
             masks.write(data, 0, data.length);
             AttemptInputRecording recording=new AttemptInputRecording(start,masks);
             recording.encodingVersion = version;
+            recording.jumpHeld = previousJump;
             int eventCount = version == 2 ? in.readUnsignedByte() : in.readUnsignedShort();
             if (eventCount > MAX_EVENTS) throw new IOException("Too many race events");
             for (int i = 0; i < eventCount; i++) {
