@@ -1,27 +1,21 @@
 # Level test coverage backlog
 
-S3K release checks cover a Hydrocity loop and water column, the IceCap
-freezer, a Marble Garden top, Carnival Night bumper timing and Launch Base
-cup and boss riders. Scripted third-player cases exercise engine extensions.
-They do not certify whole acts or all team and viewport combinations.
-
-The S3K rider checks exercise the Carnival Night cannon and cylinder,
-Hydrocity hand and vortex, Launch Base grapples, Marble Garden loop and
-stomp bridge, Mushroom Hill bar and an IceCap rope with only P2 standing.
-They leave full-route, viewport and donor coverage open.
-
-S3K contact checks cover Angel Island switch walls, both Carnival Night
-tube modes, the trap door and triangle bumper, Marble Garden side spikes,
-smashing pillars, flipped hidden hazards, Hydrocity attacks, Snale Blaster
-and the raised Launch Base boss hitbox. The Mushroom Hill splinter check
-forces object reconstruction with two nearby shards and follows the next
-two interrupts. These are interaction checks. Full routes, donor rosters
-and viewport combinations remain open.
-
 The [Chemical Plant openings](../architecture/validation/levels/s2-cpz.md)
 check the displayed slope, steelwork and skyline in both Sonic 2 acts. Act 1
 also checks the ripple through Emerald Hill, the title screen and Level Select,
 and compares player pixels as the Native widescreen margin opens.
+
+S3K contact tests cover Angel Island switch walls, Carnival Night tubes,
+the trap door and triangle bumper, Marble Garden spikes, smashing pillars,
+flipped hazards, Hydrocity attacks, Snale Blaster and the raised Launch Base
+boss. The Mushroom Hill rewind test rebuilds two nearby shards and checks
+which one the splinter follows on the next two interrupts.
+
+Rider tests cover the Carnival Night cylinder, cannon and bumper clock,
+Hydrocity hand, vortex, loop and water column, Launch Base grapples, cup and
+bosses, Marble Garden loop, top and stomp bridge, Mushroom Hill bar and
+IceCap freezer and rope. Third-player cases exercise engine extensions.
+Full routes, donor rosters and viewport combinations remain open.
 
 The [IceCap rider check](../architecture/validation/levels/s3k-icz-act1.md#hosted-rider-on-the-snowboard)
 follows a hosted player picture from Sonic to the board and back.
