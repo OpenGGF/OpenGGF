@@ -158,7 +158,7 @@ under the matching area heading; see the
   may differ, so it reports its own name and can't join. The 0.8.20261225 and
   0.8.20261226 downloads still race each other as before.
 - **Putt Putt Paradise** shows guests the score for the hole they just finished.
-- **Sitar Hero** lets either player bend a shared part and lets a guest retry from pause.
+- **Sitar Hero** lets either player bend a shared part and lets a guest retry from pause. Both players now observe autoplay rests, the full dialogue box accepts clicks, and returning from settings keeps the results tally.
 - **Super Sonic Bros** keeps unreadable records safe and counts last-second falls before settling timed matches. A disconnected controller no longer traps you in the menu. Back throws launch behind you, buffered get-up attacks work, and pausing no longer repeats attack effects.
 
 ## Installation
