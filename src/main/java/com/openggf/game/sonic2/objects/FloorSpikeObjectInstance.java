@@ -123,9 +123,12 @@ public class FloorSpikeObjectInstance extends AbstractObjectInstance
 
         // ROM: tst.w floorspike_waiting(a0) / beq.s +
         if (waiting != 0) {
+            // Obj6D_Action (s2.asm:53932-53938) reads the level clock, independent of VInt.
             // ROM: move.b (Level_frame_counter+1).w,d0 / sub.b subtype(a0),d0
             //      andi.b #$7F,d0 / bne.s Obj6D_Action_End
-            int timingValue = (vIntRunCount & 0xFF) - (spawn.subtype() & 0xFF);
+            var level = tryServices() == null ? null : services().levelManager();
+            int levelFrame = level == null ? vIntRunCount : level.getFrameCounter();
+            int timingValue = (levelFrame & 0xFF) - (spawn.subtype() & 0xFF);
             if ((timingValue & TIMING_MASK) != 0) {
                 return;
             }

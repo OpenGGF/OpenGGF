@@ -68,6 +68,7 @@ under the matching area heading; see the
 - **Wing Fortress in Sonic 2** keeps the hurt or death animation when you leave the wind tunnel.
 - **Casino Night in Sonic 2** checks your crouching height against bumpers and sends you the right way on a centre hit or shallow approach.
   Hexagonal bumpers use the original angle table for diagonal hits.
+- **Metropolis in Sonic 2** brings floor spikes back up on the level clock.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
