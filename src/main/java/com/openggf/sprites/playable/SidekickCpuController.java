@@ -1487,10 +1487,11 @@ public class SidekickCpuController {
                 && leaderController.approachFrameCount >= MULTI_SIDEKICK_RESPAWN_APPROACH_ANCHOR_FRAMES);
     }
 
-    // TailsCPU_Spawning (s2.asm:39109-39122) reads held buttons. The flying
-    // routine leaves the 600-frame pad ownership counter for NORMAL to consume.
+    // TailsCPU_Spawning (s2.asm:39109-39122) and Tails_Catch_Up_Flying
+    // (sonic3k.asm:26514-26527) read held buttons. Neither fly-in clears
+    // the 600-frame control timer before NORMAL checks it (sonic3k.asm:26710).
     private boolean usesHeldRespawnInput() {
-        return respawnStrategy instanceof TailsRespawnStrategy && !usesS3kCatchUpMarker();
+        return respawnStrategy instanceof TailsRespawnStrategy;
     }
 
     private void respawnToApproaching(AbstractPlayableSprite target) {

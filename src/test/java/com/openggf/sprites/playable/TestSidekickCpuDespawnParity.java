@@ -33,6 +33,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import java.util.Arrays;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -2311,15 +2312,16 @@ class TestSidekickCpuDespawnParity {
                 "The movement guard must not rewrite the ROM-visible Ctrl_2_Press_Logical byte");
     }
 
-    @Test
-    void heldPadTwoJumpRecallsTailsAndKeepsManualControlThroughFlyIn() {
+    @ParameterizedTest
+    @MethodSource("tailsRespawnRules")
+    void heldPadTwoJumpRecallsTailsAndKeepsManualControlThroughFlyIn(GameRules rules) {
         TestableSprite sonic = new TestableSprite("sonic");
-        sonic.useGameRules(GameRules.SONIC_2);
+        sonic.useGameRules(rules);
         sonic.setCentreX((short) 0x1200);
         sonic.setCentreY((short) 0x320);
         sonic.resetPositionAndStatTableHistory();
         TestableSprite tails = new TestableSprite("tails_p2");
-        tails.useGameRules(GameRules.SONIC_2);
+        tails.useGameRules(rules);
         tails.setCpuControlled(true);
         tails.setRenderFlagOnScreen(true);
         var cpu = new SidekickCpuController(tails, sonic);
@@ -2334,6 +2336,10 @@ class TestSidekickCpuDespawnParity {
         assertEquals(600, cpu.getDiagnosticControlCounter());
         cpu.update(195);
         assertEquals(599, cpu.getDiagnosticControlCounter());
+    }
+
+    static List<GameRules> tailsRespawnRules() {
+        return List.of(GameRules.SONIC_2, GameRules.SONIC_3K);
     }
 
     @Test
