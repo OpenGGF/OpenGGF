@@ -20623,11 +20623,11 @@
       "reviewed": false
     }
   },
-  "legal.dont_show_again": "لا تعرض هذا الإشعار مجددًا",
+  "legal.dont_show_again": "عدم الإظهار مرة أخرى",
   "@legal.dont_show_again": {
     "x-openggf": {
       "sourceHash": "deeb2bd4b37a337ee6acd8b3608b4dd06bf45e0a681bc96f915c385129a00ae3",
-      "origin": "openai-codex-gpt-6",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
