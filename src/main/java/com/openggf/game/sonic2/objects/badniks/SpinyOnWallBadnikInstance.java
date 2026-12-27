@@ -85,6 +85,7 @@ public class SpinyOnWallBadnikInstance extends AbstractBadnikInstance implements
     private static final int CLIMB_ANIM_DELAY = 9;  // 9-frame delay between climbing frames
 
     private enum State {
+        INIT,
         PATROLLING,
         ATTACKING
     }
@@ -99,7 +100,7 @@ public class SpinyOnWallBadnikInstance extends AbstractBadnikInstance implements
 
     public SpinyOnWallBadnikInstance(ObjectSpawn spawn) {
         super(spawn, "SpinyOnWall", Sonic2BadnikConfig.DESTRUCTION);
-        this.state = State.PATROLLING;
+        this.state = State.INIT;
         this.moveCounter = MOVE_TIMER;
         this.attackTimer = 0;
         // ROM ObjA6_Init `move.w #$80,objoff_2A` also seeds objoff_2B=$80, giving
@@ -121,6 +122,8 @@ public class SpinyOnWallBadnikInstance extends AbstractBadnikInstance implements
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         switch (state) {
+            // ObjA6_Init (s2.asm:76638-76642) returns before the first lockout decrement.
+            case INIT -> state = State.PATROLLING;
             case PATROLLING -> updatePatrolling(player);
             case ATTACKING -> updateAttacking(player);
         }
@@ -167,15 +170,9 @@ public class SpinyOnWallBadnikInstance extends AbstractBadnikInstance implements
         }
 
         // Step 4: ObjectMove. Y_VEL = 0x40 = 64 subpixels/frame = 0.25 px/frame.
-        ySubpixel += Y_VEL;
-        while (ySubpixel >= 256) {
-            ySubpixel -= 256;
-            if (movingUp) {
-                currentY--;
-            } else {
-                currentY++;
-            }
-        }
+        ySubpixel += movingUp ? -Y_VEL : Y_VEL;
+        currentY += ySubpixel >> 8;
+        ySubpixel &= 0xFF;
     }
 
     private void updateAttacking(AbstractPlayableSprite player) {
@@ -188,7 +185,8 @@ public class SpinyOnWallBadnikInstance extends AbstractBadnikInstance implements
         }
 
         // End attack when timer expires
-        if (attackTimer <= 0) {
+        // loc_38BFE (s2.asm:76677-76689) exits on negative, including a pass at zero.
+        if (attackTimer < 0) {
             state = State.PATROLLING;
             attackLockout = ATTACK_LOCKOUT;
             hasFired = false;
@@ -266,16 +264,14 @@ public class SpinyOnWallBadnikInstance extends AbstractBadnikInstance implements
         // landing point, contributing to phantom CPU-Tails hits in CPZ1.
         int xVel = facingLeft ? -SPIKE_X_VEL : SPIKE_X_VEL;
 
-        services().objectManager().createDynamicObject(() -> new BadnikProjectileInstance(
-                spawn,
-                BadnikProjectileInstance.ProjectileType.SPINY_SPIKE,
-                currentX,
-                currentY,
-                xVel,
-                SPIKE_Y_VEL,
-                true,   // Apply gravity after firing
-                false   // No initial flip
-        ));
+        // loc_38C6E (s2.asm:76716-76732) allocates after the current object.
+        spawnAfterCurrentSibling(() -> {
+            var spike = new BadnikProjectileInstance(spawn,
+                    BadnikProjectileInstance.ProjectileType.SPINY_SPIKE,
+                    currentX, currentY, xVel, SPIKE_Y_VEL, true, false);
+            spike.deferFirstMovementForLoadSubObjectInit();
+            return spike;
+        });
     }
 
     @Override
