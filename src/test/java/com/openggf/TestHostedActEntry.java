@@ -22,6 +22,7 @@ import openggf.timeattack.mp.LobbyAreas;
 import openggf.timeattack.ui.ViewInput;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
@@ -49,12 +50,12 @@ class TestHostedActEntry extends BossRushSceneFixture {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"s1", "s2", "s3k"})
-    void lobbyMenuReadsKeysDuringTheTitleCard(String game) throws Exception {
+    @CsvSource({"s1,false", "s2,false", "s3k,false", "s2,true"})
+    void lobbyMenuReadsKeysDuringTheTitleCard(String game, boolean leave) throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
                 PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             try {
-                checkLobby(game);
+                checkLobby(game, leave);
             } finally {
                 close();
                 GraphicsManager.getInstance().cleanup();
@@ -62,7 +63,7 @@ class TestHostedActEntry extends BossRushSceneFixture {
         }
     }
 
-    private void checkLobby(String game) throws Exception {
+    private void checkLobby(String game, boolean leave) throws Exception {
         boot(true, List.of(game));
         var spec = LobbyAreas.runSpec(LobbyAreas.forGame(game), "sonic");
         class Lobby implements ModScene {
@@ -85,6 +86,7 @@ class TestHostedActEntry extends BossRushSceneFixture {
                 var menu = ViewInput.of(ctx);
                 if (menu.down()) presses++;
                 if (menu.accept()) confirms++;
+                if (menu.back()) handle.leave();
             }
         }
         var lobby = new Lobby();
@@ -117,6 +119,15 @@ class TestHostedActEntry extends BossRushSceneFixture {
         assertEquals(steps, lobby.steps, "reading menu input cannot admit an act step");
         assertEquals(1, lobby.presses);
         assertEquals(updates + 2, lobby.updates);
+        if (leave) {
+            input.handleKeyEvent(SceneKeys.ESCAPE, GLFW_PRESS);
+            tick();
+            input.handleKeyEvent(SceneKeys.ESCAPE, GLFW_RELEASE);
+            assertFalse(handle.isActive(), "the lobby can leave before the act starts");
+            advanceUntil(() -> loop.getCurrentGameMode() == GameMode.MOD_SCENE, 60, "return fade");
+            assertEquals(steps, lobby.steps);
+            return;
+        }
         for (int i = 0; i < 300 && lobby.steps == steps; i++) {
             int previous = lobby.updates;
             tick();

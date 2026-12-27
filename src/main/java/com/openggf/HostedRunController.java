@@ -461,11 +461,11 @@ final class HostedRunController {
     }
     void suspendInput() { inputSuspended = true; }
 
-    /** A menu holding the controls can still read them while a title card blocks act steps. */
-    void updateMenuDuringTitleCard(InputHandler input) {
-        if (menuHoldsControls() && leaveReason == null) {
-            guarded(() -> overlay.update(input));
-        }
+    /** Updates the menu without an act step and reports a leave waiting for a free fade. */
+    boolean updateMenuDuringTitleCard(InputHandler input) {
+        if (!menuHoldsControls()) return false;
+        if (leaveReason == null) guarded(() -> overlay.update(input));
+        return leaveReason != null;
     }
 
     /** Asks the host whether this frame's step may run; false holds the run. */

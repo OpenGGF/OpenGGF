@@ -1583,7 +1583,10 @@ public class GameLoop {
         }
         if (admission == LevelFrameResult.SETUP_ONLY) {
             // A title release that admits gameplay already updates the menu in admitStep.
-            if (titleCard) hostedRuns.updateMenuDuringTitleCard(inputHandler);
+            if (titleCard && hostedRuns.updateMenuDuringTitleCard(inputHandler)
+                    && !resolveFadeManager().isActive()) {
+                handleHostedRunRequest(false);
+            }
             // Locked title/load iterations skip the ordinary frame tail, but
             // still consume host input edges (including the unpause press).
             inputHandler.update();
@@ -1793,17 +1796,7 @@ public class GameLoop {
                 updateNonGameplayAudio(doFrameStep);
                 return false;
             }
-            RunEndReason leaveReason = hostedRuns.consumeLeave();
-            if (leaveReason != null) {
-                userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
-                endHostedRun(leaveReason);
-                levelIterationAdmission.finishPlaybackBoundary(
-                        false, playbackDebugManager, userRecordingControls);
-                updateNonGameplayAudio(doFrameStep);
-                return false;
-            }
-            if (hostedRuns.consumeRetry()) {
-                requestHostedRunRetry(false);
+            if (handleHostedRunRequest(true)) {
                 levelIterationAdmission.finishPlaybackBoundary(
                         false, playbackDebugManager, userRecordingControls);
                 updateNonGameplayAudio(doFrameStep);
@@ -2030,6 +2023,19 @@ public class GameLoop {
      */
     private void requestHostedRunRetry(boolean actCompleted) {
         hostedRuns.requestRetry(levelManager, resolveGameplayModeContext(), actCompleted);
+    }
+
+    /** A menu can leave during a title card. Retrying still requires the ordinary level boundary. */
+    private boolean handleHostedRunRequest(boolean allowRetry) {
+        RunEndReason reason = hostedRuns.consumeLeave();
+        if (reason != null) {
+            userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
+            endHostedRun(reason);
+            return true;
+        }
+        if (!allowRetry || !hostedRuns.consumeRetry()) return false;
+        requestHostedRunRetry(false);
+        return true;
     }
 
     /** Ends the session's hosted run and hands control back to its host. */
