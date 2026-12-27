@@ -152,7 +152,7 @@ public final class Sonic2CompetitionArtResidency implements RuntimeArtCoordinato
 
     /** PLCLoad_Signpost (s2.asm:34920-34952): ROM DPLCs replace only the face bank. */
     public void loadSignpostFrame(int frame) {
-        submitFrame(frame, -1, 0x196EE, 0x7A18A, 0x5E8 * 32);
+        submitFrame(frame, -1, com.openggf.game.sonic2.Sonic2RomAddresses.address(rom, 0x196EE), 0x7A18A, 0x5E8 * 32);
     }
 
     private Upload romUpload(int source, int firstSlot, int count) {
