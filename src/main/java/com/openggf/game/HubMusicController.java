@@ -81,7 +81,7 @@ public final class HubMusicController implements AutoCloseable {
             source = nextSource;
             if (source != null) {
                 try { session = factory.open(next.gameId, config); }
-                catch (Exception failure) { LOGGER.log(Level.FINE, "Hub ROM theme unavailable", failure); }
+                catch (Exception failure) { LOGGER.log(Level.WARNING, "Hub ROM theme unavailable", failure); }
             }
         }
         if (closed) { closeSession(); return; }

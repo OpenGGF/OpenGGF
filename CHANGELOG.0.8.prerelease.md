@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Hub music on Android** now plays when you turn it on in Settings.
+  It also comes back when you return to OpenGGF from another app.
+
 - **Sonic 1 and Sonic 2 save slots** now open the act you reached, not the
   one you just finished. This also covers Scrap Brain's fall into act 3,
   the way up to Final Zone, giant ring special stages, the Tornado
