@@ -9,6 +9,17 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 - Turn on **Input visualiser** in **Settings > Display > HUD** to see which
   buttons player one is holding as you play or watch a replay.
+- On a variable refresh rate display with interpolation off, frames are shown at
+  even intervals once OpenGGF detects that the display follows the game. The
+  performance panel (and Ctrl+P) shows the measured swap interval and the VRR
+  result. It can't tell at an exact multiple of the game's speed, such as 120 or
+  240 Hz for a 60 Hz game, and leaves frames as they were there. In a window on a
+  Wayland desktop with several monitors, the **Auto** frame rate limit follows the
+  fastest one.
+- With interpolation on, shields, invincibility stars and other player effects
+  move with the player on every draw path. The picture shows whole frames while the
+  Angel Island Act 2 battleship or the fire curtain is on screen, so the ship,
+  its propellers and its bombs stay together.
 
 ## Modding and tools
 

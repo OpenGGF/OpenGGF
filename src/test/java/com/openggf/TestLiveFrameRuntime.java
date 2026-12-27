@@ -1322,4 +1322,357 @@ class TestLiveFrameRuntime {
         }
         @Override public boolean isDismissed() { return false; }
     }
+
+    private final class MeasuredHost implements LiveFrameRuntime.Owner {
+        final int hz, refresh;
+        final boolean fixed;
+        int ticks, deviceServices;
+        boolean focused = true, interpolation, capture;
+        long extraWork, swapWait;
+        int slowSwapTick = -1;
+        long slowSwap, hostWork, deviceWork;
+        final java.util.Map<Integer, Long> slowWork = new java.util.HashMap<>();
+        final java.util.Map<Integer, Long> slowDevice = new java.util.HashMap<>();
+        PictureSelection modulePicture;
+        Object boundary = "start";
+        final List<Long> returns = new ArrayList<>();
+        final List<Long> ticksAt = new ArrayList<>();
+        final List<LivePictureRequest> requests = new ArrayList<>();
+
+        MeasuredHost(int hz, int refresh, boolean fixed) {
+            this.hz = hz;
+            this.refresh = refresh;
+            this.fixed = fixed;
+        }
+        public LiveFrameRuntime.HostState hostState() {
+            now += hostWork;
+            hostWork = 0;
+            return new LiveFrameRuntime.HostState(hz, refresh, focused, false, boundary, capture, false,
+                    com.openggf.configuration.DisplayPacing.EXACT, new DisplayOutput(1, refresh), true,
+                    interpolation, false, false);
+        }
+        public boolean tick(boolean active) {
+            ticksAt.add(now);
+            ticks++;
+            now += extraWork + (ticks % 2 == 0 ? 2_000_000 : 500_000);
+            now += slowWork.getOrDefault(ticks, 0L);
+            return true;
+        }
+        public PictureSelection modulePicture() { return modulePicture; }
+        public boolean draw(LivePictureRequest picture) {
+            now += 300_000;
+            requests.add(picture);
+            return true;
+        }
+        public void swap() {
+            if (fixed) now = Math.round((Math.floor(now * (double) refresh / SECOND) + 1) * SECOND / refresh);
+            else now += ticks == slowSwapTick ? slowSwap : swapWait;
+            returns.add(now);
+        }
+        public void swapInterval(int interval) { assertEquals(1, interval); }
+        public void serviceDevice() {
+            deviceServices++;
+            now += deviceWork + slowDevice.getOrDefault(ticks, 0L);
+        }
+    }
+
+    @Test void nonBlockingServicePacedReturnsCannotEstablishVrrOn144Hz() {
+        var host = new MeasuredHost(60, 144, false);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runUntil(runtime, runtime.iterate(), 5 * SECOND);
+        assertEquals(SwapPacingPolicy.VrrEngagement.UNKNOWN, runtime.statistics().swapPacing().vrr());
+        assertEquals(SwapPacingPolicy.Reason.NO_SWAP_WAIT, runtime.statistics().swapPacing().reason());
+        assertEquals("vrr UNKNOWN NOWAIT", runtime.statistics().vrrLine());
+        assertEquals(host.ticks, host.deviceServices - 1, "non-blocking swaps never start an even-present hold");
+    }
+
+    @Test void waylandUnknownWindowOutputUsesAutoCeilingWithoutNominatingALock() throws Exception {
+        var runtime = open(60, 60);
+        output = new DisplayOutput(1, 0, 144, 0);
+        regulated = true;
+        config.setConfigValue(SonicConfiguration.FPS, "AUTO");
+        runUntil(runtime, runtime.iterate(), 3 * SECOND);
+        assertEquals(144, runtime.statistics().pictureCap());
+        assertEquals("EXACT", runtime.statistics().cadence());
+        assertEquals("REFRESH_UNKNOWN", runtime.statistics().reason());
+        assertEquals(SwapPacingPolicy.VrrEngagement.UNKNOWN, runtime.statistics().swapPacing().vrr());
+        assertEquals(List.of(1), intervals);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"50,75", "50,120", "50,144", "50,165", "60,75", "60,120", "60,144", "60,165"})
+    void fakeSwapModelsReportTheirEvidenceAndKeepExactServiceCounts(int hz, int refresh) {
+        for (boolean fixed : new boolean[] {false, true}) {
+            now = 0;
+            var host = new MeasuredHost(hz, refresh, fixed);
+            if (!fixed) host.swapWait = Math.round(SECOND / (2.0 * refresh));
+            var runtime = new LiveFrameRuntime(host, () -> now);
+            runUntil(runtime, runtime.iterate(), 5 * SECOND);
+            var expected = refresh % hz == 0 ? SwapPacingPolicy.VrrEngagement.UNKNOWN
+                    : fixed ? SwapPacingPolicy.VrrEngagement.NOT_DETECTED : SwapPacingPolicy.VrrEngagement.ACTIVE;
+            assertEquals(expected, runtime.statistics().swapPacing().vrr(), () -> runtime.statistics().toString());
+            assertEquals(5 * hz, host.ticks);
+            assertEquals(hz, runtime.statistics().servicesPerSecond(), 1);
+            assertEquals(hz, runtime.statistics().measuredPresentHz(), 1,
+                    "held swaps also feed the cadence diagnostics");
+            assertTrue(host.requests.stream().allMatch(r -> r.selection() instanceof PictureSelection.Latest));
+            if (!fixed && refresh % hz != 0) {
+                double immediate = intervalSpread(host.returns.subList(5, hz));
+                double held = intervalSpread(host.returns.subList(host.returns.size() - hz, host.returns.size()));
+                assertTrue(held < immediate / 10, "held " + held + ", immediate " + immediate);
+                // Work and presentation holds never move the scheduler's rational service deadlines.
+                for (int i = 0; i < host.ticksAt.size(); i++) {
+                    assertEquals((long) Math.ceil((i + 1) * (double) SECOND / hz), host.ticksAt.get(i));
+                }
+                assertTrue(host.deviceServices > host.ticks, "holds return to the input/audio polling loop");
+            }
+        }
+    }
+
+    private static double intervalSpread(List<Long> timestamps) {
+        double mean = (timestamps.getLast() - timestamps.getFirst()) / (double) (timestamps.size() - 1);
+        double sum = 0;
+        for (int i = 1; i < timestamps.size(); i++) {
+            double residual = timestamps.get(i) - timestamps.get(i - 1) - mean;
+            sum += residual * residual;
+        }
+        return Math.sqrt(sum / (timestamps.size() - 1));
+    }
+
+    @Test void vrrHoldsAreCancelledForInterpolationCaptureFocusAndBoundaries() {
+        for (String change : List.of("blend", "capture", "focus", "boundary", "late", "slow")) {
+            now = 0;
+            var host = new MeasuredHost(50, 120, false);
+            host.swapWait = Math.round(SECOND / 240.0);
+            var runtime = new LiveFrameRuntime(host, () -> now);
+            var last = runtime.iterate();
+            // A held picture has been drawn, but has no swap yet.
+            for (int i = 0; i < 500; i++) {
+                now = Math.max(now, last.wakeAtNanos());
+                last = runtime.iterate();
+                if (runtime.statistics().swapPacing().vrr() == SwapPacingPolicy.VrrEngagement.ACTIVE
+                        && last.services() == 1 && !last.presented()) break;
+                assertTrue(i < 499, "no hold");
+            }
+            int before = host.returns.size(), ticks = host.ticks;
+            switch (change) {
+                case "blend" -> host.interpolation = true;
+                case "capture" -> host.capture = true;
+                case "focus" -> host.focused = false;
+                case "boundary" -> host.boundary = "changed";
+                case "late" -> now += 40_000_000;
+                case "slow" -> {
+                    now += 20_000_000;
+                    host.extraWork = 30_000_000;
+                }
+            }
+            last = runtime.iterate();
+            if (change.equals("focus")) assertEquals(before, host.returns.size());
+            else if (change.equals("slow")) {
+                assertTrue(last.presented());
+                assertTrue(last.wakeAtNanos() <= now, "slow tick/draw work cannot hold a swap");
+            } else if (change.equals("late")) {
+                assertTrue(host.ticks > ticks, "late wake services input and audio before any swap");
+                assertTrue(last.presented());
+                assertTrue(runtime.statistics().discardedWallNanos() > 0, "an explicit rate drops the missed service");
+            }
+            if (!change.equals("slow")) {
+                assertEquals(SwapPacingPolicy.VrrEngagement.UNKNOWN, runtime.statistics().swapPacing().vrr());
+            }
+            if (change.equals("blend") || change.equals("capture")) {
+                runUntil(runtime, last, now + 3 * SECOND);
+                assertEquals(SwapPacingPolicy.VrrEngagement.UNKNOWN, runtime.statistics().swapPacing().vrr());
+                assertTrue(host.requests.stream().anyMatch(r -> change.equals("capture")
+                        ? r.capture() : r.selection() instanceof PictureSelection.Between));
+            }
+        }
+    }
+
+    @Test void aHoldLeavesRoomForItsBlockingSwap() {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 3_500_000;
+        // One expensive update raises the work margin to where its hold plus a swap would cross the next service.
+        host.slowWork.put(130, 13_000_000L);
+        host.slowSwapTick = 133;
+        host.slowSwap = 19_000_000;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var last = runUntil(runtime, runtime.iterate(), 2 * SECOND).getLast();
+        assertEquals(SwapPacingPolicy.VrrEngagement.ACTIVE, runtime.statistics().swapPacing().vrr());
+        assertTrue(host.deviceServices > host.ticks, "ordinary pictures were held before the slow update");
+        runUntil(runtime, last, 5 * SECOND);
+        assertEquals(0, runtime.statistics().discardedWallNanos());
+        for (int i = 0; i < host.ticksAt.size(); i++) {
+            // The slow work and slow swap may each delay the services straight after them, never the rest.
+            if (i >= 130 && i <= 135) continue;
+            assertEquals((long) Math.ceil((i + 1) * (double) SECOND / 60), host.ticksAt.get(i), "service " + i);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"3000000,0", "800000,900000"})
+    void aLateWakeFromAHoldGivesUpThePictureNotTheNextService(long lateWake, long hostWork) {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 3_500_000;
+        // A 12 ms update leaves under 1 ms spare around later holds; service 134 then needs almost two periods.
+        host.slowWork.put(130, 10_000_000L);
+        host.slowWork.put(134, 27_000_000L);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var last = runtime.iterate();
+        boolean overslept = false;
+        int swapsBefore = 0;
+        while (now < 5 * SECOND) {
+            now = Math.max(now, last.wakeAtNanos());
+            boolean held = last.services() == 1 && !last.presented();
+            if (!overslept && host.ticks == 133 && held) {
+                overslept = true;
+                swapsBefore = host.returns.size();
+                now += lateWake;
+                host.hostWork = hostWork;
+                last = runtime.iterate();
+                assertEquals(swapsBefore, host.returns.size(), "the swap no longer fits before the next service");
+                continue;
+            }
+            last = runtime.iterate();
+        }
+        assertTrue(overslept, "service 133 was held");
+        assertEquals((long) Math.ceil(134 * (double) SECOND / 60), host.ticksAt.get(133));
+        assertEquals(0, runtime.statistics().discardedWallNanos());
+        assertEquals(1, runtime.statistics().skippedPictures());
+    }
+
+    @Test void aHoldLeavesRoomForTheDeviceServiceAfterItsSwap() {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 3_500_000;
+        host.deviceWork = 500_000;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var last = runUntil(runtime, runtime.iterate(), SECOND * 3 / 2).getLast();
+        assertTrue(host.deviceServices > host.ticks + 1, "light work is still held");
+        // 13.1 ms of work and a 3.5 ms swap fit on their own, but not with the device service.
+        host.extraWork = 10_800_000;
+        host.slowWork.put(134, 15_900_000L);
+        runUntil(runtime, last, 5 * SECOND);
+        assertEquals((long) Math.ceil(134 * (double) SECOND / 60), host.ticksAt.get(133));
+        assertEquals(0, runtime.statistics().discardedWallNanos());
+    }
+
+    @Test void aHoldLeavesRoomForTheDeviceServiceOnEnteringItToo() {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 1_800_000;
+        // Seen once after a picture that is not held, so no late wake warns of it; then on both sides of a hold.
+        host.slowDevice.put(130, 2_000_000L);
+        host.slowDevice.put(133, 2_000_000L);
+        // With their draws, services 132 to 134 take 12.8, 12.7 and 29.5 ms: 133 could be held for only 0.1 ms.
+        host.slowWork.put(132, 10_500_000L);
+        host.slowWork.put(133, 11_900_000L);
+        host.slowWork.put(134, 27_200_000L);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runUntil(runtime, runtime.iterate(), 5 * SECOND);
+        assertTrue(host.deviceServices > host.ticks + 1, "light work is still held");
+        assertEquals((long) Math.ceil(134 * (double) SECOND / 60), host.ticksAt.get(133));
+        assertEquals(0, runtime.statistics().skippedPictures());
+        assertEquals(0, runtime.statistics().discardedWallNanos());
+    }
+
+    @Test void aServiceThatFallsDueWhileResumingAHoldRunsInTheSamePoll() {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 3_500_000;
+        host.extraWork = 10_800_000;
+        // Service 134 takes 29 ms with its draw, so little further delay would cost the one after it.
+        host.slowWork.put(134, 15_900_000L);
+        long nextService = (long) Math.ceil(134 * (double) SECOND / 60);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var last = runtime.iterate();
+        boolean crossed = false;
+        while (now < 5 * SECOND) {
+            now = Math.max(now, last.wakeAtNanos());
+            boolean resume = !crossed && host.ticks == 133 && last.services() == 1 && !last.presented();
+            if (resume) {
+                crossed = true;
+                now += 3_000_000;
+                assertTrue(now < nextService, "the host wakes before the service");
+                host.hostWork = 900_000;
+            }
+            last = runtime.iterate();
+            if (resume) assertEquals(1, last.services(), "the due service does not wait for another poll");
+        }
+        assertTrue(crossed, "service 133 was held");
+        assertTrue(host.ticksAt.get(133) - nextService < 900_000);
+        assertEquals(1, runtime.statistics().skippedPictures());
+        assertEquals(0, runtime.statistics().discardedWallNanos());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,150000", "3600000,3600000"})
+    void borderlineWorkWithWakeJitterDoesNotKeepDroppingPictures(long earliest, long latest) {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 3_500_000;
+        // Updates and draws of 11.6 and 13.1 ms leave under 0.1 ms spare; the later wake also passes the next service.
+        host.extraWork = 10_800_000;
+        var random = new java.util.Random(60);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var last = runtime.iterate();
+        boolean held = false;
+        while (host.ticks < 1_200) {
+            now = Math.max(now, last.wakeAtNanos());
+            if (held) now += earliest + (latest > earliest ? random.nextLong(latest - earliest) : 0);
+            last = runtime.iterate();
+            held = last.services() == 1 && !last.presented();
+        }
+        long skipped = runtime.statistics().skippedPictures();
+        assertTrue(skipped >= 1 && skipped <= 8, "skipped " + skipped);
+        assertEquals(host.requests.size() - host.returns.size() - (held ? 1 : 0), skipped, "every lost swap is counted");
+    }
+
+    @Test void aModuleBlendIsNeitherMeasuredNorHeld() {
+        var host = new MeasuredHost(60, 144, false);
+        host.swapWait = 3_500_000;
+        host.modulePicture = new PictureSelection.Between(0.5);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runUntil(runtime, runtime.iterate(), 5 * SECOND);
+        assertTrue(host.requests.stream().skip(1).allMatch(r -> r.selection() instanceof PictureSelection.Between),
+                "only the opening picture is exact");
+        assertEquals(SwapPacingPolicy.VrrEngagement.UNKNOWN, runtime.statistics().swapPacing().vrr());
+        assertEquals(host.ticks, host.deviceServices - 1, "every blend is shown at once");
+    }
+
+    @Test void rateWindowsExcludeFocusLossRegainAndBoundaryChanges() {
+        var host = new MeasuredHost(50, 120, false);
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var last = runtime.iterate();
+        runUntil(runtime, last, 3 * SECOND);
+        assertEquals(50, runtime.statistics().servicesPerSecond(), 1);
+        host.focused = false;
+        runtime.iterate();
+        now += 20 * SECOND;
+        runtime.iterate();
+        assertEquals(0, runtime.statistics().servicesPerSecond());
+        host.focused = true;
+        last = runtime.iterate();
+        assertEquals(0, runtime.statistics().servicesPerSecond());
+        last = runUntil(runtime, last, now + 3 * SECOND).getLast();
+        assertEquals(50, runtime.statistics().servicesPerSecond(), 1);
+        host.boundary = "resumed";
+        runtime.iterate();
+        assertEquals(0, runtime.statistics().servicesPerSecond());
+        assertEquals(0, runtime.statistics().picturesPerSecond());
+        assertEquals(0, runtime.statistics().blendedPerSecond());
+    }
+
+    @Test void measuredSwapLinesReachThePanelAndClipboardWithBoundedWidth() throws Exception {
+        var runtime = open(50, 120);
+        output = new DisplayOutput(1, 120);
+        config.setConfigValue(SonicConfiguration.DISPLAY_PACING, "EXACT");
+        field("liveFrames", runtime);
+        runUntil(runtime, runtime.iterate(), 3 * SECOND);
+        var lines = Engine.livePresentationPanelLines();
+        assertEquals("swap 20.0+/-0.0ms", lines.get(lines.size() - 2));
+        assertEquals("vrr UNKNOWN NOWAIT", lines.getLast());
+        var font = new com.openggf.graphics.PixelFont();
+        assertTrue(font.measureWidth(lines.get(lines.size() - 2),
+                0.5f) <= 85);
+        String clipboard = Engine.liveSchedulingDiagnostics();
+        assertTrue(clipboard.contains("swap 20.0+/-0.0ms"));
+        assertTrue(font.measureWidth(lines.getLast(), 0.5f) <= 85);
+        assertTrue(clipboard.contains("vrr UNKNOWN NOWAIT (swap-return inference)"));
+    }
 }

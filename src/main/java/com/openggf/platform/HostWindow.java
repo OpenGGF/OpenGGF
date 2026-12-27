@@ -12,7 +12,14 @@ public interface HostWindow extends AutoCloseable {
     record Insets(int left, int top, int right, int bottom) {
         public static final Insets NONE = new Insets(0, 0, 0, 0);
     }
-    record Output(long epoch, double refreshHz) { }
+    /**
+     * A refresh of zero is unknown. The presentation ceiling only caps Auto rendering:
+     * a host that cannot tell which output holds the window reports the fastest one there,
+     * and its preferred monitor as the placement refresh.
+     */
+    record Output(long epoch, double refreshHz, double presentationCeilingHz, double placementRefreshHz) {
+        public Output(long epoch, double refreshHz) { this(epoch, refreshHz, refreshHz, refreshHz); }
+    }
     record TextViewport(int x, int y, int width, int height, int logicalWidth, int logicalHeight) { }
     enum TouchAction { DOWN, MOVE, UP, CANCEL }
     enum Lifecycle { SURFACE_LOST, SURFACE_REGAINED, PAUSE, RESUME, CONTEXT_LOST }

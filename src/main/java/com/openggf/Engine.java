@@ -3814,7 +3814,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		liveFrames = createLiveFrameRuntime(new LiveEndpoints(this::renderScheduledFrame, window::swapBuffers,
 				window::swapInterval, () -> {
 					var output = window.output();
-					return new DisplayOutput(output.epoch(), (int) Math.round(output.refreshHz()));
+					return new DisplayOutput(output.epoch(), (int) Math.round(output.refreshHz()),
+							(int) Math.round(output.presentationCeilingHz()), (int) Math.round(output.placementRefreshHz()));
 				},
 				() -> com.openggf.audio.AudioManagerInternalAccess.speakerRateRegulated(audioManager), System::nanoTime));
 		while (!window.shouldClose()) {
@@ -3885,7 +3886,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					(int) projectionWidth, (int) realHeight, viewportWidth, viewportHeight,
 					configService, mods == null ? "none" : mods.enabledModSummary()),
 					FrameRateResolver.simulation(configService), FrameRateResolver.presentation(configService,
-							endpoints.output().get().advertisedRefreshHz()));
+							endpoints.output().get().presentationCeilingHz()));
 		}
 		report.play(playing, liveFrames.statistics().skippedPictures());
 	}
@@ -3899,7 +3900,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public LiveFrameRuntime.HostState hostState() {
 				DisplayOutput output = endpoints.output().get();
 				return new LiveFrameRuntime.HostState(FrameRateResolver.simulation(configService),
-						FrameRateResolver.presentation(configService, output.advertisedRefreshHz()), !paused, gameLoop.isPaused(), liveSchedulingBoundary(),
+						FrameRateResolver.presentation(configService, output.presentationCeilingHz()), !paused, gameLoop.isPaused(), liveSchedulingBoundary(),
 						liveCaptureController.state() == LiveCaptureController.State.ACTIVE,
 						suspension.requiresScenePicture() || liveStepPicturePending,
 						FrameRateResolver.pacing(configService), output,
@@ -3986,7 +3987,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				String.format(java.util.Locale.ROOT, "pic %.1f svc %.1f", stats.picturesPerSecond(), stats.servicesPerSecond()),
 				String.format(java.util.Locale.ROOT, "blend %.1f a%.2f", stats.blendedPerSecond(), stats.lastAlpha()),
 				"int " + stats.interpolation(),
-				LevelMotionAccess.panelOutcome(instance.levelManager));
+				LevelMotionAccess.panelOutcome(instance.levelManager),
+				stats.swapIntervalLine(), stats.vrrLine());
 	}
 
 	public static String liveSchedulingDiagnostics() {
@@ -4003,6 +4005,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				+ String.format(java.util.Locale.ROOT, "Interpolation: %s; alpha %.2f\nRates: %.1f pictures/s, %.1f blended/s, %.1f services/s\n",
 						stats.interpolation(), stats.lastAlpha(), stats.picturesPerSecond(), stats.blendedPerSecond(),
 						stats.servicesPerSecond())
+				+ stats.swapIntervalLine() + "\n" + stats.vrrLine() + " (swap-return inference)\n"
 				+ LevelMotionAccess.diagnostics(instance.levelManager) + "\n";
 	}
 

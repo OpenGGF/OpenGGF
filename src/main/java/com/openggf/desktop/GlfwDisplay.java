@@ -3,6 +3,9 @@ package com.openggf.desktop;
 import com.openggf.desktop.DisplayWindowController;
 import com.openggf.desktop.DisplayWindowController.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.system.MemoryUtil.NULL;
 
@@ -54,6 +57,23 @@ final class GlfwDisplay implements Desktop {
             }
         }
         return describe(selected);
+    }
+
+    @Override public OutputObservation outputObservation() {
+        // Only an unattached Wayland window needs the connected list; this runs every frame.
+        boolean wayland = glfwGetPlatform() == GLFW_PLATFORM_WAYLAND;
+        Monitor attached = describe(glfwGetWindowMonitor(window));
+        if (attached != null || !wayland) {
+            return DisplayWindowController.observeOutput(wayland, attached,
+                    attached != null ? attached : monitor(), List.of());
+        }
+        var connected = new ArrayList<Monitor>();
+        var handles = glfwGetMonitors();
+        if (handles != null) for (int i = 0; i < handles.limit(); i++) {
+            var monitor = describe(handles.get(i));
+            if (monitor != null) connected.add(monitor);
+        }
+        return DisplayWindowController.observeOutput(true, null, monitor(), connected);
     }
 
     private Monitor describe(long monitor) {

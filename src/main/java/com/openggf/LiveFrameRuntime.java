@@ -87,6 +87,13 @@ final class LiveFrameRuntime {
     private long rateStart, servicesAtRateStart, picturesAtRateStart, blendedAtRateStart;
     private double servicesPerSecond, picturesPerSecond, blendedPerSecond;
     private long pendingTicks;
+    private SwapPacingPolicy swapPacing;
+    private HostState measurementHost;
+    private PendingPresent pendingPresent;
+    private long swapBlockedNanos;
+
+    /** A drawn picture whose swap waits for an even deadline; no later service may be delayed by it. */
+    private record PendingPresent(long deadline, long nextTickDeadline) { }
 
     LiveFrameRuntime(Owner owner, LongSupplier monotonicNanos) {
         this.owner = Objects.requireNonNull(owner);
@@ -99,7 +106,9 @@ final class LiveFrameRuntime {
         try {
             step = run();
         } finally {
+            long serviced = clock.getAsLong();
             owner.serviceDevice();
+            if (swapPacing != null) swapPacing.observeDevice(clock.getAsLong() - serviced);
         }
         if (step.reanchorDelay() == NO_REANCHOR) {
             return new Iteration(step.services(), step.presented(), step.wakeAtNanos());
@@ -115,6 +124,7 @@ final class LiveFrameRuntime {
         cadence = EXACT;
         policy.release();
         load.interrupt();
+        pendingPresent = null;
         if (scheduler != null) scheduler.reset();
         swapInterval = 0;
         pendingTicks = 0;
@@ -132,8 +142,36 @@ final class LiveFrameRuntime {
         output = host.output();
         if (changed || outputChanged || !host.interpolation()) load.reset();
         long elapsed = first || changed ? 0 : now - anchor;
+        if (!host.equals(measurementHost) || changed || suspended || elapsed < 0
+                || boundary != null && !boundary.equals(host.boundary())) {
+            swapPacing = new SwapPacingPolicy(host.regionHz(), host.output().windowRefreshHz());
+            pendingPresent = null;
+            restartRates(now);
+            measurementHost = host;
+        }
+        if (host.focused()) sampleRates(now);
+        if (pendingPresent != null) {
+            var pending = pendingPresent;
+            // The anchor stays put, so the wait still counts toward the next service.
+            if (now < pending.deadline()) return new Step(0, false, pending.deadline(), NO_REANCHOR);
+            pendingPresent = null;
+            // Reading the host state takes time too and can cross the next service, so ask the clock again.
+            now = clock.getAsLong();
+            elapsed = now - anchor;
+            swapPacing.observeWake(now - pending.deadline());
+            boolean fits = swapPacing.swapFits(now, pending.nextTickDeadline());
+            // A late wake spent the time kept for the swap. Drop this picture, never the next service.
+            if (!fits) skippedPictures++;
+            if (now < pending.nextTickDeadline()) {
+                if (!fits) return new Step(0, false, pending.nextTickDeadline(), NO_REANCHOR);
+                long returned = swap();
+                policy.observeSwap(returned);
+                swapPacing.observeSwap(returned, swapBlockedNanos);
+                return new Step(0, true, pending.nextTickDeadline(), NO_REANCHOR);
+            }
+            // The host woke late. Service due input and audio before replacing the stale picture.
+        }
         anchor = now;
-        sampleRates(now);
         if (swapInterval == 0) applySwapInterval(1);
         if (!host.focused()) {
             interpolationStatus = InterpolationStatus.UNFOCUSED;
@@ -253,7 +291,11 @@ final class LiveFrameRuntime {
                 }
             }
         }
-        if (changed) policy.boundaryChanged();
+        if (changed) {
+            policy.boundaryChanged();
+            swapPacing.reset();
+            restartRates(clock.getAsLong());
+        }
         // Only a batch that stayed governed measures headroom; a boundary, pause or capture
         // that began during it is a gap in the eligible streak.
         boolean eligible = governed && !changed && usable(host);
@@ -325,7 +367,23 @@ final class LiveFrameRuntime {
             latestBarrier = true;
             wake = anchor + tickDelay;
         }
+        // Only an ordinary required picture is measured or held. Blends (including a module's own),
+        // load-shed interpolation, recovery, stalls, capture and stepping present at once.
+        boolean measure = !probing && !governed && !changed && !paused && !recovering && !drawn && !forcedPicture
+                && completed == 1 && pendingTicks == 0 && batch.discardedWallNanos() == 0
+                && !host.captureActive() && !host.screenshotPending()
+                && scheduler.fullPictureRate() && picture.selection() instanceof PictureSelection.Latest;
+        if (measure) {
+            swapPacing.observeWork(drawEnded - batchStart);
+            long nextTick = anchor + tickDelay;
+            long deadline = swapPacing.presentDeadline(nextTick - ceilingPeriod(regionHz), nextTick, drawEnded);
+            if (deadline > drawEnded) {
+                pendingPresent = new PendingPresent(deadline, nextTick);
+                return new Step(completed, false, deadline, NO_REANCHOR);
+            }
+        } else swapPacing.reset();
         long returned = swap();
+        if (measure) swapPacing.observeSwap(returned, swapBlockedNanos);
         if (eligible && !drawn) {
             load.observeDraw(drawEnded - drawStarted);
             load.observeSwap(returned - drawEnded);
@@ -374,7 +432,7 @@ final class LiveFrameRuntime {
     // Leave a newly crossed deadline for the next poll when the work fits in one
     // refresh. The previous swap's wait is not part of the cost of drawing.
     private boolean fitsSpareRefresh(HostState host, long spent) {
-        return host.output().advertisedRefreshHz() > regionHz && lastWindowDrawNanos > 0
+        return host.output().windowRefreshHz() > regionHz && lastWindowDrawNanos > 0
                 && lastWindowDrawNanos < refreshPeriod(host) - spent;
     }
 
@@ -401,7 +459,11 @@ final class LiveFrameRuntime {
         if (due > completed) discardedWallNanos = saturatedAdd(discardedWallNanos,
                 (long) (due - completed) * SECOND / regionHz);
         boolean changedDuringTick = !boundary.equals(host.boundary());
-        if (host.forcedPicture() || changedDuringTick) policy.boundaryChanged();
+        swapPacing.reset();
+        if (host.forcedPicture() || changedDuringTick || !host.focused()) {
+            policy.boundaryChanged();
+            restartRates(clock.getAsLong());
+        }
         boolean recoverNext = automatic && host.automaticWindow() && !owner.requiresOwnPicture();
         var paced = changed || changedDuringTick || host.screenshotPending() ? null : pacingPicture(host, 0);
         if (!owner.draw(paced == null ? exactPicture(host.captureActive()) : windowPicture(paced))) return aborted(completed);
@@ -452,7 +514,7 @@ final class LiveFrameRuntime {
     private static InterpolationStatus inactiveStatus(HostState host) {
         if (!host.interpolation()) return InterpolationStatus.OFF;
         if (!host.automaticPictureCap() && host.pictureCap() <= host.regionHz()) return InterpolationStatus.FPS_LIMIT;
-        if (host.output().advertisedRefreshHz() > 0 && host.output().advertisedRefreshHz() <= host.regionHz())
+        if (host.output().windowRefreshHz() > 0 && host.output().windowRefreshHz() <= host.regionHz())
             return InterpolationStatus.PANEL_RATE;
         if (host.pictureCap() <= host.regionHz()) return InterpolationStatus.FPS_LIMIT;
         if (host.hostPaused()) return InterpolationStatus.PAUSED;
@@ -465,11 +527,19 @@ final class LiveFrameRuntime {
     private void sampleRates(long now) {
         long span = now - rateStart;
         if (span < SECOND) return;
-        if (rateStart != 0) {
-            servicesPerSecond = (services - servicesAtRateStart) * (double) SECOND / span;
-            picturesPerSecond = (pictures - picturesAtRateStart) * (double) SECOND / span;
-            blendedPerSecond = (blendedPictures - blendedAtRateStart) * (double) SECOND / span;
-        }
+        servicesPerSecond = (services - servicesAtRateStart) * (double) SECOND / span;
+        picturesPerSecond = (pictures - picturesAtRateStart) * (double) SECOND / span;
+        blendedPerSecond = (blendedPictures - blendedAtRateStart) * (double) SECOND / span;
+        startRateWindow(now);
+    }
+
+    /** Focus loss and boundaries start a new window, so idle time never dilutes a rate. */
+    private void restartRates(long now) {
+        startRateWindow(now);
+        servicesPerSecond = picturesPerSecond = blendedPerSecond = 0;
+    }
+
+    private void startRateWindow(long now) {
         rateStart = now;
         servicesAtRateStart = services;
         picturesAtRateStart = pictures;
@@ -482,10 +552,13 @@ final class LiveFrameRuntime {
     }
 
     private long swap() {
+        long started = clock.getAsLong();
         owner.swap();
         swaps++;
         unpresented = false;
-        return clock.getAsLong();
+        long returned = clock.getAsLong();
+        swapBlockedNanos = returned - started;
+        return returned;
     }
 
     /** Start the host clock with no service credit from the display. */
@@ -513,7 +586,7 @@ final class LiveFrameRuntime {
 
     private boolean configure(HostState host) {
         int hz = host.regionHz(), cap = host.pictureCap();
-        int refresh = host.output().advertisedRefreshHz();
+        int refresh = host.output().windowRefreshHz();
         // A known slower panel limits blocking swaps even with a higher configured cap.
         boolean fullRate = cap >= hz
                 && (refresh <= 0 || refresh >= hz - DisplayCadencePolicy.REFRESH_TOLERANCE_HZ);
@@ -535,6 +608,9 @@ final class LiveFrameRuntime {
     private Step aborted(int completed) {
         load.interrupt();
         toExact();
+        swapPacing.reset();
+        pendingPresent = null;
+        restartRates(clock.getAsLong());
         scheduler.reset();
         scheduler.invalidatePhase();
         latestBarrier = true;
@@ -553,12 +629,13 @@ final class LiveFrameRuntime {
         return new Statistics(regionHz, pictureCap, name, policy.reason().name(), policy.measuredHz(),
                 swapInterval, services, pictures, swaps, pendingTicks, discardedWallNanos,
                 lateServices, skippedPictures, recoveredServices, interpolationStatus, servicesPerSecond,
-                picturesPerSecond, blendedPerSecond, lastAlpha);
+                picturesPerSecond, blendedPerSecond, lastAlpha,
+                swapPacing == null ? SwapPacingPolicy.Measurement.UNKNOWN : swapPacing.measurement());
     }
 
-    /** Longest a blocking swap may hold after a draw at the advertised refresh, or zero when unknown. */
+    /** Expected longest hold of a blocking swap after a draw, or zero when no refresh is known. */
     private static long refreshPeriod(HostState host) {
-        int refresh = host.output().advertisedRefreshHz();
+        int refresh = host.output().budgetRefreshHz();
         return refresh > 0 ? ceilingPeriod(refresh) : 0;
     }
 
@@ -574,7 +651,18 @@ final class LiveFrameRuntime {
                       long pendingTicks, long discardedWallNanos, long lateServices, long skippedPictures,
                       long recoveredServices, InterpolationStatus interpolation,
                       double servicesPerSecond, double picturesPerSecond, double blendedPerSecond,
-                      double lastAlpha) { }
+                      double lastAlpha, SwapPacingPolicy.Measurement swapPacing) {
+        String swapIntervalLine() {
+            if (Double.isNaN(swapPacing.meanNanos())) return "swap unknown";
+            boolean narrow = swapPacing.meanNanos() < 100e6 && swapPacing.spreadNanos() < 100e6;
+            return String.format(java.util.Locale.ROOT, narrow ? "swap %.1f+/-%.1fms" : "swap %.0f+/-%.0fms",
+                    swapPacing.meanNanos() / 1e6, swapPacing.spreadNanos() / 1e6);
+        }
+        String vrrLine() {
+            return "vrr " + swapPacing.vrr()
+                    + (swapPacing.reason() == SwapPacingPolicy.Reason.NO_SWAP_WAIT ? " NOWAIT" : "");
+        }
+    }
 
     /** Why window pictures are or are not blended; diagnostics only, never a scheduling input. */
     enum InterpolationStatus {
