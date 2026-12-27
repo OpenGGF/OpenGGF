@@ -246,6 +246,8 @@ under the matching area heading; see the
 - **Crash reports** can open the issue form even with a long list of mods.
   Closing a ROM now reports a read error to any remaining readers.
 
+- Sonic CD reads several blocks of a CHD together to shorten the wait when
+  loading an act or travelling through time.
 - Sonic CD rechecks failed CHD blocks one at a time after a parallel read,
   even when several fail together. If a block fails twice, the launch screen names
   the file, block and codec and points to **Settings → Files**. In 0.8.20261226
