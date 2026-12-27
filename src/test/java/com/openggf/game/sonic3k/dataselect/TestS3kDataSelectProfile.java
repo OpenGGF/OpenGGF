@@ -8,6 +8,9 @@ import com.openggf.game.NoOpDataSelectProvider;
 import com.openggf.game.dataselect.DataSelectDestination;
 import com.openggf.game.dataselect.DataSelectExitTransition;
 import com.openggf.game.dataselect.DataSelectHostProfile;
+import com.openggf.game.dataselect.DataSelectSessionController;
+import com.openggf.game.save.SaveSlotSummary;
+import com.openggf.game.save.SaveSlotState;
 import com.openggf.game.save.SelectedTeam;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
@@ -314,11 +317,10 @@ class TestS3kDataSelectProfile {
         );
         List<DataSelectDestination> destinations = profile.clearRestartDestinations(payload);
 
-        assertEquals(12, destinations.size());
-        assertEquals(13, profile.clearRestartSelectionCount(payload));
+        assertEquals(13, destinations.size());
+        assertEquals(14, profile.clearRestartSelectionCount(payload));
         assertEquals(new DataSelectDestination(Sonic3kZoneIds.ZONE_AIZ, 0), destinations.getFirst());
-        assertEquals(new DataSelectDestination(Sonic3kZoneIds.ZONE_SSZ, 0), destinations.getLast());
-        assertFalse(destinations.contains(new DataSelectDestination(Sonic3kZoneIds.ZONE_DEZ, 0)));
+        assertEquals(new DataSelectDestination(Sonic3kZoneIds.ZONE_DEZ, 0), destinations.getLast());
         assertFalse(destinations.contains(new DataSelectDestination(Sonic3kZoneIds.ZONE_DDZ, 0)));
     }
 
@@ -339,10 +341,13 @@ class TestS3kDataSelectProfile {
         );
         List<DataSelectDestination> destinations = profile.clearRestartDestinations(payload);
 
-        assertEquals(13, destinations.size());
-        assertEquals(14, profile.clearRestartSelectionCount(payload));
-        assertEquals(new DataSelectDestination(Sonic3kZoneIds.ZONE_DEZ, 0), destinations.getLast());
-        assertFalse(destinations.contains(new DataSelectDestination(Sonic3kZoneIds.ZONE_DDZ, 0)));
+        assertEquals(14, destinations.size());
+        assertEquals(15, profile.clearRestartSelectionCount(payload));
+        assertEquals(new DataSelectDestination(Sonic3kZoneIds.ZONE_DDZ, 0), destinations.getLast());
+        var tails = new LinkedHashMap<>(payload);
+        tails.put("mainCharacter", "tails");
+        assertEquals(new DataSelectDestination(Sonic3kZoneIds.ZONE_DEZ, 0),
+                profile.clearRestartDestinations(tails).getLast());
     }
 
     @Test
@@ -400,11 +405,22 @@ class TestS3kDataSelectProfile {
         );
         List<DataSelectDestination> destinations = profile.clearRestartDestinations(payload);
 
-        assertEquals(11, destinations.size());
-        assertEquals(12, profile.clearRestartSelectionCount(payload));
+        assertEquals(12, destinations.size());
+        assertEquals(13, profile.clearRestartSelectionCount(payload));
         assertTrue(destinations.contains(new DataSelectDestination(Sonic3kZoneIds.ZONE_HPZ, 1)));
-        assertEquals(new DataSelectDestination(Sonic3kZoneIds.ZONE_HPZ, 1), destinations.getLast());
-        assertFalse(destinations.contains(new DataSelectDestination(Sonic3kZoneIds.ZONE_SSZ, 1)));
+        assertEquals(new DataSelectDestination(Sonic3kZoneIds.ZONE_SSZ, 1), destinations.getLast());
+        var controller = new DataSelectSessionController(profile);
+        controller.loadSlotSummaries(List.of(new SaveSlotSummary(
+                1, SaveSlotState.VALID, payload)));
+        controller.moveSelection(1);
+        assertNull(controller.currentClearRestartDestination());
+        controller.cycleClearRestart(-1);
+        assertEquals(destinations.getLast(), controller.currentClearRestartDestination());
+        assertEquals(1, controller.confirmSelection().act());
+        controller.cycleClearRestart(1);
+        assertEquals(destinations.getFirst(), controller.currentClearRestartDestination());
+        controller.cycleClearRestart(-1);
+        assertEquals(destinations.getLast(), controller.currentClearRestartDestination());
         assertFalse(destinations.contains(new DataSelectDestination(Sonic3kZoneIds.ZONE_DEZ, 0)));
         assertFalse(destinations.contains(new DataSelectDestination(Sonic3kZoneIds.ZONE_DDZ, 0)));
     }

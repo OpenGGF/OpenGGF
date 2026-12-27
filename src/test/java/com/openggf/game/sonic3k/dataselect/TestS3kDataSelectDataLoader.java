@@ -113,7 +113,10 @@ class TestS3kDataSelectDataLoader {
             for (byte[] palette : loader.getFinishCardPalettes()) {
                 assertTrue(palette.length > 0);
             }
-            assertEquals(15, loader.getZoneCardPalettes().length);
+            assertEquals(18, loader.getZoneCardPalettes().length);
+            for (int index = 14; index < 18; index++) {
+                assertEquals(70, loader.getSlotIconPatterns(index).length);
+            }
             for (byte[] palette : loader.getZoneCardPalettes()) {
                 assertTrue(palette.length > 0);
             }
