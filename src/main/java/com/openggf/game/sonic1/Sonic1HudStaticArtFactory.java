@@ -11,6 +11,9 @@ import com.openggf.level.objects.HudStaticArtFactory;
 import com.openggf.level.objects.HudStaticArtFactory.Layout;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
+import com.openggf.level.render.SpriteMappingPieces;
+
+import java.util.List;
 
 public final class Sonic1HudStaticArtFactory {
     /** Map_HUD / Map_HUD_internal, World REV01; byte counts and five-byte pieces. */
@@ -24,7 +27,8 @@ public final class Sonic1HudStaticArtFactory {
         return HudStaticArtFactory.create(textPatterns, livesPatterns, LAYOUT);
     }
 
-    static HudStaticArt create(Pattern[] textPatterns, Pattern[] livesPatterns, HudSatLayout mapping) {
+    static HudStaticArt create(Pattern[] textPatterns, Pattern[] livesPatterns, HudSatLayout mapping,
+                               int facePalette) {
         HudStaticArt common = create(textPatterns, livesPatterns);
         if (common == null || mapping == null) {
             return common;
@@ -34,9 +38,34 @@ public final class Sonic1HudStaticArtFactory {
         SpriteMappingFrame normal = mapping.frame(false, false, false);
         SpriteMappingFrame time = labelRow(normal, -0x70, 32);
         SpriteMappingFrame rings = labelRow(normal, -0x60, 40);
+        SpriteMappingFrame lives = common.livesFrame();
+        if (facePalette != 0) {
+            var face = lives.pieces().getFirst();
+            lives = new SpriteMappingFrame(List.of(SpriteMappingPieces.withAttributes(face, face.tileIndex(),
+                    face.hFlip(), face.vFlip(), facePalette, face.priority()), lives.pieces().getLast()));
+        }
         return new HudStaticArt(common.patterns(), common.scoreFrame(), common.debugScoreFrame(),
-                time, time, rings, rings,
-                common.livesFrame());
+                time, time, rings, rings, lives);
+    }
+
+    static void installTails(Pattern[] lives, Pattern[] donor, boolean s3k) {
+        // Both donors store a 2x2 face on the character palette followed by a 4x2
+        // name and counter on HUD line 1. Keep S1's lower row (multiply sign and digits).
+        System.arraycopy(donor, 0, lives, 0, 4);
+        int yellow = s3k ? 5 : 12;
+        for (int tile = 4; tile < 12; tile += 2) {
+            Pattern name = donor[tile];
+            for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++) {
+                for (int x = 0; x < Pattern.PATTERN_WIDTH; x++) {
+                    int colour = name.getPixel(x, y);
+                    if (colour == 0) continue;
+                    // S1 uses yellow 15, white 6 and black 1. S3K adds a white highlight.
+                    int ink = colour == yellow ? 15 : (s3k && colour == 1 ? 6 : 1);
+                    name.setPixel(x, y, (byte) ink);
+                }
+            }
+            lives[tile] = name;
+        }
     }
 
     private static SpriteMappingFrame labelRow(SpriteMappingFrame frame, int y, int width) {
