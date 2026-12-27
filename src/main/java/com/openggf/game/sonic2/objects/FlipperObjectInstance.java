@@ -5,7 +5,6 @@ import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.solid.ContactKind;
 import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.level.objects.BoxObjectInstance;
@@ -55,8 +54,6 @@ public class FlipperObjectInstance extends BoxObjectInstance
         };
     }
 
-    private static final int TYPE_VERTICAL = 0;
-    private static final int TYPE_HORIZONTAL = 1;
     /** Reads a slope sample using the active program's table addresses. */
     @FunctionalInterface
     public interface SlopeTableReader {

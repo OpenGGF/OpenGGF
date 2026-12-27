@@ -11,7 +11,6 @@ import starpost.people.Cast;
 import starpost.people.People;
 import starpost.people.Taste;
 import starpost.people.VillagerDef;
-import starpost.scene.Sfx;
 
 /**
  * Barnaby, a Rocky seal: the old fisherman on the lake jetty with exactly one story (the giant

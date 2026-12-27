@@ -19,7 +19,6 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
-import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectProvider;
@@ -74,8 +73,6 @@ public class Sonic1CollapsingFloorObjectInstance extends AbstractObjectInstance
     // MvSonicOnPtfm2 hardcodes "subi.w #9,d0" for the ground half-height.
     private static final int PLATFORM_HALF_HEIGHT = 9;
 
-    // From disassembly: move.b #$44,obActWid(a0)
-    private static final int ACTIVE_WIDTH = 0x44;
 
     // From disassembly: move.b #4,obPriority(a0)
     private static final int PRIORITY = 4;

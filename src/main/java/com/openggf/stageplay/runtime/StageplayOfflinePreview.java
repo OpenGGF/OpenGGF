@@ -5,7 +5,6 @@ import com.openggf.serialization.EngineMappers;
 import com.openggf.platform.EngineThreads;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.openggf.data.RomIdentity;
 import com.openggf.game.session.EngineServices;
 import com.openggf.mods.scene.SceneImage;
 import com.openggf.stageplay.StageplayDocument;

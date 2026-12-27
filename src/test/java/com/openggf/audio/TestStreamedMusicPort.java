@@ -2,10 +2,6 @@ package com.openggf.audio;
 
 import org.junit.jupiter.api.Test;
 
-import com.openggf.audio.rewind.AudioSourceDescriptor;
-
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestStreamedMusicPort {

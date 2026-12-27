@@ -175,11 +175,6 @@ public final class FaunaCatalog {
                 motion, frames, ticks, false));
     }
 
-    /** An S3K badnik with Nemesis art on palette line 1. */
-    private void s3n(String key, String name, long zones, int art, int map, int motion, int[] frames, int ticks) {
-        all.add(new FaunaDef(key, name, "s3k", zones, RomSpriteRequest.of(art, Compression.NEMESIS, map, 1),
-                motion, frames, ticks, false));
-    }
 
     /** An S3K badnik with uncompressed DPLC-streamed art on palette line 1. */
     private void s3u(String key, String name, long zones, int art, int size, int map, int dplc, int motion,

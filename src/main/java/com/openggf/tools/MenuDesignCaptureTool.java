@@ -5,7 +5,6 @@ import com.openggf.graphics.OrthoMatrix;
 import com.openggf.ContentImportScreen;
 import com.openggf.ContentImportScreenRenderer;
 import com.openggf.ContentImportService;
-import com.openggf.ModManagerScreenHost;
 import com.openggf.ModSubsystem;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;

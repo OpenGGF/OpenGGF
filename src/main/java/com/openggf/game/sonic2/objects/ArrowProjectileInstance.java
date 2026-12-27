@@ -38,7 +38,6 @@ public class ArrowProjectileInstance extends AbstractObjectInstance
 
     private static final int ARROW_VELOCITY = 0x400; // Fixed-point 8.8 = 4 pixels/frame
     private static final int COLLISION_FLAGS = 0x9B; // HURT (0x80) + size index 0x1B
-    private static final int COLLISION_SIZE_INDEX = 0x1B; // 27
     private static final int X_RADIUS = 0x10; // 16 pixels
     private static final int Y_RADIUS = 0x08; // 8 pixels
     private static final int PRIORITY = 4;

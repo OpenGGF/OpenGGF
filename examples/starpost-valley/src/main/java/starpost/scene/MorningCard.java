@@ -2,7 +2,6 @@ package starpost.scene;
 
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
-import starpost.core.Calendar;
 import starpost.core.Game;
 import starpost.ui.Text;
 

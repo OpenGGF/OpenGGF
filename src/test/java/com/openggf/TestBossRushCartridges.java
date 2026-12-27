@@ -5,7 +5,6 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.graphics.GraphicsManager;
-import com.openggf.mods.run.RunEndReason;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;

@@ -6,7 +6,6 @@ import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.internal.LevelDebugPlacementProvider;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.common.CdObject;
 import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.level.LevelManager;

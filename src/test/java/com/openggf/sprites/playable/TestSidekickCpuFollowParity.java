@@ -6,21 +6,15 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
-import com.openggf.game.LevelEventProvider;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.SidekickCpuRules;
 import com.openggf.game.sonic2.Sonic2GameModule;
-import com.openggf.game.sonic2.objects.EggPrisonButtonObjectInstance;
-import com.openggf.game.sonic2.objects.RisingLavaObjectInstance;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager;
-import com.openggf.game.sonic3k.objects.IczSwingingPlatformObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.ObjectInstance;
-import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
@@ -1713,11 +1707,6 @@ class TestSidekickCpuFollowParity {
         level.set(GameServices.level(), null);
     }
 
-    private static void setApparentAct(int act) throws Exception {
-        Field apparentAct = GameServices.level().getClass().getDeclaredField("apparentAct");
-        apparentAct.setAccessible(true);
-        apparentAct.setInt(GameServices.level(), act);
-    }
 
     private static void installStandaloneGameModule(GameModule module) {
         GameModuleRegistry.setCurrent(module);
@@ -1731,31 +1720,9 @@ class TestSidekickCpuFollowParity {
         field.setBoolean(target, value);
     }
 
-    private static void installEmptyObjectManager() throws Exception {
-        Field field = GameServices.level().getClass().getDeclaredField("objectManager");
-        field.setAccessible(true);
-        field.set(GameServices.level(), new ObjectManager(List.of(), null, 0, null, null));
-    }
 
-    private static void installObjectManager(ObjectManager objectManager) throws Exception {
-        Field field = GameServices.level().getClass().getDeclaredField("objectManager");
-        field.setAccessible(true);
-        field.set(GameServices.level(), objectManager);
-    }
 
-    private static void setControllerState(SidekickCpuController controller,
-                                           SidekickCpuController.State state) throws Exception {
-        Field stateField = SidekickCpuController.class.getDeclaredField("state");
-        stateField.setAccessible(true);
-        stateField.set(controller, state);
-    }
 
-    private static void setControllerInt(SidekickCpuController controller, String fieldName, int value)
-            throws Exception {
-        Field field = SidekickCpuController.class.getDeclaredField(fieldName);
-        field.setAccessible(true);
-        field.setInt(controller, value);
-    }
 
     private static void setJumpPressHistorySlot(AbstractPlayableSprite sprite, int slot, boolean value)
             throws Exception {

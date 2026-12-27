@@ -4,7 +4,6 @@ import com.openggf.i18n.UiMessages;
 import com.openggf.platform.EngineThreads;
 
 import java.util.Map;
-import com.openggf.data.RomIdentity;
 import com.openggf.data.RomManager;
 import com.openggf.stageplay.StageplayDocument;
 import com.openggf.stageplay.StageplayStore;

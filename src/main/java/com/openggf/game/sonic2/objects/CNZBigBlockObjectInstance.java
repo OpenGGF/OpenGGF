@@ -53,7 +53,6 @@ public class CNZBigBlockObjectInstance extends BoxObjectInstance
 
     // Movement type from subtype
     private static final int MOVE_HORIZONTAL = 0x00;
-    private static final int MOVE_VERTICAL = 0x02;
 
     // Position tracking (16.16 fixed point)
     // The ROM uses 32-bit positions with 16-bit integer and 16-bit fractional parts

@@ -2822,29 +2822,6 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         registerSheet(ObjectArtKeys.HIDDEN_BONUS, sheet);
     }
 
-    /**
-     * Creates hidden bonus sprite mappings from S1 disassembly Map_Bonus_internal.
-     * <p>
-     * S1 5-byte piece format: y_offset, size, pattern_word, x_offset.
-     * Size 0x05 = 2x2 (16x16 pixels).
-     */
-    private List<SpriteMappingFrame> createHiddenBonusMappings() {
-        List<SpriteMappingFrame> frames = new ArrayList<>();
-
-        // Frame 0: .blank — 0 pieces (empty, used for subtype 0 = 0 points)
-        frames.add(new SpriteMappingFrame(List.of()));
-
-        // Frame 1: ._10000 — spritePiece -$10, -$C, 4, 3, 0, 0, 0, 0, 0
-        frames.add(new SpriteMappingFrame(List.of()));
-
-        // Frame 2: ._1000 — spritePiece -$10, -$C, 4, 3, $C, 0, 0, 0, 0
-        frames.add(new SpriteMappingFrame(List.of()));
-
-        // Frame 3: ._100 — spritePiece -$10, -$C, 4, 3, $18, 0, 0, 0, 0
-        frames.add(new SpriteMappingFrame(List.of()));
-
-        return frames;
-    }
 
     /**
      * Loads spiked pole helix art (GHZ only).

@@ -87,7 +87,6 @@ public final class FmSfxRenderTool {
     private static final double DEFAULT_RATE = 44_100.0;
     private static final double DEFAULT_SFX_MAX_SECONDS = 5.0;
     private static final double DEFAULT_MUSIC_MAX_SECONDS = 30.0;
-    private static final int PSG_CHANNELS = 4;
     private static final int DEFAULT_PHYSICAL_CAPTURE_CAPACITY = 1_000_000;
 
     private FmSfxRenderTool() {

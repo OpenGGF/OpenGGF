@@ -34,7 +34,6 @@ import java.util.TreeMap;
  */
 public final class LevelTileUsageLocatorTool {
     private static final int CELL = 128;
-    private static final int CHUNK = 16;
 
     private LevelTileUsageLocatorTool() {
     }
