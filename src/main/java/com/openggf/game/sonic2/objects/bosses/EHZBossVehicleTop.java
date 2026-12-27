@@ -68,8 +68,11 @@ public class EHZBossVehicleTop extends AbstractBossChild implements RewindRecrea
                 animationState.setAnimId(2);
             }
 
-            boolean ball = player != null && (player.getRolling() || player.getAir() || player.getPinballMode());
-            if (ball && animationState.getAnimId() != 2) {
+            // loc_2F906 (s2.asm:64139-64148) checks routine 4 on either player.
+            boolean hurt = (player != null && player.isHurt())
+                    || (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite partner
+                        && partner.isHurt());
+            if (hurt && animationState.getAnimId() != 2) {
                 animationState.setAnimId(3);
             }
         }
