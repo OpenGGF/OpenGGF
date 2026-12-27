@@ -2,6 +2,7 @@ package com.openggf.editor;
 
 import com.openggf.control.InputHandler;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +22,9 @@ public final class FileWindowsForTests implements FileDialogs {
     }
 
     public Request last() { return asked.getLast(); }
-    public void choose(Path path) { var waiting = answer; answer = null; waiting.chosen(path); }
+    /** As the computer's windows do, this one has asked about a file to save that is there already. */
+    public void choose(Path path) { choose(path, last().kind() == Kind.SAVE && Files.exists(path)); }
+    public void choose(Path path, boolean replace) { var waiting = answer; answer = null; waiting.chosen(path, replace); }
     public void none(None why) { var waiting = answer; answer = null; waiting.none(why); }
 
     @Override public boolean waiting() { return answer != null; }

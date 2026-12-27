@@ -152,6 +152,17 @@ public final class LevelEditorController {
     public void finishPendingEdits() { pendingEditsFinisher.run(); }
     public String statusText() { return statusText; }
     public void setStatus(String text) { statusText = Objects.requireNonNull(text, "text"); statusNotification = true; statusCount++; }
+    /** Runs a command the creator chose. One that cannot be carried out says why, and the work stays open as it is. */
+    public void attempt(Runnable command) {
+        try { command.run(); }
+        catch (IllegalStateException | IllegalArgumentException | UnsupportedOperationException | java.io.UncheckedIOException
+                | com.openggf.game.modzone.ModZoneRegistrationException refused) {
+            java.util.logging.Logger.getLogger(LevelEditorController.class.getName()).log(java.util.logging.Level.WARNING, "Editor command refused", refused);
+            String reason = refused.getMessage();
+            setStatus(reason == null || reason.isBlank() ? UiMessages.text("editor.hud.command_failed") : reason);
+        }
+    }
+
     /** Grows with every message, so the same words said twice are news twice. */
     public int statusCount() { return statusCount; }
     public boolean hasStatusNotification() { return statusNotification; }

@@ -514,7 +514,8 @@ public final class ProjectHubIndex implements AutoCloseable {
         }
     }
 
-    private static Path uniqueProjectPath(Path dir, String stem) {
+    /** A project file in {@code dir} that is not there yet, named after {@code stem}. */
+    public static Path uniqueProjectPath(Path dir, String stem) {
         Path candidate = dir.resolve(stem + ".ogfproject").toAbsolutePath().normalize();
         int n = 2;
         while (Files.exists(candidate)) {

@@ -40633,6 +40633,14 @@
       "reviewed": false
     }
   },
+  "editor.welcome.save.open_elsewhere": "이 프로젝트는 다른 편집기에서 열려 있어요. 변경한 내용은 새 이름으로 저장하세요.",
+  "@editor.welcome.save.open_elsewhere": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "4b389b4a2d4964e15cfa927e44a9369e3800ca7d7d25ca3b0d45f985fff6bbd2",
+      "reviewed": false
+    }
+  },
   "editor.welcome.versions.initial": "처음 저장본",
   "@editor.welcome.versions.initial": {
     "x-openggf": {

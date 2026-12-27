@@ -118,6 +118,9 @@ class TestFileWindowsInMenus {
         assertFalse(menu.mayReplace(saved));
         windows.choose(saved);
         assertTrue(menu.mayReplace(saved), "The window has already asked");
+        menu.editField("path");
+        windows.choose(saved, false);
+        assertFalse(menu.mayReplace(saved), "This file has appeared since the window closed");
 
         // A folder that is not there yet: its nearest neighbour is.
         assertEquals(folder.toAbsolutePath().normalize(), Request.at(Kind.SAVE, folder.resolve("a/b/c.jar"), true, "", List.of()).folder());

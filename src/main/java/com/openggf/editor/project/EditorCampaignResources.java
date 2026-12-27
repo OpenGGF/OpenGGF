@@ -101,7 +101,7 @@ public final class EditorCampaignResources {
     }
 
     private static long limit(String path) {
-        return path.endsWith(".ogfproject") ? ModInputLimits.production().maxAssetBytes() : StageplayAssets.MAX_ENCODED_BYTES;
+        return path.toLowerCase(java.util.Locale.ROOT).endsWith(".ogfproject") ? ModInputLimits.production().maxAssetBytes() : StageplayAssets.MAX_ENCODED_BYTES;
     }
 
     private static String resolve(String prefix, String relative) {

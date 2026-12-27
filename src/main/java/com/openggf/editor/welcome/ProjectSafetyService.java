@@ -166,6 +166,8 @@ public final class ProjectSafetyService implements AutoCloseable {
     private final ConcurrentHashMap<String, Long> lastAttemptMillisBySlot = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Integer> consecutiveFailuresBySlot = new ConcurrentHashMap<>();
     private final Set<String> ownedSlots = ConcurrentHashMap.newKeySet();
+    private final WorkInUse inUse = new WorkInUse();
+    private final Set<Path> claimed = new HashSet<>();
     private final AtomicBoolean drainScheduled = new AtomicBoolean();
     private final AtomicBoolean failureNoticePending = new AtomicBoolean();
     private volatile Future<?> lastFuture;
@@ -217,9 +219,29 @@ public final class ProjectSafetyService implements AutoCloseable {
         return slotId != null && ownedSlots.contains(slotId);
     }
 
+    /** Makes this the only editor that writes {@code projectFile}. Returns false when another editor has it open. */
+    public boolean claim(Path projectFile) {
+        if (!inUse.take(projectFile)) return false;
+        claimed.add(projectFile);
+        return true;
+    }
+
+    /** Whether another editor has {@code projectFile} open and is the one that writes it. */
+    public boolean isOpenElsewhere(Path projectFile) { return projectFile != null && inUse.elsewhere(projectFile); }
+
+    /** Leaves every claimed project to other editors but {@code projectFile}, which may be null. */
+    public void keepOnly(Path projectFile) {
+        claimed.removeIf(claim -> {
+            if (claim.equals(projectFile)) return false;
+            inUse.release(claim);
+            return true;
+        });
+    }
+
     /**
-     * Stable recovery slot identifier for {@code document}. Never collides with an unrestored
-     * recovery left on disk by an earlier crashed session that this session did not write or restore.
+     * Stable recovery slot identifier for {@code document}. Never collides with the slot of another
+     * editor that has the same project open, nor with an unrestored recovery left on disk by an
+     * earlier crashed session that this session did not write or restore.
      */
     public String slotIdFor(EditorProjectDocument document) {
         Objects.requireNonNull(document, "document");
@@ -229,7 +251,7 @@ public final class ProjectSafetyService implements AutoCloseable {
         String computed;
         if (origin != null) {
             String base = hashPath(origin);
-            if (!ownedSlots.contains(base) && hasDiskRecoveryInSlot(base)) {
+            if (!ownedSlots.contains(base) && (hasDiskRecoveryInSlot(base) || !inUse.take(recoverySlotDir(base)))) {
                 computed = base + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
             } else {
                 computed = base;
@@ -322,6 +344,11 @@ public final class ProjectSafetyService implements AutoCloseable {
             long nowMillis,
             Reason reason) {
         EditorProjectStore.Snapshot snapshot = EditorProjectStore.captureSnapshot(document);
+        if (!inUse.take(recoverySlotDir(slotId))) {
+            // Another editor took the slot after this one had discarded what was in it.
+            document.setRecoverySlotId(null);
+            slotId = slotIdFor(document);
+        }
         ownedSlots.add(slotId);
         lastAttemptMillisBySlot.put(slotId, nowMillis);
         lastIdleKeyBySlot.remove(slotId);
@@ -463,13 +490,13 @@ public final class ProjectSafetyService implements AutoCloseable {
         }
     }
 
-    /** Returns every unrestored recovery bundle on disk, newest first. */
+    /** Returns every unrestored recovery bundle on disk, newest first, without those of editors that are running. */
     public List<RecoveryInfo> listRecoveries() {
         if (!Files.isDirectory(recoveryDir)) return List.of();
         List<RecoveryInfo> list = new ArrayList<>();
         try (var stream = Files.list(recoveryDir)) {
             for (Path child : stream.toList()) {
-                if (Files.isDirectory(child)) {
+                if (Files.isDirectory(child) && !inUse.elsewhere(child)) {
                     readRecoverySlot(child).ifPresent(list::add);
                 }
             }
@@ -538,6 +565,7 @@ public final class ProjectSafetyService implements AutoCloseable {
     /** Restores a specific recovery slot as an unsaved document while keeping its original asset folder. */
     public EditorProjectDocument restoreRecovery(RecoveryInfo info) throws IOException {
         Objects.requireNonNull(info, "info");
+        if (!inUse.take(recoverySlotDir(info.slotId()))) throw new IOException("Another editor has restored this copy");
         EditorProjectDocument restored = store.openAsUnsaved(info.projectFile(), info.originalPath());
         ownedSlots.add(info.slotId());
         restored.setRecoverySlotId(info.slotId());
@@ -545,20 +573,22 @@ public final class ProjectSafetyService implements AutoCloseable {
     }
 
     /**
-     * Clears ONLY a recovery slot that THIS session wrote or restored for {@code document}.
-     * Never deletes an unrestored recovery left by a prior crashed session.
+     * Clears ONLY a recovery slot that THIS session wrote or restored for {@code document}, which
+     * gets a new one with its next change. Never deletes an unrestored recovery left by a prior
+     * crashed session.
      */
     public void clearRecoveryFor(EditorProjectDocument document) {
         if (document == null) return;
         String slotId = document.recoverySlotId();
-        if (slotId != null && !slotId.isBlank() && ownedSlots.contains(slotId)) {
-            clearRecoverySlot(slotId);
-        }
+        if (slotId == null || slotId.isBlank()) return;
+        document.setRecoverySlotId(null);
+        if (ownedSlots.contains(slotId)) clearRecoverySlot(slotId);
+        else inUse.release(recoverySlotDir(slotId));
     }
 
-    /** Clears one specific recovery slot by its ID without touching other slots. */
+    /** Clears one specific recovery slot by its ID without touching other slots or one that another editor uses. */
     public void clearRecoverySlot(String slotId) {
-        if (slotId == null || slotId.isBlank()) return;
+        if (slotId == null || slotId.isBlank() || !inUse.take(recoverySlotDir(slotId))) return;
         pendingBySlot.remove(slotId);
         flush();
         lastStampBySlot.remove(slotId);
@@ -572,6 +602,7 @@ public final class ProjectSafetyService implements AutoCloseable {
         deleteQuietly(slotDir.resolve(RECOVERY_PROJECT));
         deleteQuietly(slotDir.resolve(RECOVERY_THUMB));
         deleteQuietly(slotDir);
+        inUse.release(slotDir);
     }
 
     /** Clears all recovery slots (primarily for explicit full cleanup). */
@@ -820,5 +851,6 @@ public final class ProjectSafetyService implements AutoCloseable {
     public void close() {
         flush();
         worker.shutdownNow();
+        inUse.close();
     }
 }

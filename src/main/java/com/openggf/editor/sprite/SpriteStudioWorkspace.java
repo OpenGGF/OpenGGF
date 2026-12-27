@@ -27,6 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
@@ -48,7 +49,7 @@ public final class SpriteStudioWorkspace {
         /** Called whenever a finished Sprite Studio edit is published to the project. */
         default void spriteEdited() { }
         /** Makes a project from the level on screen; after {@code NONE} the host has taken over. */
-        default Adoption makeProject() { return Adoption.NONE; }
+        default void makeProject(Consumer<Adoption> made) { made.accept(Adoption.NONE); }
         /** Saves the project as the editor's own save command does. */
         default void saveProject() { }
         /** The object chosen in the level, or null. */
@@ -388,15 +389,20 @@ public final class SpriteStudioWorkspace {
 
     // ------------------------------------------------------------------ the way in and out
 
-    /** Makes a project from the level on screen and carries on with the first sprite. */
-    public Adoption makeProject() {
+    /**
+     * Makes a project from the level on screen and carries on with the first sprite, which {@code carryOn} then hears.
+     * The creator may be asked something first, and may go back to the level instead.
+     */
+    public void makeProject(Consumer<Adoption> carryOn) {
         host.finishPendingEdits();
         active = false;
-        Adoption made = host.makeProject();
-        // A fresh level has other ground than the one that was pointed at; its own begins at its start.
-        if (made == Adoption.FRESH && spot != null) spot = new int[] {host.document().metadata().startX() + 96, host.document().metadata().startY(), 0};
-        if (made != Adoption.NONE) enter();
-        return made;
+        host.makeProject(made -> {
+            if (made == Adoption.NONE) return;
+            // A fresh level has other ground than the one that was pointed at; its own begins at its start.
+            if (made == Adoption.FRESH && spot != null) spot = new int[] {host.document().metadata().startX() + 96, host.document().metadata().startY(), 0};
+            enter();
+            carryOn.accept(made);
+        });
     }
 
     /** Leaves the studio with the open creation ready to place in the level. */

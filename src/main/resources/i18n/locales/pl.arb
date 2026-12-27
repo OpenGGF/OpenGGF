@@ -40577,6 +40577,14 @@
       "reviewed": false
     }
   },
+  "editor.welcome.save.open_elsewhere": "Ten projekt jest otwarty w innym edytorze. Zapisz zmiany pod nową nazwą.",
+  "@editor.welcome.save.open_elsewhere": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "4b389b4a2d4964e15cfa927e44a9369e3800ca7d7d25ca3b0d45f985fff6bbd2",
+      "reviewed": false
+    }
+  },
   "editor.welcome.versions.initial": "Pierwszy zapis",
   "@editor.welcome.versions.initial": {
     "x-openggf": {

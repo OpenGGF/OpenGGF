@@ -288,6 +288,10 @@
   "@editor.welcome.save.save_new_note": {
     "description": "Consequence note under Save as a new level"
   },
+  "editor.welcome.save.open_elsewhere": "This project is open in another editor. Save your changes under a new name.",
+  "@editor.welcome.save.open_elsewhere": {
+    "description": "Message when a level project is opened that a second running copy of the editor already has open, and the refusal when the creator tries to save over that file"
+  },
   "editor.welcome.versions.initial": "First saved copy",
   "@editor.welcome.versions.initial": {
     "description": "Change summary on the earliest saved version in Saved versions"

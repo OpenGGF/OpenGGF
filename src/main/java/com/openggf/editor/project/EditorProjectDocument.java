@@ -133,6 +133,9 @@ public final class EditorProjectDocument {
         this.recoverySlotId = null;
     }
 
+    /** The file is another editor's to write. This stays the same project without unsaved changes, but its next save needs a file of its own. */
+    void leaveFileToOther() { path = null; }
+
     /** Updates the saved-baseline name after an in-place hub rename of a clean open project. */
     public void syncRenamedMetadata(EditorProjectMetadata renamed) {
         this.metadata = Objects.requireNonNull(renamed, "renamed");

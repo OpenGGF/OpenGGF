@@ -40631,6 +40631,14 @@
       "reviewed": false
     }
   },
+  "editor.welcome.save.open_elsewhere": "这个项目已在另一个编辑器中打开。请换个新名字保存更改。",
+  "@editor.welcome.save.open_elsewhere": {
+    "x-openggf": {
+      "origin": "gemini-4-neon",
+      "sourceHash": "4b389b4a2d4964e15cfa927e44a9369e3800ca7d7d25ca3b0d45f985fff6bbd2",
+      "reviewed": false
+    }
+  },
   "editor.welcome.versions.initial": "首次保存",
   "@editor.welcome.versions.initial": {
     "x-openggf": {

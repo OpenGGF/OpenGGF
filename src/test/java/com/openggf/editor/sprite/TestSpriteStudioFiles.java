@@ -168,6 +168,8 @@ class TestSpriteStudioFiles {
         byte[] shared = Files.readAllBytes(file);
         for (Kind kind : Kind.values()) {
             Path taken = Files.writeString(folder.resolve("taken" + kind + kind.extension), "something else");
+            assertThrows(FileAlreadyExistsException.class, () -> SpriteStudioFiles.save(studio, kind, taken, false));
+            assertEquals("something else", Files.readString(taken));
             assertEquals(taken, SpriteStudioFiles.save(studio, kind, taken, true));
         }
         assertArrayEquals(shared, Files.readAllBytes(folder.resolve("takenSPRITE" + Kind.SPRITE.extension)), "the creator agreed to replace it");

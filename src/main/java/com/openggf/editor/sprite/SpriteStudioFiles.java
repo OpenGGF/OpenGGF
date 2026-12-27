@@ -10,7 +10,6 @@ import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.image.PngCodec;
 
 import java.io.IOException;
-import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -72,17 +71,26 @@ public final class SpriteStudioFiles {
     public static Path save(SpriteStudioSession session, Kind kind, Path to, boolean replace) throws IOException {
         Path file = ends(to, kind.extension) ? to : to.resolveSibling(to.getFileName() + kind.extension);
         file = file.toAbsolutePath().normalize();
-        if (!replace && Files.exists(file)) throw new FileAlreadyExistsException(file.toString());
         session.settle();
         var sprite = session.creation();
         var colors = new CreationPalette(sprite.name(), session.colors());
+        if (replace) { write(session, kind, file, sprite, colors); return file; }
+        // Taking the name first leaves no moment in which another program's file could be written over.
+        Files.createDirectories(file.getParent());
+        Files.createFile(file);
+        boolean written = false;
+        try { write(session, kind, file, sprite, colors); written = true; }
+        finally { if (!written) Files.deleteIfExists(file); }
+        return file;
+    }
+
+    private static void write(SpriteStudioSession session, Kind kind, Path file, CreationDefinition sprite, CreationPalette colors) throws IOException {
         switch (kind) {
             case PICTURE -> SpritePictures.exportFramePng(file, session.picture(), sprite.width(), sprite.height(), colors);
             case SHEET -> SpritePictures.exportSheetPng(file, sprite.frames(), sprite.width(), sprite.height(), colors,
                     Math.min(SHEET_COLUMNS, sprite.frames().size()), SHEET_GAP);
             case SPRITE -> SpriteFile.write(file, new SpriteFile(author(), sprite.name(), shared(session)));
         }
-        return file;
     }
 
     /** The open sprite, then what it throws, makes or leaves. All take their colours along, since another level's lines hold others. */

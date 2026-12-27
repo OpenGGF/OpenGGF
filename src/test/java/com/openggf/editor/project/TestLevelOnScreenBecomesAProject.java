@@ -80,7 +80,9 @@ class TestLevelOnScreenBecomesAProject {
                 var host = new OnScreen(module, levels.getCurrentLevel(), zone, act);
                 var workspace = host.workspace = new EditorProjectWorkspace(host, temp.resolve(zone + "-" + act));
                 String stage = module.getZoneRegistry().getZoneName(zone) + " " + (act + 1);
-                Adoption adoption = workspace.adoptLevelOnScreen();
+                var heard = new java.util.ArrayList<Adoption>();
+                workspace.adoptLevelOnScreen(heard::add);
+                Adoption adoption = heard.getFirst();
                 assertNotEquals(Adoption.NONE, adoption, () -> stage + ": " + host.said);
                 var project = workspace.document();
                 EditorProjectRuntimeModule.prepare(module, project, project.metadata().startX(), project.metadata().startY());

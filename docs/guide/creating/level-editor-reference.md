@@ -376,6 +376,8 @@ objects, rings, sprites, looks, music, settings and campaign order. It can be up
   the mod on, or change the object, before you play.
 - After you restore unsaved work, the first save asks whether to replace the file or save
   a new level. The replaced one stays under **Saved versions**.
+- If a project is already open in another editor, you can still open and change it. Your
+  save then asks for a new name, so neither editor writes over the other's work.
 - Stageplay scenes you haven't saved get recovery copies too. Stageplay offers them the next
   time you open it.
 - The hub shows a project on a disconnected drive as **Not reachable**. Try again, open a

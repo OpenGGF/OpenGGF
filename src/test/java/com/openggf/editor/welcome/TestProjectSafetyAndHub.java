@@ -149,7 +149,9 @@ public class TestProjectSafetyAndHub {
             assertTrue(safety.autosaveBeforePlaytest(doc, 1, 1_700_000_000_000L));
             doc.setMetadata(doc.metadata().withName("Last draft"));
             assertTrue(safety.rescue(doc, 1_700_000_000_000L));
-            assertEquals("Last draft", new ProjectSafetyService(hubRoot, 10_000L).restoreRecovery().metadata().name());
+        }
+        try (var restarted = new ProjectSafetyService(hubRoot, 10_000L)) {
+            assertEquals("Last draft", restarted.restoreRecovery().metadata().name());
         }
     }
 

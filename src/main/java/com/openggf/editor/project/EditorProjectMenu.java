@@ -363,9 +363,9 @@ public final class EditorProjectMenu {
                 askingForFile = false;
                 return true;
             }
-            @Override public void chosen(java.nio.file.Path path) {
+            @Override public void chosen(java.nio.file.Path path, boolean replace) {
                 if (!here()) return;
-                mayReplace = request.kind() == FileDialogs.Kind.SAVE ? path.toAbsolutePath().normalize() : null;
+                mayReplace = replace ? path.toAbsolutePath().normalize() : null;
                 try { chosen.accept(path); }
                 catch (IllegalArgumentException | IllegalStateException
                        | UnsupportedOperationException | java.io.UncheckedIOException failure) { report(failure); }
