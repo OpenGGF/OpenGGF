@@ -320,20 +320,54 @@ final class BossRushCustomRoute {
         }
     }
 
-    record LoadedRoutes(Map<Character, List<String>> routes, boolean writable) { }
+    // Only use a fresh file for confirmed damage. A transient read failure
+    // must not silently start a second profile from defaults.
+    private static boolean damagedText(byte[] bytes) {
+        if (bytes.length > SceneStorage.MAX_TEXT_BYTES) return true;
+        try {
+            StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes));
+            return false;
+        } catch (java.nio.charset.CharacterCodingException invalid) {
+            return true;
+        }
+    }
+
+    record LoadedRoutes(Map<Character, List<String>> routes, String saveFile) {
+        boolean save(SceneStorage storage) {
+            if (storage == null || saveFile == null) return false;
+            var content = new StringBuilder();
+            for (Character character : Character.values()) {
+                var ids = routes.get(character);
+                if (ids != null && !ids.isEmpty()) {
+                    content.append(character.code).append('=').append(String.join(",", ids)).append('\n');
+                }
+            }
+            try {
+                return storage.write(saveFile, content.toString());
+            } catch (UncheckedIOException unavailable) {
+                return false;
+            }
+        }
+    }
 
     static LoadedRoutes loadAll(SceneStorage storage) {
         var routes = new EnumMap<Character, List<String>>(Character.class);
-        if (storage == null) {
-            return new LoadedRoutes(routes, false);
-        }
+        if (storage == null) return new LoadedRoutes(routes, null);
+        String file = STORAGE_FILE;
         String raw;
         try {
-            var input = storage.read(STORAGE_FILE);
-            if (input.isEmpty()) return new LoadedRoutes(routes, !storage.list().contains(STORAGE_FILE));
-            raw = input.get();
+            var input = storage.read(file);
+            if (input.isEmpty() && storage.list().contains(file)) {
+                if (!storage.readBytes(file).map(BossRushCustomRoute::damagedText).orElse(false)) {
+                    return new LoadedRoutes(routes, null);
+                }
+                file = "custom-route-recovered.txt";
+                input = storage.read(file);
+                if (input.isEmpty() && storage.list().contains(file)) return new LoadedRoutes(routes, null);
+            }
+            raw = input.orElse("");
         } catch (UncheckedIOException unavailable) {
-            return new LoadedRoutes(routes, false);
+            return new LoadedRoutes(routes, null);
         }
         for (String line : raw.split("\\R")) {
             String trimmed = line.trim();
@@ -353,26 +387,7 @@ final class BossRushCustomRoute {
             }
             routes.put(runner, List.copyOf(parsed));
         }
-        return new LoadedRoutes(routes, true);
-    }
-
-    /** Persists per-character custom route unit IDs to scene storage. */
-    static boolean saveAll(SceneStorage storage, Map<Character, List<String>> routes) {
-        if (storage == null) {
-            return false;
-        }
-        var content = new StringBuilder();
-        for (Character character : Character.values()) {
-            var ids = routes.get(character);
-            if (ids != null && !ids.isEmpty()) {
-                content.append(character.code).append('=').append(String.join(",", ids)).append('\n');
-            }
-        }
-        try {
-            return storage.write(STORAGE_FILE, content.toString());
-        } catch (UncheckedIOException unavailable) {
-            return false;
-        }
+        return new LoadedRoutes(routes, file);
     }
 
     private static Character parseCharacter(String code) {

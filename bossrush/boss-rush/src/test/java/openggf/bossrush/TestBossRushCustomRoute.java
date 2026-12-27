@@ -309,8 +309,9 @@ class TestBossRushCustomRoute {
 
         // End-to-end scene test: save GHZ,EHZ,AIZ1, edit with S3K missing to add MZ, restore S3K -> GHZ,EHZ,AIZ1,MZ.
         var storage = ModStorageFactory.forOwner(saveRoot, "boss-rush");
-        assertTrue(BossRushCustomRoute.saveAll(storage,
-                Map.of(BossRushSettings.Character.SONIC, List.of("GHZ", "EHZ", "AIZ1"))));
+        var initial = BossRushCustomRoute.loadAll(storage);
+        initial.routes().put(BossRushSettings.Character.SONIC, List.of("GHZ", "EHZ", "AIZ1"));
+        assertTrue(initial.save(storage));
 
         var config = SonicConfigurationService.createStandalone(saveRoot);
         config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
@@ -542,6 +543,14 @@ class TestBossRushCustomRoute {
             host.close();
         }
         assertArrayEquals(original, storage.readBytes(file).orElseThrow());
+        var recovered = BossRushCustomRoute.loadAll(storage);
+        assertEquals(List.of("GHZ"), recovered.routes().get(BossRushSettings.Character.SONIC));
+        byte[] damaged = {(byte) 0xff};
+        assertTrue(storage.writeBytes(recovered.saveFile(), damaged));
+        assertFalse(BossRushCustomRoute.loadAll(storage).save(storage));
+        assertArrayEquals(damaged, storage.readBytes(recovered.saveFile()).orElseThrow());
+        assertTrue(storage.write(file, "tails=EHZ\n"));
+        assertEquals(Map.of(BossRushSettings.Character.TAILS, List.of("EHZ")), BossRushCustomRoute.loadAll(storage).routes());
     }
 
     private static void tapKey(ModSceneHost host, InputHandler input, int key) {

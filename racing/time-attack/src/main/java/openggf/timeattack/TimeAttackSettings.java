@@ -7,6 +7,7 @@ import com.openggf.net.identity.PlayerAppearance;
 import com.openggf.net.protocol.ReadyRules;
 import com.openggf.net.protocol.ChatMode;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -68,7 +69,7 @@ public final class TimeAttackSettings {
     private static final int RETRY_TICKS = 60;
     private String publishedEncoding = encode();
     private boolean publicationConfirmed;
-    private boolean unreadableSource;
+    private String saveFile = FILE_NAME;
     private boolean pendingPublication;
     private int retryTicks;
     private String publicationNotice = "";
@@ -79,17 +80,38 @@ public final class TimeAttackSettings {
         if (storage == null) {
             return new TimeAttackSettings();
         }
-        return storage.read(FILE_NAME).map(TimeAttackSettings::parse).orElseGet(() -> {
-            TimeAttackSettings settings = new TimeAttackSettings();
-            settings.unreadableSource = storage.list().contains(FILE_NAME);
-            return settings;
-        });
+        var primary = storage.read(FILE_NAME);
+        if (primary.isPresent()) return parse(primary.get());
+        var settings = new TimeAttackSettings();
+        var files = storage.list();
+        if (!files.contains(FILE_NAME)) return settings;
+
+        settings.saveFile = null;
+        if (storage.readBytes(FILE_NAME).map(TimeAttackSettings::damagedText).orElse(false)) {
+            String recovery = "settings-recovered.txt";
+            var replacement = storage.read(recovery);
+            if (replacement.isPresent()) settings = parse(replacement.get());
+            if (replacement.isPresent() || !files.contains(recovery)) settings.saveFile = recovery;
+        }
+        return settings;
+    }
+
+    // Only use a fresh file for confirmed damage. A transient read failure
+    // must not silently start a second profile from defaults.
+    private static boolean damagedText(byte[] bytes) {
+        if (bytes.length > ModStorage.MAX_TEXT_BYTES) return true;
+        try {
+            StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes));
+            return false;
+        } catch (java.nio.charset.CharacterCodingException invalid) {
+            return true;
+        }
     }
 
     /** Checked publication: refusals and nonfatal storage faults retain the current accepted values. */
     public boolean save(ModStorage storage) {
         // Never publish a whole file from defaults over an unreadable profile.
-        if (unreadableSource) {
+        if (saveFile == null) {
             publicationNotice = "Save not confirmed";
             publicationNoticeId = "settings.pub.unconfirmed";
             return false;
@@ -97,7 +119,7 @@ public final class TimeAttackSettings {
         String candidate = encode();
         boolean saved;
         try {
-            saved = storage != null && storage.write(FILE_NAME, candidate);
+            saved = storage != null && storage.write(saveFile, candidate);
         } catch (RuntimeException failure) {
             saved = false;
         }
