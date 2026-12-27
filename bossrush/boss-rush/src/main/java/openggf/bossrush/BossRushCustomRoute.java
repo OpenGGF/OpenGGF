@@ -361,14 +361,25 @@ final class BossRushCustomRoute {
             var input = storage.read(file);
             if (input.isEmpty()) {
                 var files = storage.list();
-                if (!files.contains(file)) return new LoadedRoutes(routes, file);
-                // If the binary limit prevents checking a recovery file, preserve it too.
-                file = RECOVERY_FILE;
-                for (int n = 2; ; n++) {
-                    input = storage.read(file);
-                    if (input.isPresent() || !files.contains(file)
-                            || storage.readBytes(file).map(BossRushCustomRoute::damagedText).orElse(false)) break;
-                    file = "custom-route-recovered-" + n + ".txt";
+                if (!files.contains(file)) {
+                    // A numbered recovery may be the only route file left.
+                    for (String candidate : files) {
+                        if (!candidate.matches("custom-route-recovered(-[0-9]+)?\\.txt")) continue;
+                        input = storage.read(candidate);
+                        if (input.isPresent()) {
+                            file = candidate;
+                            break;
+                        }
+                    }
+                } else {
+                    // If the binary limit prevents checking a recovery file, preserve it too.
+                    file = RECOVERY_FILE;
+                    for (int n = 2; ; n++) {
+                        input = storage.read(file);
+                        if (input.isPresent() || !files.contains(file)
+                                || storage.readBytes(file).map(BossRushCustomRoute::damagedText).orElse(false)) break;
+                        file = "custom-route-recovered-" + n + ".txt";
+                    }
                 }
             }
             raw = input.orElse("");

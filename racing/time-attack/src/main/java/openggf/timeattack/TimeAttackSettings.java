@@ -76,6 +76,10 @@ public final class TimeAttackSettings {
     private String publicationNotice = "";
     private String publicationNoticeId = "";
 
+    static boolean settingsFile(String file) {
+        return FILE_NAME.equals(file) || file.matches("settings-recovered(-[0-9]+)?\\.txt");
+    }
+
     /** Reads the stored settings, or the defaults when none are stored or the store is null. */
     public static TimeAttackSettings load(ModStorage storage) {
         if (storage == null) {
@@ -84,7 +88,18 @@ public final class TimeAttackSettings {
         var primary = storage.read(FILE_NAME);
         if (primary.isPresent()) return parse(primary.get());
         var files = storage.list();
-        if (!files.contains(FILE_NAME)) return new TimeAttackSettings();
+        if (!files.contains(FILE_NAME)) {
+            // The user may have removed the damaged original and left only a numbered recovery.
+            for (String file : files) {
+                if (!settingsFile(file)) continue;
+                var recovered = storage.read(file);
+                if (recovered.isEmpty()) continue;
+                var settings = parse(recovered.get());
+                settings.saveFile = file;
+                return settings;
+            }
+            return new TimeAttackSettings();
+        }
 
         // If the binary limit prevents checking a recovery file, preserve it too.
         String file = RECOVERY_FILE;

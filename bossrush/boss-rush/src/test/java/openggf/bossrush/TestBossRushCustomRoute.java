@@ -542,6 +542,8 @@ class TestBossRushCustomRoute {
         assertTrue(another.save(storage));
         assertEquals(another.routes(), BossRushCustomRoute.loadAll(storage).routes());
         assertEquals(SceneStorage.MAX_BINARY_BYTES + 1, Files.size(recovery));
+        Files.delete(original);
+        assertEquals(another.routes(), BossRushCustomRoute.loadAll(storage).routes());
     }
 
     @Test void unreadableRoutesSurviveEditingAnotherRunner() {
@@ -573,6 +575,8 @@ class TestBossRushCustomRoute {
         assertTrue(fresh.save(storage));
         assertEquals(fresh.routes(), BossRushCustomRoute.loadAll(storage).routes());
         assertArrayEquals(original, storage.readBytes(file).orElseThrow());
+        assertTrue(storage.delete(file));
+        assertEquals(fresh.routes(), BossRushCustomRoute.loadAll(storage).routes());
         assertTrue(storage.write(file, "tails=EHZ\n"));
         assertEquals(Map.of(BossRushSettings.Character.TAILS, List.of("EHZ")), BossRushCustomRoute.loadAll(storage).routes());
     }

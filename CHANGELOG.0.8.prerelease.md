@@ -52,7 +52,8 @@ under the matching area heading; see the
   Boss Rush acts never show their capsule now.
 - **Time Attack and Boss Rush** save new settings and custom routes separately
   if the original file is damaged or too large to read. Your next edit can
-  replace a damaged recovery file without touching the original.
+  replace a damaged recovery file without touching the original. Removing
+  the original keeps your recovered settings and routes available.
 - **Time Attack** recovers the latest retry key from older installations. Back cancels key capture, and leaving a solo run no longer triggers a retry. The room browser handles quick page changes, and the race display keeps distant runners and long lap lists visible.
 - **Boss Rush** keeps save warnings visible on the results screen.
 - **Sonic 2 with a borrowed game:** the first title screen demo and **2 PLAYER VS**

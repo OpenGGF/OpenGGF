@@ -96,6 +96,10 @@ class TestTimeAttackSettingsPersistence {
         assertTrue(fresh.save(storage));
         assertEquals(SceneKeys.F6, TimeAttackSettings.load(storage).retryKey());
         assertArrayEquals(damaged, storage.readBytes(TimeAttackSettings.FILE_NAME).orElseThrow());
+        assertTrue(storage.delete(TimeAttackSettings.FILE_NAME));
+        Files.writeString(root.resolve("config.json"), "{\"TIME_ATTACK_NET_DISPLAY_NAME\":\"Legacy\"}");
+        assertEquals(SceneKeys.F6, LegacyTimeAttackSettings.loadOrImport(storage, root).retryKey());
+        assertFalse(storage.list().contains(TimeAttackSettings.FILE_NAME));
         assertTrue(storage.write(TimeAttackSettings.FILE_NAME, "displayName=Ray\n"));
         assertEquals("Ray", TimeAttackSettings.load(storage).displayName());
     }
@@ -117,6 +121,8 @@ class TestTimeAttackSettingsPersistence {
         assertTrue(another.save(storage));
         assertEquals("Ray", TimeAttackSettings.load(storage).displayName());
         assertEquals(SceneStorage.MAX_BINARY_BYTES + 1, Files.size(recovery));
+        Files.delete(original);
+        assertEquals("Ray", TimeAttackSettings.load(storage).displayName());
     }
 
     @Test
