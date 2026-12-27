@@ -800,7 +800,12 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         ObjectSpawn waveSpawn = new ObjectSpawn(
                 state.x + offset, state.y, Sonic2ObjectIds.OOZ_BOSS, SUB_LASER,
                 state.xVel >= 0 ? 1 : 0, false, WAVE_MAIN);
-        spawnChild(() -> new Sonic2OOZBossInstance(waveSpawn));
+        spawnChild(() -> {
+            var next = new Sonic2OOZBossInstance(waveSpawn);
+            // Obj55_Wave copies the slot after decrementing its count (s2.asm:69079-69099).
+            next.waveCount = waveCount;
+            return next;
+        });
         ObjectServices services = tryServices();
         if (services != null) {
             services.playSfx(Sonic2Sfx.LASER_FLOOR.id);
