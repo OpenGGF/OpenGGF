@@ -511,6 +511,10 @@ Available presets:
 
 ### Same game at every width
 
+Time Attack and online races use the original 320-pixel playfield for everyone.
+On a wide screen, the extra space at the sides shows scenery only. Your usual
+draw mode returns when you leave the race.
+
 Wide screens normally wake objects up across the whole screen, so a 16:9 game plays a
 little differently from a 4:3 one. To play exactly the original game at any width:
 

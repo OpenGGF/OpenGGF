@@ -417,6 +417,10 @@
   "@menu.subtitle.empty": {
     "description": "Subtitle when no game ROMs are installed yet."
   },
+  "menu.playfield": "All racers get 320 px. The rest is scenery.",
+  "@menu.playfield": {
+    "description": "One line on the race setup page. Everyone uses the same 320-pixel playfield. Any extra width only shows scenery."
+  },
   "menu.subtitle.solo": "Race the route against your best ghost",
   "@menu.subtitle.solo": {
     "description": "Subtitle for Solo mode."

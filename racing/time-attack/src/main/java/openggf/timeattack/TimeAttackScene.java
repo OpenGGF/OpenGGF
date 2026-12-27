@@ -835,6 +835,8 @@ public final class TimeAttackScene implements ModScene {
         }
         String sub = subtitle();
         MenuPage.page(canvas, title, MenuPage.gameName(state.currentGameId()), sub);
+        String playfield = playfieldNote();
+        int noteY = MenuPage.FOOTER_Y - LocalizedText.bodyHeight(playfield) - 2;
         int menuTop = MenuPage.bodyTop(sub) - 2;
         java.util.List<TimeAttackMenuState.Row> rows = state.visibleRows();
         java.util.List<String> labels = new java.util.ArrayList<>();
@@ -851,7 +853,7 @@ public final class TimeAttackScene implements ModScene {
         int buttonH = MenuPage.buttonHeight(action);
         int gap = rowH > MenuPage.ROW_H ? 2 : 3;
         int fixedBelow = (joining() ? rowH : 0) + gap + buttonH + gap + rowH + gap + rowH;
-        int visibleFields = Math.max(1, Math.min(MENU_FIELD_ROWS, (MenuPage.FOOTER_Y - 1 - menuTop - fixedBelow) / rowH));
+        int visibleFields = Math.max(1, Math.min(MENU_FIELD_ROWS, (noteY - 1 - menuTop - fixedBelow) / rowH));
         int y = menuTop;
         int index = 0;
         menuFirst = MenuPage.scrollFirst(menuFirst, focus, rows.size(), visibleFields);
@@ -883,7 +885,7 @@ public final class TimeAttackScene implements ModScene {
         MenuPage.action(canvas, y, rowH, t("menu.row.settings", "Settings"), focus == index, true);
         y += rowH + gap;
         String activeStatus = currentStatus();
-        int lines = Math.max(1, (MenuPage.FOOTER_Y - 1 - y) / rowH);
+        int lines = Math.max(1, (noteY - 1 - y) / rowH);
         if (!activeStatus.isEmpty()) {
             MenuPage.icon(canvas, statusTone, 14, y + Math.max(3, (rowH - 7) / 2));
             MenuPage.paragraph(canvas, activeStatus, 24, y, width - 38, lines, MenuPage.colour(statusTone), lang());
@@ -896,7 +898,13 @@ public final class TimeAttackScene implements ModScene {
             LocalizedText.drawBody(canvas, LocalizedText.fitBody(canvas, summary, width - 28, lang()), 14, y,
                     MenuPage.DIM);
         }
+        LocalizedText.drawBody(canvas, LocalizedText.fitBody(canvas, playfield, width - 28, lang()),
+                14, noteY, MenuPage.MUTED);
         MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, menuHints(rows.size()), messages);
+    }
+
+    private String playfieldNote() {
+        return t("menu.playfield", "All racers get 320 px. The rest is scenery.");
     }
 
     /** A field row's value as the menu shows it (the details page repeats it). */
@@ -1042,7 +1050,7 @@ public final class TimeAttackScene implements ModScene {
                     .line(t("menu.empty.body", "Add your games from the title screen, then come back."))
                     .field(t("common.status", "Status"), currentStatus());
         }
-        FullTextReader.Text text = FullTextReader.Text.of(title, subtitle());
+        FullTextReader.Text text = FullTextReader.Text.of(title, subtitle()).line(playfieldNote());
         for (TimeAttackMenuState.Row row : state.visibleRows()) text.field(label(row), value(row));
         if (joining()) text.field(t("menu.row.invite", "Invite"), joinInvite.isBlank()
                 ? t("menu.value.invite_not_entered", "Not entered")

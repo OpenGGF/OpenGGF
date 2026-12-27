@@ -317,6 +317,7 @@ class TestTimeAttackScene {
             canvas.assertFillsOnScreen();
             assertTrue(canvas.shows("NEXT") && canvas.shows("TITLE"), "a field row advances; Back leaves");
             assertTrue(canvas.shows("START RUN"));
+            assertTrue(canvas.shows("All racers get 320 px. The rest is scenery."));
         }
         for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // the action row
         openggf.timeattack.ui.RecordingSceneCanvas action = new openggf.timeattack.ui.RecordingSceneCanvas(320);
@@ -329,6 +330,7 @@ class TestTimeAttackScene {
                 openggf.timeattack.ui.RecordingSceneCanvas canvas = new openggf.timeattack.ui.RecordingSceneCanvas(width);
                 scene.draw(null, canvas);
                 canvas.assertFillsOnScreen();
+                assertTrue(canvas.shows("All racers get 320 px. The rest is scenery."));
                 // Rows and the status stay above the footer band.
                 for (int[] fill : canvas.fills) {
                     if (fill[1] < openggf.timeattack.ui.MenuPage.FOOTER_Y && fill[3] < 30) {
@@ -348,6 +350,9 @@ class TestTimeAttackScene {
         try {
             openFresh(List.of("s2"));
             assertTextApart(language, "name prompt");
+            String note = messages.text("menu.playfield");
+            assertEquals(note, openggf.timeattack.ui.LocalizedText.fitBody(
+                    new openggf.timeattack.ui.InkCanvas(320), note, 320 - 28, language), language);
             for (int mode = 0; mode <= 3; mode++) {
                 host.close();
                 open(List.of("s2"));
