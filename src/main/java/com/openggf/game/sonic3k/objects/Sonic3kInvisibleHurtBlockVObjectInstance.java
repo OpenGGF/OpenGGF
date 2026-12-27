@@ -4,7 +4,6 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SolidContact;
-import com.openggf.level.objects.SolidObjectListener;
 
 /**
  * Object 0x6B - InvisibleHurtBlockV (Sonic 3 &amp; Knuckles).
@@ -17,7 +16,7 @@ import com.openggf.level.objects.SolidObjectListener;
  * <p>
  * ROM: Obj_InvisibleHurtBlockVertical / sub_1F734 (sonic3k.asm)
  */
-public class Sonic3kInvisibleHurtBlockVObjectInstance extends Sonic3kInvisibleBlockObjectInstance implements SolidObjectListener, ObjectVisualFacing.NonDirectional {
+public class Sonic3kInvisibleHurtBlockVObjectInstance extends S3kInvisibleHazard implements ObjectVisualFacing.NonDirectional {
 
     // The native hurt/solid face selector belongs to invisible collision geometry, not a facing performer.
 
@@ -31,16 +30,5 @@ public class Sonic3kInvisibleHurtBlockVObjectInstance extends Sonic3kInvisibleBl
             return;
         }
         playerEntity.applyCrushDeath();
-    }
-
-    private boolean isActiveHurtFace(SolidContact contact) {
-        int renderFlags = spawn.renderFlags() & 0x03;
-        if ((renderFlags & 0x01) != 0) {
-            return contact.touchSide();
-        }
-        if ((renderFlags & 0x02) != 0) {
-            return contact.touchBottom();
-        }
-        return contact.standing();
     }
 }

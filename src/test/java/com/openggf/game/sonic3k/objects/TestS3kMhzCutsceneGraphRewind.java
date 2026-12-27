@@ -68,6 +68,38 @@ class TestS3kMhzCutsceneGraphRewind {
         rewind.register(rng);
     }
 
+    @Test
+    void reloadedSplinterFollowsItsOwnShardThroughTheNextInterrupt() throws Exception {
+        var boss = objects.createDynamicObject(() -> new MhzMinibossInstance(
+                new ObjectSpawn(X, Y, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0)));
+        var shard = objects.createDynamicObject(() -> new MhzMinibossEscapeShardInstance(X, Y, boss));
+        // Enter the one-shot spawn transition without needing the two terrain bounces.
+        var release = MhzMinibossEscapeShardInstance.class.getDeclaredMethod("startUpwardWaitAndSpawnSplinter");
+        release.setAccessible(true);
+        shard.update(1, sonic);
+        release.invoke(shard);
+        var splinter = objects.getActiveObjects().stream()
+                .filter(MhzMinibossEscapeShardSplinterInstance.class::isInstance)
+                .map(MhzMinibossEscapeShardSplinterInstance.class::cast).findFirst().orElseThrow();
+        int slot = splinter.getSlotIndex();
+        splinter.update(2, sonic);
+        // The other shard is closer to the child's captured spawn.
+        objects.createDynamicObject(() -> new MhzMinibossEscapeShardInstance(X + 1, Y + 16, boss));
+        var capture = rewind.capture();
+        objects.setRewindInPlaceRestoreEnabledForTest(false);
+        rewind.restore(capture);
+        var restored = assertInstanceOf(MhzMinibossEscapeShardSplinterInstance.class, at(slot));
+        assertNotSame(splinter, restored);
+        var parent = assertInstanceOf(MhzMinibossEscapeShardInstance.class, at(shard.getSlotIndex()));
+        parent.update(3, sonic);
+        restored.update(3, sonic);
+        assertFalse(restored.publishesTouchResponseListEntryThisFrame());
+        restored.update(4, sonic);
+        assertTrue(restored.publishesTouchResponseListEntryThisFrame());
+        assertEquals(parent.getX() + 1, restored.getX());
+        assertEquals(parent.getY() + 0x13, restored.getY());
+    }
+
     @AfterEach
     void clearBounds() {
         AbstractObjectInstance.resetCameraBoundsForTests();

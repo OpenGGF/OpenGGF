@@ -1,9 +1,7 @@
 package com.openggf.game.sonic3k.objects.badniks;
 
-import com.openggf.sprites.playable.PlayableArchetype;
 
 import com.openggf.level.objects.ObjectVisualFacing;
-import com.openggf.game.mutators.PlayerFluidContextAccess;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -24,7 +22,6 @@ import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.sprites.playable.Knuckles;
 
 import java.util.List;
 
@@ -282,7 +279,7 @@ public final class BlastoidBadnikInstance extends AbstractS3kBadnikInstance
             return;
         }
 
-        if (isPlayerAttacking(player)) {
+        if (checkPlayerAttack(player)) {
             int enemyY = currentY;
             onPlayerAttack(player, null);
             applyEnemyDefeatedBounce(player, enemyY);
@@ -302,31 +299,6 @@ public final class BlastoidBadnikInstance extends AbstractS3kBadnikInstance
             services().spawnLostRings(player, vIntRunCount);
         }
         player.applyHurtOrDeath(currentX, com.openggf.game.DamageCause.NORMAL, hadRings);
-    }
-
-    private boolean isPlayerAttacking(AbstractPlayableSprite player) {
-        // Check_PlayerAttack first accepts the invincible status and the raw
-        // spindash/roll animation IDs before character-specific abilities.
-        if (player.isSuperSonic()
-                || player.getInvincibleFrames() > 0
-                || player.getAnimationId() == 9
-                || player.getAnimationId() == 2) {
-            return true;
-        }
-        if (player instanceof Knuckles) {
-            int ability = player.getDoubleJumpFlag();
-            return ability == 1 || ability == 3;
-        }
-        if (player instanceof AbstractPlayableSprite tails && PlayableArchetype.isTails(player)) {
-            if (player.getDoubleJumpFlag() == 0 || PlayerFluidContextAccess.movementUnderwater(tails)) {
-                return false;
-            }
-            int dx = (short) (player.getCentreX() - currentX);
-            int dy = (short) (player.getCentreY() - currentY);
-            int angle = (int) Math.round(Math.atan2(dy, dx) * 128.0 / Math.PI) & 0xFF;
-            return ((angle - 0x20) & 0xFF) < 0x40;
-        }
-        return false;
     }
 
     private void applyEnemyDefeatedBounce(AbstractPlayableSprite player, int enemyY) {

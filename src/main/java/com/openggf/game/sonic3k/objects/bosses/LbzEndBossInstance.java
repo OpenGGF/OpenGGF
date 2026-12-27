@@ -840,7 +840,8 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         applyHitFlashPalette(0x0222);
         hitFlashActive = false;
         state.invulnerable = false;
-        if (!defeatStarted) {
+        // sub_73FE2 returns if loc_739F2 already installed the raised hitbox.
+        if (!defeatStarted && collisionFlags == 0) {
             collisionFlags = collisionBackup;
         }
     }

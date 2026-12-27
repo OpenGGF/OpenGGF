@@ -13,25 +13,13 @@ import com.openggf.level.objects.SolidContact;
 public final class Sonic3kInvisibleShockBlockObjectInstance
         extends Sonic3kInvisibleHurtBlockHObjectInstance implements ObjectVisualFacing.NonDirectional {
 
-    // The native hurt/solid face selector belongs to invisible collision geometry, not a facing performer.
-    private boolean initialized;
-    private boolean contactsEnabled;
-
     public Sonic3kInvisibleShockBlockObjectInstance(ObjectSpawn spawn) {
         super(spawn, "InvisibleShockBlock", REACTION_LIGHTNING_SHIELD);
     }
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        // Obj_InvisibleHurtBlockHorizontal falls through on the unflipped top
-        // branch; either flip installs its routine and returns once (:43332-43352).
-        contactsEnabled = initialized || (spawn.renderFlags() & 3) == 0;
-        initialized = true;
-    }
-
-    @Override
-    public boolean isSolidFor(PlayableEntity player) {
-        return contactsEnabled;
+        selectHurtFace();
     }
 
     @Override

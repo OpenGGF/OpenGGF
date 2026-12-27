@@ -2,6 +2,9 @@ package com.openggf.game.sonic3k.objects.badniks;
 
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.mutators.PlayerFluidContextAccess;
+import com.openggf.physics.TrigLookupTable;
+import com.openggf.sprites.playable.PlayableArchetype;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractBadnikInstance;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -51,6 +54,25 @@ abstract class AbstractS3kBadnikInstance extends AbstractBadnikInstance
         this.planePriority = planePriority;
         // S3K render_flags bit 0 mirrors horizontally. Clear = face left, set = face right.
         this.facingLeft = (spawn.renderFlags() & 0x01) == 0;
+    }
+
+    /** Check_PlayerAttack / Check_TailsAttack (sonic3k.asm:179917-179953). */
+    final boolean checkPlayerAttack(AbstractPlayableSprite player) {
+        int animation = player.getAnimationId();
+        if (player.isSuperSonic() || player.getInvincibleFrames() > 0 || animation == 9 || animation == 2) {
+            return true;
+        }
+        int ability = player.getDoubleJumpFlag();
+        if (PlayableArchetype.isKnuckles(player)) {
+            return ability == 1 || ability == 3;
+        }
+        if (!PlayableArchetype.isTails(player) || ability == 0 || PlayerFluidContextAccess.movementUnderwater(player)) {
+            return false;
+        }
+        // GetArcTan_Zero returns $40 when the centres coincide.
+        short dx = (short) (player.getCentreX() - currentX);
+        short dy = (short) (player.getCentreY() - currentY);
+        return ((TrigLookupTable.calcAngle(dx, dy) - 0x20) & 0xFF) < 0x40;
     }
 
     protected boolean independentPresentationBody() { return false; }

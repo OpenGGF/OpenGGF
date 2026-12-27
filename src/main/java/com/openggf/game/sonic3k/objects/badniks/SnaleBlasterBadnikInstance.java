@@ -238,6 +238,8 @@ public final class SnaleBlasterBadnikInstance extends AbstractS3kBadnikInstance
         collisionProperty = firingWindow ? 0 : 0x7F;
         waitTimer--;
         if (waitTimer < 0) {
+            // loc_8C03E seeds $39. The early reopen at loc_8C0F8 resumes it.
+            openCyclesRemaining = VERTICAL_CYCLE_COUNT;
             beginTimedVerticalMotion();
         }
     }
@@ -248,7 +250,6 @@ public final class SnaleBlasterBadnikInstance extends AbstractS3kBadnikInstance
         // cursor. loc_8C08A negates $40 after every completed three-step pass,
         // so the sign selects whether this pass opens or closes the shell.
         state = verticalStep < 0 ? State.OPENING : State.CLOSING;
-        openCyclesRemaining = VERTICAL_CYCLE_COUNT;
     }
 
     private void beginVerticalMotion(State nextState) {
@@ -469,7 +470,8 @@ public final class SnaleBlasterBadnikInstance extends AbstractS3kBadnikInstance
 
             mappingFrame = FRAMES[animIndex];
             animTimer = delays()[animIndex];
-            if (animIndex == PROJECTILE_ANIM_INDEX && !shotFired) {
+            // loc_8C1D8 checks this child's last display pass on the firing frame.
+            if (animIndex == PROJECTILE_ANIM_INDEX && !shotFired && isWithinSolidContactBounds()) {
                 spawnProjectile();
                 shotFired = true;
             }
@@ -678,6 +680,7 @@ public final class SnaleBlasterBadnikInstance extends AbstractS3kBadnikInstance
         // Un-final so the generic field capturer reapplies it after a rewind
         // recreate (not spawn-derivable; generic recreate uses a placeholder).
         private boolean hFlip;
+        private boolean deflected;
 
         private SnaleBlasterProjectile() {
             this(new ObjectSpawn(0, 0, 0, 0, 0, false, 0), 0, 0, 0, 0, false);
@@ -711,7 +714,7 @@ public final class SnaleBlasterBadnikInstance extends AbstractS3kBadnikInstance
 
         @Override
         public int getCollisionFlags() {
-            return COLLISION_FLAGS;
+            return deflected ? 0 : COLLISION_FLAGS;
         }
 
         @Override
@@ -764,6 +767,8 @@ public final class SnaleBlasterBadnikInstance extends AbstractS3kBadnikInstance
                     saturateToShort(player.getCentreY() - currentY));
             xVelocity = -((TrigLookupTable.cosHex(angle) * DEFLECT_SPEED) >> 8);
             yVelocity = -((TrigLookupTable.sinHex(angle) * DEFLECT_SPEED) >> 8);
+            // ShieldTouchResponse clears collision_flags for the rest of the flight.
+            deflected = true;
             return true;
         }
 

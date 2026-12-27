@@ -6,6 +6,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 3 & Knuckles** keeps Angel Island switch walls intact until
+  triggered. Carnival Night tubes and triangle bumpers leave hurt players
+  alone. Flying Tails can attack Jawz and Blastoid at point-blank range.
+  Mushroom Hill's miniboss debris is visible and can hurt you, and
+  deflected Snale Blaster shots are harmless.
+
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
 

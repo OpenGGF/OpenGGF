@@ -1,5 +1,13 @@
 # Level test coverage backlog
 
+S3K contact checks cover Angel Island switch walls, both Carnival Night
+tube modes, the trap door and triangle bumper, Marble Garden side spikes,
+smashing pillars, flipped hidden hazards, Hydrocity attacks, Snale Blaster
+and the raised Launch Base boss hitbox. The Mushroom Hill splinter check
+forces object reconstruction with two nearby shards and follows the next
+two interrupts. These are interaction checks. Full routes, donor rosters
+and viewport combinations remain open.
+
 The [Chemical Plant openings](../architecture/validation/levels/s2-cpz.md)
 check the displayed slope, steelwork and skyline in both Sonic 2 acts. Act 1
 also checks the ripple through Emerald Hill, the title screen and Level Select,

@@ -1,7 +1,6 @@
 package com.openggf.game.sonic3k.objects.badniks;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.mutators.PlayerFluidContextAccess;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.objects.HczHarmfulExplosionObjectInstance;
 import com.openggf.graphics.GLCommand;
@@ -13,8 +12,6 @@ import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.sprites.playable.Knuckles;
-import com.openggf.sprites.playable.PlayableArchetype;
 
 import java.util.List;
 
@@ -140,7 +137,7 @@ public final class JawzBadnikInstance extends AbstractS3kBadnikInstance
         if (!(target instanceof AbstractPlayableSprite player)) {
             return;
         }
-        if (!isAttacking(player)) {
+        if (!checkPlayerAttack(player)) {
             // Jawz_CheckPlayerAttack (sonic3k.asm:183635-183642) creates the
             // harmful explosion, then Go_Delete_Sprite (sonic3k.asm:179227-179230)
             // schedules deletion. A spill before our next turn still skips this slot.
@@ -152,24 +149,6 @@ public final class JawzBadnikInstance extends AbstractS3kBadnikInstance
         int enemyY = currentY;
         defeat(player);
         applyEnemyDefeatedBounce(player, enemyY);
-    }
-
-    private boolean isAttacking(AbstractPlayableSprite player) {
-        int animation = player.getAnimationId();
-        if (player.getInvincibleFrames() > 0 || animation == 9 || animation == 2) {
-            return true;
-        }
-        if (player instanceof Knuckles) {
-            int ability = player.getDoubleJumpFlag();
-            return ability == 1 || ability == 3;
-        }
-        if (player instanceof AbstractPlayableSprite tails && PlayableArchetype.isTails(player) && player.getDoubleJumpFlag() != 0 && !PlayerFluidContextAccess.movementUnderwater(tails)) {
-            int dx = (short) (player.getCentreX() - currentX);
-            int dy = (short) (player.getCentreY() - currentY);
-            int angle = (int) Math.round(Math.atan2(dy, dx) * 128.0 / Math.PI) & 0xFF;
-            return ((angle - 0x20) & 0xFF) < 0x40;
-        }
-        return false;
     }
 
     private void applyEnemyDefeatedBounce(AbstractPlayableSprite player, int enemyY) {
