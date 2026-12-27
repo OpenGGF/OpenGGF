@@ -6077,6 +6077,15 @@
   "@menu.mods.missing.offline": {
     "description": "Shown instead of the size while the player is offline."
   },
+  "menu.mods.missing.unavailable": "Not available right now: {names}",
+  "@menu.mods.missing.unavailable": {
+    "description": "Below the mods on offer. {names} lists mods the store can't give this player yet. They are offered later.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "menu.mods.missing.all": "Get all",
   "@menu.mods.missing.all": {
     "description": "Button. Downloads every mod in the list."

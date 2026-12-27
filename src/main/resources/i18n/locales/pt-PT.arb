@@ -33327,7 +33327,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.title": "Recupera os teus mods",
+  "menu.mods.missing.title": "Recupere os seus mods",
   "@menu.mods.missing.title": {
     "x-openggf": {
       "sourceHash": "d6a3da571a4f3852dd827a711a3ba796086fdd1ac094d3e7994cb15f5d3fc169",
@@ -33335,7 +33335,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.note": "Estes mods são agora transferências separadas. As tuas escolhas, a ordem e os jogos guardados continuam aqui.",
+  "menu.mods.missing.note": "Estes mods são agora transferidos à parte. As suas escolhas, a ordem e os jogos guardados continuam aqui.",
   "@menu.mods.missing.note": {
     "x-openggf": {
       "sourceHash": "8ceca0a52eda8332f3488de2c0ae0bdb8d98f85f60b81ea53972e912c06471d5",
@@ -33351,10 +33351,18 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.offline": "Liga-te à Internet para os obter.",
+  "menu.mods.missing.offline": "Ligue-se à Internet para os obter.",
   "@menu.mods.missing.offline": {
     "x-openggf": {
       "sourceHash": "772ad4bd19a39541c48ca2e1e631e5228701f5d4c4b12514fd734d2051526b7e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.unavailable": "Indisponíveis de momento: {names}",
+  "@menu.mods.missing.unavailable": {
+    "x-openggf": {
+      "sourceHash": "06f080414e14d1744e5f34392294137140938eed6175bc538a0da447c504b843",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }
@@ -33383,7 +33391,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.forget_note": "Ainda os podes obter aqui mais tarde. Os teus jogos guardados serão mantidos.",
+  "menu.mods.missing.forget_note": "Ainda os pode obter aqui mais tarde. Os seus jogos guardados serão mantidos.",
   "@menu.mods.missing.forget_note": {
     "x-openggf": {
       "sourceHash": "f552e6fadafa1f543b035e76b618b892eacb63639702af113a1a7694f79ac046",

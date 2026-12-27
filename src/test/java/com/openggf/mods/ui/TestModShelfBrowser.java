@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -84,13 +85,13 @@ class TestModShelfBrowser {
             var online = new Snapshot(List.of(kart), false, false, missing);
             page = new ModShelfBrowser(store, online, List.of(), Set.of(), 0, null);
             assertEquals(List.of(Action.GET_ALL, Action.LATER, Action.FORGET), page.actions());
-            assertTrue(page.lines().containsAll(List.of("Total: 1.5 MB", "Kart")), page.lines().toString());
-            when(store.installAll(eq(List.of(kart)), any())).thenReturn(EMPTY);
+            assertTrue(page.lines().containsAll(List.of("Total: 1.5 MB", "Kart", "Not available right now: Gone")), page.lines().toString());
+            when(store.installAll(eq(List.of(kart)), any())).thenReturn(new ModShelf.Batch(EMPTY, Map.of()));
             enter(0);
             assertEquals(Result.RELOAD, finish());
 
             page = new ModShelfBrowser(store, online, List.of(), Set.of(), 0, null);
-            when(store.forgetMissing()).thenReturn(EMPTY);
+            when(store.forgetMissing(List.of(missing.getFirst()))).thenReturn(EMPTY); // The other was never offered.
             enter(2);
             assertEquals(List.of(Action.CANCEL, Action.FORGET), page.actions(), "asks once more");
             enter(1);
@@ -102,6 +103,43 @@ class TestModShelfBrowser {
             assertFalse(ModShelfBrowser.offers(online));
             assertEquals(Result.CLOSE, back());
         } finally { ModShelfBrowser.later = false; }
+    }
+
+    @Test void whatABatchCouldNotGetIsNamedBeforeTheTitleReloadsWithTheRest() throws Exception {
+        ModShelfBrowser.later = false;
+        var kart = offer("kart", "Kart");
+        var golf = offer("golf", "Golf");
+        var missing = List.of(new Missing("kart", "Kart"), new Missing("golf", "Golf"));
+        page = new ModShelfBrowser(store, new Snapshot(List.of(kart, golf), false, false, missing), List.of(), Set.of(), 0, null);
+        when(store.installAll(eq(List.of(kart, golf)), any())).thenReturn(new ModShelf.Batch(
+                new Snapshot(List.of(golf), false, false, missing.subList(1, 2)),
+                Map.of(golf, new ShelfException(Failure.BAD_DOWNLOAD, "damaged"))));
+        enter(0);
+        assertEquals(Result.NONE, finish(), "the player reads why first");
+        assertEquals("Golf", page.lines().getLast());
+        assertEquals(List.of(Action.BACK), page.actions());
+        assertEquals(Result.RELOAD, back());
+    }
+
+    /** The offer depends on our own list alone. */
+    @Test void aMusicListWhichAnsweredDoesNotHideTheOfferWhileOursIsOffline() {
+        ModShelfBrowser.later = false;
+        var missing = List.of(new Missing("kart", "Kart"));
+        for (var ours : List.of(new ModShelf.Feed(true, false), new ModShelf.Feed(false, true))) {
+            var snapshot = new Snapshot(List.of(), false, false, missing,
+                    Map.of(Source.OPENGGF, ours, Source.REVIEWED_DATA, new ModShelf.Feed(false, false)));
+            assertTrue(ModShelfBrowser.offers(snapshot));
+            page = new ModShelfBrowser(store, snapshot, List.of(), Set.of(), 0, null);
+            assertEquals(List.of(Action.REFRESH, Action.LATER, Action.FORGET), page.actions());
+        }
+        // Once our list answers and has none of them, there is nothing to offer.
+        assertFalse(ModShelfBrowser.offers(new Snapshot(List.of(), false, false, missing)));
+    }
+
+    private static Entry offer(String id, String name) {
+        return new Entry(id, Source.OPENGGF, Kind.GAME, name, "Race", List.of("OpenGGF"), "any",
+                new Screenshot("d".repeat(64), 100, 104, 60), List.of(), new Version("1.0", 1_500_000, "a".repeat(64)),
+                null, null, State.AVAILABLE, false, "");
     }
 
     @Test void getShowsSizeThenUsesTheExactOfferAndHonoursImmediateBack() throws Exception {

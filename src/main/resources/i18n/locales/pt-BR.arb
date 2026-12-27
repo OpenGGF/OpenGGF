@@ -33351,10 +33351,18 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.offline": "Conecte-se à internet para obtê-los.",
+  "menu.mods.missing.offline": "Conecte-se à internet para baixar.",
   "@menu.mods.missing.offline": {
     "x-openggf": {
       "sourceHash": "772ad4bd19a39541c48ca2e1e631e5228701f5d4c4b12514fd734d2051526b7e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.unavailable": "Indisponíveis no momento: {names}",
+  "@menu.mods.missing.unavailable": {
+    "x-openggf": {
+      "sourceHash": "06f080414e14d1744e5f34392294137140938eed6175bc538a0da447c504b843",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }
@@ -33383,7 +33391,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.forget_note": "Você ainda pode obtê-los aqui mais tarde. Seus jogos salvos serão mantidos.",
+  "menu.mods.missing.forget_note": "Você ainda pode baixá-los aqui depois. Seus jogos salvos serão mantidos.",
   "@menu.mods.missing.forget_note": {
     "x-openggf": {
       "sourceHash": "f552e6fadafa1f543b035e76b618b892eacb63639702af113a1a7694f79ac046",

@@ -801,7 +801,7 @@ class TestCatalogueShelf {
                 CatalogueVerifier.ed25519(code.getPublic()), CatalogueVerifier.ed25519(spare.getPublic())));
         return new CatalogueShelf(new CatalogueClient(state, this::open, new CatalogueVerifier(CatalogueVerifier.anyOf(lists),
                 codes, state), Clock.fixed(now, ZoneOffset.UTC), Set.of(), true, new CatalogueDevice(BUILD, "java")),
-                null, mods, game -> true, Set.of());
+                null, mods, game -> true);
     }
 
     @Test void aPlannedChangeOfBothKeysKeepsModsAndWithdrawals() throws Exception {

@@ -33327,7 +33327,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.title": "모드 되찾기",
+  "menu.mods.missing.title": "모드 다시 받기",
   "@menu.mods.missing.title": {
     "x-openggf": {
       "sourceHash": "d6a3da571a4f3852dd827a711a3ba796086fdd1ac094d3e7994cb15f5d3fc169",
@@ -33359,6 +33359,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.missing.unavailable": "지금은 받을 수 없음: {names}",
+  "@menu.mods.missing.unavailable": {
+    "x-openggf": {
+      "sourceHash": "06f080414e14d1744e5f34392294137140938eed6175bc538a0da447c504b843",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.missing.all": "모두 받기",
   "@menu.mods.missing.all": {
     "x-openggf": {
@@ -33375,7 +33383,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.forget": "괜찮아요",
+  "menu.mods.missing.forget": "받지 않기",
   "@menu.mods.missing.forget": {
     "x-openggf": {
       "sourceHash": "409cdb662ebac7c169a41ba6e519944fcdd32a0c491731288ae59ffff5dca2c8",

@@ -33327,7 +33327,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.title": "รับม็อดของคุณคืน",
+  "menu.mods.missing.title": "นำม็อดของคุณกลับมา",
   "@menu.mods.missing.title": {
     "x-openggf": {
       "sourceHash": "d6a3da571a4f3852dd827a711a3ba796086fdd1ac094d3e7994cb15f5d3fc169",
@@ -33359,6 +33359,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.missing.unavailable": "ยังไม่พร้อมให้ดาวน์โหลดในตอนนี้: {names}",
+  "@menu.mods.missing.unavailable": {
+    "x-openggf": {
+      "sourceHash": "06f080414e14d1744e5f34392294137140938eed6175bc538a0da447c504b843",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.missing.all": "ดาวน์โหลดทั้งหมด",
   "@menu.mods.missing.all": {
     "x-openggf": {
@@ -33375,7 +33383,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.forget": "ไม่ล่ะ ขอบคุณ",
+  "menu.mods.missing.forget": "ไม่ต้องการ",
   "@menu.mods.missing.forget": {
     "x-openggf": {
       "sourceHash": "409cdb662ebac7c169a41ba6e519944fcdd32a0c491731288ae59ffff5dca2c8",

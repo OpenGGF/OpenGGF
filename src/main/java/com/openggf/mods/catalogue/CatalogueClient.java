@@ -421,6 +421,18 @@ public final class CatalogueClient {
         return accepted;
     }
 
+    /** Whether the saved list has any of these for this device. With no list to ask, it might. */
+    boolean mayOffer(List<String> ids) {
+        try {
+            if (Files.notExists(state, LinkOption.NOFOLLOW_LINKS)) return true;
+            var last = verifier.locked(verifier::last);
+            return last == null || ids.stream().map(last.index()::release)
+                    .anyMatch(release -> release != null && device.runs(last.index(), release));
+        } catch (IOException unknown) {
+            return true;
+        }
+    }
+
     private void requireSupported(ModCatalogue list, Release release) throws IOException {
         if (!device.runs(list, release) || reserved.contains(release.id()))
             throw new ShelfException(Failure.NOT_SUPPORTED, "Release cannot run here");

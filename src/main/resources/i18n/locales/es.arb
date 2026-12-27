@@ -33359,6 +33359,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.missing.unavailable": "No disponibles por ahora: {names}",
+  "@menu.mods.missing.unavailable": {
+    "x-openggf": {
+      "sourceHash": "06f080414e14d1744e5f34392294137140938eed6175bc538a0da447c504b843",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.missing.all": "Obtener todos",
   "@menu.mods.missing.all": {
     "x-openggf": {
