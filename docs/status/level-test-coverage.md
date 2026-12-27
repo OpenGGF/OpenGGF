@@ -8,14 +8,6 @@ and compares player pixels as the Native widescreen margin opens.
 The [IceCap rider check](../architecture/validation/levels/s3k-icz-act1.md#hosted-rider-on-the-snowboard)
 follows a hosted player picture from Sonic to the board and back.
 
-Sonic 3 & Knuckles contact checks cover the IceCap spike fall across
-rewind, shared Hydrocity air, fire and lightning shields on surfacing,
-the Lava Reef monitor and cloud, and one or both players touching the
-Sandopolis golem. Boss checks cover Hydrocity blade movement through
-rewind, Flying Battery arm travel and the last Launch Base miniboss
-step. The flame test checks all 40 damaging passes. These staged
-contacts leave full-route and multiplayer combinations open.
-
 The [Doomsday flight check](../architecture/validation/levels/s3k-ddz.md#hosted-player-in-flight)
 covers changing player pictures, powered colours and scripted spins.
 
@@ -330,6 +322,14 @@ explosion and rewinding while the limits are moving.
 The [Death Egg launch](../architecture/validation/levels/s3k-lbz-act2.md#rewinding-the-death-egg-launch)
 now has repeated restores while the engines fire, during the explosions,
 as the ship rises and after the boss disappears.
+
+Sonic 3 & Knuckles contact checks cover the IceCap spike fall across
+rewind, shared Hydrocity air, fire and lightning shields on surfacing,
+the Lava Reef monitor and cloud, and one or both players touching the
+Sandopolis golem. Boss checks cover Hydrocity blade movement through
+rewind, Flying Battery arm travel and the last Launch Base miniboss
+step. The flame test checks all 40 damaging passes. These staged
+contacts leave full-route and multiplayer combinations open.
 
 The [Launch Base collapse and sign windows](../architecture/validation/levels/s3k-lbz-act1.md#collapse-and-signpost-allocation-16-december-2026)
 cover four entrances to the Act 1 fight with limited-space and rewind
