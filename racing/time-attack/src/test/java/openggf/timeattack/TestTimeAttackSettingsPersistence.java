@@ -91,10 +91,32 @@ class TestTimeAttackSettingsPersistence {
         assertEquals(SceneKeys.F6, TimeAttackSettings.load(storage).retryKey());
         byte[] oversized = new byte[SceneStorage.MAX_TEXT_BYTES + 1];
         assertTrue(storage.writeBytes("settings-recovered.txt", oversized));
-        assertFalse(TimeAttackSettings.load(storage).save(storage));
-        assertArrayEquals(oversized, storage.readBytes("settings-recovered.txt").orElseThrow());
+        var fresh = TimeAttackSettings.load(storage);
+        fresh.setRetryKey(SceneKeys.F6);
+        assertTrue(fresh.save(storage));
+        assertEquals(SceneKeys.F6, TimeAttackSettings.load(storage).retryKey());
+        assertArrayEquals(damaged, storage.readBytes(TimeAttackSettings.FILE_NAME).orElseThrow());
         assertTrue(storage.write(TimeAttackSettings.FILE_NAME, "displayName=Ray\n"));
         assertEquals("Ray", TimeAttackSettings.load(storage).displayName());
+    }
+
+    @Test
+    void oversizedOriginalStillAllowsSavingSettings() throws Exception {
+        var storage = com.openggf.mods.scene.host.ModStorageFactory.forOwner(root, "time-attack");
+        var dir = Files.createDirectories(root.resolve("mods/time-attack"));
+        var original = Files.write(dir.resolve(TimeAttackSettings.FILE_NAME), new byte[SceneStorage.MAX_BINARY_BYTES + 1]);
+        var fresh = TimeAttackSettings.load(storage);
+        fresh.setRetryKey(SceneKeys.F6);
+        assertTrue(fresh.save(storage));
+        assertEquals(SceneKeys.F6, TimeAttackSettings.load(storage).retryKey());
+        assertEquals(SceneStorage.MAX_BINARY_BYTES + 1, Files.size(original));
+
+        var recovery = Files.copy(original, dir.resolve("settings-recovered.txt"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        var another = TimeAttackSettings.load(storage);
+        another.setDisplayName("Ray");
+        assertTrue(another.save(storage));
+        assertEquals("Ray", TimeAttackSettings.load(storage).displayName());
+        assertEquals(SceneStorage.MAX_BINARY_BYTES + 1, Files.size(recovery));
     }
 
     @Test

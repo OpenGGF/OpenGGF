@@ -43,6 +43,7 @@ import java.util.TreeMap;
 public final class TimeAttackSettings {
     /** Storage file name inside the mod's private storage. */
     public static final String FILE_NAME = "settings.txt";
+    private static final String RECOVERY_FILE = "settings-recovered.txt";
     public static final int DEFAULT_HOST_PORT = 27888;
     /** Longest accepted text value (a full IPv6 LAN invite fits in 192 characters). */
     public static final int MAX_TEXT_LENGTH = 192;
@@ -82,22 +83,24 @@ public final class TimeAttackSettings {
         }
         var primary = storage.read(FILE_NAME);
         if (primary.isPresent()) return parse(primary.get());
-        var settings = new TimeAttackSettings();
         var files = storage.list();
-        if (!files.contains(FILE_NAME)) return settings;
+        if (!files.contains(FILE_NAME)) return new TimeAttackSettings();
 
-        settings.saveFile = null;
-        if (storage.readBytes(FILE_NAME).map(TimeAttackSettings::damagedText).orElse(false)) {
-            String recovery = "settings-recovered.txt";
-            var replacement = storage.read(recovery);
-            if (replacement.isPresent()) settings = parse(replacement.get());
-            if (replacement.isPresent() || !files.contains(recovery)) settings.saveFile = recovery;
+        // If the binary limit prevents checking a recovery file, preserve it too.
+        String file = RECOVERY_FILE;
+        for (int n = 2; ; n++) {
+            var replacement = storage.read(file);
+            if (replacement.isPresent() || !files.contains(file)
+                    || storage.readBytes(file).map(TimeAttackSettings::damagedText).orElse(false)) {
+                var settings = replacement.map(TimeAttackSettings::parse).orElseGet(TimeAttackSettings::new);
+                settings.saveFile = file;
+                return settings;
+            }
+            file = "settings-recovered-" + n + ".txt";
         }
-        return settings;
     }
 
-    // Only use a fresh file for confirmed damage. A transient read failure
-    // must not silently start a second profile from defaults.
+    // Only replace an existing recovery file when its bytes confirm damage.
     private static boolean damagedText(byte[] bytes) {
         if (bytes.length > ModStorage.MAX_TEXT_BYTES) return true;
         try {
@@ -110,15 +113,16 @@ public final class TimeAttackSettings {
 
     /** Checked publication: refusals and nonfatal storage faults retain the current accepted values. */
     public boolean save(ModStorage storage) {
-        // Never publish a whole file from defaults over an unreadable profile.
-        if (saveFile == null) {
-            publicationNotice = "Save not confirmed";
-            publicationNoticeId = "settings.pub.unconfirmed";
-            return false;
-        }
         String candidate = encode();
         boolean saved;
         try {
+            // A restored original takes priority over the recovery file.
+            if (!FILE_NAME.equals(saveFile) && storage != null && storage.read(FILE_NAME).isPresent()) {
+                publicationNotice = "Save not confirmed";
+                publicationNoticeId = "settings.pub.unconfirmed";
+                pendingPublication = false;
+                return false;
+            }
             saved = storage != null && storage.write(saveFile, candidate);
         } catch (RuntimeException failure) {
             saved = false;

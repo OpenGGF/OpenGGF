@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
  */
 final class BossRushCustomRoute {
     static final String STORAGE_FILE = "custom-route.txt";
+    private static final String RECOVERY_FILE = "custom-route-recovered.txt";
 
     private BossRushCustomRoute() { }
 
@@ -320,8 +321,7 @@ final class BossRushCustomRoute {
         }
     }
 
-    // Only use a fresh file for confirmed damage. A transient read failure
-    // must not silently start a second profile from defaults.
+    // Only replace an existing recovery file when its bytes confirm damage.
     private static boolean damagedText(byte[] bytes) {
         if (bytes.length > SceneStorage.MAX_TEXT_BYTES) return true;
         try {
@@ -343,6 +343,8 @@ final class BossRushCustomRoute {
                 }
             }
             try {
+                // A restored original takes priority over the recovery file.
+                if (!STORAGE_FILE.equals(saveFile) && storage.read(STORAGE_FILE).isPresent()) return false;
                 return storage.write(saveFile, content.toString());
             } catch (UncheckedIOException unavailable) {
                 return false;
@@ -357,13 +359,17 @@ final class BossRushCustomRoute {
         String raw;
         try {
             var input = storage.read(file);
-            if (input.isEmpty() && storage.list().contains(file)) {
-                if (!storage.readBytes(file).map(BossRushCustomRoute::damagedText).orElse(false)) {
-                    return new LoadedRoutes(routes, null);
+            if (input.isEmpty()) {
+                var files = storage.list();
+                if (!files.contains(file)) return new LoadedRoutes(routes, file);
+                // If the binary limit prevents checking a recovery file, preserve it too.
+                file = RECOVERY_FILE;
+                for (int n = 2; ; n++) {
+                    input = storage.read(file);
+                    if (input.isPresent() || !files.contains(file)
+                            || storage.readBytes(file).map(BossRushCustomRoute::damagedText).orElse(false)) break;
+                    file = "custom-route-recovered-" + n + ".txt";
                 }
-                file = "custom-route-recovered.txt";
-                input = storage.read(file);
-                if (input.isEmpty() && storage.list().contains(file)) return new LoadedRoutes(routes, null);
             }
             raw = input.orElse("");
         } catch (UncheckedIOException unavailable) {

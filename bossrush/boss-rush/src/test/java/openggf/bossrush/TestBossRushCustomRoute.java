@@ -25,6 +25,7 @@ import com.openggf.mods.ui.SceneMenuChrome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -523,6 +524,26 @@ class TestBossRushCustomRoute {
         return host;
     }
 
+    @Test void oversizedOriginalStillAllowsSavingCustomRoutes() throws java.io.IOException {
+        var storage = ModStorageFactory.forOwner(saveRoot, "boss-rush");
+        var dir = Files.createDirectories(saveRoot.resolve("mods/boss-rush"));
+        var original = Files.write(dir.resolve(BossRushCustomRoute.STORAGE_FILE),
+                new byte[SceneStorage.MAX_BINARY_BYTES + 1]);
+        var fresh = BossRushCustomRoute.loadAll(storage);
+        fresh.routes().put(BossRushSettings.Character.SONIC, List.of("GHZ"));
+        assertTrue(fresh.save(storage));
+        assertEquals(fresh.routes(), BossRushCustomRoute.loadAll(storage).routes());
+        assertEquals(SceneStorage.MAX_BINARY_BYTES + 1, Files.size(original));
+
+        // If even the recovery file exceeds the binary limit, leave it alone too.
+        var recovery = Files.copy(original, dir.resolve(fresh.saveFile()), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        var another = BossRushCustomRoute.loadAll(storage);
+        another.routes().put(BossRushSettings.Character.SONIC, List.of("MZ"));
+        assertTrue(another.save(storage));
+        assertEquals(another.routes(), BossRushCustomRoute.loadAll(storage).routes());
+        assertEquals(SceneStorage.MAX_BINARY_BYTES + 1, Files.size(recovery));
+    }
+
     @Test void unreadableRoutesSurviveEditingAnotherRunner() {
         var storage = ModStorageFactory.forOwner(saveRoot, "boss-rush");
         String file = BossRushCustomRoute.STORAGE_FILE;
@@ -547,8 +568,11 @@ class TestBossRushCustomRoute {
         assertEquals(List.of("GHZ"), recovered.routes().get(BossRushSettings.Character.SONIC));
         byte[] damaged = {(byte) 0xff};
         assertTrue(storage.writeBytes(recovered.saveFile(), damaged));
-        assertFalse(BossRushCustomRoute.loadAll(storage).save(storage));
-        assertArrayEquals(damaged, storage.readBytes(recovered.saveFile()).orElseThrow());
+        var fresh = BossRushCustomRoute.loadAll(storage);
+        fresh.routes().put(BossRushSettings.Character.SONIC, List.of("MZ"));
+        assertTrue(fresh.save(storage));
+        assertEquals(fresh.routes(), BossRushCustomRoute.loadAll(storage).routes());
+        assertArrayEquals(original, storage.readBytes(file).orElseThrow());
         assertTrue(storage.write(file, "tails=EHZ\n"));
         assertEquals(Map.of(BossRushSettings.Character.TAILS, List.of("EHZ")), BossRushCustomRoute.loadAll(storage).routes());
     }
