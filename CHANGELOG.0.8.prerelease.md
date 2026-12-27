@@ -178,6 +178,26 @@ under the matching area heading; see the
 
 - **MICA and TALON** art tools find the indexed sheets, ending poses and title art in the example again. The TALON family review accepts a generated sheet with `--sheet`.
 
+- **The FM capture validator test** uses a fresh folder each time and
+  leaves earlier results alone.
+- **Sonic 2 pressure checks** can retry a failed TraceChaser extraction
+  without picking up partial files from the previous attempt.
+- **Promo audio** rejects WAV files with the wrong sample width before
+  mixing. Previously a 24-bit recording could come out as noise.
+- **Playable art verification** rebuilds frames in a temporary folder, so a
+  mismatch leaves your PNGs and manifest intact. The MICA check reads its
+  recipe from the production folder.
+- **Bundled mods** keep their own classes and resources when two project
+  folders share a name.
+- **The PowerShell character sample** writes the runner image inside the
+  copied project even after you change folders with `Set-Location`. Both
+  sample scripts refuse an existing output folder to protect your edits.
+- **Zone analysis** keeps introductory notes and fenced examples when you
+  normalise a spec. Repeating the command keeps the same file contents.
+  A failed write leaves the original in place.
+- **Flying Battery captures** protect accepted images and receipts. You can
+  retry a rejected capture in the same folder. The previous rejection goes
+  into a `rejected` subfolder beside the new receipt.
 - **Route editing** keeps a stopped repair with its own route. Finishing
   a save no longer overwrites goals you changed while it was running.
 
