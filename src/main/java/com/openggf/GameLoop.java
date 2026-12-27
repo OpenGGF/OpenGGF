@@ -60,7 +60,6 @@ import com.openggf.integration.presence.PresenceManager;
 import com.openggf.integration.presence.RuntimePresenceSnapshotProvider;
 import com.openggf.game.recording.RecordingLaunchContext;
 import com.openggf.game.patch.ModuleResolutionService;
-import com.openggf.game.recording.UserRecordingHud;
 import com.openggf.game.recording.UserRecordingRuntimeControls;
 import com.openggf.game.recording.UserRecordingSessionLauncher;
 import com.openggf.game.recording.UserRecordingStopReason;
@@ -461,10 +460,11 @@ public class GameLoop {
                 ? controlled.speed() : liveRewindManager.effectSpeed();
     }
 
-    public void renderUserRecordingHud(PixelFontTextRenderer textRenderer) {
-        if (!recordingReplayDiagnostics.renderIfNeeded(textRenderer)) {
-            UserRecordingHud.render(textRenderer, engineServices.graphics(), userRecordingControls.hudState());
-        }
+    public void renderPlayerHud(PixelFontTextRenderer textRenderer) {
+        if (recordingReplayDiagnostics.renderIfNeeded(textRenderer)) return;
+        boolean showPad = inputHandler != null && configService.getBoolean(SonicConfiguration.DISPLAY_INPUT_VISUALISER);
+        PlayerHud.render(textRenderer, engineServices.graphics(), userRecordingControls.hudState(), currentGameMode,
+                showPad && titleCardLifecycle.overlayActive(), levelManager, showPad ? inputHandler.logical().player1() : null);
     }
 
     /** Draws the hosted run's screen-space overlay above the level and stock HUD. */

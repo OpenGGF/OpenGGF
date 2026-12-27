@@ -15135,6 +15135,22 @@
       "reviewed": false
     }
   },
+  "settings.key.display_input_visualiser.label": "입력 표시",
+  "@settings.key.display_input_visualiser.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fedac7523412dfc54a1c6d383f02cd83fdb2aeb6a923857ba56b81f36075db81",
+      "reviewed": false
+    }
+  },
+  "settings.key.display_input_visualiser.help": "화면에 컨트롤러를 표시하며 플레이어 1이 누르고 있는 버튼에 불이 들어옵니다.",
+  "@settings.key.display_input_visualiser.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8b229e5cb62e54b0c14c5c022ad1e3b54aabb9dc8cecc5520c50c7db98699cb6",
+      "reviewed": false
+    }
+  },
   "settings.key.display_window_autosize.label": "자동 창 크기",
   "@settings.key.display_window_autosize.label": {
     "x-openggf": {

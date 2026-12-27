@@ -84,6 +84,33 @@ class TestEngineSettingsScreen {
     }
 
     @Test
+    void keyboardPadAndTouchEditTheSameInputVisualiserSwitch() {
+        Fixture f = new Fixture();
+        var key = DISPLAY_INPUT_VISUALISER;
+        assertFalse(f.config.getBoolean(key));
+        f.focus(key);
+        assertEquals("HUD", EngineSettingLabels.group(key));
+        assertTrue(f.texts().contains("Input visualiser"));
+        f.press(GLFW_KEY_RIGHT);
+        assertTrue(f.texts().contains("1 UNSAVED"));
+        f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
+        assertFalse(f.texts().contains("1 UNSAVED"));
+
+        com.openggf.control.InputHandlerInternalAccess.noteTouch(f.input);
+        f.frame();
+        f.assertTextBounds(320);
+        f.screen.update(f.input, new MenuInput.Pointer(60, f.screen.rowYForTest(key) + 4, true, true, false, 0));
+        f.assertTextBounds(320);
+        f.screen.update(f.input, new MenuInput.Pointer(25, f.line("On").y() + 3, true, true, false, 0));
+        assertTrue(f.texts().contains("1 UNSAVED"));
+        assertFalse(f.config.getBoolean(key), "only the draft has changed");
+        f.press(GLFW_KEY_ESCAPE);
+        f.press(GLFW_KEY_ENTER);
+        assertTrue(f.screen.consumeApplied());
+        assertTrue(SonicConfigurationService.createStandalone(directory).getBoolean(key));
+    }
+
+    @Test
     void spriteScanlineLimitIsEditableAndPersistsOnTheDisplayPage() {
         var key = ConfigCatalog.byPath("display.spriteScanlineLimit");
         assertNotNull(key, "sprite scanline limit must be a persisted setting");

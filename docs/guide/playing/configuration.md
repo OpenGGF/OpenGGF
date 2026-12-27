@@ -28,6 +28,7 @@ accessible, then restart before saving any changes.
 - [How do I play as Tails?](#how-do-i-play-as-tails)
 - [How do I enable cross-game features?](#how-do-i-enable-cross-game-features)
 - [How do I change controls?](#how-do-i-change-controls)
+- [How do I show which buttons I’m holding?](#how-do-i-show-which-buttons-im-holding)
 - [How do I enable the editor overlay?](#how-do-i-enable-the-editor-overlay)
 - [How do I enable live rewind?](#how-do-i-enable-live-rewind)
 - [How do I mute audio?](#how-do-i-mute-audio)
@@ -378,6 +379,17 @@ Controller input is controlled by `input.controller.enabled`,
 
 See [Controls](controls.md) for the full list of bindable actions and
 `CONFIGURATION.md` for current YAML key names.
+
+## How do I show which buttons I’m holding?
+
+Turn on **Settings > Display > HUD > Input visualiser** and save. A small
+controller at the bottom of the screen lights up the directions, A, B, C
+and Start while you hold them. It shows the Mega Drive buttons your keys,
+controller or touch controls map to. During a replay it shows the recorded
+buttons. In a two-player game it always shows player one.
+
+The setting is off by default. In `config.yaml`, set `display.inputVisualiser`
+to `true` to turn it on.
 
 ## How do I enable the editor overlay?
 

@@ -4388,9 +4388,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (gameLoop != null) {
 			traceHudTextRenderer.setProjectionMatrix(getProjectionMatrixBuffer());
 			if (postFadeRecorder != null) {
-				postFadeRecorder.recordPostFadeDiagnostic("UserRecordingHud");
+				postFadeRecorder.recordPostFadeDiagnostic("PlayerHud");
 			}
-			gameLoop.renderUserRecordingHud(traceHudTextRenderer);
+			gameLoop.renderPlayerHud(traceHudTextRenderer);
 			gameLoop.renderWorldPolicyOverlay();
 		}
 		if (!userRecordingSceneSuppressed) {
