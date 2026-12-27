@@ -1,6 +1,6 @@
 # OpenGGF 0.8.prerelease — Development changelog
 
-Unreleased. Changes on `develop` since [0.8.20261227](CHANGELOG.0.8.md). Add entries
+Unreleased. Changes on `develop` since [0.8.20261227.1](CHANGELOG.0.8.md). Add entries
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
@@ -9,10 +9,6 @@ under the matching area heading; see the
 - **The startup notice** waits five seconds only once a day. After your
   first visit, tick **Don't show again** and continue to skip it on future
   launches. You can turn it back on in Settings.
-
-- **Sonic 2 and Sonic 3 & Knuckles** no longer crash when you return to the
-  title after playing a competition stage. This includes using Back on
-  Sonic 2's 2P level select after a game over.
 - **Hold View** (Back, Share or Select) on any controller for one second
   to return to the games shelf, just like holding Escape. Pressing another
   button, pulling a trigger or moving either stick past halfway on that pad
@@ -95,9 +91,6 @@ under the matching area heading; see the
   Replaying an earlier zone keeps that ending. You can pick the last zone
   you finished, including Sky Sanctuary as Knuckles. Data Select shows
   the zone number as you scroll and the right portrait on a clear file.
-- **Sonic 3 & Knuckles** Competition arenas now start in Time Attack and
-  LAN races with Native widescreen drawing. Starting a race from the
-  game's own Competition menu also works again.
 - **Rewinding in Oil Ocean** restores how far each player has sunk, so you
   have the same time left to jump out. After a rewind the camera follows
   you out of the boss arena as it did on the first pass.
@@ -142,14 +135,6 @@ under the matching area heading; see the
 - **The Typing of the Hedgehog** saves progress separately if your profile
   is damaged and brings those scores back when you restore the original.
   A temporary read failure keeps results waiting for the next visit.
-
-## Android
-
-- **Add your games** now opens the Android file picker after you skip setup
-  and restart without a game. You can also choose a Sonic CD .chd from its
-  game card and import games from Settings → Files.
-- **Mods** that fail while you play are switched off on Android 10 to 13, as
-  they are elsewhere. The error could close the app instead.
 
 ## Multiplayer
 
