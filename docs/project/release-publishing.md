@@ -373,15 +373,18 @@ the ZIP for the same version.
 
 Check the event, ref, SHA and dependency results. Publication requires a
 non-deletion push to `master` and successful `policy`, `test`, `build` (Windows
-and Linux) and `universal-jar` (both editions) jobs. The separate
-`build-macos` job may fail or be cancelled. Cancelling the workflow or skipping
-any required job or the Mac job blocks publication. The publisher downloads
+and Linux) and `universal-jar` (both editions) jobs. The publish job waits for
+`build-macos` to end, but no result from it blocks publication. Cancelling the
+whole run or skipping a required job does. The publisher downloads
 the Mac ZIP only by the artifact ID from a successful Mac build. A skipped or
 failed download leaves the ZIP out of the release.
 A tag lookup must confirm absence with exit code 2. Investigate any transport
 failure and check for a partial release before retrying.
 
 If GitHub cancels `build-macos` before checkout, check the job annotations.
+The page shows "cancelled", but inside the workflow the result is `abandoned`.
+Don't list accepted Mac results in the publish condition: that skipped the
+release job in runs 51751714145 and 52108738875.
 When no runner was assigned and GitHub reports a capacity shortage, increasing
 the compiler timeout cannot fix the queue delay. If the release already exists,
 follow the [manual Mac procedure](#manual-macos-package). For an unpublished
