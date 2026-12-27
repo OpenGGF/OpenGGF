@@ -10,6 +10,7 @@ import com.openggf.mods.ModStorage;
 import com.openggf.mods.mutators.*;
 import com.openggf.mods.state.SnapshotRandom;
 import java.util.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.lwjgl.glfw.GLFW.*;
 
 /** Exercises controller callbacks against a strict detached lease port, never a substitute world. */
@@ -227,16 +228,24 @@ public final class ChaosControllerChecks {
             case "requiredDisplayAspect" -> null;
             default -> throw new UnsupportedOperationException(method.getName());
         });
-        var configuration=com.openggf.configuration.SonicConfigurationService.createStandalone();
-        configuration.setSessionOverride(com.openggf.configuration.SonicConfiguration.CROSS_GAME_FEATURES_ENABLED,false);
+        var configuration=SonicConfigurationService.createStandalone();
+        configuration.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED,false);
         var context=new com.openggf.game.patch.PatchContext(rom->{throw new java.io.IOException("No ROM open needed");},configuration);
         var module=new ChaosMod.Module(base,context);
         check(module.getDataSelectProvider()==nativeData && module.supportsSidekick(),"Patch replaced native save/team flow");
         check(module.getTitleScreenProvider() instanceof ChaosTitle,"Explicit title choice missing");
         var support=module.getGameService(MutatorSupportProfile.class);
-        check(!support.capabilities(0,0).isEmpty() && !support.supportsPlayer(MutatorCapability.DRY_SONIC_GRAVITY,"tails",true),"Native character qualification missing");
-        configuration.setSessionOverride(com.openggf.configuration.SonicConfiguration.CROSS_GAME_FEATURES_ENABLED,true);
+        var nativeSet=support.capabilities(0,0);
+        check(nativeSet.equals(EnumSet.allOf(MutatorCapability.class)),"Incomplete native capabilities");
+        assertThrows(UnsupportedOperationException.class,nativeSet::clear);
+        check(!support.supportsPlayer(MutatorCapability.DRY_SONIC_GRAVITY,"tails",true),"Native character qualification missing");
+        check(support.capabilities(13,1)==nativeSet,"Eligible acts must reuse the native capabilities");
+        check(support.capabilities(-1,0).isEmpty() && support.capabilities(14,0).isEmpty()
+                && support.capabilities(0,-1).isEmpty() && support.capabilities(0,2).isEmpty(),"Out-of-range act or zone admitted");
+        configuration.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED,true);
         check(support.capabilities(0,0).isEmpty(),"Support read ambient configuration instead of patch context");
+        configuration.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED,false);
+        check(support.capabilities(0,0)==nativeSet,"Ending donor play must restore the native capabilities");
     }
     public static void terminalResultsSurviveLeaseRemovalAndRewardOnceAcrossReplay() {
         var catalogue=new ChaosCatalog();var controller=controller(catalogue,"brake-check");var port=new Port(catalogue);

@@ -10,6 +10,7 @@ import java.util.Set;
 /** The example owns native-game metadata; shared engine policy consumers use semantic values. */
 public final class NativeLabProfile implements MutatorSupportProfile {
     private final String game;
+    private final Set<MutatorCapability> nativeCapabilities;
     private final java.util.function.BooleanSupplier donorActive;
     private final ModMessages messages;
     public NativeLabProfile(String game) { this(game, () -> false, null); }
@@ -21,6 +22,7 @@ public final class NativeLabProfile implements MutatorSupportProfile {
         this.game = game;
         this.donorActive = java.util.Objects.requireNonNull(donorActive);
         this.messages = messages;
+        this.nativeCapabilities = capabilitiesFor(game);
     }
     public String game() { return game; }
     public String patchId() { return "example-mutators:lab" + (game.equals("s2") ? "" : "-" + game); }
@@ -48,7 +50,9 @@ public final class NativeLabProfile implements MutatorSupportProfile {
         return messages.text("lab.location.zone", Map.of("game", gameTitle(), "zone", zone + 1, "act", actNumber));
     }
     @Override public Set<MutatorCapability> capabilities(int zone, int act) {
-        if (donorActive.getAsBoolean()) return Set.of();
+        return donorActive.getAsBoolean() ? Set.of() : nativeCapabilities;
+    }
+    private static Set<MutatorCapability> capabilitiesFor(String game) {
         if (game.equals("scd")) return Set.of(
                 MutatorCapability.DRY_SONIC_GRAVITY, MutatorCapability.PLAYER_STEALTH,
                 MutatorCapability.BIG_HEAD, MutatorCapability.GAMEPLAY_SPEED,
