@@ -141,8 +141,11 @@ public class AudioManager implements MusicRestoreSink {
         }
 
         private void present() {
+            var report = com.openggf.platform.PerformanceReport.active();
+            long start = report == null ? 0 : report.cpu();
             result = presentationBinding.shadowProducer.present(commandFrame, PresentationMode.FORWARD);
             presentationBinding.updateDevice();
+            if (report != null && start != 0) report.workerSound(report.cpu() - start);
         }
 
         /** The lent work services the device itself, so the host only marks the frame as closed. */
