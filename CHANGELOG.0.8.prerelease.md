@@ -133,7 +133,9 @@ under the matching area heading; see the
 
 - **Sonic 2’s half-pipe** reuses the track and shadow geometry while the same
   view stays on screen. Ice Cap’s falling snow and Angel Island’s fire curtain
-  draw their tiles in batches to cut down on stalls.
+  draw their tiles in batches to cut down on stalls. Native widescreen mode
+  reuses temporary drawing lists when loading levels, including after a
+  Sonic CD time warp.
 
 - On Android, skip excess audio still waiting in the engine after a stall.
   Drop stale sound when another app takes audio focus.
