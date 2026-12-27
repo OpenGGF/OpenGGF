@@ -77,9 +77,9 @@ class TestSidekickCpuControllerCatchUpFlight {
 
         SidekickCpuController controller = new SidekickCpuController(tails, sonic);
         controller.forceStateForTest(SidekickCpuController.State.CATCH_UP_FLIGHT, 0);
-        controller.setController2Input(0, AbstractPlayableSprite.INPUT_JUMP);  // A/B/C press
+        controller.setController2Input(AbstractPlayableSprite.INPUT_JUMP, AbstractPlayableSprite.INPUT_JUMP);
 
-        controller.update(0);
+        controller.update(1);
 
         assertEquals(0x1000, tails.getCentreX() & 0xFFFF,
                 "Catch-up teleport writes Sonic.x to Tails");
@@ -233,8 +233,10 @@ class TestSidekickCpuControllerCatchUpFlight {
         SidekickCpuController controller = new SidekickCpuController(tails, sonic);
         controller.forceStateForTest(SidekickCpuController.State.CATCH_UP_FLIGHT, 0);
 
-        // Frames not divisible by 64 — should NOT trigger
+        // A pressed bit by itself is not in the byte read by Tails_Catch_Up_Flying.
+        controller.setController2Input(0, AbstractPlayableSprite.INPUT_JUMP);
         controller.update(1);
+        controller.setController2Input(0, 0);
         assertSame(SidekickCpuController.State.CATCH_UP_FLIGHT, controller.getState(),
                 "Frame 1 is not a 64-frame boundary; stay in CATCH_UP");
 

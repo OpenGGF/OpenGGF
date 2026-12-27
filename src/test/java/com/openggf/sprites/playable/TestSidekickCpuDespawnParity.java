@@ -2325,10 +2325,14 @@ class TestSidekickCpuDespawnParity {
         tails.setCpuControlled(true);
         tails.setRenderFlagOnScreen(true);
         var cpu = new SidekickCpuController(tails, sonic);
-        cpu.forceStateForTest(SidekickCpuController.State.SPAWNING, 0);
+        cpu.despawn();
+        boolean s3k = rules == GameRules.SONIC_3K;
+        assertEquals(s3k ? SidekickCpuController.State.CATCH_UP_FLIGHT
+                : SidekickCpuController.State.SPAWNING, cpu.getState());
         cpu.setController2Input(AbstractPlayableSprite.INPUT_JUMP, 0);
         cpu.update(1);
-        assertEquals(SidekickCpuController.State.APPROACHING, cpu.getState());
+        assertEquals(s3k ? SidekickCpuController.State.FLIGHT_AUTO_RECOVERY
+                : SidekickCpuController.State.APPROACHING, cpu.getState());
         assertEquals(0x260, tails.getCentreY());
         cpu.setController2Input(0, 0);
         for (int frame = 2; frame <= 194; frame++) cpu.update(frame);

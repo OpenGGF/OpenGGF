@@ -1487,9 +1487,11 @@ public class SidekickCpuController {
                 && leaderController.approachFrameCount >= MULTI_SIDEKICK_RESPAWN_APPROACH_ANCHOR_FRAMES);
     }
 
+    // GameplayTeamBootstrap can also start an offscreen Tails in SPAWNING
+    // when ordinary despawns use CATCH_UP_FLIGHT. Both paths read held input.
     // TailsCPU_Spawning (s2.asm:39109-39122) and Tails_Catch_Up_Flying
-    // (sonic3k.asm:26514-26527) read held buttons. Neither fly-in clears
-    // the 600-frame control timer before NORMAL checks it (sonic3k.asm:26710).
+    // (sonic3k.asm:26514-26527) leave the 600-frame control timer for
+    // NORMAL to check (sonic3k.asm:26710).
     private boolean usesHeldRespawnInput() {
         return respawnStrategy instanceof TailsRespawnStrategy;
     }
@@ -2531,7 +2533,7 @@ public class SidekickCpuController {
     /**
      * ROM {@code Tails_Catch_Up_Flying} (sonic3k.asm:26514). Entered when
      * {@code Tails_CPU_routine == 2}. Waits on either (a) the sidekick's Ctrl_2
-     * A/B/C/START press, or (b) a 64-frame gate firing while Sonic's
+     * A/B/C/START held, or (b) a 64-frame gate firing while Sonic's
      * object_control sign bit and prevent-respawn status bit are clear. On trigger, teleports Tails to
      * (Sonic.x, Sonic.y - 0xC0), sets routine = 4, and enters flight AI.
      */
@@ -2547,8 +2549,9 @@ public class SidekickCpuController {
         // move.w (Level_frame_counter).w,d0; andi.w #$3F,d0 (sonic3k.asm:26518-26519).
         int catchUpFrameCounter = frameCounter;
 
-        // Ctrl_2_logical A/B/C/START press → immediate trigger
-        if ((logicalController2Pressed() & (AbstractPlayableSprite.INPUT_JUMP | INPUT_START)) != 0) {
+        // Tails_Catch_Up_Flying (sonic3k.asm:26514-26517) reads the first
+        // byte of Ctrl_2_logical, the held mask (sonic3k.constants.asm:608-610).
+        if ((logicalController2Held() & RESPAWN_BYPASS_MASK) != 0) {
             trigger = true;
         } else {
             // Tails_Catch_Up_Flying (sonic3k.asm:26514-26528) checks bit 7
