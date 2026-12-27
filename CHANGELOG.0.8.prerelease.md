@@ -67,6 +67,7 @@ under the matching area heading; see the
 - **Sonic 2** Moving vines let you grab again as soon as the cooldown ends.
 - **Sonic 2** Vine switches use the same grab timing and leave players under full object control alone.
 - **Sonic 2** The lower Emerald Hill waterfall also appears for your partner.
+- **Sonic 2** Both players can breathe from the same air bubble in Aquatic Ruin.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
