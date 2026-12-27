@@ -81,12 +81,13 @@ public class MCZBridgeObjectInstance extends AbstractObjectInstance
         // Extract switch ID from full subtype byte
         this.switchId = spawn.subtype() & 0xFF;
 
-        // Initial state: closed, not animating
-        this.mappingFrame = 0;
+        // Obj77_Main (s2.asm:55983-56008) runs Ani_obj77_Close (s2.asm:56041-56043)
+        // before testing solidity. Tick one displays frame four for four ticks.
+        this.mappingFrame = CLOSE_FRAMES[0];
         this.animId = 0;       // Close anim
         this.frameIndex = 0;
-        this.animTimer = 0;
-        this.animating = false;
+        this.animTimer = -1;
+        this.animating = true;
         this.hasResponded = false;
 
         LOGGER.fine(() -> String.format(
@@ -119,7 +120,8 @@ public class MCZBridgeObjectInstance extends AbstractObjectInstance
                 // Toggle animation direction
                 animId ^= 1;
                 frameIndex = 0;
-                animTimer = 0;
+                mappingFrame = OPEN_FRAMES[0];
+                animTimer = -1;
                 animating = true;
 
                 // Play door slam sound if on screen

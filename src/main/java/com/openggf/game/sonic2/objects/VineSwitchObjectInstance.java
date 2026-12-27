@@ -246,7 +246,7 @@ public class VineSwitchObjectInstance extends AbstractObjectInstance implements 
                 } else {
                     player1ReleaseDelay--;
                 }
-                return;  // Still in release delay
+                if (releaseDelay > 1) return;
             }
 
             // Check for new grab
@@ -337,13 +337,13 @@ public class VineSwitchObjectInstance extends AbstractObjectInstance implements 
         }
 
         // Check if player can be grabbed
-        // ROM: tst.b obj_control(a1) / bmi.s return_29936
-        if (player.isObjectControlled() && player.isControlLocked()) {
+        // Obj7F_Action (s2.asm:56677-56724) tests the sign of obj_control.
+        if (player.isTouchResponseSuppressedByObjectControl()) {
             return;  // Already controlled by another object
         }
 
         // ROM: cmpi.b #4,routine(a1) / bhs.s return_29936
-        if (player.isHurt()) {
+        if (player.getDead() || player.isHurt()) {
             return;  // In hurt state
         }
 

@@ -245,6 +245,30 @@ under the matching area heading; see the
   Penguinator turns before a delayed hop and Mushmeanie jumps left when
   you are directly overhead. Batbot and Blaster stay on screen in wide views.
   Blaster turns at ledges a frame sooner and Tunnelbot debris falls more slowly.
+- **Eggman monitors in Sonic 2** now cost you a shield or your rings.
+  Opening one with neither can cost a life.
+  Rolling into a monitor near a launcher no longer counts as landing on it.
+- **Aquatic Ruin in Sonic 2** lets both players breathe from the same bubble.
+  Either player can trigger a pillar. If both land on a rising pillar,
+  both roll into the air when it breaks. Falling platforms release only
+  the players still riding them.
+  Detached rafts float at the waterline and drift right until they hit a wall.
+- **Sonic 2 partners** can bring the lower Emerald Hill waterfall into view.
+  Disappearing blocks in Casino Night now drop the right player.
+- **Sonic 2 vines** let you grab again as soon as the cooldown ends.
+  Losing your grip on a moving vine without jumping leaves its switch on.
+- **Wing Fortress in Sonic 2** lets you land on a cannon only while it is
+  fully extended. You fall as soon as it starts to retract.
+- **Mystic Cave in Sonic 2** puts the solid surface under the raised drawbridge
+  on the correct side when it swings down.
+  Gates only become solid when they finish closing.
+- **Sonic 2 spirals** now accept riders arriving from another object.
+- **Sonic 2 springboards and steam springs** preserve your momentum on a
+  normal bounce. Steam springs also let you recover from a hit on launch.
+- **Pipe springs in Sonic 2** rise for your partner and accept landings
+  once the first raised frame ends.
+- **Oil Ocean launchers** accept an airborne partner unless they are flying or swimming.
+- **Chemical Plant in Sonic 2** keeps the boss’s pump in place as the pipe retracts.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
 - Discord Rich Presence now names the mod when you play its game, scene, mode or level. Character and graphics changes keep the original game name.

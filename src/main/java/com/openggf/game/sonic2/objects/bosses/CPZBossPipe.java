@@ -312,7 +312,8 @@ public class CPZBossPipe extends AbstractObjectInstance implements RewindRecreat
             y += 0x18;
         }
 
-        y += yOffset;
+        // Obj5D_PipeSegment (s2.asm:62395-62412) adds the segment offset,
+        // zero for this owner. Obj5D_y_offset only selects a segment to remove.
         anim = 1;
         animate();
     }
@@ -357,7 +358,7 @@ public class CPZBossPipe extends AbstractObjectInstance implements RewindRecreat
             return;
         }
         var motion = randomPipeMotion();
-        ObjectSpawn partSpawn = new ObjectSpawn(x, y + yOffset, Sonic2ObjectIds.CPZ_BOSS, 0, renderFlags, false, 0);
+        ObjectSpawn partSpawn = new ObjectSpawn(x, y, Sonic2ObjectIds.CPZ_BOSS, 0, renderFlags, false, 0);
         spawnChild(() -> new CPZBossFallingPart(partSpawn, 1, motion.xVel(), motion.timer()));
     }
 
@@ -403,7 +404,7 @@ public class CPZBossPipe extends AbstractObjectInstance implements RewindRecreat
         }
 
         boolean flipped = (renderFlags & 1) != 0;
-        renderer.drawFrameIndex(mappingFrame, x, y + yOffset, flipped, false);
+        renderer.drawFrameIndex(mappingFrame, x, y, flipped, false);
     }
 
     @Override

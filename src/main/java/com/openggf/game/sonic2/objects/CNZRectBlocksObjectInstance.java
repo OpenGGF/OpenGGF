@@ -34,7 +34,7 @@ import java.util.List;
  * <b>Disassembly Reference:</b> s2.asm lines 58068-58201 (ObjD2)
  */
 public class CNZRectBlocksObjectInstance extends BoxObjectInstance
-        implements Sonic2NativeDisplaySource, SolidObjectProvider, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements Sonic2NativeDisplaySource, SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // ObjD2 translates/folds rectangular blocks without a horizontal-facing body or child.
 
     /**
@@ -82,9 +82,6 @@ public class CNZRectBlocksObjectInstance extends BoxObjectInstance
     // Current computed position
     private int currentX;
     private int currentY;
-
-    // Track if player 1 was standing on us last frame (for kick-off logic)
-    private boolean player1Standing = false;
 
     public CNZRectBlocksObjectInstance(ObjectSpawn spawn, String name) {
         // Use arbitrary base dimensions - actual dimensions come from frame data
@@ -163,10 +160,17 @@ public class CNZRectBlocksObjectInstance extends BoxObjectInstance
                 int subtype = spawn.subtype() & 0xFF;
                 invisibleTimer = subtype << 4;
 
-                // Kick off any standing player (handled in onSolidContact)
-                // The player1Standing flag will trigger the kick-off
-                if (player1Standing && player != null) {
-                    kickPlayerOff(player);
+                // ObjD2_Main (s2.asm:58718-58747) clears each standing bit
+                // independently, even if the other actor touched the block last.
+                var owner = services().objectManager();
+                if (owner != null) {
+                    var roster = services().playerQuery().playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS);
+                    for (var rider : Sonic2PlayerParticipants.prependIfAbsent(roster, player)) {
+                        if (!owner.hasObjectStandingBit(rider, this)) continue;
+                        owner.releaseRidingObject(rider, this);
+                        rider.setOnObject(false);
+                        rider.setAir(true);
+                    }
                 }
 
                 // Reset position to base for next visible cycle
@@ -177,28 +181,6 @@ public class CNZRectBlocksObjectInstance extends BoxObjectInstance
 
         // Update position for current frame
         updatePosition();
-    }
-
-    /**
-     * Kicks the player off the platform when it disappears.
-     * Based on loc_2B5B8 - loc_2B5E0 in disassembly.
-     */
-    private void kickPlayerOff(AbstractPlayableSprite player) {
-        // Clear standing-on-object status and set in-air status
-        // ROM: bclr #status.player.on_object / bset #status.player.in_air
-        player.setAir(true);
-        player1Standing = false;
-    }
-
-    @Override
-    public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        if (player == null) {
-            return;
-        }
-
-        // Track standing state for kick-off logic
-        player1Standing = contact.standing();
     }
 
     @Override

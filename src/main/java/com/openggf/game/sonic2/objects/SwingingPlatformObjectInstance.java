@@ -366,10 +366,15 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
         ySub = motion.ySub;
         xVel = motion.xVel;
         yVel = motion.yVel;
-        if (y >= STATE6_CHILD_LANDING_Y) {
-            y = STATE6_CHILD_LANDING_Y;
+        // Obj15_State7 (s2.asm:22875-22889) latches Water_Level_2 and sets
+        // one pixel of rightward velocity, even after a leftward fall.
+        boolean raft = zoneConfig == ZoneConfig.ARZ;
+        int surface = raft ? services().waterSystem().getWaterLevelY(
+                services().featureZoneId(), services().featureActId()) : STATE6_CHILD_LANDING_Y;
+        if (y >= surface) {
+            y = surface;
             ySub = 0;
-            xVel = 0;
+            xVel = raft ? 0x100 : 0;
             yVel = 0;
             state6BobBaseY = y;
             bit7State = BIT7_STATE_BOBBING_CHILD;
@@ -377,7 +382,19 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
     }
 
     private void updateState6BobbingChild() {
+        if (zoneConfig == ZoneConfig.ARZ) {
+            x += xVel >> 8;
+        }
         y = state6BobBaseY + (OscillationManager.getByte(0x14) >> 1);
+        if (zoneConfig == ZoneConfig.ARZ && xVel != 0) {
+            // Obj15_State7 (s2.asm:22892-22904) probes the right edge after bobbing.
+            int distance = com.openggf.physics.ObjectTerrainUtils.checkRightWallDist(
+                    services().levelManager(), x + zoneConfig.widthPixels, y).distance();
+            if (distance < 0) {
+                x += distance;
+                xVel = 0;
+            }
+        }
     }
 
     private boolean isState6Child() {

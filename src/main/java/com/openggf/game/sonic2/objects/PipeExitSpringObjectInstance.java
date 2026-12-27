@@ -16,10 +16,9 @@ import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
-import com.openggf.level.objects.SolidContact;
-import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SpringBounceHelper;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -47,13 +46,14 @@ import java.util.List;
  * as the player passes underneath through the tube.
  */
 public class PipeExitSpringObjectInstance extends BoxObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // Obj7B is always upright and launches vertically; it has no horizontal facing.
 
     // Animation IDs matching Ani_obj7B in the disassembly
     private static final int ANIM_IDLE = 0;
     private static final int ANIM_TRIGGERED = 1;
-    private static final int ANIM_RAISED = 2;  // Spring raised when player is below in tube
+    private static final int ANIM_RAISED = 2;
+    private static final int ANIM_RAISED_PARTNER = 3;
 
     // Proximity detection bounds (ROM: lines 55908-55914)
     private static final int PROXIMITY_X_RANGE = 0x10;  // ± 16 pixels from center
@@ -61,6 +61,7 @@ public class PipeExitSpringObjectInstance extends BoxObjectInstance
 
     private boolean fullStrength;
     private ObjectAnimationState animationState;
+    private int previousAnimation = ANIM_IDLE;
     private int mappingFrame;
     private boolean initialized;
 
@@ -88,26 +89,6 @@ public class PipeExitSpringObjectInstance extends BoxObjectInstance
                 renderManager != null ? renderManager.getAnimations(Sonic2ObjectArtKeys.ANIM_PIPE_EXIT_SPRING) : null,
                 ANIM_IDLE,
                 mappingFrame);
-    }
-
-    @Override
-    public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        if (player == null) {
-            return;
-        }
-
-        // Prevent re-triggering while player is already springing
-        if (player.getSpringing()) {
-            return;
-        }
-
-        // ROM: Only trigger when player is standing on the spring
-        if (!contact.standing()) {
-            return;
-        }
-
-        applySpring(player);
     }
 
     /**
@@ -205,11 +186,7 @@ public class PipeExitSpringObjectInstance extends BoxObjectInstance
     public boolean isSolidFor(PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         // ROM: cmpi.b #1,mapping_frame(a0) / beq.s loc_29648
-        // Skip collision when spring is in raised position (frames 1 and 2)
-        // Both frames have Y offset -32 (raised 16 pixels higher than normal)
-        // This prevents the spring from activating as Sonic passes underneath in the tube
-        // The raised animation (ANIM_RAISED) cycles: 1, 2, 2, 2, 4 - so we need both
-        if (mappingFrame == 1 || mappingFrame == 2) {
+        if (mappingFrame == 1) {
             return false;
         }
         if (player != null && player.getSpringing()) {
@@ -241,19 +218,43 @@ public class PipeExitSpringObjectInstance extends BoxObjectInstance
     }
 
     @Override
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         ensureInitialized();
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        // ROM: loc_29648 - Check if player is in the tube below the spring
-        // If so, play the raised animation to move the spring out of the way
-        if (player != null && isPlayerInTubeBelow(player)) {
-            // Only switch to raised animation if not already playing it
-            // ROM: cmpi.b #2,prev_anim(a0) / beq.s loc_29686
-            if (animationState.getAnimId() != ANIM_RAISED) {
-                animationState.setAnimId(ANIM_RAISED);
+        // loc_29648 (s2.asm:56526-56546) and loc_29686 (s2.asm:56548-56563)
+        // both compare against the animation from before either player's request.
+        int preceding = previousAnimation;
+        // Obj7B_Main (s2.asm:56503-56524) tests the incoming mapping frame
+        // before either proximity request advances the animation.
+        if (mappingFrame != 1) {
+            var contacts = checkpointAll().perPlayer();
+            for (var entry : contacts.entrySet()) {
+                if (entry.getValue().standingNow() && entry.getKey() instanceof AbstractPlayableSprite rider
+                        && !rider.getSpringing()) {
+                    applySpring(rider);
+                    // loc_296C2 (s2.asm:56571-56574) clears prev_anim on launch.
+                    preceding = ANIM_IDLE;
+                }
             }
         }
+        if (player != null && preceding != ANIM_RAISED && isPlayerInTubeBelow(player)) {
+            animationState.setAnimId(ANIM_RAISED);
+        }
+        var partner = services().playerQuery().nativeP2OrNull();
+        if (partner instanceof AbstractPlayableSprite second && second != player
+                && preceding != ANIM_RAISED_PARTNER && isPlayerInTubeBelow(second)
+                && (second.getCpuController() == null || !second.getCpuController().isInRomFlySwimCpuRoutine())) {
+            animationState.setAnimId(ANIM_RAISED_PARTNER);
+        }
 
+        // Anim_End_FD (s2.asm:30475-30481) changes anim but leaves prev_anim
+        // on the script just executed until the next AnimateSprite call.
+        previousAnimation = animationState.getAnimId();
         animationState.update();
         mappingFrame = animationState.getMappingFrame();
     }
