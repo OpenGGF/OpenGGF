@@ -15,6 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
@@ -56,7 +57,7 @@ public class TestNoRendererCaptureInUnsafeSpawn {
     private static final String UNSAFE_SPAWN_APIS =
             "addDynamicObject|addDynamicObjectAtSlot|addDynamicObjectNextFrame"
                     + "|addDynamicObjectAfterCurrent|addDynamicObjectAfterCurrentNextFrame"
-                    + "|addDynamicObjectToReservedSlot";
+                    + "|addDynamicObjectToReservedSlot|addDynamicObjectAfterSlot";
 
     /**
      * Framework / bridge files that legitimately call the raw spawn APIs (they ARE
@@ -74,6 +75,34 @@ public class TestNoRendererCaptureInUnsafeSpawn {
             fail("could not locate src/main/java for guard scan");
         }
 
+        List<String> violations = unsafeSpawns(srcMain);
+        if (!violations.isEmpty()) {
+            fail("Renderer-capturing objects spawned via a context-less addDynamicObject* API.\n"
+                    + "These capture a null renderer at construction and render invisibly.\n"
+                    + "Spawn them via spawnChild(() -> new X(...)) / spawnFreeChild(() -> new X(...)),\n"
+                    + "or fetch the renderer lazily in appendRenderCommands() instead.\n\n  "
+                    + String.join("\n  ", violations));
+        }
+    }
+
+    @Test
+    void afterSlotDetectsInlineAndNamedChildren(@org.junit.jupiter.api.io.TempDir Path source) throws IOException {
+        Files.writeString(source.resolve("Visible.java"), """
+                class Visible {
+                    Visible() { getRenderManager(); }
+                }
+                """);
+        Files.writeString(source.resolve("Parent.java"), """
+                manager.addDynamicObjectAfterSlot(new Visible(), 2);
+                var child = new Visible();
+                manager.addDynamicObjectAfterSlot(child, 2);
+                manager.addDynamicObjectAfterSlot(new Safe(), 2);
+                """);
+        var violations = unsafeSpawns(source);
+        assertEquals(2, violations.size(), violations.toString());
+    }
+
+    private static List<String> unsafeSpawns(Path srcMain) throws IOException {
         Set<String> rendererCapturingClasses = findClassesCapturingRendererInConstructor(srcMain);
         List<String> violations = new ArrayList<>();
 
@@ -131,13 +160,7 @@ public class TestNoRendererCaptureInUnsafeSpawn {
                     });
         }
 
-        if (!violations.isEmpty()) {
-            fail("Renderer-capturing objects spawned via a context-less addDynamicObject* API.\n"
-                    + "These capture a null renderer at construction and render invisibly.\n"
-                    + "Spawn them via spawnChild(() -> new X(...)) / spawnFreeChild(() -> new X(...)),\n"
-                    + "or fetch the renderer lazily in appendRenderCommands() instead.\n\n  "
-                    + String.join("\n  ", violations));
-        }
+        return violations;
     }
 
     /**

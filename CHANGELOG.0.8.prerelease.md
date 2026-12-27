@@ -175,6 +175,8 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Rewind checks** now report 228 object types whose cited tests no longer demonstrate a restore. The sweep lists these separately from isolated checks and the 38 remaining graph test references.
+
 - **MICA and TALON** art tools find the indexed sheets, ending poses and title art in the example again. The TALON family review accepts a generated sheet with `--sheet`.
 
 - **Route editing** keeps a stopped repair with its own route. Finishing

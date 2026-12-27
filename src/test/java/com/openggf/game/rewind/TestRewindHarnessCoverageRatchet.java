@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /** Class identities cannot be substituted by unrelated new passing classes. */
@@ -30,16 +31,19 @@ public class TestRewindHarnessCoverageRatchet {
         RewindRoundTripHarnessCoverage.assertDeclaredClasses(classes);
         int isolated = 0;
         int graph = 0;
+        int graphGaps = 0;
         int prerequisiteUnavailable = 0;
         for (var type : classes) {
             var result = RewindRoundTripHarness.probeClass(type.fqn());
             switch (RewindRoundTripHarnessCoverage.assertResult(type.fqn(), result)) {
                 case ISOLATED -> isolated++;
                 case GRAPH -> graph++;
+                case GRAPH_GAP -> graphGaps++;
                 case PREREQUISITE_UNAVAILABLE -> prerequisiteUnavailable++;
             }
         }
-        System.out.printf("[rewind-identities] isolated-executed=%d graph-declared=%d prerequisite-unavailable=%d%n",
-                isolated, graph, prerequisiteUnavailable);
+        assertEquals(RewindRoundTripHarness.GRAPH_GAPS.size(), graphGaps);
+        System.out.printf("[rewind-identities] isolated-executed=%d graph-declared=%d graph-unprobed=%d "
+                        + "prerequisite-unavailable=%d%n", isolated, graph, graphGaps, prerequisiteUnavailable);
     }
 }

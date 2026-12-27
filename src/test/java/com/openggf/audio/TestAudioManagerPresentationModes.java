@@ -48,6 +48,16 @@ import static org.mockito.Mockito.*;
 class TestAudioManagerPresentationModes {
 
     @Test
+    void sharedExpectedSnapshotMustMatchEachActualRecord() {
+        record State(int frame) {}
+        var shared = new State(1);
+        var expected = java.util.List.of(shared, shared);
+        AudioSnapshotAssertions.assertDeepSnapshotEquals(expected, java.util.List.of(new State(1), new State(1)));
+        assertThrows(AssertionError.class, () ->
+                AudioSnapshotAssertions.assertDeepSnapshotEquals(expected, java.util.List.of(new State(1), new State(2))));
+    }
+
+    @Test
     void deviceFreeRehearsalDispatchesRequestsWithoutPublishingToTheLiveOutput() {
         var live = AudioManager.getInstance();
         var before = live.captureLogicalSnapshot();
