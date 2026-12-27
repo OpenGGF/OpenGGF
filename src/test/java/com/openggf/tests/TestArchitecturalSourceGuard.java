@@ -8,6 +8,8 @@ import com.sun.source.util.JavacTask;
 import com.sun.source.util.TreePathScanner;
 import com.sun.source.util.Trees;
 
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -37,6 +39,32 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 class TestArchitecturalSourceGuard {
     private static final Path SRC_MAIN = Path.of("src", "main", "java");
+
+    // Every match contains its literal. Keep the lexical checks,
+    // package restrictions and per-occurrence diagnostics below.
+    private static final List<String> RAW_LEVEL_SETTERS = List.of(
+            "setValue", "setChunkDesc", "setPatternDesc", "setSolidTileIndex", "setSolidTileAltIndex");
+    private static final List<String> PLAYER_GETTERS = List.of("getX", "getY");
+    // A citation often names a disassembly in a comment. Match the opening
+    // quote and directory together, with or without the docs prefix.
+    private static final List<String> DISASM_PATH_STARTS = Stream.of("", "docs/", "docs\\\\")
+            .flatMap(root -> Stream.of("s1disasm", "s2disasm", "skdisasm")
+                    .map(tree -> "\"" + root + tree))
+            .toList();
+    private static JavaSourceIndex productionSites;
+
+    @BeforeAll
+    static void prepareProductionIndex() {
+        productionSites = new JavaSourceIndex(SRC_MAIN, RAW_LEVEL_SETTERS,
+                PLAYER_GETTERS, DISASM_PATH_STARTS, List.of("GameId", "GameRules", "onDefeatStarted",
+                        "GameModuleRegistry", "CollisionSystem"));
+    }
+
+    @AfterAll
+    static void releaseProductionIndex() {
+        productionSites = null;
+    }
+
     private static final String ENGINE_PATH = "com/openggf/Engine.java";
     private static final String GAME_LOOP_PATH = "com/openggf/GameLoop.java";
     private static final String OBJECT_MANAGER_PATH = "com/openggf/level/objects/ObjectManager.java";
@@ -929,7 +957,8 @@ class TestArchitecturalSourceGuard {
             "\\b(?:if|while)\\s*\\([^)]*(?:getGameId\\s*\\(\\s*\\)|\\b\\w*GameId\\b)[^)]*(?:==|!=)[^)]*GameId\\s*\\."
                     + "|\\bswitch\\s*\\([^)]*(?:getGameId\\s*\\(\\s*\\)|\\b\\w*GameId\\b)[^)]*\\)");
     private static final Pattern RUNTIME_DISASM_PATH_LITERAL = Pattern.compile(
-            "\"(?:docs/|docs\\\\\\\\)?(?:s1disasm|s2disasm|skdisasm)(?:/|\\\\\\\\)");
+            "(?:" + String.join("|", DISASM_PATH_STARTS.stream().map(Pattern::quote).toList())
+                    + ")(?:/|\\\\\\\\)");
     private static final Pattern OBJECT_ART_DECLARATION = Pattern.compile(
             "\\b(?:private\\s+final\\s+[^;=]+|public\\s+[^;=]+|[A-Za-z0-9_<>\\[\\]]+)\\s+(\\w+)\\s*(?:[;,)=]|$)");
     private static final Pattern OBJECT_ART_ACCESSOR = Pattern.compile(
@@ -963,13 +992,13 @@ class TestArchitecturalSourceGuard {
     );
     private static final Pattern DIRECT_CACHE_PALETTE_TEXTURE = Pattern.compile("\\.\\s*cachePaletteTexture\\s*\\(");
     private static final Pattern PLAYER_TOP_LEFT_ACCESS = Pattern.compile(
-            "\\b(?:player|playable|entity|sonic|tails|knuckles)\\s*\\.\\s*get[XY]\\s*\\(\\s*\\)");
+            "\\b(?:player|playable|entity|sonic|tails|knuckles)\\s*\\.\\s*(?:"
+                    + String.join("|", PLAYER_GETTERS) + ")\\s*\\(\\s*\\)");
     private static final Pattern COORDINATE_CONTEXT = Pattern.compile(
             "(?i)\\b(rom|parity|x_pos|y_pos|distance|threshold|trigger|dx|dy|Math\\s*\\.\\s*abs|>=|<=|>|<)\\b");
     private static final Pattern RAW_LEVEL_MUTATOR = Pattern.compile(
             "\\b(?:map|level\\s*\\.\\s*getMap\\s*\\(\\s*\\)|block|chunk|blocks\\s*\\[[^]]+]|chunks\\s*\\[[^]]+])"
-                    + "\\s*\\.\\s*(?:setValue|setChunkDesc|setPatternDesc|setSolidTileIndex|setSolidTileAltIndex)"
-                    + "\\s*\\(");
+                    + "\\s*\\.\\s*(?:" + String.join("|", RAW_LEVEL_SETTERS) + ")\\s*\\(");
     private static final Set<String> RAW_LEVEL_MUTATOR_ALLOWED_FILES = Set.of(
             "com/openggf/level/Map.java",
             "com/openggf/level/Block.java",
@@ -982,7 +1011,7 @@ class TestArchitecturalSourceGuard {
     @Test
     void productionGameIdBehaviorBranchesStayInRoutingAndCompositionCode() throws IOException {
         List<String> violations = new ArrayList<>();
-        for (Path file : productionFiles()) {
+        for (Path file : productionSites.containing("GameId")) {
             String relative = relative(file);
             if (isApprovedGameIdBranchFile(relative)) {
                 continue;
@@ -1018,23 +1047,20 @@ class TestArchitecturalSourceGuard {
     void gameRulesPositionalConstructionStaysInsideOwnedFactories() throws IOException {
         Pattern positionalConstructor = Pattern.compile("\\bnew\\s+GameRules\\s*\\(");
         List<String> violations = new ArrayList<>();
-        Path root = Path.of("src/main/java");
-        try (Stream<Path> stream = Files.walk(root)) {
-            for (Path file : stream
-                    .filter(Files::isRegularFile)
-                    .filter(path -> path.toString().endsWith(".java"))
-                    .toList()) {
-                String relative = root.relativize(file).toString().replace('\\', '/');
-                if (relative.equals("com/openggf/game/rules/GameRules.java")
-                        || relative.equals("com/openggf/game/rules/CrossGameRuleComposer.java")) {
-                    continue;
-                }
-                String source = stripCommentsAndStrings(Files.readString(file));
-                Matcher matcher = positionalConstructor.matcher(source);
-                while (matcher.find()) {
-                    violations.add(relative + ":" + lineNumberForOffset(source, matcher.start())
-                            + " - use GameRules constants or CrossGameRuleComposer instead of positional construction");
-                }
+        for (Path file : productionSites.containing("GameRules")) {
+            if (!Files.isRegularFile(file)) {
+                continue;
+            }
+            String relative = relative(file);
+            if (relative.equals("com/openggf/game/rules/GameRules.java")
+                    || relative.equals("com/openggf/game/rules/CrossGameRuleComposer.java")) {
+                continue;
+            }
+            String source = stripCommentsAndStrings(Files.readString(file));
+            Matcher matcher = positionalConstructor.matcher(source);
+            while (matcher.find()) {
+                violations.add(relative + ":" + lineNumberForOffset(source, matcher.start())
+                        + " - use GameRules constants or CrossGameRuleComposer instead of positional construction");
             }
         }
 
@@ -1045,17 +1071,12 @@ class TestArchitecturalSourceGuard {
     @Test
     void runtimeProductionCodeDoesNotReadDisassemblyAssets() throws IOException {
         List<String> violations = new ArrayList<>();
-        for (Path file : productionFiles()) {
+        for (Path file : productionSites.containingAny(DISASM_PATH_STARTS)) {
             String relative = relative(file);
             if (relative.startsWith("com/openggf/tools/")) {
                 continue;
             }
-            String source = stripComments(Files.readString(file));
-            Matcher matcher = RUNTIME_DISASM_PATH_LITERAL.matcher(source);
-            while (matcher.find()) {
-                violations.add(relative + ":" + lineNumberForOffset(source, matcher.start())
-                        + " - runtime read from docs disassembly asset");
-            }
+            violations.addAll(scanRuntimeDisasmReads(relative, Files.readString(file)));
         }
 
         assertNoViolations("Runtime production code must load gameplay assets from ROM, not docs disassembly trees",
@@ -1349,7 +1370,7 @@ class TestArchitecturalSourceGuard {
         Pattern bypass = Pattern.compile("\\bonDefeatStarted\\s*\\(\\s*\\)(?!\\s*(?:\\{|throws\\b))"
                 + "|::\\s*onDefeatStarted\\b");
         List<String> violations = new ArrayList<>();
-        for (Path file : productionFiles()) {
+        for (Path file : productionSites.containing("onDefeatStarted")) {
             String relative = relative(file);
             if (!relative.equals("com/openggf/level/objects/boss/AbstractBossInstance.java")) {
                 violations.addAll(scanPattern(relative, Files.readString(file), bypass));
@@ -1361,7 +1382,7 @@ class TestArchitecturalSourceGuard {
     @Test
     void runtimeProductionCodeDoesNotMutateGameModuleRegistry() throws IOException {
         List<String> violations = new ArrayList<>();
-        for (Path file : productionFiles()) {
+        for (Path file : productionSites.containing("GameModuleRegistry")) {
             String relative = relative(file);
             if (isApprovedGameModuleRegistryMutationFile(relative)) {
                 continue;
@@ -1847,7 +1868,7 @@ class TestArchitecturalSourceGuard {
     void productionCodeDoesNotCallDeprecatedCollisionSystemStep() throws IOException {
         List<String> violations = new ArrayList<>();
         Pattern deprecatedStepCall = Pattern.compile("\\.step\\s*\\(");
-        for (Path file : productionFiles()) {
+        for (Path file : productionSites.containing("CollisionSystem")) {
             String relative = relative(file);
             if (relative.equals("com/openggf/physics/CollisionSystem.java")) {
                 continue;
@@ -2105,7 +2126,7 @@ class TestArchitecturalSourceGuard {
     @Test
     void productionGameplayCodeDoesNotBypassLevelMutationSurfaceWithRawLevelMutators() throws IOException {
         List<String> violations = new ArrayList<>();
-        for (Path file : productionFiles()) {
+        for (Path file : productionSites.containingAny(RAW_LEVEL_SETTERS)) {
             String relative = relative(file);
             if (RAW_LEVEL_MUTATOR_ALLOWED_FILES.contains(relative)) {
                 continue;
@@ -2245,7 +2266,7 @@ class TestArchitecturalSourceGuard {
     @Test
     void objectCodeDoesNotAddSuspiciousPlayerTopLeftCoordinateHazards() throws IOException {
         List<String> violations = new ArrayList<>();
-        for (Path file : productionFiles()) {
+        for (Path file : productionSites.containingAny(PLAYER_GETTERS)) {
             String relative = relative(file);
             if (!isCoordinateScanned(relative) || COORDINATE_HAZARD_ALLOWED.contains(relative)) {
                 continue;
@@ -2280,10 +2301,17 @@ class TestArchitecturalSourceGuard {
                     byte[] bad() throws Exception {
                         return Files.readAllBytes(Path.of("docs/skdisasm/General/Sprites.bin"));
                     }
+                    String direct = "s1disasm/Art.bin";
+                    String windows = "docs\\\\s2disasm\\\\Art.bin";
+                    // "s2disasm/Art.bin"
+                    String other = "s1disasm-extra/Art.bin";
                 }
                 """);
 
-        assertEquals(List.of("sample/RuntimeLoader.java:3 - runtime read from docs disassembly asset"),
+        assertEquals(List.of(
+                        "sample/RuntimeLoader.java:3 - runtime read from docs disassembly asset",
+                        "sample/RuntimeLoader.java:5 - runtime read from docs disassembly asset",
+                        "sample/RuntimeLoader.java:6 - runtime read from docs disassembly asset"),
                 violations);
     }
 
@@ -2526,17 +2554,6 @@ class TestArchitecturalSourceGuard {
             }
         }
         return violations;
-    }
-
-    private static List<Path> productionFiles() throws IOException {
-        if (!Files.isDirectory(SRC_MAIN)) {
-            return List.of();
-        }
-        try (Stream<Path> stream = Files.walk(SRC_MAIN)) {
-            return stream.filter(path -> path.toString().endsWith(".java"))
-                    .sorted()
-                    .toList();
-        }
     }
 
     private static List<Path> productionFilesUnder(String relativeRoot) throws IOException {
