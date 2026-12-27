@@ -19,8 +19,13 @@ def testStore = marketplaceNames.collectEntries {
     [it, providers.gradleProperty('openggfMarketplace' + it.capitalize()).orElse('').get()]
 }
 def isTestStore = testStore.values().any { !it.isEmpty() }
-if (isTestStore && !appVersionName.endsWith('-store-test')) {
+def isRehearsal = appVersionName.endsWith('-store-test')
+if (isTestStore && !isRehearsal) {
     throw new GradleException('Only a version name ending in -store-test may use openggfMarketplace settings.')
+}
+// A rehearsal is another app to Android, so it can neither replace a player's game nor be published as it.
+if (isRehearsal && keystorePath) {
+    throw new GradleException('A -store-test build is never signed with a release key. Remove openggfKeystorePath.')
 }
 def settingsReader = providers.exec {
     commandLine System.getProperty('os.name').startsWith('Windows') ? 'python' : 'python3',
@@ -58,7 +63,7 @@ android {
     sourceSets.main.java.srcDir(hasFeed ? 'src/catalogue/java' : 'src/offline/java')
 
     defaultConfig {
-        applicationId 'com.openggf.android'
+        applicationId isRehearsal ? 'com.openggf.android.storetest' : 'com.openggf.android'
         minSdk 29
         targetSdk 37
         buildConfigField 'boolean', 'EXAMPLE_MODS', 'false'
@@ -126,6 +131,8 @@ android {
             proguardFiles 'engine-debug.pro'
             if (keystorePath) {
                 signingConfig signingConfigs.release
+            } else if (isRehearsal) {
+                signingConfig signingConfigs.debug
             }
         }
         // The signed release with the built-in mods: same ID, signing and R8 rules as release,

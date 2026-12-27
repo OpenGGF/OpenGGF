@@ -13,13 +13,15 @@ import json
 import re
 import sys
 from pathlib import Path
-from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[3]
 FILE = ROOT / "src/main/resources/META-INF/openggf/marketplace.properties"
 NAMES = ("url", "listKeys", "codeKeys", "redirectHosts")
 SPKI = bytes.fromhex("302a300506032b6570032100")
-HOST = re.compile(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+\Z")
+# The game has the same two patterns in CatalogueSource. store-addresses.txt holds examples both must agree on.
+ADDRESS = re.compile(r"https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)*[a-z]([a-z0-9-]*[a-z0-9])?(:[1-9][0-9]{0,4})?/"
+                     r"([A-Za-z0-9_-][A-Za-z0-9._-]*/)*")
+HOST = re.compile(r"([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?")
 
 
 def keys(name, text, test):
@@ -34,6 +36,18 @@ def keys(name, text, test):
     if len(found) < 2 and not test:
         raise ValueError(f"{name}: a spare key must already be in the builds players have")
     return found
+
+
+def address(text):
+    """A store address: lower-case HTTPS host, optional port, and a directory with a trailing slash."""
+    found = ADDRESS.fullmatch(text)
+    return bool(found) and int((found[4] or ":443")[1:]) <= 65535
+
+
+def redirect_hosts(text):
+    """Different host names separated by commas, or nothing."""
+    hosts = text.split(",")
+    return not text or all(HOST.fullmatch(host) for host in hosts) and len(set(hosts)) == len(hosts)
 
 
 def parse(text, test=False):
@@ -59,15 +73,13 @@ def parse(text, test=False):
         raise ValueError(f"missing: {', '.join(missing)}")
     settings["open"] = any(settings.values())
     if settings["open"]:
-        address = urlsplit(settings["url"])
-        if (address.scheme != "https" or not address.hostname or "@" in address.netloc or "?" in settings["url"]
-                or "#" in settings["url"] or not address.path.endswith("/")):
-            raise ValueError("url: expected an HTTPS directory with a trailing slash")
+        if not address(settings["url"]):
+            raise ValueError("url: expected an HTTPS directory with a trailing slash, in lower case")
         used = keys("listKeys", settings["listKeys"], test) + keys("codeKeys", settings["codeKeys"], test)
         if len(set(used)) != len(used):
             raise ValueError("a key is used twice; every key has one job")
-        if settings["redirectHosts"] and not all(HOST.match(host) for host in settings["redirectHosts"].split(",")):
-            raise ValueError("redirectHosts: expected host names separated by commas")
+        if not redirect_hosts(settings["redirectHosts"]):
+            raise ValueError("redirectHosts: expected different host names separated by commas")
     return settings
 
 
