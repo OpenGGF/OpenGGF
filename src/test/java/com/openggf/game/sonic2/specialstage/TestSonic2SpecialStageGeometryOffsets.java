@@ -136,6 +136,37 @@ class TestSonic2SpecialStageGeometryOffsets {
     }
 
     @Test
+    void projectedRingUsesTheLastSliceFourEllipseAcrossADrawAndRewind() throws Exception {
+        layout((byte) 0x84, (byte) 3);
+        var perspective = new Sonic2PerspectiveData();
+        perspective.load(loader);
+        set(manager, "perspectiveData", perspective);
+        var pool = (Sonic2SpecialStageSlotPool) get(manager, "nativeSlotPool");
+        var objects = (Sonic2SpecialStageManager.Sonic2SpecialStageObjectManager) get(manager, "objectManager");
+        for (int draw = 0; draw < 10; draw++) animator.drawTrackFrame(0);
+        assertEquals(0x36, animator.getNativeMappingFrame());
+        assertEquals(0x37, animator.getCurrentTrackFrameIndex());
+        animator.drawTrackFrame(4);
+        var saved = animator.captureRewindSnapshot();
+        for (int slice : new int[] {4, 0, 4, 1}) {
+            if (slice == 1) animator.restoreRewindSnapshot(saved);
+            animator.drawTrackFrame(slice);
+            set(manager, "drawingIndex", slice);
+            var ring = new Sonic2SpecialStageRing();
+            ring.initialize(12, 0x80);
+            ring.attachNativeSlot(pool, pool.allocate(Sonic2SpecialStageSlotPool.Kind.RING, 0x60, 3, 0, null));
+            objects.getActiveObjects().add(ring);
+            invoke(manager, "executeActiveSpecialStageObjects");
+            assertEquals(11, ring.getDepth());
+            var state = manager.getNativeRenderStates().stream()
+                    .filter(r -> r.identity().handle().equals(ring.getNativeHandle())).findFirst().orElseThrow();
+            assertTrue(state.visible());
+            assertEquals(slice == 4 && animator.getNativeMappingFrame() == 0x37 ? 54 : 82,
+                    state.x(), "ring X on drawing slice " + slice);
+        }
+    }
+
+    @Test
     void displayedMappingIsLatchedBeforeTheCursorAndSegmentAdvance() throws Exception {
         layout((byte) 4, (byte) 3);
         assertEquals(0, animator.getNativeMappingFrame(), "cleared RAM precedes the first draw");

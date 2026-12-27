@@ -1,6 +1,9 @@
 package com.openggf.game.sonic2.objects;
 
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.game.sonic2.competition.view.Sonic2NativeDisplaySource;
+import com.openggf.game.sonic2.competition.view.Sonic2CompetitionDisplayInputs.Mapping;
+import com.openggf.game.sonic2.competition.view.Sonic2CompetitionDisplayInputs.ObjectSlot;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.data.RomByteReader;
@@ -48,7 +51,14 @@ import java.util.logging.Logger;
  * - Subtype 0x12: Single platform, offset right
  */
 public class SidewaysPformObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional, Sonic2NativeDisplaySource {
+    @Override public ObjectSlot nativeDisplaySlot() {
+        if (isDestroyed() || !initialized || !isMcz) return null;
+        // Obj7A_LoadSubObject (s2.asm:56321-56328) gives each owner its own display.
+        return new ObjectSlot(0x7A, 4, x & 0xffff, y & 0xffff, 0x18, 0,
+                new Mapping(Sonic2Constants.MAP_UNC_OBJ15_MCZ_ADDR, 0), 0, null);
+    }
+
     // Obj7A owns paired sliding platforms; travel direction does not turn a facing body.
 
     private static final Logger LOGGER = Logger.getLogger(SidewaysPformObjectInstance.class.getName());

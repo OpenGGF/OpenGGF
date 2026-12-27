@@ -172,6 +172,10 @@ under the matching area heading; see the
   correctly across pauses, menus and countdowns. Pressing a second jump
   button while holding the first also works in replays. Either could make
   the verifier reject a run you’d finished.
+- **Sonic 2** shows the spikes on rotating Metropolis blocks and the moving
+  hazards and platforms in two-player Mystic Cave. Rings and bombs stay on
+  the halfpipe through turns. Casino Night cages let both riders go even
+  when prizes travel off screen.
 - **Time Attack** can race your 0.7 act ghosts again. Beat your old time and
   the original goes into an archive beside the new record. Damaged or newer
   ghosts are also kept there so you can carry on saving best times.

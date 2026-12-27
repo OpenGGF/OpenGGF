@@ -143,15 +143,8 @@ public class Sonic2PerspectiveData {
         public PerspectiveEntry(int xBase, int yBase, int xRadius, int yRadius,
                                int angleMin, int angleMax) {
             this.xBase = xBase;
-            // Sign-extend y_base if >= $48
-            if (yBase >= 0x48 && yBase < 0x80) {
-                this.yBase = yBase;
-            } else if ((yBase & 0x80) != 0) {
-                // Already negative in signed byte
-                this.yBase = yBase - 256;
-            } else {
-                this.yBase = yBase;
-            }
+            // loc_351F8 (s2.asm:71112-71117) sign-extends the byte once.
+            this.yBase = (byte) yBase;
             this.xRadius = xRadius;
             this.yRadius = yRadius;
             this.angleMin = angleMin;
@@ -171,9 +164,10 @@ public class Sonic2PerspectiveData {
             }
 
             if (trackFlipped) {
-                // Invert angle range around $80
-                int invertedAngle = (0x100 - angle) & 0xFF;
-                return invertedAngle < angleMin || invertedAngle >= angleMax;
+                // loc_35260 (s2.asm:71162-71176) mirrors the bounds before comparing.
+                int low = (0x80 - angleMax) & 0xff;
+                int high = (0x80 - angleMin) & 0xff;
+                return (angle & 0xff) < low || (angle & 0xff) >= high;
             } else {
                 return angle < angleMin || angle >= angleMax;
             }
@@ -182,11 +176,7 @@ public class Sonic2PerspectiveData {
         /**
          * Calculates screen position for an object at this depth and angle.
          *
-         * The original game uses VDP coordinates where screen Y = VDP Y - 128.
-         * The perspective data y_base values appear to be relative to a track center
-         * point, and the original loc_351F8 adds +$80 (128) to convert to VDP Y.
-         * Since we use screen coordinates directly, we add 128 to match the original
-         * VDP output, then rendering will produce the correct visual position.
+         * loc_351F8 adds the hardware coordinate bias after projection. Screen coordinates omit that bias.
          *
          * @param angle Object angle (0-255)
          * @param trackFlipped Whether the track is flipped
