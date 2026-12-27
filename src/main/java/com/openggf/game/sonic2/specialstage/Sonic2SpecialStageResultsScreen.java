@@ -485,7 +485,7 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
             paletteLoaded = true;
             LOGGER.fine("Loaded results palette (4 lines, 64 colors)");
 
-        } catch (Exception e) {
+        } catch (IOException e) {
             LOGGER.warning("Failed to load palette: " + e.getMessage());
             paletteLoaded = false;
         }
