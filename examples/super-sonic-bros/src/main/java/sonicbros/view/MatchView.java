@@ -51,6 +51,7 @@ public final class MatchView {
     private final Match match;
     private final List<Particle> particles = new ArrayList<>();
     private final boolean[] cpu;
+    private final int[] lastEffectClock;
     public double camX;
     public double camY;
     public double zoom = 1;
@@ -79,6 +80,8 @@ public final class MatchView {
         this.match = match;
         this.cpu = new boolean[match.fighters.size()];
         for (int i = 0; i < cpu.length; i++) cpu[i] = match.isCpu(i);
+        lastEffectClock = new int[cpu.length];
+        java.util.Arrays.fill(lastEffectClock, -1);
         hudShake = new double[cpu.length];
         shownDamage = new double[cpu.length];
         tags = new String[cpu.length];
@@ -120,6 +123,9 @@ public final class MatchView {
         if (shake > 0) shake = Math.max(0, shake - 0.35);
         if (match.countdown == 0 && goTimer < 0) goTimer = 0;
         if (goTimer >= 0) goTimer++;
+        if (stepped) {
+            for (Fighter f : match.fighters) emitMoveEffects(f);
+        }
         updateCamera();
     }
 
@@ -603,6 +609,32 @@ public final class MatchView {
         }
     }
 
+    private void emitMoveEffects(Fighter f) {
+        // The connecting step can already have hitlag. The fighter clock stops on subsequent frozen steps.
+        if (f.state != Fighter.State.ATTACK || f.move == null || lastEffectClock[f.port] == f.clock) return;
+        lastEffectClock[f.port] = f.clock;
+        int mf = f.moveFrame;
+        double cx = f.x, cy = f.centerY();
+        if ("knuckles.maxheat".equals(f.move.id) && mf < 30 && f.holdFrames > 0 && ticks % 3 == 0) {
+            Particle p = add(P_SPARKLE, cx + (ticks * 7 % 24) - 12, cy + 10, 16);
+            p.vy = -1.4;
+            p.color = 0xFFFF8020;
+        }
+        for (Hit h : f.move.hits) {
+            if (mf != h.start()) continue;
+            if (h.grounded()) {
+                // Ground slams kick up dust along the floor both ways.
+                for (int k = 0; k < 6; k++) {
+                    Particle p = add(P_DUST, f.x + (k < 3 ? -1 : 1) * (6 + (k % 3) * 9), f.y - 2, 18 + (k % 3) * 3);
+                    p.vx = (k < 3 ? -1 : 1) * (1.2 + (k % 3) * 0.6);
+                    p.vy = -0.2;
+                }
+                shake = Math.max(shake, h.damage() >= 12 ? 2 : 1);
+            }
+            if (h.effect() == Hit.FX_EXPLOSION) explosion(cx + h.x() * f.facing, cy + h.y(), 1);
+        }
+    }
+
     /** Weapons and effects attached to moves: wrecking balls, flames, insta-shield rings, slashes. */
     private void drawMoveProps(SceneCanvas c, Fighter f, boolean behind) {
         if (f.state != Fighter.State.ATTACK || f.move == null) return;
@@ -653,11 +685,6 @@ public final class MatchView {
                 }
             }
             case "knuckles.maxheat" -> {
-                if (mf < 30 && f.holdFrames > 0 && ticks % 3 == 0) {
-                    Particle p = add(P_SPARKLE, cx + (ticks * 7 % 24) - 12, cy + 10, 16);
-                    p.vy = -1.4;
-                    p.color = 0xFFFF8020;
-                }
                 if (mf >= 30 && mf <= 34) flameSide(c, cx + f.facing * 16, cy - 4, f.facing);
             }
             default -> { }
@@ -667,15 +694,6 @@ public final class MatchView {
             if (!h.live(mf)) continue;
             double hx = cx + h.x() * f.facing;
             double hy = cy + h.y();
-            if (h.grounded() && mf == h.start() && f.hitlag == 0) {
-                // Ground slams kick up dust along the floor both ways.
-                for (int k = 0; k < 6; k++) {
-                    Particle p = add(P_DUST, f.x + (k < 3 ? -1 : 1) * (6 + (k % 3) * 9), f.y - 2, 18 + (k % 3) * 3);
-                    p.vx = (k < 3 ? -1 : 1) * (1.2 + (k % 3) * 0.6);
-                    p.vy = -0.2;
-                }
-                shake = Math.max(shake, h.damage() >= 12 ? 2 : 1);
-            }
             if (h.rehit() > 0 && ticks % 3 == 0 && h.effect() == Hit.FX_NORMAL) {
                 SceneImage s = art.image("sparkle");
                 c.draw(s, (float) (sx(hx + (ticks * 7 % 11) - 5) - 5), (float) (sy(hy + (ticks * 5 % 9) - 4) - 5),
@@ -686,8 +704,6 @@ public final class MatchView {
                 double w = h.r() * 2.6 * zoom;
                 c.draw(st, (float) (sx(hx) - w / 2), (float) sy(hy - 2), SceneDraw.plain().withScale((float) (w / st.width()), (float) zoom * 2)
                         .withFlipX(f.facing < 0).withTint(0xE0E0F0FF));
-            } else if (h.effect() == Hit.FX_EXPLOSION && h.start() == mf) {
-                explosion(hx, hy, 1);
             } else if (h.effect() == Hit.FX_ELECTRIC && ticks % 3 == 0) {
                 SceneImage s = art.image("sparkle_big");
                 c.draw(s, (float) (sx(hx) - 9), (float) (sy(hy) - 9), SceneDraw.plain().withTint(0xFFA0F0FF));
@@ -985,7 +1001,7 @@ public final class MatchView {
         }
         if (match.rules.mode == Rules.Mode.TIME && match.framesLeft >= 0) {
             int secs = (match.framesLeft + 59) / 60;
-            String t = (secs / 60) + ":" + String.format("%02d", secs % 60);
+            String t = timerText(secs);
             boolean hurry = secs <= 10 && match.countdown == 0;
             SceneImage img = font.text(t, 2, hurry ? 0xFFFF8080 : 0xFFFFFFFF, hurry ? 0xFFFF2020 : 0xFFA0C8FF);
             c.draw(img, width / 2f - img.width() / 2f, 4);
@@ -1106,5 +1122,9 @@ public final class MatchView {
             double py = iy + (p.y() - s.islandY() + pa.offsetY()) * scale;
             c.draw(pa.image(), (float) px, (float) py, SceneDraw.plain().withScale((float) scale));
         }
+    }
+
+    static String timerText(int secs) {
+        return (secs / 60) + ":" + String.format(java.util.Locale.ROOT, "%02d", secs % 60);
     }
 }
