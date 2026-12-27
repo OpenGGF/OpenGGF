@@ -174,6 +174,8 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Promo audio** rejects WAV files with the wrong sample width before
+  mixing. Previously a 24-bit recording could come out as noise.
 - **Playable art verification** rebuilds frames in a temporary folder, so a
   mismatch leaves your PNGs and manifest intact. The MICA check reads its
   recipe from the production folder.
