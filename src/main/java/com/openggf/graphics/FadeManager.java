@@ -115,6 +115,13 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
     public FadeManager() {
     }
 
+    /** Detach before cleanup, just as completeFade does before invoking its destination. */
+    private void replaceCompletion(Runnable next) {
+        Runnable previous = onFadeComplete;
+        onFadeComplete = next;
+        if (previous instanceof FadeManagerInternalAccess.ScopedCompletion scoped) scoped.cancel();
+    }
+
     void bindPaletteGraphics(GraphicsManager graphics) {
         paletteGraphics = graphics;
         syncWhitePalettePresentation();
@@ -211,7 +218,7 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
         this.fadeR = 0f;
         this.fadeG = 0f;
         this.fadeB = 0f;
-        this.onFadeComplete = onComplete;
+        replaceCompletion(onComplete);
         this.holdDuration = holdFrames;
         this.holdFrameCount = 0;
         syncWhitePalettePresentation();
@@ -238,7 +245,7 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
         this.fadeR = 1f;
         this.fadeG = 1f;
         this.fadeB = 1f;
-        this.onFadeComplete = onComplete;
+        replaceCompletion(onComplete);
         this.holdDuration = terminalNoOpFrames;
         this.holdFrameCount = 0;
         syncWhitePalettePresentation();
@@ -293,7 +300,7 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
         fadeG = 1f;
         fadeB = 1f;
         fadeAlpha = type == FadeType.BLACK ? 1f : 0f;
-        onFadeComplete = null;
+        replaceCompletion(null);
         holdDuration = Integer.MAX_VALUE;
         holdFrameCount = 0;
         syncWhitePalettePresentation();
@@ -345,7 +352,7 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
         this.fadeR = 0f;
         this.fadeG = 0f;
         this.fadeB = 0f;
-        this.onFadeComplete = onComplete;
+        replaceCompletion(onComplete);
         this.holdDuration = holdFrames;
         this.holdFrameCount = 0;
         if (totalDuration > 0) {
@@ -389,7 +396,7 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
         this.fadeR = 1f;
         this.fadeG = 1f;
         this.fadeB = 1f;
-        this.onFadeComplete = onComplete;
+        replaceCompletion(onComplete);
         this.holdDuration = terminalNoOpFrames;
         this.holdFrameCount = 0;
         syncWhitePalettePresentation();
@@ -857,7 +864,7 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
         fadeG = 0f;
         fadeB = 0f;
         fadeAlpha = 0f;
-        onFadeComplete = null;
+        replaceCompletion(null);
         holdDuration = 0;
         holdFrameCount = 0;
         exactToFadeDuration = false;
@@ -882,7 +889,7 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
         fadeG = 0f;
         fadeB = 0f;
         fadeAlpha = 0f;
-        onFadeComplete = null;
+        replaceCompletion(null);
         holdDuration = 0;
         holdFrameCount = 0;
         exactToFadeDuration = false;
@@ -937,7 +944,7 @@ public class FadeManager implements RewindSnapshottable<FadeManagerSnapshot> {
         this.effectiveDuration = snapshot.effectiveDuration();
         this.exactToFadeDuration = snapshot.exactToFadeDuration();
         // Note: onFadeComplete callback is NOT restored (transient)
-        this.onFadeComplete = null;
+        replaceCompletion(null);
         this.holdRestoredFrameForNextUpdate = true;
         syncWhitePalettePresentation();
     }

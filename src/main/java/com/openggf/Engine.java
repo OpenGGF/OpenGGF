@@ -3988,6 +3988,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	record FrameAdvance(com.openggf.graphics.pipeline.UiRenderPipeline uiPipeline,
 			boolean displayInputConsumed, boolean frameStepRequested) { }
 
+	/** Finish the gameplay picture before applying display effects and drawing diagnostics. */
+	static void renderOverlayAndFade(GameLoop loop, com.openggf.graphics.pipeline.UiRenderPipeline uiPipeline) {
+		if (loop != null) loop.renderHostedRunOverlay();
+		if (uiPipeline != null) uiPipeline.renderFadePass();
+	}
+
 	/** Draws current state; capture consumes an interval only when its service tick requests it. */
 	private void renderAdvancedFrame(FrameAdvance frame, boolean performanceOverlayEnabled, boolean capture) {
 		var uiPipeline = frame.uiPipeline();
@@ -4008,9 +4014,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		suspension.afterScene(suspensionEffects.capture());
 		profiler.endSection("render");
 
-		// Render screen fade overlay via unified UI render pipeline
-		if (uiPipeline != null && editorQuitView == null && !userRecordingSceneSuppressed) {
-			uiPipeline.renderFadePass();
+		if (editorQuitView == null && !userRecordingSceneSuppressed) {
+			renderOverlayAndFade(gameLoop, uiPipeline);
 		}
 		// VHS picture-search effect while live rewind is active. Runs BEFORE the
 		// user's PRESENTATION-phase display shader so a CRT preset displays the
@@ -4072,13 +4077,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				postFadeRecorder.recordPostFadeDiagnostic("UserRecordingHud");
 			}
 			gameLoop.renderUserRecordingHud(traceHudTextRenderer);
-		}
-		if (gameLoop != null) {
-			traceHudTextRenderer.setProjectionMatrix(getProjectionMatrixBuffer());
-			if (postFadeRecorder != null) {
-				postFadeRecorder.recordPostFadeDiagnostic("HostedRunOverlay");
-			}
-			gameLoop.renderHostedRunOverlay();
+			gameLoop.renderWorldPolicyOverlay();
 		}
 		if (!userRecordingSceneSuppressed) {
 			renderEscapeToMasterTitlePrompt(postFadeRecorder);
