@@ -157,7 +157,12 @@ If the window does not open, see [Troubleshooting](troubleshooting.md).
 The legal disclaimer appears first by default. You can change the language or
 turn pages during the five-second wait. On the last page, a gold bar fills
 beneath **Continue**. When **Continue** lights up, press Enter or the
-controller button shown.
+controller button shown. On further launches that day you can continue
+straight away. Use Left and Right to reread a notice with several pages.
+
+After your first visit, press Tab or View (Share on PlayStation), or tap
+**Don't show again**, then continue to skip the notice on future launches.
+You can turn **Show the startup disclaimer** back on in Settings.
 
 1. **Master title screen.** A shelf of game cards. Left/right changes game and
    Enter (A) starts it.
