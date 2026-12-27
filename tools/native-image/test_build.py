@@ -32,9 +32,13 @@ class NativeBuildTests(unittest.TestCase):
                 self.assertEqual(system == 'Darwin', '-Os' in options)
                 self.assertFalse(any(option.startswith('-O') and option != '-Os' for option in options))
                 self.assertEqual(system == 'Darwin', '-J-XX:+UseCompactObjectHeaders' in options)
-                self.assertEqual(['-J-Xmx5632m' if system == 'Darwin' else '-J-Xmx8g'],
+                self.assertEqual(['-J-Xmx14g' if system == 'Darwin' else '-J-Xmx8g'],
                                  [option for option in options if option.startswith('-J-Xmx')])
-                self.assertIn('-J-XX:+UseG1GC', options)
+                # native-image selects ParallelGC itself; a second collector stops the JVM starting.
+                self.assertIn('-J-XX:-UseParallelGC', options)
+                self.assertEqual(['-J-XX:+UseSerialGC' if system == 'Darwin' else '-J-XX:+UseG1GC'],
+                                 [option for option in options if option.startswith('-J-XX:+Use') and option.endswith('GC')])
+                self.assertEqual(system == 'Darwin', '-J-XX:SweeperThreshold=100' in options)
                 self.assertIn('-J-XX:ActiveProcessorCount=3', options)
                 self.assertIn('--parallelism=2', options)
                 with patch.dict(os.environ, {'OPENGGF_NATIVE_IMAGE_HEAP': '10g'}, clear=True):
