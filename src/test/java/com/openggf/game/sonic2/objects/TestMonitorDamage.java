@@ -58,6 +58,21 @@ class TestMonitorDamage {
     }
 
     @Test
+    void additionalCpuTeammateTakesKnockbackWithoutSpendingTheTeamsRingsOrLife() {
+        when(services.gameModule()).thenReturn(new Sonic2GameModule());
+        var query = mock(ObjectPlayerQuery.class);
+        when(services.playerQuery()).thenReturn(query);
+        when(query.nativeP2OrNull()).thenReturn(mock(AbstractPlayableSprite.class));
+        when(player.isCpuControlled()).thenReturn(true);
+        when(player.getRingCount()).thenReturn(5, 0);
+        open(3);
+        open(3);
+        verify(player, times(2)).applyHurt(140);
+        verify(services, never()).spawnLostRings(any(), anyInt());
+        verify(player, never()).applyHurtOrDeath(anyInt(), anyBoolean(), anyBoolean());
+    }
+
+    @Test
     void aNearbyLauncherDoesNotTurnRollIntoANewLanding() {
         var box = new MonitorObjectInstance(new ObjectSpawn(160, 112, 0x26, 4, 0, true, 0x8070), "Monitor");
         box.setServices(services);

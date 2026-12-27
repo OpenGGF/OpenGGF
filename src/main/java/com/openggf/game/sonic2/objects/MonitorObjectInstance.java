@@ -551,9 +551,10 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
         NativePositionOps.addYPos16_16(player, -(player.getYSpeed() << 8));
         // HurtCharacter (s2.asm:85604-85618) skips the ring and shield
         // branches for the second actor outside native competition.
+        // Additional CPU teammates share the campaign sidekick rule.
         if (Sonic2CompetitionObjectAccess.slot(services, player) < 0
                 && services.gameModule() != null && services.gameModule().supportsSidekick()
-                && services.playerQuery().nativeP2OrNull() == player) {
+                && (player.isCpuControlled() || services.playerQuery().nativeP2OrNull() == player)) {
             player.applyHurt(sourceX);
             return;
         }
