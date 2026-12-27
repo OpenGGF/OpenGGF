@@ -62,6 +62,24 @@ public final class RibotBadnikInstance extends AbstractS3kBadnikInstance impleme
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // loc_85B02 (sonic3k.asm:180391-180393) only restores the continuation.
+        return initialized;
+    }
+
+    @Override
+    public int getCollisionFlags() {
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (publishesTouchResponseListEntryThisFrame()) {
+            super.appendRenderCommands(commands);
+        }
+    }
+
+    @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
         if (isDestroyed()) {
             return;

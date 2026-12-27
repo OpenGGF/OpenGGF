@@ -13,6 +13,15 @@ which one the splinter follows on the next two interrupts. Fatal hits
 retire both on even and odd interrupts. A hit on the raised Launch Base
 boss resumes the flash that paused at the end of its rise.
 
+[Badnik movement](../../src/test/java/com/openggf/game/sonic3k/objects/badniks/TestS3kBadnikMovement.java)
+covers Mega Chopper capture and release, Tunnelbot after vertical scroll,
+Batbot at the screen edge and after rewind, Snale Blaster during a screen
+attack, Sparkle's drift and the two hop directions. Rhinobot and Penguinator
+use controlled floor probes. [Entry tests](../../src/test/java/com/openggf/game/sonic3k/objects/badniks/TestS3kBadnikRetirement.java)
+check four Launch Base enemies, Snale Blaster's choice between two players,
+Star Pointer's first movement and Mushmeanie on an X tie. These checks do
+not cover every placement, full collision lists or every terrain shape.
+
 Rider tests cover the Carnival Night cylinder, cannon and bumper clock,
 Hydrocity hand, vortex, loop and water column, Launch Base grapples, cup and
 bosses, Marble Garden loop, top and stomp bridge, Mushroom Hill bar and

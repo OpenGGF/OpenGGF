@@ -206,7 +206,7 @@ public final class TunnelbotBadnikInstance extends AbstractObjectInstance
     private TunnelbotArm leftArm;
     private TunnelbotArm rightArm;
 
-    private boolean waitingForOnscreen = true;
+    private OffscreenWait wait = OffscreenWait.PLACED;
 
     // Frame counter from update (for vibration)
     private int vIntRunCount;
@@ -250,47 +250,21 @@ public final class TunnelbotBadnikInstance extends AbstractObjectInstance
         return best;
     }
 
-    /**
-     * ROM: Obj_Tunnelbot → routine dispatch → sub_88A62 → Sprite_CheckDeleteTouch.
-     * <p>
-     * After Obj_WaitOffscreen activates the object, Sprite_CheckDeleteTouch at the
-     * end handles deletion when the object is too far from the camera. The engine's
-     * ObjectManager only checks X distance for the spawn window; we add the Y bounds
-     * check from Sprite_CheckDeleteTouchXY (sonic3k.asm:179123-179135) to prevent
-     * Tunnelbots on a different vertical path from triggering while far off-screen:
-     * <pre>
-     *     move.w  y_pos(a0),d0
-     *     sub.w   (Camera_Y_pos).w,d0
-     *     addi.w  #$80,d0
-     *     cmpi.w  #$200,d0
-     *     bhi.w   Go_Delete_Sprite
-     * </pre>
-     */
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (wait != OffscreenWait.RESTORED) {
+            wait = wait.afterDraw(isWithinRenderSpriteBounds(WAIT_OFFSCREEN_MARGIN, WAIT_OFFSCREEN_MARGIN));
+        }
+    }
+
+    // Obj_Tunnelbot (sonic3k.asm:184808-184815) uses the X-only
+    // Sprite_CheckDeleteTouch. A vertical camera move cannot pause the
+    // attack or hit flash after the placeholder has been displayed.
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         this.vIntRunCount = vIntRunCount;
-
-        // ROM: Obj_Tunnelbot begins with jsr (Obj_WaitOffscreen).l
-        // (sonic3k.asm:184803-184810). Obj_WaitOffscreen keeps the SST slot
-        // alive as loc_85AD2 and suppresses the object's routine, hit-flash
-        // helper, and child allocation until render_flags bit 7 is set
-        // (sonic3k.asm:180357-180389). This preserves the ROM's delayed
-        // Tunnelbot activation after the placement loader has reserved a slot.
-        if (waitingForOnscreen) {
-            if (!isOnScreen(WAIT_OFFSCREEN_MARGIN)) {
-                return;
-            }
-            // loc_85B02 restores the saved operation pointer and immediately
-            // returns; the restored Tunnelbot routine runs on the next object
-            // pass, so child allocation is one frame after the visible wrapper.
-            waitingForOnscreen = false;
-            return;
-        }
-
-        // Y bounds check matching Sprite_CheckDeleteTouchXY (sonic3k.asm:179123-179135).
-        // Prevents Tunnelbots at a vertically distant path from running their logic.
-        // Range: Camera_Y - $80 to Camera_Y + $180 (512px window).
-        if (!isWithinVerticalBounds()) {
+        if (wait != OffscreenWait.RESTORED) {
+            wait = wait.dispatch();
             return;
         }
 
@@ -308,21 +282,6 @@ public final class TunnelbotBadnikInstance extends AbstractObjectInstance
 
         // ROM: bsr.w sub_88A62 — hit flash runs every frame after routine dispatch
         updateHitFlash();
-    }
-
-    /**
-     * Sprite_CheckDeleteTouchXY (sonic3k.asm:179123-179135) Y bounds.
-     * <pre>
-     *     (y_pos - Camera_Y + $80) unsigned <= $200
-     * </pre>
-     * Returns true if the object is within ~512px vertically of the camera.
-     */
-    private boolean isWithinVerticalBounds() {
-        ObjectServices svc = tryServices();
-        if (svc == null || svc.camera() == null) return false;
-        int cameraY = svc.camera().getY();
-        int d0 = (currentY - cameraY + 0x80) & 0xFFFF; // unsigned 16-bit
-        return d0 <= 0x200;
     }
 
     // ── Routine 2: Patrol — swing and detect player ─────────────────────
@@ -686,10 +645,15 @@ public final class TunnelbotBadnikInstance extends AbstractObjectInstance
     // ── Collision (main body) ───────────────────────────────────────────
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return state != State.INIT;
+    }
+
+    @Override
     public int getCollisionFlags() {
         // ROM: sub_88A62 clears collision_flags during flash, restores after.
         // While flashing, return 0 to prevent re-triggering.
-        if (hitFlashActive) return 0;
+        if (state == State.INIT || hitFlashActive) return 0;
         return COLLISION_SIZE_INDEX;
     }
 
@@ -810,6 +774,7 @@ public final class TunnelbotBadnikInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (state == State.INIT) return;
         ObjectRenderManager rm = services().renderManager();
         if (rm == null) return;
         PatternSpriteRenderer renderer = rm.getRenderer(Sonic3kObjectArtKeys.MGZ_TUNNELBOT);

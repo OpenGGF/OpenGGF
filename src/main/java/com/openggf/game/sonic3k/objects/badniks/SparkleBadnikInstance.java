@@ -440,11 +440,15 @@ public final class SparkleBadnikInstance extends AbstractS3kBadnikInstance imple
         }
 
         private void decelerate() {
-            xVelocity = decelerateTowardZero(xVelocity);
-            yVelocity = decelerateTowardZero(yVelocity);
-            if (Math.abs(xVelocity) <= MIN_SPEED) {
+            // loc_89300 (sonic3k.asm:186306-186333) branches before
+            // writing either component on the first drift step.
+            int nextX = decelerateTowardZero(xVelocity);
+            if (Math.abs(nextX) <= MIN_SPEED) {
                 drifting = true;
+                return;
             }
+            xVelocity = nextX;
+            yVelocity = decelerateTowardZero(yVelocity);
         }
 
         private int decelerateTowardZero(int velocity) {

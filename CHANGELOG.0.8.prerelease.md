@@ -73,6 +73,13 @@ under the matching area heading; see the
   Mushroom Hill's miniboss debris can hurt you until you defeat the
   boss. The Launch Base boss pauses its hit flash when it rises.
   Deflected Snale Blaster shots are harmless.
+- **Sonic 3 & Knuckles enemies** no longer take a screen attack before
+  they appear in Launch Base and IceCap. A rolling Tails can make Snale
+  Blaster close. Mega Chopper lets go in the right direction and flying
+  Tails has to hit it from below. Tunnelbot keeps drilling when you move
+  above or below it. Rhinobot keeps charging on long stretches of ground,
+  Penguinator turns before a delayed hop and Mushmeanie jumps left when
+  you are directly overhead.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
 - Discord Rich Presence now names the mod when you play its game, scene, mode or level. Character and graphics changes keep the original game name.
