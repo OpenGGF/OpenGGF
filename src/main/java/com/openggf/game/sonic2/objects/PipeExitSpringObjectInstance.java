@@ -61,6 +61,7 @@ public class PipeExitSpringObjectInstance extends BoxObjectInstance
 
     private boolean fullStrength;
     private ObjectAnimationState animationState;
+    private int previousAnimation = ANIM_IDLE;
     private int mappingFrame;
     private boolean initialized;
 
@@ -227,7 +228,7 @@ public class PipeExitSpringObjectInstance extends BoxObjectInstance
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         // loc_29648 (s2.asm:56526-56546) and loc_29686 (s2.asm:56548-56563)
         // both compare against the animation from before either player's request.
-        int preceding = animationState.getAnimId();
+        int preceding = previousAnimation;
         // Obj7B_Main (s2.asm:56503-56524) tests the incoming mapping frame
         // before either proximity request advances the animation.
         if (mappingFrame != 1) {
@@ -251,6 +252,9 @@ public class PipeExitSpringObjectInstance extends BoxObjectInstance
             animationState.setAnimId(ANIM_RAISED_PARTNER);
         }
 
+        // Anim_End_FD (s2.asm:30475-30481) changes anim but leaves prev_anim
+        // on the script just executed until the next AnimateSprite call.
+        previousAnimation = animationState.getAnimId();
         animationState.update();
         mappingFrame = animationState.getMappingFrame();
     }

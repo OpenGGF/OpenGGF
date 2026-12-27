@@ -33,5 +33,13 @@ class TestPipeSpring {
         verify(solids, times(1)).resolveSolidNowAll();
         spring.update(8, main);
         verify(solids, times(2)).resolveSolidNowAll();
+
+        // The partner stays in the tube. Ani_obj7B consumes $FD on pass 31.
+        // Pass 32 still sees prev_anim=3, so it displays idle before raising again.
+        for (int pass = 9; pass <= 31; pass++) spring.update(pass, main);
+        spring.update(32, main);
+        assertTrue(spring.isSolidFor(main), "idle pass between raises");
+        spring.update(33, main);
+        assertFalse(spring.isSolidFor(main), "partner requests another raise");
     }
 }
