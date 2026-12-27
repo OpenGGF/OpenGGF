@@ -1468,9 +1468,9 @@ public class Sonic2EndingCutsceneManager {
     }
 
     private void applyObjCeJumpStep() {
-        int[][] deltas = (routine == Sonic2EndingArt.EndingRoutine.TAILS)
-                ? Sonic2CreditsData.CHAR_JUMP_DELTAS_TAILS
-                : Sonic2CreditsData.CHAR_JUMP_DELTAS_SONIC;
+        // loc_A936 (s2.asm:13979-13984) selects byte_A984 only for routine 2.
+        // Both ObjCE users (Sonic 0 and Tails 4) take byte_A980.
+        int[][] deltas = Sonic2CreditsData.CHAR_JUMP_DELTAS_SONIC;
         if (objCeJumpStep >= deltas.length) {
             return;
         }
