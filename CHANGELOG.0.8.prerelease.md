@@ -8,13 +8,13 @@ under the matching area heading; see the
 
 - **Super Tails** can now call his four Flickies in Sonic 1 and Sonic 2
   without crashing the game. Hyper Sonic’s stars also appear in both games.
+- **The setup guide** checks for changes to your Sonic CD disc in the
+  background on **Your games** and **Ready to play**. It used to search
+  your ROM folder several times per frame, slowing down large libraries.
 
 - **The startup notice** waits five seconds only once a day. After your
   first visit, tick **Don't show again** and continue to skip it on future
   launches. You can turn it back on in Settings.
-- **The setup guide** checks for changes to your Sonic CD disc in the
-  background on **Your games** and **Ready to play**. It used to search
-  your ROM folder several times per frame, slowing down large libraries.
 - **Hold View** (Back, Share or Select) on any controller for one second
   to return to the games shelf, just like holding Escape. Pressing another
   button, pulling a trigger or moving either stick past halfway on that pad
