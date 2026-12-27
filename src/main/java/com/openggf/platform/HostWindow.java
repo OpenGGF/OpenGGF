@@ -51,6 +51,8 @@ public interface HostWindow extends AutoCloseable {
     /** Requests a panel rate matching simulation, typically 50 or 60 Hz. */
     default void requestFrameRate(double hz) { }
     default void show() { }
+    /** Whether the shown window has a visible desktop display. Offscreen hosts default to false. */
+    default boolean visibleOnDisplay() { return false; }
     /** Dispatch queued events, even during suspension. A regained surface must be current before dispatch. */
     void pollEvents();
     /** Park the engine thread while suspended until a lifecycle or exit event arrives. */

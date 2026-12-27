@@ -479,7 +479,7 @@ public final class LaunchBase {
         private Power grabPower() {
             return new Power("lbz:grab", "Grabber", Power.BUFF, 0) {
                 {
-                    allowNegative();
+                    nonStacking();
                 }
 
                 @Override
@@ -596,7 +596,7 @@ public final class LaunchBase {
     static Power slowPower() {
         return new Power("lbz:slow", "Overclock", Power.BUFF, 0) {
             {
-                allowNegative();
+                nonStacking();
             }
 
             @Override

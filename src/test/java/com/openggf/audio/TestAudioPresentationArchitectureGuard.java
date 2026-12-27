@@ -396,6 +396,9 @@ class TestAudioPresentationArchitectureGuard {
                         || name.equals("driverServiceObserver") && Set.of("pause", "resume").contains(origin))
                         || caller.getName().equals(AudioManager.class.getName() + "$PresentationBinding") && bindingReads.contains(name)
                         && origin.equals("ensureShadowPresentation")
+                        // Observers run on the host, so their presence decides whether a frame may be lent.
+                        || caller.getName().equals(AudioManager.class.getName() + "$PresentationLoan")
+                        && name.equals("currentDiagnosticObservers") && origin.equals("lend")
                         || caller.getName().equals(token.getName()) && Set.of("active", "close").contains(name) && origin.equals(name);
                 if (!allowed) escapedProtocol.add(call.toString());
             }
@@ -1636,6 +1639,7 @@ class TestAudioPresentationArchitectureGuard {
         return body;
     }
 
+    /** The body without its leading take-back, which TestAudioManagerTakesPresentationBackGuard enforces. */
     private static String methodBody(String source, String marker) {
         int markerIndex = source.indexOf(marker);
         if (markerIndex < 0) {
@@ -1651,7 +1655,7 @@ class TestAudioPresentationArchitectureGuard {
             if (character == '{') {
                 depth++;
             } else if (character == '}' && --depth == 0) {
-                return source.substring(open + 1, index);
+                return source.substring(open + 1, index).replaceFirst("^\\s*awaitPresentation\\(\\);", "");
             }
         }
         return null;

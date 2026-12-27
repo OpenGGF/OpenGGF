@@ -123,6 +123,29 @@ class TestTeamDonations {
     }
 
     @Test
+    void sonic1PortraitIsTheSameFromBothRetailRevisions() throws Exception {
+        String rev00 = System.getProperty("sonic1.rev00.rom.path");
+        assumeTrue(rev00 != null, "Sonic 1 REV00 cartridge");
+        var config = GameServices.configuration();
+        var expected = sonic1Portrait(config);
+        config.setSessionOverride(RomGame.S1.configurationKey(), rev00);
+        var icon = sonic1Portrait(config);
+        assertNotNull(icon, "REV00 keeps its life icon at its own address");
+        for (int tile = 0; tile < 4; tile++) {
+            for (int pixel = 0; pixel < 64; pixel++) {
+                assertEquals(expected.tiles()[tile].getPixel(pixel % 8, pixel / 8),
+                        icon.tiles()[tile].getPixel(pixel % 8, pixel / 8), "tile " + tile + " pixel " + pixel);
+            }
+        }
+    }
+
+    private static com.openggf.game.internal.DonorLifeArt.Portrait sonic1Portrait(
+            com.openggf.configuration.SonicConfigurationService config) throws Exception {
+        return new TeamPortraits(config, com.openggf.data.RomImageCatalogue.forCurrentWorkingDirectory(config))
+                .request(GameId.S1, CharacterKey.SONIC).get(30, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    @Test
     void tailsAndKnucklesKeepTheirOwnArtAndAbilitiesOnTheSameTeam() {
         var fixture = boot(List.of("tails", "knuckles"), "s2,s3k;save=s3k");
         var team = fixture.gameplayMode().getHeroesMode().team();

@@ -120,8 +120,8 @@ guarantee. A new project shouldn't need it.
 
 ## Build a kit from source
 
-Run these in a clean OpenGGF checkout with Java 25, Python 3 and Maven 3.8 or
-newer. The version probe shows which JDK Maven uses. Check `currentApi` and
+Use a clean OpenGGF checkout with JDK 25, Maven 3.8 or newer and Python 3
+with Pillow for the MICA and TALON example art. The version probe shows which JDK Maven uses. Check `currentApi` and
 `currentStatus` in `mod-api-release-policy.properties` if you're comparing builds.
 
 ```sh

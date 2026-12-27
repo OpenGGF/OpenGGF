@@ -121,6 +121,34 @@ class TestMasterTitleHubMessages {
         assertEquals("s2", mouse.getSelectedGameId());
     }
 
+    @ParameterizedTest @ValueSource(ints = {320, 400})
+    void discErrorsKeepTheReadFailureAndPointToFilesWithoutOfferingACartridgeLocator(int width) throws Exception {
+        var config = SonicConfigurationService.createStandalone(directory);
+        config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
+        var screen = new MasterTitleScreen(config, new LaunchProfileStore(config),
+                List.of(MasterTitleEntry.Hosted.of(GameId.SCD)), cue -> {});
+        screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
+        screen.setViewportWidth(width);
+        installFont(screen);
+        screen.setHostedAvailabilityForTest(GameId.SCD, true, null);
+        screen.showRomLoadError("scd", "disc.chd: the disc image could not be read "
+                + "(CHD hunk 42 (cdfl): FLAC reserved residual coding method).");
+        draw(screen);
+        assertTrue(font.has("Check Files in Engine Settings"), font.allText());
+        assertFalse(font.has("ROM NOT FOUND"));
+        assertTrue(font.allText().contains("CHD hunk 42 (cdfl): FLAC reserved residual coding method"), font.allText());
+        assertNull(screen.errorPageLayout().locate());
+        press(screen, GLFW_KEY_ENTER);
+        assertFalse(screen.errorPageOpenForTest());
+        assertEquals("scd", screen.getSelectedGameId());
+
+        screen.setHostedAvailabilityForTest(GameId.SCD, false, "Missing disc.cue");
+        press(screen, GLFW_KEY_ENTER);
+        draw(screen);
+        assertTrue(font.has("Check Files in Engine Settings") && font.has("Missing disc.cue"), font.allText());
+        assertFalse(font.has("ROM NOT FOUND"));
+    }
+
     @Test void standaloneMissingRomKeepsTheUnavailablePageWithoutALocator() throws Exception {
         var screen = screen(true);
         screen.setSelectedIndexForTest(3);

@@ -30,7 +30,7 @@ final class OptionsScreen implements Screen {
             WordMenu.Item.of("CAPITALS", "capitals"),
             WordMenu.Item.of("PUNCTUATION", "punctuation"),
             WordMenu.Item.of("NO-FAIL", "no fail", "nofail"),
-            WordMenu.Item.of("SLOW-MOTION", "slow motion", "slowmo", "slow"),
+            WordMenu.Item.of("SLOW-MOTION", "slow motion", "slowmotion"),
             WordMenu.Item.of("VOICE", "voice"),
             WordMenu.Item.of(KeyboardText.OPTION, "keyboard", "layout"),
             WordMenu.Item.of("BACK", "back", "menu"),
@@ -125,7 +125,7 @@ final class OptionsScreen implements Screen {
             case 3 -> {
                 if (hub.userWords() == 0 && !p.userWords()) {
                     hub.refuse(hub.msg("options.refuse.user_words",
-                            java.util.Map.of("path", HubScene.MOD_FOLDER.toUpperCase(java.util.Locale.ROOT) + "WORDS.TXT")));
+                            java.util.Map.of("path", HubScene.MOD_FOLDER + "words.txt")));
                     return;
                 }
                 p.userWords(!p.userWords());

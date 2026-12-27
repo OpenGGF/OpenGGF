@@ -500,7 +500,8 @@ public final class MasterHttpRoutes extends SimpleChannelInboundHandler<FullHttp
                                      VerifierRegistry.Worker worker) {
         try {
             VerdictRequest verdict = JSON.readValue(request.body(), VerdictRequest.class);
-            if (!VerdictCodec.isWorkerResult(verdict.result())) {
+            if (verdict == null || verdict.signatureBase64() == null
+                    || !VerdictCodec.isWorkerResult(verdict.result())) {
                 return response(HttpResponseStatus.BAD_REQUEST);
             }
             VerificationJobQueue.Job job = jobs.find(verdict.jobId()).orElse(null);
@@ -513,19 +514,20 @@ public final class MasterHttpRoutes extends SimpleChannelInboundHandler<FullHttp
                             job.inputRecordingHashHex(), verdict.result()), signature)) {
                 return response(HttpResponseStatus.BAD_REQUEST);
             }
-            job = jobs.complete(job.jobId(), worker.workerId()).orElse(null);
-            if (job == null) {
-                return response(HttpResponseStatus.CONFLICT);
+            var record = new IdentityStore.VerdictRecord(job.identityFingerprint(), job.attemptRef(),
+                    job.inputRecordingHashHex(), verdict.result(), verdict.signatureBase64(), clock.getAsLong());
+            try {
+                if (jobs.complete(job.jobId(), worker.workerId(), () -> consequences.record(record, job)).isEmpty()) {
+                    return response(HttpResponseStatus.CONFLICT);
+                }
+            } catch (IllegalStateException unavailable) {
+                LOG.log(System.Logger.Level.ERROR, "Could not store verifier verdict", unavailable);
+                return response(HttpResponseStatus.SERVICE_UNAVAILABLE);
             }
-            boolean pass = consequences.apply(new IdentityStore.VerdictRecord(
-                    job.identityFingerprint(), job.attemptRef(),
-                    job.inputRecordingHashHex(), verdict.result(),
-                    verdict.signatureBase64(), clock.getAsLong()), worker.workerId(), job);
-            verdictRouter.accept(job, pass);
+            // The insert is durable. Further failures must not allow a duplicate verdict.
+            verdictRouter.accept(job, consequences.afterRecording(record, worker.workerId(), job));
             return response(HttpResponseStatus.NO_CONTENT);
-        } catch (IllegalArgumentException invalid) {
-            return response(HttpResponseStatus.BAD_REQUEST);
-        } catch (Exception invalid) {
+        } catch (java.io.IOException | IllegalArgumentException invalid) {
             return response(HttpResponseStatus.BAD_REQUEST);
         }
     }

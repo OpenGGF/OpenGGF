@@ -44,6 +44,10 @@ public final class PracticeHost implements RunHost {
     }
 
     void prepare(String game, SceneStorage storage, ModMessages messages) {
+        if (!this.game.equals(game)) {
+            current.clear();
+            previous = List.of();
+        }
         this.game = game;
         this.storage = storage;
         this.messages = messages;

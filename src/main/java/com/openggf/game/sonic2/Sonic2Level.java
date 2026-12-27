@@ -104,6 +104,11 @@ public class Sonic2Level extends AbstractLevel {
         for (var script : scripts) script.primeInto(patterns);
     }
 
+    /** Between a zone's own tiles and its moving ones lie some that nothing draws with. */
+    void fillGaps() {
+        for (int i = 0; i < patterns.length; i++) if (patterns[i] == null) patterns[i] = new Pattern();
+    }
+
     Pattern[] prepareRunwayPatterns(Rom rom, List<com.openggf.level.animation.AniPlcScriptState> scripts) {
         Pattern[] base = patterns;
         int count = patternCount;
@@ -1014,7 +1019,7 @@ public class Sonic2Level extends AbstractLevel {
         }
     }
 
-    private void extendHtzDynamicArt(Rom rom) {
+    void extendHtzDynamicArt(Rom rom) {
         if (zoneIndex == Sonic2Constants.ZONE_HTZ && patternCount < Sonic2Constants.HTZ_DYNAMIC_TILES_END) {
             int loadedCount = patternCount;
             patternCount = Sonic2Constants.HTZ_DYNAMIC_TILES_END;

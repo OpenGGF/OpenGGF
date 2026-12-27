@@ -37,8 +37,8 @@ import java.util.function.IntSupplier;
  * and "ramps" (a parallax gradient between two cameras) and expanded to per-line scroll longs.
  *
  * <p>{@code r5_bg_change} (0, 1 or 2) counts how many of the thresholds {@code $E00} and {@code $2300}
- * the player's X has passed (background_swap_*:5-26, 56-65). Its parity selects the line plan, the
- * background Y formula and the palette slots. Crossing a threshold also reloads the background graphics,
+ * ({@code $1C00} in act 2) the player's X has passed (background_swap_*:5-26, 56-65). Its parity
+ * selects the line plan, the background Y formula and the palette slots. Crossing a threshold also reloads the background graphics,
  * palette and map (background_swap:28-48), which is the level loader's job: this handler re-runs
  * InitBgScroll (background_swap:50-52) and reports the new state to {@link #setSwapListener}.
  *
@@ -129,7 +129,7 @@ public final class QqzScrollHandler extends AbstractZoneScrollHandler implements
     private static final int DEFORM_WORDS = 0x200 / 2;       // deformBuffer rs.b $200 (_Definitions.inc:121)
     private static final int LINE_CAP = 4096;                 // hscroll is $400 bytes of longs; spare room
     private static final int FIRST_THRESHOLD = 0xE00;        // background_swap_1a:59-60
-    private static final int SECOND_THRESHOLD = 0x2300;
+    private final int secondThreshold;
 
     private final Program program;
     private final IntSupplier playerCentreX;
@@ -160,10 +160,13 @@ public final class QqzScrollHandler extends AbstractZoneScrollHandler implements
     private IntConsumer swapListener = state -> { };
 
     public QqzScrollHandler(CdStagePayload payload) {
-        this(Program.of(payload), focusedSpriteCentreX());
+        // CheckBackgroundSwap reads the act's pair in every period, including
+        // those sharing a scroll program (r5/background_swap_2a.asm:56-62).
+        this(Program.of(payload), payload.stage().actNumber() == 2 ? 0x1C00 : 0x2300, focusedSpriteCentreX());
     }
 
-    QqzScrollHandler(Program program, IntSupplier playerCentreX) {
+    private QqzScrollHandler(Program program, int secondThreshold, IntSupplier playerCentreX) {
+        this.secondThreshold = secondThreshold;
         this.program = program;
         this.playerCentreX = playerCentreX;
     }
@@ -392,7 +395,7 @@ public final class QqzScrollHandler extends AbstractZoneScrollHandler implements
         int state = 0;
         if (FIRST_THRESHOLD < x) {                            // cmp.w obj.x,d1 ; bcc stops at the first threshold >= x
             state++;
-            if (SECOND_THRESHOLD < x) state++;
+            if (secondThreshold < x) state++;
         }
         if (state == bgChange) return;
         bgChange = state;
@@ -574,8 +577,9 @@ public final class QqzScrollHandler extends AbstractZoneScrollHandler implements
 
         State frozen = (State) captureRewindState();
         Program frozenProgram = program;
+        int frozenThreshold = secondThreshold;
         return view -> {
-            QqzScrollHandler scratch = new QqzScrollHandler(frozenProgram, () -> 0);
+            QqzScrollHandler scratch = new QqzScrollHandler(frozenProgram, frozenThreshold, () -> 0);
             scratch.restoreRewindState(frozen);
             int dx = (short) (view.cameraX() - context.cameraX());
             // UpdateScroll's layer rates, without its clock, crossing flags or swap owner.

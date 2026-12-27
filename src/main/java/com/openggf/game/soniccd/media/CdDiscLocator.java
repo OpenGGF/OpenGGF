@@ -168,12 +168,17 @@ public final class CdDiscLocator {
             return switch (problem) {
                 case Problem.MissingTracks missing -> UiMessages.text("menu.soniccd.disc.image_missing_tracks",
                         Map.of("file", name, "found", String.valueOf(missing.tracks()), "total", String.valueOf(TRACKS)));
-                case Problem.Unreadable unreadable -> UiMessages.text("menu.soniccd.disc.image_unreadable",
-                        Map.of("file", name, "reason", unreadable.reason()));
+                case Problem.Unreadable unreadable -> describeUnreadable(cue, unreadable.reason());
                 case null -> UiMessages.text("menu.soniccd.disc.image_release",
                         Map.of("file", name, "release", variant.name()));
             };
         }
+    }
+
+    /** A read can fail during discovery or later, when opening the whole disc for play. */
+    static String describeUnreadable(Path image, String reason) {
+        return UiMessages.text("menu.soniccd.disc.image_unreadable",
+                Map.of("file", image.getFileName().toString(), "reason", reason));
     }
 
     /**

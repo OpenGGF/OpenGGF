@@ -73,6 +73,7 @@ public final class TextArt {
                 int alpha = parts.length > 2 ? Integer.parseInt(parts[2]) : 255;
                 palette.put(parts[0].charAt(0), (alpha << 24) | rgb);
             } else if (mode.equals("sprite")) {
+                if (spriteName == null) throw new IllegalArgumentException("Sprite row outside sprite");
                 rows.add(line);
             }
         }

@@ -62,7 +62,8 @@ public record ObjectManagerSnapshot(
         CollisionResponseState collisionResponseState,
         int sineCosineInputFraction,
         long[] overflowUsedSlotsBits,
-        Map<Integer, Integer> pendingAnimationSteps
+        Map<Integer, Integer> pendingAnimationSteps,
+        com.openggf.level.objects.CreationProgress progress
 ) {
     public ObjectManagerSnapshot {
         sineCosineInputFraction &= 0xFFFF;
@@ -95,7 +96,7 @@ public record ObjectManagerSnapshot(
         this(usedSlotsBits, slots, frameCounter, vblaCounter, currentExecSlot, peakSlotCount,
                 bucketsDirty, childSpawns, dynamicObjects, placement, solidContactRiding,
                 solidContactState, planeSwitchers, touchResponseOverlap, dynamicObjectIdCounter,
-                collisionResponseState, sineCosineInputFraction, null, Map.of());
+                collisionResponseState, sineCosineInputFraction, null, Map.of(), com.openggf.level.objects.CreationProgress.EMPTY);
     }
 
     /** Compatibility for snapshots predating the fractional arithmetic input. */
@@ -292,8 +293,17 @@ public record ObjectManagerSnapshot(
             boolean rewindableAuxiliary,
             /** Captured registered player role; null retains the legacy unregistered-owner reference. */
             PlayerRefId playerOwnerId,
-            ConstructionFamily constructionFamily
+            ConstructionFamily constructionFamily,
+            boolean awaitingFirstTouchExecution
     ) {
+        public DynamicObjectEntry(String className, ObjectSpawn spawn, int slotIndex,
+                                  PerObjectRewindSnapshot state, PlayableEntity playerOwner,
+                                  ObjectRefId objectId, String ownerModId, boolean rewindableAuxiliary,
+                                  PlayerRefId playerOwnerId, ConstructionFamily constructionFamily) {
+            this(className, spawn, slotIndex, state, playerOwner, objectId, ownerModId,
+                    rewindableAuxiliary, playerOwnerId, constructionFamily, false);
+        }
+
         /** Preserve the former canonical constructor ABI and its legacy semantics. */
         public DynamicObjectEntry(String className, ObjectSpawn spawn, int slotIndex,
                                   PerObjectRewindSnapshot state, PlayableEntity playerOwner,

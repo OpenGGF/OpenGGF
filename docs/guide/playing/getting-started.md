@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide covers [OpenGGF 0.8.20261226](../../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20261227](../../changelog/v0.8-release-summary.md).
 Earlier versions may have different menus.
 
 ```mermaid
@@ -19,11 +19,11 @@ flowchart LR
 - **ROM files** for the games you want to play. The engine does not include any game data.
   You must supply your own legally obtained copies.
 - **Java only for JAR builds.** Native release packages include their own runtime.
-  The universal JAR and source builds need Java 25 or later; source builds need
-  JDK 25. Download one from [Adoptium](https://adoptium.net/) or your preferred
-  distribution, and run `java -version` to check.
+  Both universal JARs need Java 25 or later. Source builds need JDK 25.
+  [Download Java 25 from Adoptium](https://adoptium.net/temurin/releases/?version=25)
+  or use your preferred distribution. Run `java -version` to check.
 
-Native packages load code and data mods and include Time Attack, with the same
+Native packages load code and data mods and include the Time Attack example, with the same
 trust prompts as the JVM. Keep the bundled folders and native libraries together.
 
 ### Expected ROM Files
@@ -39,8 +39,9 @@ differences use the supplied image's own data; other editions remain unverified.
 | Sonic 2 REV01 | World; CRC32 `7B905383`; SHA-1 `8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9` |
 | Sonic 3&K | World lock-on combined ROM; CRC32 `63522553`; SHA-1 `CFBF98C36C776677290A872547AC47C53D2761D6` |
 
-Filenames do not matter. Put your images next to `config.yaml` (or in the folder named by
-`roms.directory`) and the engine recognises each one by its size and cartridge header.
+Put cartridge images directly in `roms.directory` (the working folder by
+default). Any file name works as long as it ends in `.gen`, `.bin` or `.md`.
+For another extension, set the per-game file path.
 
 <details>
 <summary>Accepted image layouts, revision choice and per-game overrides</summary>
@@ -76,9 +77,10 @@ differences and later rerelease patches are separate from this revision choice.
 
 The [experimental Android app](../../../android/README.md) runs on Android 10
 or newer with OpenGL ES 3.0. The app imports a copy of each game into
-private storage. It includes the built-in mods, switched off until you turn
-them on in **Mods**, and Time Attack's solo runs. Use the desktop player for
-LAN and online racing, **Will It Run?** and **Stageplay Demo**.
+private storage. For solo races, use the Android build with examples and
+enable the Time Attack example in **Mods**. All Android examples start off.
+Use the desktop player for LAN and online racing and for the **Will It Run?**
+and **Stageplay Demo** examples.
 
 For desktop, choose one of the two options below. Native packages need no Java install.
 
@@ -93,8 +95,8 @@ For desktop, choose one of the two options below. Native packages need no Java i
    | Apple Silicon | `OpenGGF-macos.zip` when the release has one | Open `OpenGGF.app` |
    | All platforms, including Intel Macs | `OpenGGF-universal.jar` (needs Java 25) | `java -jar OpenGGF-universal.jar`; on macOS `java -XstartOnFirstThread -jar OpenGGF-universal.jar` |
 
-   Choose `OpenGGF-universal-all-mods.jar` to get the first-party mods
-   in one download, including the Advent showcase mods. Use the same Java command with
+   Choose `OpenGGF-universal-all-mods.jar` to get the bundled examples
+   in one download, including the Advent examples. Use the same Java command with
    the all-mods filename. Add the game ROMs each mod requires, then enable the mod in
    the Mod Manager and choose **Apply**.
 
@@ -118,7 +120,8 @@ relative ROM paths if you change folders.
 
 ### Option B: Build from Source
 
-Source builds also need Git, Python 3 and Maven; see
+Source builds also need Git, Maven and Python 3 with Pillow for the
+MICA and TALON example art. See
 [Developer Setup](../contributing/dev-setup.md#prerequisites). Run these from a
 terminal:
 
@@ -136,8 +139,8 @@ To build the all-mods universal JAR from source, add
 `-Puniversal-jar,all-builtin-mods` to the package command. The JAR uses the same
 versioned filename shown below.
 
-Place your ROM files in the project root directory (next to `pom.xml`); any filename
-works. Then run:
+Put your `.gen`, `.bin` or `.md` cartridge images beside `pom.xml`.
+Then run the game.
 
 ```bash
 java -jar target/OpenGGF-0.9.prerelease-jar-with-dependencies.jar
@@ -169,7 +172,10 @@ want to play, then starts a game. **Stock** uses the original 4:3 view.
 **Balanced** keeps the original gameplay with a 16:9 picture on desktop.
 **Enhanced** adds smooth motion and rewind. On Android, both offer a
 [choice of aspect ratio](../../../android/README.md#choose-the-game-picture)
-with the closest fit for your screen highlighted. Desktop players can also
+with the closest fit for your screen highlighted. If play slows down on Android,
+try **Performance (Fast FM)**. It selects 4:3, sets FPS and display pacing to
+Auto and turns off rewind and interpolation. Stock uses Accurate FM, which
+takes more processor time. Desktop players can also
 go straight to multiplayer. If OpenGGF finds your existing settings,
 the guide offers **Keep my settings**. Reopen it from **Extras › Setup guide**.
 
@@ -192,8 +198,8 @@ and on Start, with set-for-this-game values in amber.
 
 | From the game card | Reaches |
 |---|---|
-| Down | **Start**, **Game Setup** and **Recordings** |
-| Up | Engine-wide tabs: **Mods**, **Settings**, **Extras** (**Blue Spheres** and mod-added modes such as the bundled **Time Attack** mod), **Advanced** and **Quit** |
+| Down | **Start**, **Game Setup** and **Playback** for stock games. Hosted games have the first two actions. Standalone games have **Start**. |
+| Up | **Mods**, **Settings**, **Extras**, **Advanced** and **Quit**. Look in **Extras** for **Blue Spheres** and the **Time Attack** example. |
 | Back | Asks whether to quit (from any other row, Back returns to the game card) |
 
 The footer shows only the keys that work on the focused row, as key caps or your
@@ -203,9 +209,10 @@ Opening Mods from Game Setup shows mods for that game, including shared mods. Th
 header Mods tab shows the full catalog. Choose [**Discover**](../../modding/installing-mods.md#mods-bundled-with-openggf)
 to browse bundled examples by category when your build includes them.
 **Show in Mods** selects the example so you can enable it and choose **Apply**.
-On desktop and in the signed Android beta, choose **Online mods** to
+Choose **Online mods** to
 [install and update data packs](../../modding/installing-mods.md#discover-a-data-pack)
-from WebZone. New downloads start switched off.
+from WebZone when available. Builds with an official feed show downloads
+and bundled examples in one list. Select a download and choose **Get**.
 A badge shows the target game for each mod. Shared mods are marked **ALL**.
 With audio enabled, navigation, confirmation and errors use short host-owned cues
 that do not depend on the selected game's ROM.

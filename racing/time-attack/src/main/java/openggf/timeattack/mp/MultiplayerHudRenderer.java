@@ -25,6 +25,9 @@ import java.util.Map;
  * comes from {@link CompetitionHudState}; this class decides only where it goes.
  */
 public final class MultiplayerHudRenderer {
+    private static int raceStatus(int packed) {
+        return packed == -1 ? -1 : packed & 15;
+    }
     /**
      * Top of the right column over an arena: below the native lap digit, which the solo arena view
      * keeps at its native screen place (CompetitionHudObjectInstance's LAP piece: x_pos $190,
@@ -369,7 +372,7 @@ public final class MultiplayerHudRenderer {
 
     private static java.util.Optional<RemoteGhostRegistry.FarPlayer> nearestRival(
             MultiplayerHudState state, int localCentreX, boolean ahead) {
-        return state.farPlayers().stream().filter(player -> player.status() == -1 || player.status() == 1)
+        return state.farPlayers().stream().filter(player -> raceStatus(player.status()) == -1 || raceStatus(player.status()) == 1)
                 .filter(player -> ((long) player.cellX() * 64 > localCentreX) == ahead)
                 .min(Comparator.comparingLong(player -> Math.abs((long) player.cellX() * 64 - localCentreX)));
     }
@@ -384,10 +387,10 @@ public final class MultiplayerHudRenderer {
                     : messages.text("hud.mp.progress_unknown", Map.of("total", state.totalPlayers()));
         }
         long ahead = state.farPlayers().stream()
-                .filter(player -> player.status() == -1 || player.status() == 1 || player.status() == 2)
-                .filter(player -> player.status() == 2 || (long) player.cellX() * 64 > localCentreX).count();
+                .filter(player -> raceStatus(player.status()) == -1 || raceStatus(player.status()) == 1 || raceStatus(player.status()) == 2)
+                .filter(player -> raceStatus(player.status()) == 2 || (long) player.cellX() * 64 > localCentreX).count();
         long seen = state.farPlayers().stream()
-                .filter(player -> player.status() >= -1 && player.status() <= 2).count();
+                .filter(player -> raceStatus(player.status()) >= -1 && raceStatus(player.status()) <= 2).count();
         if (seen < state.totalPlayers() - 1) {
             return messages == null ? "AHEAD " + ahead + " / " + seen + " SEEN"
                     : messages.text("hud.mp.progress_seen", Map.of("ahead", (int) ahead, "seen", (int) seen));
@@ -461,15 +464,15 @@ public final class MultiplayerHudRenderer {
             markers.add(new int[] {at, state.localSlot(), 1, state.hurtFlash(state.localSlot()) > 0 ? 1 : 0});
         }
         for (var player : state.farPlayers()) {
-            if (player.status() != -1 && player.status() != 1 && player.status() != 2) continue;
+            if (raceStatus(player.status()) != -1 && raceStatus(player.status()) != 1 && raceStatus(player.status()) != 2) continue;
             if (player.slot() == state.localSlot()) continue;
-            Integer racerShare = player.status() == 2 ? Integer.valueOf(MinimapLayout.PERMILLE) : share.get(player.slot());
+            Integer racerShare = raceStatus(player.status()) == 2 ? Integer.valueOf(MinimapLayout.PERMILLE) : share.get(player.slot());
             int at;
             if (!share.isEmpty()) {
                 if (racerShare == null) continue;
                 at = MinimapLayout.permilleX(racerShare, trackWidth);
             } else {
-                at = progressX(player.status() == 2 ? levelWidth : player.cellX() * 64, levelWidth, trackWidth);
+                at = progressX(raceStatus(player.status()) == 2 ? levelWidth : player.cellX() * 64, levelWidth, trackWidth);
             }
             markers.add(new int[] {at, player.slot(), 0, state.hurtFlash(player.slot()) > 0 ? 1 : 0});
         }

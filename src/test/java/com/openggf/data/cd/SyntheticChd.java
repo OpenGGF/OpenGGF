@@ -24,6 +24,13 @@ public final class SyntheticChd {
 
     private SyntheticChd() { }
 
+    /** The first stored hunk's 48-bit file offset in a compressed v5 map. */
+    public static int firstHunkOffset(byte[] chd) {
+        ByteBuffer header = ByteBuffer.wrap(chd);
+        int map = Math.toIntExact(header.getLong(40));
+        return Math.toIntExact(header.getLong(map + 4) >>> 16);
+    }
+
     /** Writes {@code cooked} (a whole number of 2048-byte sectors) as track 1, MODE1. */
     public static Path write(Path file, byte[] cooked) throws IOException {
         if (cooked.length == 0 || cooked.length % 2048 != 0) throw new IllegalArgumentException("whole sectors only");

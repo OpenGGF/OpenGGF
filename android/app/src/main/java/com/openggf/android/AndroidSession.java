@@ -41,7 +41,17 @@ final class AndroidSession {
     private MainActivity activity;
     private Drawable drawable;
     private Surface claimed;
+    private final long created = System.nanoTime();
+    private volatile boolean loading = true;
     private boolean started;
+
+    boolean loading() { return loading; }
+
+    void presented() {
+        if (!loading) return;
+        loading = false;
+        if (host.diagnostics() != null) host.diagnostics().startup("firstSwap");
+    }
     private boolean ended;
     private boolean exitRequested;
     private volatile double requestedRate;
@@ -51,6 +61,8 @@ final class AndroidSession {
         // The process working directory is "/", so Time Attack keeps ghosts and identity in the
         // app's files folder (TimeAttackScene.DATA_DIR_PROPERTY). Set before any mod loads.
         System.setProperty("openggf.timeAttack.dataDir", host.storage().files().toString());
+        // AudioTrackDevice locks every call, so sound may run beside the drawing.
+        System.setProperty(Engine.AUDIO_THREAD_PROPERTY, "true");
         gamepads = new AndroidGamepads(application, ui);
     }
 
@@ -158,7 +170,9 @@ final class AndroidSession {
     private void run() {
         String failure = null;
         try {
-            Engine.run(host);
+            try (var diagnostics = host.startDiagnostics(created)) {
+                Engine.run(host);
+            }
         } catch (Throwable fault) {
             Log.e("OpenGGF", "Engine stopped", fault);
             failure = fault.toString();

@@ -1,5 +1,7 @@
 package com.openggf.codec.wav;
 
+import com.openggf.io.ModLimitExceededException;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -82,16 +84,16 @@ public final class WavPcmDecoder {
                 if (size == 0 || size % blockAlign != 0) throw new IOException("WAV data is empty or misaligned");
                 long normalizedBytes = Math.multiplyExact((long) size / (bitsPerSample / 8), Short.BYTES);
                 if (normalizedBytes > maxNormalizedPcmBytes) {
-                    throw new IOException("WAV normalized PCM exceeds byte limit");
+                    throw new ModLimitExceededException("WAV normalized PCM exceeds byte limit");
                 }
                 long workingBytes = Math.addExact(Math.multiplyExact((long) encoded.length, 2L),
                         Math.multiplyExact(normalizedBytes, 2L));
-                if (workingBytes > maxWorkingBytes) throw new IOException("WAV decode peak exceeds working limit");
+                if (workingBytes > maxWorkingBytes) throw new ModLimitExceededException("WAV decode peak exceeds working limit");
                 long frames = size / (long) blockAlign;
                 long maxFrames = maxSeconds > Long.MAX_VALUE / sampleRate
                         ? Long.MAX_VALUE : maxSeconds * sampleRate;
                 if (frames > maxFrames) {
-                    throw new IOException("WAV duration exceeds limit");
+                    throw new ModLimitExceededException("WAV duration exceeds limit");
                 }
                 pcm = Arrays.copyOfRange(encoded, start, start + size);
             }

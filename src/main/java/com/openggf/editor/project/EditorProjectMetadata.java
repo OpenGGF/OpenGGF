@@ -58,10 +58,10 @@ public record EditorProjectMetadata(GameId gameId, String name, int sourceZone, 
                 x, y, minX, maxX, minY, maxY, music, objectZoneSet, settings, campaign);
     }
 
-    /** Resizing keeps the start valid by clamping it to the new bounds. */
+    /** Moves the start into view if the new bounds would hide it. */
     public EditorProjectMetadata withBounds(int x0, int x1, int y0, int y1) {
         return new EditorProjectMetadata(gameId, name, sourceZone, sourceAct, sourceFingerprint,
-                Math.clamp(startX, x0, x1), Math.clamp(startY, y0, y1), x0, x1, y0, y1, music, objectZoneSet, settings, campaign);
+                FullLevelExporter.nearestStartX(x0, x1, Integer.MAX_VALUE, startX), FullLevelExporter.nearestStartY(y0, y1, Integer.MAX_VALUE, startY), x0, x1, y0, y1, music, objectZoneSet, settings, campaign);
     }
 
     public EditorProjectMetadata withMusic(FullLevelExporter.ExportMusic value) {
@@ -81,7 +81,8 @@ public record EditorProjectMetadata(GameId gameId, String name, int sourceZone, 
 
     public void validateAgainst(Level level) {
         Objects.requireNonNull(level, "level");
-        if (startX < minX || startX > maxX || startY < minY || startY > maxY)
+        if (!FullLevelExporter.startInView(minX, maxX, minY, maxY, startX, startY)
+                || startX >= level.getMap().getWidth() * level.getBlockPixelSize() || startY >= level.getMap().getHeight() * level.getBlockPixelSize())
             throw new IllegalArgumentException("Project start must lie inside level bounds");
         validateAgainst(level, gameId == GameId.S1 ? 16 : 8);
     }

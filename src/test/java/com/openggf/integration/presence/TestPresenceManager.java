@@ -1,6 +1,9 @@
 package com.openggf.integration.presence;
 
+import com.openggf.platform.HostWindow;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -8,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.function.LongSupplier;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
@@ -21,8 +25,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class TestPresenceManager {
     @org.junit.jupiter.api.BeforeEach @org.junit.jupiter.api.AfterEach
@@ -32,6 +39,61 @@ class TestPresenceManager {
     @Test
     void testProcessSuppressesDesktopPresence() {
         assertFalse(PresenceRunPolicy.allowsPublishing());
+    }
+
+    private static HostWindow visibleWindow() {
+        HostWindow window = mock(HostWindow.class);
+        when(window.visibleOnDisplay()).thenReturn(true);
+        return window;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CI", "AI_AGENT", "CLAUDECODE", "CODEX_CI", "CODEX_SESSION_ID", "CODEX_THREAD_ID"})
+    void automationCannotEnablePresence(String marker) {
+        assertFalse(PresenceRunPolicy.allowsPublishing(Map.of(marker, "1")::get,
+                Map.of("openggf.discord.presence", "on")::get, visibleWindow()));
+    }
+
+    @Test
+    void headlessAndExplicitOptOutDoNotRequireATestClasspath() {
+        HostWindow visible = visibleWindow();
+        assertTrue(PresenceRunPolicy.allowsPublishing(key -> null, key -> null, visible));
+        assertFalse(PresenceRunPolicy.allowsPublishing(key -> null, key -> null, null));
+        assertFalse(PresenceRunPolicy.allowsPublishing(key -> null, key -> null, mock(HostWindow.class)));
+        assertFalse(PresenceRunPolicy.allowsPublishing(key -> null,
+                Map.of("openggf.headless.gl", "")::get, visible));
+        assertFalse(PresenceRunPolicy.allowsPublishing(key -> null,
+                Map.of("surefire.test.class.path", "classes")::get, visible));
+        assertFalse(PresenceRunPolicy.allowsPublishing(Map.of("OPENGGF_DISCORD_PRESENCE", "off")::get,
+                Map.of("openggf.discord.presence", "on")::get, visible));
+        assertFalse(PresenceRunPolicy.allowsPublishing(key -> null,
+                Map.of("openggf.discord.presence", " OFF ")::get, visible));
+    }
+
+    @Test
+    void policyIsCheckedOnceAfterWindowStartupAndBeforeAnyConnection() throws Exception {
+        FakeClient client = new FakeClient();
+        FakeProvider provider = new FakeProvider(PresenceSnapshot.menu());
+        HostWindow window = mock(HostWindow.class);
+        try (var manager = new PresenceManager(true, true, true, provider, new PresenceFormatter(), client,
+                new FakeClock(), () -> PresenceRunPolicy.allowsPublishing(key -> null, key -> null, window))) {
+            manager.tick();
+            when(window.visibleOnDisplay()).thenReturn(true);
+            manager.tick();
+            assertFalse(manager.isEnabledForRun());
+        }
+        assertEquals(0, client.connects.get());
+        assertNull(provider.captureThread);
+
+        when(window.visibleOnDisplay()).thenReturn(false);
+        try (var manager = new PresenceManager(true, true, true, provider, new PresenceFormatter(), client,
+                new FakeClock(), () -> PresenceRunPolicy.allowsPublishing(Map.of("CI", "false")::get,
+                        key -> null, window))) {
+            when(window.visibleOnDisplay()).thenReturn(true);
+            manager.tick();
+            client.awaitUpdate();
+            assertEquals(1, client.connects.get());
+        }
     }
 
     @Test

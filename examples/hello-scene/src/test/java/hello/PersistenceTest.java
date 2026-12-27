@@ -44,6 +44,26 @@ class PersistenceTest {
         }
     }
 
+    @Test void borderClickEndsAtIdle() throws Exception {
+        var constructor = SceneMouse.class.getDeclaredConstructors()[0];
+        constructor.setAccessible(true);
+        for (int edge : new int[]{0, 399}) {
+            HelloScene scene = new HelloScene();
+            SceneContext idle = context(new MemoryStorage());
+            scene.enter(idle);
+            SceneMouse mouse = (SceneMouse) constructor.newInstance(edge, 100, true, true, true,
+                    true, false, false, false, false, 0, true);
+            SceneContext click = (SceneContext) Proxy.newProxyInstance(SceneContext.class.getClassLoader(),
+                    new Class<?>[]{SceneContext.class}, (p, m, a) ->
+                            m.getName().equals("mouse") ? mouse : m.invoke(idle, a));
+            scene.update(click);
+            for (int i = 0; i < 160; i++) scene.update(idle);
+            assertEquals(edge == 0 ? 16f : 384f, field(scene, "x"));
+            assertEquals(false, field(scene, "running"));
+            scene.exit(idle);
+        }
+    }
+
     private static RunStep step(long index, boolean complete) {
         return new RunStep(index, 8, false, new PlayerPose(100, 200, 0, false, false, 2, false), complete, -1, false);
     }

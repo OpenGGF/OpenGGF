@@ -59,4 +59,13 @@ class WadFinderTest {
     void nothingToFindIsNotAnError() {
         assertTrue(found(Map.of("DOOMWADDIR", "", "DOOMWADPATH", temp.resolve("nowhere").toString())).isEmpty());
     }
+
+    @Test void emptyDataHomeSearchesTheSameDirectoryAsAnUnsetVariable() throws Exception {
+        Path home = Files.createDirectories(temp.resolve("home/.local/share/games/doom"));
+        Path wad = Files.createFile(home.resolve("freedoom1.wad"));
+        for (var env : List.of(Map.<String, String>of(), Map.of("XDG_DATA_HOME", ""))) {
+            var finder = WadFinder.onThisComputer(roms, temp.resolve("home"), env);
+            assertTrue(finder.find().stream().anyMatch(f -> f.path().equals(wad)));
+        }
+    }
 }

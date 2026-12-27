@@ -16,11 +16,23 @@ Super Sonic is built mainly from palette cycling, fading blue into shimmering go
 
 Two arguments on `CharacterDefinition` switch powered forms on, setting `supportsSuperForm` to `true` and supplying a prepared `SuperFormProfile`.
 
+Inside the example's `MicaCharacter.definition`, keep the factory that
+sets the trail. The last seven arguments after `true` supply art, palette,
+abilities, the underwater palette, presentation, the powered profile and the partner.
+
 ```java
-// MicaCharacter.definition(...)
-true,                      // supportsSuperForm
-...
-ignored -> gilded,         // the SuperFormProfile, prepared at registration
+CharacterKey key = CharacterKey.mod(owner, "mica");
+return new CharacterDefinition(
+        key, "MICA", (code, x, y) -> {
+            var mica = new MicaCharacter(code, x, y);
+            mica.trail = trail;
+            return mica;
+        },
+        null, PlayerCharacter.SONIC_AND_TAILS, SecondaryAbility.NONE, true,
+        ignored -> materialized.art(), ignored -> materialized.palette(),
+        Set.of(CharacterDefinition.MovementAbility.SPINDASH), null,
+        ignored -> presentation, ignored -> gilded,
+        CharacterKey.mod(owner, "talon"));
 ```
 
 Build the profile during `register(ModContext)` and return that already-loaded instance from the supplier. OpenGGF closes the mod's asset root once registration ends, so reading files inside the supplier later would fail.
@@ -125,13 +137,15 @@ Each non-dot character in a particle grid is a hex palette index on MICA's live 
 You can test the transformation in-game (using `GildedSettings` or Level Select/Debug Mode), or capture it headlessly in a source checkout with `GameplayCaptureTool` once `examples/mica-and-talon/build.py` has built `target/mica-and-talon/mica-and-talon.jar`.
 
 ```bash
+python3 tools/testing/maven_queue.py exec:java "-Dexec.mainClass=com.openggf.tools.InputLogAuthorTool" \
+  "-Dexec.args=--inline '30 -; 1 A; 20 -; 1 A; 40 -; repeat 8 { 1 R+A; 16 R }; 120 R' --out target/capture/transform.txt"
 python3 tools/testing/maven_queue.py exec:java "-Dexec.mainClass=com.openggf.tools.GameplayCaptureTool" \
   "-Dexec.args=--game s3k --zone aiz --act 1 --x 7100 --y 900 --rings 70 --emeralds 1111111 \
     --mod target/mica-and-talon/mica-and-talon.jar --main mica-and-talon:mica \
     --input target/capture/transform.txt --out-dir target/capture/gilded"
 ```
 
-[Part 9](09-proving-it.md#5-film-it) explains how to generate `transform.txt` with `InputLogAuthorTool`. The input script used below was `30 -; 1 A; 20 -; 1 A; 40 -; repeat 8 { 1 R+A; 16 R }; 120 R` (jump, transform in mid-air, then chain strikes). Switching `--emeralds 1111111` to `--emeralds 3333333` (seven Super Emeralds) triggers Hyper Gilded and Instagib strikes.
+The first command writes the inputs to jump, transform in mid-air and chain strikes. [Part 9](09-proving-it.md#5-film-it) shows a two-player recording. Switching `--emeralds 1111111` to `--emeralds 3333333` (seven Super Emeralds) triggers Hyper Gilded and Instagib strikes.
 
 ![Hyper MICA animated as a plated ball flashing white-hot, gold, jade and rose-gold, striking Angel Island badniks with Instagib while holding her jade colour and leaving banded echoes.](images/gilded-instagib.png)
 

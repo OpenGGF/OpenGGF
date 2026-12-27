@@ -232,6 +232,23 @@ public class BlipResampler {
         }
     }
 
+    /** Adds {@code count} samples, at most a whole buffer; same as {@link #addInputSample} for each. */
+    void addInputSamples(int[] left, int[] right, int count) {
+        int first = Math.min(count, BUFFER_SIZE - head);
+        System.arraycopy(left, 0, historyL, head, first);
+        System.arraycopy(right, 0, historyR, head, first);
+        System.arraycopy(left, first, historyL, 0, count - first);
+        System.arraycopy(right, first, historyR, 0, count - first);
+        head = (head + count) & BUFFER_MASK;
+        for (int i = count - 1; i >= 0; i--) {
+            if ((left[i] | right[i]) != 0) {
+                zeroRunStart = inputIndex + i + 1;
+                break;
+            }
+        }
+        inputIndex += count;
+    }
+
     /**
      * Check if an output sample is available.
      */
@@ -379,7 +396,19 @@ public class BlipResampler {
         double right0 = 0.0;
         double left1 = 0.0;
         double right1 = 0.0;
-        for (int tap = 0; tap < FILTER_TAPS; tap++) {
+        if (Math.max(pos0, pos1) <= BUFFER_SIZE - FILTER_TAPS) {
+            // Both windows are contiguous: no ring arithmetic per tap.
+            int[] ringL = historyL;
+            int[] ringR = historyR;
+            for (int tap = 0; tap < FILTER_TAPS; tap++) {
+                double coeff0 = coeffs0[tap];
+                double coeff1 = coeffs1[tap];
+                left0 += ringL[pos0 + tap] * coeff0;
+                right0 += ringR[pos0 + tap] * coeff0;
+                left1 += ringL[pos1 + tap] * coeff1;
+                right1 += ringR[pos1 + tap] * coeff1;
+            }
+        } else for (int tap = 0; tap < FILTER_TAPS; tap++) {
             left0 += historyL[pos0] * coeffs0[tap];
             right0 += historyR[pos0] * coeffs0[tap];
             left1 += historyL[pos1] * coeffs1[tap];

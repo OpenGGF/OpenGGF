@@ -30,6 +30,16 @@ public final class EditorMouseTransform {
                 clamp(worldX/level.getBlockPixelSize(),0,level.getMap().getWidth()-1),
                 clamp(worldY/level.getBlockPixelSize(),0,level.getMap().getHeight()-1));
     }
+    /** {@code {x, y, inside}} in the level view's own pixels at zoom 1. */
+    public static int[] canvasPoint(InputHandler input, GraphicsManager graphics, EditorCanvasNavigation view) {
+        var frame = view.frame();
+        if (frame == null) return logicalPoint(input, graphics);
+        var window = graphics.isGlInitialized() ? com.openggf.platform.PlatformRuntime.window() : null;
+        double scale = window == null || window.size().width() <= 0 ? 1
+                : window.framebufferSize().width() / (double) window.size().width();
+        return frame.map(input.getMouseX() * scale, input.getMouseY() * scale);
+    }
+
     public static int[] logicalPoint(InputHandler input,GraphicsManager graphics) {
         int width=graphics.getProjectionWidth(),height=Math.max(224,(int)graphics.getScreenHeight());
         if(graphics.isGlInitialized()) {

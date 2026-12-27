@@ -1,5 +1,6 @@
 package com.openggf.level.objects;
 
+import com.openggf.platform.FrameDiagnostics;
 import com.openggf.game.EngineOnly;
 import com.openggf.game.ModApi;
 import com.openggf.game.session.EngineServices;
@@ -604,6 +605,7 @@ public class ObjectManager {
         nativeObjectIndex.clear();
         markActiveObjectCachesDirty();
         bucketsDirty = true;
+        progress = CreationProgress.EMPTY;
         frameCounter = 0;
         population.restoreIdentitySequence(0);
         // A full SST reset also retires both collision buffers. They cannot
@@ -2313,6 +2315,8 @@ public class ObjectManager {
         return nativeObjectIndex;
     }
 
+    CreationProgress progress = CreationProgress.EMPTY;
+
     @EngineOnly
     public int getFrameCounter() {
         return frameCounter;
@@ -2391,7 +2395,10 @@ public class ObjectManager {
      * boundary. No-op unless the display is wider than the native simulation window.
      */
     void prepareDormantPresentation(com.openggf.game.rewind.RewindRegistry registry) {
+        var diagnostics = FrameDiagnostics.current();
+        long start = diagnostics == null ? 0 : System.nanoTime();
         dormantLayer.prepareAtFrameBoundary(registry);
+        if (diagnostics != null) diagnostics.sample(FrameDiagnostics.Phase.DORMANT, System.nanoTime() - start);
     }
 
     @EngineOnly
@@ -2722,6 +2729,12 @@ public class ObjectManager {
             boolean allocateAfterCurrent,
             boolean allowSameFrameExec,
             int explicitParentSlot) {
+        if (!placementAdmission.allowsDynamic(object)) {
+            if (object instanceof AbstractObjectInstance refused) {
+                objectCallbacks.run(object, () -> refused.setDestroyed(true));
+            }
+            return;
+        }
         registerInheritedCallbackOwner(object);
         if (stageplayDirection != null && !objectCallbacks.call(object, () -> stageplayDirection.allowsObject(object))) {
             objectCallbacks.run(object, () -> stageplayDirection.removeDynamic(object));
@@ -4496,7 +4509,7 @@ public class ObjectManager {
                                 : ObjectManagerSnapshot.TouchResponseOverlapState.empty(),
                         population.nextIdentityOrdinal(),
                         collisionResponseList.captureRewindState(population.identities::get),
-                        sineCosineInputFraction, actors.occupancy().overflowBits(), pendingAnimationSteps);
+                        sineCosineInputFraction, actors.occupancy().overflowBits(), pendingAnimationSteps, progress);
             }
 
             @Override
@@ -4508,6 +4521,7 @@ public class ObjectManager {
     }
 
     private void restoreObjectSnapshot(ObjectManagerSnapshot s) {
+        progress = s.progress();
         initialDispatch.retireState();
         rewind.clearPendingPlayerBindings();
         sineCosineInputFraction = s.sineCosineInputFraction();

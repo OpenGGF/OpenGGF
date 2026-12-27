@@ -477,7 +477,8 @@ public class LevelDebugRenderer {
             return;
         }
 
-        var mappingBounds = PlayerResidentBanks.displayedBounds(renderer, sprite.getMappingFrame(),
+        var mappingBounds = PlayerResidentBanks.displayedBounds(renderer,
+                com.openggf.sprites.playable.PlayableSpriteInternalAccess.drawnMappingFrame(sprite),
                 sprite.getRenderHFlip(), sprite.getRenderVFlip());
 
         int collisionCenterX = sprite.getCentreX();

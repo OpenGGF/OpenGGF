@@ -185,6 +185,9 @@ public final class Battle {
         for (Combatant c : foes) if (c.alive()) all.add(c);
         List<long[]> keyed = new ArrayList<>();
         for (int i = 0; i < all.size(); i++) keyed.add(new long[] {all.get(i).spd() * 8L + rng.nextInt(24), i});
+        // Haste affects initiative only. Consume it once per queue it actually changes.
+        for (Combatant c : party) c.consumeHaste();
+        for (Combatant c : foes) c.consumeHaste();
         keyed.sort((a, b) -> Long.compare(b[0], a[0]));
         queue.clear();
         for (long[] k : keyed) queue.addLast(all.get((int) k[1]));
@@ -200,8 +203,9 @@ public final class Battle {
     }
 
     private boolean afflicted(Combatant c) {
-        if (c.burn > 0) {
-            c.burn--;
+        boolean burning = c.burn > 0;
+        if (burning) c.burn--;
+        if (burning && !c.superForm && c.invincible == 0) {
             int amount = Math.max(1, c.maxHp * (c.kind != null && c.kind.boss ? 2 : 6) / 100);
             c.hp = Math.max(0, c.hp - amount);
             TextRef ref = TextRef.of("battle.status.burn_tick",
@@ -438,7 +442,7 @@ public final class Battle {
                 revive(target, skill.power);
             }
             case Kinds.HASTE -> {
-                for (Combatant ally : livingParty()) ally.haste = Math.max(ally.haste, skill.power + (ally == hero ? 1 : 0));
+                for (Combatant ally : livingParty()) ally.haste = Math.max(ally.haste, skill.power);
                 TextRef ref = TextRef.of("battle.hero.skill_haste",
                         Map.of("who", who, "skill", skillLabel),
                         who + " uses " + skill.label + "! The party speeds up!");
@@ -469,7 +473,7 @@ public final class Battle {
                 events.add(new BattleEvent(BattleEvent.BUFF, hero, target, 0, ref, Element.NONE, false, actionKey, BattleEvent.STATUS_NONE));
             }
             case Kinds.TAUNT -> {
-                hero.taunt = skill.power + 1;
+                hero.taunt = skill.power;
                 hero.guarding = true;
                 TextRef ref = TextRef.of("battle.hero.taunt", "Knuckles plants his feet. \"Come on, hit me!\"");
                 events.add(new BattleEvent(BattleEvent.BUFF, hero, hero, 0, ref, Element.NONE, false, actionKey, BattleEvent.STATUS_NONE));
@@ -497,7 +501,7 @@ public final class Battle {
                 events.add(new BattleEvent(BattleEvent.EP, user, target, target.ep - before, useRef, Element.NONE, false, actionKey, BattleEvent.STATUS_NONE));
             }
             case Kinds.HASTE -> {
-                for (Combatant ally : livingParty()) ally.haste = Math.max(ally.haste, item.amount + (ally == user ? 1 : 0));
+                for (Combatant ally : livingParty()) ally.haste = Math.max(ally.haste, item.amount);
                 TextRef ref = TextRef.of("battle.hero.item_haste",
                         Map.of("hero", labelOf(user), "item", itemLabel),
                         user.name + " uses a " + item.label + "! The party speeds up!");
@@ -886,8 +890,7 @@ public final class Battle {
                 }
             }
         }
-        if (target.guarding) damage *= 0.5;
-        if (target.taunt > 0) damage *= 0.75;
+        if (target.guarding || target.taunt > 0) damage *= 0.5;
         int amount = Math.max(1, (int) Math.round(damage));
         target.hp = Math.max(0, target.hp - amount);
         String critSel = critical ? "yes" : "no";
@@ -935,7 +938,7 @@ public final class Battle {
                 }
             }
         }
-        if (recoil > 0 && attacker.alive()) {
+        if (recoil > 0 && attacker.alive() && !attacker.superForm && attacker.invincible == 0) {
             attacker.hp = Math.max(1, attacker.hp - recoil);
             TextRef recRef = TextRef.of("battle.recoil",
                     Map.of("target", labelOf(attacker), "damage", recoil),

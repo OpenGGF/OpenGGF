@@ -68,7 +68,7 @@ public final class RhythmSession {
             if (eligibleHopo(note) && matches(note.lanes(), held)
                     && target >= note.onset() - window) {
                 advanceContinuous(Math.max(position, note.onset() - window));
-                hit();
+                hit(true);
             } else if (target > note.onset() + window) {
                 advanceContinuous(Math.max(position, note.onset() + window));
                 miss();
@@ -131,7 +131,7 @@ public final class RhythmSession {
         if (drums) {
             for (int lane = 1; lane <= 16; lane <<= 1) if ((directPressed & lane) != 0) strikePad(lane);
         } else if (strum) {
-            if (withinNext() && matches(chart.notes().get(next).lanes(), held)) hit();
+            if (withinNext() && matches(chart.notes().get(next).lanes(), held)) hit(false);
             else if (hopoStrumGrace && lastHit >= 0
                     && position <= chart.notes().get(lastHit).onset() + window
                     && matches(chart.notes().get(lastHit).lanes(), held)) hopoStrumGrace = false;
@@ -149,7 +149,7 @@ public final class RhythmSession {
         int required = chart.notes().get(next).lanes();
         if ((required & lane) == 0 || (partial & lane) != 0) { overstrike(lane); return; }
         partial |= lane;
-        if (partial == required) hit();
+        if (partial == required) hit(false);
     }
     private boolean eligibleHopo(ChartNote note) {
         return !drums && note.hopo() && streak > 0 && lastHit == next - 1;
@@ -158,7 +158,7 @@ public final class RhythmSession {
         if (Integer.bitCount(required) > 1) return required == pressed;
         return Integer.highestOneBit(pressed) == required;
     }
-    private void hit() {
+    private void hit(boolean hammeredOn) {
         ChartNote note = chart.notes().get(next);
         status[next] = 1;
         hits++; streak++; bestStreak = Math.max(bestStreak, streak);
@@ -166,7 +166,7 @@ public final class RhythmSession {
         rock = Math.min(1, rock + (starActive ? .04 : .02));
         audible = true;
         lastHit = next;
-        hopoStrumGrace = note.hopo();
+        hopoStrumGrace = hammeredOn;
         sustain = note.end() > note.onset() && !drums ? next : -1;
         sustainEarned = 0;
         emit(FeedbackKind.HIT, next, note.lanes());

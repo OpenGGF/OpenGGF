@@ -41,7 +41,8 @@ import java.util.logging.Logger;
  * </ol>
  */
 public class Sonic1EggPrisonObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SpawnRewindRecreatable, ObjectVisualFacing.Container {
+        implements SolidObjectProvider, SpawnRewindRecreatable, ObjectVisualFacing.Container,
+        com.openggf.game.internal.HostedEncounterEntry.GoalCapsule {
 
     // Pri animal children own independent directions; the capsule geometry has no shared facing.
     // Player-only native control tail; directing must not advance this controller's

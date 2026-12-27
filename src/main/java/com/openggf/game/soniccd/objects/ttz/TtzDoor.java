@@ -17,7 +17,6 @@ import java.util.List;
  * opened fully, it closes again once the player has passed through (his centre past the door's by the radius and 8: the
  * vertical kinds 0 and 1 compare Y, the others X); closing runs at 8 pixels a frame back to the start.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class TtzDoor extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     static final int TILE = 0x4440;
 

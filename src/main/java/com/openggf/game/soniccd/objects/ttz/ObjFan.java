@@ -21,7 +21,6 @@ import java.util.List;
  * <p>{@code switch_flags} are the shared Switch objects' (see {@link TtzObject#switchFlag}). Not hosted: the wind
  * that pushes the player is player-side code and is not part of this object.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjFan extends TtzObject implements ObjectVisualFacing.NonDirectional {
     private boolean variantAB;
     private int routine;

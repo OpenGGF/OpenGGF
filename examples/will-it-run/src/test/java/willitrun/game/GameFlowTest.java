@@ -148,6 +148,18 @@ class GameFlowTest {
     }
 
     @Test
+    void savingAfterAnExitDoesNotFollowThePreviousMapsAttacker() {
+        newGame(1, 1);
+        var body = game.console().mo;
+        app.doom().actors.damage(body, null, body, 5);
+        assertTrue(game.console().attacker == body);
+        leave(false, 1, 2);
+        assertTrue(app.game().saveNow(0, "SECOND MAP"));
+        assertTrue(app.game().loadNow(0));
+        assertEquals(2, game.map);
+    }
+
+    @Test
     void aDeadPlayerStartsTheLevelAgain() {
         newGame(1, 1);
         app.doom().actors.damage(game.console().mo, null, null, 1000);

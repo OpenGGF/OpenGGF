@@ -46,7 +46,6 @@ import java.util.List;
  * (routine 8) after which {@code projDestroyed} is set and the projector deletes itself. DrawObject runs every turn;
  * CheckObjDespawn only in routines 0 and 2.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CdProjector extends CdObject implements ReevaluatingSolidObject, TouchResponseProvider,
         TouchResponseListener, ObjectVisualFacing.NonDirectional, RewindRecreatable {
     /** move.b #$FB,oColType(a0) (Palmtree Panic/Objects/Projector/Main.asm:84). */
@@ -230,7 +229,6 @@ public final class CdProjector extends CdObject implements ReevaluatingSolidObje
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        String key = routine == 0 ? null : ProjectorArt.key(artProvider(), services().camera().getX());
-        if (key != null) drawFrame(key, mapFrame, false, false);
+        if (routine != 0) drawFrame(ProjectorArt.PROJECTOR, mapFrame, false, false);
     }
 }

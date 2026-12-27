@@ -19,7 +19,7 @@ import starpost.ui.Text;
 final class RobomartMenu implements Screen {
     private static final int ROWS = 7;
 
-    private record Offer(String name, String icon, int rings, Runnable effect, String text) {
+    private record Offer(String name, String icon, int rings, Runnable effect, String text, Item delivery) {
     }
 
     private int cursor;
@@ -39,7 +39,7 @@ final class RobomartMenu implements Screen {
             out.add(new Offer(shell.t("robomart.membership"), "item_monitor", 5000, () -> {
                 game.flags.add("robo_member");
                 shell.toast(shell.t("robomart.welcome"));
-            }, shell.t("robomart.membership.desc")));
+            }, shell.t("robomart.membership.desc"), null));
         } else {
             form(out, shell, "capsule_garden", 35000);
             form(out, shell, "minecart", 15000);
@@ -52,13 +52,13 @@ final class RobomartMenu implements Screen {
             Item cola = game.item("robo_cola");
             out.add(new Offer(starpost.core.Msg.itemName(m, cola), cola.id(), member ? 20 : 25,
                     () -> game.inventory.add(cola, 1),
-                    shell.t("robomart.cola_desc", java.util.Map.of("desc", starpost.core.Msg.itemText(m, cola)))));
+                    shell.t("robomart.cola_desc", java.util.Map.of("desc", starpost.core.Msg.itemText(m, cola))), cola));
         }
         for (Item seed : shell.catalog.seedsFor(game.calendar.season())) {
             int base = shell.catalog.seedPrice(seed.id());
             int price = member ? base * 4 / 5 : base * 5 / 4;
             out.add(new Offer(starpost.core.Msg.itemName(m, seed), seed.id(), price,
-                    () -> game.inventory.add(seed, 1), starpost.core.Msg.itemText(m, seed)));
+                    () -> game.inventory.add(seed, 1), starpost.core.Msg.itemText(m, seed), seed));
         }
         return out;
     }
@@ -72,7 +72,7 @@ final class RobomartMenu implements Screen {
                 if (flag.equals("farm_open")) {
                     game.farm.open(starpost.core.Farm.COLUMNS);
                 }
-            }, shell.t("robomart.form." + flag + ".desc")));
+            }, shell.t("robomart.form." + flag + ".desc"), null));
         }
     }
 
@@ -99,6 +99,11 @@ final class RobomartMenu implements Screen {
             Offer offer = offers.get(cursor);
             if (shell.game.rings < offer.rings()) {
                 shell.toast(shell.t("robomart.no_rings"));
+                shell.sfx(Sfx.ERROR);
+                return;
+            }
+            if (offer.delivery() != null && !shell.game.inventory.fits(offer.delivery(), 1)) {
+                shell.toast(shell.t("shop.no_room"));
                 shell.sfx(Sfx.ERROR);
                 return;
             }

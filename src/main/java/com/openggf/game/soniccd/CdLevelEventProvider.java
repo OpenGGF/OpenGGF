@@ -43,6 +43,18 @@ final class CdLevelEventProvider implements LevelEventProvider {
         var level = GameServices.levelOrNull();
         if (level != null && StagePaletteWait.pending(level) == null) {
             CdFixedObjects.publishHudCounters(level.getObjectManager());
+            chooseArtSection();
+        }
+    }
+
+    /**
+     * {@code UpdateSectionArt}, after the main loop's scroll and DrawObjects (Level/Main.asm:417-428). The level start
+     * runs it in {@link CdFirstMainLoopIteration}.
+     */
+    static void chooseArtSection() {
+        if (GameServices.module().getObjectArtProvider() instanceof
+                com.openggf.game.soniccd.objects.art.CdObjectArtProvider art) {
+            art.chooseSection(GameServices.camera().getX());
         }
     }
 
@@ -126,7 +138,8 @@ final class CdLevelEventProvider implements LevelEventProvider {
         if (level.flags().scrollLock) return;
         com.openggf.game.soniccd.objects.boss.CdBossLevelEvents.run(level, camera, camera.getFocusedSprite(),
                 levels.getObjectManager());
-        CdStageEvents.run(level.payload(), camera, camera.getFocusedSprite());
+        var timer = levels.getLevelGamestate();
+        CdStageEvents.run(level.payload(), camera, camera.getFocusedSprite(), timer != null && !timer.isTimerPaused());
     }
 
     private void runTimeWarp() {

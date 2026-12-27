@@ -41,6 +41,14 @@ public final class GraphicsSceneInternalAccess {
         return queue != null && offset >= 0 && offset < queue.size() ? queue.get(queue.size() - 1 - offset) : null;
     }
 
+    public static void beginOpaqueTerrain(TilePriorityFBO terrain, int[] viewport) {
+        terrain.beginHosted(viewport, false);
+    }
+
+    public static void handOffToMask(TilePriorityFBO terrain, TilePriorityFBO mask) {
+        terrain.handOffToMask(mask);
+    }
+
     public static void beginSceneTilePriorityPass(GraphicsManager graphics, TilePriorityFBO fbo) {
         graphics.beginSceneTilePriorityPass(fbo);
     }

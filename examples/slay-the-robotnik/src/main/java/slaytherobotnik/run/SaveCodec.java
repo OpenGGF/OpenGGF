@@ -63,7 +63,7 @@ public final class SaveCodec {
             potions.add(potion.id());
         }
         p.setProperty("potions", String.join(";", potions));
-        s.rngs().states().forEach((k, v) -> p.setProperty("rng." + k, Long.toString(v)));
+        run.savedStreams().forEach((k, v) -> p.setProperty("rng." + k, Long.toString(v)));
         s.relicPools().forEach((tier, pool) -> p.setProperty("pool." + tier, String.join(";", pool)));
         p.setProperty("cardRareBonus", Integer.toString(s.cardRareBonus()));
         p.setProperty("potionChance", Integer.toString(s.potionChance()));

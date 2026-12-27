@@ -19,7 +19,6 @@ import java.util.List;
  * Y+8 and then idles), 1 the flame ({@link Flame}) and 2 a fireball ({@link Fireball}). The emitter and flame despawn through the
  * object's own chunk test on the base X and {@code DespawnObjectR3} (:39-49, 112-122); the fireball through CheckObjectDespawn.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczFireShooter extends CczObject
         implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     private int baseX;               // oVar36
@@ -73,7 +72,6 @@ public final class CczFireShooter extends CczObject
      * frame to $20 above its base, throws fireballs (not in the past or a good future) and launches a player standing in
      * it upward at -$700, holds 8 frames, drops 4 pixels a frame, rests $3C frames and starts again.
      */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     public static final class Flame extends CczObject implements ReevaluatingSolidObject,
             ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         private int baseX;           // oVar36
@@ -227,7 +225,6 @@ public final class CczFireShooter extends CczObject
      * X speed +-$100 accelerating by +-$10 (animation 1 left, 2 right), and after $40 pixels from its base X loses its
      * collision, plays the burn-out animation for $1E frames and deletes itself. CheckObjectDespawn applies.
      */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     public static final class Fireball extends CczObject implements TouchResponseProvider,
             ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         private int direction;           // oVar3A (the word: the right fireball's byte is the high byte)

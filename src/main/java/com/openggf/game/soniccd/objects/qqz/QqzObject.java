@@ -29,7 +29,6 @@ import java.util.List;
  * {@code obj.width} is {@code oXRadius}, {@code obj.width_2} is {@code oWidth}, {@code obj.height} is
  * {@code oYRadius}, {@code obj.sprite_layer} is {@code oPriority}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 abstract class QqzObject extends CdObject implements TouchResponseProvider, ObjectVisualFacing.Source {
     /** oRoutine and oRoutine2 (a byte stepping by 2). */
     protected int routine;
@@ -275,7 +274,7 @@ abstract class QqzObject extends CdObject implements TouchResponseProvider, Obje
         String kind = sheetKind();
         CdObjectArtProvider provider = artProvider();
         if (kind == null || provider == null) return;
-        String key = QqzObjectArt.key(provider, kind, tileWord, services().camera().getX());
+        String key = QqzObjectArt.key(provider, kind, tileWord);
         if (key != null) drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 

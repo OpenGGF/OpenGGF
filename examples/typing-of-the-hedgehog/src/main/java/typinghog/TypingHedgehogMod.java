@@ -68,6 +68,7 @@ public final class TypingHedgehogMod implements GgfMod {
                 Map.copyOf(typinghog.hub.model.TextArt.parse(text(context, "hub/art.txt", ""))),
                 typinghog.rails.SectionPlan.parse(text(context, "sections.txt", "")));
         var storage = context.storage();
+        var results = new typinghog.save.ActResult.ReturnSlot();
         // The host's language, for the keyboard guide's default layout when the OS layout is unknown.
         var messages = context.messages();
         // WIDE_16_9: rails and object activation are validated at this 400-pixel view.
@@ -75,7 +76,7 @@ public final class TypingHedgehogMod implements GgfMod {
         context.registerObject("puppet", (spawn, registry) -> new typinghog.play.Puppet(spawn));
         context.registerServiceBundle("course", () -> {
             Stagehand stagehand = new Stagehand();
-            Course course = new Course(storage, assets, stagehand, messages);
+            Course course = new Course(storage, assets, stagehand, messages, results);
             return DirectedWorldPresenter.enableDirectedScroll(GameServiceBundle.builder()
                     .frameController("course", course)
                     .service(Course.class, course)
@@ -84,7 +85,7 @@ public final class TypingHedgehogMod implements GgfMod {
         });
         for (String game : games) context.registerGamePatch(new TypingPatch(game, badniks.get(game)));
         HubAssets hub = HubAssets.read(path -> text(context, path, ""));
-        context.registerStartupScene(() -> new HubScene(assets, hub));
+        context.registerStartupScene(() -> new HubScene(assets, hub, results));
     }
 
     private static String text(ModContext context, String path, String fallback) {

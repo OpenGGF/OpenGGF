@@ -18,7 +18,6 @@ import java.util.List;
  * {@code FM $BF} and rises (routine A, 2 pixels a frame) back to its start, dropping again if the player
  * steps off. It ends in CheckObjectDespawn (the rise ends in a draw, a 2 pixel move and the despawn).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjPressureElevator extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     private int routine;
     private int homeY;

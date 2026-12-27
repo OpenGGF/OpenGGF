@@ -475,6 +475,102 @@ public final class SpritePresentation {
             if (operation == SpriteSatEntry.PixelOperation.SHADOW_15)
                 scratch.bind(id, graphics.scenePatternSample(id));
         }
+
+        /**
+         * Direct SAT entry ingestion for CPU presentation preparation: expands the entry's
+         * tiles straight into {@link SpriteFrameScratch} without packing/decoding a transient
+         * {@code PatternDesc} or dispatching per-tile {@code TileConsumer} callbacks.
+         */
+        void addSatEntry(GraphicsManager graphics, SpriteSatEntry entry) {
+            SpritePiece piece = entry.piece();
+            int colCount = piece.colCountTiles();
+            int rowCount = piece.rowCountTiles();
+            String debugSource = piece.debugSource();
+            if (debugSource != null) {
+                layer = SpritePresentation.layerNamed(debugSource);
+            }
+            if (colCount <= 0 || rowCount <= 0) return;
+
+            Layer activeLayer = layer;
+            Subject subject = Objects.requireNonNull(entry.presentationSubject(), "subject");
+            SpriteSatEntry.PixelOperation operation = Objects.requireNonNull(entry.pixelOperation(), "pixel operation");
+            boolean entryGhost = entry.isGhost();
+            boolean ghost = entryGhost || graphics.isGhostRenderEffectActive();
+            float ghostAlpha = entryGhost
+                    ? Math.max(0.0f, Math.min(1.0f, entry.ghost().alpha()))
+                    : graphics.getGhostRenderAlpha();
+            boolean ghostColour = entryGhost
+                    ? entry.ghost().preserveColour()
+                    : graphics.isGhostRenderColourPreserved();
+            boolean priorityShader = graphics.isUseSpritePriorityShader();
+            int occlusionMask = entry.tileOcclusionPaletteMask();
+            MotionPacket.Binding motionOwner = !ghost
+                    ? (graphics.spriteMotionCollection != null ? entry.motionOwner() : graphics.spriteMotionOwner)
+                    : null;
+            boolean bindShadow = operation == SpriteSatEntry.PixelOperation.SHADOW_15;
+
+            int pieceX = piece.x();
+            int pieceY = piece.y();
+            int widthTiles = piece.widthTiles();
+            int heightTiles = piece.heightTiles();
+            int firstPatternIndex = piece.firstPatternIndex();
+            int palette = piece.paletteIndex();
+            boolean hFlip = piece.hFlip();
+            boolean vFlip = piece.vFlip();
+            boolean effectivePriority = piece.effectiveHighPriority();
+            int startCol = piece.startColTile();
+            int startRow = piece.startRowTile();
+            int xOffset = (activeLayer.isHud() ? hudInset : 0) - cameraX;
+            int yOffset = -cameraY;
+            boolean wrapY = graphics.isVerticalWrapAdjustEnabled();
+            boolean unclipped = entry.visibleTopY() <= pieceY && entry.visibleBottomY() >= piece.endYExclusive();
+
+            if (unclipped) {
+                int styleIdx = scratch.resolveStyle(activeLayer, palette, hFlip, vFlip, effectivePriority,
+                        8f, 8f, priorityShader, occlusionMask, ghost, ghostAlpha, 0, 8,
+                        subject, ghostColour, operation);
+                scratch.ensureTileCapacity(rowCount * colCount);
+                for (int ty = 0; ty < rowCount; ty++) {
+                    int sourceRow = startRow + ty;
+                    int drawRow = vFlip ? heightTiles - 1 - sourceRow : sourceRow;
+                    int rawDrawY = pieceY + drawRow * 8;
+                    float tileY = (wrapY ? graphics.adjustVerticalWrapY(rawDrawY) : rawDrawY) + yOffset;
+                    for (int tx = 0; tx < colCount; tx++) {
+                        int sourceCol = startCol + tx;
+                        int drawCol = hFlip ? widthTiles - 1 - sourceCol : sourceCol;
+                        int patternIndex = firstPatternIndex + sourceCol * heightTiles + sourceRow;
+                        float tileX = pieceX + drawCol * 8 + xOffset;
+                        scratch.addTileFast(patternIndex, tileX, tileY, styleIdx);
+                        if (motionOwner != null) scratch.bindMotion(motionOwner);
+                        if (bindShadow) scratch.bind(patternIndex, graphics.scenePatternSample(patternIndex));
+                    }
+                }
+                return;
+            }
+
+            for (int ty = 0; ty < rowCount; ty++) {
+                int sourceRow = startRow + ty;
+                int drawRow = vFlip ? heightTiles - 1 - sourceRow : sourceRow;
+                int rawDrawY = pieceY + drawRow * 8;
+                int rowStart = entry.visibleTileRowStart(rawDrawY);
+                int rowEnd = entry.visibleTileRowEnd(rawDrawY);
+                if (rowStart >= rowEnd) continue;
+                int styleIdx = scratch.resolveStyle(activeLayer, palette, hFlip, vFlip, effectivePriority,
+                        8f, 8f, priorityShader, occlusionMask, ghost, ghostAlpha, rowStart, rowEnd,
+                        subject, ghostColour, operation);
+                scratch.ensureTileCapacity(colCount);
+                float tileY = (wrapY ? graphics.adjustVerticalWrapY(rawDrawY) : rawDrawY) + yOffset;
+                for (int tx = 0; tx < colCount; tx++) {
+                    int sourceCol = startCol + tx;
+                    int drawCol = hFlip ? widthTiles - 1 - sourceCol : sourceCol;
+                    int patternIndex = firstPatternIndex + sourceCol * heightTiles + sourceRow;
+                    float tileX = pieceX + drawCol * 8 + xOffset;
+                    scratch.addTileFast(patternIndex, tileX, tileY, styleIdx);
+                    if (motionOwner != null) scratch.bindMotion(motionOwner);
+                    if (bindShadow) scratch.bind(patternIndex, graphics.scenePatternSample(patternIndex));
+                }
+            }
+        }
     }
 
     private SpritePresentation() { }

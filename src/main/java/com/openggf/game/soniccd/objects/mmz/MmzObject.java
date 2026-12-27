@@ -24,10 +24,9 @@ abstract class MmzObject extends CdObject {
         return table < 0 ? null : new CdAnimator(provider.image(), table, anim);
     }
 
-    /** Draws frame {@code frame} of sheet {@code kind} from the VRAM of the camera's section (see {@link MmzObjectArt}). */
+    /** Draws frame {@code frame} of sheet {@code kind} from the VRAM of the level's chosen section (see {@link MmzObjectArt}). */
     protected void drawSheet(String kind, int frame, boolean hFlip, boolean vFlip) {
-        var camera = services().camera();
-        String key = MmzObjectArt.key(artProvider(), kind, camera == null ? 0 : camera.getX());
+        String key = MmzObjectArt.key(artProvider(), kind);
         if (key != null) drawFrame(key, frame, hFlip, vFlip);
     }
 

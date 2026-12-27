@@ -10,6 +10,7 @@ public final class LegacyBenchmarkEngine {
         if (args.length > 0 && args[0].equals("--benchmark-gameplay")) {
             GameplayBenchmark.main(java.util.Arrays.copyOfRange(args, 1, args.length));
         } else {
+            System.setProperty("openggf.discord.presence", "off");
             com.openggf.Engine.main(args);
         }
     }

@@ -15,13 +15,13 @@ from zipfile import ZipFile
 
 import android_mods
 import check_portability
-from check_portability import (api_failures, compare_exceptions, d8_library, dependency_failures,
-                               dex_references, shader_failures)
+from check_portability import (api_failures, catalog_failures, compare_exceptions, d8_library,
+                               dependency_failures, dex_references, shader_failures)
 from common import HERE, ROOT, java_source, jdk, tool
+from package_mod_dex import (DEX_ENTRY, RECORD_TAG, check_dex_classes, check_package_entries, dex_classes,
+                             package_classes, package_mod, synthetic_context, without_package_info, write_package)
 from package_engine import (BUNDLED_MANIFEST, ISOLATED_FEED, JACKSON_DATABIND_METADATA, LICENCE_INDEX, merge, package_engine,
                             require_jackson_record_accessor_version, runtime_jars)
-from package_mod_dex import (DEX_ENTRY, check_dex_classes, check_package_entries, dex_classes, package_classes,
-                             package_mod, synthetic_context, without_package_info, write_package)
 
 
 def rewrite_classpath():
@@ -128,6 +128,40 @@ class PackagingTest(unittest.TestCase):
                                  "groupId=org.example\nartifactId=mystery\nversion=1\n")
             with self.assertRaisesRegex(SystemExit, "org.example:mystery"):
                 merge(work / "classes", [unknown], work / "merged.jar")
+
+    def test_host_catalog_packaging_ships_compact_pack_and_strips_raw_arbs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            classes = work / "classes"
+            (classes / "i18n/source").mkdir(parents=True)
+            (classes / "i18n/locales").mkdir(parents=True)
+            (classes / "i18n/openggf-host-catalog.list").write_text("# host\n")
+            (classes / "i18n/catalogs.list").write_text("source/ui.arb\nlocales/fr.arb\n")
+            (classes / "i18n/source/ui.arb").write_text("{}")
+            (classes / "i18n/locales/fr.arb").write_text("{}")
+            with self.assertRaisesRegex(SystemExit, "i18n/catalogs.json"):
+                merge(classes, [], work / "missing.jar")
+            (classes / "i18n/catalogs.json").write_text('{"version":1}')
+            (classes / "i18n/catalogs.index.json").write_text('{"version":1,"languages":[]}')
+            merge(classes, [], work / "packed.jar")
+            with ZipFile(work / "packed.jar") as archive:
+                names = set(archive.namelist())
+                self.assertEqual(names, {
+                    "i18n/openggf-host-catalog.list",
+                    "i18n/catalogs.json",
+                    "i18n/catalogs.index.json",
+                })
+            self.assertEqual(catalog_failures(work / "packed.jar"), {})
+
+            bad_apk = work / "raw.apk"
+            with ZipFile(bad_apk, "w") as archive:
+                archive.writestr("i18n/openggf-host-catalog.list", "# host\n")
+                archive.writestr("i18n/catalogs.list", "source/ui.arb\n")
+                archive.writestr("i18n/locales/fr.arb", "{}")
+            failures = catalog_failures(bad_apk)
+            self.assertIn("catalog raw i18n/catalogs.list", failures)
+            self.assertIn("catalog raw i18n/locales/fr.arb", failures)
+            self.assertIn("catalog missing i18n/catalogs.json", failures)
 
     def test_missing_runtime_classpath(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -352,6 +386,7 @@ class PackagingTest(unittest.TestCase):
             fixture = work / "CallerFixture.java"
             fixture.write_text("""
                 import com.openggf.game.session.EngineCallerInspectionBootstrap;
+                import com.openggf.platform.HostModClasses;
                 import com.openggf.util.EngineCallerAccess;
 
                 class CallerFixture {
@@ -370,7 +405,7 @@ class PackagingTest(unittest.TestCase):
                             return Boundary.caller();
                         }
                     }
-                    public static void main(String[] args) {
+                    public static void main(String[] args) throws Exception {
                         if (EngineCallerInspectionBootstrap.allowsExternalCode()) throw new AssertionError();
                         java.util.function.Supplier<Class<?>> reference = Boundary::caller;
                         // The JVM hides lambda frames from stack traces, so the creator answers;
@@ -378,6 +413,21 @@ class PackagingTest(unittest.TestCase):
                         Class<?> viaReference = reference.get();
                         if (viaReference != reference.getClass() && viaReference != CallerFixture.class) {
                             throw new AssertionError("Method-reference caller left its creator: " + viaReference);
+                        }
+                        // A downloaded mod's frames resolve through its own loader, and only while it is open.
+                        var url = new java.io.File(args[0]).toURI().toURL();
+                        for (int reload = 0; reload < 2; reload++) {
+                            try (var mod = new java.net.URLClassLoader(new java.net.URL[] {url})) {
+                                HostModClasses.open("mod", mod, java.util.Set.of("example.Mod"));
+                                Class<?> type = mod.loadClass("example.Mod");
+                                if (type.getMethod("caller").invoke(null) != type) throw new AssertionError("Mod caller changed");
+                                try {
+                                    HostModClasses.open("other", CallerFixture.class.getClassLoader(), java.util.Set.of("example.Mod"));
+                                    throw new AssertionError("Two mods share a class name");
+                                } catch (IllegalArgumentException expected) { }
+                                HostModClasses.close(mod);
+                                if (HostModClasses.find("example.Mod") != null) throw new AssertionError("Closed mod found");
+                            }
                         }
                         // A proxy frame is never the first caller: its handler's frame comes first.
                         Api proxy = (Api) java.lang.reflect.Proxy.newProxyInstance(
@@ -401,9 +451,20 @@ class PackagingTest(unittest.TestCase):
             main = ROOT / "src/main/java/com/openggf"
             subprocess.run([jdk("javac"), "-d", str(classes), str(fixture), str(nested),
                             str(main / "game/session/EngineCallerInspectionBootstrap.java"),
+                            str(main / "platform/HostModClasses.java"),
                             str(main / "util/EngineCallerAccess.java")], check=True)
-            subprocess.run([jdk("javac"), "--release", "17", "-d", str(helper),
-                            str(HERE / "EngineCallerInspectionBootstrap.java")], check=True)
+            mod = work / "Mod.java"
+            mod.write_text("""
+                package example;
+                import com.openggf.util.EngineCallerAccess;
+                public class Mod {
+                    public static Class<?> caller() { return EngineCallerAccess.callerOutside(EngineCallerAccess.class); }
+                }
+                """)
+            mod_classes = work / "mod-classes"
+            subprocess.run([jdk("javac"), "-cp", str(classes), "-d", str(mod_classes), str(mod)], check=True)
+            subprocess.run([jdk("javac"), "--release", "17", "-cp", str(classes), "-d", str(helper),
+                            str(HERE / "AndroidCompat.java"), str(HERE / "EngineCallerInspectionBootstrap.java")], check=True)
             merge(classes, [], work / "desktop.jar")
             output = work / "android.jar"
             java_source("Rewrite.java", rewrite_classpath(), work / "desktop.jar", helper, output)
@@ -413,7 +474,7 @@ class PackagingTest(unittest.TestCase):
                 for name in archive.namelist():
                     if name.startswith(bootstrap):
                         self.assertNotIn(b"java/lang/StackWalker", archive.read(name))
-            subprocess.run([jdk("java"), "-cp", str(output), "CallerFixture"], check=True)
+            subprocess.run([jdk("java"), "-cp", str(output), "CallerFixture", str(mod_classes)], check=True)
 
     def test_min_api_29_dex_has_no_native_record_dependency(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -445,6 +506,205 @@ class PackagingTest(unittest.TestCase):
             failures = api_failures(references, work, 29)
             self.assertNotIn("jdk method java/lang/Thread ofVirtual ()Ljava/lang/Thread$Builder$OfVirtual;", failures)
             self.assertIn("jdk method java/lang/Thread isVirtual ()Z", failures)
+
+
+class ModDexPackagingTest(unittest.TestCase):
+    def test_package_classes_and_replaces_only_the_dex_entry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            source = work / "mod.jar"
+            with ZipFile(source, "w") as archive:
+                archive.writestr("example/Entry.class", b"code")
+                archive.writestr("example/package-info.class", b"info")
+                archive.writestr("module-info.class", b"module")
+                archive.writestr("assets/art.png", b"art")
+                archive.writestr(DEX_ENTRY, b"stale")
+            self.assertEqual(package_classes(source), {"example.Entry", "example.package-info"})
+            self.assertEqual(without_package_info(package_classes(source)), {"example.Entry"})
+            output = work / "android.jar"
+            write_package(source, output, b"fresh")
+            with ZipFile(output) as result:
+                self.assertEqual(result.read(DEX_ENTRY), b"fresh")
+                self.assertEqual(result.namelist().count(DEX_ENTRY), 1)
+                self.assertEqual(result.read("assets/art.png"), b"art")
+                self.assertEqual(result.getinfo(DEX_ENTRY).date_time, (1980, 1, 1, 0, 0, 0))
+            versioned = work / "versioned.jar"
+            with ZipFile(versioned, "w") as archive:
+                archive.writestr("META-INF/versions/21/example/Entry.class", b"code")
+            with self.assertRaisesRegex(ValueError, "Version-specific"):
+                package_classes(versioned)
+
+    def test_dex_classes_refuses_containers_and_reads_definitions(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported DEX"):
+            dex_classes(b"dex\n041\x00" + bytes(0x70))
+        descriptor = b"Lexample/Entry;"
+        header = bytearray(0x70)
+        header[:8] = b"dex\n039\x00"
+        string_ids = 0x70
+        type_ids = string_ids + 4
+        class_defs = type_ids + 4
+        data = class_defs + 32
+        body = bytearray(struct.pack("<I", data) + struct.pack("<I", 0))
+        body += struct.pack("<8I", 0, 1, 0xFFFFFFFF, 0, 0xFFFFFFFF, 0, 0, 0)
+        body += bytes([len(descriptor)]) + descriptor + b"\x00"
+        struct.pack_into("<10I", header, 56, 1, string_ids, 1, type_ids, 0, 0, 0, 0, 0, 0)
+        struct.pack_into("<2I", header, 96, 1, class_defs)
+        self.assertEqual(dex_classes(bytes(header + body)), {"example.Entry"})
+
+    def test_only_attributable_compiler_synthetics_join_the_package_classes(self):
+        own = {"a.B", "a.B$Inner", "Top", "a.package-info"}
+        for name, context in (("a.B$0", "a.B"), ("a.B-IA", "a.B"), ("a.B$Inner$3", "a.B$Inner"),
+                              ("a.B$$ExternalSyntheticLambda0", "a.B"), ("Top$0", "Top"),
+                              ("a.C$0", None), ("a.Bx$0", None), ("a.B$", None), ("a.B$0.x", None),
+                              ("b.B$0", None), ("$0", None)):
+            self.assertEqual(synthetic_context(name, own), context, name)
+        self.assertEqual(check_dex_classes({"a.B", "a.B$Inner", "Top", "a.B$0", "a.B-IA"}, own),
+                         {"a.B$0", "a.B-IA"})
+        with self.assertRaisesRegex(ValueError, "lacks package classes"):
+            check_dex_classes({"a.B", "Top"}, own)
+        # Only D8's own record superclass may stand outside the package.
+        self.assertEqual(check_dex_classes({"a.B", "a.B$Inner", "Top", RECORD_TAG}, own), set())
+        for stray, isolated in (("com.android.tools.r8.Other", False), ("a.Other", False),
+                                ("com.android.tools.r8.Other", True), ("a.Other", True), (RECORD_TAG, True)):
+            with self.subTest(stray=stray, isolated=isolated), self.assertRaisesRegex(ValueError, "outside the package"):
+                check_dex_classes({"a.B", "a.B$Inner", "Top", stray}, own, isolated)
+
+    def test_refuses_extra_android_bytecode_and_reserved_names_before_conversion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            for name in ("classes2.dex", "assets/payload.DEX", "META-INF/openggf/android/extra.bin"):
+                source = work / "extra.jar"
+                with ZipFile(source, "w") as archive:
+                    archive.writestr("example/Entry.class", b"code")
+                    archive.writestr(DEX_ENTRY, b"stale")
+                    archive.writestr(name, b"bytes")
+                with self.assertRaisesRegex(ValueError, "Unexpected Android bytecode"):
+                    check_package_entries(source)
+            reserved = work / "reserved.jar"
+            with ZipFile(reserved, "w") as archive:
+                archive.writestr("example/Entry.class", b"code")
+                archive.writestr("com/openggf/Engine.class", b"code")
+            with self.assertRaisesRegex(ValueError, "reserved class names"):
+                package_mod(reserved, work / "out.jar", work)
+            self.assertFalse((work / "out.jar").exists())
+
+    def test_converts_a_mod_with_engine_rewrites_indexed_records_and_synthetics(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            engine_classes = work / "engine"
+            platform = ROOT / "src/main/java/com/openggf/platform"
+            probe = work / "RecordProbe.java"
+            probe.write_text("""
+                package com.openggf.platform;
+                import java.net.URL;
+                import java.net.URLClassLoader;
+                import java.nio.file.Path;
+                import java.util.List;
+                public class RecordProbe {
+                    public static void main(String[] args) throws Exception {
+                        var records = new IndexedRecords();
+                        var path = Path.of(args[0]).toUri().toURL();
+                        try (var loader = new URLClassLoader(new URL[]{path})) {
+                            var point = loader.loadClass("example.Mod$Point");
+                            var shape = records.shape(point);
+                            if (point.isRecord() || point.getSuperclass() != Record.class
+                                    || !shape.components().stream().map(Records.Component::name).toList()
+                                            .equals(List.of("x", "label", "weights"))
+                                    || shape.canonicalConstructor().getDeclaringClass() != point
+                                    || !records.shape(loader.loadClass("example.Mod$Empty")).components().isEmpty()) {
+                                throw new AssertionError("Creator record order or ownership changed");
+                            }
+                        }
+                    }
+                }
+                """)
+            subprocess.run([jdk("javac"), "--release", "17", "-d", str(engine_classes),
+                            str(HERE / "AndroidCompat.java"), str(platform / "Records.java"),
+                            str(platform / "IndexedRecords.java"), str(platform / "JdkRecords.java"), str(probe)], check=True)
+            api = work / "Api.java"
+            api.write_text("package com.openggf.api; public class Api { public static int base() { return 40; } }")
+            missing = work / "Gone.java"
+            missing.write_text("package com.openggf.tools; public class Gone { public static int value() { return 1; } }")
+            subprocess.run([jdk("javac"), "-d", str(engine_classes), str(api), str(missing)], check=True)
+            engine = work / "engine.jar"
+            with ZipFile(engine, "w") as archive:
+                archive.writestr("META-INF/openggf/records-v1.bin", bytes(4))
+                for path in sorted(engine_classes.rglob("*.class")):
+                    name = path.relative_to(engine_classes).as_posix()
+                    if name != "com/openggf/tools/Gone.class":
+                        archive.write(path, name)
+            mod = work / "Mod.java"
+            mod.write_text("""
+                package example;
+                import java.util.*;
+                import java.util.function.*;
+                public class Mod {
+                    record Point(int x, String label, double[] weights) {}
+                    record Empty() {}
+                    static boolean recordType(Class<?> type) { return type.isRecord(); }
+                    private static int secret() { return 2; }
+                    static class Nested { int read() { return secret(); } }
+                    public static void main(String[] args) {
+                        List<Integer> values = new ArrayList<>(List.of(3, 4));
+                        Supplier<Integer> first = () -> values.getFirst() + values.getLast();
+                        Point point = new Point(1, "a", null);
+                        int total = first.get() + new Nested().read() + com.openggf.api.Api.base();
+                        if (!point.equals(new Point(1, "a", null)) || total != 49
+                                || !point.toString().equals("Point[x=1, label=a, weights=null]")) {
+                            throw new AssertionError(point + " " + total);
+                        }
+                        System.out.println("converted " + total);
+                    }
+                }
+                """)
+            classes = work / "mod-classes"
+            subprocess.run([jdk("javac"), "-cp", str(engine_classes), "-d", str(classes), str(mod)], check=True)
+            source = work / "mod.jar"
+            with ZipFile(source, "w") as archive:
+                for path in sorted(classes.rglob("*.class")):
+                    archive.write(path, path.relative_to(classes).as_posix())
+                archive.writestr("assets/art.png", b"art")
+            for isolated in (False, True):
+                convert = work / ("convert-isolated" if isolated else "convert")
+                convert.mkdir()
+                output = work / f"{convert.name}.jar"
+                dex, expected, synthetics = package_mod(source, output, convert, engine, isolated)
+                with ZipFile(source) as original, ZipFile(output) as result:
+                    self.assertEqual(sorted(result.namelist()), sorted(original.namelist() + [DEX_ENTRY]))
+                    for name in original.namelist():
+                        self.assertEqual(result.read(name), original.read(name))
+                    self.assertEqual(result.read(DEX_ENTRY), dex)
+                self.assertTrue(synthetics)
+                self.assertTrue(all(synthetic_context(name, expected) for name in synthetics))
+                references = set(dex_references(dex))
+                # The isolated worker refuses D8's shared record superclass, so its packages keep the real one.
+                self.assertEqual(("type", "java/lang/Record") in references, isolated)
+                self.assertEqual(b"com/android/tools/r8/RecordTag" not in dex, isolated)
+                self.assertNotIn(("type", "dalvik/annotation/Record"), references)
+                self.assertIn(("type", "com/openggf/platform/IndexedRecords$Components"), references)
+                self.assertIn(("method", "com/openggf/platform/Records", "isRecord", "(Ljava/lang/Class;)Z"), references)
+                self.assertNotIn(("method", "java/util/List", "getFirst", "()Ljava/lang/Object;"), references)
+                self.assertFalse(any(ref[1] == "java/lang/runtime/ObjectMethods" for ref in references))
+                # The rewritten classes behave like the originals on the JVM.
+                classpath = os.pathsep.join(map(str, (convert / "rewritten.jar", engine)))
+                self.assertEqual(subprocess.check_output([jdk("java"), "-Xverify:all", "-cp", classpath, "example.Mod"],
+                                                         text=True), "converted 49\n")
+                subprocess.run([jdk("java"), "-Xverify:all", "-cp", str(engine), "com.openggf.platform.RecordProbe",
+                                str(convert / "rewritten.jar")], check=True)
+
+            desktop = work / "Desktop.java"
+            desktop.write_text("package example; public class Desktop { int run() { return com.openggf.tools.Gone.value(); } }")
+            desktop_classes = work / "desktop-classes"
+            subprocess.run([jdk("javac"), "-cp", str(engine_classes), "-d", str(desktop_classes), str(desktop)],
+                           check=True)
+            desktop_jar = work / "desktop.jar"
+            with ZipFile(desktop_jar, "w") as archive:
+                archive.write(desktop_classes / "example/Desktop.class", "example/Desktop.class")
+            refused = work / "refused"
+            refused.mkdir()
+            with self.assertRaises(subprocess.CalledProcessError):
+                package_mod(desktop_jar, work / "desktop-android.jar", refused, engine)
+            self.assertFalse((work / "desktop-android.jar").exists())
 
 
 class AndroidModListTest(unittest.TestCase):
@@ -494,6 +754,12 @@ class AndroidModListTest(unittest.TestCase):
             self.assertTrue(any("switched on" in f for f in android_mods.apk_failures(apk, ["a", "b"])))
             self.write_apk(apk, [("a", False)], extra=["assets/doom1.WAD"])
             self.assertTrue(any("WAD" in f for f in android_mods.apk_failures(apk, ["a"])))
+            self.write_apk(apk, [("a", False)], extra=["i18n/openggf-host-catalog.list", "i18n/locales/ja.arb"])
+            raw_failures = android_mods.apk_failures(apk, ["a"])
+            self.assertTrue(any("raw host i18n catalogs" in f for f in raw_failures))
+            self.assertTrue(any("i18n/catalogs.json" in f for f in raw_failures))
+            self.write_apk(apk, [("a", False)], extra=["i18n/openggf-host-catalog.list", "i18n/catalogs.json"])
+            self.assertEqual(android_mods.apk_failures(apk, ["a"]), [])
             with ZipFile(apk, "w") as archive:
                 archive.writestr("classes.dex", b"")
             self.assertTrue(android_mods.apk_failures(apk, ["a"]))
@@ -610,197 +876,3 @@ class PortabilityTest(unittest.TestCase):
                     patch.object(check_portability, "compare_exceptions", return_value=([], [])), \
                     patch.object(sys, "argv", ["check_portability.py", "--apk", str(apk), "--min-api", "29"]):
                 self.assertFalse(check_portability.main())
-
-
-class ModDexPackagingTest(unittest.TestCase):
-    def test_package_classes_match_the_worker_rules_and_replace_only_the_dex_entry(self):
-        with tempfile.TemporaryDirectory() as directory:
-            work = Path(directory)
-            source = work / "mod.jar"
-            with ZipFile(source, "w") as archive:
-                archive.writestr("example/Entry.class", b"code")
-                archive.writestr("example/package-info.class", b"info")
-                archive.writestr("module-info.class", b"module")
-                archive.writestr("assets/art.png", b"art")
-                archive.writestr(DEX_ENTRY, b"stale")
-            self.assertEqual(package_classes(source), {"example.Entry", "example.package-info"})
-            self.assertEqual(without_package_info(package_classes(source)), {"example.Entry"})
-            output = work / "android.jar"
-            write_package(source, output, b"fresh")
-            with ZipFile(output) as result:
-                self.assertEqual(result.read(DEX_ENTRY), b"fresh")
-                self.assertEqual(result.namelist().count(DEX_ENTRY), 1)
-                self.assertEqual(result.read("assets/art.png"), b"art")
-            versioned = work / "versioned.jar"
-            with ZipFile(versioned, "w") as archive:
-                archive.writestr("META-INF/versions/21/example/Entry.class", b"code")
-            with self.assertRaisesRegex(ValueError, "Version-specific"):
-                package_classes(versioned)
-
-    def test_dex_classes_refuses_containers_and_reads_definitions(self):
-        with self.assertRaisesRegex(ValueError, "Unsupported DEX"):
-            dex_classes(b"dex\n041\x00" + bytes(0x70))
-        descriptor = b"Lexample/Entry;"
-        header = bytearray(0x70)
-        header[:8] = b"dex\n039\x00"
-        string_ids = 0x70
-        type_ids = string_ids + 4
-        class_defs = type_ids + 4
-        data = class_defs + 32
-        body = bytearray(struct.pack("<I", data) + struct.pack("<I", 0))
-        body += struct.pack("<8I", 0, 1, 0xFFFFFFFF, 0, 0xFFFFFFFF, 0, 0, 0)
-        body += bytes([len(descriptor)]) + descriptor + b"\x00"
-        struct.pack_into("<10I", header, 56, 1, string_ids, 1, type_ids, 0, 0, 0, 0, 0, 0)
-        struct.pack_into("<2I", header, 96, 1, class_defs)
-        self.assertEqual(dex_classes(bytes(header + body)), {"example.Entry"})
-
-    def test_only_attributable_compiler_synthetics_join_the_package_classes(self):
-        own = {"a.B", "a.B$Inner", "Top", "a.package-info"}
-        for name, context in (("a.B$0", "a.B"), ("a.B-IA", "a.B"), ("a.B$Inner$3", "a.B$Inner"),
-                              ("a.B$$ExternalSyntheticLambda0", "a.B"), ("Top$0", "Top"),
-                              ("a.C$0", None), ("a.Bx$0", None), ("a.B$", None), ("a.B$0.x", None),
-                              ("b.B$0", None), ("$0", None)):
-            self.assertEqual(synthetic_context(name, own), context, name)
-        self.assertEqual(check_dex_classes({"a.B", "a.B$Inner", "Top", "a.B$0", "a.B-IA"}, own),
-                         {"a.B$0", "a.B-IA"})
-        with self.assertRaisesRegex(ValueError, "lacks package classes"):
-            check_dex_classes({"a.B", "Top"}, own)
-        # D8's global record superclass is reserved and named after no package class.
-        for stray in ("com.android.tools.r8.RecordTag", "a.Other"):
-            with self.assertRaisesRegex(ValueError, "outside the package"):
-                check_dex_classes({"a.B", "a.B$Inner", "Top", stray}, own)
-
-    def test_refuses_extra_android_bytecode_and_reserved_names_before_conversion(self):
-        with tempfile.TemporaryDirectory() as directory:
-            work = Path(directory)
-            for name in ("classes2.dex", "assets/payload.DEX", "META-INF/openggf/android/extra.bin"):
-                source = work / "extra.jar"
-                with ZipFile(source, "w") as archive:
-                    archive.writestr("example/Entry.class", b"code")
-                    archive.writestr(DEX_ENTRY, b"stale")
-                    archive.writestr(name, b"bytes")
-                with self.assertRaisesRegex(ValueError, "Unexpected Android bytecode"):
-                    check_package_entries(source)
-            reserved = work / "reserved.jar"
-            with ZipFile(reserved, "w") as archive:
-                archive.writestr("example/Entry.class", b"code")
-                archive.writestr("com/openggf/Engine.class", b"code")
-            with self.assertRaisesRegex(ValueError, "reserved class names"):
-                package_mod(reserved, work / "out.jar", work)
-            self.assertFalse((work / "out.jar").exists())
-
-    def test_converts_a_mod_with_engine_rewrites_indexed_records_and_synthetics(self):
-        with tempfile.TemporaryDirectory() as directory:
-            work = Path(directory)
-            engine_classes = work / "engine"
-            platform = ROOT / "src/main/java/com/openggf/platform"
-            probe = work / "RecordProbe.java"
-            probe.write_text("""
-                package com.openggf.platform;
-                import java.net.URL;
-                import java.net.URLClassLoader;
-                import java.nio.file.Path;
-                import java.util.List;
-                public class RecordProbe {
-                    public static void main(String[] args) throws Exception {
-                        var records = new IndexedRecords();
-                        var path = Path.of(args[0]).toUri().toURL();
-                        try (var loader = new URLClassLoader(new URL[]{path})) {
-                            var point = loader.loadClass("example.Mod$Point");
-                            var shape = records.shape(point);
-                            if (point.isRecord() || point.getSuperclass() != Record.class
-                                    || !shape.components().stream().map(Records.Component::name).toList()
-                                            .equals(List.of("x", "label", "weights"))
-                                    || shape.canonicalConstructor().getDeclaringClass() != point
-                                    || !records.shape(loader.loadClass("example.Mod$Empty")).components().isEmpty()) {
-                                throw new AssertionError("Creator record order or ownership changed");
-                            }
-                        }
-                    }
-                }
-                """)
-            subprocess.run([jdk("javac"), "--release", "17", "-d", str(engine_classes),
-                            str(HERE / "AndroidCompat.java"), str(platform / "Records.java"),
-                            str(platform / "IndexedRecords.java"), str(platform / "JdkRecords.java"), str(probe)], check=True)
-            api = work / "Api.java"
-            api.write_text("package com.openggf.api; public class Api { public static int base() { return 40; } }")
-            missing = work / "Gone.java"
-            missing.write_text("package com.openggf.tools; public class Gone { public static int value() { return 1; } }")
-            subprocess.run([jdk("javac"), "-d", str(engine_classes), str(api), str(missing)], check=True)
-            engine = work / "engine.jar"
-            with ZipFile(engine, "w") as archive:
-                archive.writestr("META-INF/openggf/records-v1.bin", bytes(4))
-                for path in sorted(engine_classes.rglob("*.class")):
-                    name = path.relative_to(engine_classes).as_posix()
-                    if name != "com/openggf/tools/Gone.class":
-                        archive.write(path, name)
-            mod = work / "Mod.java"
-            mod.write_text("""
-                package example;
-                import java.util.*;
-                import java.util.function.*;
-                public class Mod {
-                    record Point(int x, String label, double[] weights) {}
-                    record Empty() {}
-                    static boolean recordType(Class<?> type) { return type.isRecord(); }
-                    private static int secret() { return 2; }
-                    static class Nested { int read() { return secret(); } }
-                    public static void main(String[] args) {
-                        List<Integer> values = new ArrayList<>(List.of(3, 4));
-                        Supplier<Integer> first = () -> values.getFirst() + values.getLast();
-                        Point point = new Point(1, "a", null);
-                        int total = first.get() + new Nested().read() + com.openggf.api.Api.base();
-                        if (!point.equals(new Point(1, "a", null)) || total != 49
-                                || !point.toString().equals("Point[x=1, label=a, weights=null]")) {
-                            throw new AssertionError(point + " " + total);
-                        }
-                        System.out.println("converted " + total);
-                    }
-                }
-                """)
-            classes = work / "mod-classes"
-            subprocess.run([jdk("javac"), "-cp", str(engine_classes), "-d", str(classes), str(mod)], check=True)
-            source = work / "mod.jar"
-            with ZipFile(source, "w") as archive:
-                for path in sorted(classes.rglob("*.class")):
-                    archive.write(path, path.relative_to(classes).as_posix())
-                archive.writestr("assets/art.png", b"art")
-            convert = work / "convert"
-            convert.mkdir()
-            output = work / "android.jar"
-            dex, expected, synthetics = package_mod(source, output, convert, engine)
-            with ZipFile(source) as original, ZipFile(output) as result:
-                self.assertEqual(sorted(result.namelist()), sorted(original.namelist() + [DEX_ENTRY]))
-                for name in original.namelist():
-                    self.assertEqual(result.read(name), original.read(name))
-                self.assertEqual(result.read(DEX_ENTRY), dex)
-            self.assertTrue(synthetics)
-            self.assertTrue(all(synthetic_context(name, expected) for name in synthetics))
-            references = set(dex_references(dex))
-            self.assertIn(("type", "java/lang/Record"), references)
-            self.assertNotIn(("type", "dalvik/annotation/Record"), references)
-            self.assertIn(("type", "com/openggf/platform/IndexedRecords$Components"), references)
-            self.assertIn(("method", "com/openggf/platform/Records", "isRecord", "(Ljava/lang/Class;)Z"), references)
-            self.assertNotIn(b"com/android/tools/r8/RecordTag", dex)
-            self.assertNotIn(("method", "java/util/List", "getFirst", "()Ljava/lang/Object;"), references)
-            self.assertFalse(any(ref[1] == "java/lang/runtime/ObjectMethods" for ref in references))
-            # The rewritten classes behave like the originals on the JVM.
-            classpath = os.pathsep.join(map(str, (convert / "rewritten.jar", engine)))
-            self.assertEqual(subprocess.check_output([jdk("java"), "-Xverify:all", "-cp", classpath, "example.Mod"],
-                                                     text=True), "converted 49\n")
-            subprocess.run([jdk("java"), "-Xverify:all", "-cp", str(engine), "com.openggf.platform.RecordProbe",
-                            str(convert / "rewritten.jar")], check=True)
-
-            desktop = work / "Desktop.java"
-            desktop.write_text("package example; public class Desktop { int run() { return com.openggf.tools.Gone.value(); } }")
-            desktop_classes = work / "desktop-classes"
-            subprocess.run([jdk("javac"), "-cp", str(engine_classes), "-d", str(desktop_classes), str(desktop)],
-                           check=True)
-            desktop_jar = work / "desktop.jar"
-            with ZipFile(desktop_jar, "w") as archive:
-                archive.write(desktop_classes / "example/Desktop.class", "example/Desktop.class")
-            refused = work / "refused"
-            refused.mkdir()
-            with self.assertRaises(subprocess.CalledProcessError):
-                package_mod(desktop_jar, work / "desktop-android.jar", refused, engine)
-            self.assertFalse((work / "desktop-android.jar").exists())

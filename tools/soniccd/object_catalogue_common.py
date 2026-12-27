@@ -140,7 +140,7 @@ ROUTINE_IDS = [
      "ObjAnimal (Palmtree Panic/Objects/Animal/Main.asm:7-38): the entry to ObjFlyingAnimal_Init's radii"
      " write; the R43 demo copy's CheckAnimalPrescence call is two bytes shorter"),
 ]
-EXTRA_COLUMNS = ["explosionTile"] + [r[0] for r in ROUTINE_IDS]
+EXTRA_COLUMNS = ["explosionTile"] + [r[0] for r in ROUTINE_IDS] + ["diagonalSpringTile"]
 # --- end common2: object IDs ---
 # Tidal Tempest's explosion keeps tile $0680 with no layer test (src/objects/explosion.asm:68-77).
 EXPLOSION_TILE_SIGNATURES = {0x8680: ANCHORS[9][1][0], 0x0680: ANCHORS[9][1][1]}
@@ -153,7 +153,32 @@ def extra_columns(stage: str, data: bytes) -> dict:
     row = {"explosionTile": tiles[0]}
     row.update(routine_ids(stage, data))
     row.update(live_copies(stage, data, row))
+    row["diagonalSpringTile"] = diagonal_spring_tile(stage, data)
     return row
+
+
+# --- the diagonal spring's tile word ---
+# ObjSpring_Init: moveq #$F,d0; jsr SetObjectTileID (Spring/Main.asm:217-219). Palmtree Panic reads the word from
+# ObjectTileIDs. The other zones' routines write one themselves, or leave ObjSpring_Init's $520.
+SPRING_TILE_CALL = "217C ???????? 0004 2F00 700F 4EB9 AAAAAAAA"
+SPRING_TILE_ROUTINES = {
+    "317C PPPP 0002 4E75": "r5/section_gfx_1a.asm:82-84, r7/section_gfx_1a.asm:62-64",
+    "0C00 000F 66?? 317C PPPP 0002 4E75": "r3/section_gfx_1b.asm:72-78",
+    "323C ???? 0C00 000E 67?? 323C PPPP 3141 0002 4E75": "r8/section_gfx_1.asm:76-84",
+    "0C00 000E 66?? 317C ???? 0002 4E75 0C00 000F 66?? 317C PPPP 0002 4E75": "r8/section_gfx_3.asm:9-23",
+}
+
+
+def diagonal_spring_tile(stage: str, data: bytes) -> int | None:
+    from object_catalogue import pattern
+    routines = operands(data, SPRING_TILE_CALL)
+    require(len(routines) == 1, f"{stage} SetObjectTileID: expected one call, got {routines}")
+    entry = routines[0]
+    if data[entry:entry + 2] in (bytes.fromhex("4E75"), bytes.fromhex("43F9")):     # rts, or the ObjectTileIDs table
+        return None
+    hits = [m for m in (pattern(p).match(data, entry) for p in SPRING_TILE_ROUTINES) if m]
+    require(len(hits) == 1, f"{stage} SetObjectTileID at {entry:#x}: unknown routine {data[entry:entry + 24].hex()}")
+    return int.from_bytes(hits[0].group("d16"), "big")
 
 
 # --- shared: live copies through the ObjectIndex ---

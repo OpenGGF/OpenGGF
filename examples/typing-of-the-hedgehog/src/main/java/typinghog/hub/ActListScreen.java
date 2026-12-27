@@ -94,7 +94,6 @@ final class ActListScreen implements Screen {
         if (in.left()) difficulty(hub, -1);
         if (in.right()) difficulty(hub, 1);
         if (in.backspace()) words.backspace();
-        int before = words.cursor();
         switch (words.type(in.typed())) {
             case REJECTED -> {
                 shakeTick = hub.ticks;
@@ -102,7 +101,7 @@ final class ActListScreen implements Screen {
             }
             case MOVED -> {
                 hub.audio.cue(HubAudio.Cue.KEY);
-                if (words.cursor() < rows.size() && words.cursor() != before) select(hub, words.cursor());
+                if (!"g".equalsIgnoreCase(words.buffer()) && words.cursor() < rows.size() && words.cursor() != cursor) select(hub, words.cursor());
             }
             case SELECTED -> {
                 int item = words.selected();

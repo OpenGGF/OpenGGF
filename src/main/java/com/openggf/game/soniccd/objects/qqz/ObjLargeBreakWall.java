@@ -15,7 +15,6 @@ import com.openggf.level.objects.ObjectSpawn;
  * (:9), pieces included. $2B is {@code ObjNull} in the Act 3 index, so the wall deletes itself there.
  * Shipped {@code FixBugs = 0}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjLargeBreakWall extends QqzBreakable implements com.openggf.level.objects.RewindRecreatable {
     /** unk_20EBA2 (objects/r5/large_break_wall.asm:116-124). */
     private static final int[] FRAMES = {2, 5, 3, 5, 4, 5, 7, 5};

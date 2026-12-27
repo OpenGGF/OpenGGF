@@ -13,9 +13,10 @@ import java.util.logging.Logger;
 
 /**
  * Opens a player's Sonic CD disc, reusing a recorded passed check when the file is unchanged
- * ({@link CdDiscCheckRecord}) and running the full check otherwise. Only the player's launch, the
- * shelf's title preview and its menu music come here; tools, tests, replays and anything that uses the
- * identity as evidence open the disc with {@link CdHostedMedia#openVerified}, which always hashes it.
+ * ({@link CdDiscCheckRecord}) and running the full check otherwise. Only the player's launch, a borrowed
+ * CD Sonic and his team icon, the shelf's title preview and its menu music come here; tools, tests,
+ * replays and anything that uses the identity as evidence open the disc with
+ * {@link CdHostedMedia#openVerified}, which always hashes it.
  *
  * <p>One check runs per disc at a time. The shelf's title preview usually starts the first full check
  * in the background; a launch that arrives meanwhile waits for it, showing its progress, and then

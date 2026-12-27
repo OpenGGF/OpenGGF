@@ -89,7 +89,7 @@ public class SpringObjectInstance extends BoxObjectInstance
         this.redSpring = (spawn.subtype() & 0x02) == 0;
         this.idleAnimId = resolveIdleAnimId();
         this.triggeredAnimId = resolveTriggeredAnimId();
-        this.mappingFrame = resolveIdleMappingFrame();
+        this.mappingFrame = resolveIdleMappingFrame(spawn.subtype());
     }
 
     @Override
@@ -760,8 +760,8 @@ public class SpringObjectInstance extends BoxObjectInstance
         return ANIM_VERTICAL_TRIGGER;
     }
 
-    private int resolveIdleMappingFrame() {
-        int type = getType();
+    static int resolveIdleMappingFrame(int subtype) {
+        int type = (subtype >> 3) & 0xE; // Obj41_Init (s2.asm:33824-33835)
         if (type == TYPE_HORIZONTAL) {
             return 3;
         }

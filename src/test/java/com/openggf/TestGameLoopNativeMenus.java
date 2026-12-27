@@ -81,6 +81,36 @@ class TestGameLoopNativeMenus {
     }
 
     @Test
+    void touchBackFromDataSelectAndLevelSelectResetsProviderAndReturnsToTitle() {
+        var input = mock(InputHandler.class);
+        when(input.logical()).thenReturn(LogicalInputSnapshot.neutral());
+        var title = mock(TitleScreenProvider.class);
+        var dataSelect = mock(com.openggf.game.DataSelectProvider.class);
+        var levelSelect = mock(com.openggf.game.LevelSelectProvider.class);
+        var module = new DelegatingGameModule(new Sonic2GameModule(), "test:back-reset") {
+            @Override public TitleScreenProvider getTitleScreenProvider() { return title; }
+            @Override public com.openggf.game.DataSelectProvider getDataSelectProvider() { return dataSelect; }
+            @Override public com.openggf.game.LevelSelectProvider getLevelSelectProvider() { return levelSelect; }
+        };
+        SessionManager.openGameplaySession(module);
+        var loop = new GameLoop(input);
+        loop.setGameplayMode(TestEnvironment.activeGameplayMode());
+
+        loop.setGameMode(GameMode.DATA_SELECT);
+        loop.touchMenus.backFromTouchScreen();
+        var fade = loop.resolveFadeManager();
+        for (int frame = 0; frame < 60 && fade.isActive(); frame++) fade.update();
+        assertEquals(GameMode.TITLE_SCREEN, loop.getCurrentGameMode());
+        verify(dataSelect).reset();
+
+        loop.setGameMode(GameMode.LEVEL_SELECT);
+        loop.touchMenus.backFromTouchScreen();
+        for (int frame = 0; frame < 60 && fade.isActive(); frame++) fade.update();
+        assertEquals(GameMode.TITLE_SCREEN, loop.getCurrentGameMode());
+        verify(levelSelect).reset();
+    }
+
+    @Test
     void nativeSessionPublicationRebindsEngineDrawingAndLoopToTheSameNewManagers() throws Exception {
         var fixture = fixture(TitleScreenProvider.TitleScreenAction.OPTIONS,
                 mock(NativeTitleModeProvider.class));
@@ -298,6 +328,28 @@ class TestGameLoopNativeMenus {
         doNothing().when(options).update(input);
         fixture.loop.step();
         assertFalse(input.isPhysicalKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE));
+    }
+
+    @Test
+    @FullReset
+    void aSuspendedLevelIsNotPlayedUntilItResumes() {
+        var zones = mock(com.openggf.game.ZoneRegistry.class);
+        when(zones.getZoneCount()).thenReturn(1);
+        when(zones.zoneKey(0)).thenReturn(com.openggf.game.ZoneKey.mod("island", "bay"));
+        SessionManager.openGameplaySession(new DelegatingGameModule(new Sonic2GameModule(), "test:own-zone") {
+            @Override public com.openggf.game.ZoneRegistry getZoneRegistry() { return zones; }
+        });
+        var loop = new GameLoop(mock(InputHandler.class));
+        loop.setGameplayMode(TestEnvironment.activeGameplayMode());
+        SessionManager.getCurrentWorldSession().setCurrentZone(0);
+        assertEquals("island", PlayedZone.owner());
+
+        var left = loop.suspension.park();
+        assertNull(PlayedZone.owner(), "the title belongs to the stock game");
+        loop.suspension.unpark(left);
+        assertEquals("island", PlayedZone.owner());
+        loop.setGameMode(GameMode.TITLE_SCREEN);
+        assertNull(PlayedZone.owner());
     }
 
     private static Fixture fixture(TitleScreenProvider.TitleScreenAction action,

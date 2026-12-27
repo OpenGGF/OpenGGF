@@ -19,8 +19,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  *
  * <p>The act 3 boss arenas ({@code CheckBossStart}/{@code SetBossBounds} and the {@code bossFlags}
  * branches) run in the boss tier, {@link com.openggf.game.soniccd.objects.boss.CdBossLevelEvents};
- * this class only adopts the target they leave. Not hosted, because it needs state no hosted owner
- * provides yet: Palmtree Panic 1's left-boundary lock at $820. Palmtree Panic 1's 3D-ramp
+ * this class only adopts the target they leave. Palmtree Panic 1's 3D-ramp
  * {@code camYCenter} is hosted as the camera's Y bias.
  * {@code btmBoundShift} stays set until the scroll's {@code .StopCam} clears it; the camera
  * keeps it for one scroll, which differs only on a frame after the boundary stops.
@@ -39,7 +38,7 @@ final class CdStageEvents {
     private static final int RAMP_CAMERA_Y_CENTRE = 0x88;
 
     /** One frame's events for {@code payload}, before the camera scroll. */
-    static void run(CdStagePayload payload, Camera camera, AbstractPlayableSprite player) {
+    static void run(CdStagePayload payload, Camera camera, AbstractPlayableSprite player, boolean timerRunning) {
         if (camera == null || player == null) return;
         if (player.getDead()) {
             // Level_MainLoop skips LevelScroll, and with it these events, while the player's
@@ -58,7 +57,7 @@ final class CdStageEvents {
             // only while it is clear (Level/_Events.asm:127-139), so the target is the camera's, not this branch's.
             b.dest = camera.getMaxYTarget() & 0xFFFF;
         } else {
-            zoneEvents(payload, camera, player, b);
+            zoneEvents(payload, camera, player, b, timerRunning);
         }
         // The give-up pin is in Level/_Events.asm:14-17 and src/common/events.asm:10-13; the
         // Tidal Tempest and Metallic Madness tails (src/r4/events.asm, src/r8/events.asm) have none.
@@ -96,7 +95,8 @@ final class CdStageEvents {
         }
     }
 
-    private static void zoneEvents(CdStagePayload payload, Camera camera, AbstractPlayableSprite player, Bounds b) {
+    private static void zoneEvents(CdStagePayload payload, Camera camera, AbstractPlayableSprite player, Bounds b,
+                                   boolean timerRunning) {
         int act = payload.stage().actNumber();
         int camX = camera.getX() & 0xFFFF;
         switch (payload.stage().zone()) {
@@ -110,6 +110,10 @@ final class CdStageEvents {
                     int playerX = player.getCentreX() & 0xFFFF;
                     if (playerX >= RAMP_CENTRE_FROM_X && playerX < RAMP_CENTRE_TO_X) {
                         camera.setYPosBias((short) RAMP_CAMERA_Y_CENTRE);
+                    }
+                    // LevEvents_PPZ1 (Level/_Events.asm:96-116) locks the return past the first ramp.
+                    if (camX >= 0x840 && timerRunning && (camera.getMinX() & 0xFFFF) < 0x820) {
+                        camera.setMinX((short) 0x820);
                     }
                     // _Events.asm:96-116: $710 before the first 3D ramp, $410 from camera X
                     // $840, $310 from $E00.

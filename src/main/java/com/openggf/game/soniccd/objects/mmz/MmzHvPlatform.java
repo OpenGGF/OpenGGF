@@ -14,7 +14,6 @@ import java.util.List;
  * height. In frame 0 (the flat shape) it reports a downward speed of $100 to riders; it never moves itself.
  * The routine is SolidObject, DrawObject, then CheckObjectDespawn2 against the initial X.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzHvPlatform extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     /**
      * byte_20C346 (objects/r8/hv_platform.asm:71-84): frame, frames to hold (+1 for the load frame), oWidth, oYRadius.

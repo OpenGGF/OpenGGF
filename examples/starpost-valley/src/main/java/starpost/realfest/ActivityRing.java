@@ -30,7 +30,7 @@ public final class ActivityRing extends AbstractObjectInstance implements ModRew
     public void appendRenderCommands(List<GLCommand> commands) {
         var s=services().gameService(ActivitySession.class);
         if(s==null || !s.active()) return;
-        if(presentation==null) presentation=new ActivityPresentation(s);
+        if(presentation==null) presentation=s.presentation();
         if(collected || s.kind().equals("hunt") && s.taken(spawn.subtype())) {
             if(RingSparkle.frame(sparkle)>=0) presentation.sparkle(services(),s,spawn.x(),spawn.y(),RingSparkle.frame(sparkle));
             return;

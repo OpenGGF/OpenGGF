@@ -1,5 +1,7 @@
 package com.openggf.game.session;
 
+import com.openggf.platform.HostModClasses;
+
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
@@ -20,10 +22,10 @@ public final class EngineCallerInspectionBootstrap {
     private EngineCallerInspectionBootstrap() { }
 
     public static boolean allowsExternalCode() {
-        // API 29-33 expose stack frame names only. There, identity checks are valid for the
-        // APK's prelinked code because the engine admits no dynamically loaded creator classes.
-        // Only an isolated worker that links creator bytecode, with exact frame classes from
-        // StackWalker, enables the identity checks that external code requires.
+        // The player reads frame names only. Identity checks are valid for the APK's prelinked code
+        // and for our own signed downloads, whose class names HostModClasses keeps unique.
+        // A creator's JAR has neither guarantee. Only an isolated worker that links creator bytecode,
+        // with exact frame classes from StackWalker, enables the checks which external code requires.
         return ISOLATED_LOADER != null && isolatedWorkerAdmitsCode() && Walker.INSTANCE != null;
     }
 
@@ -91,8 +93,11 @@ public final class EngineCallerInspectionBootstrap {
             }
         }
         for (StackTraceElement frame : new Throwable().getStackTrace()) {
-            Class<?> type = FRAME_TYPES.computeIfAbsent(frame.getClassName(),
-                    EngineCallerInspectionBootstrap::resolveFrameType);
+            String name = frame.getClassName();
+            Class<?> type = FRAME_TYPES.get(name);
+            // Mod classes go away with their loader, so only the APK's own are kept here.
+            if (type == null) type = HostModClasses.find(name);
+            if (type == null) type = FRAME_TYPES.computeIfAbsent(name, EngineCallerInspectionBootstrap::resolveFrameType);
             if (isCaller(type, access, boundary)) return Optional.of(type);
         }
         return Optional.empty();

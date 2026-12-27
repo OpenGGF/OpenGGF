@@ -524,6 +524,8 @@ public class Sonic2LevelEventManager extends AbstractLevelEventManager {
 
     @Override
     public java.util.List<com.openggf.game.rewind.RewindSnapshottable<?>> extraRewindAdapters() {
-        return java.util.List.of(new ButtonVineTriggerStaticAdapter());
+        // LevelManager.initObjectSystem registers these before initLevel selects
+        // the handler. Checking the active zone here would read the previous act.
+        return java.util.List.of(new ButtonVineTriggerStaticAdapter(), oozEvents.oilAdapter());
     }
 }

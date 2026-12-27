@@ -9,6 +9,11 @@ public final class DataSelectPayloadValidators {
     }
 
     public static boolean validateCommonPayload(Map<String, Object> payload, int maxZoneInclusive, int maxEmeraldCount) {
+        return validateCommonPayload(payload, maxZoneInclusive, maxEmeraldCount, false);
+    }
+
+    public static boolean validateCommonPayload(Map<String, Object> payload, int maxZoneInclusive,
+                                                int maxEmeraldCount, boolean authoredZone) {
         if (!(payload.get("zone") instanceof Number zoneNumber)
                 || !(payload.get("act") instanceof Number actNumber)
                 || !(payload.get("mainCharacter") instanceof String)
@@ -17,7 +22,10 @@ public final class DataSelectPayloadValidators {
         }
         int zone = zoneNumber.intValue();
         int act = actNumber.intValue();
-        if (zone < 0 || zone > maxZoneInclusive || act < 0 || act > 2) {
+        // An authored act is its position in the contribution, even if the
+        // owner is currently disabled. Stock cartridges have at most three.
+        int limit = authoredZone ? com.openggf.io.ModInputLimits.DEFAULT_MAX_COLLECTION_ENTRIES : 3;
+        if (zone < 0 || zone > maxZoneInclusive || act < 0 || act >= limit) {
             return false;
         }
         Object lives = payload.get("lives");

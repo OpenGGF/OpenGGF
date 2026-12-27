@@ -279,9 +279,9 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
     }
 
     // Animation frame sequences (from Ani_obj0E in disassembly)
-    // Ani_obj0E_Sonic: duration=1, frames: 5, 6, 7, end ($FA)
-    // (Skipping frame 8 per fixBugs - it's a prototype frame missing the right arm)
-    private static final int[] ANIM_SONIC = {5, 6, 7};
+    // Ani_obj0E_Sonic: duration=1, frames: 5, 6, 7, 8, end ($FA)
+    // fixBugs=0 retains the prototype pose. The optional fix omits it.
+    private static final int[] ANIM_SONIC = {5, 6, 7, 8};
     // Ani_obj0E_Tails: duration=1, frames: 0, 1, 2, 3, 4, end ($FA)
     private static final int[] ANIM_TAILS = {0, 1, 2, 3, 4};
     // Ani_obj0E_FlashingStar: duration=1, frames: 0xC, 0xD, 0xE, 0xD, 0xC, end ($FA)
@@ -551,7 +551,8 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         }
 
         segaLogoTimer++;
-        if (!segaPcmStarted && segaLogoTimer >= SEGA_LOGO_VISUAL_FRAMES) {
+        int visualFrames = SEGA_LOGO_VISUAL_FRAMES + segaRun1EntryExtraFrames(viewportWidth());
+        if (!segaPcmStarted && segaLogoTimer >= visualFrames) {
             segaPcmStarted = true;
             GameServices.audio().playMusic(Sonic2SmpsConstants.CMD_SEGA);
             segaLogoPhase = SegaLogoPhase.EXTRA_VINT;
@@ -1237,7 +1238,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         }
 
         // White flash at frame 288 (disassembly fills palette line 3 with $EEE)
-        if (introComplete && frameCounter >= 288 && frameCounter < 296) {
+        if (sonicSubState == 6 && frameCounter >= 288 && frameCounter < 296) {
             float flashAlpha = 1.0f - (float) (frameCounter - 288) / 8.0f;
             if (flashAlpha > 0.0f) {
                 gm.registerCommand(new GLCommand(
@@ -1361,17 +1362,31 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
 
     private void drawSegaLogo(GraphicsManager gm) {
         dataLoader.cacheSegaLogoToGpu();
-        dataLoader.applySegaLogoPaletteForFrame(segaLogoTimer, segaLogoFadeMode(), segaLogoFadeTimer);
+        dataLoader.applySegaLogoPaletteForFrame(segaLogoPaletteFrame(), segaLogoFadeMode(), segaLogoFadeTimer);
         int[] map = dataLoader.getSegaLogoMap();
         if (map == null || map.length == 0) {
             return;
         }
         gm.beginPatternBatch();
+        int ox = xOffset();
         int width = dataLoader.getSegaLogoWidth();
         int height = dataLoader.getSegaLogoHeight();
+        int extraLeftCols = Math.max(0, (ox + 7) / 8);
+        int extraRightCols = Math.max(0, (viewportWidth() - (ox + width * 8) + 7) / 8);
         for (int ty = 0; ty < height; ty++) {
+            int rowBase = ty * width;
+            // Repeat the outer map columns into wide margins so the horizontal wipe
+            // stripes span the full screen width (zero extra columns at native 320 px).
+            int leftWord = map[rowBase];
+            if (leftWord != 0 && extraLeftCols > 0) {
+                reusableDesc.set(leftWord);
+                int leftPattern = TitleScreenDataLoader.SEGA_LOGO_PATTERN_BASE + reusableDesc.getPatternIndex();
+                for (int col = 1; col <= extraLeftCols; col++) {
+                    gm.renderPatternWithId(leftPattern, reusableDesc, ox - col * 8, ty * 8);
+                }
+            }
             for (int tx = 0; tx < width; tx++) {
-                int word = map[ty * width + tx];
+                int word = map[rowBase + tx];
                 if (word == 0) {
                     continue;
                 }
@@ -1379,8 +1394,16 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
                 gm.renderPatternWithId(
                         TitleScreenDataLoader.SEGA_LOGO_PATTERN_BASE + reusableDesc.getPatternIndex(),
                         reusableDesc,
-                        xOffset() + tx * 8,
+                        ox + tx * 8,
                         ty * 8);
+            }
+            int rightWord = map[rowBase + width - 1];
+            if (rightWord != 0 && extraRightCols > 0) {
+                reusableDesc.set(rightWord);
+                int rightPattern = TitleScreenDataLoader.SEGA_LOGO_PATTERN_BASE + reusableDesc.getPatternIndex();
+                for (int col = 0; col < extraRightCols; col++) {
+                    gm.renderPatternWithId(rightPattern, reusableDesc, ox + (width + col) * 8, ty * 8);
+                }
             }
         }
         // SegaScreen (s2.asm:4149-4155), ObjB1_Init (s2.asm:78638-78643) and
@@ -1399,6 +1422,10 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         }
         gm.flushPatternBatch();
         drawSegaGiantSonic(gm);
+    }
+
+    private int segaLogoPaletteFrame() {
+        return Math.max(0, segaLogoTimer - segaRun1EntryExtraFrames(viewportWidth()));
     }
 
     private SegaPaletteFade.Mode segaLogoFadeMode() {
@@ -1420,6 +1447,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         }
         int originX = xOffset() + pose.centerX();
         int originY = SCREEN_HEIGHT / 2;
+        gm.beginPatternBatch();
         SpritePieceRenderer.renderPieces(
                 mapping.pieces(),
                 originX,
@@ -1430,20 +1458,61 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
                 false,
                 (patternIndex, hFlip, vFlip, paletteIndex, drawX, drawY) ->
                         drawSegaSonicTile(gm, patternIndex, hFlip, vFlip, paletteIndex, drawX, drawY));
+        gm.flushPatternBatch();
     }
 
     SegaGiantSonicPose resolveSegaGiantSonicPose() {
         if (segaLogoFadePhase != SegaLogoFadePhase.ACTIVE || segaLogoTimer <= 0) {
             return null;
         }
-        int frame = segaLogoTimer;
-        if (frame <= SEGA_SONIC_RUN_LEFT_FRAMES) {
-            int step = Math.max(0, frame - 1);
-            return new SegaGiantSonicPose(step & 3, 360 - 32 * (step + 1), true);
-        } else if (frame >= SEGA_SONIC_RUN_RIGHT_START
-                && frame < SEGA_SONIC_RUN_RIGHT_START + SEGA_SONIC_RUN_RIGHT_FRAMES) {
-            int step = frame - SEGA_SONIC_RUN_RIGHT_START;
-            return new SegaGiantSonicPose(step & 3, -64 + 32 * (step + 1), false);
+        return resolveSegaGiantSonicPose(segaLogoTimer, viewportWidth());
+    }
+
+    /**
+     * Extra lead-in frames before core frame 1 so Giant Sonic (half-width 32 px,
+     * step 32 px/frame per Map_objB1 and ObjB0_RunLeft at s2.asm:78519-78527)
+     * enters cleanly from off the real right edge of wider viewports. Always 0
+     * at native 320 px so timing, poses, wipe and sound stay frame-for-frame identical.
+     */
+    static int segaRun1EntryExtraFrames(int viewportWidth) {
+        int vw = Math.max(SCREEN_WIDTH, viewportWidth);
+        int ox = (vw - SCREEN_WIDTH) / 2;
+        int rightMargin = vw - SCREEN_WIDTH - ox;
+        return Math.max(0, (rightMargin + 23) / 32);
+    }
+
+    /**
+     * Resolves Giant Sonic's pose relative to the centred 320 px logo coordinate
+     * space for the given SEGA screen timer and live viewport width. At 320 px
+     * this reproduces the native 1..12 (run left) and 54..65 (run right) schedule
+     * verbatim; at wider viewports both dashes extend smoothly off both real edges
+     * while crossing the centred logo on the exact same core frames as 320 px.
+     */
+    static SegaGiantSonicPose resolveSegaGiantSonicPose(int timer, int viewportWidth) {
+        if (timer <= 0) {
+            return null;
+        }
+        int vw = Math.max(SCREEN_WIDTH, viewportWidth);
+        int ox = (vw - SCREEN_WIDTH) / 2;
+        int rightMargin = vw - SCREEN_WIDTH - ox;
+        int leadIn = segaRun1EntryExtraFrames(vw);
+        int coreFrame = timer - leadIn;
+
+        int run1FirstCore = 1 - leadIn;
+        int run1LastCore = (ox + 391) / 32;
+        if (coreFrame >= run1FirstCore && coreFrame <= run1LastCore) {
+            int localFrame = Math.floorMod(coreFrame - 1, 4);
+            return new SegaGiantSonicPose(localFrame, 360 - 32 * coreFrame, true);
+        }
+
+        int run2FirstCore = ox == 0
+                ? SEGA_SONIC_RUN_RIGHT_START
+                : SEGA_SONIC_RUN_RIGHT_START - (ox - 1) / 32;
+        int run2LastCore = SEGA_SONIC_RUN_RIGHT_START + (383 + rightMargin) / 32;
+        if (coreFrame >= run2FirstCore && coreFrame <= run2LastCore) {
+            int step = coreFrame - SEGA_SONIC_RUN_RIGHT_START;
+            int localFrame = Math.floorMod(step, 4);
+            return new SegaGiantSonicPose(localFrame, -64 + 32 * (step + 1), false);
         }
         return null;
     }
@@ -2039,6 +2108,22 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
 
     @Override
     public void setClearColor() {
+        if (state == State.SEGA_LOGO) {
+            // SegaScreen (s2.asm:4109): VDP register $8700 selects palette 0, color 0
+            // (Pal_SEGA white, fading to black in lockstep during FADING_OUT).
+            if (!dataLoader.isDataLoaded()) {
+                dataLoader.loadData();
+            }
+            Palette segaPal = dataLoader.resolveSegaPaletteLine(
+                    0, segaLogoPaletteFrame(), segaLogoFadeMode(), segaLogoFadeTimer);
+            if (segaPal != null) {
+                com.openggf.level.PaletteDisplayColor.glClear(
+                        segaPal.getColor(0), com.openggf.game.GameServices.graphics());
+            } else {
+                glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+            }
+            return;
+        }
         // During the intro (before frame 288), all palette lines start black.
         // Palette line 2 (Plane B backdrop) stays black until introComplete.
         if (!introComplete || finalPalettesWereCleared()) {

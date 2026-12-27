@@ -72,7 +72,8 @@ final class ArtFixture {
     static final class Storage implements SceneStorage {
         final Map<String,String> files=new HashMap<>();
         public Optional<String> read(String name){return Optional.ofNullable(files.get(name));}
-        public boolean write(String name,String text){files.put(name,text);return true;}
+        boolean failWrites;
+        public boolean write(String name,String text){if(failWrites)return false;files.put(name,text);return true;}
         public Optional<byte[]> readBytes(String name){return Optional.empty();}
         public boolean writeBytes(String name,byte[] data){return false;}
         public boolean delete(String name){return files.remove(name)!=null;}

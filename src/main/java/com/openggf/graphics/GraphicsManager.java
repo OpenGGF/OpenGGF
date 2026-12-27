@@ -109,17 +109,13 @@ public class GraphicsManager {
     /** Native SAT scratch stencil/backup images; created once per GL context, deleted by cleanup. */
     private NativeSpriteScratch nativeSpriteScratch = new NativeSpriteScratch();
 	private final List<SpriteSatEntry> spriteSatEntries = new ArrayList<>();
-	// Unchanged submissions reuse recently admitted immutable envelopes instead of
-	// allocating a SpritePiece and SpriteSatEntry per mapping piece per frame.
-	private final SpriteSatEntry.Interner spriteSatInterner = new SpriteSatEntry.Interner();
-	// Recent frozen group fragment lists, reused while their members are identical.
-	@SuppressWarnings("unchecked")
-	private final List<SpriteSatEntry>[] recentSatFragmentLists = new List[4];
-	private int recentSatFragmentListCursor;
 	// Reusable buffers/scratch for endSpriteSatCollectionAndReplay() — avoids per-frame
 	// ArrayList and PatternDesc allocations on the SAT replay hot path.
 	private final ArrayList<PatternRenderCommand> reusableReplayCommands = new ArrayList<>();
 	private final PatternDesc reusableReplayDesc = new PatternDesc();
+	// Single-pass bucket linked lists for SAT replay (eliminates 8xN bucket scans).
+	private final int[] satBucketHead = new int[RenderPriority.MAX + 1];
+	private int[] satBucketNext = new int[128];
 	// True while replaySpriteSatEntriesBatched has an instanced batch open.
 	private boolean satReplayBatchOpen = false;
 	private String currentSpriteSatDebugSource = null;
@@ -1145,7 +1141,11 @@ public class GraphicsManager {
 		return true;
 	}
 
-	private int adjustVerticalWrapY(int y) {
+	boolean isVerticalWrapAdjustEnabled() {
+		return verticalWrapAdjustEnabled && verticalWrapRange > 0;
+	}
+
+	int adjustVerticalWrapY(int y) {
 		if (verticalWrapAdjustEnabled && verticalWrapRange > 0) {
 			int diff = y - verticalWrapCameraY;
 			diff = ((diff % verticalWrapRange) + verticalWrapRange) % verticalWrapRange;
@@ -1889,8 +1889,6 @@ public class GraphicsManager {
 		satReplayBatchOpen = false;
 		spriteSatEntries.clear();
 		spriteSatFragments = null;
-		spriteSatInterner.clear();
-		java.util.Arrays.fill(recentSatFragmentLists, null);
 		currentSpriteSatDebugSource = null;
 		spritePresentationSubject = SpritePresentation.Subject.WORLD;
         currentSpritePixelOperation = SpriteSatEntry.PixelOperation.NORMAL;
@@ -2264,7 +2262,6 @@ public class GraphicsManager {
         if (currentSpritePixelOperation != SpriteSatEntry.PixelOperation.NORMAL)
             throw new IllegalStateException("Shadow submissions may only submit prepared pieces, not begin a SAT table");
 		spriteSatViewport = java.util.Objects.requireNonNull(viewport, "SAT viewport");
-		spriteSatInterner.nextGeneration();
 		spriteSatCollectionActive = true;
 		spriteMaskRequested = false;
 		spriteSatEntries.clear();
@@ -2340,20 +2337,19 @@ public class GraphicsManager {
         if ((spriteSatViewport.width() <= 320 ? biasedX & 0x1FF : biasedX) == 0) x++;
         // Normalize before admission, which can run after the producer's wrap scope ends.
         int admittedY = adjustVerticalWrapY(y);
-        // SpritePiece validates the source window; check it before consulting the cache.
-        SpritePiece.validateSourceWindow(width, height, startCol, cols, startRow, rows);
         // The composite clip always intersects the fragment's own geometry. Store those bounds
         // now so fully admitted fragments can replay their original envelope.
         boolean fragment = spriteSatFragments != null;
-        SpriteSatEntry entry = spriteSatInterner.intern(currentSpriteSatBucket, x, admittedY, width, height,
-                pattern, rawTileWord, palette, hFlip, vFlip, piecePriority, globalPriority,
-                role, startCol, cols, startRow, rows,
-                source != null ? source : debugSource,
+        SpritePiece piece = new SpritePiece(x, admittedY, width, height, pattern, rawTileWord,
+                palette, hFlip, vFlip, piecePriority, globalPriority, role,
+                startCol, cols, startRow, rows, source != null ? source : debugSource);
+        SpriteSatEntry entry = new SpriteSatEntry(currentSpriteSatBucket, piece,
                 fragment ? admittedY : SpriteSatEntry.UNCLIPPED_TOP,
                 fragment ? Math.max(admittedY, admittedY + height * 8) : SpriteSatEntry.UNCLIPPED_BOTTOM,
                 java.util.Objects.requireNonNull(spritePresentationSubject, "presentation subject"),
-                getCurrentSpriteTileOcclusionPaletteMask(), currentSpritePixelOperation,
-                ghostRenderEffectActive, ghostRenderAlpha, ghostRenderPreservesColour, spriteMotionOwner);
+                null, getCurrentSpriteTileOcclusionPaletteMask(), currentSpritePixelOperation,
+                ghostRenderEffectActive ? new SpriteSatEntry.Ghost(ghostRenderAlpha, ghostRenderPreservesColour) : null,
+                spriteMotionOwner);
         if (entry.pixelOperation() == SpriteSatEntry.PixelOperation.SHADOW_15) validateShadowEntry(entry);
 		(spriteSatFragments == null ? spriteSatEntries : spriteSatFragments).add(entry);
 	}
@@ -2371,29 +2367,14 @@ public class GraphicsManager {
         spriteSatFragments = spriteSatFragmentScratch;
         try {
             producer.run();
-            List<SpriteSatEntry> fragments = frozenSatFragments(spriteSatFragmentScratch);
+            List<SpriteSatEntry> fragments = List.copyOf(spriteSatFragmentScratch);
             for (int i = 0, count = geometry.size(); i < count; i++) {
-                spriteSatEntries.add(spriteSatInterner.withReplayFragments(geometry.get(i), fragments));
+                spriteSatEntries.add(geometry.get(i).withReplayFragments(fragments));
             }
         } finally {
             spriteSatFragments = null;
             spriteSatFragmentScratch.clear();
         }
-    }
-
-    /** Immutable copy of the collected fragments, reusing a recent list with identical members. */
-    private List<SpriteSatEntry> frozenSatFragments(List<SpriteSatEntry> collected) {
-        int size = collected.size();
-        for (List<SpriteSatEntry> recent : recentSatFragmentLists) {
-            if (recent == null || recent.size() != size) continue;
-            int i = 0;
-            while (i < size && recent.get(i) == collected.get(i)) i++;
-            if (i == size) return recent;
-        }
-        List<SpriteSatEntry> frozen = List.copyOf(collected);
-        recentSatFragmentLists[recentSatFragmentListCursor] = frozen;
-        recentSatFragmentListCursor = (recentSatFragmentListCursor + 1) % recentSatFragmentLists.length;
-        return frozen;
     }
 
     /** Attach only to the last tile in the currently collecting native art stream. */
@@ -2453,20 +2434,18 @@ public class GraphicsManager {
 			}
 
 			if (spritePresentationBuilder != null) {
+				binSatEntriesDescending(processedEntries);
+				SpriteSatEntry lastReplayed = null;
 				for (int bucket = RenderPriority.MAX; bucket >= RenderPriority.MIN; bucket--) {
-					for (int i = processedEntries.size() - 1; i >= 0; i--) {
+					for (int i = satBucketHead[bucket]; i >= 0; i = satBucketNext[i]) {
 						SpriteSatEntry entry = processedEntries.get(i);
-						if (entry.priorityBucket() != bucket) continue;
-						if (entry.piece().debugSource() != null)
-							spritePresentationBuilder.layer = SpritePresentation.layerNamed(entry.piece().debugSource());
-						setCurrentSpriteHighPriority(entry.piece().globalHighPriority());
-                        setCurrentSpriteTileOcclusionPaletteMask(entry.tileOcclusionPaletteMask());
-						// SpritePresentation.withSubject without a per-entry capturing lambda.
-						SpritePresentation.Subject previousSubject = spritePresentationSubject;
-						spritePresentationSubject = java.util.Objects.requireNonNull(entry.presentationSubject(), "subject");
-						try { appendBatchedReplayCommands(entry, -1); }
-						finally { spritePresentationSubject = previousSubject; }
+						lastReplayed = entry;
+						spritePresentationBuilder.addSatEntry(this, entry);
 					}
+				}
+				if (lastReplayed != null) {
+					setCurrentSpriteHighPriority(lastReplayed.piece().globalHighPriority());
+					setCurrentSpriteTileOcclusionPaletteMask(lastReplayed.tileOcclusionPaletteMask());
 				}
 				return;
 			}
@@ -2488,10 +2467,11 @@ public class GraphicsManager {
                 // Mask admission already expanded immutable art fragments. Flatten
                 // the actual bucket order before planning real/ghost coverage spans.
                 var frontToBack = new ArrayList<SpriteSatEntry>(processedEntries.size());
+                binSatEntriesAscending(processedEntries);
                 for (int bucket = RenderPriority.MIN; bucket <= RenderPriority.MAX; bucket++) {
-                    for (SpriteSatEntry entry : processedEntries) {
-                        if (entry.priorityBucket() == bucket && !entry.presentationSubject().suppressed())
-                            frontToBack.add(entry);
+                    for (int i = satBucketHead[bucket]; i >= 0; i = satBucketNext[i]) {
+                        SpriteSatEntry entry = processedEntries.get(i);
+                        if (!entry.presentationSubject().suppressed()) frontToBack.add(entry);
                     }
                 }
                 replayNativeLayers(frontToBack, SpriteSatEntry::isGhost, this::replayOrderedSpriteSatEntries);
@@ -2580,16 +2560,45 @@ public class GraphicsManager {
 	 * join the batch (overflow atlas, batch full) flushes the open batch first so
 	 * the final draw order matches the direct path's command order.
 	 */
+	/** Bins processed entries into priority buckets in exact descending index order (n-1..0). */
+	private void binSatEntriesDescending(List<SpriteSatEntry> entries) {
+		int n = entries.size();
+		if (satBucketNext.length < n) {
+			satBucketNext = new int[Math.max(n, satBucketNext.length * 2)];
+		}
+		java.util.Arrays.fill(satBucketHead, -1);
+		for (int i = 0; i < n; i++) {
+			int bucket = entries.get(i).priorityBucket();
+			satBucketNext[i] = satBucketHead[bucket];
+			satBucketHead[bucket] = i;
+		}
+	}
+
+	/** Bins processed entries into priority buckets in exact ascending index order (0..n-1). */
+	private void binSatEntriesAscending(List<SpriteSatEntry> entries) {
+		int n = entries.size();
+		if (satBucketNext.length < n) {
+			satBucketNext = new int[Math.max(n, satBucketNext.length * 2)];
+		}
+		java.util.Arrays.fill(satBucketHead, -1);
+		for (int i = n - 1; i >= 0; i--) {
+			int bucket = entries.get(i).priorityBucket();
+			satBucketNext[i] = satBucketHead[bucket];
+			satBucketHead[bucket] = i;
+		}
+	}
+
 	private void replaySpriteSatEntriesBatched(List<SpriteSatEntry> processedEntries) {
 		ensurePatternAtlas();
 		Integer paletteTextureId = resolveSpriteSatReplayPaletteTextureId();
 		try {
 			satReplayBatchOpen = false;
 			int paletteTexId = paletteTextureId == null ? -1 : paletteTextureId;
+			binSatEntriesAscending(processedEntries);
 			for (int bucket = RenderPriority.MIN; bucket <= RenderPriority.MAX; bucket++) {
-				for (int i = 0; i < processedEntries.size(); i++) {
+				for (int i = satBucketHead[bucket]; i >= 0; i = satBucketNext[i]) {
 					SpriteSatEntry processedEntry = processedEntries.get(i);
-					if (processedEntry.priorityBucket() == bucket && !processedEntry.presentationSubject().suppressed()
+					if (!processedEntry.presentationSubject().suppressed()
                             && (paletteTextureId != null || processedEntry.pixelOperation() == SpriteSatEntry.PixelOperation.SHADOW_15)) {
 						setCurrentSpriteTileOcclusionPaletteMask(processedEntry.tileOcclusionPaletteMask());
 						appendBatchedReplayCommands(processedEntry, paletteTexId);
@@ -2781,10 +2790,11 @@ public class GraphicsManager {
 		}
 		ensurePatternAtlas();
 		Integer paletteTextureId = resolveSpriteSatReplayPaletteTextureId();
+		binSatEntriesAscending(processedEntries);
 		for (int bucket = RenderPriority.MIN; bucket <= RenderPriority.MAX; bucket++) {
-			for (int i = 0; i < processedEntries.size(); i++) {
+			for (int i = satBucketHead[bucket]; i >= 0; i = satBucketNext[i]) {
 				SpriteSatEntry processedEntry = processedEntries.get(i);
-				if (processedEntry.priorityBucket() == bucket && !processedEntry.presentationSubject().suppressed()
+				if (!processedEntry.presentationSubject().suppressed()
                         && (paletteTextureId != null || processedEntry.pixelOperation() == SpriteSatEntry.PixelOperation.SHADOW_15)) {
 					setCurrentSpriteTileOcclusionPaletteMask(processedEntry.tileOcclusionPaletteMask());
 					appendDirectReplayCommands(processedEntry, paletteTextureId == null ? -1 : paletteTextureId, reusableReplayCommands);

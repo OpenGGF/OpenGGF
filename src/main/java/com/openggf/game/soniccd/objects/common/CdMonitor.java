@@ -96,6 +96,12 @@ public final class CdMonitor extends CdObject
         }
         // bclr #7 of the saved flags lets the spawner place the monitor again (Monitor and Time Post/Main.asm:319-320); the broken
         // bit 0 keeps it broken (Monitor and Time Post/Main.asm:322-326), which the shared respawn state models as remembered.
+        var objects = services().objectManager();
+        if (objects != null && objects.isRemembered(spawn)) {
+            routine = 8;
+            mapFrame = BROKEN_FRAME;
+            return;
+        }
         animator = newAnimator();
     }
 

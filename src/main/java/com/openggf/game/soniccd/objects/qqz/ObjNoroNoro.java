@@ -16,7 +16,6 @@ import com.openggf.level.objects.ObjectSpawn;
  * <p>Routines (off_20CFB6, :17-20): 0 init, which falls into 2; 2 fall; 4 walk. The Act 3 index links the
  * boss's sparks at this ID, so the object stands down there. Shipped {@code FixBugs = 0}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjNoroNoro extends QqzBadnik {
     /** NoroNoroObject_0_Routine0: {@code move.l #-$4000,obj.var_2c(a0)} (objects/r5/noro_noro.asm:24-34). */
     private static final int WALK_VELOCITY = -0x4000;

@@ -790,4 +790,16 @@ class FestivalRulesTest {
         assertEquals(0, SaveCodec.decode(catalog, SaveCodec.encode(game("sonic")), sections())
                 .section(Festivals.class).board.completed(), "a fresh game loads empty");
     }
+
+    @Test void theBoardRequestsOnlyFishThatCanBiteThisSeason() {
+        var game = Game.fresh(new Catalog(), 29, "sonic");
+        var spring = Board.pool(game);
+        assertTrue(spring.contains("spring_minnow"));
+        assertFalse(spring.contains("snow_smelt"));
+        assertFalse(spring.contains("red_chopper_shell"));
+        game.calendar.set(1, Calendar.WINTER, 7, 360);
+        var winter = Board.pool(game);
+        assertTrue(winter.contains("snow_smelt"));
+        assertFalse(winter.contains("spring_minnow"));
+    }
 }

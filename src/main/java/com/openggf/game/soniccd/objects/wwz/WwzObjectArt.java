@@ -58,6 +58,7 @@ public final class WwzObjectArt {
         if (CdStageVram.hasPlc(art.image(), stageEntry.plcLists(), SECTION_INIT_PLC)) {
             vram.loadPlc(art.image(), stageEntry.plcLists(), SECTION_INIT_PLC);
         }
+        art.useSections(java.util.List.of(vram), cameraX -> 0);
         RomByteReader reader = art.image().reader();
         sheet(art, reader, vram, LAUNCHER, "launcherMappings", LAUNCHER_TILE);
         sheet(art, reader, vram, PISTON, "pistonMappings", PISTON_TILE);

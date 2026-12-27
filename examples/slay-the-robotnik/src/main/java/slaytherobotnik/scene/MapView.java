@@ -281,8 +281,7 @@ final class MapView implements RunScreen.RoomView {
      */
     private void drawHop(Shell shell, SceneCanvas c) {
         int[] to = spotCentre(shell, hopTarget);
-        int floor = shell.run.state().actFloor();
-        MapNode here = floor >= 0 ? shell.run.map().node(shell.run.state().nodeX(), floor) : null;
+        MapNode here = shell.run.currentNode();
         int fromX = here != null ? nodeScreenX(here) : to[0] - 46;
         int fromY = here != null ? nodeScreenY(shell, here) : to[1] - 40;
         float p = Math.min(1f, hopTicks / (float) HOP_TICKS);

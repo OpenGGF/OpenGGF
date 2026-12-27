@@ -20,7 +20,6 @@ import java.util.List;
  * that {@code Player_TouchEnemy .KillEnemy} performs ({@link #killAsEnemy}). The player-side decisions are the
  * shared touch response's.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 abstract class TtzBadnik extends TtzObject
         implements TouchResponseProvider, TouchResponseAttackable, ObjectVisualFacing.Source {
     protected int routine;
@@ -141,8 +140,7 @@ abstract class TtzBadnik extends TtzObject
         if (!initialised) return;
         var provider = artProvider();
         if (provider == null) return;
-        var camera = services().camera();
-        String key = TtzObjectArt.key(provider, sheetKind(), tileWord, camera == null ? 0 : camera.getX());
+        String key = TtzObjectArt.key(provider, sheetKind(), tileWord);
         if (key != null) drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 }

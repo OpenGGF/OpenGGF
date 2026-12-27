@@ -620,7 +620,10 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
     void updateLevelOutput(int zoneId, int actId, Camera cam, int frameCounter, Level level,
                            boolean rebuild, int xOffset) {
         updateScrollOutput(zoneId, actId, cam, frameCounter, rebuild, xOffset);
-        if (scrollProvider != null && zoneId != contributedZone && level != null) {
+        if (level == null) return;
+        if (zoneId == contributedZone) {
+            if (contributedHandler instanceof com.openggf.game.internal.ScrollDrivenArt art) art.redraw(level, cam.getX() + xOffset);
+        } else if (scrollProvider != null) {
             scrollProvider.updateDynamicArt(level, cam.getX() + xOffset);
         }
     }

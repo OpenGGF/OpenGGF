@@ -1,26 +1,187 @@
 # OpenGGF 0.8.prerelease — Development changelog
 
-Unreleased. Changes on `develop` since [0.8.20261226](CHANGELOG.0.8.md). Add entries
+Unreleased. Changes on `develop` since [0.8.20261227](CHANGELOG.0.8.md). Add entries
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
 ## Gameplay and presentation
 
-- **Sonic 2 with a borrowed game:** the first title screen demo and **2 PLAYER VS**
-  no longer crash when **Borrow from** is set. The demo starts by itself if you
-  leave the title screen alone, so waiting there was enough to crash 0.8. These
-  two-player acts now always use Sonic 2's own Sonic and Tails. Borrowing comes
-  back when you return to the title screen.
-- **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
-  the results screen instead of Sonic's.
-- **Angel Island intro:** the lives icon goes back to its normal colours after the
-  intro when Sonic uses another game's sprites or moves. It used to stay gold.
-- **Sonic CD good futures:** the results screen shows the whole message again. It
-  stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
+- **Linux on Wayland** now opens the game window when you start with
+  borderless or exclusive fullscreen saved.
+- **Sonic 3 & Knuckles** can start a new act after you leave a demo while
+  enemy art is still loading. The previous act could fill the queue and
+  crash the game at the next title card.
+- **Custom campaigns** resume at the next act after the results in
+  Sonic 3 & Knuckles.
+- **Mutators** keep your existing preferences file if it cannot be read.
+  Changes still work for the current session.
+- **Boss Rush** keeps the floor under you if you reach the Casino Night
+  capsule before Eggman leaves.
+- **Time Attack and Boss Rush** save new settings and custom routes separately
+  if the original file is damaged or too large to read. Your next edit can
+  replace a damaged recovery file without touching the original. Removing
+  the original keeps your recovered settings and routes available.
+- **Sonic CD Metallic Madness act 3:** the opening boss doors clear the pipes
+  from the arena wall again, as they do in the original. The pipes used to stay
+  drawn in front of the fight. In widescreen the doors clear the whole visible
+  arena.
+- **Sonic 1 special stages** can animate 32 items at once. A busy maze
+  could lose the emerald animation that ends the stage. Crossing empty
+  space between a ghost block and its switch also cancels the switch.
+- **Resuming Sonic CD** picks up the rewind and debug settings you saved
+  for the game in Game Setup.
+- **Sonic CD special stages** offer another time UFO if the clock drops
+  below 20 seconds again after you break the first one.
+- **Blue Spheres** lets a second player hold Jump without making Tails
+  jump again on landing. Tails follows Sonic's jumps at the right time
+  and reacts to yellow spheres under manual control.
+- **Glowing Spheres** magnets wait the full 30 frames before grabbing
+  you again. Triangle bumpers give you back your midair move.
+- **Pausing a game** now hides its overlays on the main menu. Chaos Mode
+  banners no longer cover the menu buttons.
+- **Japanese recording and playback details** can wrap after a Latin name even
+  when there is no space before the next word.
+- **Fullscreen startup** now shows the game window with exclusive fullscreen
+  saved on macOS and Wayland. This also fixes borderless startup on Wayland.
+- **Sonic CD** can rewind while the big door opens in Tidal Tempest 2
+  without crashing. The floor door in Palmtree Panic 2 closes on the
+  same frame after a rewind.
+- **Star Light Zone** has its foreground girders back. In Sonic CD,
+  Quartz Quadrant 2 changes its background scroll at the right point.
+- **Sound** in Sonic CD now pauses with the game when you replace a Past
+  track. Tidal Tempest prize rings chime on collection. In Sonic 1, you
+  can hear Scrap Brain flamethrowers start just out of view.
+- **Rewind** brings back the flood and rumble in Labyrinth Act 3.
+  A newly spawned object waits for its first turn before it can hurt
+  you, companions keep their last input and later tile edits redraw
+  the right cells. PAL games now keep 50 frames per second of history.
+  Adding objects past the old placement limit in an edited level keeps
+  their state through rewind. Stageplay reports the right carried items
+  when seeking to a checkpoint where the holder was visible.
+  Reloading a mod also lets go of its old classes in the rewind cache.
+- **Screenshots** now capture the whole game picture when the window has
+  black bars. F12 skips empty frames while the window is minimised.
+  Saving settings keeps an unreadable number in the file so
+  a mistyped music volume no longer becomes a permanent mute.
+- **Sound Select** in Sonic 1 now goes up to CF, so you can play effects
+  such as Jump and Signpost.
+- **Speed shoes** now give Sonic 1 songs the right timing, including
+  Invincibility, boss fights and Act Clear. Sonic 2 keeps the outgoing
+  song's tempo during a fade and starts the boss music at normal speed.
+  In Sonic 3 & Knuckles, the extra life jingle plays at normal speed
+  and the stage gets its previous tempo back. Getting air in a boss
+  fight brings back the boss music. Rewinding to the start of a fade
+  keeps its timing.
+- **Sound effects** in Sonic 3 & Knuckles now keep the slide going when
+  you lose rings and leave the turbine quiet after Stop SFX. Finished
+  samples release the DAC and a reset stops the SEGA sample.
+- **Replacement music** stays silent if you cancel a fade-in before
+  the first step. A broken sample is retired after one failure. Rewind
+  audio settings too large for a stereo buffer fall back to 10 MiB.
+- **Sonic CD** uses less memory when loading scenery and objects after time
+  travel or at the start of an act.
+- **Sonic 3 & Knuckles** marks your save as clear when you finish the game.
+  Replaying an earlier zone keeps that ending. You can pick the last zone
+  you finished, including Sky Sanctuary as Knuckles. Data Select shows
+  the zone number as you scroll and the right portrait on a clear file.
+- **Sonic 3 & Knuckles** Competition arenas now start in Time Attack and
+  LAN races with Native widescreen drawing. Starting a race from the
+  game's own Competition menu also works again.
+- **Rewinding in Oil Ocean** restores how far each player has sunk, so you
+  have the same time left to jump out. After a rewind the camera follows
+  you out of the boss arena as it did on the first pass.
+- **Mystic Cave** stops the rumble when the drill stops shaking the screen,
+  even if you rewind during the descent.
+- **Sonic 2** reuses sprite texture space when you restart Hill Top or Metropolis.
+- **Sonic 2 REV00** loads the correct sprites for two-player stages, results
+  and custom character endings. The signpost and special stage background
+  no longer read the wrong tables and crash.
+- **Sonic 2** ignores sound effect requests past the end of the ROM table.
+- **Sonic 2 special stages** restore the right colours when you rewind across
+  the entrance. Stars glitter and each checkpoint rainbow picks up where the
+  last one left off. Rings and bombs hold their poses as they approach, then
+  switch to sparkles or explosions on the tick after contact. Touching a bomb
+  while blinking sets it off without another hit or ring loss sound.
+- **Sonic 2 backgrounds and water** keep the scenery aligned during boss shake
+  in Aquatic Ruin and Mystic Cave. Casino Night ripples and Oil Ocean heat
+  haze use the original clock. Water in Chemical Plant and Aquatic Ruin
+  follows the wave animation even when a frame is drawn twice.
+- **Sonic 2 competition** keeps the slow-motion unlock and plays the countdown
+  warning when the player still racing has eleven seconds left.
+- **The Sonic 2 ending** restores the wait before the first photo, the sky
+  fade, cloud and bird motion, Tails’ colours and the flight paths for Tails and Super Sonic.
+- **Sonic 2 title and results screens** keep the final entrance pose, avoid a
+  flash when skipping the intro and restore the emerald flash and bright whites
+  in special stage results. Title cards can reload a missing zone name.
+- **Sonic 2 editing and debug tools** show idle springs in the correct pose,
+  mark both harmful Hill Top lava surfaces red and award the emerald gate's
+  ring count for your stage and team when you finish a special stage with End.
+
+## Mods
+
+- **Tractor Factor** keeps the tractor on the finish sign until the screen
+  fades to black. The fuel gauge now fades back in with the level after a
+  crash. Other mods that run an act get the same fades for custom player
+  sprites, signposts and HUDs.
+- **Second Strike** uses the requested ROM, character and partner when
+  creating a launch profile.
+- **The Typing of the Hedgehog** no longer lets a wrong pillar answer block
+  the next attack. Word highlights, rescue scores, menu clicks and the
+  custom dictionary path now match what you type, earn or select.
+- **The Typing of the Hedgehog** saves progress separately if your profile
+  is damaged and brings those scores back when you restore the original.
+  A temporary read failure keeps results waiting for the next visit.
+
+## Android
 
 ## Multiplayer
 
-- **Official rooms:** a build with local changes, or one that doesn't know which
-  commit it was made from, no longer passes as an official release. Its gameplay
-  may differ, so it reports its own name and can't join. The 0.8.20261225 and
-  0.8.20261226 downloads still race each other as before.
+- **Sitar Hero** gives both players the autoplay rests. The full dialogue
+  box accepts clicks, and returning from settings keeps the results tally.
+- **Super Sonic Bros** back throws launch behind you, buffered get-up
+  attacks work, and pausing no longer repeats attack effects.
+- **Time Attack** lets you use the lobby menu and leave the room while the
+  title card is showing.
+- **Relay rooms** now close a failed connection and report the error if the
+  client cannot send its first message. Joining used to hang.
+
+## Installation
+
+- **Crash reports** can open the issue form even with a long list of mods.
+  Closing a ROM now reports a read error to any remaining readers.
+- Sonic CD reads several blocks of a CHD together to shorten the wait when
+  loading an act or travelling through time.
+
+## Modding and tools
+
+- **Rewind checks** now report 228 object types whose cited tests no longer
+  demonstrate a restore. The sweep lists these separately from isolated checks
+  and the 38 remaining graph test references.
+- **MICA and TALON** art tools find the indexed sheets, ending poses and title
+  art in the example again. The TALON family review accepts a generated sheet
+  with `--sheet`.
+- **The FM capture validator test** uses a fresh folder each time and
+  leaves earlier results alone.
+- **Sonic 2 pressure checks** can retry a failed TraceChaser extraction
+  without picking up partial files from the previous attempt.
+- **Promo audio** rejects WAV files with the wrong sample width before
+  mixing. Previously a 24-bit recording could come out as noise.
+- **Playable art verification** rebuilds frames in a temporary folder, so a
+  mismatch leaves your PNGs and manifest intact. The MICA check reads its
+  recipe from the production folder.
+- **Bundled mods** keep their own classes and resources when two project
+  folders share a name.
+- **The PowerShell character sample** writes the runner image inside the
+  copied project even after you change folders with `Set-Location`. Both
+  sample scripts refuse an existing output folder to protect your edits.
+- **Zone analysis** keeps introductory notes and fenced examples when you
+  normalise a spec. Repeating the command keeps the same file contents.
+  A failed write leaves the original in place.
+- **Flying Battery captures** protect accepted images and receipts. You can
+  retry a rejected capture in the same folder. The previous rejection goes
+  into a `rejected` subfolder beside the new receipt.
+- **Mods** that return no frame decision or player input now go through the
+  usual mod error handler, which identifies and disables the faulty mod.
+- **Scene images** over 4,096 pixels on either side are rejected before decoding.
+- **Route editing** accepts large repairs, and the one-hour limit also covers
+  workers that stop reading or sending data.

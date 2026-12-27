@@ -291,4 +291,17 @@ class TestMultiplayerHudLayout {
         for (int i = 0; i < fills.size(); i++) if (fills.get(i)[4] == argb) return i;
         return -1;
     }
+
+    @Test
+    void progressBitsDoNotHideDistantRacers() {
+        var source = state("RUNNING", -1);
+        var players = List.of(
+                new RemoteGhostRegistry.FarPlayer(1, "RUNNER", "sonic", 400, 0, 0x11),
+                new RemoteGhostRegistry.FarPlayer(2, "RELOADING", "sonic", 400, 0, 0x10),
+                new RemoteGhostRegistry.FarPlayer(3, "FINISHER", "sonic", 50, 0, 0x12));
+        var state = new MultiplayerHudState(true, "RUNNING", 60_000, 0, source.standings(),
+                List.of(), false, null, 4, players, "OPEN", List.of(), List.of(), 0, null,
+                List.of(), -1);
+        assertEquals("PROGRESS EST 3/4", MultiplayerHudRenderer.progressPosition(state, 8192));
+    }
 }

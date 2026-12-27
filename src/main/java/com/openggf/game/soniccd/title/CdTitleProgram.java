@@ -673,7 +673,10 @@ public final class CdTitleProgram {
             int d0 = cloudsIdx;
             if ((p1Held & 0x40) != 0) {
                 d0 = p1Tap;
-                if (d0 == CLOUDS[cloudsIdx]) {
+                // ObjMenu_CloudsCheat leaves the index on .CheatEnd ($FF) after activation
+                // (scddisasm/src/Title Screen/Objects/Menu/Main.asm:300-339). With A already
+                // held no tap can match it. Idle polls wait, the next tap takes .Failed.
+                if (cloudsIdx < CLOUDS.length && d0 == CLOUDS[cloudsIdx]) {
                     if (++cloudsIdx == CLOUDS.length) {
                         sounds.add(SoundRequest.RING);
                         cloudsControl = true;

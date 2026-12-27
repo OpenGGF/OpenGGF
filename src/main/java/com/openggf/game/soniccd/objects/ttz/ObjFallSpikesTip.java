@@ -16,7 +16,6 @@ import java.util.List;
  * :56-76): the same ID with subtype $FF, $30 below the block, collision $B0, frame 1, $20 wide ($10 radius).
  * The block adds its fall to the tip's Y; the tip only draws while its parent's ID is still $32.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 final class ObjFallSpikesTip extends TtzObject
         implements BreakableSpikes, TouchResponseProvider, ObjectVisualFacing.NonDirectional, RewindRecreatable {
     private final ObjFallSpikes parent;

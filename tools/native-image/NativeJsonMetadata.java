@@ -18,6 +18,7 @@ import com.openggf.stageplay.StageplayGround;
 import com.openggf.stageplay.StageplayTimeline;
 import com.openggf.stageplay.route.StageplayRouteProtocol;
 import com.openggf.stageplay.runtime.StageplayObjectInspection;
+import com.openggf.tools.modsdk.ArtConverter;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.LinkedHashSet;
@@ -40,7 +41,8 @@ public final class NativeJsonMetadata {
                 DesyncLiteFrame.class, HostedMediaIdentity.class, AnimationFamilies.Binding.class,
                 DonorCapabilities.NativeFramePose.class, ControlMessage.class,
                 StageplayDocument.class, StageplayTimeline.Frame.class, StageplayObjectInspection.class,
-                StageplayGround.Report.class, StageplayGround.Caveat.class, StageplayRouteProtocol.Envelope.class)) {
+                StageplayGround.Report.class, StageplayGround.Caveat.class, StageplayRouteProtocol.Envelope.class,
+                ArtConverter.Manifest.class)) {
             include(root, types);
         }
         // Private file and wire formats stay private. Fail preparation if a root moves.

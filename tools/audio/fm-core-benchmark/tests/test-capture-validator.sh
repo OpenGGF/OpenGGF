@@ -3,8 +3,9 @@ set -euo pipefail
 
 tool_root=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
 repo_root=$(cd -- "$tool_root/../../.." && pwd -P)
-test_root="$repo_root/target/fm-core-capture-validator-test"
-mkdir -p "$test_root"
+mkdir -p -- "$repo_root/target"
+test_root=$(mktemp -d "$repo_root/target/fm-core-capture-validator.XXXXXXXX")
+trap 'rm -rf -- "$test_root"' EXIT
 
 valid="$test_root/valid.jsonl"
 cat > "$valid" <<'EOF'

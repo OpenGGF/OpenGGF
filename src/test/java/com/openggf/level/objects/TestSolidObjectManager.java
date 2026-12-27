@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.parallel.Isolated;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.GameServices;
 import com.openggf.game.OscillationManager;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.solid.DefaultSolidExecutionRegistry;
@@ -51,6 +52,9 @@ import com.openggf.game.sonic3k.objects.LrzDoorObjectInstance;
 import com.openggf.game.sonic3k.objects.LrzSolidMovingPlatformObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.ParallaxManager;
+import com.openggf.physics.CollisionEvent;
+import com.openggf.physics.CollisionSystem;
+import com.openggf.physics.RecordingCollisionTrace;
 import com.openggf.physics.Sensor;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
@@ -270,6 +274,26 @@ public class TestSolidObjectManager {
         manager.update(0, player, List.of(), 0, false, true, false);
 
         assertEquals(1, object.compatibilityCallbackCount);
+    }
+
+    @Test
+    void aRecordingTraceNamesTheObjectOfEachSolidCheckpoint() {
+        var collision = new CollisionSystem();
+        var trace = new RecordingCollisionTrace();
+        collision.setTrace(trace);
+        var object = new AutoCheckpointProbeObject(100, 100);
+        var manager = buildManager(object, new TestObjectServices()
+                .withCamera(GameServices.camera()).withCollisionSystem(collision));
+
+        manager.update(0, createStandingProbePlayer(), List.of(), 0, false, true, false);
+
+        var checkpoints = trace.getEvents().stream().filter(event ->
+                event.type() == CollisionEvent.EventType.SOLID_CHECKPOINT_START
+                        || event.type() == CollisionEvent.EventType.SOLID_CHECKPOINT_RESULT).toList();
+        assertEquals(List.of("AutoCheckpointProbeObject", "AutoCheckpointProbeObject:main:TOP"),
+                checkpoints.stream().map(CollisionEvent::description).toList());
+        assertEquals(100, checkpoints.getFirst().x());
+        assertEquals(100, checkpoints.getFirst().y());
     }
 
     @Test

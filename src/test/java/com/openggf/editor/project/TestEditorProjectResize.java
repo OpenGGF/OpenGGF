@@ -112,8 +112,9 @@ class TestEditorProjectResize {
         assertEquals(320, 3 * size - document.metadata().maxX());
         assertEquals(224, 3 * size - document.metadata().maxY());
         assertEquals(32, document.metadata().minX()); assertEquals(16, document.metadata().minY());
-        assertEquals(document.metadata().maxX(), document.metadata().startX());
-        assertEquals(document.metadata().maxY(), document.metadata().startY());
+        assertEquals(metadata.startX(), document.metadata().startX(), "the smaller level still shows its start");
+        // The bottom row of a Sonic 1 level is gone with the start in it; the start goes to the last line that is left.
+        assertEquals(Math.min(metadata.startY(), 3 * size - 1), document.metadata().startY());
         assertEquals(document.metadata().maxX(), document.level().getMaxX());
         assertEquals(document.metadata().maxY(), document.level().getMaxY());
         assertFalse(document.level().getObjects().stream().anyMatch(o -> o.layoutIndex() == 15));
@@ -143,7 +144,7 @@ class TestEditorProjectResize {
         assertEquals(4 * size - 320, resized.metadata().maxX());
         assertEquals(4 * size - 224, resized.metadata().maxY());
 
-        // This is the same zero-clipped metadata used by New blank level.
+        // This is the same zero-clipped metadata of a level no larger than the screen.
         var tinyLevel = EditorProjectLevel.blank(source, 1, 1);
         var tinyMetadata = TestEditorProjects.metadata(game, tinyLevel)
                 .withBounds(0, Math.max(0, size - 320), 0, Math.max(0, size - 224));

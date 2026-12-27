@@ -174,6 +174,61 @@ class TestS3kSpecialStageSave {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource({"23,0,1", "23,1,0", "12,1,2", "12,3,3"})
+    void sonicEndingSaveUsesTheSourceActAndEmeraldTier(int zone, int emerald, int grade) throws Exception {
+        System.setProperty(SavePaths.ROOT_PROPERTY, saves.toString());
+        var slots = new SaveManager(saves);
+        try (var session = new GameplayCaptureSession(SETTINGS)) {
+            launch(session, NEW_SLOT_START);
+            GameServices.level().loadZoneAndAct(zone, 0);
+            S3kEmeraldProgression.restore(GameServices.gameState(),
+                    java.util.Collections.nCopies(7, emerald), emerald == 3);
+            S3kFullSaveGame.complete(GameServices.level().getObjectManager().getObjectServices());
+            SessionSaveRequests.flushPendingSaves();
+            var payload = slots.readSlotSummary("s3k", 1).payload();
+            assertEquals(grade > 0, payload.get("clear"));
+            assertEquals(grade, payload.get("clearState"));
+            if (grade > 0) assertEquals(zone == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA ? 13 : 14, payload.get("progressCode"));
+        }
+    }
+
+    // SaveGame (sonic3k.asm:15899-15905) protects a higher completion code.
+    // Equal codes must still let a replay with seven emeralds unlock Doomsday.
+    @ParameterizedTest
+    @CsvSource({"14,2,2", "13,1,0"})
+    void replayAtDeathEggComparesTheSavedEndingBeforeWriting(int code, int grade, int expectedGrade) throws Exception {
+        System.setProperty(SavePaths.ROOT_PROPERTY, saves.toString());
+        var slots = new SaveManager(saves);
+        try (var session = new GameplayCaptureSession(SETTINGS)) {
+            launch(session, NEW_SLOT_START);
+        }
+        var completed = new java.util.LinkedHashMap<>(slots.readSlotSummary("s3k", 1).payload());
+        completed.put("clear", true);
+        completed.put("clearState", grade);
+        completed.put("progressCode", code);
+        completed.put("zone", Sonic3kZoneIds.ZONE_DDZ);
+        completed.put("chaosEmeralds", List.of(0, 1, 2, 3, 4, 5, 6));
+        completed.put("emeraldStates", java.util.Collections.nCopies(7, 1));
+        slots.writeSlot("s3k", 1, completed);
+        try (var session = new GameplayCaptureSession(SETTINGS)) {
+            launch(session, CLEAR_RESTART);
+            var loaded = slots.readSlotSummary("s3k", 1).payload();
+            GameServices.level().loadZoneAndAct(Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA, 0);
+            GameServices.gameState().addLife();
+            S3kFullSaveGame.complete(GameServices.level().getObjectManager().getObjectServices());
+            SessionSaveRequests.flushPendingSaves();
+            var replayed = slots.readSlotSummary("s3k", 1).payload();
+            assertAll(
+                    () -> assertEquals(code, loaded.get("progressCode")),
+                    () -> assertEquals(grade, loaded.get("clearState")),
+                    () -> assertEquals(14, replayed.get("progressCode")),
+                    () -> assertEquals(expectedGrade, replayed.get("clearState")),
+                    () -> assertEquals(expectedGrade != 0, replayed.get("clear")),
+                    () -> assertEquals(4, replayed.get("lives")));
+        }
+    }
+
     private static void playSpecialStage(GameplayCaptureSession session, boolean clear) {
         session.loop().enterSpecialStage();
         awaitMode(session, GameMode.SPECIAL_STAGE);
@@ -206,6 +261,11 @@ class TestS3kSpecialStageSave {
             for (int i = 0; i < 60; i++) session.stepPresentation(null, input);
             if (action != NO_SAVE_START) {
                 session.stepPresentation(new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "slot 1"), input);
+                session.stepPresentation(null, input);
+            }
+            if (action == CLEAR_RESTART) {
+                for (int i = 0; i < 40; i++) session.stepPresentation(null, input);
+                session.stepPresentation(UP, input);
                 session.stepPresentation(null, input);
             }
             assertEquals(action, menu.getSessionController().confirmSelection().type());

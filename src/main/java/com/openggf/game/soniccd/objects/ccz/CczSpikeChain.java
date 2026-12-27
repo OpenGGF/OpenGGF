@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.objects.ccz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -13,7 +12,6 @@ import com.openggf.physics.TrigLookupTable;
 import java.util.List;
 
 /** ObjSpikeChain (Level/Collision Chaos/Objects/Spike Chain/Main.asm:36-65). */
-@CameraRelativeDraw(CameraRelativeDraw.Use.ART_SELECTION)
 public final class CczSpikeChain extends CczObject
         implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     static final int ID = 0x2C;
@@ -72,7 +70,6 @@ public final class CczSpikeChain extends CczObject
     }
 
     /** ObjSpikeChain_Child (Level/Collision Chaos/Objects/Spike Chain/Main.asm:193-227). */
-    @CameraRelativeDraw(CameraRelativeDraw.Use.ART_SELECTION)
     public static final class Ball extends CczObject
             implements TouchResponseProvider, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         private int parentSlot = -1;

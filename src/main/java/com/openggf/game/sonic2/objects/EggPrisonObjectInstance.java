@@ -67,7 +67,8 @@ import java.util.logging.Logger;
  * - When none remain, calls Load_EndOfAct
  */
 public class EggPrisonObjectInstance extends AbstractObjectInstance
-        implements Sonic2NativeDisplaySource, SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.Container {
+        implements Sonic2NativeDisplaySource, SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.Container,
+        com.openggf.game.internal.HostedEncounterEntry.GoalCapsule {
     // Obj3E capsule/lock geometry has no shared facing; released animals own independent child anchors and directions.
 
     private static final Logger LOGGER = Logger.getLogger(EggPrisonObjectInstance.class.getName());

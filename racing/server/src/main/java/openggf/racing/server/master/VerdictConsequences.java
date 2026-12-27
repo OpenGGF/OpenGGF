@@ -40,6 +40,11 @@ public final class VerdictConsequences {
      */
     public boolean apply(IdentityStore.VerdictRecord verdict, String workerId,
                          VerificationJobQueue.Job job) {
+        record(verdict, job);
+        return afterRecording(verdict, workerId, job);
+    }
+
+    void record(IdentityStore.VerdictRecord verdict, VerificationJobQueue.Job job) {
         if (!VerdictCodec.isWorkerResult(verdict.result())
                 && !VerdictCodec.RESULT_VOID_NO_UPLOAD.equals(verdict.result())
                 && !VerdictCodec.RESULT_VOID_VERIFIER_UNAVAILABLE.equals(verdict.result())) {
@@ -49,6 +54,9 @@ public final class VerdictConsequences {
             throw new IllegalArgumentException("a failed verdict needs its job");
         }
         store.addVerdict(verdict);
+    }
+
+    boolean afterRecording(IdentityStore.VerdictRecord verdict, String workerId, VerificationJobQueue.Job job) {
         if (VerdictCodec.isFail(verdict.result())) {
             moderation.onFailedCheck(job, verdict, Objects.requireNonNull(workerId, "workerId"));
         }

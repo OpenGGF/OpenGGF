@@ -66,7 +66,7 @@ final class RestView implements RunScreen.RoomView {
         if (picking()) {
             return;
         }
-        if (room.chosen() != null) {
+        if (room.chosen() != null || room.options().stream().noneMatch(RestOption::enabled)) {
             spots.add("go", w / 2 - 58, 196, 116, 18);
             return;
         }
@@ -222,7 +222,7 @@ final class RestView implements RunScreen.RoomView {
         drawSmithed(shell, screen, c, w / 2 + 70, LevelStages.feet(stage, w / 2 + 16, GROUND));
         boxH = boxHeight(shell, c);
         layout(shell);
-        if (room.chosen() == null) {
+        if (room.chosen() == null && spots.spot("go") == null) {
             for (int i = 0; i < room.options().size(); i++) {
                 RestOption o = room.options().get(i);
                 Hotspots.Spot s = spots.spot("o" + i);
@@ -241,12 +241,14 @@ final class RestView implements RunScreen.RoomView {
                 c.unclip();
             }
         } else if (!picking()) {
-            String done = shell.tr(switch (room.chosen()) {
-                case "rest" -> "rest.done.rest";
-                case "smith" -> "rest.done.smith";
-                default -> "rest.done.other";
-            });
-            f.drawCentered(c, done, w / 2, 150, Colors.TEXT);
+            if (room.chosen() != null) {
+                String done = shell.tr(switch (room.chosen()) {
+                    case "rest" -> "rest.done.rest";
+                    case "smith" -> "rest.done.smith";
+                    default -> "rest.done.other";
+                });
+                f.drawCentered(c, done, w / 2, 150, Colors.TEXT);
+            }
             Hotspots.Spot go = spots.spot("go");
             Gfx.button(c, f, shell.tr("ui.proceed"), go.x(), go.y(), go.w(), go.h(), spots.isFocused("go"), true,
                     shell.ticks);

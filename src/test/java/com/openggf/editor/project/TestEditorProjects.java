@@ -15,7 +15,7 @@ import java.nio.file.Path;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
-class TestEditorProjects {
+public class TestEditorProjects {
 
     @Test void blankAllocatesRequiredEmptyTerrainBeforeReservingSpareCapacity() {
         class OpaqueLibrary extends Fixture {
@@ -152,9 +152,9 @@ class TestEditorProjects {
                 new FullLevelExporter.ExportMusic.Stock(0x81), game == GameId.S3K ? ModObjectZoneSet.SKL : null);
     }
 
-    static class Fixture extends AbstractLevel implements RingObjectPlacementMapping {
+    public static class Fixture extends AbstractLevel implements RingObjectPlacementMapping {
         final int side;
-        Fixture(GameId game) {
+        public Fixture(GameId game) {
             super(2);
             side = game == GameId.S1 ? 16 : 8;
             patterns = new Pattern[] {new Pattern(), new Pattern()}; patternCount = 2;

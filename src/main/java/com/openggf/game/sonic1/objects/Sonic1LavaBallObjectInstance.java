@@ -250,7 +250,7 @@ public class Sonic1LavaBallObjectInstance extends AbstractObjectInstance
         if (artKey == null) {
             // Determine art key based on current zone
             // ROM: cmpi.b #id_SLZ,(v_zone).w / bne.s .notSLZ
-            int zoneIndex = services().romZoneId();
+            int zoneIndex = com.openggf.level.AuthoredRules.homeZone(services());
             artKey = (zoneIndex == Sonic1Constants.ZONE_SLZ)
                     ? ObjectArtKeys.SLZ_FIREBALL : ObjectArtKeys.MZ_FIREBALL;
 

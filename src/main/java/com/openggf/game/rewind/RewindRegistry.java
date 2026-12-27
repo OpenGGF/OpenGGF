@@ -1,5 +1,6 @@
 package com.openggf.game.rewind;
 
+import com.openggf.platform.FrameDiagnostics;
 import com.openggf.debug.SectionProfiler;
 import com.openggf.game.timing.HardwareTimingService;
 import com.openggf.game.timing.HardwareTimingSnapshot;
@@ -192,6 +193,8 @@ public final class RewindRegistry {
     }
 
     public CompositeSnapshot capture() {
+        var diagnostics = FrameDiagnostics.current();
+        long start = diagnostics == null ? 0 : System.nanoTime();
         requireSnapshotBoundary();
         if (profiler != null) {
             profiler.beginSection("rewind.capture");
@@ -214,6 +217,7 @@ public final class RewindRegistry {
             if (profiler != null) {
                 profiler.endSection("rewind.capture");
             }
+            if (diagnostics != null) diagnostics.sample(FrameDiagnostics.Phase.CAPTURE, System.nanoTime() - start);
         }
     }
 

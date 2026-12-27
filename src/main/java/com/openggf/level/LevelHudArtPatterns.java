@@ -53,6 +53,7 @@ final class LevelHudArtPatterns {
                 }
                 hudRenderManager.setStaticHudArt(nextHudIndex, staticHudArt);
                 hudRenderManager.setLivesPaletteOverrideSupplier(provider::getHudLivesPaletteOverride);
+                com.openggf.level.objects.HudPaletteBridgeAccess.setLevelLookLine(hudRenderManager, LevelLooks::mainCharacterLine);
                 nextHudIndex += staticHudArt.patterns().length;
             }
 

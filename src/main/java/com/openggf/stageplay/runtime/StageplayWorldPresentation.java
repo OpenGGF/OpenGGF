@@ -188,8 +188,10 @@ public final class StageplayWorldPresentation implements AutoCloseable {
             if ((long) grownWidth * grownHeight > MAX_SOURCE_PIXELS) {
                 grownWidth = Math.max(sourceWidth, width); grownHeight = Math.max(sourceHeight, height);
             }
-            if ((long) grownWidth * grownHeight > MAX_SOURCE_PIXELS)
-                throw new IllegalArgumentException("Stageplay world allocation exceeds bounded composition");
+            if ((long) grownWidth * grownHeight > MAX_SOURCE_PIXELS) {
+                // A wide view after a tall one: keep neither size, only what this view needs.
+                grownWidth = width; grownHeight = height;
+            }
             FboHelper.destroy(source);
             source = FboHelper.createColorOnly(grownWidth, grownHeight, GL_CLAMP_TO_EDGE);
             if (source == null) throw new IllegalStateException("Stageplay world framebuffer is incomplete");

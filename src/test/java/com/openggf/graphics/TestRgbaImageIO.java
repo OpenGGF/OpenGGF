@@ -21,6 +21,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TestRgbaImageIO {
 
     @Test
+    void headerRejectsOverflowBeforeAllocatingRowsOrPixels() {
+        var header = ByteBuffer.allocate(33);
+        header.putLong(0x89504E470D0A1A0AL).putInt(13).putInt(0x49484452);
+        header.putInt(1 << 27).putInt(1).put((byte) 8).put((byte) 6);
+        org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class, () -> PngCodec.info(header.array()));
+        header.putInt(16, 32768).putInt(20, 32768);
+        org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class, () -> PngCodec.info(header.array()));
+    }
+
+    @Test
     void saveAndLoadPng_roundTripsPixels() throws Exception {
         RgbaImage image = new RgbaImage(2, 2, new int[]{
                 0xFFFF0000,

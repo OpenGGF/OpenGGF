@@ -315,10 +315,8 @@ public final class MenuScreen implements Screen {
     }
 
     private static String preview(Game game, Hero hero, Gear gear) {
-        Gear worn = hero.gear();
-        hero.equip(gear);
-        int hp = hero.maxHp(), ep = hero.maxEp(), atk = hero.atk(), def = hero.def(), spd = hero.spd();
-        hero.equip(worn);
+        Hero candidate = hero.preview(gear);
+        int hp = candidate.maxHp(), ep = candidate.maxEp(), atk = candidate.atk(), def = candidate.def(), spd = candidate.spd();
         return game.messages.text("menu.equip.stats_preview", Map.of(
                 "hp", arrow(hero.maxHp(), hp),
                 "ep", arrow(hero.maxEp(), ep),

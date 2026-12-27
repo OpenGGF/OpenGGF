@@ -28,7 +28,10 @@ public final class Sonic2CompetitionPresentation {
     public Sonic2CompetitionPresentation(Sonic2CompetitionAssets assets, Rom rom, GraphicsManager graphics) throws IOException {
         this.assets = java.util.Objects.requireNonNull(assets);
         this.graphics = java.util.Objects.requireNonNull(graphics);
-        var mappings = S2SpriteDataLoader.loadMappingFrames(RomByteReader.fromRom(rom), 0x8146, 3);
+        // Obj21_Init (s2.asm:11024-11030) selects the three winner frames.
+        var reader = RomByteReader.fromRom(rom);
+        var mappings = S2SpriteDataLoader.loadMappingFrames(reader,
+                com.openggf.game.sonic2.Sonic2RomAddresses.address(reader, 0x8146), 3);
         winnerRenderer = new PatternSpriteRenderer(new ObjectSpriteSheet(assets.winsPatterns(), mappings, 0, 1), graphics);
     }
 

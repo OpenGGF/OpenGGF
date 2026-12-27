@@ -2,6 +2,7 @@ package com.openggf.mods.ui;
 
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.OverlayRectBatchAccess;
+import com.openggf.graphics.PaletteFadePresentation;
 import java.util.Objects;
 
 /** Queues screen-space rectangles in painter order without changing the level camera. Use during drawing. */
@@ -13,14 +14,17 @@ public final class LevelOverlayCanvas implements PixelCanvas {
     private final int worldX;
     private final int worldY;
     private final int clipLeft, clipRight;
+    private final PaletteFadePresentation fade;
+    LevelOverlayCanvasAccess.HudFrame recording;
     public LevelOverlayCanvas(GraphicsManager graphics, int width, int height) {
         this(graphics, width, height, 0, 0);
     }
     private LevelOverlayCanvas(GraphicsManager graphics, int width, int height, int worldX, int worldY) {
-        this(graphics, width, height, worldX, worldY, 0, width);
+        this(graphics, width, height, worldX, worldY, 0, width, null);
     }
     LevelOverlayCanvas(GraphicsManager graphics, int width, int height, int worldX, int worldY,
-                       int clipLeft, int clipRight) {
+                       int clipLeft, int clipRight, PaletteFadePresentation fade) {
+        this.fade = fade;
         this.graphics = Objects.requireNonNull(graphics, "graphics");
         if (width <= 0 || height <= 0 || width > 4096 || height > 4096)
             throw new IllegalArgumentException("Invalid logical viewport");
@@ -58,6 +62,10 @@ public final class LevelOverlayCanvas implements PixelCanvas {
         int right = (int) Math.min(clipRight, (long) x + w);
         int bottom = (int) Math.min(height, (long) y + h);
         if (right <= left || bottom <= top) return;
+        if (recording != null) recording.append(left, top, right - left, bottom - top, argb);
+        if (fade != null && fade.affects(0)) {
+            argb = (argb & 0xff000000) | fade.fadeRgb((argb >>> 16) & 255, (argb >>> 8) & 255, argb & 255);
+        }
         OverlayRectBatchAccess.queueScreenRect(graphics, height, left, top, right, bottom, argb);
     }
 }

@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.AuthoredRules;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
@@ -118,6 +119,7 @@ public class StillSpriteInstance extends AbstractObjectInstance
         if (info != null) {
             ObjectRenderManager renderManager = services().renderManager();
             if (renderManager != null) {
+                SubtypeInfo info = shown();
                 PatternSpriteRenderer renderer = renderManager.getRenderer(info.artKey);
                 if (renderer != null && renderer.isReady()) {
                     boolean hFlip = (spawn.renderFlags() & 0x1) != 0;
@@ -133,6 +135,15 @@ public class StillSpriteInstance extends AbstractObjectInstance
             placeholder = new PlaceholderObjectInstance(spawn, name);
         }
         placeholder.appendRenderCommands(commands);
+    }
+
+    /** The sprite's own kind, or the first kind that an authored level has the art for. */
+    private SubtypeInfo shown() {
+        if (AuthoredRules.hasArt(services(), info.artKey)) return info;
+        for (SubtypeInfo kind : SUBTYPE_TABLE) {
+            if (kind != null && AuthoredRules.hasArt(services(), kind.artKey)) return kind;
+        }
+        return info;
     }
 
     @SuppressWarnings("checkstyle:MethodLength")

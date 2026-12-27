@@ -20,7 +20,6 @@ import java.util.List;
  * ({@link ProjectorChild#parentAlive}) and deletes itself when the projector is gone or has been hit; otherwise it animates
  * {@code Ani_MetalSonicHologram} and draws, at priority 4 with the projector's tile.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CdProjectorHologram extends CdObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
     private int parentSlot;
     private int routine;
@@ -93,7 +92,7 @@ public final class CdProjectorHologram extends CdObject implements ObjectVisualF
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        String key = routine == 0 || animator == null ? null : ProjectorArt.key(artProvider(), services().camera().getX());
-        if (key != null) drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
+        if (routine == 0 || animator == null) return;
+        drawFrame(ProjectorArt.PROJECTOR, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 }

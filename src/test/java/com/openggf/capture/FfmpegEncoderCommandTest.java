@@ -54,6 +54,17 @@ class FfmpegEncoderCommandTest {
     }
 
     @Test
+    void malformedPathEntryDoesNotBlockStartupOrLaterCandidates(
+            @org.junit.jupiter.api.io.TempDir Path root) throws IOException {
+        String bad = FfmpegEncoder.isWindows() ? "\"C:\\Program Files\\Vendor\\bin\"" : "bad\0dir";
+        assertTrue(FfmpegEncoder.findFfmpegOnPath(bad).isEmpty());
+        Path tool = Files.createFile(root.resolve(FfmpegEncoder.isWindows() ? "ffmpeg.exe" : "ffmpeg"));
+        if (!Files.isExecutable(tool)) tool.toFile().setExecutable(true);
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isExecutable(tool));
+        assertEquals(tool, FfmpegEncoder.findFfmpegOnPath(bad + java.io.File.pathSeparator + root).orElseThrow());
+    }
+
+    @Test
     void findFfmpegReturnsEmptyForBogusPath() {
         assertTrue(FfmpegEncoder.findFfmpegOnPath("").isEmpty());
     }

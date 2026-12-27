@@ -46,6 +46,8 @@ public final class CczIntroState {
     /** MetalSonicCaptureAmy (objects/r3/intro.asm:204-208). */
     void captureAmy(ObjectServices services, CdLevel level, CdObjectArtProvider art) {
         amyCaptured = true;
+        var progress = com.openggf.game.soniccd.timetravel.CdTimeTravel.of(services.gameModule());
+        if (progress != null) progress.markAmyCaptured();
         // PaletteTable (Level/Collision Chaos/Palette Data (Act 1 Present).asm:24-26) points to StagePalette.
         int table = CdStageCatalogue.entry(level.payload()).paletteTable();
         services.updatePalette(1, art.image().paletteEntryFirstLine(table, 4));

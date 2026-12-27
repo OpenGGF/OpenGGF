@@ -214,8 +214,7 @@ public final class RomImageCatalogue {
                 explicit.put(entry.getKey(), image);
             }
         }
-        String directory = configuration.getString(SonicConfiguration.ROMS_DIRECTORY);
-        Path scan = resolve(base, directory == null || directory.isBlank() ? "." : directory);
+        Path scan = scannedDirectory(configuration, base);
         if (Files.isDirectory(scan)) {
             try (Stream<Path> entries = Files.list(scan)) {
                 entries.filter(RomImageCatalogue::looksLikeImage)
@@ -409,6 +408,16 @@ public final class RomImageCatalogue {
         }
         String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
         return IMAGE_EXTENSIONS.stream().anyMatch(name::endsWith);
+    }
+
+    /** The folder in which any supported ROM is found by itself. */
+    public static Path scannedDirectory(SonicConfigurationService configuration) {
+        return scannedDirectory(configuration, RomLocationResolver.currentWorkingDirectory().toAbsolutePath().normalize());
+    }
+
+    private static Path scannedDirectory(SonicConfigurationService configuration, Path base) {
+        String directory = configuration.getString(SonicConfiguration.ROMS_DIRECTORY);
+        return resolve(base, directory == null || directory.isBlank() ? "." : directory);
     }
 
     private static Path resolve(Path base, String value) {

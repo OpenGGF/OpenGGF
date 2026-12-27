@@ -119,7 +119,8 @@ public final class CdSpecialStageUfos {
     /** {@code SpawnTimeUFO} (scddisasm/src/Special Stage/Objects/UFO/Main.asm:479-500), called from each timer tick. */
     void spawnTimeUfo() {
         if (Integer.compareUnsigned(stage.timer, 20) >= 0) return;
-        if (timeUfo != null) return;
+        // ObjTimeUFO_Explode (Special Stage/Objects/UFO/Main.asm:110-123) deletes the slot on its final turn.
+        if (timeUfo != null && timeUfo.alive) return;
         timeUfo = new Ufo(true);
         load(timeUfo, stage.assets().raw("TimeUFOPath"));
         loadSprites(timeUfo);

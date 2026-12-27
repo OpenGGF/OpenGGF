@@ -8,6 +8,7 @@ import argparse,json,hashlib
 from pathlib import Path
 from PIL import Image,ImageFilter
 
+TITLE_ART=Path(__file__).resolve().parents[3]/'art/mica/titles'
 ORIGIN=(160,60);SIZE=(56,60)
 def spans(points):
     result=[]
@@ -96,5 +97,5 @@ def rebuild(source,background,output):
     print('owned',len(local),'anatomy',len(anatomy))
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--source',type=Path,required=True);parser.add_argument('--background',type=Path,required=True);parser.add_argument('--output',type=Path,default=Path(__file__).parent);args=parser.parse_args();rebuild(args.source,args.background,args.output)
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--source',type=Path,required=True);parser.add_argument('--background',type=Path,required=True);parser.add_argument('--output',type=Path,default=TITLE_ART);args=parser.parse_args();rebuild(args.source,args.background,args.output)
 if __name__=='__main__':main()

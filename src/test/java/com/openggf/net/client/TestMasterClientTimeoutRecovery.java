@@ -17,6 +17,18 @@ class TestMasterClientTimeoutRecovery {
     private enum Operation { LIST, CREATE, JOIN }
     private static final ControlJsonCodec CODEC = new ControlJsonCodec();
 
+    @Test
+    void initialRelaySendFailureClosesConnectionAndCompletesJoin(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {
+        var raw = org.mockito.Mockito.mock(RaceConnection.class);
+        var closed = new IllegalStateException("closed before hello");
+        org.mockito.Mockito.doThrow(closed).when(raw).sendControl(org.mockito.ArgumentMatchers.any());
+        var join = MasterClient.completeRoomHandshake(raw, PlayerIdentity.loadOrCreate(directory), "guest", "build");
+        var failure = assertThrows(ExecutionException.class, () -> join.get(3, TimeUnit.SECONDS));
+        assertSame(closed, failure.getCause());
+        org.mockito.Mockito.verify(raw, org.mockito.Mockito.timeout(1000)).close();
+    }
+
     private CompletableFuture<?> request(MasterClient client, Operation operation) {
         return switch (operation) {
             case LIST -> client.listRooms(null, 0);

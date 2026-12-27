@@ -304,6 +304,10 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     void writeCurrentLevel(Level level) {
+        if (this.level != level && this.level instanceof AbstractLevel previous) {
+            previous.releaseCreationArt();
+            previous.releaseLooks();
+        }
         this.level = level;
         worldSession.setCurrentLevel(level);
         // BEGIN HCZ1_DIRECT_FF_TARGET_INSTALL: report the original write, never infer load success.
@@ -390,7 +394,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     LevelAnimationInternalAccess.Binding nativePatternBinding;
     LevelAnimationInternalAccess.Binding nativePaletteBinding;
     AnimatedPaletteManager animatedPaletteManager;
-    private ModZoneRuntimeProfile activeModZoneRuntimeProfile;
+    ModZoneRuntimeProfile activeModZoneRuntimeProfile;
     final LevelContributedZoneRuntime contributedZoneRuntime;
     private ModZoneRuntimeContribution activeModZoneRuntimeContribution;
     private CustomZonePaletteBridge activeCustomZonePaletteBridge;
@@ -1305,7 +1309,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         resetPlayerState();
         checkpointCoordinator.prepareForLevelStart();
         var roster = com.openggf.game.competition.NativeCompetitionRoster.from(worldSession);
-        levelGamestate = roster == null ? gameModule.createLevelState() : roster.levelState(0);
+        resetLevelGamestate(roster == null ? gameModule.createLevelState() : roster.levelState(0));
     }
 
     /**
@@ -1786,11 +1790,13 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      * Replaces the current level gamestate with a fresh instance.
      * Used by non-seamless S3K act transitions where acts share level data
      * and no level reload occurs. The results screen calls this to reset
-     * timer and rings for the new act.
+     * timer and rings for the new act. Every new state starts here, so that
+     * none can miss the level's own rules.
      */
     @EngineOnly
     public void resetLevelGamestate(LevelState newState) {
         this.levelGamestate = newState;
+        AuthoredRules.start(level, newState);
     }
 
     /**
@@ -1854,8 +1860,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     void initObjectArt() { PatternAtlasBatchScope.run(graphicsManager, this::installObjectArt); }
 
     int objectArtZoneIndex() {
-        return level == null || (activeModZoneRuntimeProfile != null
-                && !activeModZoneRuntimeProfile.plcLoads()) ? -1 : level.getZoneIndex();
+        return level == null || (activeModZoneRuntimeProfile != null && !activeModZoneRuntimeProfile.plcLoads()
+                && AuthoredRules.settings(level).source() == null) ? -1 : AuthoredRules.homeZone(level);
     }
 
     private void installObjectArt() {
@@ -1880,6 +1886,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             // Register level-tile-based object art (must be after level load)
             provider.registerLevelTileArt(level, artZoneIndex);
             LevelObjectArt.publish(level, provider);
+            var styled = LevelLooks.objects(level, provider, graphicsManager, hasContributedZoneRuntime() ? gameModule.createObjectRegistry() : null);
+            if (styled != provider) objectRenderManager = new ObjectRenderManager(styled);
             if (patternAtlas != null) {
                 patternAtlas.registerRange(PatternAtlasRange.OBJECTS);
             }
@@ -2013,7 +2021,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             return;
         }
         try {
-            animatedPatternManager = provider.loadAnimatedPatternManager(level, level.getZoneIndex());
+            animatedPatternManager = provider.loadAnimatedPatternManager(level, AuthoredRules.homeZone(level));
         } catch (IOException e) {
             LOGGER.log(SEVERE, "Failed to load animated patterns.", e);
             animatedPatternManager = null;
@@ -2039,7 +2047,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
             return;
         }
         try {
-            animatedPaletteManager = provider.loadAnimatedPaletteManager(level, level.getZoneIndex());
+            animatedPaletteManager = provider.loadAnimatedPaletteManager(level, AuthoredRules.homeZone(level));
         } catch (IOException e) {
             LOGGER.log(SEVERE, "Failed to load animated palettes.", e);
             animatedPaletteManager = null;
@@ -2115,6 +2123,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                     configService.getInt(SonicConfiguration.SCREEN_HEIGHT_PIXELS)));
             return;
         }
+        // Reserve private rows before any pass computes palette texture coordinates.
+        if (level instanceof AbstractLevel base && !base.creations().isEmpty() && graphicsManager.isGlInitialized())
+            base.creationArt().prepare(graphicsManager);
         levelRenderer.drawWithRenderOptions(spriteManager, renderOptions);
     }
 
@@ -3190,7 +3201,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // stock games retain their zero-ring start.
         boolean restoreCheckpointRings = ctx.hasCheckpoint()
                 && activeGameModule().getPolicies().rules().ring().checkpointRestoresSavedRings();
-        playable.setRingCount(restoreCheckpointRings ? ctx.getCheckpointRings() : 0);
+        playable.setRingCount(restoreCheckpointRings ? ctx.getCheckpointRings()
+                : AuthoredRules.settings(level).value(com.openggf.game.modzone.ModLevelSettings.Rule.START_RINGS));
         if (levelGamestate != null) {
             levelGamestate.setRingExtraLifeFlags(
                     restoreCheckpointRings ? ctx.getCheckpointRingExtraLifeFlags() : 0);

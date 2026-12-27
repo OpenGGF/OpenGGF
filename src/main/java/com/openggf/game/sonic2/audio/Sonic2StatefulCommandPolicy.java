@@ -1,6 +1,8 @@
 package com.openggf.game.sonic2.audio;
 
+import com.openggf.audio.session.SmpsFadeOutEffects;
 import com.openggf.audio.session.SmpsStatefulCommandPolicy;
+import com.openggf.audio.session.SmpsWriteProgram;
 import com.openggf.audio.smps.SmpsSequencerHost.RestoreFadeRules;
 
 /** Command side effects owned by the Sonic 2 Z80 sound driver. */
@@ -44,6 +46,13 @@ public final class Sonic2StatefulCommandPolicy implements SmpsStatefulCommandPol
     @Override
     public RestoreFadeRules restoreFadeRules() {
         return RESTORE_FADE;
+    }
+
+    @Override
+    public SmpsFadeOutEffects fadeOutEffects() {
+        // zFadeOutMusic (s2.sounddriver.asm:2423-2436) clears SpeedUpFlag
+        // but leaves CurrentTempo and the active SFX alone.
+        return new SmpsFadeOutEffects(false, false, true, SmpsWriteProgram.EMPTY);
     }
 
     @Override

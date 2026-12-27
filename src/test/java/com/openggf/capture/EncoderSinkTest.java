@@ -189,6 +189,24 @@ class EncoderSinkTest {
     }
 
     @Test
+    @Timeout(5)
+    void fullQueueAbortsStalledLiveSubmitBeforeAnyStopRequest() throws Exception {
+        BlockingEncoder enc = new BlockingEncoder();
+        EncoderSink sink = new EncoderSink(enc, BackpressurePolicy.BLOCK, 1, 100);
+        sink.open(Path.of("out.mkv"), 1, 1, 60, 48000);
+        try {
+            sink.submit(frame(0));
+            assertTrue(enc.enteredEncode.await(1, TimeUnit.SECONDS));
+            sink.submit(frame(1));
+            CaptureException failure = assertThrows(CaptureException.class, () -> sink.submit(frame(2), true));
+            assertTrue(failure.getMessage().contains("no frame progress"));
+            assertTrue(enc.aborted);
+        } finally {
+            sink.abort();
+        }
+    }
+
+    @Test
     @Timeout(10)
     void stopAbortsAndThrowsWhenEncoderThreadDoesNotExitBeforeTimeout() throws Exception {
         BlockingEncoder enc = new BlockingEncoder();

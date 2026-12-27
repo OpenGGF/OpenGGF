@@ -119,8 +119,7 @@ abstract class TtzObject extends CdObject {
     protected void drawSheet(String kind, int frame, boolean hFlip, boolean vFlip) {
         var provider = artProvider();
         if (provider == null) return;
-        var camera = services().camera();
-        String key = TtzObjectArt.key(provider, kind, tileWord, camera == null ? 0 : camera.getX());
+        String key = TtzObjectArt.key(provider, kind, tileWord);
         if (key != null) drawFrame(key, frame, hFlip, vFlip);
     }
 }

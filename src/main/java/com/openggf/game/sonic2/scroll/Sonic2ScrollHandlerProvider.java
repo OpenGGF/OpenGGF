@@ -97,7 +97,7 @@ public class Sonic2ScrollHandlerProvider implements ScrollHandlerProvider, Prepa
             bgCamera = new BackgroundCamera();
 
             arzHandler = detached ? new SwScrlArz(tables, () -> false) : new SwScrlArz(tables);
-            cnzHandler = new SwScrlCnz(tables);
+            cnzHandler = new SwScrlCnz(tables, detached);
             cpzHandler = new SwScrlCpz(tables, ripple);
             dezHandler = new SwScrlDez(tables, bgCamera);
             ehzHandler = new SwScrlEhz(tables, writesFinalTwoEhzLines, ripple);

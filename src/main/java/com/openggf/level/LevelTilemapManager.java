@@ -256,6 +256,21 @@ public class LevelTilemapManager {
         this.gameState = gameState;
     }
 
+    /** Counts the times the level data behind these images was marked changed. */
+    private int sourceChanges;
+
+    int sourceChanges() { return sourceChanges; }
+
+    /**
+     * Whether a private copy may serve later draws until {@link #sourceChanges()} moves on: its
+     * images are plain functions of the layout, with no camera history or event-owned cells.
+     */
+    boolean cinematicCopyStaysValid() {
+        return lastBgTilemapUpdateMode == BgTilemapUpdateMode.STATIC_WINDOW && !foregroundTilemapDirty
+                && retainedPlanes[0] == null && retainedPlanes[1] == null && !retainedBackgroundPlaneAuthoritative
+                && !foregroundRingSeeded && foregroundDescriptorRevision == 0 && backgroundDescriptorRevision == 0;
+    }
+
     /** Snapshot native residency before directing another view; never mutate its descriptor arrays. */
     LevelTilemapManager cinematicBackgroundCopy() {
         var copy = new LevelTilemapManager(geometry, graphicsManager, gameState);
@@ -373,6 +388,7 @@ public class LevelTilemapManager {
             persistentBgBaselineValid = false;
             persistentBgPublishedData = null;
             backgroundTilemapDirty = true;
+            sourceChanges++;
         }
         this.geometry = geometry;
     }
@@ -2123,6 +2139,8 @@ public class LevelTilemapManager {
         lastForegroundWrap = Boolean.FALSE;
         previous.foregroundTilemapData = null;
         previous.foregroundTilemapDirty = true;
+        sourceChanges++;
+        previous.sourceChanges++;
         foregroundAdoptedImageCount++;
         TilemapGpuRenderer renderer = graphicsManager.getTilemapGpuRenderer();
         if (renderer != null && foregroundBaseline.streaming()) {
@@ -2211,6 +2229,7 @@ public class LevelTilemapManager {
      * patterns cached since the last build resolve to their atlas entries.
      */
     public void invalidatePatternLookup() {
+        sourceChanges++;
         patternLookupDirty = true;
     }
 
@@ -2261,6 +2280,7 @@ public class LevelTilemapManager {
         } else if (!dirtyMapCells.isEmpty()) {
             dirtyForeground = dirtyBackground = true;
         }
+        if (dirtyForeground || dirtyBackground) sourceChanges++;
         if (dirtyForeground) foregroundTilemapDirty = true;
         if (dirtyBackground) {
             retainedBackgroundPlaneAuthoritative = false;
@@ -2290,6 +2310,7 @@ public class LevelTilemapManager {
      * {@code backgroundTilemapDirty}=true (force a build next ensure).
      */
     public void resetBgIncrementalShiftBaseline() {
+        sourceChanges++;
         retainedBackgroundPlaneAuthoritative = false;
         retainedBackgroundPlaneRestoredForRewind = false;
         bgLastBuildValid = false;
@@ -2314,6 +2335,7 @@ public class LevelTilemapManager {
      * jumps of at least the ring width degenerate to a full re-seed).
      */
     public void resetTilemapsForRewindRestore() {
+        sourceChanges++;
         // The owner is rewind state; these images must be derived again even if
         // a restored branch reuses the same revision number with other bytes.
         if (retainedPlanes[0] != null) {
@@ -2375,6 +2397,7 @@ public class LevelTilemapManager {
         if (snapshot == null) {
             throw new NullPointerException("snapshot");
         }
+        sourceChanges++;
         byte[] descriptors = snapshot.descriptors();
         int expectedBytes = BG_RING_WIDTH_TILES * BG_RING_HEIGHT_TILES * 4;
         if (!snapshot.baselineValid() || descriptors.length != expectedBytes) {
@@ -2444,6 +2467,7 @@ public class LevelTilemapManager {
      * data is rebuilt on the next render.
      */
     public void invalidateAllTilemaps() {
+        sourceChanges++;
         retainedBackgroundPlaneAuthoritative = false;
         backgroundTilemapDirty = true;
         persistentBgBaselineValid = false;
@@ -2785,6 +2809,7 @@ public class LevelTilemapManager {
             return false;
         }
 
+        sourceChanges++;
         foregroundTilemapData = prebuiltFgTilemap;
         foregroundBaseline.invalidate();
         // The prebuilt image is, by the prebuild contract, the current layout: record it
@@ -2873,6 +2898,7 @@ public class LevelTilemapManager {
      * Clears all tilemap arrays, dirty flags, and prebuilt data.
      */
     public void resetState() {
+        sourceChanges++;
         clearRetainedPlaneKey(0);
         clearRetainedPlaneKey(1);
         retainedForegroundRenderer = null;
@@ -2946,6 +2972,7 @@ public class LevelTilemapManager {
         if (snapshot == null || snapshot.length != 64 * 32 * 4) {
             throw new IllegalArgumentException("background tilemap snapshot size mismatch");
         }
+        sourceChanges++;
         backgroundTilemapData = snapshot.clone();
         backgroundTilemapWidthTiles = 64;
         backgroundTilemapHeightTiles = 32;
@@ -3070,6 +3097,7 @@ public class LevelTilemapManager {
 
     public void setBackgroundTilemapDirty(boolean dirty) {
         if (dirty) {
+            sourceChanges++;
             // Generic invalidation: only requestBgWindowBaseX may mark a
             // window-only change eligible for the incremental shift path.
             this.bgWindowShiftCandidate = false;
@@ -3085,10 +3113,12 @@ public class LevelTilemapManager {
     }
 
     public void setForegroundTilemapDirty(boolean dirty) {
+        if (dirty) sourceChanges++;
         this.foregroundTilemapDirty = dirty;
     }
 
     public void setPatternLookupDirty(boolean dirty) {
+        if (dirty) sourceChanges++;
         this.patternLookupDirty = dirty;
     }
 

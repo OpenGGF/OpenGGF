@@ -94,12 +94,26 @@ public class TilePriorityFBO {
 
     /** The scene owns the default target. Clear the mask without changing the GL clear color. */
     void beginOnDefaultTarget(int[] viewport) {
+        beginHosted(viewport, true);
+    }
+
+    void beginHosted(int[] viewport, boolean clear) {
         if (!initialized) return;
         requireClosedPass();
         System.arraycopy(viewport, 0, savedViewport, 0, 4);
         ownedDefaultTarget = true;
         bindTarget();
-        glClearBufferfv(GL_COLOR, 0, EMPTY_MASK);
+        if (clear) glClearBufferfv(GL_COLOR, 0, EMPTY_MASK);
+    }
+
+    /** The next pass takes over the same obligation to restore the window. */
+    void handOffToMask(TilePriorityFBO mask) {
+        if (!passOpen || !ownedDefaultTarget || !mask.initialized) {
+            throw new IllegalStateException("Expected a hosted terrain pass and an initialized mask");
+        }
+        mask.beginOnDefaultTarget(savedViewport);
+        passOpen = false;
+        ownedDefaultTarget = false;
     }
 
     private void requireClosedPass() {

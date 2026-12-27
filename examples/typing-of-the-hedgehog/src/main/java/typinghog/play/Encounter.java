@@ -38,7 +38,7 @@ public final class Encounter {
     private final boolean boss;
     private boolean endless;
     private int wave;
-    private final List<Arrival> arrivals = new ArrayList<>();
+    private final java.util.ArrayDeque<Arrival> arrivals = new java.util.ArrayDeque<>();
     private final List<Enemy> enemies = new ArrayList<>();
     private final List<PickupArrival> pickupArrivals = new ArrayList<>();
     private final List<Pickup> pickups = new ArrayList<>();
@@ -46,7 +46,6 @@ public final class Encounter {
     private final Effects effects = new Effects();
     private final BossFight bossFight;
     private int row;
-    private int nextArrival;
     private int lastKillRow = -9999;
 
     private Encounter(boolean boss, BossFight bossFight) {
@@ -56,26 +55,30 @@ public final class Encounter {
 
     // ---- planning ------------------------------------------------------------------------------
 
-    /** A stand's waves: more and tougher badniks with each stand and with the difficulty. */
-    static Encounter stand(Course course, int standNumber) {
-        return stand(course, standNumber, List.of());
-    }
-
     /**
      * A fight: the stock badniks loaded when it began join first, where they stood, and the wave
      * that follows is shorter by as many (never below {@link #MIN_WAVE}).
      */
     static Encounter stand(Course course, int standNumber, List<LoadedBadnik> loaded) {
-        Encounter encounter = new Encounter(false, null);
         var intent = course.intent();
-        var castTable = course.assets().cast(intent.game());
+        return plan(intent, course.assets().cast(intent.game()), course.random(), standNumber, loaded);
+    }
+
+    static Encounter plan(LaunchIntent intent, Cast castTable, java.util.SplittableRandom random,
+                          int standNumber, List<LoadedBadnik> loaded) {
+        Encounter encounter = new Encounter(false, null);
+        // Entry and checkpoint retry both start Endless with its synthetic first wave.
+        if (intent.mode() == LaunchIntent.Mode.ENDLESS) {
+            encounter.endless = true;
+            standNumber = 1;
+            loaded = List.of();
+        }
         for (LoadedBadnik badnik : loaded) {
             Species species = castTable.nativeSpecies(badnik.className(), intent.zone(), intent.act());
             if (species != null) encounter.loaded.add(new LoadedArrival(badnik, species));
         }
         List<Species> cast = castTable.zone(intent.zone(), intent.act());
         if (cast.isEmpty()) return encounter;
-        var random = course.random();
         // Four or five fights an act: waves grow by one a fight (Normal: 7 to 11 badniks).
         int count = Math.max(MIN_WAVE, 4 + standNumber + intent.difficulty().tier - encounter.loaded.size());
         int gap = Math.max(26, (int) (80 / intent.difficulty().speed) - standNumber * 4);
@@ -102,16 +105,9 @@ public final class Encounter {
         return encounter;
     }
 
-    /** Endless: one stand whose waves keep coming, faster and longer each time, until game over. */
-    static Encounter endless(Course course) {
-        Encounter encounter = stand(course, 1);
-        encounter.endless = true;
-        return encounter;
-    }
-
     /** Endless: plans the next, harder wave once the current one has fully arrived. */
     private void extendEndless(Course course) {
-        if (!endless || nextArrival < arrivals.size()) return;
+        if (!endless || !arrivals.isEmpty()) return;
         wave++;
         List<Species> cast = course.assets().cast(course.intent().game()).zone(course.intent().zone(), course.intent().act());
         if (cast.isEmpty()) return;
@@ -125,6 +121,10 @@ public final class Encounter {
             at += gap + random.nextInt(gap);
         }
         course.hud().banner(course.msg("hud.banner.wave", java.util.Map.of("number", wave + 1)), 0xFFFFD000);
+    }
+
+    static Arrival pollDue(java.util.ArrayDeque<Arrival> arrivals, int row) {
+        return !arrivals.isEmpty() && arrivals.getFirst().row() <= row ? arrivals.removeFirst() : null;
     }
 
     int wave() { return wave; }
@@ -143,7 +143,7 @@ public final class Encounter {
 
     boolean finished() {
         if (boss) return bossFight != null && bossFight.defeated() && effects.idle();
-        return !endless && nextArrival >= arrivals.size() && enemies.isEmpty() && effects.idle();
+        return !endless && arrivals.isEmpty() && enemies.isEmpty() && effects.idle();
     }
 
     /** Drops pickups still on screen when the stand ends. */
@@ -175,15 +175,22 @@ public final class Encounter {
             }
         }
         for (Pickup pickup : pickups) {
-            if (pickup.targetId == target) return pickup.x >= left && pickup.x <= right;
+            if (pickup.targetId == target) return pickup.visibleBetween(left, right);
         }
         return true;
     }
 
     // ---- per advanced row ------------------------------------------------------------------------
 
+    static final int ENDLESS_LIMIT = 24;
+
+    static int nextScheduleRow(int row, boolean endless, int live) {
+        return endless && live >= ENDLESS_LIMIT ? row : row + 1;
+    }
+
     void advance(Course course) {
-        row++;
+        // Only pause the schedule. Keep motion, homing, prompt input and effects running.
+        row = nextScheduleRow(row, endless, enemies.size());
         extendEndless(course);
         int px = course.anchorX();
         int py = course.anchorY();
@@ -191,8 +198,8 @@ public final class Encounter {
             loadedSpawned = true;
             for (LoadedArrival arrival : loaded) spawnLoaded(course, arrival, px);
         }
-        while (nextArrival < arrivals.size() && arrivals.get(nextArrival).row() <= row) {
-            spawn(course, arrivals.get(nextArrival++), px, py);
+        for (Arrival due; (due = pollDue(arrivals, row)) != null;) {
+            spawn(course, due, px, py);
         }
         while (nextPickup < pickupArrivals.size() && pickupArrivals.get(nextPickup).row() <= row) {
             spawnPickup(course, pickupArrivals.get(nextPickup++), px, py);

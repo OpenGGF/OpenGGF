@@ -24,7 +24,6 @@ import java.util.List;
  * starts at 0: the speed starts at 0 (shipped behaviour). The $100 stays in {@code oYVel} until landing,
  * where SolidObject's rider logic reads it.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjFallSpikes extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     private int routine;
     private int yFixed;

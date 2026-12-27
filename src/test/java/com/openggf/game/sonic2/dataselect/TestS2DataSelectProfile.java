@@ -167,6 +167,8 @@ class TestS2DataSelectProfile {
         ZoneRegistry after = modRegistry(List.of(new ZoneKey.Mod("owner-b", "b")));
         S2DataSelectProfile profile = new S2DataSelectProfile(() -> after);
         assertEquals(new DataSelectDestination(11, 0), profile.resolveLoadDestination(payload));
+        payload.put("act", 3);
+        assertEquals(new DataSelectDestination(0, 0), profile.resolveLoadDestination(payload));
         assertEquals(HostSlotPreview.textOnly("MOD"), profile.resolveSlotPreview(payload));
         assertEquals(-1, profile.resolveSelectedSlotIconIndex(payload, null));
     }

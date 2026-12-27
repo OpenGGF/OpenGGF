@@ -64,6 +64,8 @@ final class RunState implements RewindSnapshottable<RunState.Snapshot> {
         active = paused = false;
     }
 
+    static int catchUpLevels(int stage) { return Math.min(24, 4 * stage); }
+
     /** Starts a new run at {@code stage}, act 0, with the profile's permanent bonuses. */
     void begin(int stage, Profile profile, long seed) {
         if (id == 0) id = profile.reserveRun();
@@ -104,7 +106,7 @@ final class RunState implements RewindSnapshottable<RunState.Snapshot> {
         // Catch-up: a run that starts further along the route gets four level-ups per skipped
         // stage (at most 24), banked as experience levels so the XP curve stays where it would be.
         // It is less than playing through (no chests, evolutions or carried rings).
-        int catchUp = Math.min(24, 4 * stage);
+        int catchUp = catchUpLevels(stage);
         level = catchUp;
         pendingLevels = catchUp + (relic(0) ? 1 : 0) + shopHeadStart;
         rerolls = rerollsPerStage();
@@ -136,6 +138,7 @@ final class RunState implements RewindSnapshottable<RunState.Snapshot> {
     }
 
     boolean rule(int rule) { return (rules & 1 << rule) != 0; }
+    int eliteInterval(int frames) { return rule(Rules.ELITE_HORDE) ? frames / 2 : frames; }
     boolean evolvedWeapon(int weapon) {
         int evo = Upgrades.evolutionOf(weapon);
         return evo >= 0 && (evolved & 1 << evo) != 0;

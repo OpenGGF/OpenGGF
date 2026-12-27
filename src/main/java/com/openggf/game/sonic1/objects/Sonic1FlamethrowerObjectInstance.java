@@ -217,10 +217,9 @@ public class Sonic1FlamethrowerObjectInstance extends AbstractObjectInstance
                 // Old bit 0 was 1 → switched from retract to flaming anim.
                 // move.w objoff_32(a0),objoff_30(a0)  ; begin flaming time
                 timer = flamingDuration;
-                // move.w #sfx_Flamethrower,d0 / jsr (QueueSound2).l
-                if (isOnScreen()) {
-                    services().playSfx(Sonic1Sfx.FLAMETHROWER.id);
-                }
+                // Flame_Action (_incObj/6D SBZ Flamethrower.asm:48-62) calls
+                // QueueSound2 even for loaded pipes outside the picture.
+                services().playSfx(Sonic1Sfx.FLAMETHROWER.id);
             }
             // else: old bit 0 was 0 → switched from flaming to retract.
             // Timer already set to pauseDuration above. No sound.

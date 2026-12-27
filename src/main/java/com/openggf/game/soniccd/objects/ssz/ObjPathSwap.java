@@ -25,7 +25,6 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * (Collision Floor.asm:565-583) and {@code PlayerCheckBlock} read, so this object writes {@link SszStageLayer}
  * and the player lane maps it onto the zone's special-chunk profile.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjPathSwap extends SszObject implements ObjectVisualFacing.NonDirectional {
     /** {@code move.b #$3C,obj.var_2a(a0)} (:74, :100). */
     private static final int COOLDOWN = 0x3C;

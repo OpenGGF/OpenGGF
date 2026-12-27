@@ -21,7 +21,6 @@ import java.util.List;
  * restarts on screen); any other subtype is frame 1, solid and hurting by touch ({@code oColType $83}), and subtype 1 does not
  * move. It despawns by its own X ({@code obj.var_36}). Subtype 4 vertical blocks spawn the parent-following form.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjSpikes extends TtzObject implements BreakableSpikes, ReevaluatingSolidObject, TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
     static final int TILE = 0x03A0;
     /** move.w #$B7,d0; jsr PlayFmSound (:120-123). */

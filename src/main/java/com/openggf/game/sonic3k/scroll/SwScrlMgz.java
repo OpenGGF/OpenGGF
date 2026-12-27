@@ -31,6 +31,17 @@ public class SwScrlMgz extends AbstractZoneScrollHandler
     private int screenShakeOffset;
     private ScreenPublication composedPublication;
     private final Supplier<ScreenPublication> publication;
+    private boolean detachedPresentation;
+
+    /**
+     * The sky of a level without this zone's events: no rising floor, boss or shake. The clouds keep
+     * the drift the acts give them, counted from the frame.
+     */
+    public static SwScrlMgz detachedPresentation() {
+        var scroll = new SwScrlMgz();
+        scroll.detachedPresentation = true;
+        return scroll;
+    }
 
     @Override public int getShakeOffsetY() { return screenShakeOffset; }
     @Override public short getVscrollFactorFG() { return vscrollFactorFG; }
@@ -93,7 +104,7 @@ public class SwScrlMgz extends AbstractZoneScrollHandler
                        int cameraY,
                        int frameCounter,
                        int actId) {
-        var state = currentPublication();
+        var state = detachedPresentation ? steadySky(frameCounter, actId) : currentPublication();
         composedPublication = state;
         if (state.valid()) {
             cameraX = state.cameraX();
@@ -177,6 +188,16 @@ public class SwScrlMgz extends AbstractZoneScrollHandler
         maxScrollOffset = composer.getMaxScrollOffset();
         vscrollFactorBG = composer.getVscrollFactorBG();
         vscrollFactorFG = composer.getVscrollFactorFG();
+    }
+
+    /**
+     * MGZ1_Deform reads its cloud longword and then adds $500 (Lockon S3/Screen Events.asm:1007-1008);
+     * MGZ2_BGDeform adds $800 first (Lockon S3/Screen Events.asm:1175). Sonic3kMGZEvents counts the
+     * same two steps for the stock acts.
+     */
+    private static ScreenPublication steadySky(int frame, int act) {
+        int cloud = act == 0 ? frame * 0x500 : (frame + 1) * 0x800;
+        return new ScreenPublication(0, 0, Integer.MIN_VALUE, 0, cloud);
     }
 
     private ScreenPublication currentPublication() {

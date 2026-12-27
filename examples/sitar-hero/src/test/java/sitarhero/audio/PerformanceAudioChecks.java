@@ -10,7 +10,8 @@ public final class PerformanceAudioChecks {
         soloAndOverstrikes(); localOwnership(); quietTailsAndStalls(); sectionSourceOwnership();
         starPowerEchoSwellsAndRingsOut(); missKeepsTheEchoArmed(); eitherLocalPlayerFillsTheSharedPart();
         unsupportedHostStillHasStarPower();
-        System.out.println("8 external performance audio checks passed");
+        bothPlayersBendThePart();
+        System.out.println("9 external performance audio checks passed");
     }
     private record Echo(int delay,double feedback,double send) { }
     /** A host that implements the part echo, recording every request. */
@@ -23,7 +24,7 @@ public final class PerformanceAudioChecks {
         boolean audible=true,paused,stopped;final List<Cue> cues=new ArrayList<>();
         public long samplePosition(){return 0;}public long samplePositionAt(long n){return 0;}
         public void pause(){paused=true;}public void resume(){paused=false;}
-        public void setPartAudible(boolean v){audible=v;}public void setWhammy(double v){}
+        double bend; public void setPartAudible(boolean v){audible=v;} public void setWhammy(double v){bend=v;}
         public boolean cuePart(long s,int l,double f,double t,double g,double p){if(paused||stopped)return false;cues.add(new Cue(s,l,f,t,g,p));return true;}
         public boolean finished(){return stopped;}public boolean paused(){return paused;}
         public long underrunCount(){return 0;}public void stop(){stopped=true;cues.clear();}
@@ -33,6 +34,18 @@ public final class PerformanceAudioChecks {
     private static ScenePreparedMusic music(List<SceneNoteEvent> notes){return new ScenePreparedMusic(){public int sampleRate(){return 1000;}public long lengthSamples(){return 10000;}public List<SceneNoteEvent> notes(){return notes;}};}
     private static ScenePreparedMusic music(){return music(List.of(new SceneNoteEvent(0,SceneNoteEvent.Kind.FM,0,128,0,0,500),new SceneNoteEvent(0,SceneNoteEvent.Kind.FM,0,130,0,1000,500),new SceneNoteEvent(0,SceneNoteEvent.Kind.FM,0,131,0,2000,500)));}
     private static PerformanceAudio audio(Player p,Chart c,boolean local){return new PerformanceAudio(p,music(),c,List.of(new SceneMusicPart(0,1,0,false)),Role.SITAR,local,true);}
+    public static void bothPlayersBendThePart() {
+        var p = new Player();
+        var a = audio(p, chart(), true);
+        a.whammy(1, 1);
+        a.whammy(0, 0);
+        require(p.bend == 1, "P2 holds through an idle P1 frame");
+        a.whammy(0, .5f);
+        a.whammy(1, 0);
+        require(p.bend == .5, "P1 still holding");
+        a.whammy(0, 0);
+        require(p.bend == 0, "both released");
+    }
     public static void soloAndOverstrikes(){
         var c=chart();var p=new Player();var s=new RhythmSession(c,false,1000,true);var a=audio(p,c,false);
         s.advance(150);a.update(s,null,null,150);require(!p.audible && p.cues.size()==1,"first miss chokes the solo part");

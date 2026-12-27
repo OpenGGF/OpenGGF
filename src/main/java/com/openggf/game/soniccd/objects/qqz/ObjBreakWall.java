@@ -13,7 +13,6 @@ import com.openggf.level.objects.ObjectSpawn;
  * the player's speed is negative ({@code dword_20F8C8}, :129-153). CheckObjectDespawn runs only while the
  * wall stands (:53-57). Shipped {@code FixBugs = 0}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjBreakWall extends QqzBreakable {
     /** byte_20F8BC read as words (objects/r5/break_wall.asm:133-139): Y offsets $FFF0, 0, $10. */
     private static final int[] Y_OFFSETS = {-0x10, 0, 0x10};

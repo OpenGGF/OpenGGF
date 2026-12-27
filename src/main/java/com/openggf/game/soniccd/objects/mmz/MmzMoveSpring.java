@@ -16,7 +16,6 @@ import java.util.List;
  * (object $0A, subtype = this subtype's low nibble) is a child that copies the parent's position 16 pixels up each
  * frame ({@link MmzAttachedSpring}). The routine ends in CheckObjectDespawn2 against its initial X.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzMoveSpring extends MmzObject implements ObjectVisualFacing.NonDirectional {
     private int initialX;                        // oVar36
     private int routine;

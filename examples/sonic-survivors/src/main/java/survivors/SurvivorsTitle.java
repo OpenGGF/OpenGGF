@@ -125,12 +125,12 @@ final class SurvivorsTitle implements TitleScreenProvider {
             if (messages != null) {
                 info = stage > 0
                         ? messages.text("title.bank_emeralds_levels",
-                                Map.of("bank", p.bank, "emeralds", p.emeraldCount(), "levels", 2 * stage))
+                                Map.of("bank", p.bank, "emeralds", p.emeraldCount(), "levels", RunState.catchUpLevels(stage)))
                         : messages.text("title.bank_emeralds",
                                 Map.of("bank", p.bank, "emeralds", p.emeraldCount()));
             } else {
                 info = "RING BANK " + p.bank + "   EMERALDS " + p.emeraldCount() + "/7"
-                        + (stage > 0 ? "   +" + 2 * stage + " LEVEL UPS" : "");
+                        + (stage > 0 ? "   +" + RunState.catchUpLevels(stage) + " LEVEL UPS" : "");
             }
             int infoW = measure(canvas, info);
             if (infoW > width - 8) {

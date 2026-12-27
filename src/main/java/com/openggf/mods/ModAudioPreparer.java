@@ -463,6 +463,34 @@ public final class ModAudioPreparer {
         }
     }
 
+    /** Decoded and resampled PCM plus original source timing for loop-point conversion and caching. */
+    public record DecodedAudio(PcmData pcm, int sourceRate, int sourceFrames, String sourceSha256) { }
+
+    /**
+     * Decodes and resamples one bounded WAV or OGG file through the production {@link PcmDecoder}
+     * and {@link PcmResampler} without staging a temporary directory. Safe to call off the main thread.
+     */
+    public static DecodedAudio decodeAndResample(String assetName, byte[] encoded,
+                                                 int outputRate, ModInputLimits limits) throws IOException {
+        Objects.requireNonNull(assetName, "assetName");
+        Objects.requireNonNull(encoded, "encoded");
+        Objects.requireNonNull(limits, "limits");
+        if (outputRate < limits.minAudioSampleRate() || outputRate > limits.maxAudioSampleRate()) {
+            throw new IllegalArgumentException("Output sample rate is outside configured limits");
+        }
+        String hash = sha256(encoded);
+        PcmData source = new PcmDecoder().decode(assetName, encoded, limits);
+        int sourceRate = source.sampleRate();
+        int sourceFrames = source.frameCount();
+        PcmData output = new PcmResampler().resample(source, outputRate, limits);
+        return new DecodedAudio(output, sourceRate, sourceFrames, hash);
+    }
+
+    /** Converts a source-rate frame index into an output-rate frame index using the production resampler. */
+    public static long convertFrame(long sourceFrame, int sourceRate, int outputRate) {
+        return new PcmResampler().convertFrame(sourceFrame, sourceRate, outputRate);
+    }
+
     private record CacheKey(String sourceSha256, int outputRate, String codec) { }
     private record PrimaryKey(String jarSha256, String assetPath, String codec, int outputRate) { }
     private record CachedPcm(PcmData pcm, int sourceRate, int sourceFrames) { }

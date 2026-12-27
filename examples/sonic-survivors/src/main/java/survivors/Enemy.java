@@ -50,7 +50,7 @@ public final class Enemy extends AbstractBadnikInstance implements ModRewindRecr
         hp = maxHp = Math.max(1, hitpoints);
         homeX = spawn.x();
         shotTimer = 60 + Math.floorMod(spawn.x() * 7 + spawn.y(), 90);
-        timer = Math.floorMod(spawn.x() * 13, 40);
+        timer = Species.of(spawn.subtype() & 0x1F).archetype() == Species.EXPLODER ? 0 : Math.floorMod(spawn.x() * 13, 40);
     }
 
     private static DestructionEffects.DestructionConfig destructionWithoutPoints() {

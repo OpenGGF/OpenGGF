@@ -9,6 +9,27 @@ import com.openggf.game.BonusStageType;
 import com.openggf.game.EmeraldRewardKind;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameModule;
+import com.openggf.game.ZoneRegistry;
+import com.openggf.game.mode.GameplayFrameController;
+import com.openggf.game.patch.DelegatingGameModule;
+import com.openggf.game.patch.GamePatch;
+import com.openggf.level.Level;
+import com.openggf.mods.EffectiveModCatalog;
+import com.openggf.mods.ModCatalog;
+import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.ModManifest;
+import com.openggf.mods.ModRuntimeFindingStore;
+import com.openggf.mods.ModStateSaveResult;
+import com.openggf.mods.ModType;
+import com.openggf.mods.SemanticVersion;
+import com.openggf.mods.VersionRange;
+import com.openggf.mods.code.ModContextTestAccess;
+import com.openggf.mods.code.ModFaultBoundary;
+import com.openggf.mods.code.ModZoneRegistry;
+import com.openggf.mods.code.PreparedModZone;
+import com.openggf.mods.runtime.OwnerBoundGamePatch;
+import com.openggf.mods.scene.ModScene;
+import com.openggf.mods.scene.host.SceneServices;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelGamestate;
 import com.openggf.game.SpecialStageProvider;
@@ -32,6 +53,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+
+import static com.openggf.mods.ModApiFixtures.CURRENT_API_RANGE;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -62,10 +90,103 @@ class TestRuntimePresenceSnapshotProvider {
     void tearDown() {
         if (loop != null) loop.closePresence();
         SessionManager.clear();
+        ModSubsystem.clearProcess();
     }
 
     private PresencePayload activity() {
         return formatter.format(presence.capture(), true, true);
+    }
+
+    private static ModFaultBoundary installMod(String name) {
+        var manifest = new ModManifest(1, "foreground", name, SemanticVersion.parse("1.0.0"),
+                List.of("Author"), "Test", VersionRange.parse(CURRENT_API_RANGE), ModType.PATCH,
+                "s2", null, List.of(), Map.of(), Map.of(), null, OptionalInt.empty());
+        var descriptor = new ModDescriptor(Path.of("mod.jar"), manifest, "a".repeat(64), true, List.of());
+        var catalog = new ModCatalog(List.of(descriptor), new EffectiveModCatalog(List.of(descriptor)));
+        var findings = new ModRuntimeFindingStore();
+        ModSubsystem.installProcess(new ModSubsystem(catalog, findings, (rate, game) -> SessionExternalContentView.EMPTY));
+        return new ModFaultBoundary(Map.of(), findings, owners -> new ModStateSaveResult.Saved(), owners -> { });
+    }
+
+    @Test
+    void sceneFollowsItsVisitAndRestoresTheBaseGame(@org.junit.jupiter.api.io.TempDir Path temp) {
+        start(new Sonic2GameModule());
+        var boundary = installMod("Slay the Robotnik");
+        var base = activity();
+        assertEquals("OpenGGF - Sonic 2", base.details());
+        loop.modSceneHost.open(ModContextTestAccess.ownedScene("foreground", () -> mock(ModScene.class), boundary),
+                new SceneServices(null, null, temp, null, () -> { }, () -> { }), 320, 224);
+        try {
+            loop.setGameMode(GameMode.MOD_SCENE);
+            assertEquals("OpenGGF - Slay the Robotnik", activity().details());
+        } finally {
+            loop.retireModScene();
+        }
+        loop.setGameMode(GameMode.LEVEL);
+        assertEquals(base, activity());
+    }
+
+    @Test
+    void standaloneUsesTheEngineAssetOwnerInsteadOfTheModuleCode() throws Exception {
+        start(new Sonic2GameModule());
+        installMod("Standalone Game");
+        var assets = mock(com.openggf.io.SnapshotModAssetRoot.class);
+        when(assets.immutableSha256()).thenReturn("a".repeat(64));
+        var module = new Sonic2GameModule();
+        var world = new com.openggf.game.session.WorldSession(module, module,
+                new ModAssetDataSource("foreground", assets), null);
+        assertEquals("Standalone Game", ModPresence.name(loop, GameMode.LEVEL, world, module.getZoneRegistry()));
+    }
+
+    @Test
+    void registeredZoneUsesManifestNameAndRespectsZonePrivacy() {
+        var stock = new Sonic2GameModule().getZoneRegistry();
+        var zone = new PreparedModZone("foreground", "valley", null, null, null, "Hidden Valley", 1, 1, 0, 0);
+        var registry = ModZoneRegistry.decorate(stock, List.of(zone));
+        start(new Sonic2GameModule() {
+            @Override public ZoneRegistry getZoneRegistry() { return registry; }
+        });
+        installMod("Valley Game");
+        var world = SessionManager.getCurrentWorldSession();
+        world.setCurrentZone(stock.getZoneCount());
+        assertEquals("OpenGGF - Valley Game", activity().details());
+        assertTrue(activity().state().startsWith("Hidden Valley Act 2"));
+        assertEquals("Sonic & Tails - 1:23", formatter.format(presence.capture(), true, false).state());
+        world.setCurrentZone(0);
+        assertEquals("OpenGGF - Sonic 2", activity().details());
+    }
+
+    @Test
+    void replacementOnlyClaimsTheLevelItReturned() throws Exception {
+        var base = new Sonic2GameModule();
+        var replacement = mock(Level.class);
+        var patch = mock(GamePatch.class);
+        when(patch.apply(base, null)).thenReturn(new DelegatingGameModule(base, "untrusted") {
+            @Override public Level loadLevelOverride(int index) { return index == 3 ? replacement : null; }
+        });
+        var module = OwnerBoundGamePatch.wrap("foreground", patch, installMod("Remix")).apply(base, null);
+        start(module);
+        var world = SessionManager.getCurrentWorldSession();
+        assertEquals("OpenGGF - Sonic 2", activity().details());
+        world.setCurrentLevel(module.loadLevelOverride(3));
+        assertEquals("OpenGGF - Remix", activity().details());
+        world.setCurrentLevel(mock(Level.class));
+        assertEquals("OpenGGF - Sonic 2", activity().details());
+    }
+
+    @Test
+    void controlledModeUsesBoundOwnerAndLimitsTheFormattedUtf8Field() {
+        var base = new Sonic2GameModule();
+        var controller = mock(GameplayFrameController.class);
+        var patch = mock(GamePatch.class);
+        when(patch.apply(base, null)).thenReturn(new DelegatingGameModule(base, "untrusted") {
+            @Override public GameplayFrameController gameplayFrameController() { return controller; }
+        });
+        var boundary = installMod("Game\n\u0001" + "🌍".repeat(50));
+        start(OwnerBoundGamePatch.wrap("foreground", patch, boundary).apply(base, null));
+        var details = activity().details();
+        assertEquals("OpenGGF - Game" + "🌍".repeat(28), details);
+        assertTrue(details.getBytes(StandardCharsets.UTF_8).length <= 128);
     }
 
     @Test

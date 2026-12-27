@@ -17,13 +17,19 @@ public final class ModMusicResolver {
         return new ModMusicResolver(music);
     }
 
+    /** The override that applies in the stock game. */
     public Optional<ResolvedMusic> resolveStockOverride(String gameCode, int musicId) {
+        return resolveStockOverride(gameCode, musicId, null);
+    }
+
+    /** The override that applies while a zone of {@code playedOwner} is played; null for a stock zone. */
+    public Optional<ResolvedMusic> resolveStockOverride(String gameCode, int musicId, String playedOwner) {
         Objects.requireNonNull(gameCode, "gameCode");
         if (!StockGameCatalog.isStockCode(gameCode)) {
             throw new IllegalArgumentException("Game code must be one of " + String.join(", ", StockGameCatalog.stockCodes()));
         }
         if (musicId < 0) throw new IllegalArgumentException("Music id must be nonnegative");
-        return Optional.ofNullable(music.resolveStockOverride(gameCode, musicId));
+        return Optional.ofNullable(music.resolveStockOverride(gameCode, musicId, playedOwner));
     }
 
     public Optional<PreparedTrack> resolve(TrackKey key) {

@@ -21,7 +21,6 @@ import java.util.List;
  * with it; the pieces that attach one are other objects. Unlike Wacky Workbench's switch, every solid contact re-seats
  * the player on top ({@code sub_20CCCE}, :130-139).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class TtzSwitch extends TtzObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     static final int TILE = 0x050A;

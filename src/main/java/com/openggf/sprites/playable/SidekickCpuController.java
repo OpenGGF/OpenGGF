@@ -331,6 +331,7 @@ public class SidekickCpuController {
 
     /** A native uncounted pass owns a real zero, even when object dispatch has advanced. */
     void updateAtLevelEpoch(int levelEpoch) {
+        diagnosticPreObjectCtrl2Frame = -1;
         this.frameCounter = levelEpoch;
         deferredDespawnDeadFallContinuingThisFrame = false;
         manualInputAppliedThisTick = false;
@@ -4303,6 +4304,12 @@ public class SidekickCpuController {
         restoreLegacyCarryRewindState(snapshot);
     }
 
+    void restoreLogicalLatches(int held, int pressed) {
+        diagnosticCtrl2HeldLatch = held;
+        diagnosticCtrl2PressedLatch = pressed;
+        diagnosticPreObjectCtrl2Frame = -1;
+    }
+
     void restoreRewindScalars(SidekickCpuRewindExtra snapshot) {
         manualInputAppliedThisTick = false;
         // Not captured: SpriteManager sweeps a carrier in the update that sets this
@@ -4411,6 +4418,7 @@ public class SidekickCpuController {
     }
 
     private void resetCpuState() {
+        diagnosticPreObjectCtrl2Frame = -1;
         state = State.INIT;
         deadFallingRomCpuRoutine = -1;
         despawnCounter = 0;

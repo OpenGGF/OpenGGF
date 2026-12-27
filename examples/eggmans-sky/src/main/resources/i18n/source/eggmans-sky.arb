@@ -959,7 +959,7 @@
   "@tech.hazard.name": {
     "description": "Technology name."
   },
-  "tech.hazard.info": "Hazards drain 25% slower",
+  "tech.hazard.info": "Hazards drain 20% slower",
   "@tech.hazard.info": {
     "description": "Technology effect."
   },
@@ -975,7 +975,7 @@
   "@tech.cooler.name": {
     "description": "Technology name."
   },
-  "tech.cooler.info": "Laser heats 30% slower",
+  "tech.cooler.info": "Laser heats 22% slower",
   "@tech.cooler.info": {
     "description": "Technology effect."
   },

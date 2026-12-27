@@ -41,7 +41,10 @@ final class WorldSaves {
         }
         if(!storage.write("world.sav",published)){pending.forEach(storage::delete);return false;}
         Set<String> keep=new HashSet<>(parts(published));
-        storage.read("world-backup.sav").ifPresent(v->keep.addAll(parts(v)));
+        // An unreadable backup can still own chunks. Defer collection until the next save.
+        Optional<String> backup=storage.read("world-backup.sav");
+        if(backup.isEmpty())return true;
+        keep.addAll(parts(backup.get()));
         for(String name:storage.list())if(name.matches("world-part-[0-9a-f]{32}-[0-9]+\\.sav")&&!keep.contains(name))storage.delete(name);
         return true;
     }

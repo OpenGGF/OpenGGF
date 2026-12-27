@@ -17,7 +17,6 @@ import java.util.List;
  * parent's turn through byte_20EF04 / byte_20EF0C. Part 0 publishes "stood on" as {@code var_3e}
  * ({@code sne}, loc_20EEA0 :295-303); part 1 publishes the first frame of a push (loc_20EED8, :315-329).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 final class ObjRotateBlockPart extends TtzObject implements ReevaluatingSolidObject,
         ObjectVisualFacing.NonDirectional, RewindRecreatable {
     /** byte_20EF04 (byte_20EF04, objects/r4/rotate_block.asm:340-344): part 0's offset for the parent's frames 0-3. */

@@ -89,6 +89,8 @@ public final class Card {
     public int block() { return def.block(upgraded) + bonusBlock; }
     public int magic() { return def.magic(upgraded); }
     public int combo() { return def.combo(upgraded); }
+    /** Spin Cyclone uses Combo X, while the orange X cards have no Combo. */
+    public boolean isCombo() { return combo() > 0 || (isXCost() && CardColor.BLUE.equals(color())); }
     public Set<String> keywords() { return def.keywords(upgraded); }
     public boolean has(String keyword) { return def.keywords(upgraded).contains(keyword) || (keyword.equals(Keyword.RETAIN) && retainThisTurn); }
 

@@ -20,8 +20,8 @@ public final class TtzBossObjects implements CdBossFragment {
     @Override
     public void register(Registrar registrar) {
         registrar.object(TtzBossDoor.ID, "Boss door", (spawn, r) -> new TtzBossDoor(spawn));
-        registrar.object(TtzChaseMobile.ID, "Tidal Tempest chase Egg Mobile", (spawn, r) -> new TtzChaseMobile(spawn));
-        registrar.object(TtzBossEggman.ID, "Tidal Tempest boss", (spawn, r) -> new TtzBossEggman(spawn));
+        registrar.boss(TtzChaseMobile.ID, "Tidal Tempest chase Egg Mobile", (spawn, r) -> new TtzChaseMobile(spawn));
+        registrar.boss(TtzBossEggman.ID, "Tidal Tempest boss", (spawn, r) -> new TtzBossEggman(spawn));
         registrar.object(CAPSULE_ID, "Flower capsule", (spawn, r) -> new CdCapsule(spawn));
     }
 

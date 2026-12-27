@@ -3,6 +3,7 @@ package starfall;
 import com.openggf.mods.ModMessages;
 import com.openggf.mods.scene.*;
 import com.openggf.mods.ui.AtlasFont;
+import com.openggf.mods.ui.FocusRegions;
 import java.nio.charset.StandardCharsets;
 import java.text.BreakIterator;
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 import static starfall.World.*;
 
 /** S3K biome scenery over a mutable creator world, with compact workshop panels. */
@@ -23,6 +25,29 @@ public final class FrontierView {
     private final EnemyArt enemyArt;
     private final BiomeArt[][] biomes;
     private final BackdropBlend background=new BackdropBlend();
+    // Pointer targets follow the last painted page, including host-font row heights.
+    private int titleWidth=194,beginWidth=180;
+    private int pauseWidth=208,pauseTop=46,pauseStep=17,pauseHeight=15;
+    private int inventoryTop=55,inventoryStep=28,inventoryHeight=25,assignY=185,assignHeight=16;
+    boolean titleHit(SceneMouse mouse,int width,int i) {
+        return mouse.over(width/2-titleWidth/2,106+i*19,titleWidth,18);
+    }
+    boolean beginHit(SceneMouse mouse,int width) {
+        return mouse.over(width/2-beginWidth/2,168,beginWidth,19);
+    }
+    int pauseRow(int x,int y,int width) {
+        int left=width/2-pauseWidth/2;
+        if(x<left||x>=left+pauseWidth||y<pauseTop)return -1;
+        int dy=y-pauseTop;
+        return dy/pauseStep<8&&dy%pauseStep<pauseHeight?dy/pauseStep:-1;
+    }
+    int inventoryCell(int x,int y) {
+        int dx=x-51,dy=y-inventoryTop;
+        if(dx<0||dy<0||dx>=8*53||dx%53>=49||dy%inventoryStep>=inventoryHeight)return -1;
+        int i=dy/inventoryStep*8+dx/53;
+        return i<Content.Item.values().length?i:-1;
+    }
+    boolean assignHit(SceneMouse mouse){return mouse.over(250,assignY,236,assignHeight);}
     public FrontierView(byte[] bytes,SceneRomArt rom) {
         font=AtlasFont.parse(bytes,5);
         glyphs=parseGlyphs(bytes);
@@ -61,12 +86,15 @@ public final class FrontierView {
         return ownFont(s)?6:c.textHeight(s);
     }
     private String fit(SceneCanvas c,String s,int maxWidth) {
-        if(s==null||width(c,s)<=maxWidth)return s==null?"":s;
+        return fit(s,maxWidth,part->width(c,part));
+    }
+    private String fit(String s,int maxWidth,ToIntFunction<String> measure) {
+        if(s==null||measure.applyAsInt(s)<=maxWidth)return s==null?"":s;
         String dots="...";
-        int dotsW=width(c,dots);
+        int dotsW=measure.applyAsInt(dots);
         if(dotsW>=maxWidth)return "";
         int end=s.length();
-        while(end>1&&width(c,s.substring(0,end))+dotsW>maxWidth)end--;
+        while(end>1&&measure.applyAsInt(s.substring(0,end))+dotsW>maxWidth)end--;
         return s.substring(0,end).trim()+dots;
     }
     private List<String> wrap(SceneCanvas c,String s,int maxWidth,String langTag) {
@@ -412,6 +440,7 @@ public final class FrontierView {
         int maxW=0;
         for(String ch:choices)maxW=Math.max(maxW,width(c,ch));
         int boxW=Math.min(c.width()-20,Math.max(194,maxW+36));
+        titleWidth=boxW;
         for(int i=0;i<4;i++) {
             String label=fit(c,choices[i],boxW-24);
             int rowY=106+i*19;
@@ -427,6 +456,39 @@ public final class FrontierView {
         if(footY<=tagY+lineHeight(c,tagline))tagY=Math.max(182,footY-lineHeight(c,tagline)-1);
         center(c,tagline,c.width()/2,tagY,MINT,1);
         center(c,footer,c.width()/2,footY,TEXT,1);
+    }
+    private int barTop=182,trackerHeight=30;
+    private final com.openggf.mods.ui.FocusRegions shortcuts=new com.openggf.mods.ui.FocusRegions();
+    String hudHit(SceneMouse mouse,int width) {
+        if(!mouse.inside())return null;
+        if(mouse.over(width-170,7,162,trackerHeight))return "JOURNAL";
+        return shortcuts.hit(mouse.x(),mouse.y());
+    }
+    boolean overBar(SceneMouse mouse,int width) {
+        return mouse.over((width-240)/2,barTop,240,28);
+    }
+    private void footer(SceneCanvas c,String hints,int room,int y,boolean pixel) {
+        ToIntFunction<String> measure=pixel?font::width:c::textWidth;
+        String[] parts=hints.split("  +",4);
+        String[] pages={"INVENTORY","CRAFT","JOURNAL","MAP"};
+        var hits=new ArrayList<com.openggf.mods.ui.FocusRegions.Region>();
+        int gap=9,free=room-(parts.length-1)*gap,x=8;
+        int total=0;
+        for(String part:parts)total+=measure.applyAsInt(part);
+        int top=barTop+28;
+        for(int i=0;i<parts.length;i++) {
+            String label=total<=free?parts[i]:fit(parts[i],free/parts.length,measure);
+            int w=measure.applyAsInt(label);
+            if(w>0) {
+                if(pixel)font.draw(c,label,x,y,MUTED,1);
+                else c.text(label,x,y,MUTED);
+                int left=i==0?x:x-(gap-gap/2);
+                int right=x+w+(i+1==parts.length?0:gap/2);
+                hits.add(new FocusRegions.Region(pages[i],left,top,right-left,224-top,true));
+            }
+            x+=w+gap;
+        }
+        shortcuts.replace(hits);
     }
     public void hud(SceneCanvas c,World w,String status,int tick,boolean targeting,double cameraX,double cameraY,ModMessages m) {
         String vitLabel=m.text("hud.vitality");
@@ -459,15 +521,18 @@ public final class FrontierView {
         String qHead=w.quest<7?m.text("hud.quest_progress",Map.of("current",w.quest+1,"total",7)):m.text("hud.starlight_restored");
         String qBody=w.quest<7?questName(m,w.quest):m.text("hud.keep_exploring");
         int qH=ownFont(qHead)&&ownFont(qBody)?30:Math.max(30,lineHeight(c,qHead)+lineHeight(c,qBody)+6);
+        trackerHeight=qH;
         box(c,questX,7,questW,qH);
         text(c,fit(c,qHead,questW-14),questX+8,ownFont(qHead)?12:9,GOLD);
         text(c,fit(c,qBody,questW-14),questX+8,ownFont(qHead)&&ownFont(qBody)?23:9+lineHeight(c,qHead)+1,TEXT);
 
         String hints=m.text("hud.hints");
         String item=itemName(m,w.selected());
-        boolean bottomOwn=ownFont(hints)&&ownFont(item);
-        int bottomH=Math.max(lineHeight(c,hints),lineHeight(c,item));
+        boolean pixelHints=ownFont(hints);
+        boolean bottomOwn=pixelHints&&ownFont(item);
+        int bottomH=Math.max(pixelHints?6:c.textHeight(hints),lineHeight(c,item));
         int hotbarY=bottomOwn?182:Math.min(182,222-bottomH-29);
+        barTop=hotbarY;
         int start=(c.width()-240)/2;
         for(int i=0;i<8;i++) {
             c.fill(start+i*30+2,hotbarY,28,28,i==w.slot?GOLD:EDGE);c.fill(start+i*30+3,hotbarY+1,26,26,INK);
@@ -495,7 +560,7 @@ public final class FrontierView {
         int itemW=Math.min(c.width()/3,width(c,item));
         String itemFit=fit(c,item,c.width()/3);
         int hintsMaxW=Math.max(80,c.width()-width(c,itemFit)-24);
-        text(c,fit(c,hints,hintsMaxW),8,bottomY,MUTED);
+        footer(c,hints,hintsMaxW,bottomY,pixelHints);
         text(c,itemFit,c.width()-width(c,itemFit)-8,bottomY,GOLD);
         if(targeting) {
             int tx=(int)(w.aimX*T-cameraX),ty=(int)(w.aimY*T-cameraY),color=w.reachable(w.aimX,w.aimY)?0xFFDFD5B0:0xFFBC797D;
@@ -526,7 +591,12 @@ public final class FrontierView {
         text(c,close,486-closeW,y+(ownFont(close)?9:5),MUTED);
         return y+(ownFont(title)&&ownFont(close)?23:titleH+9);
     }
+    private final FocusRegions workshop=new FocusRegions();
+    String workshopHit(SceneMouse mouse) {
+        return mouse.inside()&&mouse.leftPressed()?workshop.hit(mouse.x(),mouse.y()):null;
+    }
     public void crafting(SceneCanvas c,World w,int selected,ModMessages m) {
+        var targets=new ArrayList<FocusRegions.Region>();
         String title=m.text("craft.title");
         boolean compact=ownFont(title)&&ownFont(itemName(m,w.content.recipes.get(selected).item()));
         int boxY=compact?30:14,boxH=compact?175:198;
@@ -539,6 +609,7 @@ public final class FrontierView {
         for(int i=0;i<visible;i++) {
             int n=top+i;var r=w.content.recipes.get(n);
             int ry=bodyTop+i*rowH;
+            targets.add(new FocusRegions.Region(Integer.toString(n),39,ry,208,rowH-1,true));
             if(n==selected)c.fill(39,ry,208,rowH-1,0xFF3B5059);
             icon(c,r.item(),47,ry+rowH/2,1);
             String name=itemName(m,r.item());
@@ -575,6 +646,8 @@ public final class FrontierView {
             cy+=lh+(compact?5:0);
         }
         String btnText=w.canCraft(r)?m.text("craft.action",Map.of("count",r.count())):m.text("craft.missing");
+        targets.add(new FocusRegions.Region("craft",266,btnY,220,btnH,true));
+        workshop.replace(targets);
         box(c,266,btnY,220,btnH);
         center(c,fit(c,btnText,208),376,btnY+(ownFont(btnText)?6:Math.max(1,(btnH-lineHeight(c,btnText))/2)),w.canCraft(r)?MINT:MUTED,1);
         String hint=m.text("craft.hint");
@@ -591,6 +664,7 @@ public final class FrontierView {
         int gridTop=compact?55:bodyTop+2;
         int rowStep=compact?28:26;
         int cellH=compact?25:23;
+        inventoryTop=gridTop;inventoryStep=rowStep;inventoryHeight=cellH;
         for(int i=0;i<Content.Item.values().length;i++) {
             Content.Item item=Content.Item.values()[i];int x=51+i%8*53,y=gridTop+i/8*rowStep;
             c.fill(x,y,49,cellH,i==selected?GOLD:EDGE);c.fill(x+1,y+1,47,cellH-2,w.count(item)>0?0xFF293E4C:INK);
@@ -606,6 +680,7 @@ public final class FrontierView {
         text(c,fit(c,slotHint,195),42,row2Y,MUTED);
         int btnH=compact?16:Math.max(16,lineHeight(c,assignBtn)+4);
         int btnY=Math.min(boxY+boxH-btnH-4,row2Y-2);
+        assignY=btnY;assignHeight=btnH;
         box(c,250,btnY,236,btnH);
         center(c,fit(c,assignBtn,224),368,btnY+(ownFont(assignBtn)?5:Math.max(1,(btnH-lineHeight(c,assignBtn))/2)),MINT,1);
     }
@@ -714,6 +789,7 @@ public final class FrontierView {
         int boxY=compact?25:10,boxH=compact?170:204;
         int rowStep=compact?17:20,rowH=compact?15:18;
         int listTop=compact?46:34;
+        pauseTop=listTop;pauseStep=rowStep;pauseHeight=rowH;pauseWidth=boxW-16;
         box(c,c.width()/2-boxW/2,boxY,boxW,boxH);
         center(c,fit(c,title,boxW-16),c.width()/2,compact?33:14,GOLD,1);
         for(int i=0;i<choices.length;i++) {
@@ -791,6 +867,7 @@ public final class FrontierView {
         center(c,note,c.width()/2,ownFont(note)?150:148,MINT,1);
         String begin=m.text("new.begin");
         int btnW=Math.min(408,Math.max(180,width(c,begin)+28));
+        beginWidth=btnW;
         box(c,c.width()/2-btnW/2,168,btnW,19);
         center(c,fit(c,begin,btnW-12),c.width()/2,ownFont(begin)?174:168+Math.max(1,(19-lineHeight(c,begin))/2),GOLD,1);
         String controls=fit(c,m.text("new.controls"),420);

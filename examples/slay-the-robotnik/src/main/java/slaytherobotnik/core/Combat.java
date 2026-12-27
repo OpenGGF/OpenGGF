@@ -176,7 +176,7 @@ public final class Combat {
             c.clearTurnCost();
         }
         events.add(new CombatEvent.TurnStarted(turn, true));
-        if (player.block() > 0 && !retainsBlock(player)) {
+        if (turn > 1 && player.block() > 0 && !retainsBlock(player)) {
             int keep = 0;
             for (Relic relic : relics()) {
                 keep = Math.max(keep, relic.blockKeptAtTurnStart(this, player.block()));
@@ -272,12 +272,16 @@ public final class Combat {
     private void runEnemyTurn() {
         phase = ENEMY_TURN;
         events.add(new CombatEvent.TurnStarted(turn, false));
-        for (Enemy e : List.copyOf(enemies)) {
+        List<Enemy> acting = List.copyOf(enemies);
+        // Clear the previous round before an ally can grant fresh Block.
+        for (Enemy e : acting) {
+            if (e.isPresent() && !retainsBlock(e)) {
+                e.setBlock(0);
+            }
+        }
+        for (Enemy e : acting) {
             if (!e.isPresent()) {
                 continue;
-            }
-            if (!retainsBlock(e)) {
-                e.setBlock(0);
             }
             for (Power p : e.powers()) {
                 p.atTurnStart(this);
@@ -422,7 +426,7 @@ public final class Combat {
             case CardType.SKILL -> skillsPlayedThisTurn++;
             default -> { }
         }
-        if (card.combo() > 0) {
+        if (card.isCombo()) {
             comboCardsPlayedThisTurn++;
         }
         playedThisCombat.add(card);
@@ -643,7 +647,7 @@ public final class Combat {
         dealDamage(source, target, calculateDamage(source, target, base, DamageType.ATTACK), DamageType.ATTACK);
     }
 
-    /** Applies already-calculated damage: Block first (unless HP loss), then HP. */
+    /** Attacks arrive pre-calculated. Apply final caps to indirect damage and HP loss before Block. */
     public void dealDamage(Creature source, Creature target, int amount, String type) {
         if (target == null || isOver() || target.isDead()) {
             return;
@@ -651,12 +655,13 @@ public final class Combat {
         if (target instanceof Enemy enemy && enemy.escaped()) {
             return;
         }
+        if (type.equals(DamageType.THORNS) || type.equals(DamageType.HP_LOSS)) {
+            amount = calculateDamage(source, target, amount, type);
+        }
         int blocked = 0;
         if (!type.equals(DamageType.HP_LOSS)) {
             blocked = Math.min(target.block(), amount);
             target.setBlock(target.block() - blocked);
-        } else {
-            amount = calculateDamage(source, target, amount, DamageType.HP_LOSS);
         }
         int hpLoss = amount - blocked;
         for (CombatListener l : listenersOf(target)) {

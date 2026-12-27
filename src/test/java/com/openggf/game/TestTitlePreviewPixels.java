@@ -49,7 +49,8 @@ class TestTitlePreviewPixels {
         String expected = switch (game) {
             case SONIC_CD -> throw new IllegalArgumentException("Disc titles have no cartridge preview");
             case SONIC_1 -> "10fb88697df4c8aaa7c063c9e37689770fe3161901fdac55523fc68254900f74";
-            case SONIC_2 -> "9387b37c7b9971712138b98b6c431af91d5901957264f92107fa7b35dd90dad6";
+            // Includes shipped pose 8 before Sonic settles (fixBugs = 0).
+            case SONIC_2 -> "8b7acff6beefaea171d776a3c54e66bac7cd31fec6a46c07e1b07011f301281b";
             case SONIC_3K -> "d718792c2bb3e7061d595d66985f0df5c6bc292bf18a0914dbf8e4468e755d6d";
         };
         assertEquals(expected, fingerprint(sequence), game + " pixel/token digest");

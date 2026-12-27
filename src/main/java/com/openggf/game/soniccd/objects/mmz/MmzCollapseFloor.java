@@ -22,7 +22,6 @@ import java.util.List;
  * the tile word, the negative-subtype branch and in ending its init routine with {@code rts} instead of running into
  * Routine2.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzCollapseFloor extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     /** move.w #8,obj.var_2a(a0) (objects/r8/collapse_floor.asm:64); move.w #7 after each column (:135). */
     private static final int FIRST_DELAY = 8, NEXT_DELAY = 7;
@@ -141,7 +140,6 @@ public final class MmzCollapseFloor extends MmzObject implements ReevaluatingSol
     public int columns() { return columns; }
 
     /** A falling piece: {@code oSubtype2} non-zero (objects/r8/collapse_floor.asm:152-201). */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     static final class Piece extends MmzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         /** addi.l #$4000; cmpi.l #$160000; ble.s (objects/r8/collapse_floor.asm:187-191). */
         private static final int GRAVITY = 0x4000, MAX_SPEED = 0x160000;

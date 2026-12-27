@@ -240,9 +240,16 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
                 || zoneAct.zone() == Sonic2Constants.ZONE_WING_FORTRESS) {
             throw new IllegalArgumentException("Detached pictures do not support resource-plan levels");
         }
-        Sonic2Level level = buildLevel(zoneAct, false, false);
+        return readDetachedLevel(levelIdx);
+    }
+
+    /** The same for every act, with the mountains of Hill Top and the ship of Wing Fortress in place. */
+    Sonic2Level readDetachedLevel(int levelIdx) throws IOException {
+        Sonic2Level level = buildLevel(getZoneAct(levelIdx), false, false);
+        level.extendHtzDynamicArt(rom);
         level.primeDetachedAnimation(Sonic2PatternAnimator.readScriptsForZone(
                 RomByteReader.fromRom(rom), level.getZoneIndex()));
+        level.fillGaps();
         return level;
     }
 

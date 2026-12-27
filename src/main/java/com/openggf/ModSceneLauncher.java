@@ -97,9 +97,11 @@ final class ModSceneLauncher {
 
     /** Fades out of the mod scene to the base game's title screen. */
     private static void exitToGameTitle(GameLoop gameLoop) {
-        gameLoop.resolveFadeManager().startFadeToBlack(() -> {
+        var fade = gameLoop.resolveFadeManager();
+        fade.startFadeToBlack(() -> {
             gameLoop.retireModScene();
             gameLoop.initializeTitleScreenMode();
+            fade.startFadeFromBlack(null);
         });
     }
 
@@ -134,7 +136,8 @@ final class ModSceneLauncher {
         int[] viewport = {graphics.getViewportX(), graphics.getViewportY(), graphics.getViewportWidth(),
                 graphics.getViewportHeight()};
         gameLoop.modSceneHost.drawOver(width, height,
-                graphics.isGlInitialized() ? graphics.getProjectionMatrixBuffer() : null, viewport);
+                graphics.isGlInitialized() ? graphics.getProjectionMatrixBuffer() : null, viewport,
+                com.openggf.graphics.PaletteUploadPresentation.displayedFade(graphics));
     }
 
     /** Draws the open scene in screen space. */

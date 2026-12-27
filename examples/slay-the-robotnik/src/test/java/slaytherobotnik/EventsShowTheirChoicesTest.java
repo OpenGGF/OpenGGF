@@ -233,12 +233,36 @@ class EventsShowTheirChoicesTest {
     void aFatalReachIsShownAsACutAndEndsTheEvent() {
         Run run = enter(Characters.SONIC, 7, "event:clogged_pipe");
         run.state().setHp(3);
+        run.setSaver(r -> { throw new AssertionError("a fatal event must not save the map"); });
         EventRoom room = (EventRoom) run.room();
         assertTrue(room.choose(0));
         assertIllustrating(room, "cut:3");
         room.illustrationShown();
         assertTrue(run.state().dead());
         assertTrue(room.finished());
+        assertTrue(run.room() instanceof slaytherobotnik.run.GameOverRoom);
+    }
+
+    @Test
+    void fatalEventsStopBeforeThePrizeOrConsumeARevive() {
+        for (int lives = 0; lives <= 2; lives++) {
+            Run run = enter(Characters.SONIC, 100, lives == 0 ? "event:giant_ring" : "event:clogged_pipe");
+            var state = run.state();
+            state.setHp(lives == 0 ? 8 : 3);
+            if (lives >= 1) assertTrue(state.addPotion(catalog.potion("potion:extra_life")));
+            if (lives == 2) state.obtainRelic("relic:extra_life");
+            int relics = state.relics().size();
+            EventRoom room = (EventRoom) run.room();
+            assertTrue(room.choose(0));
+            room.illustrationShown();
+            assertEquals(lives == 0, run.over());
+            if (lives == 0) {
+                assertEquals(relics, state.relics().size());
+            } else {
+                assertEquals(lives == 2 ? 36 : 21, state.hp());
+                assertEquals(lives - 1, state.potions().size());
+            }
+        }
     }
 
     @Test

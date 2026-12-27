@@ -127,7 +127,7 @@ public abstract class Enemy extends Creature {
 
     /** Standard attack: hits the player {@code move.hits()} times for {@code move.baseDamage()}. */
     protected final void attackPlayer(Combat c, Move move) {
-        for (int i = 0; i < Math.max(1, move.hits()) && !c.isOver(); i++) {
+        for (int i = 0; i < Math.max(1, move.hits()) && isActive() && !c.isOver(); i++) {
             c.attack(this, c.player(), move.baseDamage());
         }
     }

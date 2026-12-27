@@ -256,7 +256,7 @@ public final class StoryScreen implements Screen {
         long t = ticks;
         switch (speaker) {
             case "Sonic", "Tails", "Knuckles" -> {
-                HeroId hero = HeroId.valueOf(speaker.toUpperCase());
+                HeroId hero = HeroId.valueOf(speaker.toUpperCase(java.util.Locale.ROOT));
                 game.heroes.draw(c, game.heroes.gameFor(island.game, hero), hero, Heroes.IDLE, x, feetY, false, t,
                         SceneDraw.plain(), -1);
             }

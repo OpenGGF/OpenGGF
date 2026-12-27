@@ -97,6 +97,7 @@ def main():
             raise SystemExit("Settings roots must be owned directories, not symlinks")
         save_root.mkdir(parents=True, exist_ok=True)
         run([java_tool("java"), "--enable-native-access=ALL-UNNAMED",
+             "-Dopenggf.discord.presence=off",
              "-Dggfmod.dev.modDir=" + str(classes),
              "-Dopenggf.saveRoot=" + str(save_root), "-cp", classpath, "com.openggf.Engine"])
 

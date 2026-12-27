@@ -72,6 +72,7 @@ public final class Profile {
     private boolean keyboardConfirmed;
     private int[] keyboardReading;
     private long launches;
+    private Long mergedSeed;
     private long demos;
 
     private final Map<String, Set<String>> cleared = new TreeMap<>();
@@ -89,6 +90,34 @@ public final class Profile {
     private long actsCleared;
     private int bestPerfectCombo;
     private final Map<String, String> unknown = new LinkedHashMap<>();
+
+    /** Receipts are written atomically with progress, before the source files are removed. */
+    private final Map<String, String> imports = new LinkedHashMap<>();
+
+    public boolean beginImport(String file, String id) {
+        return !id.equals(imports.put(file, id));
+    }
+
+    /** Recovery starts empty, so its counts are additional plays. Keep the original options. */
+    public void mergeProgress(Profile other) {
+        other.records.forEach((table, rows) -> rows.forEach(row -> file(table, row)));
+        other.cleared.forEach((game, acts) -> cleared.computeIfAbsent(game, k -> new TreeSet<>()).addAll(acts));
+        other.emeralds.forEach((game, acts) -> emeralds.computeIfAbsent(game, k -> new TreeSet<>()).addAll(acts));
+        other.stars.forEach((key, value) -> stars.merge(key, value, Math::max));
+        other.grades.forEach(this::recordGrade);
+        other.unknown.forEach(unknown::putIfAbsent);
+        // A result already filed in recovery may still be waiting for deletion.
+        imports.putAll(other.imports);
+        keyHits.addAll(other.keyHits);
+        keyMisses.addAll(other.keyMisses);
+        addTyping(other.lifeChars, other.lifeErrors, other.lifeWords, other.lifeMinutes);
+        actsPlayed += other.actsPlayed;
+        actsCleared += other.actsCleared;
+        launches += other.launches;
+        demos += other.demos;
+        recordPerfectCombo(other.bestPerfectCombo);
+        if (other.mergedSeed != null) mergedSeed = other.mergedSeed;
+    }
 
     // ---- codec ------------------------------------------------------------------------------
 
@@ -131,6 +160,7 @@ public final class Profile {
             case "keyboard" -> keyboard = typinghog.core.KeyboardChoice.normalise(value);
             case "keyboard.confirmed" -> keyboardConfirmed = Boolean.parseBoolean(value);
             case "keyboard.read" -> keyboardReading = typinghog.core.KeyLayout.decode(value);
+            case "merged.seed" -> mergedSeed = Long.parseLong(value);
             case "launches" -> launches = Math.max(0, Long.parseLong(value));
             case "demos" -> demos = Math.max(0, Long.parseLong(value));
             case "keys.hits" -> keyHits.addEncoded(value);
@@ -143,7 +173,8 @@ public final class Profile {
             case "life.cleared" -> actsCleared = Math.max(0, Long.parseLong(value));
             case "best.perfectCombo" -> bestPerfectCombo = Math.max(0, Integer.parseInt(value));
             default -> {
-                if (key.startsWith("cleared.")) cleared.put(key.substring(8), acts(value));
+                if (key.startsWith("import.")) imports.put(key.substring(7), value);
+                else if (key.startsWith("cleared.")) cleared.put(key.substring(8), acts(value));
                 else if (key.startsWith("emeralds.")) emeralds.put(key.substring(9), acts(value));
                 else if (key.startsWith("stars.")) stars.put(key.substring(6), Math.max(0, Integer.parseInt(value)));
                 else if (key.startsWith("record.")) records.put(key.substring(7), entries(value));
@@ -196,6 +227,7 @@ public final class Profile {
             put(out, "keyboard.read", typinghog.core.KeyLayout.encode(keyboardReading));
         }
         put(out, "launches", launches);
+        if (mergedSeed != null) put(out, "merged.seed", mergedSeed);
         put(out, "demos", demos);
         cleared.forEach((game, set) -> { if (!set.isEmpty()) put(out, "cleared." + game, String.join(",", set)); });
         emeralds.forEach((game, set) -> { if (!set.isEmpty()) put(out, "emeralds." + game, String.join(",", set)); });
@@ -216,6 +248,7 @@ public final class Profile {
         put(out, "life.acts", actsPlayed);
         put(out, "life.cleared", actsCleared);
         if (bestPerfectCombo > 0) put(out, "best.perfectCombo", bestPerfectCombo);
+        imports.forEach((k, v) -> put(out, "import." + k, v));
         unknown.forEach((k, v) -> put(out, k, v));
         return out.toString();
     }
@@ -276,6 +309,10 @@ public final class Profile {
         if (userWords) out.append(",user");
         return out.toString();
     }
+
+    /** The most recent committed result may still be waiting for file cleanup. */
+    public boolean alreadyMerged(long seed) { return mergedSeed != null && mergedSeed == seed; }
+    public void markMerged(long seed) { mergedSeed = seed; }
 
     /** Counts a launch and returns its ordinal, which the seed mixes in. */
     public long nextLaunch() { return ++launches; }

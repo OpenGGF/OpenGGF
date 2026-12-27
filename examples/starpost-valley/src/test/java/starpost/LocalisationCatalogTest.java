@@ -173,4 +173,19 @@ final class LocalisationCatalogTest {
             assertNotEquals("ruins.landmark." + c, m.text("ruins.landmark." + c));
         }
     }
+
+    @Test void professionChoicesDiscloseUnimplementedBenefits() throws Exception {
+        var messages = loadSource();
+        for (String profession : List.of("smelter", "palm_tapper", "lure_maker", "brawler", "diver",
+                "geologist", "insta_shield", "pot_master", "tracker", "trapper", "shard_hunter",
+                "hyper_bopper", "drop_dash", "prospector", "acrobat")) {
+            assertEquals("NO EFFECT IN THIS VERSION.", Msg.professionDesc(messages, profession), profession);
+            assertEquals(Msg.professionDesc(messages, profession), Msg.professionDesc(null, profession));
+        }
+        assertNotEquals(Msg.professionDesc(messages, "smelter"), Msg.professionDesc(messages, "scrapper"));
+    }
+
+    @Test void swarmForecastResolvesInTheMorningCatalog() throws Exception {
+        assertEquals(Game.weatherName(Game.SWARM), Msg.weather(loadSource(), Game.SWARM));
+    }
 }

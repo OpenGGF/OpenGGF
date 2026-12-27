@@ -315,6 +315,8 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
             if (services != null) {
                 if (!Sonic2PlcRequests.append(services, Sonic2Constants.PLC_ANIMALS_OOZ,
                         Sonic2Constants.PLC_EXPLOSION)) return;
+                // Obj55_Main_Defeated_Part2 (s2.asm:68585-68590) raises this after the PLC request.
+                if (services.gameState() != null) services.gameState().setBossDefeatedFlag(true);
                 services.playMusic(Sonic2Music.OIL_OCEAN.id);
             }
             bossDefeatedFlagSet = true;

@@ -1,0 +1,299 @@
+package com.openggf.mods.ui;
+
+import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
+import com.openggf.mods.marketplace.ModShelf;
+import com.openggf.mods.marketplace.ModShelf.*;
+import com.openggf.mods.ui.ModManagerScreen.MenuInput;
+import com.openggf.mods.ui.ModShelfBrowser.Action;
+import com.openggf.mods.ui.ModShelfBrowser.Result;
+import com.openggf.platform.image.PixelImage;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class TestModShelfBrowser {
+    private static final Version OLD = new Version("1.0", 1024, "a".repeat(64));
+    private static final Version NEW = new Version("2.0", 4096, "b".repeat(64));
+    private static final Screenshot PHOTO = new Screenshot("c".repeat(64), 300, 40, 20);
+    private static final Snapshot EMPTY = new Snapshot(List.of(), true, false);
+    private final ModShelf store = mock(ModShelf.class);
+    private ModShelfBrowser page;
+
+    private static Entry entry(State state) {
+        boolean local = state != State.AVAILABLE;
+        return new Entry("theme", Source.REVIEWED_DATA, Kind.MUSIC, "Theme", "A short theme", List.of("Alice"),
+                "s2", null, List.of(PHOTO), NEW, local ? OLD : null, local ? OLD : null, state,
+                local && state != State.WITHDRAWN, "");
+    }
+
+    private void open(Snapshot snapshot) {
+        page = new ModShelfBrowser(store, snapshot, List.of(), Set.of(), 0, null);
+        if (!snapshot.entries().isEmpty()) enter(0);
+    }
+
+    private Result enter(int dx) {
+        return page.update(MenuInput.NEUTRAL, false, dx, 0, true, false, false);
+    }
+
+    private Result back() {
+        return page.update(MenuInput.NEUTRAL, false, 0, 0, false, false, true);
+    }
+
+    private Result finish() throws InterruptedException {
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (page.busy() && System.nanoTime() < end) {
+            Result result = page.update(MenuInput.NEUTRAL, false, 0, 0, false, false, false);
+            if (!page.busy()) return result;
+            Thread.sleep(5);
+        }
+        throw new AssertionError("Store operation did not complete");
+    }
+
+    @Test void getShowsSizeThenUsesTheExactOfferAndHonoursImmediateBack() throws Exception {
+        var shown = entry(State.AVAILABLE);
+        var started = new CountDownLatch(1);
+        var proceed = new CountDownLatch(1);
+        var caller = Thread.currentThread();
+        when(store.install(same(shown), any())).thenAnswer(call -> {
+            assertNotSame(caller, Thread.currentThread());
+            Transfer transfer = call.getArgument(1);
+            transfer.advance(10, 4096);
+            started.countDown();
+            assertTrue(proceed.await(5, TimeUnit.SECONDS));
+            transfer.commit();
+            return EMPTY;
+        });
+        open(new Snapshot(List.of(shown), false, false));
+        String read = String.join(" ", page.lines());
+        for (String part : List.of("v2.0", "<0.1 MB", "Requires Sonic 2", "A short theme")) assertTrue(read.contains(part), read);
+        assertEquals(Action.GET, page.actions().getFirst());
+        enter(0);
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+            assertEquals("Downloading...", page.lines().getFirst());
+            assertTrue(page.lines().contains("1 KiB / 4 KiB"));
+            assertEquals(List.of(Action.CANCEL), page.actions());
+            back();
+        } finally {
+            proceed.countDown();
+        }
+        assertEquals(Result.NONE, finish());
+        assertSame(shown, page.selected().entry());
+        assertEquals(Action.GET, page.actions().getFirst());
+    }
+
+    @Test void doubleTapAndRepeatedConfirmDoNotCancelGetDuringFirstTwentyTicks() throws Exception {
+        var shown = entry(State.AVAILABLE);
+        var proceed = new CountDownLatch(1);
+        when(store.install(same(shown), any())).thenAnswer(call -> {
+            assertTrue(proceed.await(5, TimeUnit.SECONDS));
+            call.<Transfer>getArgument(1).commit();
+            return EMPTY;
+        });
+        open(new Snapshot(List.of(shown), false, false));
+        MenuInput tap = new MenuInput() {
+            @Override public boolean pointerClick() { return true; }
+            @Override public int pointerX() { return 40; }
+            @Override public int pointerY() { return 187; }
+        };
+        try {
+            page.update(tap, true, 0, 0, false, false, false);
+            assertTrue(page.busy());
+            page.update(tap, true, 0, 0, false, false, false);
+            for (int tick = 1; tick < 20; tick++) enter(0);
+            assertEquals(List.of(Action.CANCEL), page.actions());
+            enter(0);
+            assertTrue(page.actions().isEmpty());
+        } finally {
+            proceed.countDown();
+        }
+        assertEquals(Result.NONE, finish());
+        assertSame(shown, page.selected().entry());
+    }
+
+    @Test void coverSurvivesDetailsConfirmationAndFailureWithoutAnotherRead() throws Exception {
+        var shown = new Entry("sky", Source.OPENGGF, Kind.GAME, "Sky", "Explore", List.of("Alice"),
+                "s3k", new Screenshot("d".repeat(64), 100, 104, 60), List.of(), NEW, OLD, null,
+                State.UPDATE_AVAILABLE, true, "");
+        var cover = new PixelImage(104, 60, new int[6240]);
+        when(store.screenshot(eq(shown.cover()), any())).thenReturn(cover);
+        when(store.install(same(shown), any())).thenThrow(new ShelfException(Failure.BAD_DOWNLOAD, "invalid"));
+        page = new ModShelfBrowser(store, new Snapshot(List.of(shown), false, false), List.of(), Set.of(), 1, null);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (page.cover() == null && System.nanoTime() < deadline) Thread.sleep(5);
+        assertSame(cover, page.cover());
+        enter(0);
+        assertSame(cover, page.cover());
+        enter(0);
+        assertSame(cover, page.cover());
+        enter(1);
+        assertSame(cover, page.cover());
+        assertEquals(Result.NONE, finish());
+        assertSame(cover, page.cover());
+        verify(store).screenshot(eq(shown.cover()), any());
+    }
+
+    @Test void committedUpdateCannotBeLostToLateCancel() throws Exception {
+        var shown = entry(State.UPDATE_AVAILABLE);
+        var committed = new CountDownLatch(1);
+        var proceed = new CountDownLatch(1);
+        when(store.install(same(shown), any())).thenAnswer(call -> {
+            Transfer transfer = call.getArgument(1);
+            transfer.advance(NEW.bytes(), NEW.bytes());
+            transfer.commit();
+            committed.countDown();
+            assertTrue(proceed.await(5, TimeUnit.SECONDS));
+            return new Snapshot(List.of(entry(State.INSTALLED)), false, false);
+        });
+        open(new Snapshot(List.of(shown), false, false));
+        enter(0);
+        assertEquals(List.of(Action.CANCEL, Action.UPDATE), page.actions());
+        verifyNoInteractions(store);
+        enter(1);
+        try {
+            assertTrue(committed.await(5, TimeUnit.SECONDS));
+            assertEquals("Checking package...", page.lines().getFirst());
+            back();
+        } finally {
+            proceed.countDown();
+        }
+        assertEquals(Result.RELOAD, finish());
+        assertEquals(State.INSTALLED, page.selected().entry().state());
+    }
+
+    @Test void detailUsesDecimalMegabytesAndMarksShortenedNames() {
+        var update = new Entry("theme", Source.REVIEWED_DATA, Kind.MUSIC, "Theme", "Play music", List.of(),
+                "s2", null, List.of(), new Version("2.0", 3_100_000, "b".repeat(64)), OLD, null,
+                State.UPDATE_AVAILABLE, true, "");
+        open(new Snapshot(List.of(update), false, false));
+        String line = page.lines().getFirst();
+        assertTrue(line.contains("v1.0 → v2.0") && line.contains("3.1 MB"), line);
+        assertEquals("More", Action.INFO.caption());
+        assertEquals("Act Practice", DiscoverShelfView.shortened("Act Practice", 100));
+        assertEquals("Zeitrennen auf…", DiscoverShelfView.shortened("Zeitrennen auf der Insel", 91));
+        assertEquals("title…", DiscoverShelfView.shortened("title; more text", 48));
+    }
+
+    @Test void rollbackAndRemovalNeedExplicitConfirmationEvenOffline() throws Exception {
+        var shown = entry(State.UPDATE_AVAILABLE);
+        var cached = new Snapshot(List.of(shown), true, false);
+        when(store.rollback(shown)).thenReturn(cached);
+        when(store.remove(shown)).thenReturn(EMPTY);
+        open(cached);
+        assertFalse(page.actions().contains(Action.UPDATE));
+        enter(page.actions().indexOf(Action.ROLLBACK));
+        enter(0);
+        verifyNoInteractions(store);
+        enter(page.actions().indexOf(Action.ROLLBACK));
+        enter(1);
+        assertEquals(Result.RELOAD, finish());
+        verify(store).rollback(same(shown));
+        enter(0);
+        enter(page.actions().indexOf(Action.REMOVE));
+        assertTrue(String.join(" ", page.lines()).contains("saves"));
+        enter(1);
+        assertEquals(Result.RELOAD, finish());
+        assertNull(page.selected());
+    }
+
+    @Test void emptyCanRefreshOrImportAndSpaceFailureStaysTranslated() throws Exception {
+        Path file = Path.of("local.jar");
+        when(store.importFile(eq(file), any())).thenThrow(new ShelfException(Failure.NOT_ENOUGH_SPACE, "internal", 2048, null));
+        when(store.refresh(any())).thenReturn(new Snapshot(List.of(entry(State.AVAILABLE)), false, false));
+        open(EMPTY);
+        assertEquals(Result.IMPORT, enter(1));
+        var selected = mock(com.openggf.platform.PickedModPackage.class);
+        when(selected.file()).thenReturn(file);
+        page.importFile(selected);
+        assertEquals(Result.NONE, finish());
+        verify(selected).close();
+        String message = String.join(" ", page.lines());
+        assertTrue(message.contains("2 KiB"), message);
+        assertFalse(message.contains("internal"));
+        enter(0);
+        assertEquals(Result.NONE, finish());
+        assertEquals("theme", page.selected().id());
+    }
+
+    @Test void leavingDuringTheOpeningRefreshCancelsBeforeCommit() throws Exception {
+        var cached = new Snapshot(List.of(entry(State.INSTALLED)), true, false);
+        var request = new java.util.concurrent.CompletableFuture<Transfer>();
+        var release = new CountDownLatch(1);
+        when(store.refresh(any())).thenAnswer(call -> {
+            request.complete(call.getArgument(0));
+            release.await(5, TimeUnit.SECONDS);
+            return cached;
+        });
+        page = new ModShelfBrowser(store, cached, List.of(), Set.of(), 1, null);
+        page.checkOnOpen();
+        try {
+            var transfer = request.get(5, TimeUnit.SECONDS);
+            assertEquals("theme", page.selected().id());
+            assertEquals(Result.CLOSE, back());
+            assertEquals(Failure.CANCELLED, assertThrows(ShelfException.class, transfer::commit).failure());
+        } finally {
+            release.countDown();
+            page.close();
+        }
+    }
+
+    @Test void aNewOfferAloneKeepsDiscoverOpen() throws Exception {
+        var cached = new Snapshot(List.of(entry(State.INSTALLED)), true, false);
+        when(store.refresh(any())).thenReturn(new Snapshot(List.of(entry(State.UPDATE_AVAILABLE)), false, false));
+        page = new ModShelfBrowser(store, cached, List.of(), Set.of(), 1, null);
+        page.checkOnOpen();
+        assertEquals(Result.NONE, finish());
+        assertEquals(State.UPDATE_AVAILABLE, page.selected().entry().state());
+    }
+
+    @Test void openingRefreshRetiresWithdrawnModsEvenAfterLateBack() throws Exception {
+        var cached = new Snapshot(List.of(entry(State.INSTALLED)), true, false);
+        var committed = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        when(store.refresh(any())).thenAnswer(call -> {
+            call.<Transfer>getArgument(0).commit();
+            committed.countDown();
+            release.await(5, TimeUnit.SECONDS);
+            return new Snapshot(List.of(entry(State.WITHDRAWN)), false, false);
+        });
+        page = new ModShelfBrowser(store, cached, List.of(), Set.of(), 1, null);
+        page.checkOnOpen();
+        try {
+            assertTrue(committed.await(5, TimeUnit.SECONDS));
+            assertEquals(Result.NONE, back());
+        } finally {
+            release.countDown();
+        }
+        assertEquals(Result.RELOAD, finish());
+    }
+
+    @Test void previewRestoresDetailsAndRefreshRetiresWithdrawnMods() throws Exception {
+        var shown = entry(State.INSTALLED);
+        var image = new PixelImage(40, 20, new int[800]);
+        when(store.screenshot(eq(PHOTO), any())).thenReturn(image);
+        when(store.refresh(any())).thenReturn(new Snapshot(List.of(entry(State.WITHDRAWN)), false, false));
+        open(new Snapshot(List.of(shown), false, false));
+        enter(page.actions().indexOf(Action.INFO));
+        assertTrue(String.join(" ", page.lines()).contains("theme"));
+        enter(page.actions().indexOf(Action.SCREENSHOTS));
+        assertEquals(Result.NONE, finish());
+        assertSame(image, page.screenshot());
+        back();
+        assertNull(page.screenshot());
+        assertFalse(page.actions().contains(Action.REFRESH));
+        assertFalse(page.actions().contains(Action.IMPORT));
+        back();
+        page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false);
+        enter(page.actions().indexOf(Action.REFRESH));
+        assertEquals(Result.RELOAD, finish());
+        enter(0);
+        assertEquals(List.of(Action.REMOVE, Action.INFO, Action.BACK), page.actions());
+    }
+}

@@ -48,6 +48,7 @@ final class GameLoopTitleCardLifecycle {
     }
 
     TitleCardProvider cachedProvider() { return titleCardProvider; }
+    boolean overlayActive() { return titleCardProvider != null && titleCardProvider.isOverlayActive(); }
     void clearProviderCache() { titleCardProvider = null; }
     PostTitleCardDestination destination() { return postTitleCardDestination; }
     void destination(PostTitleCardDestination destination) { postTitleCardDestination = destination; }

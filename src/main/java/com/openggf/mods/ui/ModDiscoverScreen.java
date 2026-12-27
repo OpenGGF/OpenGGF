@@ -30,10 +30,15 @@ import static com.openggf.mods.ui.ModManagerScreen.over;
 final class ModDiscoverScreen {
     enum Result { NONE, CLOSE, MANAGE, LOCATE }
 
-    record Listing(int managerRow, PlayerModBrowser.Card card, RowView row) {
+    /** @param manifest the installed mod's own, or null for a card of the isolated player's shelf */
+    record Listing(int managerRow, PlayerModBrowser.Card card, RowView row, ModManifest manifest) {
+        Listing(int managerRow, PlayerModBrowser.Card card, RowView row) {
+            this(managerRow, card, row, null);
+        }
+
         Listing(int managerRow, ModManifest manifest, RowView row) {
             this(managerRow, new PlayerModBrowser.Card(manifest.id(), manifest.name(), manifest.version().toString(),
-                    String.join(", ", manifest.authors()), manifest.description(), manifest.baseGame(), null), row);
+                    String.join(", ", manifest.authors()), manifest.description(), manifest.baseGame(), null), row, manifest);
         }
 
         Optional<DiscoverExampleLessons.Lesson> lesson() {
@@ -47,15 +52,20 @@ final class ModDiscoverScreen {
         // Editorial grouping only. Unknown bundles are still browsable, and membership never grants trust.
         Category category() {
             if (card.offer() != null) return card.offer().includesCode() ? Category.CODE : Category.DATA;
-            return switch (card.id()) {
+            return genre(card.id());
+        }
+
+        static Category genre(String id) {
+            return switch (id) {
                 case "infinite-sonic", "flappy-tails", "putt-putt-paradise", "robotnik-tower-defense",
-                        "sitar-hero", "sonic-survivors", "super-sonic-bros", "typing-of-the-hedgehog" -> Category.ARCADE;
+                        "sonic-survivors", "super-sonic-bros", "typing-of-the-hedgehog" -> Category.ARCADE;
                 case "eggmans-sky", "slay-the-robotnik", "starfall-frontier", "starpost-valley",
                         "three-islands" -> Category.ADVENTURES;
                 case "time-attack", "boss-rush", "act-practice" -> Category.CHALLENGES;
                 case "emerald-remix", "example-mutators", "hardened-s3k", "second-strike",
                         "sonic3k-chaos-mode" -> Category.REMIXES;
                 case "mica-and-talon" -> Category.CHARACTERS;
+                case "sitar-hero" -> Category.MUSIC;
                 case "hello-scene", "stageplay-demo" -> Category.DEMOS;
                 default -> Category.OTHER;
             };
@@ -120,10 +130,10 @@ final class ModDiscoverScreen {
         }
     }
 
-    private enum Category {
+    enum Category {
         ALL(MenuChrome.Icon.FOLDER), ARCADE(MenuChrome.Icon.PLAY), ADVENTURES(MenuChrome.Icon.GLOBE),
         CHALLENGES(MenuChrome.Icon.REWIND), REMIXES(MenuChrome.Icon.GEAR), CHARACTERS(MenuChrome.Icon.PLAYERS),
-        DEMOS(MenuChrome.Icon.FILM), OTHER(MenuChrome.Icon.PUZZLE),
+        MUSIC(MenuChrome.Icon.PLAY), DEMOS(MenuChrome.Icon.FILM), OTHER(MenuChrome.Icon.PUZZLE),
         CODE(MenuChrome.Icon.GEAR), DATA(MenuChrome.Icon.FOLDER);
 
         final MenuChrome.Icon icon;
@@ -137,6 +147,7 @@ final class ModDiscoverScreen {
                 case CHALLENGES -> UiMessages.text("menu.mods.discover.challenges");
                 case REMIXES -> UiMessages.text("menu.mods.discover.remixes");
                 case CHARACTERS -> UiMessages.text("menu.mods.discover.characters");
+                case MUSIC -> UiMessages.text("menu.mods.catalogue.music");
                 case DEMOS -> UiMessages.text("menu.mods.discover.demos");
                 case OTHER -> UiMessages.text("menu.mods.discover.other");
                 case CODE -> UiMessages.text("menu.mods.discover.code");
@@ -184,7 +195,9 @@ final class ModDiscoverScreen {
         select(0);
     }
 
-    private void openDetails() {
+    boolean reading() { return reading; }
+
+    void openDetails() {
         reading = true;
         action = offset = 0;
         lessonStartOffset = -1;

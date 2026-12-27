@@ -323,12 +323,28 @@ class TestGameLoopTitleCardOwnership {
         loop.pause(); loop.stepPresentationFrame(); loop.resume();
         assertNull(cached(loop)); verify(module, never()).getTitleCardProvider();
     }
-    @Test void cacheAndDestinationSurviveRealParkResumeAndTeardown() {
+    @Test void bonusDestinationSurvivesResumeButCannotCrossDiscard() throws Exception {
+        titleMode();
         destination(loop, PostTitleCardDestination.BONUS_STAGE);
+        var bonus = mock(BonusStageProvider.class);
+        BonusStageSessionTestAccess.provider(loop, bonus);
+        BonusStageSessionTestAccess.deferred(loop, bonus);
         var old = loop.suspension.park(); assertSame(title, cached(loop));
         loop.suspension.unpark(old); assertSame(title, cached(loop));
-        loop.tearDownGameplayForReturn(); assertSame(title, cached(loop));
         assertEquals(PostTitleCardDestination.BONUS_STAGE, destination(loop));
+        verify(bonus, never()).onExit();
+
+        loop.suspension.park();
+        loop.suspension.discard();
+        assertSame(title, cached(loop));
+        assertEquals(PostTitleCardDestination.LEVEL, destination(loop));
+        verify(bonus).onExit();
+        bind(level, sprites, camera);
+        mode(GameMode.LEVEL);
+        loop.enterTitleCard(0, 0);
+        release(loop);
+        assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
+        verify(bonus, never()).onDeferredSetupComplete();
     }
     @Test void resetClearsCacheOnlyAfterContinueResetSuccessfullyReturns() {
         var coordinator = mock(GameLoopContinueCoordinator.class); raw("continueScreen", coordinator);

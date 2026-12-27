@@ -112,9 +112,10 @@ public record ModCampaignDefinition(String name, GameId game, String localKey, L
         return List.copyOf(definitions);
     }
 
+    /** The levels stand beside the stock game: they have their own Play, and New Game does not lead here. */
     public ModZoneContribution contribution(String insertAfter) {
         if (insertAfter != null) throw new IllegalArgumentException("A data-only campaign cannot inherit a stock insertion anchor");
-        return ModZoneContribution.multiAct(localKey, levels.stream().map(Level::level).toList(), null, null, true)
+        return ModZoneContribution.multiAct(localKey, levels.stream().map(Level::level).toList(), null, null, false)
                 .asTerminalCampaign();
     }
 

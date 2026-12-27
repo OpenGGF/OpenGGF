@@ -72,7 +72,7 @@ public final class OwnerBoundCallbacks {
             ClassLoader loader = value.getClass().getClassLoader();
             if (loader == null) loader = OwnerBoundCallbacks.class.getClassLoader();
             Object proxy = Proxy.newProxyInstance(loader,interfaces.toArray(Class<?>[]::new),
-                    com.openggf.game.internal.NativeProviderDispatch.authenticate(handler, value));
+                    com.openggf.game.internal.NativeProviderDispatch.authenticate(handler, value, owner));
             if (local != null) canonical[0] = RewindAdapterOwnership.bindDelegate(proxy,value,owner,local);
             wrappers.put(value,proxy);
             return proxy;

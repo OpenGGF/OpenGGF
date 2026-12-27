@@ -24,7 +24,6 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * a probe without its X speed and with a taller box, then, on contact, the real call, and the conveyor moves the rider by
  * 2 pixels (the other way while {@code r5_conveyor_reverse} is set).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjSwing extends QqzObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     private static final int ID = 0x2A;
@@ -63,6 +62,7 @@ public final class ObjSwing extends QqzObject
     @Override public int solidWidth() { return width; }
     @Override public int solidYRadius() { return yRadius; }
     @Override public boolean solidRenderedOnScreen() { return renderFlagOnScreen(); }
+    @Override protected boolean calledDrawObjectThisFrame() { return drawThisFrame; }
     @Override public int solidXVelocity() { return xSpeed; }
 
     @Override
@@ -176,6 +176,7 @@ public final class ObjSwing extends QqzObject
             priority = 3;
             tileWord = QqzObjectArt.SWING_TILE;
             initialised = true;
+            drawThisFrame = false;
             return;
         }
         parentCheck();

@@ -106,70 +106,75 @@ public final class SlayScene implements ModScene, DebuggableScene {
             command = command.substring(0, split);
         }
         String[] parts = command.split(":", 4);
-        Run run = Run.start(shell.catalog, parts[0], Long.parseLong(parts[1]));
-        shell.attach(run);
-        if (parts[2].equals("fight")) {
-            // "knuckles:7:fight:hcz:big_shaker+deck+knuckles:echidna_pride*+relic:chaos_emerald" sets the
-            // run up first: "deck" empties the starting deck, a card id adds that card (upgraded
-            // with a trailing '*') and "relic:" ids are obtained. For staged screenshots and footage.
-            String[] extras = parts[3].split("\\+");
-            for (int i = 1; i < extras.length; i++) {
-                String extra = extras[i];
-                if (extra.startsWith("rings:")) {
-                    stageRings(run.state(), extra);
-                } else if (extra.equals("deck")) {
-                    for (slaytherobotnik.core.Card card : List.copyOf(run.state().deck())) {
-                        run.state().deck().remove(card);
+        Run run;
+        try {
+            run = Run.start(shell.catalog, parts[0], Long.parseLong(parts[1]));
+            if (parts[2].equals("fight")) {
+                // "knuckles:7:fight:hcz:big_shaker+deck+knuckles:echidna_pride*+relic:chaos_emerald" sets the
+                // run up first: "deck" empties the starting deck, a card id adds that card (upgraded
+                // with a trailing '*') and "relic:" ids are obtained. For staged screenshots and footage.
+                String[] extras = parts[3].split("\\+");
+                for (int i = 1; i < extras.length; i++) {
+                    String extra = extras[i];
+                    if (extra.startsWith("rings:")) {
+                        stageRings(run.state(), extra);
+                    } else if (extra.equals("deck")) {
+                        for (slaytherobotnik.core.Card card : List.copyOf(run.state().deck())) {
+                            run.state().deck().remove(card);
+                        }
+                    } else if (extra.startsWith("relic:")) {
+                        run.state().obtainRelic(extra);
+                    } else {
+                        boolean upgraded = extra.endsWith("*");
+                        String id = upgraded ? extra.substring(0, extra.length() - 1) : extra;
+                        run.state().addCard(new slaytherobotnik.core.Card(shell.catalog.card(id), upgraded));
                     }
-                } else if (extra.startsWith("relic:")) {
-                    run.state().obtainRelic(extra);
-                } else {
-                    boolean upgraded = extra.endsWith("*");
-                    String id = upgraded ? extra.substring(0, extra.length() - 1) : extra;
-                    run.state().addCard(new slaytherobotnik.core.Card(shell.catalog.card(id), upgraded));
                 }
-            }
-            run.enterFight(extras[0]);
-        } else if (parts[2].equals("start")) {
-            // "tails:7:start:" is the new run's Tornado start, where Run.start leaves it.
-            run.room();
-        } else if (parts[2].equals("map")) {
-            run.skipToMap(Integer.parseInt(parts[3]));
-        } else if (parts[2].equals("room")) {
-            // "sonic:7:room:Shop:2" enters a Shop / Rest / Treasure room, optionally in act 2, with
-            // 300 more rings to spend; "...:room:Shop+rings:250" stages exactly 250 instead.
-            String[] roomExtras = parts[3].split("\\+");
-            String[] room = roomExtras[0].split(":");
-            if (room.length > 1) {
-                run.state().setPosition(Integer.parseInt(room[1]), run.state().floor(), run.state().actFloor(),
-                        run.state().nodeX());
-            }
-            if (roomExtras.length > 1 && roomExtras[1].startsWith("rings:")) {
-                stageRings(run.state(), roomExtras[1]);
+                run.enterFight(extras[0]);
+            } else if (parts[2].equals("start")) {
+                // "tails:7:start:" is the new run's Tornado start, where Run.start leaves it.
+                run.room();
+            } else if (parts[2].equals("map")) {
+                run.skipToMap(Integer.parseInt(parts[3]));
+            } else if (parts[2].equals("room")) {
+                // "sonic:7:room:Shop:2" enters a Shop / Rest / Treasure room, optionally in act 2, with
+                // 300 more rings to spend; "...:room:Shop+rings:250" stages exactly 250 instead.
+                String[] roomExtras = parts[3].split("\\+");
+                String[] room = roomExtras[0].split(":");
+                if (room.length > 1) {
+                    run.state().setPosition(Integer.parseInt(room[1]), run.state().floor(), run.state().actFloor(),
+                            run.state().nodeX());
+                }
+                if (roomExtras.length > 1 && roomExtras[1].startsWith("rings:")) {
+                    stageRings(run.state(), roomExtras[1]);
+                } else {
+                    run.state().gainRings(300);
+                }
+                run.enterRoom(room[0]);
             } else {
-                run.state().gainRings(300);
-            }
-            run.enterRoom(room[0]);
-        } else {
-            // "sonic:7:event:event:collector+relic:big_ring+curse:lost_rings" hands the run those relics
-            // (ids starting "relic:") and cards first.
-            String[] extras = parts[3].split("\\+");
-            for (int i = 1; i < extras.length; i++) {
-                if (extras[i].startsWith("rings:")) {
-                    stageRings(run.state(), extras[i]);
-                } else if (extras[i].startsWith("relic:")) {
-                    run.state().obtainRelic(extras[i]);
-                } else {
-                    run.state().addCard(new slaytherobotnik.core.Card(shell.catalog.card(extras[i])));
+                // "sonic:7:event:event:collector+relic:big_ring+curse:lost_rings" hands the run those relics
+                // (ids starting "relic:") and cards first.
+                String[] extras = parts[3].split("\\+");
+                for (int i = 1; i < extras.length; i++) {
+                    if (extras[i].startsWith("rings:")) {
+                        stageRings(run.state(), extras[i]);
+                    } else if (extras[i].startsWith("relic:")) {
+                        run.state().obtainRelic(extras[i]);
+                    } else {
+                        run.state().addCard(new slaytherobotnik.core.Card(shell.catalog.card(extras[i])));
+                    }
                 }
+                run.state().setPosition(shell.catalog.event(extras[0]).acts().stream().min(Integer::compare).orElse(1),
+                        run.state().floor(), run.state().actFloor(), run.state().nodeX());
+                run.enterEvent(extras[0]);
             }
-            run.state().setPosition(shell.catalog.event(extras[0]).acts().stream().min(Integer::compare).orElse(1),
-                    run.state().floor(), run.state().actFloor(), run.state().nodeX());
-            run.enterEvent(extras[0]);
+            if (at != null) {
+                run.state().setPosition(at[0], (at[0] - 1) * 16 + at[1], at[1], at[2]);
+            }
+        } catch (IllegalArgumentException invalidRequest) {
+            return false;
         }
-        if (at != null) {
-            run.state().setPosition(at[0], (at[0] - 1) * 16 + at[1], at[1], at[2]);
-        }
+        shell.attach(run);
         shell.goNow(new RunScreen());
         return true;
     }

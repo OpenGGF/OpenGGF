@@ -8,6 +8,27 @@ import org.junit.jupiter.api.Test;
 
 class ProgressTest {
     @Test
+    void previewAndConfirmCurrentGearKeepRestoredHpAndEp() {
+        Progress progress = new Progress(1);
+        Hero sonic = progress.hero(HeroId.SONIC);
+        sonic.setLevel(19);
+        progress.addGear(Gear.CHAOS_RING);
+        progress.equip(sonic, Gear.CHAOS_RING);
+        progress.restAll();
+        Hero preview = sonic.preview(null);
+        assertEquals(sonic.maxHp() - 20, preview.maxHp());
+        assertEquals(sonic.maxEp() - 6, preview.maxEp());
+        assertEquals(sonic.maxHp(), sonic.hp());
+        assertEquals(sonic.maxEp(), sonic.ep());
+        progress.equip(sonic, Gear.CHAOS_RING);
+        assertEquals(sonic.maxHp(), sonic.hp());
+        assertEquals(sonic.maxEp(), sonic.ep());
+        progress.equip(sonic, null);
+        assertEquals(sonic.maxHp(), sonic.hp());
+        assertEquals(sonic.maxEp(), sonic.ep());
+    }
+
+    @Test
     void zonesOpenInOrderWithinEachIsland() {
         Progress progress = new Progress(1);
         assertTrue(progress.isOpen(Zone.GREEN_HILL));

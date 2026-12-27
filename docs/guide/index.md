@@ -8,7 +8,7 @@ assets are included. You must supply your own legally obtained ROM files.
 The engine currently supports Sonic the Hedgehog (S1), Sonic the Hedgehog 2 (S2), and
 Sonic 3 & Knuckles (S3K) at varying levels of completeness, with Sonic CD in development
 from the user's own disc image ([status](playing/game-status.md#sonic-cd-development-preview)).
-This guide covers [OpenGGF 0.8.20261226](../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20261227](../changelog/v0.8-release-summary.md).
 
 For a tour of everything the engine can do, see [Features](features.md).
 
@@ -57,7 +57,9 @@ You want to add objects, bosses, zones, or engine improvements.
 
 ### I want to create levels
 
-- [Level Editor](creating/level-editor.md) -- Create, edit, save, reopen, playtest, and export levels for all three games
+- [Level Editor](creating/level-editor.md) -- Build your first level in ten minutes, then play and share it
+- [Sprite Studio](creating/sprite-studio.md) -- Draw your own sprites, choose what they do, and give characters a new look
+- [Level Editor Reference](creating/level-editor-reference.md) -- Exact rules, sizes, limits, imports and exports
 
 ### I want to make films and cutscenes
 

@@ -25,6 +25,7 @@ public final class CdFloatBlock extends CdObject implements ReevaluatingSolidObj
 
     private Routine routine = Routine.INIT;
     private boolean resolvedTile;
+    private boolean drew;
     private CdAnimator animator;
     private int mapFrame;
 
@@ -34,6 +35,7 @@ public final class CdFloatBlock extends CdObject implements ReevaluatingSolidObj
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
+        drew = true;
         switch (routine) {
             case INIT -> {
                 init();
@@ -44,13 +46,16 @@ public final class CdFloatBlock extends CdObject implements ReevaluatingSolidObj
             case APPEAR -> {
                 // ObjFloatBlock_Appear: solid; not stood on: back to routine 2 (Floating Block/Main.asm:101-112).
                 topSolid();
-                if (!stoodOnByAnyone()) routine = Routine.MAIN;
-                else animate(1);
+                if (!stoodOnByAnyone()) {
+                    drew = false;
+                    routine = Routine.MAIN;
+                } else animate(1);
             }
             case VISIBLE -> {
                 // ObjFloatBlock_Visible: oAnim 0; solid; left: routine $A, oAnim 2 (:118-131).
                 topSolid();
                 if (!stoodOnByAnyone()) {
+                    drew = false;
                     routine = Routine.VANISH;
                     animatorFor(2);
                 } else animate(0);
@@ -59,7 +64,10 @@ public final class CdFloatBlock extends CdObject implements ReevaluatingSolidObj
                 topSolid();                                  // ObjFloatBlock_Vanish (:137-142)
                 animate(2);
             }
-            case RESET -> routine = Routine.MAIN;            // ObjFloatBlock_Reset (:148-150)
+            case RESET -> {
+                drew = false;
+                routine = Routine.MAIN;
+            }
         }
     }
 
@@ -136,9 +144,12 @@ public final class CdFloatBlock extends CdObject implements ReevaluatingSolidObj
         return outsideDespawnRange(x, cameraX, false);
     }
 
+    // ObjFloatBlock_Visible (Level/_Objects/Floating Block/Main.asm:118-131) returns without drawing on release.
+    @Override protected boolean calledDrawObjectThisFrame() { return drew; }
+
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (!resolvedTile || tileWord < 0) return;
+        if (!drew || !resolvedTile || tileWord < 0) return;
         drawFrame(CommonObjectArt.floatBlockKey(tileWord), mapFrame, hFlip(), vFlip());
     }
 }

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.data.cd.chd.ChdFormatException;
 import com.openggf.game.GameDataSource;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
@@ -103,10 +104,20 @@ public final class CdHostedMedia implements HostedGameMedia {
             throws IOException {
         CdDiscLocator.Result found = CdDiscLocator.locate(config);
         if (!found.found()) throw new IOException(found.detail());
-        Path disc = found.disc().orElseThrow();
         Optional<Path> record = playerCheckRecord();
-        return record.isPresent() && propertyDisc().isEmpty()
-                ? CdPlayerDiscCheck.open(disc, record.get(), progress) : openVerified(disc, progress);
+        if (record.isPresent() && propertyDisc().isPresent()) record = Optional.empty();
+        return openForPlayer(found.disc().orElseThrow(), record, progress);
+    }
+
+    /** Once discovery has selected an image, keep its name on failures from either check. */
+    static CdDiscDataSource openForPlayer(Path disc, Optional<Path> record,
+                                          com.openggf.game.internal.MediaCheckProgress progress) throws IOException {
+        try {
+            return record.isPresent()
+                    ? CdPlayerDiscCheck.open(disc, record.get(), progress) : openVerified(disc, progress);
+        } catch (ChdFormatException failure) {
+            throw new IOException(CdDiscLocator.describeUnreadable(disc, failure.getMessage()), failure);
+        }
     }
 
     /** The machine-local record of a passed check, when an interactive host owns the storage. */

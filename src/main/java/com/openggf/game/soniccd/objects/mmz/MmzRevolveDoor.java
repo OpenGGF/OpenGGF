@@ -31,7 +31,6 @@ import java.util.List;
  * and tile priority. The bit is also {@link MmzStageSignals#revolveHold()}. Cartridge donors show their idle pose over
  * the same rotation interval.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional,
         SpawnRewindRecreatable {
     private enum Role { DOOR, UPPER, POLE }

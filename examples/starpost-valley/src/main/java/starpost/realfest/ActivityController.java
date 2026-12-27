@@ -27,7 +27,7 @@ public final class ActivityController extends AbstractObjectInstance implements 
             int id=spawn.subtype();
             seasons.layers().bindOverlay((graphics,camera)->{
                 if(!session.active() || !session.owns(id)) return;
-                if(presentation==null) presentation=new ActivityPresentation(session);
+                if(presentation==null) presentation=session.presentation();
                 presentation.draw(services(),session);
             });
         }

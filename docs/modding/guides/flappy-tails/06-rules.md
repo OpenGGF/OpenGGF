@@ -60,7 +60,16 @@ Collecting a ring emits `RING` (carrying the coordinates for a sparkle) plus `SF
 enum Mode {
     CLASSIC("mode.classic.label", "mode.classic.blurb", false),
     SONIC("mode.sonic.label", "mode.sonic.blurb", true);
-    ...
+
+    final String labelId;
+    final String blurbId;
+    final boolean sonicRules;
+
+    Mode(String labelId, String blurbId, boolean sonicRules) {
+        this.labelId = labelId;
+        this.blurbId = blurbId;
+        this.sonicRules = sonicRules;
+    }
 }
 ```
 

@@ -1,0 +1,83 @@
+{
+  "minimumEngine": "0.8.20261227",
+  "builtIn": [
+    "racing/time-attack"
+  ],
+  "mods": {
+    "act-practice": {
+      "kind": "CHALLENGE"
+    },
+    "boss-rush": {
+      "kind": "CHALLENGE"
+    },
+    "eggmans-sky": {
+      "kind": "GAME"
+    },
+    "emerald-remix": {
+      "kind": "CAMPAIGN"
+    },
+    "example-mutators": {
+      "kind": "CHALLENGE"
+    },
+    "flappy-tails": {
+      "kind": "GAME"
+    },
+    "hardened-s3k": {
+      "kind": "CHALLENGE"
+    },
+    "hello-scene": {
+      "kind": "GAME"
+    },
+    "infinite-sonic": {
+      "kind": "GAME"
+    },
+    "mica-and-talon": {
+      "kind": "CHARACTER"
+    },
+    "putt-putt-paradise": {
+      "kind": "GAME"
+    },
+    "robotnik-tower-defense": {
+      "kind": "GAME"
+    },
+    "second-strike": {
+      "kind": "CHALLENGE"
+    },
+    "sitar-hero": {
+      "kind": "GAME"
+    },
+    "slay-the-robotnik": {
+      "kind": "GAME"
+    },
+    "sonic-survivors": {
+      "kind": "GAME"
+    },
+    "sonic3k-chaos-mode": {
+      "kind": "CHALLENGE"
+    },
+    "stageplay-demo": {
+      "kind": "GAME"
+    },
+    "starfall-frontier": {
+      "kind": "GAME"
+    },
+    "starpost-valley": {
+      "kind": "GAME"
+    },
+    "super-sonic-bros": {
+      "kind": "GAME"
+    },
+    "three-islands": {
+      "kind": "GAME"
+    },
+    "tractor-factor": {
+      "kind": "GAME"
+    },
+    "typing-of-the-hedgehog": {
+      "kind": "GAME"
+    },
+    "will-it-run": {
+      "kind": "GAME"
+    }
+  }
+}

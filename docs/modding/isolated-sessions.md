@@ -92,6 +92,10 @@ If the player says the isolated runtime is unavailable, use a build with a [matc
 
 A session can use only the games you granted when you started it. If you choose **No game** and a mod supplies only Extras, its Extras menu opens first. To change game access, leave the session and start a new one.
 
+## Play a shared level
+
+Drop a [level from the editor](../guide/creating/level-editor.md#share-your-level) on the title window. A worker checks the file and reports only its text and cover, so the player's own process never opens it. **Play now** starts another worker with the level's game and no save. **Edit a copy** is the exception: it opens the project inside the file in the editor, as opening a project does.
+
 ## Leave a session
 
 Press **Esc**, use the controller Back button or tap **II**. **Send Back to game** passes Back to a game menu. **Resume** continues play. **Save and exit** asks the game to finish writing its files. The player also requests a checkpoint every 15 seconds and on pause. This preserves files the game has written. It cannot save an arbitrary moment of gameplay. A crash, timeout or forced exit can lose changes since the last checkpoint.

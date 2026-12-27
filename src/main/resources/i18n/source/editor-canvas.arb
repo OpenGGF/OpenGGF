@@ -1,0 +1,1169 @@
+{
+  "@@locale": "en",
+  "editor.canvas.error.cannot_copy_object": "One of these can't be copied. Leave it out and try again.",
+  "@editor.canvas.error.cannot_copy_object": {
+    "description": "Level editor status: the selection holds a native object type the editor cannot create."
+  },
+  "editor.canvas.error.outside_level": "Not enough room here. Move further into the level.",
+  "@editor.canvas.error.outside_level": {
+    "description": "Level editor status: a copied or pasted thing would land outside the map."
+  },
+  "editor.canvas.error.area_outside_level": "That area reaches past the edge of the level. Make it smaller or move it in.",
+  "@editor.canvas.error.area_outside_level": {
+    "description": "Level editor status: a resized or moved trigger area would leave the map."
+  },
+  "editor.canvas.error.nothing_to_move": "Nothing to pick up. Point at an object or ring first.",
+  "@editor.canvas.error.nothing_to_move": {
+    "description": "Level editor status: the pick-up command was used with nothing selected or under the cursor."
+  },
+  "editor.canvas.error.nothing_selected": "Nothing is selected. Click an object or ring first.",
+  "@editor.canvas.error.nothing_selected": {
+    "description": "Level editor status: a command that needs selected objects or rings was used with none."
+  },
+  "editor.canvas.error.nothing_to_delete": "Nothing to delete. Click an object or ring first.",
+  "@editor.canvas.error.nothing_to_delete": {
+    "description": "Level editor status: delete was used with nothing selected or under the cursor."
+  },
+  "editor.canvas.error.nothing_here": "Nothing here. Point at an object or ring.",
+  "@editor.canvas.error.nothing_here": {
+    "description": "Level editor status: a picking command found no object or ring under the cursor."
+  },
+  "editor.canvas.error.choose_ring_tool": "Choose the ring tool first.",
+  "@editor.canvas.error.choose_ring_tool": {
+    "description": "Level editor status: a ring-spacing command was used while another tool is active."
+  },
+  "editor.canvas.status.moved": "{count, plural, one {Moved} other {Moved #}}",
+  "@editor.canvas.status.moved": {
+    "description": "Level editor status after dragging objects or rings. With one thing the number is left out.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.copied": "{count, plural, one {Copied} other {Copied #}}",
+  "@editor.canvas.status.copied": {
+    "description": "Level editor status after placing a copy of objects or rings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.deleted": "{count, plural, one {Deleted} other {Deleted #}}",
+  "@editor.canvas.status.deleted": {
+    "description": "Level editor status after deleting objects or rings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.flipped": "Flipped {count} together",
+  "@editor.canvas.status.flipped": {
+    "description": "Level editor status after mirroring several selected objects and rings as one arrangement.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.selected": "{count, plural, =0 {Nothing selected} other {# selected}}",
+  "@editor.canvas.status.selected": {
+    "description": "Level editor status: how many objects and rings are selected.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.clipboard": "{count, plural, one {Copied. Paste to place it.} other {Copied #. Paste to place them.}}",
+  "@editor.canvas.status.clipboard": {
+    "description": "Level editor status after copying objects or rings to the clipboard.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.paste_ready": "Move to where it should go, then place it",
+  "@editor.canvas.status.paste_ready": {
+    "description": "Level editor status while a copied arrangement hangs from the cursor."
+  },
+  "editor.canvas.status.carrying": "Move it, then put it down",
+  "@editor.canvas.status.carrying": {
+    "description": "Level editor status while a picked-up object follows the cursor."
+  },
+  "editor.canvas.status.cancelled": "Cancelled, nothing changed",
+  "@editor.canvas.status.cancelled": {
+    "description": "Level editor status after cancelling a drag, paste or shape."
+  },
+  "editor.canvas.status.nothing_in_box": "No objects or rings in that box",
+  "@editor.canvas.status.nothing_in_box": {
+    "description": "Level editor status after drawing an empty selection box."
+  },
+  "editor.canvas.status.draw_box": "Move to the opposite corner",
+  "@editor.canvas.status.draw_box": {
+    "description": "Level editor status while a selection box is being drawn with keys or a pad."
+  },
+  "editor.canvas.status.resized": "Resized to {width} x {height}",
+  "@editor.canvas.status.resized": {
+    "description": "Level editor status after resizing a trigger area, in pixels.",
+    "placeholders": {
+      "width": {
+        "type": "String"
+      },
+      "height": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.status.rings_added": "{count, plural, one {Added a ring} other {Added # rings}}",
+  "@editor.canvas.status.rings_added": {
+    "description": "Level editor status after drawing rings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.ring_spacing": "Rings {pixels} pixels apart",
+  "@editor.canvas.status.ring_spacing": {
+    "description": "Level editor status after changing how far apart drawn rings are.",
+    "placeholders": {
+      "pixels": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.level_mark_moved": "Level updated. Playtest to try it.",
+  "@editor.canvas.status.level_mark_moved": {
+    "description": "Level editor status after dragging the start marker, a camera limit or the water line."
+  },
+  "editor.canvas.status.picked_block": "Picked block {number}",
+  "@editor.canvas.status.picked_block": {
+    "description": "Level editor status: the eyedropper took a terrain block as the brush.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.picked_object": "Picked {name}",
+  "@editor.canvas.status.picked_object": {
+    "description": "Level editor status: the eyedropper took an object as the brush.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.status.picked_ring": "Picked a ring",
+  "@editor.canvas.status.picked_ring": {
+    "description": "Level editor status: the eyedropper picked a ring and switched to the ring tool."
+  },
+  "editor.canvas.ring_tool.one": "Single ring",
+  "@editor.canvas.ring_tool.one": {
+    "description": "Ring tool: each click places one ring."
+  },
+  "editor.canvas.ring_tool.line": "Ring line",
+  "@editor.canvas.ring_tool.line": {
+    "description": "Ring tool: a drag places rings along a straight line."
+  },
+  "editor.canvas.ring_tool.arc": "Ring arc",
+  "@editor.canvas.ring_tool.arc": {
+    "description": "Ring tool: a drag places rings along a curve, like a jump."
+  },
+  "editor.canvas.ring_tool.circle": "Ring circle",
+  "@editor.canvas.ring_tool.circle": {
+    "description": "Ring tool: a drag places rings around a circle."
+  },
+  "editor.canvas.mark.start": "Start position",
+  "@editor.canvas.mark.start": {
+    "description": "Level editor marker: where the player starts the level."
+  },
+  "editor.canvas.mark.water": "Water surface",
+  "@editor.canvas.mark.water": {
+    "description": "Level editor line: the height of the water."
+  },
+  "editor.canvas.mark.camera_limit": "Camera limit",
+  "@editor.canvas.mark.camera_limit": {
+    "description": "Level editor line: how far the camera scrolls in the finished level."
+  },
+  "editor.canvas.action.pick_anything": "Pick whatever is here",
+  "@editor.canvas.action.pick_anything": {
+    "description": "Level editor command: take the object, ring or block under the cursor and switch to its tool."
+  },
+  "editor.canvas.action.grab_selection": "Pick up and move",
+  "@editor.canvas.action.grab_selection": {
+    "description": "Level editor command: carry the selected objects and rings with the cursor."
+  },
+  "editor.canvas.action.box_select": "Select with a box",
+  "@editor.canvas.action.box_select": {
+    "description": "Level editor command: draw a box to select everything inside."
+  },
+  "editor.canvas.action.add_to_selection": "Add to selection",
+  "@editor.canvas.action.add_to_selection": {
+    "description": "Level editor command: add or remove the thing under the cursor from the selection."
+  },
+  "editor.canvas.action.select_all": "Select all objects and rings",
+  "@editor.canvas.action.select_all": {
+    "description": "Level editor command."
+  },
+  "editor.canvas.action.duplicate": "Duplicate selection",
+  "@editor.canvas.action.duplicate": {
+    "description": "Level editor command: make a copy of the selected objects and rings beside them."
+  },
+  "editor.canvas.action.next_ring_tool": "Next ring tool",
+  "@editor.canvas.action.next_ring_tool": {
+    "description": "Level editor command: switch between single ring, line, arc and circle."
+  },
+  "editor.canvas.action.ring_spacing_up": "Rings further apart",
+  "@editor.canvas.action.ring_spacing_up": {
+    "description": "Level editor command."
+  },
+  "editor.canvas.action.ring_spacing_down": "Rings closer together",
+  "@editor.canvas.action.ring_spacing_down": {
+    "description": "Level editor command."
+  },
+  "editor.canvas.action.clear_selection": "Clear the selection",
+  "@editor.canvas.action.clear_selection": {
+    "description": "Level editor command: select nothing."
+  },
+  "editor.canvas.mark.start_short": "Start",
+  "@editor.canvas.mark.start_short": {
+    "description": "Short tag on the level editor marker for where the player starts."
+  },
+  "editor.canvas.about.start": "Start position. Drag it to where the player begins.",
+  "@editor.canvas.about.start": {
+    "description": "One-line help under the level view. The cursor is on the start marker."
+  },
+  "editor.canvas.about.water": "Water surface. Drag it up or down.",
+  "@editor.canvas.about.water": {
+    "description": "One-line help under the level view. The cursor is on the water line."
+  },
+  "editor.canvas.about.camera_limit": "Camera limit. Drag it to show more or less of the level.",
+  "@editor.canvas.about.camera_limit": {
+    "description": "One-line help under the level view. The cursor is on the edge of what the camera shows."
+  },
+  "editor.canvas.about.handle": "Drag to resize",
+  "@editor.canvas.about.handle": {
+    "description": "One-line help under the level view. The cursor is on a resize grip of a trigger area."
+  },
+  "editor.canvas.about.ring": "{count, plural, one {Ring} other {Ring, one of # that move together}}",
+  "@editor.canvas.about.ring": {
+    "description": "One-line help under the level view. The cursor is on a ring. Some games store rows of rings as one unit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.about.region": "{name} area, {width} x {height}",
+  "@editor.canvas.about.region": {
+    "description": "One-line help under the level view. The cursor is on a trigger area; the name is its kind, such as Camera or Music.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "width": {
+        "type": "String"
+      },
+      "height": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.about.object": "{name}. {setting}: {value}",
+  "@editor.canvas.about.object": {
+    "description": "One-line help under the level view. The cursor is on an object: its name and its main setting, such as Monitor. Contents: Shield.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.about.object_type": "{name}, type {type}",
+  "@editor.canvas.about.object_type": {
+    "description": "One-line help under the level view. The cursor is on an object; type is its hexadecimal variant number.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.hint.objects": "Click to place {name}. Click a thing to select it, or drag a box around several.",
+  "@editor.canvas.hint.objects": {
+    "description": "One-line help under the level view. Object tool, mouse and keyboard, nothing selected.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.hint.objects_pad": "Press to place {name}. Hold on a thing to drag it, or on empty space to box several.",
+  "@editor.canvas.hint.objects_pad": {
+    "description": "One-line help under the level view. Object tool, gamepad, nothing selected.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.hint.rings": "Click to place a ring. Press N for lines, arcs and circles of rings.",
+  "@editor.canvas.hint.rings": {
+    "description": "One-line help under the level view. Single ring tool, mouse and keyboard."
+  },
+  "editor.canvas.hint.rings_pad": "Press to place a ring. The bumpers switch to lines, arcs and circles.",
+  "@editor.canvas.hint.rings_pad": {
+    "description": "One-line help under the level view. Single ring tool, gamepad."
+  },
+  "editor.canvas.hint.ring_shape": "Drag to draw, or click where it starts and again where it ends.",
+  "@editor.canvas.hint.ring_shape": {
+    "description": "One-line help under the level view. Ring line, arc or circle tool, mouse and keyboard."
+  },
+  "editor.canvas.hint.ring_shape_pad": "Hold and move to draw, or press where it starts and again where it ends.",
+  "@editor.canvas.hint.ring_shape_pad": {
+    "description": "One-line help under the level view. Ring line, arc or circle tool, gamepad."
+  },
+  "editor.canvas.hint.terrain": "Click or drag to paint blocks. Middle-click picks any block, object or ring.",
+  "@editor.canvas.hint.terrain": {
+    "description": "One-line help under the level view. Terrain tool, mouse and keyboard."
+  },
+  "editor.canvas.hint.terrain_pad": "Hold and move to paint blocks. The left trigger picks any block, object or ring.",
+  "@editor.canvas.hint.terrain_pad": {
+    "description": "One-line help under the level view. Terrain tool, gamepad."
+  },
+  "editor.canvas.hint.one_selected": "{name} selected. Drag to move it, Alt+drag to copy it, F2 for its settings.",
+  "@editor.canvas.hint.one_selected": {
+    "description": "One-line help under the level view. One object is selected, mouse and keyboard.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.hint.one_selected_pad": "{name} selected. Hold and move to drag it. Tools has copy, delete and settings.",
+  "@editor.canvas.hint.one_selected_pad": {
+    "description": "One-line help under the level view. One object is selected, gamepad.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.hint.many_selected": "{count, plural, one {Selected. Drag to move it, Alt+drag to copy it.} other {# selected. Drag one to move them all, Alt+drag to copy them.}}",
+  "@editor.canvas.hint.many_selected": {
+    "description": "One-line help under the level view. Objects or rings are selected, mouse and keyboard.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.hint.many_selected_pad": "{count, plural, one {Selected. Hold and move to drag it.} other {# selected. Hold on one and move to drag them all.}}",
+  "@editor.canvas.hint.many_selected_pad": {
+    "description": "One-line help under the level view. Objects or rings are selected, gamepad.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.hint.region": "{width} x {height} blocks selected. Copy, cut, fill or delete them from the menu.",
+  "@editor.canvas.hint.region": {
+    "description": "One-line help under the level view. A rectangle of terrain blocks is selected.",
+    "placeholders": {
+      "width": {
+        "type": "String"
+      },
+      "height": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.busy.moving": "Moving to X {x}  Y {y}",
+  "@editor.canvas.busy.moving": {
+    "description": "One-line help under the level view. An object is being dragged; the numbers are where it will land.",
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.busy.copying": "Copying to X {x}  Y {y}",
+  "@editor.canvas.busy.copying": {
+    "description": "One-line help under the level view. A copy is being dragged; the numbers are where it will land.",
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.busy.pasting": "Pasting at X {x}  Y {y}",
+  "@editor.canvas.busy.pasting": {
+    "description": "One-line help under the level view. Copied things hang from the cursor; the numbers are where they will land.",
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.busy.selecting": "{count, plural, =0 {Nothing in the box yet} one {1 thing in the box} other {# things in the box}}",
+  "@editor.canvas.busy.selecting": {
+    "description": "One-line help under the level view. A selection box is being drawn around objects and rings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.busy.resizing": "{width} x {height} pixels",
+  "@editor.canvas.busy.resizing": {
+    "description": "One-line help under the level view. A trigger area is being resized.",
+    "placeholders": {
+      "width": {
+        "type": "String"
+      },
+      "height": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.busy.start": "Start at X {x}  Y {y}",
+  "@editor.canvas.busy.start": {
+    "description": "One-line help under the level view. The start marker is being dragged.",
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.busy.water": "Water at Y {y}",
+  "@editor.canvas.busy.water": {
+    "description": "One-line help under the level view. The water line is being dragged.",
+    "placeholders": {
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.busy.camera": "The camera shows {width} x {height} pixels",
+  "@editor.canvas.busy.camera": {
+    "description": "One-line help under the level view. A camera limit is being dragged.",
+    "placeholders": {
+      "width": {
+        "type": "String"
+      },
+      "height": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.busy.rings": "{count, plural, one {1 ring} other {# rings}}, {spacing} pixels apart",
+  "@editor.canvas.busy.rings": {
+    "description": "One-line help under the level view. A line, arc or circle of rings is being drawn.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "spacing": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.prompt.clear": "Deselect",
+  "@editor.canvas.prompt.clear": {
+    "description": "Short label beside a key or gamepad button in the level editor. Selects nothing."
+  },
+  "editor.canvas.prompt.hold_to_drag": "Hold to drag",
+  "@editor.canvas.prompt.hold_to_drag": {
+    "description": "Short label beside a key or gamepad button in the level editor. Holding the button drags the selected things."
+  },
+  "editor.canvas.prompt.add": "Add",
+  "@editor.canvas.prompt.add": {
+    "description": "Short label beside a key or gamepad button in the level editor. Adds the thing under the cursor to the selection."
+  },
+  "editor.canvas.prompt.duplicate": "Copy",
+  "@editor.canvas.prompt.duplicate": {
+    "description": "Short label beside a key or gamepad button in the level editor. Makes a copy beside the selected things."
+  },
+  "editor.canvas.prompt.flip": "Flip",
+  "@editor.canvas.prompt.flip": {
+    "description": "Short label beside a key or gamepad button in the level editor. Mirrors the selected things."
+  },
+  "editor.canvas.prompt.delete": "Delete",
+  "@editor.canvas.prompt.delete": {
+    "description": "Short label beside a key or gamepad button in the level editor. Deletes the selected things."
+  },
+  "editor.canvas.prompt.draw": "Draw",
+  "@editor.canvas.prompt.draw": {
+    "description": "Short label beside a key or gamepad button in the level editor. Starts a line, arc or circle of rings."
+  },
+  "editor.canvas.prompt.shape": "Shape",
+  "@editor.canvas.prompt.shape": {
+    "description": "Short label beside a key or gamepad button in the level editor. Chooses single ring, line, arc or circle."
+  },
+  "editor.canvas.prompt.spacing": "Spacing",
+  "@editor.canvas.prompt.spacing": {
+    "description": "Short label beside a key or gamepad button in the level editor. Changes how far apart drawn rings are."
+  },
+  "editor.canvas.prompt.curve": "Curve",
+  "@editor.canvas.prompt.curve": {
+    "description": "Short label beside a key or gamepad button in the level editor. Changes how strongly an arc of rings bends."
+  },
+  "editor.canvas.prompt.no_grid": "No grid",
+  "@editor.canvas.prompt.no_grid": {
+    "description": "Short label beside a key or gamepad button in the level editor. Held to move freely instead of in steps."
+  },
+  "editor.canvas.ring_detail": "{spacing} pixels apart",
+  "@editor.canvas.ring_detail": {
+    "description": "Short label beside a key or gamepad button in the level editor. Under the ring tool's name: distance between drawn rings.",
+    "placeholders": {
+      "spacing": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.wheel.pick_up": "Pick up",
+  "@editor.canvas.wheel.pick_up": {
+    "description": "Tool on the level editor's round tool menu: carry the selected things with the cursor."
+  },
+  "editor.canvas.wheel.and_move": "and move",
+  "@editor.canvas.wheel.and_move": {
+    "description": "Tool on the level editor's round tool menu: second line under Pick up."
+  },
+  "editor.canvas.wheel.duplicate": "Copy",
+  "@editor.canvas.wheel.duplicate": {
+    "description": "Tool on the level editor's round tool menu: carry a copy of the selected things."
+  },
+  "editor.canvas.wheel.and_place": "and place",
+  "@editor.canvas.wheel.and_place": {
+    "description": "Tool on the level editor's round tool menu: second line under Copy."
+  },
+  "editor.canvas.wheel.box": "Box select",
+  "@editor.canvas.wheel.box": {
+    "description": "Tool on the level editor's round tool menu: draw a box to select everything inside."
+  },
+  "editor.canvas.wheel.box_detail": "several at once",
+  "@editor.canvas.wheel.box_detail": {
+    "description": "Tool on the level editor's round tool menu: second line under Box select."
+  },
+  "editor.canvas.action.save_stamp": "Save selection as a stamp",
+  "@editor.canvas.action.save_stamp": {
+    "description": "One-line help under the level view. Menu command: keeps the selected terrain or objects to place again."
+  },
+  "editor.canvas.action.place_stamp": "Choose a stamp to place",
+  "@editor.canvas.action.place_stamp": {
+    "description": "One-line help under the level view. Menu command: opens the saved stamps."
+  },
+  "editor.canvas.stamp.save_title": "Save stamp",
+  "@editor.canvas.stamp.save_title": {
+    "description": "One-line help under the level view. Title of the form that names a new stamp."
+  },
+  "editor.canvas.stamp.rename_title": "Rename stamp",
+  "@editor.canvas.stamp.rename_title": {
+    "description": "One-line help under the level view. Title of the form that renames a stamp."
+  },
+  "editor.canvas.stamp.save": "Save",
+  "@editor.canvas.stamp.save": {
+    "description": "One-line help under the level view. Button that saves the new stamp."
+  },
+  "editor.canvas.stamp.rename": "Rename",
+  "@editor.canvas.stamp.rename": {
+    "description": "One-line help under the level view. Button and key label: gives a stamp another name."
+  },
+  "editor.canvas.stamp.name": "Name",
+  "@editor.canvas.stamp.name": {
+    "description": "One-line help under the level view. Label of a text field: a stamp's name, or the name to look for."
+  },
+  "editor.canvas.stamp.default_name": "Stamp {number}",
+  "@editor.canvas.stamp.default_name": {
+    "description": "One-line help under the level view. Name offered for a new stamp.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.stamp_saved": "{name} is in your stamps",
+  "@editor.canvas.status.stamp_saved": {
+    "description": "One-line help under the level view. A stamp was saved.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.status.stamp_deleted": "{name} deleted. Undo brings it back",
+  "@editor.canvas.status.stamp_deleted": {
+    "description": "One-line help under the level view. A stamp was deleted.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.status.stamp_ready": "{name} is in hand. Place it as often as you like",
+  "@editor.canvas.status.stamp_ready": {
+    "description": "One-line help under the level view. A stamp follows the cursor.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.status.stamp_placed": "{name} placed. Place another, or stop",
+  "@editor.canvas.status.stamp_placed": {
+    "description": "One-line help under the level view. A stamp was placed and another one follows the cursor.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.busy.stamping": "{name} at X {x}  Y {y}",
+  "@editor.canvas.busy.stamping": {
+    "description": "One-line help under the level view. A stamp follows the cursor; the numbers are where it will land.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.error.nothing_to_stamp": "Select terrain with F6, or some objects, before saving a stamp",
+  "@editor.canvas.error.nothing_to_stamp": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. "
+  },
+  "editor.canvas.error.stamps_need_project": "Stamps are kept in a project. Choose Projects and files in the menu to make one",
+  "@editor.canvas.error.stamps_need_project": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. "
+  },
+  "editor.canvas.error.no_stamps": "No stamps yet. Select terrain with F6 or select some objects, then press K",
+  "@editor.canvas.error.no_stamps": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. "
+  },
+  "editor.canvas.error.stamp_too_large": "A stamp holds up to {limit} x {limit} blocks. Select a smaller area",
+  "@editor.canvas.error.stamp_too_large": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. ",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.error.stamp_too_many": "A stamp holds up to {limit} objects and rings. Select fewer",
+  "@editor.canvas.error.stamp_too_many": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. ",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.error.too_many_stamps": "A project holds up to {limit} stamps. Delete one you no longer need",
+  "@editor.canvas.error.too_many_stamps": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. ",
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.error.stamp_tiles_gone": "This level no longer has the tiles of {name}. Undo that change, or save the piece again",
+  "@editor.canvas.error.stamp_tiles_gone": {
+    "description": "Shown when a stamp cannot be placed because its tiles were replaced; a stamp is a piece of a level kept to be placed again.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.error.stamp_needs_name": "Give the stamp a name",
+  "@editor.canvas.error.stamp_needs_name": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. "
+  },
+  "editor.canvas.error.stamp_name_taken": "You already have a stamp called {name}. Choose another name",
+  "@editor.canvas.error.stamp_name_taken": {
+    "description": "Shown when a stamp cannot be saved or placed; a stamp is a piece of a level kept to be placed again. ",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.prompt.done": "Done",
+  "@editor.canvas.prompt.done": {
+    "description": "Short label beside a key or gamepad button in the level editor. Stops placing copies of a stamp."
+  },
+  "editor.canvas.prompt.favourite": "Favourite",
+  "@editor.canvas.prompt.favourite": {
+    "description": "Short label beside a key or gamepad button in the level editor. Marks the highlighted thing as a favourite, or takes the mark away."
+  },
+  "editor.canvas.prompt.clear_search": "Clear",
+  "@editor.canvas.prompt.clear_search": {
+    "description": "Short label beside a key or gamepad button in the level editor. Empties the search field."
+  },
+  "editor.canvas.wheel.save_stamp": "Stamp",
+  "@editor.canvas.wheel.save_stamp": {
+    "description": "Tool on the level editor's round tool menu: keep the selected things to place again."
+  },
+  "editor.canvas.wheel.save_stamp_detail": "save selection",
+  "@editor.canvas.wheel.save_stamp_detail": {
+    "description": "Tool on the level editor's round tool menu: second line under Stamp."
+  },
+  "editor.canvas.wheel.stamps_detail": "saved pieces",
+  "@editor.canvas.wheel.stamps_detail": {
+    "description": "Tool on the level editor's round tool menu: second line under Stamps."
+  },
+  "editor.canvas.library.stamps": "Stamps",
+  "@editor.canvas.library.stamps": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Title: pieces of a level kept to be placed again."
+  },
+  "editor.canvas.library.all": "All",
+  "@editor.canvas.library.all": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with every block or every object that can be placed."
+  },
+  "editor.canvas.library.everything": "Everything",
+  "@editor.canvas.library.everything": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with every object of the game, even those that cannot be placed here."
+  },
+  "editor.canvas.library.here": "In this level",
+  "@editor.canvas.library.here": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with what the level already uses, most used first."
+  },
+  "editor.canvas.library.beside": "Goes beside {block}",
+  "@editor.canvas.library.beside": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with the blocks that sit next to the chosen block in this level.",
+    "placeholders": {
+      "block": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.library.enemies": "Enemies",
+  "@editor.canvas.library.enemies": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with badniks and bosses."
+  },
+  "editor.canvas.library.areas": "Areas",
+  "@editor.canvas.library.areas": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with invisible areas the player walks into, such as camera or music areas."
+  },
+  "editor.canvas.library.recent": "Recent",
+  "@editor.canvas.library.recent": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with what was placed last."
+  },
+  "editor.canvas.library.favourites": "Favourites",
+  "@editor.canvas.library.favourites": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Page with what the creator marked with a star."
+  },
+  "editor.canvas.library.find": "Find",
+  "@editor.canvas.library.find": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Title and button of the search form."
+  },
+  "editor.canvas.library.find_by_name": "Find by name",
+  "@editor.canvas.library.find_by_name": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Text in the empty search field."
+  },
+  "editor.canvas.library.object_number": "Object {number}",
+  "@editor.canvas.library.object_number": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The object's number in the game, such as $26.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.library.make_favourite": "Add to favourites",
+  "@editor.canvas.library.make_favourite": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Beside a grey star under the picture."
+  },
+  "editor.canvas.library.is_favourite": "Favourite",
+  "@editor.canvas.library.is_favourite": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Beside a golden star under the picture."
+  },
+  "editor.canvas.library.stamp_blocks": "{width} x {height} blocks",
+  "@editor.canvas.library.stamp_blocks": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Size of a stamp's terrain.",
+    "placeholders": {
+      "width": {
+        "type": "String"
+      },
+      "height": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.library.stamp_things": "{count, plural, one {1 object or ring} other {# objects and rings}}",
+  "@editor.canvas.library.stamp_things": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. How much a stamp places besides terrain.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.library.nothing_found": "Nothing is called {word}. Try a shorter word",
+  "@editor.canvas.library.nothing_found": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The search found nothing.",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.library.nothing_here": "Nothing in this level yet",
+  "@editor.canvas.library.nothing_here": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. An empty page."
+  },
+  "editor.canvas.library.nothing_beside": "Choose a block that is in the level to see what goes beside it",
+  "@editor.canvas.library.nothing_beside": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. An empty page."
+  },
+  "editor.canvas.library.nothing_recent": "What you place shows up here",
+  "@editor.canvas.library.nothing_recent": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. An empty page."
+  },
+  "editor.canvas.library.no_favourites": "Press S on anything you use a lot to keep it here",
+  "@editor.canvas.library.no_favourites": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The empty favourites page, for keyboard players."
+  },
+  "editor.canvas.library.no_favourites_pad": "Press the View button on anything you use a lot to keep it here",
+  "@editor.canvas.library.no_favourites_pad": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The empty favourites page, for gamepad players. View is the small button left of the middle."
+  },
+  "editor.canvas.library.no_stamps_pad": "No stamps yet. Select part of the level, then choose Save stamp from the tools",
+  "@editor.canvas.library.no_stamps_pad": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. The empty stamps page, for gamepad players."
+  },
+  "editor.canvas.library.find_by_number": "Find by number",
+  "@editor.canvas.library.find_by_number": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Text in the empty search field on the blocks page; blocks have numbers instead of names."
+  },
+  "editor.canvas.library.camera_area": "Keeps the camera inside limits while the player is in it",
+  "@editor.canvas.library.camera_area": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. What a camera area does."
+  },
+  "editor.canvas.library.music_area": "Changes the music when the player walks in",
+  "@editor.canvas.library.music_area": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. What a music area does."
+  },
+  "editor.canvas.library.warp_area": "Sends the player to the other half of its pair",
+  "@editor.canvas.library.warp_area": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. What a warp area does; warps come in linked pairs."
+  },
+  "editor.canvas.library.stageplay_area": "Starts a scene when the player walks in",
+  "@editor.canvas.library.stageplay_area": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. What a Stageplay area does; Stageplay is the engine's cutscene tool."
+  },
+  "editor.canvas.library.goal": "Goal sign",
+  "@editor.canvas.library.goal": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. Name of the signpost OpenGGF adds to a level somebody makes. Passing it ends the act."
+  },
+  "editor.canvas.library.goal_about": "Ends the act when the player reaches it",
+  "@editor.canvas.library.goal_about": {
+    "description": "On the level editor's library sheet, where a creator chooses blocks, objects or stamps by picture. What the goal sign does."
+  },
+  "editor.canvas.action.full_view": "Hide or show the bars",
+  "@editor.canvas.action.full_view": {
+    "description": "Level editor command. Hides the top bar, the hotbar and the button prompts so the level fills the whole window, or brings them back."
+  },
+  "editor.canvas.status.full_view": "Just the level. Press F to bring the bars back",
+  "@editor.canvas.status.full_view": {
+    "description": "Level editor status after hiding the top bar, the hotbar and the button prompts. F is a key."
+  },
+  "editor.canvas.status.full_view_pad": "Just the level. Hold both bumpers and press the bottom button to bring the bars back",
+  "@editor.canvas.status.full_view_pad": {
+    "description": "Level editor status after hiding the bars with a gamepad. The bumpers are the shoulder buttons."
+  },
+  "editor.canvas.status.bars_back": "The bars are back",
+  "@editor.canvas.status.bars_back": {
+    "description": "Level editor status after the top bar, the hotbar and the button prompts return."
+  },
+  "editor.canvas.help.view": "F: show just the level, without the bars. Wheel, or Ctrl with + and -: zoom. Middle-drag: move the view.",
+  "@editor.canvas.help.view": {
+    "description": "Level editor help on the full-text page. F and Ctrl are keyboard keys, + and - too; wheel and middle-drag are mouse actions. The bars are the strips of buttons at the top and bottom of the screen. |"
+  },
+  "editor.canvas.help.view_pad": "Hold both bumpers: the left stick moves the view, up and down zoom, and the bottom button shows just the level.",
+  "@editor.canvas.help.view_pad": {
+    "description": "Level editor help on the full-text page, for gamepad players. Bumpers are the shoulder buttons; up and down are the direction pad; the bars are the strips of buttons at the top and bottom of the screen. |"
+  },
+  "editor.canvas.library.my_sprites": "My sprites",
+  "@editor.canvas.library.my_sprites": {
+    "description": "Library page with the sprites the creator drew"
+  },
+  "editor.canvas.library.draw_new": "Draw a new sprite",
+  "@editor.canvas.library.draw_new": {
+    "description": "First card on the My sprites page; opens the Sprite Studio"
+  },
+  "editor.canvas.library.draw_new_about": "Opens the Sprite Studio. What you draw shows up here, ready to place",
+  "@editor.canvas.library.draw_new_about": {
+    "description": "Shown beside the Draw a new sprite card"
+  },
+  "editor.canvas.library.edit_sprite": "Edit",
+  "@editor.canvas.library.edit_sprite": {
+    "description": "Button that opens the highlighted sprite in the Sprite Studio"
+  },
+  "editor.canvas.action.edit_picture": "Edit sprite or change look",
+  "@editor.canvas.action.edit_picture": {
+    "description": "Command; opens the drawing of the selected sprite or object"
+  },
+  "editor.canvas.prompt.edit_sprite": "Edit sprite",
+  "@editor.canvas.prompt.edit_sprite": {
+    "description": "Short button hint for the selected sprite in the level"
+  },
+  "editor.canvas.prompt.change_look": "Change look",
+  "@editor.canvas.prompt.change_look": {
+    "description": "Short button hint; changes how the selected game object looks"
+  },
+  "editor.canvas.wheel.edit_sprite": "Edit",
+  "@editor.canvas.wheel.edit_sprite": {
+    "description": "Tool wheel entry; opens the sprite in the Sprite Studio"
+  },
+  "editor.canvas.wheel.edit_sprite_detail": "this sprite",
+  "@editor.canvas.wheel.edit_sprite_detail": {
+    "description": "Second line under Edit on the tool wheel"
+  },
+  "editor.canvas.wheel.change_look": "Change look",
+  "@editor.canvas.wheel.change_look": {
+    "description": "Tool wheel entry; changes how a game object looks"
+  },
+  "editor.canvas.wheel.change_look_detail": "of this object",
+  "@editor.canvas.wheel.change_look_detail": {
+    "description": "Second line under Change look on the tool wheel"
+  },
+  "editor.canvas.error.choose_object": "Point at an object first",
+  "@editor.canvas.error.choose_object": {
+    "description": "Said when a command needs an object and there is none under the cursor"
+  },
+  "editor.canvas.error.picture_fixed": "The picture of {name} can't be changed",
+  "@editor.canvas.error.picture_fixed": {
+    "description": "Said when an object has no drawing that can be opened",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.status.stamp_brought_sprites": "{count, plural, one {Placed {name}. Its sprite is back in My sprites} other {Placed {name}. Its # sprites are back in My sprites}}",
+  "@editor.canvas.status.stamp_brought_sprites": {
+    "description": "Said when a placed stamp brought back drawings that had been deleted from the project",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.error.stamp_sprites_full": "{name} uses sprites that were deleted, and there is no room to bring them back. Delete a sprite first",
+  "@editor.canvas.error.stamp_sprites_full": {
+    "description": "Said when a stamp cannot be placed because the project is full of sprites",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.wheel.paint": "Paint this",
+  "@editor.canvas.wheel.paint": {
+    "description": "Tool wheel entry and library button; opens the level's own ground, or the highlighted block, to paint its pixels. Keep it short"
+  },
+  "editor.canvas.wheel.paint_detail": "pixel by pixel",
+  "@editor.canvas.wheel.paint_detail": {
+    "description": "Second line under Paint this on the tool wheel"
+  },
+  "editor.canvas.plate.stageplay": "Stageplay",
+  "@editor.canvas.plate.stageplay": {
+    "description": "Button in the level editor's top bar that opens the cutscene workspace. Stageplay is a product name; keep it"
+  },
+  "editor.canvas.key.up_down": "Up/Down",
+  "@editor.canvas.key.up_down": {
+    "description": "Key cap in the level editor's prompt bar: the up and down arrow keys. Keep it as short as possible."
+  },
+  "editor.canvas.key.left_right": "Left/Right",
+  "@editor.canvas.key.left_right": {
+    "description": "Key cap in the level editor's prompt bar: the left and right arrow keys. Keep it as short as possible."
+  },
+  "editor.canvas.plate.show_bars": "Show the bars",
+  "@editor.canvas.plate.show_bars": {
+    "description": "Button at the top of the level view while its bars are hidden. It appears when the mouse comes near and brings the bars back."
+  },
+  "editor.canvas.action.lock": "Lock or unlock",
+  "@editor.canvas.action.lock": {
+    "description": "Level editor command. Locks the selected objects and rings so they cannot be picked, moved or deleted, or unlocks the one under the cursor."
+  },
+  "editor.canvas.action.hide_objects": "Show or hide objects",
+  "@editor.canvas.action.hide_objects": {
+    "description": "Level editor command. Takes all placed objects out of sight while building, or shows them again. They stay in the level."
+  },
+  "editor.canvas.action.hide_rings": "Show or hide rings",
+  "@editor.canvas.action.hide_rings": {
+    "description": "Level editor command. Takes all rings out of sight while building, or shows them again. They stay in the level."
+  },
+  "editor.canvas.action.hide_marks": "Show or hide level marks",
+  "@editor.canvas.action.hide_marks": {
+    "description": "Level editor command. Level marks are the player's start, the camera limits and the water surface."
+  },
+  "editor.canvas.action.bring_back": "Show and unlock everything",
+  "@editor.canvas.action.bring_back": {
+    "description": "Level editor command. Ends all hiding and unlocks everything that is locked."
+  },
+  "editor.canvas.wheel.reach": "Hide or lock",
+  "@editor.canvas.wheel.reach": {
+    "description": "Entry on the level editor's round tool menu, and the title of the round menu it opens: hide kinds of things or lock single ones. Keep it short."
+  },
+  "editor.canvas.wheel.reach_detail": "while you build",
+  "@editor.canvas.wheel.reach_detail": {
+    "description": "Small second line under the menu entry Hide or lock."
+  },
+  "editor.canvas.wheel.lock": "Lock",
+  "@editor.canvas.wheel.lock": {
+    "description": "Entry on the round menu Hide or lock: the selected things can no longer be picked, moved or deleted. A verb. Keep it short."
+  },
+  "editor.canvas.wheel.lock_detail": "what is selected",
+  "@editor.canvas.wheel.lock_detail": {
+    "description": "Small second line under Lock: it acts on the selected things."
+  },
+  "editor.canvas.wheel.unlock": "Unlock",
+  "@editor.canvas.wheel.unlock": {
+    "description": "Entry on the round menu Hide or lock: the thing under the cursor can be edited again. A verb. Keep it short."
+  },
+  "editor.canvas.wheel.unlock_detail": "the thing here",
+  "@editor.canvas.wheel.unlock_detail": {
+    "description": "Small second line under Unlock: it acts on the thing under the cursor."
+  },
+  "editor.canvas.wheel.marks": "Level marks",
+  "@editor.canvas.wheel.marks": {
+    "description": "Entry on the round menu Hide or lock, beside Objects and Rings: the player's start, the camera limits and the water surface as drawn in the level editor."
+  },
+  "editor.canvas.wheel.shown": "shown",
+  "@editor.canvas.wheel.shown": {
+    "description": "Small second line under Objects, Rings or Level marks: this kind is visible now. Choosing it hides them."
+  },
+  "editor.canvas.wheel.hidden": "hidden",
+  "@editor.canvas.wheel.hidden": {
+    "description": "Small second line under Objects, Rings or Level marks: this kind is hidden now. Choosing it shows them again."
+  },
+  "editor.canvas.wheel.bring_back": "Show all",
+  "@editor.canvas.wheel.bring_back": {
+    "description": "Entry on the round menu Hide or lock: shows everything hidden and unlocks everything locked. Keep it short."
+  },
+  "editor.canvas.wheel.bring_back_detail": "and unlock",
+  "@editor.canvas.wheel.bring_back_detail": {
+    "description": "Small second line under Show all: it also unlocks everything."
+  },
+  "editor.canvas.status.locked": "{count, plural, one {Locked until you unlock it} other {Locked # things until you unlock them}}",
+  "@editor.canvas.status.locked": {
+    "description": "Level editor status after locking objects or rings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.unlocked": "{count, plural, one {Unlocked} other {Unlocked #}}",
+  "@editor.canvas.status.unlocked": {
+    "description": "Level editor status after unlocking objects or rings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.status.hidden": "Hidden here, but still in the level",
+  "@editor.canvas.status.hidden": {
+    "description": "Level editor status after hiding objects, rings or level marks. Only the editor stops drawing them; players still see them."
+  },
+  "editor.canvas.status.shown_again": "Shown again",
+  "@editor.canvas.status.shown_again": {
+    "description": "Level editor status after showing objects, rings or level marks that were hidden."
+  },
+  "editor.canvas.status.everything_back": "Everything is shown and unlocked",
+  "@editor.canvas.status.everything_back": {
+    "description": "Level editor status after ending all hiding and locking."
+  },
+  "editor.canvas.status.nothing_put_away": "Nothing is hidden or locked",
+  "@editor.canvas.status.nothing_put_away": {
+    "description": "Level editor status when everything is asked back but nothing was hidden or locked."
+  },
+  "editor.canvas.error.nothing_to_lock": "Nothing to lock. Point at an object or ring first.",
+  "@editor.canvas.error.nothing_to_lock": {
+    "description": "Level editor status when the lock command has nothing to act on."
+  },
+  "editor.canvas.about.locked": "{name} is locked.",
+  "@editor.canvas.about.locked": {
+    "description": "Shown when the cursor is on a locked object or ring, and when a command cannot act on it. The name is the thing's own name, such as Spring.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.hint.unlock": "Ctrl+L unlocks it.",
+  "@editor.canvas.hint.unlock": {
+    "description": "Follows '{name} is locked.' on the same line. Ctrl+L is a key combination; keep it."
+  },
+  "editor.canvas.hint.unlock_pad": "Unlock it with Tools, then Hide or lock.",
+  "@editor.canvas.hint.unlock_pad": {
+    "description": "Follows '{name} is locked.' on the same line when a gamepad is used. Tools is the round tool menu; Hide or lock is the entry in it."
+  },
+  "editor.canvas.limits.hidden": "Hidden: {kinds}.",
+  "@editor.canvas.limits.hidden": {
+    "description": "Explains the sign in the level editor's top bar. The kinds are a list such as Objects, Rings.",
+    "placeholders": {
+      "kinds": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.canvas.limits.locked": "{count, plural, one {1 thing is locked.} other {# things are locked.}}",
+  "@editor.canvas.limits.locked": {
+    "description": "Explains the sign in the level editor's top bar. Things are objects and rings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editor.canvas.limits.click": "Click to show and unlock everything.",
+  "@editor.canvas.limits.click": {
+    "description": "Follows what is hidden or locked while the mouse is on the sign in the level editor's top bar."
+  },
+  "editor.canvas.help.reach": "X: hide objects, rings or level marks, or lock what is selected. Ctrl+L: lock or unlock. Ctrl+Shift+L: show and unlock everything.",
+  "@editor.canvas.help.reach": {
+    "description": "Help page of the level editor with a keyboard. W, Ctrl+L and Ctrl+Shift+L are keys; keep them."
+  },
+  "editor.canvas.help.reach_pad": "Tools, then Hide or lock: hide objects, rings or level marks, lock what is selected, or show and unlock everything.",
+  "@editor.canvas.help.reach_pad": {
+    "description": "Help page of the level editor with a gamepad. Tools is the round tool menu; Hide or lock is the entry in it."
+  }
+}

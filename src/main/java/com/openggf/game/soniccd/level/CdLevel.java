@@ -1,6 +1,5 @@
 package com.openggf.game.soniccd.level;
 
-import com.openggf.data.compression.NemesisReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.ObjectTerrainProbeLayout;
 import com.openggf.game.soniccd.CdPeriod;
@@ -21,9 +20,7 @@ import com.openggf.level.Pattern;
 import com.openggf.level.SolidTile;
 import com.openggf.level.objects.ObjectSpawn;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.nio.channels.Channels;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -55,6 +52,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         com.openggf.game.internal.CollisionChunkOriginReadsBlank,
         com.openggf.game.internal.VerticalScrollWrapAtTop,
         com.openggf.game.internal.BackgroundRowLayout,
+        com.openggf.game.internal.LevelControlLock,
         com.openggf.game.internal.NativeProjectLevel {
     private static final int SONIC_PALETTE_ID = 3;   // LevelStart: moveq #3,d0; bsr LoadPalette (scddisasm/src/Level/Main.asm:240-243)
     private static final int CHUNK_BYTES = 0x200;     // GetBlockData: subq.b #1; ror.w #7 (Block Draw.asm:217-219)
@@ -92,6 +90,8 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
     private com.openggf.game.soniccd.objects.common.CdLevelFlags flags;
 
     public CdStageDemo demo() { return demo; }
+
+    @Override public boolean controlsLocked() { return flags != null && flags.ctrlLocked; }
 
     /** The common objects' level flags; goodFuture starts set for a Good Future stage. */
     public com.openggf.game.soniccd.objects.common.CdLevelFlags flags() {
@@ -575,7 +575,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         List<byte[]> decoded = new ArrayList<>();
         int end = 0;
         for (int[] cue : cues) {
-            byte[] data = nemesis(image, cue[0]);
+            byte[] data = image.nemesis(cue[0]);
             decoded.add(data);
             end = Math.max(end, cue[1] + data.length / Pattern.PATTERN_SIZE_IN_ROM);
         }
@@ -608,7 +608,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
 
     /** 16x16 mappings ("blocks" natively, {@link Chunk} in the shared model) and their collision IDs. */
     private void loadBlockMappings(CdStageImage image, int blocks, int collision) throws IOException {
-        byte[] data = nemesis(image, blocks);
+        byte[] data = image.nemesis(blocks);
         chunkCount = data.length / Chunk.CHUNK_SIZE_IN_ROM;
         chunks = new Chunk[chunkCount];
         for (int i = 0; i < chunkCount; i++) {
@@ -707,9 +707,5 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         int flags = (p.yWord() >>> 14) & 3;
         return new ObjectSpawn(p.x(), y, p.idByte() & 0x7F, p.subtype(), flags,
                 (p.idByte() & 0x80) != 0, p.yWord(), p.layoutIndex());
-    }
-
-    private static byte[] nemesis(CdStageImage image, int offset) throws IOException {
-        return NemesisReader.decompress(Channels.newChannel(new ByteArrayInputStream(image.tail(offset))));
     }
 }

@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.objects.mmz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.zones.mmz.MmzStageSignals;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.TouchResponseListener;
@@ -24,7 +23,6 @@ import java.util.List;
  * destroys it, anyone else is hurt). The player's control hold is {@link MmzStageSignals#revolveHold()} (the
  * {@code oVar2C} bit 0 the Revolve Door also uses).
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzScarabBody extends MmzBadnik implements TouchResponseListener, SpawnRewindRecreatable {
     /** oVar2A: the spawner's slot, which the beetle tests each turn ({@code cmpi.b #$2F,obj.id(a1)}). */
     private int spawnerSlot = -1;

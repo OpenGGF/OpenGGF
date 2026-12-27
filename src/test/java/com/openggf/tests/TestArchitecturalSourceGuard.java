@@ -490,6 +490,7 @@ class TestArchitecturalSourceGuard {
             GameplayModeContext boundGameplayContext(); GameplayModeContext resolvedGameplayContext();
             void setGameMode(GameMode mode); void requestSessionSave(SaveReason reason);
             TitleScreenProvider titleScreen(); void returnToTitleScreen();
+            boolean ownLevelsFinished(); void returnToMasterTitle();
             """;
 
     @Test

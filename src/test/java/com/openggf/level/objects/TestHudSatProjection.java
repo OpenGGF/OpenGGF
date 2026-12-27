@@ -157,6 +157,27 @@ class TestHudSatProjection {
         assertTimeCells(timeOver, "9:59", 56, 64, 72, 80);
     }
 
+    /** A custom level may switch its time limit off. Its clock must not stop at 9:59 while play goes on. */
+    @Test
+    void aLevelWithoutATimeLimitShowsTheRealTimeAfterNineFiftyNine() {
+        var state = new com.openggf.game.LevelGamestate();
+        levelState = state;
+        state.getTimer().setLimitSeconds(-1);
+        state.setTimerFrames(9 * 3600 + 59 * 60);
+        assertTimeCells(prepare(320, () -> { }), "9:59", 56, 64, 72, 80);
+        for (int frame = 0; frame < 120; frame++) state.update();
+        assertFalse(state.isTimeOver());
+        assertTimeCells(prepare(320, () -> { }), "10:01", 56, 64, 72, 80, 88);
+        assertEquals(40, hud.presentationReadouts().get(1).valueWidth());
+        var counters = SpritePresentationRenderer.prepare(graphics, CAMERA_X, CAMERA_Y,
+                () -> HudProfileAccess.drawVBlankCounters(hud, state, null, true));
+        assertTimeCells(counters, "10:01", 56, 64, 72, 80, 88);
+
+        state.getTimer().setLimitSeconds(0);
+        assertTrue(state.isTimeOver());
+        assertTimeCells(prepare(320, () -> { }), "9:59", 56, 64, 72, 80);
+    }
+
     private static void assertTimeCells(SpritePresentation.Frame frame, String topRow, int... positions) {
         var tiles = frame.tiles().stream().filter(tile -> tile.y() == 24
                         && tile.patternId() >= DIGIT_BASE && tile.patternId() <= DIGIT_BASE + 20)

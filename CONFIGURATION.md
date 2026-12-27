@@ -1,6 +1,6 @@
 # Configuration Reference
 
-This reference follows **0.8 on develop**, which matches 0.8.20261226. Published 0.7 packages may
+This reference follows **0.8 on develop**, which matches 0.8.20261227. Published 0.7 packages may
 have fewer settings and different menus.
 
 The native build keeps `config.yaml` beside the executable. On macOS
@@ -149,6 +149,7 @@ ui:
 | `WIDESCREEN_DORMANT_STYLE` | `display.widescreenDormantStyle` | string | `"NORMAL"` | Appearance of dormant objects and rings in the extra width when using `display.widescreenDrawMode: "NATIVE"`. Use `"GREYSCALE"` for opaque desaturation or `"HIDDEN"` to hide them. Takes effect at the next level load. |
 | `DISPLAY_HUD_ANCHOR` | `display.hudAnchor` | string | `"DEFAULT"` | Horizontal position of the score/time/rings/lives HUD on widescreen profiles: `"DEFAULT"` keeps the centered native-frame position; `"LEFT_EDGE"` anchors it to the screen's left edge. Both settings produce the same position at native 4:3. |
 | `DISPLAY_HUD_TIME_HUNDREDTHS` | `display.hudTimeHundredths` | bool | `false` | Show hundredths of a second in the HUD's TIME (`0:00.00`), as Sonic CD does, in each game's own HUD digits (the point is the lower dot of the game's colon). The original three games show whole seconds. Read when a level starts. Mods can also ask for it during a run (`RunHandle.setHudTimeHundredths`). |
+| `DISPLAY_INPUT_VISUALISER` | `display.inputVisualiser` | bool | `false` | Highlight player one’s held Mega Drive buttons on a small controller during play and replays. Takes effect on save. |
 | `DISPLAY_SPRITE_SCANLINE_LIMIT` | `display.spriteScanlineLimit` | bool | `false` | Settings → Display → Picture: Sprite scanline limit. Enforce the original per-scanline sprite-piece and declared-pixel-width budgets (H40: 20 pieces / 320 pixels; H32: 16 / 256). Turn off to remove both per-line budgets, overflow carry and total sprite-table capacity. Explicit sprite masks still apply. Normal play defaults to off. TraceCaptureTool temporarily enables native budgets for ROM image comparisons and restores the caller preference on completion or failure. Other visual parity probes must explicitly enable it. Applies when preparing the next sprite table after saving; does not change gameplay or trace comparison state. |
 | `DISPLAY_JAPANESE_GRAPHICS` | `display.japaneseGraphics` | bool | `false` | **Settings → Display → Picture → Japanese graphics** selects the Japanese artwork in Sonic 2 and Sonic 3 & Knuckles on the next launch. The games show Miles where the international graphics say Tails and omit the corresponding trademark symbols. Menu language and PAL/NTSC timing are independent. |
 
@@ -331,17 +332,17 @@ A player's Sonic CD disc is resolved in this order, first match wins:
 
 A configured sheet that is not the USA disc is refused with the same message as a
 wrong disc found by the search. The disc is verified against the USA release when
-the game starts, and `roms.default: scd` boots it without the master title. Sonic CD
-has no launch profile. Its saves
-are `<save root>/soniccd/slot0.json`. Tests and tools name the disc, and the
+the game starts. For a direct launch set `roms.default` to `scd` and
+`startup.masterTitleScreen` to `false`. The hub saves Sonic CD's **Game Setup**
+under `launch.cd`. The game keeps its saves in `<save root>/soniccd/slot0.json`. Tests and tools name the disc, and the
 native recordings the tests compare with, by JVM system properties
 (`-D<name>=<value>`); nothing of either is committed. See
 [game status](docs/guide/playing/game-status.md#sonic-cd-development-preview).
 
 | Property | Read by | Meaning |
 |----------|---------|---------|
-| `soniccd.media.root` | Sonic CD tests; `GameplayCaptureTool --game scd`, `TraceCaptureTool` for a Sonic CD trace directory, `SonicCdEndingCaptureTool`; the launcher | Directory holding `USA/<disc>.cue` (the first `.cue` there, with its track files). When set, it wins over `roms.soniccd` and the ROM-folder search. Unset: the launcher and tools search the ROM folder; the tests skip. |
-| `soniccd.disc.path` | Sonic CD tests; the same tools and the launcher | The USA disc's `.cue` sheet or `.chd` itself. Used when `soniccd.media.root` is unset; like it, wins over `roms.soniccd` and the ROM-folder search, and a disc that is not the USA one is refused. The queued test wrappers set it from a USA CHD in the worktree, `--rom-directory` or the main checkout, identified by the CHD v5 header's raw-data SHA-1. Tests that need the regional folders or a CUE sheet still need `soniccd.media.root`. |
+| `soniccd.media.root` | Sonic CD tests, `GameplayCaptureTool --game scd`, `TraceCaptureTool` for CD traces, `SonicCdEndingCaptureTool` and the launcher | Directory containing `USA/`. The launcher prefers the first `.cue` with its track files. If no `.cue` is present it looks for a `.chd` there. When set, it wins over `roms.soniccd` and the ROM-folder search. If unset, the launcher and tools check `soniccd.disc.path` before the configured disc and folder. Tests needing a regional layout still require the root. |
+| `soniccd.disc.path` | Sonic CD tests; the same tools and the launcher | The USA disc's `.cue` sheet or `.chd` itself. Used when `soniccd.media.root` is unset; like it, wins over `roms.soniccd` and the ROM-folder search, and a disc that is not the USA one is refused. The queued test wrappers set it from a USA CHD in the worktree, `--rom-dir` or the main checkout, identified by the CHD v5 header's raw-data SHA-1. Tests that need the regional folders or a CUE sheet still need `soniccd.media.root`. |
 | `soniccd.native.root` | Sonic CD tests | Root of the user-local BizHawk recordings (traces, movies, screenshots, RAM probes). Default `<soniccd.media.root>/../native` when a media root is set, else none (the tests skip). Absent files skip the test. |
 | `soniccd.fixtures.root` | `TestSonicCdFixtureFrontier`, `TestObj3Probe` | Fixture set to replay. Default `<native root>/rehost-fixtures` (14-second stage fixtures); `<native root>/rehost-long` holds the full-act routes. |
 | `soniccd.fixture.payloads` | `TestSonicCdFixtureFrontier` | Comma-separated stage programs (`R11A,R31B`); default all 70. |
@@ -370,9 +371,9 @@ set, and classifies skips with
 | `SHOW_LEGAL_DISCLAIMER_ON_STARTUP` | `startup.legalDisclaimer` | bool | `true` | Show the legal disclaimer screen on engine startup before the master title screen. White text on black, 5-second readability gate, any-key dismiss, fade-in/out transitions. Set `false` for headless tests, trace replay sessions, or CI runs that should not have to drive past this screen. |
 | `MASTER_TITLE_SCREEN_ON_STARTUP` | `startup.masterTitleScreen` | bool | `true` | Show the master title / game-selection screen on launch. When `false`, boots directly into the game set by `DEFAULT_ROM`. |
 | `TITLE_SCREEN_ON_STARTUP` | `startup.titleScreen` | bool | `true` | Show the game-specific title screen (e.g. Sonic 2 title screen) before gameplay. Ignored when `MASTER_TITLE_SCREEN_ON_STARTUP` is true and game selection is pending. |
-| `SKIP_MOD_ZONE_TITLE_CARDS` | `mods.skipModZoneTitleCards` | bool | `true` | Skip Sonic 2 title cards for additive mod zones until mod-supplied title-card art is supported. Stock cards still use the active zone registry name. |
-| `LEVEL_SELECT_ON_STARTUP` | `debug.startup.levelSelectOnStartup` | bool | `false` | Jump straight to the level select screen instead of the title screen. Useful for development. Ignored (with the level-select key) when the active game module hides the level select. |
-| `S3K_SKIP_INTROS` | `debug.startup.s3kSkipIntros` | bool | `false` | (S3K only) Skip zone intro sequences such as the AIZ biplane cutscene and boot straight into playable gameplay. |
+| `SKIP_MOD_ZONE_TITLE_CARDS` | `mods.skipModZoneTitleCards` | bool | `true` | Skip the Sonic 2 title card of a mod zone whose acts have no name of their own. Levels made in the editor and levels from a level file have one, so they always show their card. |
+| `LEVEL_SELECT_ON_STARTUP` | `debug.startup.levelSelectOnStartup` | bool | `false` | Open level select when `startup.titleScreen` is false. Also set `startup.masterTitleScreen` to false to skip the game picker. Ignored (with the level-select key) when the active game module hides the level select. |
+| `S3K_SKIP_INTROS` | `debug.startup.s3kSkipIntros` | bool | `false` | Skip Sonic 3 & Knuckles zone introductions such as the Angel Island biplane sequence. The hub and title screen have separate settings. |
 
 ---
 
@@ -459,9 +460,9 @@ Games without a ROM stay on the shelf with a **ROM MISSING** card and a
 Focus moves between three rows with Up/Down:
 
 1. **Header tabs**, engine-wide: **Mods** (with the enabled-mod count),
-   **Settings**, **Extras** (only when mods add title entries), **Advanced**, **Quit**.
+   **Settings**, **Extras** (when built-in tools, examples, other mods or licences add entries), **Advanced**, **Quit**.
 2. **The game card**. Left/Right changes game (wrapping), `Enter`/A starts it.
-3. **Actions** for the selected game: **Start**, **Game Setup**, **Recordings**.
+3. **Actions** for a stock game include **Start**, **Game Setup** and **Playback**.
    Standalone mod games offer Start only. A missing stock ROM replaces Start with
    **Locate ROM**, opening a file picker. The selected image is identified by its
    contents before its path is saved; any filename is accepted. Cancelling leaves
@@ -470,7 +471,7 @@ Focus moves between three rows with Up/Down:
 The quiet badges below the game name report the saved setup, such as
 `SONIC & TAILS`, `4:3`, `REWIND ON` or `2 MODS`; they are not controls.
 Amber means a value is set for this game only. Long configurations end with
-`+N options`; Game Setup shows the full configuration. Pagination dots are also
+`+N MORE`. Game Setup shows the full configuration. Pagination dots are also
 status only; game selection stays on the carousel. With Extras present at narrow
 widths, Advanced is labelled **More** and Mods omits its count to preserve branding.
 
@@ -608,8 +609,10 @@ Hold a direction to repeat after a short delay; confirmation and Back never repe
 Prompts use Xbox A/B/Y, PlayStation Cross/Circle/Triangle, or physical button
 positions South/East/North for unrecognized controllers.
 
-Mods also keeps a draft: **Apply** saves without leaving, while Back asks before
-discarding unsaved changes. Applied mod changes still require a restart. The Playback library loads in the background with a visible Cancel action.
+**Mods** keeps a draft. Back asks before discarding unsaved changes.
+**Apply** saves and reloads mods at the title. You can keep OpenGGF open.
+
+The Playback library loads in the background with a visible Cancel action.
 
 **Advanced** offers **Playback browser** for recordings, BK2 movies and ROM trace
 replays across all games, **Advanced settings** and **Controls / help** in compact rows.
@@ -623,9 +626,9 @@ display and capture shortcuts remain available while the game card is focused,
 but yield to the other hub rows and child pages so typing or rebinding a key
 cannot change unrelated settings. Playback shortcuts do not run on the master title.
 
-Recordings has a separate options page for the target frame, pause-on-desync,
-fast-forward, playback, and full recording details. Time Attack is the bundled
-Time Attack mod's entry; see [Time Attack (bundled mod)](#time-attack-bundled-mod). Mods exposes **Details**, **Order**, **Notices**, and
+In **Playback**, a recording has a separate options page for the target frame, pause-on-desync,
+fast-forward, playback, and full recording details. The Time Attack example adds its own entry under **Extras**.
+See the [Time Attack example](#time-attack-bundled-mod). Mods exposes **Details**, **Order**, **Notices**, and
 **Apply**, with paginated findings and confirmations. Trace replay lists,
 loading/failure pages, standalone New Game/Continue, and help share the same
 native typography and keyboard/controller navigation.
@@ -697,14 +700,14 @@ Stock defaults:
 | `LAUNCH_S3K_SIDEKICK` | `launch.s3k.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S3K_SOUNDTRACK` | `launch.s3k.soundtrack` | enum | `"s3k"` | Use `"s3k"` for Sonic 3 & Knuckles music or `"s3"` for the Sonic 3 versions. Applies on the next manual launch. |
 
-Allowed launch profile enums:
+Launch profile values
 
 | Field | Values |
 |-------|--------|
 | `crossGameSource` | `"off"`, `"s1"`, `"s2"`, `"s3k"`, `"scd"`, `"custom"`. A preset naming the host becomes `"off"`. |
 | `aspect` | `"global"`, `"NATIVE_4_3"`, `"WIDE_16_10"`, `"WIDE_16_9"`, `"ULTRA_21_9"`, `"SUPER_32_9"` |
-| `mainCharacter` | `"sonic"`, `"tails"`, `"knuckles"`; selectable values are donor-gated. |
-| `sidekick` | `"none"`, `"sonic"`, `"tails"`, `"knuckles"`; selectable values are donor-gated. |
+| `mainCharacter` | `"sonic"`, `"tails"`, `"knuckles"` or an available mod character such as `"mica-and-talon:mica"` from the MICA and TALON example. Choices depend on the host and donor. |
+| `sidekick` | `"none"` for solo play or a comma-separated list of available character codes in follow order. |
 
 ---
 
@@ -935,8 +938,9 @@ capture:
   the published container and audio mux, just as they do for live recording.
 
 Both paths require `ffmpeg` on `PATH`; live media verification and inspection
-also use `ffprobe`. Live recording is distinct from the Shift+F9
-`debug.recording.recordKey` input/movie recorder. Rewind is blocked while
+also use `ffprobe`. Live recording is separate from input recording.
+Use Shift with Record (F9 by default, `debug.recording.recordKey`) to
+start an input recording. Rewind is blocked while
 an input/movie recording is active, because its input log cannot represent
 rolling the world back. Stop that recording before rewinding.
 
@@ -1003,8 +1007,8 @@ Audio: headless capture installs `HeadlessSmpsAudioBackend`, a true no-device SM
 
 ## Time Attack (bundled mod)
 
-Time Attack and multiplayer racing ship as the bundled, enabled-by-default **Time Attack**
-mod. Open it through **Extras > Time Attack**; disable or re-enable it in **Mods**.
+The **Time Attack** example includes multiplayer racing and starts enabled on desktop.
+Open it through **Extras → Time Attack**. Switch it off or on in **Mods**.
 The engine no longer owns `timeAttack.*` settings. On its first opening, the mod imports
 previous retry, network and minimap preferences from `config.yaml` or legacy `config.json`,
 including the engine's `.bak` and numbered backup files, if it has no `settings.txt` yet.
@@ -1232,13 +1236,13 @@ The allowance and stage/life-loss controls are in Settings → Gameplay and are 
 | `PLAYBACK_FAST_RATE_KEY` | `debug.playback.fastRateKey` | key | `""` / unbound | Cycle playback rate (1x/2x/4x/8x). |
 | `PLAYBACK_RESET_TO_START_KEY` | `debug.playback.resetToStartKey` | key | `""` / unbound | Reset the BK2 cursor to `PLAYBACK_START_OFFSET_FRAME`. |
 | `PLAYBACK_START_OFFSET_FRAME` | `debug.playback.startOffsetFrame` | int | `0` | Starting frame offset for BK2 playback. |
-| `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | key | `F9` | `Shift+Record` starts recording from live `LEVEL` mode or opens the common Playback browser filtered to the selected game; plain Record stops an active recording. |
+| `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | key | `F9` | `Shift+F9` starts recording in a level or opens Playback at the hub by default. Press Record alone to stop recording. If Level select uses the same key, stopping takes priority. |
 | `TEST_MODE_ENABLED` | `debug.testMode.enabled` | bool | `false` | Open the common Playback browser locked to supported V5 traces and runs in `debug.testMode.catalogDir`, then play the selected trace in the live engine. Back or catalog cancellation/failure releases test mode; successful launch retains it. Dev-only. **When `true`, `DISPLAY_ASPECT` is always forced to `NATIVE_4_3` (320×224) regardless of its configured value** — trace replay and test-mode runs are parity-critical and must always run at 320×224. |
 | `TRACE_CATALOG_DIR` | `debug.testMode.catalogDir` | string | `"src/test/resources/traces"` | V5 trace/run directory scanned by the Playback browser, including automatic test mode. Resolved against `user.dir`. |
 | `TRACE_SHOW_DESYNC_GHOSTS` | `debug.traceRender.showDesyncGhosts` | bool | `true` | In Trace Test Mode and trace capture, render the desync ghost(s). |
 | `TRACE_SHOW_GAME_HUD` | `debug.traceRender.showGameHud` | bool | `true` | Render the game HUD (rings/score/time) during trace replay/capture. |
 | `TRACE_SHOW_DEBUG_HUD` | `debug.traceRender.showDebugHud` | bool | `false` | Render the debug HUD during trace replay/capture; individual panels follow the existing `DebugOverlayToggle` states. |
-| `DISCORD_RICH_PRESENCE_ENABLED` | `discord.enabled` | bool | `true` | Publish OpenGGF menu and gameplay status through the local Discord desktop client when available. Set this to `false` to opt out. Tests, headless tools and launches from linked Git worktrees automatically suppress presence. |
+| `DISCORD_RICH_PRESENCE_ENABLED` | `discord.enabled` | bool | `true` | Publish OpenGGF menu and gameplay status through the local Discord desktop client when available. Set this to `false` to opt out. Tests, CI, coding agents, hidden windows and linked Git worktrees skip Discord automatically. For a single launch, set `OPENGGF_DISCORD_PRESENCE=off` or pass `-Dopenggf.discord.presence=off` to Java. |
 | `DISCORD_RICH_PRESENCE_SHOW_TIMER` | `discord.showTimer` | bool | `true` | Show the level timer in Discord. Special stages, their results and bonus stages omit the level timer. |
 | `DISCORD_RICH_PRESENCE_SHOW_ZONE` | `discord.showZone` | bool | `true` | Show the zone and act, special stage number or bonus stage name in Discord. The special stage number stays visible through results. Turn this off to hide stage details while keeping the game and character or team visible. |
 
@@ -1251,132 +1255,46 @@ Trace playback retains its configured checkpoint interval.
 
 ### Level Editor (experimental)
 
-**F4** switches between level editing and the [Stageplay workspace](docs/guide/creating/stageplay.md)
-in both editor frontends. Stageplay owns its input while active: Space plays/pauses,
-left/right steps frames, Shift steps 60 frames, K directs the selected actor, C
-toggles camera direction, R records a take and F1 opens its commands. In a Live
-take, A/D move, S brakes and W jumps; a Posed take moves with WASD; Space or Esc
-stops recording. Stageplay settings live in the scene file, and these shortcuts are
-currently fixed. The [Stageplay reference](docs/guide/creating/stageplay-reference.md#in-engine-editor-commands-and-keys)
-lists every key for both editors.
+Open **Advanced → Editor projects** at the master title to create, open or import
+levels. The [level editor guide](docs/guide/creating/level-editor.md) shows how, and the
+[reference](docs/guide/creating/level-editor-reference.md) has the exact rules for
+projects, playtests and exports.
 
-Open **Advanced → Editor projects** at the master title to create, open, or import
-levels. Choose **New blank level**, then a game and ROM asset source. Entering from
-a supported gameplay layout adopts it as a project; **Clone this layout** makes
-a copy of an open document. Native collision remaps such as S1 loops cannot be
-cloned into a flat authored level. The [level editor guide](docs/guide/creating/level-editor.md)
-covers the complete workflow and supported scope.
+`EDITOR_ENABLED` / `debug.flags.editor` lets `Shift+Tab` open the editor from ordinary
+gameplay. It is off by default. Projects opened from the title don't need it.
 
-`EDITOR_ENABLED` / `debug.flags.editor` allows `Shift+Tab` entry from ordinary
-gameplay. While editing a project, the same shortcut switches to/from its
-playtest. Editor key/mouse shortcuts are hardcoded and are not configurable in
-`config.yaml`.
+The editor's keys and controller buttons are fixed. They can't be changed in
+`config.yaml` and don't follow the gameplay [Key Bindings](#key-bindings). The ones you
+need first:
 
 | Input | Action |
 |-------|--------|
-| `Shift+Tab` | Switch between the editor document and its playtest |
-| `F5` | Start a fresh current-project playtest at the authored start; does not save |
-| `F1` / controller Menu | Open the editor menu: everyday commands, projects, the full command sheet and **Exit to title** (asks to save first) |
-| Arrows / gamepad menu directions | Step whole blocks (8 pixels for objects/rings), or move selection in an open library |
-| `Tab` / north controller button | Open the library for the current brush kind |
-| `Page Up` / `Page Down` | Move through pages in an open library |
-| `Enter` / South in a library | Select the highlighted brush |
-| `O` | Cycle terrain, objects, and rings |
-| `Space` / left click | Place or apply the brush |
-| `E` / right click | Pick nearby terrain or a spawn |
-| `Delete` | Erase terrain or delete a spawn |
-| `M` | Move the selected spawn to the world cursor |
-| `L` | Toggle FG / BG |
-| `Enter` / `Escape` | Descend / ascend the hierarchy |
-| `H` / `J` | Flip a selected block/chunk cell or object horizontally / vertically |
-| `G` / `T` in Chunk view | Cycle pattern palette / toggle priority |
-| `=` / `-` with an object selected | Increase / decrease that object's subtype |
-| `R` with an object selected | Toggle respawn tracking |
-| `Ctrl+Z` / `Ctrl+Y` / `Ctrl+S` | Undo / redo / save the project |
-| `Ctrl+Shift+E` | Export to a new chosen directory |
-| `C` / `P` | Toggle collision overlay / select collision path |
-| `V` in Block view | Cycle the selected cell's collision mode |
-| `[` / `]` | Decrease / increase the selected chunk's collision-profile index |
-| Left drag in World | Paint terrain as one undoable stroke |
-| `F2` with an object selected | Named property list in HUD; desktop uses its inspector |
-| `F3` | Authored level settings: background scroll source, water height and allowed team |
-| `Shift` + left drag / `F6` at two corners | Rectangular world-cell selection |
-| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Copy / cut / preview paste of region |
-| `Enter` / `Escape` with paste preview | Commit / cancel paste |
-| Middle drag / `Ctrl+arrows` | Pan canvas independently of cursor |
-| Mouse wheel / `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Zoom 0.25×–8× / reset to 1× |
+| `F1` / Menu | Editor menu, with every command and its key |
+| `Tab` / Y or Triangle | Library |
+| `O` | Next: terrain, objects, rings |
+| `G` | Ground brush |
+| `Q` / hold View | Tools wheel |
+| `W` | Whole level |
+| `F2` / `F3` | Object properties / level settings |
+| `Shift+Tab` / `F5` | Playtest from the cursor, and return / playtest from the start |
+| `Ctrl+Z` / `Ctrl+Y` or `Ctrl+Shift+Z` | Undo / redo |
+| `Ctrl+S` | Save the project |
 
-Bindings live in `EditorInputHandler` and are independent of gameplay Key
-Bindings. Library sheets, project forms, and the editor menu own their input
-while open. HUD clicks cannot paint through to the world.
+[Level editor controls](docs/guide/playing/controls.md#experimental-level-editor) lists all
+of them. While the editor is open it owns the gamepad, so Genesis mappings, debug and
+rewind buttons do nothing.
 
-The editor draws a controller-first HUD at window resolution around the
-integer-scaled level: a top bar, a ten-slot brush hotbar and live button
-prompts for the pad family in use (Xbox, PlayStation or keyboard). While it is
-shown it owns the gamepad, so Genesis mappings, debug and rewind buttons do not
-fire in the editor. The HUD is the only built-in editor UI; initialisation
-failures propagate as engine errors.
+`F4` switches between the level and the
+[Stageplay workspace](docs/guide/creating/stageplay.md), which has its own fixed keys. See
+the [Stageplay reference](docs/guide/creating/stageplay-reference.md#in-engine-editor-commands-and-keys).
+
 A separate desktop editor, [OpenGGF-Editor](https://git.openggf.com/OpenGGF/OpenGGF-Editor),
-replaces the HUD when its jar is on the class path; the engine finds it through the
-`EditorWindowChrome` service.
-With the HUD, `Tab` opens the library sheet, `F1` the editor menu, `Q` the tools
-wheel and `1`–`0` choose a hotbar slot; the other keys above are unchanged.
+replaces the built-in interface when its jar is on the class path. The engine finds it
+through the `EditorWindowChrome` service.
 
-| Controller | Action |
-|------------|--------|
-| Left stick / D-pad | Move the cursor (D-pad steps whole blocks) or the cell in Block/Chunk view |
-| Right stick | Move the cursor quickly |
-| South (A / Cross) | Paint or place; hold and steer to paint one undoable stroke |
-| West (X / Square) | Pick what is under the cursor |
-| North (Y / Triangle) | Open the library for the current brush kind |
-| LB / RB | Previous / next hotbar brush; page the library or menu |
-| RT / LT | Edit the block or chunk under the cursor / go back up |
-| East (B / Circle) | Back: close a sheet or return to the parent view |
-| View (hold) | Tools wheel; steer and release, or use the D-pad and South |
-| Menu | Editor menu: save, playtests, projects, every editor command and Exit to title |
-| L3 / R3 | Toggle FG/BG layer / collision overlay |
-| Hold LB+RB, left stick / D-pad up/down | Pan canvas / zoom 0.25×–8× |
-| Object properties: up/down / left/right | Choose named field / change value |
-| Level palette: LB/RB, up/down, left/right | Choose color, RGB channel, native value |
-
-#### Projects, playtests, and export
-
-**Save project as** creates a complete `.ogfproject`; `Ctrl+S` saves to that path.
-Projects retain environment/team settings, campaign order, imported-art reservations, art, palettes, collision profiles, both layouts, typed gizmo placements and ring
-groups, game/source identity, and launch properties. They are independent of
-stock gameplay saves and legacy sidecars. Failed saves preserve the preceding
-project. Missing object keys remain in the document and block playtest until
-resolved, rather than disappearing on the next save.
-
-**Level properties** edits name, start, bounds, music, and the S3K object family.
-**Resize level** uses block cells (256 pixels for S1, 128 for S2/S3K), preserves
-overlap, adds empty terrain, and requires explicit crop authorization when shrinking.
-The start is clamped into the resized bounds. Resize and bounds changes establish
-new editing checkpoints. **Close project** offers Continue editing / Save and
-continue / Discard changes and continue for an unsaved document. Music accepts
-`stock:<decimal id>` or `owner:key`.
-
-**Playtest from level start**, **Playtest from cursor**, and `F5` construct fresh
-runtime snapshots of the current project. Returning restores authored data, selection,
-and history. Playtest changes do not alter the document, trigger destructive
-auto-save, or write stock gameplay saves.
-
-**Export level** uses the project properties and chooses a new destination each
-time; an existing directory is never replaced. S1/S2 use `ModLevelDefinition` v1 with
-16×16/8×8 blocks respectively. S3K uses v2 with explicit `S3KL`/`SKL` object-family
-metadata and sparse palette claims. S3K's engine-provided
-`openggf:authored-goal` object supplies an authored finish without repurposing a
-numeric stock ID.
-
-The exporter validates complete references, exact Genesis colors, and destination
-host capabilities, then reads back the staged directory before publication.
-Projects preserve exact RGB and larger native libraries; a project save does not
-certify a portable export. Unsupported native stock objects/events or host-owned
-palette cells produce actionable errors and leave the project intact.
-
-Exports contain ROM-derived data as well as authored changes. OpenGGF does not
-grant redistribution rights to Sega assets. Treat them as local development
-material unless you have permission to distribute every included asset.
+An exported level contains data from the ROM as well as your changes. OpenGGF doesn't
+grant redistribution rights to Sega assets. Treat exports as local development material
+unless you have permission to distribute every included asset.
 
 ---
 
@@ -1522,7 +1440,7 @@ The gamepad Back/Select/View button on the primary connected pad is a hardcoded 
 
 | `PAUSE_KEY` | `input.pause` | `257` | Enter | Pause / unpause the game (`userPaused`): shows the top-right `PAUSE` plate and halts audio. Live Player 1 Start can also toggle this pause. In campaign levels with the cartridge slow-motion cheat unlocked, both bindings enter the cartridge pause loop, where A exits to title, held B plays every other frame, C advances one frame, and Start resumes. |
 | `FRAME_STEP_KEY` | `debug.keys.frameStep` | `81` | Q | Advance one frame while paused. The gamepad right bumper (RB/R1) on the primary connected pad also steps a frame, unconditionally (not remappable). |
-| `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | `298` | F9 | `Shift+Record` starts/opens user recording flows; plain Record stops active recording. |
+| `RECORDING_RECORD_KEY` | `debug.recording.recordKey` | `298` | F9 | `Shift+F9` starts recording or opens Playback by default. Press Record alone to stop recording. |
 | `TRACE_REWIND_KEY` | `debug.traceRewind.key` | `82` | R | Hold during visual Trace Test Mode replay to rewind deterministic engine state in real time, including reverse audio presentation and restored fade snapshots. |
 | `LIVE_REWIND_KEY` | `rewind.liveKey` | `82` | R | Hold during live level play to rewind deterministic gameplay state when `LIVE_REWIND_ENABLED` is true, including reverse audio presentation and restored fade snapshots. The gamepad left bumper (L1/LB) on the primary connected pad also holds rewind, unconditionally (not remappable). |
 | `LIVE_REWIND_HALF_SPEED_KEY` | `rewind.liveHalfSpeedKey` | `341` | Left Ctrl | Modifier held together with the rewind key for half-speed rewind (one engine step every other frame; reverse audio plays slow-motion). The mirrored left/right variant of a modifier key also counts. Holding both speed modifiers cancels back to normal speed. |
@@ -1557,7 +1475,7 @@ music/menu cues continue; host pause retains the engine's silent presentation.
 |-----|-----------|---------|----------|-------------|
 | `NEXT_ACT` | `debug.keys.nextAct` | `266` | PAGE_UP | Skip to the next act within the current zone. |
 | `NEXT_ZONE` | `debug.keys.nextZone` | `267` | PAGE_DOWN | Skip to the first act of the next zone. |
-| `DEBUG_MODE_KEY` | `debug.keys.debugMode` | `68` | D | Toggle free-fly debug movement mode (requires `DEBUG_VIEW_ENABLED`). The gamepad north face button (Y/Triangle) on the primary connected pad also toggles it when debug tools are enabled (not remappable). |
+| `DEBUG_MODE_KEY` | `debug.keys.debugMode` | `68` | D | Toggle free movement. Enable `DEBUG_VIEW_ENABLED` and select `"engine"` for `debug.flags.levelDebugMode` in games with native placement. The primary pad’s north button (Y/Triangle) has the same requirements and cannot be remapped. |
 | `DEBUG_LAST_CHECKPOINT_KEY` | `debug.keys.lastCheckpoint` | `67` | C | Reload at the furthest-right checkpoint, initializing destination events without losing a life. |
 | `LEVEL_SELECT_KEY` | `debug.keys.levelSelect` | `298` | F9 | Open the level select screen at runtime. |
 | `TEST` | `debug.keys.test` | `84` | T | Generic test button used during development. |
@@ -1632,15 +1550,17 @@ stored in `config.yaml`.
 
 ### Optional mod catalogue
 
-On desktop, **Mods → Discover → Online mods** opens the
+On a standard desktop build, **Mods → Discover → Online mods** opens the
 [signed data catalogue](docs/modding/formats/catalogue.md) from WebZone.
 The [desktop defaults](src/main/resources/META-INF/openggf/webzone-catalogue.properties)
-pair the service URL with its Ed25519 public key. No code feed is enabled.
+pair the service URL with its Ed25519 public key. Builds with a separate
+official feed show [one list in Discover](docs/modding/installing-mods.md#discover-a-data-pack).
+That list checks the configured feeds on the first visit.
 
-To browse only the bundle, start with `-Dopenggf.catalogue.url=`.
+To turn off the data catalogue, start with `-Dopenggf.catalogue.url=`.
 To replace WebZone, supply one source and its independently obtained key.
 Setting any property below replaces the whole pair. An incomplete or invalid
-override leaves only the local bundle available.
+override disables the data catalogue. These settings leave a separate official feed alone.
 
 | Property | Value |
 | --- | --- |
@@ -1815,6 +1735,9 @@ rebuilt. **Extras › Setup guide** opens it at any time; Extras is then always 
   **Stock** `display.aspect: NATIVE_4_3`, `rewind.budgetScope: off`,
   `display.interpolation: false`, `display.spriteScanlineLimit: true`,
   `audio.fmCore: accurate`, `gameplay.loadTimeSimulation: PROFILED`;
+  **Performance (Fast FM)** on Android sets `display.aspect` to `NATIVE_4_3`,
+  `audio.fmCore` to `fast`, `rewind.budgetScope` to `off`, `display.interpolation`
+  to `false`, and both `display.fps` and `display.pacing` to `AUTO`.
   **Balanced** (recommended) uses `display.aspect: WIDE_16_9` and
   `display.widescreenDrawMode: NATIVE` on desktop. **Enhanced** adds
   `display.interpolation: true` and rewind on (the default `act` scope only when

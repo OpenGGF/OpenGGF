@@ -4,10 +4,17 @@ package com.openggf.control;
 public final class InputHandlerInternalAccess {
     public static GamepadStateSource hostGamepads() {
         var source = com.openggf.platform.PlatformRuntime.hostOrDesktop().gamepads();
-        return () -> source.pollDevices().stream()
-                .map(sample -> GamepadStateSource.DeviceState.connected(
-                        sample.id(), sample.name(), sample.buttons(), sample.axes()))
-                .toList();
+        return () -> {
+            var samples = source.pollDevices();
+            if (samples.isEmpty()) return java.util.List.of();
+            var out = new java.util.ArrayList<GamepadStateSource.DeviceState>(samples.size());
+            for (int i = 0, n = samples.size(); i < n; i++) {
+                var sample = samples.get(i);
+                out.add(GamepadStateSource.DeviceState.connected(
+                        sample.id(), sample.name(), sample.buttons(), sample.axes()));
+            }
+            return java.util.List.copyOf(out);
+        };
     }
 
     private InputHandlerInternalAccess() { }

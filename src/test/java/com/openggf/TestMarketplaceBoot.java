@@ -1,0 +1,270 @@
+package com.openggf;
+
+import com.openggf.i18n.UiMessages;
+import com.openggf.io.ModInputLimits;
+import com.openggf.mods.BundledModManifest;
+import com.openggf.mods.BundledModSource;
+import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.ModState;
+import com.openggf.mods.ModStateStore;
+import com.openggf.mods.SemanticVersion;
+import com.openggf.mods.catalogue.SignedFeed;
+import com.openggf.mods.marketplace.ModShelf.State;
+import com.openggf.mods.marketplace.ModShelf.Transfer;
+import com.openggf.tools.modsdk.JarPackager;
+import com.openggf.tools.modsdk.ProjectScaffolder;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.ByteArrayInputStream;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.jar.JarEntry;
+import java.util.jar.JarInputStream;
+import java.util.jar.JarOutputStream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** A signed download from the official store through real boots: loading, trust and ID ownership. */
+class TestMarketplaceBoot {
+    private static final String ID = "sample-game";
+    @TempDir Path temp;
+    private Path mods;
+    private SignedFeed feed;
+    private final List<URLClassLoader> loaders = new ArrayList<>();
+
+    @BeforeEach void setUp() throws Exception {
+        mods = Files.createDirectories(temp.resolve("mods"));
+        feed = new SignedFeed(temp.resolve("feed"));
+        Path jar = temp.resolve("sample.jar");
+        Files.write(jar, TestBundledModBoot.modJar(ID, "1.0.0"));
+        feed.publish(jar);
+    }
+
+    @AfterEach void cleanup() throws Exception {
+        feed.close();
+        ModSubsystem.clearProcess();
+        for (var loader : loaders) loader.close();
+    }
+
+    private ModSubsystem boot() { return boot(BundledModSource.Locator.NONE); }
+
+    private ModSubsystem boot(BundledModSource.Locator bundled) {
+        return ModSubsystem.normalBootLoader(() -> mods.toAbsolutePath().normalize(), ModInputLimits.production(),
+                (game, id) -> true, new TestBundledModBoot.Boundary(), bundled).get();
+    }
+
+    private void install() throws Exception {
+        try (var first = boot()) {
+            var offer = first.shelf().refresh(new Transfer()).entries().getFirst();
+            first.shelf().install(offer, new Transfer());
+        }
+    }
+
+    @Test void aDownloadStartsOffThenLoadsItsCodeWithoutATrustPrompt() throws Exception {
+        install();
+        try (var second = boot()) {
+            assertTrue(second.processCatalog().effective().orderedEnabled().isEmpty());
+            var screen = second.createManager(null).screen();
+            screen.select(0);
+            TestBundledModBoot.press(screen, TestBundledModBoot.Key.ACCEPT);
+            assertFalse(screen.trustArmed());
+            TestBundledModBoot.apply(screen);
+        }
+        assertEquals(List.of(new ModState.Entry(ID, true, 0)), new ModStateStore(mods).load().state().entries(),
+                "trust comes from the signature at each start and is never saved");
+
+        feed.close(); // Playing needs the keys in the build, not the feed.
+        try (var unsigned = boot()) {
+            assertNull(unsigned.shelf());
+            assertTrue(unsigned.processCatalog().effective().orderedEnabled().isEmpty(), "no key, no code");
+        }
+        feed = new SignedFeed(temp.resolve("other-feed"));
+        try (var stranger = boot()) {
+            assertTrue(stranger.processCatalog().effective().orderedEnabled().isEmpty(), "another key's code");
+        }
+    }
+
+    @Test void theCheckedPackageIsWhatRunsAndATamperedOneDoesNot() throws Exception {
+        install();
+        new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry(ID, true, 0))));
+        Path stored;
+        try (var boot = boot(); var runtime = boot.createRuntime()) {
+            assertEquals(List.of(ID), runtime.owners());
+            assertTrue(runtime.rejectedOwners().isEmpty());
+            Class<?> type = runtime.loadOwned(ID, "bundled.Mod");
+            assertNotSame(getClass().getClassLoader(), type.getClassLoader());
+            stored = ((ModDescriptor) boot.processCatalog().scanned().getFirst()).jarPath();
+        }
+        byte[] bytes = Files.readAllBytes(stored);
+        bytes[bytes.length / 2] ^= 1;
+        Files.write(stored, bytes);
+        new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry(ID, false, 0))));
+        try (var boot = boot(); var runtime = boot.createRuntime()) {
+            assertTrue(boot.processCatalog().scanned().getFirst() instanceof ModDescriptor off && !off.hasErrors(),
+                    "a switched-off package is not read at the start");
+            assertTrue(runtime.owners().isEmpty());
+        }
+        new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry(ID, true, 0))));
+        try (var boot = boot(); var runtime = boot.createRuntime()) {
+            assertTrue(runtime.owners().isEmpty());
+            assertFalse(boot.trustedCodeOwners().contains(ID));
+            assertEquals(State.UPDATE_AVAILABLE, boot.shelf().refresh(new Transfer()).entries().getFirst().state());
+        }
+    }
+
+    @Test void aModThePlayerAddedKeepsItsIdAndItsOwnTrustPrompt() throws Exception {
+        install();
+        new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry(ID, true, 0))));
+        Files.write(mods.resolve("mine.jar"), TestBundledModBoot.modJar(ID, "9.0.0"));
+        try (var boot = boot(); var runtime = boot.createRuntime()) {
+            assertFalse(boot.trustedCodeOwners().contains(ID), "the player's own copy still asks first");
+            assertTrue(runtime.owners().isEmpty());
+            assertEquals(State.ID_CONFLICT, boot.shelf().current().entries().getFirst().state());
+        }
+    }
+
+    @Test void builtInOfficialAndDataModsShareOneModsPageAndLoadAfterSwitchingOn() throws Exception {
+        feed.publish(official("ours-on", "Kart", "Rennwagen"), official("ours-off", "Golf", "Minigolf"));
+        feed.publishData(theme("song-on"), theme("song-off"));
+        var bundled = bundle("built-on", "built-off");
+        try (var first = boot(bundled)) {
+            for (var offer : first.shelf().refresh(new Transfer()).entries()) first.shelf().install(offer, new Transfer());
+        }
+        var saved = new ModStateStore(mods);
+        saved.save(new ModState(1, List.of(new ModState.Entry("song-on", true, 0), new ModState.Entry("built-off", false, 1),
+                new ModState.Entry("ours-on", true, 2), new ModState.Entry("song-off", false, 3),
+                new ModState.Entry("built-on", true, 4), new ModState.Entry("ours-off", false, 5))));
+
+        UiMessages.selectLanguage("de");
+        try (var second = boot(bundled)) {
+            assertEquals(List.of("song-on", "ours-on", "built-on"), enabled(second));
+            assertEquals("Rennwagen", name(second, "ours-on"));
+            assertEquals("Golf", name(second, "ours-off"), "not opened at the start");
+            var opened = new CountDownLatch(1);
+            second.setBeforeManagerWorkerHookForTest(opened::countDown);
+
+            var screen = second.createManager(null).screen();
+            assertEquals(0, opened.getCount(), "one worker prepares all three sources");
+            assertEquals(6, screen.rows().size());
+            assertEquals("Minigolf", TestBundledModBoot.rowById(screen, "ours-off").label());
+            for (String id : List.of("built-off", "ours-off", "song-off"))
+                assertFalse(TestBundledModBoot.rowById(screen, id).enabled(), id);
+            UiMessages.selectLanguage("en");
+            screen.select(TestBundledModBoot.indexById(screen, "ours-off"));
+            TestBundledModBoot.press(screen, TestBundledModBoot.Key.ACCEPT);
+            assertFalse(screen.trustArmed(), "our signature is the trust");
+            TestBundledModBoot.apply(screen);
+        } finally { UiMessages.selectLanguage("en"); }
+        assertTrue(saved.load().state().entries().stream().noneMatch(ModState.Entry::trusted), "trust is never saved");
+
+        try (var third = boot(bundled); var runtime = third.createRuntime()) {
+            assertEquals(List.of("song-on", "ours-on", "built-on", "ours-off"), enabled(third));
+            for (String id : List.of("ours-on", "ours-off")) {
+                assertTrue(third.trustedCodeOwners().contains(id), id);
+                assertNotSame(getClass().getClassLoader(), runtime.loadOwned(id, "bundled.Mod").getClassLoader());
+            }
+            assertTrue(runtime.rejectedOwners().isEmpty());
+        }
+    }
+
+    @Test void leavingTheTitleWhileTheModsPageLoadsLetsTheWorkerFinishFirst() throws Exception {
+        install();
+        var boot = boot(bundle("built-on", "built-off"));
+        var entered = new CountDownLatch(1);
+        var closed = new CountDownLatch(1);
+        boot.setBeforeManagerWorkerHookForTest(() -> {
+            entered.countDown();
+            try { closed.await(10, TimeUnit.SECONDS); } catch (InterruptedException stop) { Thread.currentThread().interrupt(); }
+        });
+        var host = boot.createManager(null);
+        assertTrue(entered.await(10, TimeUnit.SECONDS));
+        boot.close();
+        assertFalse(boot.bundledSourcePaths().isEmpty(), "still open for the worker");
+        closed.countDown();
+        assertNotNull(host.screen());
+        assertNull(host.loadingError());
+        assertTrue(boot.bundledSourcePaths().isEmpty(), "released once the worker is done");
+        boot.close();
+    }
+
+    private static List<String> enabled(ModSubsystem boot) {
+        return boot.processCatalog().effective().orderedEnabled().stream().map(mod -> mod.manifest().id()).toList();
+    }
+
+    private static String name(ModSubsystem boot, String id) {
+        return boot.processCatalog().scanned().stream().filter(ModDescriptor.class::isInstance).map(ModDescriptor.class::cast)
+                .filter(mod -> mod.manifest().id().equals(id)).findFirst().orElseThrow().displayName();
+    }
+
+    /** A code mod with a German name, which only a full read of the package can show. */
+    private Path official(String id, String name, String german) throws Exception {
+        var entries = new LinkedHashMap<String, byte[]>();
+        for (byte[] jar : List.of(TestBundledModBoot.modJar(id, "1.0.0"),
+                TestBundledModBoot.modJarWithCatalog(id, "1.0.0", name, german)))
+            try (var in = new JarInputStream(new ByteArrayInputStream(jar))) {
+                for (var entry = in.getNextEntry(); entry != null; entry = in.getNextEntry())
+                    entries.put(entry.getName(), in.readAllBytes());
+            }
+        entries.computeIfPresent("META-INF/openggf-mod.yaml", (path, yaml) ->
+                (new String(yaml, StandardCharsets.UTF_8) + "entrypoint: bundled.Mod\n").getBytes(StandardCharsets.UTF_8));
+        Path file = temp.resolve(id + ".jar");
+        try (var out = new JarOutputStream(Files.newOutputStream(file))) {
+            for (var entry : entries.entrySet()) {
+                out.putNextEntry(new JarEntry(entry.getKey()));
+                out.write(entry.getValue());
+            }
+        }
+        return file;
+    }
+
+    private Path theme(String id) throws Exception {
+        Path jar = temp.resolve(id + ".jar");
+        JarPackager.packageDirectory(new ProjectScaffolder().scaffold(temp.resolve(id), id, "example.theme", "music")
+                .resolve("src/main/resources"), jar);
+        return jar;
+    }
+
+    private BundledModSource.Locator bundle(String... ids) throws Exception {
+        Path root = Files.createTempDirectory(temp, "engine-");
+        var entries = new ArrayList<BundledModManifest.Entry>();
+        for (String id : ids) {
+            byte[] jar = TestBundledModBoot.modJarWithCatalog(id, "1.0.0", id, id);
+            Path file = root.resolve(BundledModManifest.EMBEDDED_PREFIX + id + ".jar");
+            Files.createDirectories(file.getParent());
+            Files.write(file, jar);
+            entries.add(new BundledModManifest.Entry(id, SemanticVersion.parse("1.0.0"), id + ".jar",
+                    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(jar)), jar.length, false));
+        }
+        Path manifest = root.resolve(BundledModManifest.RESOURCE);
+        Files.createDirectories(manifest.getParent());
+        Files.write(manifest, new BundledModManifest(entries).toJson());
+        var resources = new URLClassLoader(new URL[] {root.toUri().toURL()}, null);
+        loaders.add(resources);
+        return new BundledModSource.Locator() {
+            @Override public BundledModSource open(ModInputLimits limits) { return openForBoot(limits, null, null); }
+            @Override public BundledModSource openForBoot(ModInputLimits limits, Set<String> on, Set<String> off) {
+                return BundledModSource.openDeferred(resources, Optional.empty(), temp.resolve("cache"), limits, on, off);
+            }
+        };
+    }
+}

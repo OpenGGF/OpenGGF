@@ -4,7 +4,6 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.common.CdSolidRules;
 import com.openggf.game.soniccd.objects.common.CdStandOnObject;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -29,7 +28,6 @@ import java.util.List;
  * parent link ({@code obj.var_3d(a1)}) uses the player's rewind-captured latched solid contact so destructive rewind
  * relinks the recreated SST owner without a static table.
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczFlipperObject extends CczObject implements CczFlipper, ObjectVisualFacing.NonDirectional {
     private boolean holding;
 

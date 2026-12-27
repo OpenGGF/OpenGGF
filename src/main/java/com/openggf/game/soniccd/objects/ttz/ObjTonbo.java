@@ -12,7 +12,6 @@ import com.openggf.physics.TrigLookupTable;
  * frame. Every {@code oVar38} frames ($100 or $200; the first turn at half of it) it turns round, flipping its
  * sprite and status bits. It ends in CheckObjectDespawn2 on its first X.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjTonbo extends TtzBadnik {
     private int originX;
     private int originY;           // oVar2A: the 16.16 base Y

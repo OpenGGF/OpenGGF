@@ -186,6 +186,30 @@ class TestSonic2SpecialStageSlotPool {
     }
 
     @Test
+    void effectArtStartsOnePassAfterTouch() {
+        var ring = new Sonic2SpecialStageRing();
+        var bomb = new Sonic2SpecialStageBomb();
+        ring.initialize(5, 0x40);
+        bomb.initialize(5, 0x40);
+        ring.update(0, false, 12, false);
+        bomb.update(0, false, 12, false);
+        int ringFrame = ring.getMappingFrame();
+        int bombFrame = bomb.getMappingFrame();
+        assertTrue(ring.collect());
+        assertTrue(bomb.explode());
+        assertFalse(ring.isSparkle());
+        assertFalse(bomb.isExploding());
+        assertEquals(ringFrame, ring.getMappingFrame());
+        assertEquals(bombFrame, bomb.getMappingFrame());
+        ring.update(0, false, 12, false);
+        bomb.update(0, false, 12, false);
+        assertTrue(ring.isSparkle());
+        assertTrue(bomb.isExploding());
+        assertEquals(30, ring.getMappingFrame());
+        assertEquals(10, bomb.getMappingFrame());
+    }
+
+    @Test
     void ringAndBombEffectsLoopAndReleaseOnlyAtFullFixedPointDepthExhaustion() {
         Sonic2SpecialStageSlotPool pool = new Sonic2SpecialStageSlotPool();
         Sonic2SpecialStageRing ring = attachedRing(pool, 20, 0x80);

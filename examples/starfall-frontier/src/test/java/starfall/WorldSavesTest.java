@@ -10,7 +10,11 @@ class WorldSavesTest {
         public Optional<byte[]> readBytes(String name) { return Optional.empty(); }
         public boolean writeBytes(String name, byte[] data) { return false; }
         final Map<String,String> files=new HashMap<>();String fail="";
-        public Optional<String> read(String name){return Optional.ofNullable(files.get(name));}
+        boolean hideBackup;
+        public Optional<String> read(String name){
+            if(hideBackup&&name.equals("world-backup.sav"))return Optional.empty();
+            return Optional.ofNullable(files.get(name));
+        }
         public boolean write(String name,String text) {
             assertTrue(text.length()<=1048576,"storage contract");
             if(name.contains(fail)&&!fail.isEmpty())return false;
@@ -32,7 +36,9 @@ class WorldSavesTest {
         assertEquals(first,WorldSaves.read(storage,"world-backup.sav").orElseThrow());
         storage.fail="world.sav";assertFalse(WorldSaves.write(storage,second));
         assertEquals(primary,storage.files.get("world.sav"));
-        storage.fail="";assertTrue(WorldSaves.write(storage,second));
+        storage.fail="";storage.hideBackup=true;
+        assertTrue(WorldSaves.write(storage,second));
+        storage.hideBackup=false;
         assertEquals(second,WorldSaves.read(storage,"world.sav").orElseThrow());
         assertEquals(first,WorldSaves.read(storage,"world-backup.sav").orElseThrow());
         String secondManifest=storage.files.get("world.sav");world.add(Content.Item.WOOD,1);

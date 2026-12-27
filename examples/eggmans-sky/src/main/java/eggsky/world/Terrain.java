@@ -223,6 +223,7 @@ public final class Terrain {
     public int carve(int cx, int cy, int radius) {
         int removed = 0;
         int r2 = radius * radius;
+        var touched = new java.util.HashSet<Integer>();
         int rim2 = (radius + 2) * (radius + 2);
         for (int y = cy - radius - 2; y <= cy + radius + 2; y++) {
             if (y < 0 || y >= height()) {
@@ -235,6 +236,7 @@ public final class Terrain {
                 }
                 int wx = Math.floorMod(x, width());
                 int cell = wx / size + (y / size) * columns;
+                touched.add(cell);
                 int index = (y % size) * size + wx % size;
                 if (d2 <= r2) {
                     byte[] m = writableMask(cell);
@@ -252,17 +254,9 @@ public final class Terrain {
             }
         }
         // Rebuild the art of every touched cell.
-        for (int y = cy - radius - 2; y <= cy + radius + 2; y += size / 2) {
-            for (int x = cx - radius - 2; x <= cx + radius + 2 + size / 2; x += size / 2) {
-                if (y < 0 || y >= height()) {
-                    continue;
-                }
-                int cell = Math.floorMod(x, width()) / size + (Math.min(height() - 1, y) / size) * columns;
-                int[] px = carvedPixels.get(cell);
-                if (px != null) {
-                    carvedImages.put(cell, new SceneImage(size, size, px));
-                }
-            }
+        for (int cell : touched) {
+            int[] px = carvedPixels.get(cell);
+            if (px != null) carvedImages.put(cell, new SceneImage(size, size, px));
         }
         return removed;
     }

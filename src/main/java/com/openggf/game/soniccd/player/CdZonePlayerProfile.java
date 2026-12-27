@@ -340,4 +340,19 @@ public interface CdZonePlayerProfile {
             movement.cancelTimedCharge();
         }
     }
+
+    // ---- Plane A blocks a zone object draws over the layout (render only) ---------------------------
+
+    /** Render revision of the plane A blocks this zone has drawn over the layout; 0 while there are none. */
+    default long planeRevision() {
+        return 0;
+    }
+
+    /** Whether plane A shows the stage's block 0 at the 16-pixel block holding ({@code x}, {@code y}). */
+    default boolean planeBlockCleared(int x, int y) {
+        return false;
+    }
+
+    /** After the scroll: blocks that left the drawn window come back from the layout when they return. */
+    default void afterScroll(com.openggf.camera.Camera camera) { }
 }

@@ -243,7 +243,7 @@ public final class ServerBrowserView {
 
     private void move(int delta) {
         int count = rooms.size();
-        int current = focus == Focus.ROOMS ? Math.min(selected, Math.max(0, count - 1))
+        int current = focus == Focus.ROOMS ? (count == 0 ? (delta > 0 ? -1 : 0) : Math.min(selected, count - 1))
                 : count + focus.ordinal() - 1;
         int next = Math.floorMod(current + delta, count + 4);
         if (next < count) {
@@ -260,10 +260,12 @@ public final class ServerBrowserView {
             page = next;
             selected = 0;
             rooms = List.of();
-            status = LocalizedText.Message.of("browser.loading", "Loading rooms...");
-            loadingStatus = true;
-            problemStatus = false;
-            showingRoomStatus = false;
+            if (!ownerReport) {
+                status = LocalizedText.Message.of("browser.loading", "Loading rooms...");
+                loadingStatus = true;
+                problemStatus = false;
+                showingRoomStatus = false;
+            }
             refresh(now);
         }
     }
@@ -539,6 +541,7 @@ public final class ServerBrowserView {
         if (refreshInFlight || !directory.isOpen()) {
             return;
         }
+        if (lastRefreshAt != Long.MIN_VALUE && now - lastRefreshAt < REFRESH_INTERVAL_MILLIS) return;
         refreshInFlight = true;
         lastRefreshAt = now;
         directory.listRooms(gameId, page).whenComplete((result, error) -> {
@@ -579,6 +582,10 @@ public final class ServerBrowserView {
             focus = Focus.CREATE;
         }
         totalPages = result.totalPages();
+        if (page > Math.max(0, totalPages - 1)) {
+            changePage(-page + Math.max(0, totalPages - 1), clockMillis.getAsLong());
+            return;
+        }
         if (!ownerReport) {
             loadingStatus = false;
             problemStatus = selectedRoomClosed;

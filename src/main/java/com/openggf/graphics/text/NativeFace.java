@@ -84,23 +84,41 @@ final class NativeFace extends BitmapFaceBase {
         }
     }
 
+    /** How far a glyph reaches above the cell: only a mark over a capital does. */
+    int overhang(int glyph) {
+        boolean tall;
+        synchronized (composed) {
+            tall = glyph >= COMPOSED_BASE ? composed.get(glyph - COMPOSED_BASE).length > MenuGlyphs.HEIGHT : MenuGlyphs.above(glyph).length > 0;
+        }
+        // The bold cell has an empty row over its capitals.
+        return !tall ? 0 : full ? MenuGlyphs.ABOVE - 1 : MenuGlyphs.ABOVE;
+    }
+
     @Override
     GlyphBitmap bitmap(int glyph) {
-        byte[] rows;
+        byte[] rows, above;
         synchronized (composed) {
-            rows = glyph >= COMPOSED_BASE ? composed.get(glyph - COMPOSED_BASE) : fixed ? MenuGlyphs.rows(glyph) : MenuGlyphs.proportionalRows(glyph);
+            if (glyph >= COMPOSED_BASE) {
+                byte[] all = composed.get(glyph - COMPOSED_BASE);
+                above = java.util.Arrays.copyOf(all, all.length - MenuGlyphs.HEIGHT);
+                rows = java.util.Arrays.copyOfRange(all, above.length, all.length);
+            } else {
+                above = MenuGlyphs.above(glyph);
+                rows = fixed ? MenuGlyphs.rows(glyph) : MenuGlyphs.proportionalRows(glyph);
+            }
         }
-        int height = cellHeight();
+        int height = cellHeight(), over = overhang(glyph);
         int width = full ? MenuGlyphs.FULL_ADVANCE : 5;
-        int[] masks = new int[height];
-        for (int y = 0; y < height; y++) masks[y] = full ? MenuGlyphs.fullRow(rows, y) : rows[y];
-        if (fixed) return GlyphBitmap.fromRows(masks, width, 0, -baseline());
+        int[] masks = new int[over + height];
+        for (int y = 0; y < height; y++) masks[over + y] = full ? MenuGlyphs.fullRow(rows, y) : rows[y];
+        for (int y = 0; y < above.length; y++) masks[y] = full ? MenuGlyphs.fullMask(above[y]) : above[y];
+        if (fixed) return GlyphBitmap.fromRows(masks, width, 0, -baseline() - over);
         int ink = 0;
         for (int mask : masks) ink |= mask;
         if (ink == 0) return GlyphBitmap.EMPTY;
         int left = Integer.numberOfLeadingZeros(ink) - (32 - width);
         int right = Integer.numberOfTrailingZeros(ink);
         for (int y = 0; y < masks.length; y++) masks[y] >>>= right;
-        return GlyphBitmap.fromRows(masks, width - left - right, 0, -baseline());
+        return GlyphBitmap.fromRows(masks, width - left - right, 0, -baseline() - over);
     }
 }

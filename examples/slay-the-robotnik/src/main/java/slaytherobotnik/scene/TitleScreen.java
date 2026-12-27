@@ -32,6 +32,8 @@ final class TitleScreen implements Screen {
 
     @Override
     public void enter(Shell shell) {
+        // The outgoing end screen still draws the run throughout the fade.
+        shell.run = null;
         shell.music(Sounds.MUSIC_TITLE);
         opened = shell.ticks;
         hasSave = shell.hasSavedRun();

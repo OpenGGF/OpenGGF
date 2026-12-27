@@ -28,7 +28,6 @@ import java.util.List;
  * <p>A rewind restore rebuilds a hidden block's spikes under the captured block its {@code oVar34} names, with the
  * block's offsets ({@link #recreateForRewind}); placed spikes come back through the layout factory.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczSpikes extends CczObject implements BreakableSpikes, ReevaluatingSolidObject, TouchResponseProvider,
         ObjectVisualFacing.NonDirectional, RewindRecreatable {
     /** move.w #$B7,d0; jsr PlayFMSound (Spikes/Main.asm:207-208). */
@@ -178,7 +177,7 @@ public final class CczSpikes extends CczObject implements BreakableSpikes, Reeva
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, CczObjectArt.SPIKES, tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, CczObjectArt.SPIKES, tileWord);
         if (key != null) drawFrame(key, mapFrame, false, false);
     }
 

@@ -17,4 +17,9 @@ public final class ConfigurationInternalAccess {
     public static Object sessionTeamOwner(SonicConfigurationService config) {
         return config.sessionTeamOwner();
     }
+
+    /** Monotonic revision incremented on every configuration, override, or derived-overlay change. */
+    public static long revision(SonicConfigurationService config) {
+        return config.revision();
+    }
 }

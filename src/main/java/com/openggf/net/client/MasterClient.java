@@ -775,18 +775,18 @@ public final class MasterClient implements AutoCloseable {
         CompletableFuture<RaceConnection> joined = new CompletableFuture<>();
         ClientAccessGate gate = new ClientAccessGate(options);
         joined.whenComplete((value, failure) -> gate.close());
-        NetworkThreads.start("relay-room-handshake", () -> {
-            ClientHandshake handshake = new ClientHandshake(
-                    identity, displayName, appearance, determinismFingerprint, expectedServerId,
-                    AuthenticationTranscript.Role.ROOM_RELAY,
-                    raw instanceof RelayRaceConnection relay ? () -> relay.parent.transportBinding.get()
-                            : () -> { throw new IllegalStateException("relay has no authenticated master transport"); },
-                    options.grantReference(), options.routeGeneration());
-            raw.sendControl(handshake.hello());
-            boolean identityProofSent = false;
-            long deadline = System.nanoTime()
-                    + TimeUnit.MILLISECONDS.toNanos(RaceClient.JOIN_TIMEOUT_MILLIS);
+        CompletableFuture.runAsync(() -> {
             try {
+                ClientHandshake handshake = new ClientHandshake(
+                        identity, displayName, appearance, determinismFingerprint, expectedServerId,
+                        AuthenticationTranscript.Role.ROOM_RELAY,
+                        raw instanceof RelayRaceConnection relay ? () -> relay.parent.transportBinding.get()
+                                : () -> { throw new IllegalStateException("relay has no authenticated master transport"); },
+                        options.grantReference(), options.routeGeneration());
+                raw.sendControl(handshake.hello());
+                boolean identityProofSent = false;
+                long deadline = System.nanoTime()
+                        + TimeUnit.MILLISECONDS.toNanos(RaceClient.JOIN_TIMEOUT_MILLIS);
                 while (!joined.isDone() && System.nanoTime() < deadline) {
                     List<RaceClient.InboundEvent> events = raw.drainInbound();
                     for (int index = 0; index < events.size(); index++) {
@@ -845,8 +845,16 @@ public final class MasterClient implements AutoCloseable {
                     joined.completeExceptionally(new RaceClient.JoinRejectedException(
                             "room handshake timed out"));
                 }
-            } catch (Exception e) {
-                joined.completeExceptionally(e);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                joined.completeExceptionally(interrupted);
+            } catch (java.security.GeneralSecurityException failure) {
+                joined.completeExceptionally(failure);
+            }
+        }, task -> NetworkThreads.start("relay-room-handshake", task)).whenComplete((ignored, failure) -> {
+            if (failure != null) {
+                joined.completeExceptionally(failure instanceof java.util.concurrent.CompletionException
+                        && failure.getCause() != null ? failure.getCause() : failure);
             }
         });
         joined.whenComplete((ignored, error) -> {

@@ -727,6 +727,17 @@ with no collected rings and the initial rotation. Stock zone saves resume at the
 zone start, including the native Hidden Palace and Knuckles Sky Sanctuary acts.
 Checkpoints remain session-only.
 
+The full save at the Death Egg escape leaves Doomsday open for Sonic with
+seven Chaos Emeralds. Tails finishes there. Doomsday records the Chaos or
+Super ending. On replay the save writer compares the outgoing level code
+with the completed file before replacing it. A lower code updates only lives
+(`SaveGame` in sonic3k.asm:15899-15946). Data Select starts on a separate
+finish card and cycles through playable destinations, including Sky Sanctuary
+Act 2 for Knuckles. `TestS3kSpecialStageSave` covers both first completion
+and a replay through the native slot. Existing files incorrectly saved as
+unfinished remain loadable as written. Their history cannot be inferred
+from the destination alone.
+
 With an active slot, `SaveGame_SpecialStage` caps the live continue byte at 99
 as the results open. Full `SaveGame` caps lives at 99, and
 `SaveGame_LivesContinues` caps both bytes. No Save keeps the live bytes,

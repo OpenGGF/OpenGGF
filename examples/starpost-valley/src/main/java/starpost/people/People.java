@@ -448,6 +448,14 @@ public final class People implements SaveSection {
         }
     }
 
+    public void postReward(String item, int count) {
+        mailbox.add("reward:" + item + ":" + count);
+    }
+
+    static boolean reward(String id) {
+        return id.matches("reward:[a-z0-9_]+:[1-9][0-9]{0,2}");
+    }
+
     public void post(String letterId) {
         if (!mailbox.contains(letterId)) {
             mailbox.add(letterId);
@@ -650,7 +658,9 @@ public final class People implements SaveSection {
                 }
                 case "mail" -> {
                     for (String id : value.split(",")) {
-                        if (knownLetter(id)) {
+                        if (reward(id)) {
+                            mailbox.add(id);
+                        } else if (knownLetter(id)) {
                             post(id);
                         }
                     }
@@ -693,6 +703,7 @@ public final class People implements SaveSection {
 
     /** Whether a mailbox entry can still be shown: a cast letter, or a note for a known villager. */
     boolean knownLetter(String id) {
+        if (reward(id)) return true;
         if (cast.letter(id) != null) {
             return true;
         }

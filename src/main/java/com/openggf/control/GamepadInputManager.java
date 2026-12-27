@@ -43,8 +43,16 @@ public class GamepadInputManager {
     // Presentation history is per physical device, independent of gameplay mappings
     // and replay overrides. Connecting a pad establishes a baseline, not an action.
     private final Map<Integer, Long> presentationHeld = new HashMap<>();
+    private final Set<Integer> connectedIdsScratch = new HashSet<>();
     private boolean presentationPress;
     private String presentationName = "";
+    private List<GamepadStateSource.DeviceState> lastObservedDevices;
+    private InputBindings lastObservedBindings;
+    private GameplayObservation lastObservation;
+    private static final List<Integer> NO_OWNERS = List.of(-1, -1);
+    private static final List<Integer> TOUCH_OWNERS = List.of(TouchControls.DEVICE_ID, -1);
+    private static final GameplayObservation NEUTRAL_OBSERVATION =
+            new GameplayObservation(LogicalInputSnapshot.neutral(), NO_OWNERS);
 
     private ControllerPromptStyle presentationStyle = ControllerPromptStyle.forName("");
     // Pads currently assigned to logical players, for per-player button prompts.
@@ -211,29 +219,39 @@ public class GamepadInputManager {
 
     private void trackPresentation(List<GamepadStateSource.DeviceState> connected, double deadzone) {
         presentationPress = false;
-        Set<Integer> connectedIds = new HashSet<>();
-        for (GamepadStateSource.DeviceState device : connected) {
+        boolean hasHardware = false;
+        for (int i = 0, n = connected.size(); i < n; i++) {
+            if (connected.get(i).joystickId() != TouchControls.DEVICE_ID) {
+                hasHardware = true;
+                break;
+            }
+        }
+        if (!hasHardware) {
+            if (!presentationHeld.isEmpty()) presentationHeld.clear();
+            return;
+        }
+        connectedIdsScratch.clear();
+        for (int d = 0, n = connected.size(); d < n; d++) {
+            GamepadStateSource.DeviceState device = connected.get(d);
             int id = device.joystickId();
             if (id == TouchControls.DEVICE_ID) continue;
-            connectedIds.add(id);
+            connectedIdsScratch.add(id);
             Long previous = presentationHeld.get(id);
             long held = 0;
-            boolean[] buttons = device.buttons();
-            for (int i = 0; i < Math.min(buttons.length, 32); i++) {
-                if (buttons[i]) {
+            for (int i = 0; i < 32; i++) {
+                if (device.buttonDown(i)) {
                     held |= 1L << i;
                 }
             }
             // Hysteresis requires returning toward centre before the same stick
             // direction can count again, avoiding prompt flicker at the deadzone.
-            float[] axes = { -device.leftY(), device.leftY(), -device.leftX(), device.leftX() };
-            for (int i = 0; i < axes.length; i++) {
-                long bit = 1L << (32 + i);
-                double threshold = previous != null && (previous & bit) != 0 ? deadzone * 0.5 : deadzone;
-                if (axes[i] > threshold) {
-                    held |= bit;
-                }
-            }
+            float ly = device.leftY();
+            float lx = device.leftX();
+            long prevBits = previous != null ? previous : 0L;
+            if (-ly > ((prevBits & (1L << 32)) != 0 ? deadzone * 0.5 : deadzone)) held |= 1L << 32;
+            if (ly > ((prevBits & (1L << 33)) != 0 ? deadzone * 0.5 : deadzone)) held |= 1L << 33;
+            if (-lx > ((prevBits & (1L << 34)) != 0 ? deadzone * 0.5 : deadzone)) held |= 1L << 34;
+            if (lx > ((prevBits & (1L << 35)) != 0 ? deadzone * 0.5 : deadzone)) held |= 1L << 35;
             if ((previous != null && (held & ~previous) != 0)
                     || (stateSource instanceof TouchControls && previous == null && held != 0)) {
                 presentationPress = true;
@@ -244,7 +262,7 @@ public class GamepadInputManager {
             }
             presentationHeld.put(id, held);
         }
-        presentationHeld.keySet().retainAll(connectedIds);
+        presentationHeld.keySet().retainAll(connectedIdsScratch);
     }
 
     private void assign(int player, GamepadStateSource.DeviceState device, boolean primary) {
@@ -258,15 +276,33 @@ public class GamepadInputManager {
      * reuses this sample once, then resumes sampling if no new event-loop poll occurred.
      */
     List<GamepadStateSource.DeviceState> pollPhysicalDevices(InputBindings bindings) {
-        List<GamepadStateSource.DeviceState> connected = new ArrayList<>();
         var devices = stateSource instanceof TouchControls touch
                 ? touch.pollDevices(bindings != null && bindings.controllerEnabled()) : stateSource.pollDevices();
-        for (GamepadStateSource.DeviceState device : devices) {
-            if (device != null && device.connected()) {
-                connected.add(device);
+        if (devices.isEmpty()) {
+            physicalDevices = List.of();
+            physicalSampleSinceLogicalPoll = true;
+            return physicalDevices;
+        }
+        boolean allConnected = true;
+        for (int i = 0, n = devices.size(); i < n; i++) {
+            var device = devices.get(i);
+            if (device == null || !device.connected()) {
+                allConnected = false;
+                break;
             }
         }
-        physicalDevices = List.copyOf(connected);
+        if (allConnected) {
+            physicalDevices = List.copyOf(devices);
+        } else {
+            List<GamepadStateSource.DeviceState> connected = new ArrayList<>(devices.size());
+            for (int i = 0, n = devices.size(); i < n; i++) {
+                var device = devices.get(i);
+                if (device != null && device.connected()) {
+                    connected.add(device);
+                }
+            }
+            physicalDevices = List.copyOf(connected);
+        }
         physicalSampleSinceLogicalPoll = true;
         return physicalDevices;
     }
@@ -282,20 +318,36 @@ public class GamepadInputManager {
     record GameplayObservation(LogicalInputSnapshot players, List<Integer> owners) { }
 
     GameplayObservation observedPlayers(InputBindings bindings) {
+        if (physicalDevices == lastObservedDevices && bindings == lastObservedBindings && lastObservation != null) {
+            return lastObservation;
+        }
         boolean touch = touchPadActive();
-        if (!bindings.controllerEnabled() && !touch) return new GameplayObservation(LogicalInputSnapshot.neutral(), List.of(-1, -1));
-        int next = 0;
-        int owner1 = -1, owner2 = -1;
-        PlayerInputState p1 = PlayerInputState.neutral(), p2 = PlayerInputState.neutral();
-        if (touch || (isAuto(bindings.controllerPlayer1()) && next < physicalDevices.size())) {
-            owner1 = physicalDevices.get(next).joystickId();
-            p1 = mapDevice(physicalDevices.get(next++), bindings.controllerDeadzone(), PlayerInputState.neutral());
+        GameplayObservation observation;
+        if (!bindings.controllerEnabled() && !touch) {
+            observation = NEUTRAL_OBSERVATION;
+        } else if (physicalDevices.isEmpty()) {
+            observation = NEUTRAL_OBSERVATION;
+        } else {
+            int next = 0;
+            int owner1 = -1, owner2 = -1;
+            PlayerInputState p1 = PlayerInputState.neutral(), p2 = PlayerInputState.neutral();
+            if (touch || (isAuto(bindings.controllerPlayer1()) && next < physicalDevices.size())) {
+                owner1 = physicalDevices.get(next).joystickId();
+                p1 = mapDevice(physicalDevices.get(next++), bindings.controllerDeadzone(), PlayerInputState.neutral());
+            }
+            if (isAuto(bindings.controllerPlayer2()) && next < physicalDevices.size()) {
+                owner2 = physicalDevices.get(next).joystickId();
+                p2 = mapDevice(physicalDevices.get(next), bindings.controllerDeadzone(), PlayerInputState.neutral());
+            }
+            List<Integer> owners = (owner1 == -1 && owner2 == -1) ? NO_OWNERS
+                    : (owner1 == TouchControls.DEVICE_ID && owner2 == -1) ? TOUCH_OWNERS
+                    : List.of(owner1, owner2);
+            observation = new GameplayObservation(LogicalInputSnapshot.ofPlayers(p1, p2), owners);
         }
-        if (isAuto(bindings.controllerPlayer2()) && next < physicalDevices.size()) {
-            owner2 = physicalDevices.get(next).joystickId();
-            p2 = mapDevice(physicalDevices.get(next), bindings.controllerDeadzone(), PlayerInputState.neutral());
-        }
-        return new GameplayObservation(LogicalInputSnapshot.ofPlayers(p1, p2), List.of(owner1, owner2));
+        lastObservedDevices = physicalDevices;
+        lastObservedBindings = bindings;
+        lastObservation = observation;
+        return observation;
     }
 
     /** Most recently sampled physical state, including controls unused by Genesis. */

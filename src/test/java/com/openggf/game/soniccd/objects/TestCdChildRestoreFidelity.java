@@ -109,13 +109,22 @@ class TestCdChildRestoreFidelity {
 
             // 1) Unactivated restore preserves parent link so touching the post afterwards spins the ball.
             assertRestoresAlike(runner, state, 8);
-            sonic.setCentreX((short) postSpawn.x());
-            sonic.setCentreY((short) postSpawn.y());
-            for (int i = 0; i < 20 && active(CdCheckpoint.Ball.class).stream().noneMatch(CdCheckpoint.Ball::active); i++) {
-                runner.stepIdleFrames(1);
+            var requests = new ArrayList<Integer>();
+            GameServices.audio().setRequestObserver((kind, id) -> requests.add(id));
+            try {
+                sonic.setCentreX((short) postSpawn.x());
+                sonic.setCentreY((short) postSpawn.y());
+                for (int i = 0; i < 20 && active(CdCheckpoint.Ball.class).stream().noneMatch(CdCheckpoint.Ball::active); i++) {
+                    runner.stepIdleFrames(1);
+                }
+                assertTrue(active(CdCheckpoint.Ball.class).stream().anyMatch(CdCheckpoint.Ball::active),
+                        "restored ball activates from its restored post");
+
+                runner.stepIdleFrames(2);
+                assertEquals(1L, requests.stream().filter(id -> id == 0xAE).count());
+            } finally {
+                GameServices.audio().setRequestObserver(null);
             }
-            assertTrue(active(CdCheckpoint.Ball.class).stream().anyMatch(CdCheckpoint.Ball::active),
-                    "restored ball activates from its restored post");
 
             // 2) Mid-spin restore repeats the exact orbit and transition into animation.
             runner.stepIdleFrames(4);

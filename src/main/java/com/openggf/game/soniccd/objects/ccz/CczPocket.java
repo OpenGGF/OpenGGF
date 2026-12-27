@@ -27,7 +27,6 @@ import java.util.List;
  * The Collision Chaos player profile's {@code objectCollisionEnabled} must treat a hidden player as bit 6 set (reported).
  * {@code debugMode} (the machine ignores the player in debug mode) is not hosted.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczPocket extends CczObject implements ObjectVisualFacing.NonDirectional {
     /** move.w #$D7 (capture) and #$9F (release) (:119, :219). */
     public static final int CAPTURE_SOUND = 0xD7, RELEASE_SOUND = 0x9F;
@@ -198,7 +197,7 @@ public final class CczPocket extends CczObject implements ObjectVisualFacing.Non
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, CczObjectArt.POCKET1, tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, CczObjectArt.POCKET1, tileWord);
         if (key != null) drawFrame(key, mapFrame, false, false);
     }
 
@@ -211,7 +210,6 @@ public final class CczPocket extends CczObject implements ObjectVisualFacing.Non
      * {@code Ani_Pocket} (width $18, tile {@code $43AF}, priority 0) while the parent is still object $2F, and is deleted
      * by its routine 4, which the machine writes when it finishes.
      */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     public static final class Child extends CczObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
         private final CczPocket parent;
         private int parentSlot;
@@ -263,7 +261,7 @@ public final class CczPocket extends CczObject implements ObjectVisualFacing.Non
             if (routine == 0) return;
             CdObjectArtProvider provider = provider();
             if (provider == null) return;
-            String key = CczObjectArt.key(provider, CczObjectArt.POCKET2, tileWord, services().camera().getX());
+            String key = CczObjectArt.key(provider, CczObjectArt.POCKET2, tileWord);
             if (key != null) drawFrame(key, mapFrame, false, false);
         }
     }

@@ -20,7 +20,6 @@ import java.util.List;
  * line draws nothing and clears its on-screen bit, so it stops until it is below the line again; off screen
  * it deletes itself by chunk distance (:217-228).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjBubbleSpawner extends TtzObject implements ObjectVisualFacing.NonDirectional {
     /** unk_20A80C (objects/r4/bubble_spawner.asm:238-257). */
     private static final int[] KINDS = {0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0};

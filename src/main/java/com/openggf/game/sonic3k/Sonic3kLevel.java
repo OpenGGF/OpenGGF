@@ -848,6 +848,17 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
         super.ensurePatternCapacity(minCount);
     }
 
+    /** Puts the first picture of each script into this level's own tiles, without touching the live graphics. */
+    void primeDetachedAnimation(List<com.openggf.level.animation.AniPlcScriptState> scripts) {
+        int required = patternCount;
+        for (var script : scripts) required = Math.max(required, script.requiredPatternCount());
+        int loaded = patternCount;
+        patterns = Arrays.copyOf(patterns, required);
+        for (int i = loaded; i < required; i++) patterns[i] = new Pattern();
+        patternCount = required;
+        for (var script : scripts) script.primeInto(patterns);
+    }
+
     /** Immutable production provenance for the PLCs applied to this level image. */
     public List<Integer> getPatternLoadCueSchedule() {
         return patternLoadCueSchedule;
@@ -1589,6 +1600,12 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
         for (int i = 0; i < creatorLines.length; i++) {
             result[i + 1] = new Palette();
             result[i + 1].fromSegaFormat(creatorLines[i]);
+        }
+        // Exports leave the HUD's own colours to the game.
+        // Seed them before the initial palette texture upload.
+        for (int color=1;color<Palette.PALETTE_SIZE;color++) {
+            if (S3kHudPaletteUseContract.isReserved(1,color))
+                result[1].getColor(color).fromSegaFormat(S3kHudPaletteUseContract.hostSegaWord(1,color));
         }
         return result;
     }

@@ -21,7 +21,24 @@ public final class ProtocolProbe {
     }
     @FunctionalInterface interface Throwing { void run() throws Exception; }
 
+    static void finishFeedbackUsesTheCurrentHole() {
+        var score = new Score(0, 0, false);
+        var hostTurn = id(1, 0);
+        var first = new TurnOpened(hostTurn, 100, 200, 0, 5, score, score);
+        var lastId = new ShotId(hostTurn.match(), 1, 6, 6, 1);
+        var last = new TurnOpened(lastId, 300, 200, 0, 5, new Score(3, 0, true), new Score(2, 1, false));
+        var advanced = new TurnCommitted(lastId, Outcome.FINISHED, 400, 200,
+                new Score(3, 0, false), new Score(3, 1, false), 1);
+        check(advanced.finish(first, last).equals(new Finish(4, true)), "both golfers completed hole one");
+        var secondId = new ShotId(hostTurn.match(), 2, 7, 7, 1);
+        var second = new TurnOpened(secondId, 100, 200, 0, 5, advanced.player0(), advanced.player1());
+        var ace = new TurnCommitted(secondId, Outcome.FINISHED, 400, 200,
+                advanced.player0(), new Score(4, 1, true), 0);
+        check(ace.finish(second, second).equals(new Finish(1, false)), "hole two excludes all hole one charges");
+    }
+
     public static void run() throws Exception {
+        finishFeedbackUsesTheCurrentHole();
         var shot = request(id(0, 0));
         var score = new Score(3, 1, false);
         byte[] original = {1, 2, 3};

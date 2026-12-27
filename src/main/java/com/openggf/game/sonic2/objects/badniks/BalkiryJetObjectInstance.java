@@ -107,7 +107,8 @@ public class BalkiryJetObjectInstance extends AbstractObjectInstance implements 
         }
 
         ObjectRenderManager renderManager = services().renderManager();
-        if (renderManager == null) {
+        // Wing Fortress loads Balkiry's own art only.
+        if (renderManager == null || com.openggf.level.AuthoredRules.homeZone(services()) == com.openggf.game.sonic2.scroll.Sonic2ZoneConstants.ROM_ZONE_WFZ) {
             return;
         }
 

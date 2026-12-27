@@ -11,8 +11,9 @@ final class PlayableSpriteArtPresentation {
         if (sprite.isHidden()) return;
         if (sprite.getSpindashDustController() != null) sprite.getSpindashDustController().draw();
         if (sprite.getSpriteRenderer() != null) {
+            int drawnFrame = PlayableSpriteRuntimeServices.resolveDrawnMappingFrame(sprite, sprite.getMappingFrame());
             sprite.getSpriteRenderer().drawFrame(
-                    sprite.getMappingFrame(), sprite.getRenderCentreX(), sprite.getRenderCentreY(),
+                    drawnFrame, sprite.getRenderCentreX(), sprite.getRenderCentreY(),
                     sprite.getRenderHFlip(), sprite.getRenderVFlip());
             // Authored powered forms: the Hyper echo trail and creator particles follow the live
             // body, so the body owns overlap at the same priority (as Sonic and Knuckles draw).

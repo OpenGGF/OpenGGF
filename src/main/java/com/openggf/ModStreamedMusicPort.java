@@ -1,6 +1,7 @@
 package com.openggf;
 
 import com.openggf.audio.NativeMusicOverridePort;
+import com.openggf.game.session.PlayedZone;
 import com.openggf.mods.ModMusicResolver;
 import com.openggf.mods.PreparedModMusic;
 import com.openggf.mods.PreparedTrack;
@@ -43,7 +44,7 @@ public final class ModStreamedMusicPort implements NativeMusicOverridePort {
     @Override
     public Song nativeMusicOverride(int musicId) {
         requireOpen();
-        var song = music.resolveSmpsOverride(gameCode, musicId);
+        var song = music.resolveSmpsOverride(gameCode, musicId, PlayedZone.owner());
         if (song == null) return null;
         return new Song(new TrackRef(song.key().modId(), song.key().localName()), song.data(), song.dac());
     }
@@ -67,16 +68,20 @@ public final class ModStreamedMusicPort implements NativeMusicOverridePort {
         return song == null ? null : new Song(track, song.data(), song.dac());
     }
 
+    private Optional<ResolvedMusic> stockOverride(int musicId) {
+        return resolver.resolveStockOverride(gameCode, musicId, PlayedZone.owner());
+    }
+
     @Override
     public boolean hasStockOverride(int musicId) {
         requireOpen();
-        return resolver.resolveStockOverride(gameCode, musicId).isPresent();
+        return stockOverride(musicId).isPresent();
     }
 
     @Override
     public boolean isCurrentStockOverride(int musicId) {
         requireOpen();
-        Optional<ResolvedMusic> resolved = resolver.resolveStockOverride(gameCode, musicId);
+        Optional<ResolvedMusic> resolved = stockOverride(musicId);
         Optional<StreamedPlaybackSnapshot> current = player.capture();
         return resolved.isPresent() && current.isPresent()
                 && current.get().logicalMusicId() == musicId
@@ -86,7 +91,7 @@ public final class ModStreamedMusicPort implements NativeMusicOverridePort {
     @Override
     public void playStockOverride(int musicId) {
         requireOpen();
-        ResolvedMusic resolved = resolver.resolveStockOverride(gameCode, musicId).orElseThrow(() ->
+        ResolvedMusic resolved = stockOverride(musicId).orElseThrow(() ->
                 new IllegalArgumentException("No streamed override for stock music id " + musicId));
         player.play(resolved.logicalMusicId(), resolved.track());
     }

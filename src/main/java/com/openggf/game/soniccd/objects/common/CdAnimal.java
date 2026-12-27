@@ -4,7 +4,6 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.projector.ProjectorArt;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -18,7 +17,6 @@ import java.util.List;
  * ObjAnimal (Level/Palmtree Panic/Objects/Animal/Main.asm:7-19) selects the subtype after
  * CheckAnimalPrescence (Level/Object Time Check.asm:52-81).
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.ART_SELECTION)
 public final class CdAnimal extends CdObject
         implements com.openggf.game.soniccd.objects.projector.ProjectorChild, com.openggf.level.objects.RewindRecreatable,
         ObjectVisualFacing.Source {
@@ -267,7 +265,7 @@ public final class CdAnimal extends CdObject
         } else {
             CdAnimalArt art = releasedArt();
             if (art == null) return;
-            key = art.sheet(flying, services().camera().getX());
+            key = art.sheet(artProvider(), flying);
         }
         drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }

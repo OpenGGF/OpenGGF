@@ -29,8 +29,9 @@ public final class DrillsMod implements GgfMod {
   A title entry, startup scene or concrete stock-game patch gives an `any` package a
   code role that may share objects, object art, previews and service bundles across
   games, alongside an optional mutator catalogue. Catalogue-only packages cannot
-  publish that runtime content. Per-game patches need no scene; zones, characters,
-  ROM-art intake, launch teams, input/HUD policies and decoded level patches still
+  publish that runtime content. Playable characters can also stand alone in an
+  `any` patch. Per-game patches need no scene. Zones, ROM-art intake,
+  launch teams, input/HUD policies and decoded level patches still
   require a single base game.
 - The entry never replaces a game's title screen. The master title shows **EXTRAS** and a
   chooser for registered entries, including when only one mod contributes an entry.
@@ -102,6 +103,11 @@ the outgoing level retains the last displayed time through its return fade. When
 next run from `resumed` keeps the screen black between the two loads. Time Attack's lobby level is
 built this way.
 
+Draw the HUD in its normal colours. The engine applies screen fades after
+`drawOverlay` and the scene's `draw`. A native palette fade affects those
+overlays only when it includes the player's HUD palette line. For example,
+Green Hill can reveal the terrain while the HUD stays bright.
+
 Use `RunHandle.setHudLives(attempts)` when the run owns a stock of
 lives independently of the act. The HUD reads those lives and the
 player's held rings even while the act is paused for a stop. Without
@@ -137,7 +143,7 @@ most 96 pixels, and the palette to 15 opaque colours plus transparency.
 Partly transparent pixels are rejected. The normal player draw supplies
 the centre, visibility and priority, including foreground cover in a loop.
 Collision and movement keep using the native player. Passing null, loading
-another act, retrying or finishing the run restores the original art.
+another act or retrying restores the original art.
 
 In a loaded act without live rewind, call `handle.setSignpostFace(face)`
 to replace the winning portrait on a native signpost. Supply a
@@ -146,6 +152,14 @@ wide and exactly 32 pixels tall. Include the rim and use the player palette
 for the face. The sign keeps its pole, other poses and spin timing.
 Passing null restores the character's portrait independently of the body.
 Set it again in `onLevelReady` after a retry or level change.
+
+When a scene-launched run finishes or the player leaves, the handle expires
+immediately. The outgoing level keeps the custom player and sign until the
+return fade reaches black. After an act clear, the last visible
+`RunHost.drawOverlay` and any `launchBehind` scene drawing fade with the
+level. The engine replays the drawings without calling the retired host or
+polling the scene for input. Mark covering menus with `setLevelCovered(true)`
+so they stay out of the replay. Calling `leave()` also dismisses the overlay.
 
 [Tractor Factor](../../../examples/tractor-factor/README.md) gives the
 tractor and its rider a shared body but puts only the tractor on the

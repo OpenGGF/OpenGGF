@@ -5,6 +5,7 @@ import com.openggf.game.MusicReference;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.CreationProgress;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -44,8 +45,11 @@ public final class AuthoredGizmoInstance extends AbstractObjectInstance implemen
         boolean up = player instanceof AbstractPlayableSprite sprite && sprite.isUpPressed();
         if (cooldown > 0) cooldown--;
         switch (properties) {
+            case AuthoredObjectProperties.Creation ignored -> throw new IllegalStateException("Expected a region");
             case AuthoredObjectProperties.CameraZone zone -> camera(zone, x, y, nowInside);
             case AuthoredObjectProperties.MusicZone zone -> {
+                // The fight keeps its music. A player still in the zone afterwards has only now entered it.
+                if (bossFight()) nowInside = false;
                 if (nowInside && !inside && (!zone.once() || !fired)) {
                     switch (zone.music()) {
                         case MusicReference.Stock stock -> services().playMusic(stock.musicId());
@@ -83,9 +87,17 @@ public final class AuthoredGizmoInstance extends AbstractObjectInstance implemen
                 && y >= spawn.y() && y < spawn.y() + properties.height();
     }
 
+    private boolean bossFight() {
+        var objects = services().objectManager();
+        return objects != null && CreationProgress.get(objects).arena() != null;
+    }
+
     private void camera(AuthoredObjectProperties.CameraZone zone, int x, int y, boolean nowInside) {
         var camera = services().camera();
         if (camera == null) throw new IllegalStateException("Authored camera region requires a camera");
+        // A boss fight borrowed the camera last and gives it back first. Taking or returning limits
+        // in between would leave one of the two with the other's.
+        if (bossFight()) return;
         if (!activeCamera && !releasedCamera && nowInside) {
             // Existing camera regions finish before another region borrows the camera. No
             // process-global lock or object reference is retained across rewind/recreation.

@@ -512,27 +512,26 @@ public final class ChdDiscImage implements DiscImage {
         CueDiscImage.checkRange(byteOffset, length, track.userDataBytes());
         checkOpen();
         byte[] result = new byte[length];
-        int hunkFrames = decoder.hunkBytes() / FRAME_BYTES;
-        long chdFrame = storedFrame(number, track, byteOffset / 2048);
-        int hunkIndex = Math.toIntExact(chdFrame / hunkFrames);
-        int within = (int) (chdFrame % hunkFrames) * FRAME_BYTES;
-        int inSector = (int) (byteOffset % 2048);
-        int dataOffset = track.mode().userDataOffset();
-        boolean raw = track.mode() == DiscTrack.Mode.MODE1_2352;
-        int copied = 0;
-        while (copied < length) {
-            byte[] data = hunk(hunkIndex++);
-            while (within < data.length && copied < length) {
-                if (raw) {
-                    validateMode1(data, within);
+        if (length > 0) {
+            long start = storedFrame(number, track, byteOffset / 2048);
+            int skip = (int) (byteOffset % 2048);
+            int sectors = (skip + length + 2047) / 2048;
+            int dataOffset = track.mode().userDataOffset();
+            boolean raw = track.mode() == DiscTrack.Mode.MODE1_2352;
+            readStoredFrames(start, sectors, (data, within, count, first) -> {
+                // Only the first sector can start partway through its user data.
+                int inSector = first == 0 ? skip : 0;
+                int copied = Math.max(0, first * 2048 - skip);
+                for (int i = 0; i < count; i++, within += FRAME_BYTES) {
+                    if (raw) {
+                        validateMode1(data, within);
+                    }
+                    int bytes = Math.min(length - copied, 2048 - inSector);
+                    System.arraycopy(data, within + dataOffset + inSector, result, copied, bytes);
+                    copied += bytes;
+                    inSector = 0;
                 }
-                int count = Math.min(length - copied, 2048 - inSector);
-                System.arraycopy(data, within + dataOffset + inSector, result, copied, count);
-                copied += count;
-                within += FRAME_BYTES;
-                inSector = 0;
-            }
-            within = 0;
+            });
         }
         checkOpen();
         return result;
@@ -604,15 +603,27 @@ public final class ChdDiscImage implements DiscImage {
             throws IOException {
         int frameBytes = track.mode().frameBytes();
         boolean audio = track.mode() == DiscTrack.Mode.AUDIO;
-        long chdFrame = storedFrame(number, track, first);
+        readStoredFrames(storedFrame(number, track, first), count, (data, within, frames, offset) ->
+                copyFrames(data, within, frames, frameBytes, audio, dest, destOffset + offset * frameBytes));
+    }
+
+    @FunctionalInterface
+    private interface FrameCopy {
+        /** Copy a contiguous part of one hunk. The destination offset counts frames, not bytes. */
+        void copy(byte[] data, int byteOffset, int frames, int frameOffset) throws IOException;
+    }
+
+    /** Decode missing hunks together, then copy their requested frames in disc order before cache reuse. */
+    private void readStoredFrames(long chdFrame, int count, FrameCopy copy) throws IOException {
         int hunkFrames = decoder.hunkBytes() / FRAME_BYTES;
         int firstHunk = Math.toIntExact(chdFrame / hunkFrames);
         int lastHunk = Math.toIntExact((chdFrame + count - 1) / hunkFrames);
         int within = (int) (chdFrame % hunkFrames) * FRAME_BYTES;
         if (firstHunk == lastHunk) {
-            copyFrames(hunk(firstHunk), within, count, frameBytes, audio, dest, destOffset);
+            copy.copy(hunk(firstHunk), within, count, 0);
             return;
         }
+        int copied = 0;
         int hunkBytes = decoder.hunkBytes();
         byte[][] scratch = batch(Math.min(BATCH_HUNKS, lastHunk - firstHunk + 1));
         int[] missing = new int[scratch.length];
@@ -632,8 +643,8 @@ public final class ChdDiscImage implements DiscImage {
             }
             for (int i = 0; i < size; i++) {
                 int frames = Math.min(count, (hunkBytes - within) / FRAME_BYTES);
-                copyFrames(data[i], within, frames, frameBytes, audio, dest, destOffset);
-                destOffset += frames * frameBytes;
+                copy.copy(data[i], within, frames, copied);
+                copied += frames;
                 count -= frames;
                 within = 0;
             }

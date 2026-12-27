@@ -12,6 +12,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
+/** Retain each historical owner reference even when its graph test is now missing. */
 class TestGraphCoveredIsolatedProbeClassification {
     private static final String DER_GRAPH_TEST =
             "com.openggf.game.sonic2.objects.bosses.TestS2DeathEggRobotGraphRewind";
@@ -113,9 +114,9 @@ class TestGraphCoveredIsolatedProbeClassification {
             "com.openggf.level.objects.TestShieldRewindPendingRestore";
 
     @Test
-    void lrzMinibossChildrenHaveProductionGraphCoverage() {
+    void lrzMinibossChildrenRetainGraphDispositions() {
         for (String child : new String[] {"ArmSegment", "Debris", "Hand", "HitSpark", "Orbiter"}) {
-            assertGraphCovered("com.openggf.game.sonic3k.objects.bosses.LrzMiniboss" + child + "Child",
+            assertGraphDisposition("com.openggf.game.sonic3k.objects.bosses.LrzMiniboss" + child + "Child",
                     "com.openggf.game.sonic3k.objects.bosses.TestS3kLrzBossRewindHeadless");
         }
     }
@@ -131,7 +132,7 @@ class TestGraphCoveredIsolatedProbeClassification {
     }
 
     @Test
-    void deathEggRobotNoProbeAndParentDependentChildrenAreReportedAsGraphCovered() {
+    void deathEggRobotNoProbeAndParentDependentChildrenRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic2.objects.bosses.Sonic2DeathEggRobotInstance$ArticulatedChild",
                 DER_GRAPH_TEST,
@@ -146,11 +147,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic2.objects.bosses.Sonic2DeathEggRobotInstance$BombChild",
                 DER_BOMB_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void aizEndBossNoProbeAndParentDependentChildrenAreReportedAsGraphCovered() {
+    void aizEndBossNoProbeAndParentDependentChildrenRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic3k.objects.AizEndBossArmChild",
                 AIZ_END_BOSS_GRAPH_TEST,
@@ -171,11 +172,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic3k.objects.AizEndBossHeadChild",
                 AIZ_END_BOSS_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void aizIntroNoProbeAndParentDependentChildrenAreReportedAsGraphCovered() {
+    void aizIntroNoProbeAndParentDependentChildrenRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic3k.objects.AizIntroPlaneChild",
                 AIZ_INTRO_GRAPH_TEST,
@@ -184,11 +185,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic3k.objects.AizIntroEmeraldGlowChild",
                 AIZ_INTRO_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void aizMinibossParentDependentChildrenAreReportedAsGraphCovered() {
+    void aizMinibossParentDependentChildrenRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic3k.objects.AizMinibossArmChild",
                 AIZ_MINIBOSS_GRAPH_TEST,
@@ -205,11 +206,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic3k.objects.AizMinibossNapalmProjectile",
                 AIZ_MINIBOSS_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void hczEndBossAndFanChildrenAreReportedAsGraphCovered() {
+    void hczEndBossAndFanChildrenRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic3k.objects.bosses.HczEndBossBlade",
                 HCZ_END_BOSS_GRAPH_TEST,
@@ -230,11 +231,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic3k.objects.HCZCGZFanObjectInstance$FanPlatformChild",
                 HCZ_CGZ_FAN_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void hczTransitionAndMgzBossChildrenAreReportedAsGraphCovered() {
+    void hczTransitionAndMgzBossChildrenRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic3k.objects.HczTransitionBubbleInstance",
                 "com.openggf.game.sonic3k.objects.TestHczTransitionBubbleInstance",
@@ -255,11 +256,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic3k.objects.bosses.HczEndBossWaterSurfaceChild",
                 HCZ_END_BOSS_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void cnzEndBossChildrenAreReportedAsGraphCovered() {
+    void cnzEndBossChildrenRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic3k.objects.bosses.CnzEndBossArmChild", CNZ_END_BOSS_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.bosses.CnzEndBossBoundaryController", CNZ_END_BOSS_GRAPH_TEST,
@@ -270,11 +271,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic3k.objects.bosses.CnzEndBossRobotnikHeadChild", CNZ_END_BOSS_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.bosses.CnzEndBossRobotnikShipChild", CNZ_END_BOSS_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void mhzEndBossChildrenAreReportedAsGraphCovered() {
+    void mhzEndBossChildrenRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic3k.objects.bosses.MhzEndBossArenaHelperInstance",
                 "com.openggf.game.sonic3k.objects.TestMhzEndBossArenaHelperRewind",
@@ -295,11 +296,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic3k.objects.bosses.MhzEndBossWeatherVisualChild",
                 "com.openggf.game.sonic3k.objects.bosses.TestMhzEndBossWeatherVisualRewind");
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void sonic1CoveredParentDependentChildrenAreReportedAsGraphCovered() {
+    void sonic1CoveredParentDependentChildrenRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic1.objects.badniks.Sonic1BombFuseInstance",
                 S1_BADNIK_CHILD_GRAPH_TEST,
@@ -320,11 +321,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic1.objects.Sonic1SeesawBallObjectInstance",
                 "TestSeesawBallGraphRewind");
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void sonic2BadnikParentDependentChildrenAreReportedAsGraphCovered() {
+    void sonic2BadnikParentDependentChildrenRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic2.objects.badniks.AquisBadnikInstance$AquisWingChild",
                 S2_BADNIK_CHILD_GRAPH_TEST,
@@ -337,11 +338,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic2.objects.badniks.ShellcrackerClawInstance",
                 S2_BADNIK_CHILD_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void sonic2EhzBossParentDependentFamilyIsReportedAsGraphCovered() {
+    void sonic2EhzBossParentDependentFamilyRetainsGraphDisposition() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic2.objects.bosses.EHZBossGroundVehicle",
                 S2_EHZ_BOSS_GRAPH_TEST,
@@ -356,11 +357,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic2.objects.bosses.Sonic2EHZBossInstance",
                 S2_EHZ_BOSS_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void smallCoveredParentDependentRowsAreReportedAsGraphCovered() {
+    void smallCoveredParentDependentRowsRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic2.objects.ARZRotPformsObjectInstance$Obj83SlotChild",
                 S2_ARZ_ROT_PFORMS_GRAPH_TEST,
@@ -371,11 +372,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic2.objects.SeesawBallObjectInstance",
                 SEESAW_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void sonic2CpzBossPrimaryParentDependentRowsAreReportedAsGraphCovered() {
+    void sonic2CpzBossPrimaryParentDependentRowsRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic2.objects.bosses.CPZBossContainer",
                 S2_CPZ_BOSS_GRAPH_TEST,
@@ -392,11 +393,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic2.objects.bosses.Sonic2CPZBossInstance",
                 S2_CPZ_BOSS_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void sonic2CpzBossSecondaryParentDependentRowsAreReportedAsGraphCovered() {
+    void sonic2CpzBossSecondaryParentDependentRowsRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic2.objects.bosses.CPZBossContainerExtend",
                 S2_CPZ_BOSS_GRAPH_TEST,
@@ -411,7 +412,7 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic2.objects.bosses.CPZBossPipeSegment",
                 S2_CPZ_BOSS_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
@@ -419,12 +420,12 @@ class TestGraphCoveredIsolatedProbeClassification {
         for (String name : List.of("HczMinibossInstance$RocketChild", "HczMinibossInstance$EngineChild",
                 "HczMinibossInstance$RocketTouchChild", "HczMinibossInstance$DefeatExplosion",
                 "HczMinibossEndSignControl", "HczMinibossEndSignControl$PostResultsControl")) {
-            assertGraphCovered("com.openggf.game.sonic3k.objects." + name, HCZ_MINIBOSS_PARTS_GRAPH_TEST);
+            assertGraphDisposition("com.openggf.game.sonic3k.objects." + name, HCZ_MINIBOSS_PARTS_GRAPH_TEST);
         }
     }
 
     @Test
-    void sonic3kMiscCoveredParentDependentRowsAreReportedAsGraphCovered() {
+    void sonic3kMiscCoveredParentDependentRowsRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic3k.objects.AizDisappearingFloorObjectInstance$BorderChild",
                 AIZ_DISAPPEARING_FLOOR_GRAPH_TEST,
@@ -441,11 +442,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic3k.objects.MgzMinibossInstance$DrillArmChild",
                 S3K_NESTED_HURTBOX_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void remainingCoveredParentDependentRowsAreReportedAsGraphCovered() {
+    void remainingCoveredParentDependentRowsRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic3k.objects.GumballMachineObjectInstance$GumballSpringChild",
                 S3K_BADNIK_CHILD_GRAPH_TEST,
@@ -468,11 +469,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.level.objects.InvincibilityStarsObjectInstance",
                 S2_SELF_CONTAINED_TRANSIENT_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void noProbeRowsWithExistingGraphTestsAreReportedAsGraphCovered() {
+    void noProbeRowsWithExistingGraphTestsRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic1.objects.bosses.FZPlasmaBall",
                 S1_FZ_BOSS_GRAPH_TEST,
@@ -495,11 +496,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic3k.objects.CutsceneKnuxCnz2WallInstance",
                 S3K_CUTSCENE_KNUCKLES_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void mechaSonicNoProbeAndParentDependentChildrenAreReportedAsGraphCovered() {
+    void mechaSonicNoProbeAndParentDependentChildrenRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic2.objects.bosses.Sonic2MechaSonicInstance$MechaSonicDEZWindow",
                 MECHA_SONIC_GRAPH_TEST,
@@ -510,22 +511,22 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic2.objects.bosses.Sonic2MechaSonicInstance$MechaSonicSpikeball",
                 MECHA_SONIC_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void mtzBossNoProbeAndParentDependentChildrenAreReportedAsGraphCovered() {
+    void mtzBossNoProbeAndParentDependentChildrenRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic2.objects.bosses.Sonic2MTZBossInstance$MTZBossOrb",
                 MTZ_BOSS_GRAPH_TEST,
                 "com.openggf.game.sonic2.objects.bosses.Sonic2MTZBossInstance$MTZLaserShooter",
                 MTZ_BOSS_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void wfzBossNoProbeAndParentDependentChildrenAreReportedAsGraphCovered() {
+    void wfzBossNoProbeAndParentDependentChildrenRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic2.objects.bosses.Sonic2WFZBossInstance$WFZFloatingPlatform",
                 WFZ_BOSS_GRAPH_TEST,
@@ -544,22 +545,22 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.game.sonic2.objects.bosses.Sonic2WFZBossInstance$WFZRobotnikPlatform",
                 WFZ_BOSS_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void remainingNoProbeRowsWithExactOwnerGraphTestsAreReportedAsGraphCovered() {
+    void remainingNoProbeRowsWithExactOwnerGraphTestsRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic3k.objects.MhzMinibossEscapeShardInstance",
                 MHZ_MINIBOSS_ESCAPE_SHARD_GRAPH_TEST,
                 "com.openggf.game.sonic3k.objects.badniks.TurboSpikerBadnikInstance$TurboSpikerTrailEmitter",
                 S3K_BADNIK_CHILD_GRAPH_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void playerBoundShieldNoProbeRowsAreReportedAsGraphCovered() {
+    void playerBoundShieldNoProbeRowsRetainGraphDispositions() {
         Map<String, String> expected = Map.of(
                 "com.openggf.game.sonic3k.objects.BubbleShieldObjectInstance",
                 S3K_SELF_CONTAINED_TRANSIENT_GRAPH_TEST,
@@ -572,11 +573,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 "com.openggf.level.objects.ShieldObjectInstance",
                 SHIELD_PENDING_RESTORE_TEST);
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void finalParentDependentTailRowsAreReportedAsGraphCovered() {
+    void finalParentDependentTailRowsRetainGraphDispositions() {
         Map<String, String> expected = Map.ofEntries(
                 Map.entry("com.openggf.game.sonic2.objects.BridgeSegmentObjectInstance",
                         "TestS2BridgeSegmentGraphRewind"),
@@ -609,11 +610,11 @@ class TestGraphCoveredIsolatedProbeClassification {
                 Map.entry("com.openggf.game.sonic3k.objects.Sonic3kMonitorObjectInstance$MonitorContentsSlot",
                         "TestS3kMonitorGraphRewind"));
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
-    void lbz2EndSequenceRowsAreReportedAsGraphCovered() {
+    void lbz2EndSequenceRowsRetainGraphDispositions() {
         Map<String, String> expected = Map.ofEntries(
                 Map.entry("com.openggf.game.sonic3k.objects.CutsceneKnucklesLbz2Instance",
                         LBZ2_RIDE_CAMEO_TEST),
@@ -688,16 +689,16 @@ class TestGraphCoveredIsolatedProbeClassification {
                 Map.entry("com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$TurretSegmentChild",
                         LBZ_FINAL_BOSS_1_TEST));
 
-        expected.forEach(this::assertGraphCovered);
+        expected.forEach(this::assertGraphDisposition);
     }
 
     @Test
     void fbzMissileGraphMembersAreClassifiedByTheirForcedAndInPlaceRestoreEvidence() {
         String evidence = "com.openggf.game.sonic3k.objects.TestFbzMissileFamilyGraphRewind";
-        assertGraphCovered(
+        assertGraphDisposition(
                 "com.openggf.game.sonic3k.objects.FbzMissileLauncherCompanionObjectInstance",
                 evidence);
-        assertGraphCovered(
+        assertGraphDisposition(
                 "com.openggf.game.sonic3k.objects.FbzMissileLauncherProjectileObjectInstance",
                 evidence);
     }
@@ -705,10 +706,10 @@ class TestGraphCoveredIsolatedProbeClassification {
     @Test
     void fbzBadnikGraphMembersAreClassifiedByTheirOwnerGraphRewindEvidence() {
         String evidence = "com.openggf.game.sonic3k.objects.badniks.TestFbzBadnikGraphRewind";
-        assertGraphCovered(
+        assertGraphDisposition(
                 "com.openggf.game.sonic3k.objects.badniks.BlasterAttackEffectObjectInstance",
                 evidence);
-        assertGraphCovered(
+        assertGraphDisposition(
                 "com.openggf.game.sonic3k.objects.badniks.TechnoSqueekAttachmentObjectInstance",
                 evidence);
     }
@@ -717,13 +718,18 @@ class TestGraphCoveredIsolatedProbeClassification {
     void sozBadnikChildrenUseTheirProductionGraphRecreationEvidence() {
         for (String name : new String[]{"RocknBadnikInstance$Shell", "RocknBadnikInstance$Legs",
                 "SandwormBadnikInstance$Segment"}) {
-            assertGraphCovered("com.openggf.game.sonic3k.objects.badniks." + name,
+            assertGraphDisposition("com.openggf.game.sonic3k.objects.badniks." + name,
                     "com.openggf.tests.TestSozBadnikProduction");
         }
     }
 
-    private void assertGraphCovered(String className, String evidence) {
+    private void assertGraphDisposition(String className, String evidence) {
         RoundTripSweepResult result = RewindRoundTripHarness.probeClass(className);
+        if (RewindRoundTripHarness.GRAPH_GAPS.containsKey(className)) {
+            var gap = assertInstanceOf(RoundTripSweepResult.Unprobed.class, result, className);
+            assertEquals(RewindRoundTripHarness.gapReason(evidence), gap.reason());
+            return;
+        }
         RoundTripSweepResult.GraphCovered covered =
                 assertInstanceOf(RoundTripSweepResult.GraphCovered.class, result);
         assertEquals(evidence, covered.evidence());

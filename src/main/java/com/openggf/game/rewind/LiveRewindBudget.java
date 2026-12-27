@@ -44,6 +44,12 @@ final class LiveRewindBudget {
     private Pool visit = new Pool();
     private final Set<Boundary> reached = new HashSet<>();
     private Object mainOwner;
+    private Object lastObservedOwner;
+    private Scope lastObservedScope;
+    private String lastObservedGame;
+    private int lastObservedZone;
+    private int lastObservedAct;
+    private int lastObservedCheckpoint;
     private Object visitIdentity;
     private GameMode mode = GameMode.LEVEL;
     private Scope scope = Scope.ACT;
@@ -54,8 +60,14 @@ final class LiveRewindBudget {
     void configure(String scope, String seconds) { configure(scope, seconds, 60); }
 
     void configure(String scope, String seconds, int framesPerSecond) {
-        Scope nextScope = Scope.parse(scope);
-        if (nextScope != this.scope) reached.clear();
+        configure(Scope.parse(scope), seconds, framesPerSecond);
+    }
+
+    void configure(Scope nextScope, String seconds, int framesPerSecond) {
+        if (nextScope != this.scope) {
+            reached.clear();
+            lastObservedOwner = null;
+        }
         this.scope = nextScope;
         maximumFrames = framesForSeconds(seconds, framesPerSecond);
     }
@@ -81,11 +93,23 @@ final class LiveRewindBudget {
     }
 
     void observeMain(Object owner, String game, int zone, int act, int checkpoint) {
+        if (owner == lastObservedOwner && scope == lastObservedScope
+                && zone == lastObservedZone && act == lastObservedAct
+                && checkpoint == lastObservedCheckpoint
+                && java.util.Objects.equals(game, lastObservedGame)) {
+            return;
+        }
         if (owner != mainOwner) {
             mainOwner = owner;
             reached.clear();
             main.refill();
         }
+        lastObservedOwner = owner;
+        lastObservedScope = scope;
+        lastObservedGame = game;
+        lastObservedZone = zone;
+        lastObservedAct = act;
+        lastObservedCheckpoint = checkpoint;
         if (scope == Scope.CHECKPOINT) {
             // Seed the act-start marker even when binding directly at a saved
             // checkpoint. A later death reload may clear that checkpoint; the
@@ -106,6 +130,7 @@ final class LiveRewindBudget {
 
     void startNewRun() {
         mainOwner = null;
+        lastObservedOwner = null;
         main.refill();
         reached.clear();
         visit = new Pool();

@@ -81,7 +81,8 @@ class VirtualDisplay:
             raise RuntimeError('Owned virtual display is not running')
         environment = os.environ.copy()
         environment.pop('WAYLAND_DISPLAY', None)
-        environment.update(DISPLAY=self.name, XDG_SESSION_TYPE='x11', XAUTHORITY='/dev/null')
+        environment.update(DISPLAY=self.name, XDG_SESSION_TYPE='x11', XAUTHORITY='/dev/null',
+                           OPENGGF_DISCORD_PRESENCE='off')
         return environment
 
     def close(self):

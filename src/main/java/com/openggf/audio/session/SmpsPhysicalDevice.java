@@ -131,7 +131,7 @@ public final class SmpsPhysicalDevice {
     private boolean closed;
 
     SmpsPhysicalDevice(Settings settings, ChipWriteObserver observer) {
-        this(settings, observer, Thread.currentThread());
+        this(settings, observer, com.openggf.audio.presentation.AudioPresentationHandover.currentOwner());
     }
 
     SmpsPhysicalDevice(Settings settings, ChipWriteObserver observer, Thread ownerThread) {
@@ -486,7 +486,7 @@ public final class SmpsPhysicalDevice {
     }
 
     private void requireOwnerThread() {
-        if (Thread.currentThread() != ownerThread) {
+        if (com.openggf.audio.presentation.AudioPresentationHandover.currentOwner() != ownerThread) {
             throw new IllegalStateException(
                     "SMPS physical device accessed off its owner thread");
         }
