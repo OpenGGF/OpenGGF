@@ -51,19 +51,26 @@ from vertical. Before filtering unused frets, all five angled strums
 missed. Easy has three melodic lanes and Medium has four, so Left
 still counts on Medium. Hard and Expert keep both directions.
 
-The latest finger takes over the scene pointer. A scene host test checks
-that a second thumb supplies a fresh press and lifting the first thumb
-leaves the second held. Only one picture position is sampled per tick,
-so chords use the independent button contacts. Multi-finger play has
-not been judged on a physical phone.
+The latest finger takes over the scene pointer. When that finger lifts,
+the scene sees the previous hold at its latest position without a fresh
+press. `TestModSceneHost` checks both release orders and two scene ticks
+before the input handler retires a press. A scene can read one picture
+position per tick. Use the independent pad contacts for chords.
 
-On API 34 with a 960 × 720 display and 4:3 selected, a hold at (202, 484)
-lit Down at `c25faece21`. The same point cleared the steering pad after
-moving it up. Hold (246, 484) in the first lane and press (654, 484)
-with another finger. The first target lit up, then the third. Lifting
-the first finger left the third target lit. The input test also checks
-the strip from y=150 to y=189 on 4:3 and square layouts with either
-steering hand.
+At `c25faece21` a hold at (202, 484) on a 960 × 720 display lit Down.
+Lifting the stick clear of the lanes also moved it for other games.
+At `1e8f1ccd99` its centre was at y=99 on 1280 × 720 at 294 dpi.
+The default is back at y=145. On a square 720-pixel screen with a
+504-pixel viewport at the same density, the three actions measure
+7.8, 10.1 and 10.5 mm across at 75%, 100% and 125%.
+
+Sitar Hero now draws and tests a 160-pixel highway for touch on its
+400-pixel canvas. The desktop layout is unchanged. `TouchTargetsTest`
+checks the strike area from y=150 through y=190 at 280 dpi for all
+three sizes with either steering hand at 16:9, 4:3 and square.
+On API 34 at `4415892616`, holding (468, 535) at 1280 × 720 and
+(350, 540) at 960 × 720 lit the first target and left the stick idle.
+The stick still overlays part of the score panel.
 
 At `c25faece21`, three simultaneous emulator contacts on A, B and Down
 lit both targets and strummed. The unsynchronised chord missed. Single
@@ -113,8 +120,10 @@ mod access to the same actions it already handles on a controller.
 separate actions and clearance from other buttons. The new mod mappings
 identify the Android virtual controller through its existing reserved
 device ID. Changes to the Time Attack menu do not alter race mechanics
-or results. A keyboard press restores Enter, Esc and F1 in those menus,
-even while the touch pad is present.
+or results. Before the first button press and when opening Settings,
+the footer used to show keyboard prompts. The virtual pad now supplies
+A, B and C on both opening frames. A keyboard press restores Enter,
+Esc and F1 even while the touch pad is present.
 
 With a desktop pad and a left click, Tractor Factor fired the jet and
 Starpost Valley selected a slot in the first patch. Both now require
@@ -125,6 +134,11 @@ reproduced the reported 65-pixel label in a 58-pixel space. The packaged
 fonts passed all 19 locales.
 
 ## Remaining gaps
+
+The action discs can fall below 8 mm when the column runs out of space.
+At 720 × 720 with a 403-pixel viewport, 450 dpi and default settings,
+the discs measured 7.9 mm after the extra spacing reached zero. Stacking
+the stick on the same side as A, B and C leaves less room.
 
 B or C can disappear in custom control layouts. With movement and Pause
 on the right, Jump and Rewind on the left, Rewind enabled, 125% controls,
