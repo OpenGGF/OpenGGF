@@ -243,4 +243,16 @@ class TestLobbyInviteController {
         assertEquals(masked, codePixels());
     }
 
+
+    @Test
+    void pollingWithoutADisclosedCodeKeepsTheOwnersConfirmation() {
+        open(true, true, null);
+        input.tapDown(this::update);
+        input.tapDown(this::update);
+        input.tapEnter(this::update);
+        input.idle(this::update);
+        assertTrue(sent.stream().noneMatch(ControlMessage.RoomInviteRotate.class::isInstance));
+        input.tapEnter(this::update);
+        assertEquals(1, sent.stream().filter(ControlMessage.RoomInviteRotate.class::isInstance).count());
+    }
 }

@@ -6,6 +6,10 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PixelFontTextRenderer;
 
+import com.openggf.graphics.text.HostText;
+import com.openggf.graphics.text.HostTextContext;
+import com.openggf.graphics.text.LineMetrics;
+import com.openggf.graphics.text.TextFace;
 import java.util.regex.Pattern;
 
 /**
@@ -35,7 +39,7 @@ public final class TransportHud {
      * Gameplay lanes. Top-right slots hold engine-session status (pause, window video capture)
      * beside the escape toast and clear of the native score/time/rings column.
      */
-    public enum Placement { ABOVE_LIVES, BOTTOM_RIGHT, TOP_RIGHT, TOP_RIGHT_SECOND }
+    public enum Placement { ABOVE_LIVES, BOTTOM_RIGHT, TOP_RIGHT, TOP_RIGHT_SECOND, COUNTDOWN, NOTICE }
 
     public enum Status {
         REWIND(MenuChrome.CYAN), REWIND_LOW(MenuChrome.AMBER), REWIND_EMPTY(MenuChrome.RED),
@@ -106,6 +110,14 @@ public final class TransportHud {
 
     private TransportHud() { }
 
+    private static LineMetrics reportMetrics() {
+        return HostText.shared().lineMetrics(TextFace.FIXED, HostTextContext.current());
+    }
+
+    private static boolean reportPlate(Placement placement) {
+        return placement == Placement.COUNTDOWN || placement == Placement.NOTICE;
+    }
+
     public static void render(PixelFontTextRenderer text, GraphicsManager graphics, int viewportWidth,
                               Placement placement, Message message) {
         if (text == null) return;
@@ -155,7 +167,7 @@ public final class TransportHud {
         text.beginBatch();
         try {
             int x = layout.x + TEXT_X;
-            int y = layout.y + PAD_Y + 1;
+            int y = layout.y + PAD_Y + 1 + (reportPlate(placement) ? reportMetrics().above() : 0);
             if (usesWarningGlyph(message.status)) {
                 text.drawShadowedText("!", layout.x + PAD_X, y, color(message.status.color), TEXT_SCALE);
             }
@@ -189,7 +201,8 @@ public final class TransportHud {
         int rewindWidth = TEXT_X + text.measureWidth("REW", TEXT_SCALE) + gap
                 + text.measureWidth("F:" + Integer.MAX_VALUE, TEXT_SCALE) + PAD_X;
         // The top-right lane has no rewind lane beside it; a session notice keeps its whole reason.
-        int maxWidth = placement == Placement.ABOVE_LIVES ? MAX_WIDTH
+        int maxWidth = placement == Placement.NOTICE ? viewportWidth - 2 * MARGIN
+                : placement == Placement.ABOVE_LIVES ? MAX_WIDTH
                 : placement != Placement.BOTTOM_RIGHT ? (message.status == Status.PAUSE ? PAUSE_MAX_WIDTH : TOP_MAX_WIDTH)
                 : Math.max(MAX_WIDTH, viewportWidth - Math.max(0, (viewportWidth - 320) / 2) - rewindWidth - 3 * MARGIN);
         int textRoom = maxWidth - TEXT_X - PAD_X;
@@ -204,11 +217,19 @@ public final class TransportHud {
         int rowWidth = titleWidth + (valueWidth == 0 ? 0 : gap + valueWidth);
         int width = TEXT_X + Math.max(rowWidth, text.measureWidth(note, TEXT_SCALE)) + PAD_X;
         int height = 2 * PAD_Y + ROW * (note.isEmpty() ? 1 : 2) + (message.progressPercent >= 0 ? 3 : 0);
+        if (reportPlate(placement)) {
+            var metrics = reportMetrics();
+            height += metrics.above() + metrics.below();
+        }
         // All three games place lives at y=200 and score/time/rings at the upper left.
         // Separate horizontal lanes also leave room for recording while live rewind is held.
         int x = placement == Placement.ABOVE_LIVES
                 ? Math.max(0, (viewportWidth - 320) / 2) + MARGIN : viewportWidth - MARGIN - width;
-        if (placement == Placement.TOP_RIGHT || placement == Placement.TOP_RIGHT_SECOND) {
+        if (placement == Placement.NOTICE) {
+            // Clear the score and time HUD on a 320-wide playfield.
+            return new Layout(x, 54, width, height, title, value, note, valueWidth);
+        }
+        if (placement == Placement.COUNTDOWN || placement == Placement.TOP_RIGHT || placement == Placement.TOP_RIGHT_SECOND) {
             int top = MARGIN + (placement == Placement.TOP_RIGHT_SECOND ? 2 * PAD_Y + ROW + 2 : 0);
             return new Layout(x, top, width, height, title, value, note, valueWidth);
         }

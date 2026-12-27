@@ -233,7 +233,7 @@ class TestBossRushCustomRoute {
 
         // Verify persisted custom routes in SceneStorage.
         var storage = ModStorageFactory.forOwner(saveRoot, "boss-rush");
-        var stored = BossRushCustomRoute.loadAll(storage);
+        var stored = BossRushCustomRoute.loadAll(storage).routes();
         assertEquals(List.of("GHZ", "EHZ", "AIZ1"), stored.get(BossRushSettings.Character.SONIC));
         assertEquals(List.of("AIZ1K", "SSZK"), stored.get(BossRushSettings.Character.KNUCKLES));
 
@@ -332,7 +332,7 @@ class TestBossRushCustomRoute {
         }
 
         assertEquals(List.of("GHZ", "EHZ", "AIZ1", "MZ"),
-                BossRushCustomRoute.loadAll(storage).get(BossRushSettings.Character.SONIC),
+                BossRushCustomRoute.loadAll(storage).routes().get(BossRushSettings.Character.SONIC),
                 "missing S3K encounter must remain in its original position");
 
         var restoredS3k = openScene(List.of("s1", "s2", "s3k"), launchedSpec, launchedHost, 320);
@@ -520,6 +520,28 @@ class TestBossRushCustomRoute {
         host.open(ModContextTestAccess.ownedScene("boss-rush", BossRushScene::new, boundary),
                 new SceneServices(null, null, saveRoot, null, () -> { }, () -> { }, null, gameplay), width, 224);
         return host;
+    }
+
+    @Test void unreadableRoutesSurviveEditingAnotherRunner() {
+        var storage = ModStorageFactory.forOwner(saveRoot, "boss-rush");
+        String file = BossRushCustomRoute.STORAGE_FILE;
+        byte[] original = {'t','a','i','l','s','=','E','H','Z','\n',(byte) 0xff};
+        assertTrue(storage.writeBytes(file, original));
+        var config = SonicConfigurationService.createStandalone(saveRoot);
+        config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
+        var pad = new AtomicReference<>(connectedPad(-1));
+        var input = new InputHandler(com.openggf.InputBindingFactory.supplier(config), pad::get);
+        var host = openScene(List.of("s1", "s2"), new AtomicReference<>(), new AtomicReference<>(), 320);
+        try {
+            tapPad(host, input, pad, GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            tapPad(host, input, pad, GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
+            tapPad(host, input, pad, GLFW_GAMEPAD_BUTTON_X);
+            tapPad(host, input, pad, GLFW_GAMEPAD_BUTTON_X);
+            tapPad(host, input, pad, GLFW_GAMEPAD_BUTTON_A);
+        } finally {
+            host.close();
+        }
+        assertArrayEquals(original, storage.readBytes(file).orElseThrow());
     }
 
     private static void tapKey(ModSceneHost host, InputHandler input, int key) {

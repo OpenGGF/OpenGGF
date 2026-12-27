@@ -4,7 +4,7 @@ import java.util.Arrays;
 
 /** Optional live-thread measurements. Samples never feed back into engine pacing. */
 public abstract class FrameDiagnostics {
-    public enum Phase { UPDATE, AUDIO, CAPTURE, DORMANT, DRAW, SWAP, SWAP_GAP }
+    public enum Phase { UPDATE, AUDIO, CAPTURE, DORMANT, DRAW, SWAP, SWAP_GAP, CPU, GPU }
 
     // 100 us upper bounds through 250 ms, then an explicit overflow bucket.
     private static final int OVERFLOW = 2501;
@@ -49,13 +49,22 @@ public abstract class FrameDiagnostics {
 
     public final boolean due(long now) { return now - windowStart >= 5_000_000_000L; }
 
-    private String percentile(int index, int percent) {
+    final int sampleCount(Phase phase) { return counts[phase.ordinal()]; }
+
+    final int upperMicros(Phase phase, int percent) {
+        int index = phase.ordinal();
+        if (counts[index] == 0) return 0;
         long remaining = (counts[index] * (long) percent + 99) / 100;
         for (int i = 0; i < OVERFLOW; i++) {
             remaining -= buckets[index][i];
-            if (remaining <= 0) return Integer.toString(i * 100);
+            if (remaining <= 0) return i * 100;
         }
-        return ">250000";
+        return OVERFLOW * 100;
+    }
+
+    final String percentile(int index, int percent) {
+        int value = upperMicros(PHASES[index], percent);
+        return value == OVERFLOW * 100 ? ">250000" : Integer.toString(value);
     }
 
     /** Allocation is confined to the periodic report, never individual samples. */

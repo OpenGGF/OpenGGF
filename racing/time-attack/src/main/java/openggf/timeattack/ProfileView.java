@@ -233,11 +233,12 @@ public final class ProfileView {
             case GREEN -> 5;
             default -> 9;
         };
-        if (base == PlayerAppearance.NO_BASE_COLOUR) base = DEFAULT_BASE;
-        int colour = target < 0 ? base : appearance().colourAt(target, stockLine != null ? stockLine[target] : base);
+        int candidate = base == PlayerAppearance.NO_BASE_COLOUR ? DEFAULT_BASE : base;
+        int colour = target < 0 ? candidate : appearance().colourAt(target, stockLine != null ? stockLine[target] : candidate);
         int level = (colour >> shift) & 7;
         int moved = Math.clamp(level + delta, 0, 7);
         if (moved == level) return false;
+        base = candidate;
         int updated = (colour & ~(7 << shift)) | moved << shift;
         if (target < 0) {
             base = updated;

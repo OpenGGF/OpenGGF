@@ -105,6 +105,11 @@ public record ModCatalogue(int formatVersion, long revision, String expires,
         }
     }
 
+    /** The listed version of a mod, or null. */
+    public Release release(String id) {
+        return releases.stream().filter(item -> item.id().equals(id)).findFirst().orElse(null);
+    }
+
     /** Details for one release, or null in a list of data packs. */
     public Official official(Release release) {
         int index = releases.indexOf(release);
@@ -116,11 +121,14 @@ public record ModCatalogue(int formatVersion, long revision, String expires,
      *
      * @param minimumEngine the lowest OpenGGF build, such as 0.8.20270110
      * @param unavailable   why the mod does not run on a platform, for each platform it does not support
+     * @param requires      the lowest version of each mod it needs, by ID. The package's own manifest must agree.
+     * @param whatsNew      plain text about this version, or empty
      * @param signature     Ed25519 over {@link #statement}, in Base64
      */
-    public record Official(String id, String minimumEngine, Map<String, String> unavailable, Screenshot cover,
-                           String signature) {
+    public record Official(String id, String minimumEngine, Map<String, String> unavailable,
+                           Map<String, String> requires, String whatsNew, Screenshot cover, String signature) {
         public static final Set<String> PLATFORMS = Set.of("android", "java", "linux", "macos", "windows");
+        public static final int MAX_WHATS_NEW = 280, MAX_REQUIRED = 16;
 
         public Official {
             ModKeySyntax.requireManifestId(id);
@@ -133,6 +141,20 @@ public record ModCatalogue(int formatVersion, long revision, String expires,
                 if (reason.chars().anyMatch(Character::isISOControl))
                     throw new IllegalArgumentException("Expected a one-line platform reason");
             }
+            requires = Collections.unmodifiableMap(new TreeMap<>(requires));
+            if (requires.size() > MAX_REQUIRED || requires.containsKey(id))
+                throw new IllegalArgumentException("Invalid required mods for " + id);
+            requires.forEach((mod, version) -> {
+                ModKeySyntax.requireManifestId(mod);
+                SemanticVersion.parse(version);
+            });
+            if (!whatsNew.equals(whatsNew.strip()) || whatsNew.codePointCount(0, whatsNew.length()) > MAX_WHATS_NEW
+                    || whatsNew.codePoints().anyMatch(c -> Character.isISOControl(c) || switch (Character.getType(c)) {
+                        case Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR, Character.SURROGATE -> true;
+                        default -> false;
+                    }))
+                throw new IllegalArgumentException("What is new in " + id + " must be one plain line of up to "
+                        + MAX_WHATS_NEW + " characters");
             if (cover.width() != ModShelf.COVER_WIDTH || cover.height() != ModShelf.COVER_HEIGHT
                     || cover.size() > ModShelf.MAX_COVER_BYTES)
                 throw new IllegalArgumentException("Invalid cover for " + id);
@@ -144,12 +166,16 @@ public record ModCatalogue(int formatVersion, long revision, String expires,
         byte[] signatureBytes() { return signatureBytes(signature); }
 
         /** Every field is on its own line, and none of them can contain a line break. */
-        public static byte[] statement(Release release, String minimumEngine, Map<String, String> unavailable) {
+        public static byte[] statement(Release release, String minimumEngine, Map<String, String> unavailable,
+                                       Map<String, String> requires, String whatsNew) {
             var text = new StringBuilder("OpenGGF code package 1\n").append(release.id()).append('\n')
                     .append(release.version()).append('\n').append(release.sha256()).append('\n')
                     .append(release.size()).append('\n').append(minimumEngine).append('\n');
             new TreeMap<>(unavailable).forEach((platform, reason) ->
                     text.append(platform).append('=').append(reason).append('\n'));
+            new TreeMap<>(requires).forEach((mod, version) ->
+                    text.append("requires ").append(mod).append('=').append(version).append('\n'));
+            text.append("new ").append(whatsNew).append('\n');
             return text.toString().getBytes(StandardCharsets.UTF_8);
         }
     }
@@ -242,6 +268,23 @@ public record ModCatalogue(int formatVersion, long revision, String expires,
         });
         if (bytes.length > MAX_BYTES) throw new IOException("Catalogue exceeds the metadata byte limit");
         return bytes;
+    }
+
+    /** What a list can never take back, whatever else is in it. */
+    record Floor(long revision, Set<String> revokedSha256) { }
+
+    Floor floor() { return new Floor(revision, Set.copyOf(revokedSha256)); }
+
+    /** Only the floor, from a signed list whose other fields belong to another version of OpenGGF. */
+    static Floor floor(byte[] bytes) throws IOException {
+        try {
+            var tree = JSON.readTree(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString());
+            var revoked = JSON.treeToValue(tree.required("revokedSha256"), String[].class);
+            for (String hash : revoked) requireHash(hash);
+            return new Floor(JSON.treeToValue(tree.required("revision"), long.class), Set.of(revoked));
+        } catch (IllegalArgumentException | NullPointerException invalid) {
+            throw new IOException("Invalid catalogue", invalid);
+        }
     }
 
     // Only the signature verifier accepts external bytes. Decode strictly as UTF-8, without encoding sniffing.

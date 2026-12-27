@@ -44,7 +44,9 @@ public sealed interface CdProgramRequest {
      * {@code then} once it returns ({@link CdProgramFlow#specialStageEnded}).
      */
     record SpecialStage(com.openggf.game.soniccd.special.CdSpecialStageEntry entry, String nativeCaller,
-                        CdProgramRequest then) implements CdProgramRequest {
+                        ReturnTo then) implements CdProgramRequest {
+        public enum ReturnTo { TITLE, NEXT_ACT }
+
         public SpecialStage {
             Objects.requireNonNull(entry, "entry");
             Objects.requireNonNull(nativeCaller, "nativeCaller");

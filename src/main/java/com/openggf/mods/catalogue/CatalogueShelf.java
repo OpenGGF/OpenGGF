@@ -16,7 +16,6 @@ import java.net.SocketTimeoutException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -98,7 +97,7 @@ public final class CatalogueShelf implements ModShelf {
         run(() -> {
             var client = client(shown);
             var shelf = client.shelf(false);
-            Release offered = shelf.index() == null ? null : release(shelf.index(), shown.id());
+            Release offered = shelf.index() == null ? null : shelf.index().release(shown.id());
             if (shown.offered() == null || offered == null || !shown.offered().sha256().equals(offered.sha256()))
                 throw new ShelfException(Failure.CHANGED, "Offer changed for " + shown.id());
             client.install(offered, installed(shelf, shown), transfer);
@@ -189,10 +188,6 @@ public final class CatalogueShelf implements ModShelf {
         return client;
     }
 
-    private static Release release(ModCatalogue index, String id) {
-        return index.releases().stream().filter(item -> item.id().equals(id)).findFirst().orElse(null);
-    }
-
     /** The installed copy the player was shown, or null when they were shown none. */
     private static Release installed(CatalogueClient.Shelf shelf, Entry shown) throws ShelfException {
         var installed = shelf.installed().get(shown.id());
@@ -203,23 +198,24 @@ public final class CatalogueShelf implements ModShelf {
     }
 
     private List<Entry> entries(CatalogueClient client, CatalogueClient.Shelf shelf) throws IOException {
-        Map<String, Checked> checked = new HashMap<>();
-        for (Checked item : client.check()) checked.put(item.release().id(), item);
+        Map<String, Checked> checked = CatalogueClient.byId(client.check());
         Set<String> claimed = client.claimed();
         var ids = new ArrayList<String>();
         if (shelf.index() != null) shelf.index().releases().forEach(item -> ids.add(item.id()));
         for (String id : shelf.installed().keySet()) if (!ids.contains(id)) ids.add(id);
         var entries = new ArrayList<Entry>();
         for (String id : ids) {
-            Entry entry = entry(client, shelf, id, checked.get(id), claimed.contains(id));
+            Entry entry = entry(client, shelf, id, checked, claimed.contains(id));
             if (entry != null) entries.add(entry);
         }
         return entries;
     }
 
-    private Entry entry(CatalogueClient client, CatalogueClient.Shelf shelf, String id, Checked checked, boolean claimed) {
+    private Entry entry(CatalogueClient client, CatalogueClient.Shelf shelf, String id, Map<String, Checked> installed,
+                        boolean claimed) throws IOException {
+        Checked checked = installed.get(id);
         boolean code = client == official;
-        Release listed = shelf.index() == null ? null : release(shelf.index(), id);
+        Release listed = shelf.index() == null ? null : shelf.index().release(id);
         var have = shelf.installed().get(id);
         Release shown = listed != null ? listed : have.current();
         Official details = listed != null ? shelf.index().official(listed) : checked == null ? null : checked.official();
@@ -235,7 +231,14 @@ public final class CatalogueShelf implements ModShelf {
             if (code && details.unavailable().containsKey(client.device().platform())) {
                 blocked = State.NOT_ON_THIS_DEVICE;
                 needs = details.unavailable().get(client.device().platform());
-            } else if (client.device().runs(shelf.index(), listed)) offered = version(listed);
+            } else if (client.device().runs(shelf.index(), listed)) {
+                String missing = client.missing(details, shelf.index(), installed);
+                if (missing == null) offered = version(listed);
+                else {
+                    blocked = State.NEEDS_MOD;
+                    needs = missing;
+                }
+            }
             else if (!code || !client.device().newEnough(details)) {
                 blocked = State.NEEDS_NEWER_ENGINE;
                 needs = code ? details.minimumEngine() : listed.engineApiRange();
@@ -255,10 +258,12 @@ public final class CatalogueShelf implements ModShelf {
         Release previous = have == null || have.previous() == null || shelf.withdrawn(have.previous()) ? null : have.previous();
         List<Screenshot> pictures = shelf.index() == null ? List.of() : shelf.index().listings().stream()
                 .filter(item -> item.id().equals(id)).findFirst().map(ModCatalogue.Listing::screenshots).orElse(List.of());
+        var requires = new ArrayList<Requirement>();
+        if (code) details.requires().forEach((mod, version) -> requires.add(new Requirement(mod, version)));
         return new Entry(id, code ? Source.OPENGGF : Source.REVIEWED_DATA, Kind.valueOf(shown.kind().name()),
                 shown.name(), shown.description(), shown.authors(), shown.baseGame(), code ? details.cover() : null, pictures,
                 offered, have == null ? null : version(have.current()), previous == null ? null : version(previous),
-                state, playable && game, needs);
+                state, playable && game, needs, requires, code ? details.whatsNew() : "");
     }
 
     private static Version version(Release release) {

@@ -50,6 +50,25 @@ class TestCdTitleWideScenery {
     @AfterEach
     void restore() { if (previous != null) EngineServices.configure(previous); }
 
+    @Test
+    void holdingAAfterTheCloudSequenceKeepsCloudControlActive() {
+        var program = new CdTitleProgram(assets, 0);
+        for (int i = 0; !program.acceptsMenuInput(); i++) {
+            assertTrue(i < 3000, "reach PRESS START");
+            program.frame(0, 0);
+        }
+        program.drainSounds();
+        int a = 0x40;
+        for (int direction : new int[]{1, 2, 2, 2, 2, 1}) {
+            program.frame(a, 0);
+            program.frame(a | direction, 0);
+        }
+        program.frame(a, 0);
+        program.frame(a, 1);
+        assertEquals(0x1E0, program.timer(), "player two controls the clouds and resets the timer");
+        assertEquals(List.of(CdTitleProgram.SoundRequest.RING), program.drainSounds());
+    }
+
     /** The side sampler is the native render: the same columns give the same bytes, under every cloud control. */
     @Test
     void sampledCloudsContinueTheNativeImage() {

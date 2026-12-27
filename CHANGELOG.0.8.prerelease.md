@@ -31,12 +31,17 @@ under the matching area heading; see the
   Sonic takes her no longer repeats the chase. The scenery stops cycling colours
   as the final boss scene fades to white. The Tidal Tempest geyser also
   sets its water colours when it appears.
+- **Sonic CD** now sends you to the good future boss if you win the seventh
+  Time Stone at the end of act 2. Holding A after the cloud cheat no longer
+  crashes the title screen.
 - **Sonic CD** leaves the wreck of a destroyed robot generator on screen
   in the past. Broken monitors stay broken when you backtrack, and
   passing a goal clears any time travel you had armed.
 - **Boss Rush:** after the Ice Cap, Mushroom Hill and Sandopolis act 2 bosses, the
   Egg Capsule no longer appears on the way to the next boss and then vanishes.
   Boss Rush acts never show their capsule now.
+- **Time Attack** keeps unreadable settings intact and recovers the latest retry key from older installations. Back cancels key capture, and leaving a solo run no longer triggers a retry. The room browser handles quick page changes, and the race display keeps distant runners and long lap lists visible.
+- **Boss Rush** protects custom routes when their file cannot be read and keeps save warnings visible on the results screen.
 - **Sonic 2 with a borrowed game:** the first title screen demo and **2 PLAYER VS**
   no longer crash when **Borrow from** is set. The demo starts by itself if you
   leave the title screen alone, so waiting there was enough to crash 0.8. These
@@ -56,6 +61,13 @@ under the matching area heading; see the
   in Palmtree Panic act 2's past.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
+- **When OpenGGF closes after an error, the next launch says so.** On Windows,
+  Linux and macOS, an error the crash page cannot show (running out of memory, a
+  stack overflow, or a second error while the crash page is open) used to close
+  the game with no message and no file. It now saves a crash report in
+  `crash-reports/` first, and the games menu names the report the next time you
+  start OpenGGF, in every menu language. Quitting normally or ending the
+  process does not count.
 - **Stardust Speedway Act 3 in widescreen:** the background street lamps hold still
   with the rest of the picture near the ends of the act. They used to slide.
 - **Sonic 3 & Knuckles save select:** opening save select a second time after
@@ -75,6 +87,7 @@ under the matching area heading; see the
 ## Mods
 
 - **Starfall Frontier** keeps saves made just as enemies fall and preserves backup data after a read error. Menu and toolbar clicks now follow the displayed controls. Treasure rooms no longer bury shrines.
+- **Eggman’s Sky** recovers expeditions with a stranded Starpost, saves your current position, and leaves cargo that does not fit at the wreck. Failed saves keep the menu open for another try.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
   You can also return to the title after victory or defeat, and leave a Starpost
   when your relics rule out every action. Losing your last HP in an event now

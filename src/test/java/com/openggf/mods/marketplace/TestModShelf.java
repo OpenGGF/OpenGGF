@@ -74,6 +74,8 @@ class TestModShelf {
         invalid(null, OLD, null, State.WITHDRAWN, true, "");
         invalid(null, null, null, State.NEEDS_NEWER_ENGINE, false, "");
         entry(Source.OPENGGF, null, null, null, State.NEEDS_NEWER_ENGINE, false, "0.8.20270110");
+        invalid(null, null, null, State.NEEDS_MOD, false, "");
+        entry(Source.OPENGGF, null, null, null, State.NEEDS_MOD, false, "Helper 1.0.0");
     }
 
     @Test
