@@ -514,8 +514,9 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
     private void spawnChildren() {
         // Front parts: priority 4 (in front of body at priority 5)
         shoulder = createPermanentChild(() -> new ArticulatedChild(this, "Shoulder", 4, FRAME_SHOULDER));
-        frontLowerLeg = createPermanentChild(() -> new ArticulatedChild(this, "FrontLowerLeg", 4, FRAME_LOWER_LEG));
+        // loc_3D52A (s2.asm:82717-82726) puts the forearm before the lower leg.
         frontForearm = createPermanentChild(() -> new ForearmChild(this, "FrontForearm", 4, true));
+        frontLowerLeg = createPermanentChild(() -> new ArticulatedChild(this, "FrontLowerLeg", 4, FRAME_LOWER_LEG));
         upperArm = createPermanentChild(() -> new ArticulatedChild(this, "UpperArm", 4, FRAME_ARM));
         frontThigh = createPermanentChild(() -> new ArticulatedChild(this, "FrontThigh", 4, FRAME_THIGH));
 
@@ -1318,11 +1319,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             groupAnimSubStep = 0;
             groupAnimFrameIdx++;
 
-            // Skip sound markers after advancing
-            while (groupAnimFrameIdx < sequence.length && sequence[groupAnimFrameIdx] == -1) {
-                services().playSfx(Sonic2Sfx.HAMMER.id);
-                groupAnimFrameIdx++;
-            }
+            // loc_3E252 (s2.asm:84145-84158) consumes sound markers before a keyframe.
 
             // ROM off_3Exxx scripts terminate with a $C0 end-marker "keyframe"
             // (e.g. off_3E3D0 crouch = 0,1,2,$C0; off_3E30A walk = 0..8,$C0).
@@ -2284,6 +2281,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         // ROM: ObjC7_TargettingSensor uses 4 slots at offsets $30-$3F
         // (each slot = 4 bytes: xvel word + yvel word). A value written to
         // slot 0 traverses 3 shifts before being consumed at slot 3.
+        private int sensorSubX, sensorSubY;
         private final int[] xVelBuffer = new int[4];
         private final int[] yVelBuffer = new int[4];
 
@@ -2398,8 +2396,13 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                             }
                             xVelBuffer[0] = playerXVel;
                             yVelBuffer[0] = playerYVel;
-                            currentX += (applyXVel >> 8); // 8.8 fixed -> pixel
-                            currentY += (applyYVel >> 8);
+                            // loc_3DDA6 (s2.asm:83654-83684) moves with the delayed velocity.
+                            sensorSubX += applyXVel;
+                            sensorSubY += applyYVel;
+                            currentX += sensorSubX >> 8;
+                            currentY += sensorSubY >> 8;
+                            sensorSubX &= 0xFF;
+                            sensorSubY &= 0xFF;
                         }
 
                         // Beep with decreasing interval

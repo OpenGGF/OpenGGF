@@ -56,6 +56,7 @@ under the matching area heading; see the
 - **Death Egg in Sonic 2** restores contact damage from thrown spikes. The first boss explodes on the original beat and leaves the stage music stopped.
   Mecha Sonic can also hit you directly in front while the sensor is active.
 - **The Death Egg Robot** keeps the original bomb arcs. Its broken forearms now fall away.
+  Its targeting reticle tracks fractional motion. Footsteps and the front arm now follow the original order.
 - **Super partners:** a Sonic or Knuckles partner no longer turns Super on its own
   and uses up your rings. Only you can, as in the original games. Heroes mode teams
   still transform together.
