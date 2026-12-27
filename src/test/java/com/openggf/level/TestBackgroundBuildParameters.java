@@ -229,6 +229,7 @@ class TestBackgroundBuildParameters {
         order.verify(level).boundaryGameState();
         order.verify(state).isBossFightActive();
         order.verify(state).isEndOfLevelActive();
+        order.verify(state).isActCompletionSignalActive();
         order.verify(level).getZoneFeatureProvider();
         order.verify(framing).presentationNativeHorizontalOrigin();
         order.verify(camera).getMinX();
@@ -240,16 +241,19 @@ class TestBackgroundBuildParameters {
     }
 
     @ParameterizedTest @CsvSource({
-            "S1,false,false,164", "S1,true,false,100", "S1,false,true,100",
-            "S2,false,false,164", "S2,true,false,100", "S2,false,true,100",
-            "S3K,false,false,100"})
+            "S1,false,false,false,164", "S1,true,false,false,100", "S1,false,true,false,100",
+            "S2,false,false,false,164", "S2,true,false,false,100", "S2,false,true,false,100",
+            "S3K,false,false,false,100", "CD,false,false,false,164",
+            // A signpost or capsule can start the run-off without setting the strict physics flag.
+            "S1,false,false,true,100", "S2,false,false,true,100", "CD,false,false,true,100"})
     void nativeArenaMetadataKeepsTheOrdinaryBoundaryAllowanceAndLockBranches(
-            String game, boolean locked, boolean ending, int expectedMax) {
+            String game, boolean locked, boolean ending, boolean completed, int expectedMax) {
         var level = mock(LevelManager.class);
         level.camera = mock(com.openggf.camera.Camera.class);
         level.gameModule = switch (game) {
             case "S1" -> new com.openggf.game.sonic1.Sonic1GameModule();
             case "S2" -> new com.openggf.game.sonic2.Sonic2GameModule();
+            case "CD" -> new com.openggf.game.soniccd.SonicCdGameModule();
             default -> new com.openggf.game.sonic3k.Sonic3kGameModule();
         };
         var state = mock(com.openggf.game.GameStateManager.class);
@@ -257,6 +261,7 @@ class TestBackgroundBuildParameters {
         when(state.isScreenLocked()).thenReturn(locked);
         when(state.isBossFightActive()).thenReturn(locked);
         when(state.isEndOfLevelActive()).thenReturn(ending);
+        when(state.isActCompletionSignalActive()).thenReturn(completed);
         when(level.camera.getMinX()).thenReturn((short) 20);
         when(level.camera.getMaxX()).thenReturn((short) 100);
         when(level.camera.getXWithShake()).thenReturn((short) 40);

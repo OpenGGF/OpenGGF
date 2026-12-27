@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Widescreen** hides the point where your character stops after running
+  off the screen at the end of an act in Sonic 1, Sonic 2 and Sonic CD.
+
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
 
