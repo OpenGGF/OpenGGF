@@ -43,7 +43,8 @@ under the matching area heading; see the
   passing a goal clears any time travel you had armed.
 - **Boss Rush:** after a runway arrival, the left side of the Casino Night and
   Chemical Plant arenas is whole again. The flat runway ground no longer
-  replaces the bowl, wall and pinball pieces for the whole fight.
+  replaces the bowl, wall and pinball pieces for the whole fight. The floor
+  stays under you if you reach the Casino Night capsule before Eggman leaves.
 - **Boss Rush:** after the Ice Cap, Mushroom Hill and Sandopolis act 2 bosses, the
   Egg Capsule no longer appears on the way to the next boss and then vanishes.
   Boss Rush acts never show their capsule now.
