@@ -826,11 +826,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
 
         graphicsManager.cachePaletteTexture(palette, 3);
         checkpointRainbowPaletteActive = bright;
-
-        // Reset cycle index when rainbow state changes
-        if (bright) {
-            rainbowPaletteCycleIndex = 0;
-        }
+        // PalCycle_SS (s2.asm:6868-6869) keeps the phase across checkpoints.
     }
 
     /**

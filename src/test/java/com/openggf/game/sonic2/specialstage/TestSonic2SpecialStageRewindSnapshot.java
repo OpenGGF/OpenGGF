@@ -18,6 +18,20 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TestSonic2SpecialStageRewindSnapshot {
+    @Test void checkpointKeepsTheLastRainbowPhase() throws Exception {
+        var manager = new Sonic2SpecialStageManager();
+        var graphics = org.mockito.Mockito.mock(com.openggf.graphics.GraphicsManager.class);
+        org.mockito.Mockito.when(graphics.isHeadlessMode()).thenReturn(true);
+        set(manager, "graphicsManager", graphics);
+        set(manager, "palettes", createPalettes(0));
+        set(manager, "rainbowPaletteCycleIndex", 2);
+        var apply = manager.getClass().getDeclaredMethod("applyCheckpointRainbowPalette", boolean.class);
+        apply.setAccessible(true);
+        apply.invoke(manager, true);
+        assertEquals(true, get(manager, "checkpointRainbowPaletteActive"));
+        assertEquals(2, get(manager, "rainbowPaletteCycleIndex"));
+    }
+
     @Test void restoredIntroSelectsPaletteUpload() throws Exception {
         var manager = new Sonic2SpecialStageManager();
         manager.reset();
