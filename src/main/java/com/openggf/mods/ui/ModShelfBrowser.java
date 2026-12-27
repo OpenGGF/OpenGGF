@@ -144,7 +144,7 @@ final class ModShelfBrowser implements AutoCloseable {
         }
         if (detail.state() == State.NEEDS_GAME) actions.add(Action.LOCATE);
         if (actions.isEmpty() && detail.playable() && detail.state() != State.WITHDRAWN) actions.add(toggle());
-        if (detail.installed() != null && detail.state() != State.ID_CONFLICT) {
+        if (detail.installed() != null && !detail.usesBuiltIn() && detail.state() != State.ID_CONFLICT) {
             if (detail.previous() != null && detail.state() != State.WITHDRAWN && !snapshot.expired())
                 actions.add(Action.ROLLBACK);
             actions.add(Action.REMOVE);
@@ -434,8 +434,11 @@ final class ModShelfBrowser implements AutoCloseable {
             }
         } else if (confirmation != null) {
             paragraphs.add(confirmation.caption());
-            if (confirmation == Action.REMOVE) paragraphs.add(text("menu.mods.discover.keep"));
-            else paragraphs.add(release(detail.installed(),
+            if (confirmation == Action.REMOVE) {
+                if (detail.builtIn() != null)
+                    paragraphs.add(text("menu.mods.discover.builtin") + " · v" + detail.builtIn().number());
+                paragraphs.add(text("menu.mods.discover.keep"));
+            } else paragraphs.add(release(detail.installed(),
                     confirmation == Action.UPDATE ? detail.offered() : detail.previous()));
         } else if (info) {
             paragraphs.add(text("menu.mods.catalogue.packageId", Map.of("id", selected().id())));

@@ -25,6 +25,7 @@ public final class SignedFeed implements AutoCloseable {
     private final Path directory;
     private final KeyPair list, code;
     private int revision;
+    private final List<String> withdrawn = new ArrayList<>();
 
     public SignedFeed(Path directory) throws Exception {
         this.directory = directory;
@@ -37,6 +38,9 @@ public final class SignedFeed implements AutoCloseable {
         System.setProperty("openggf.marketplace.listKey", encoded(list));
         System.setProperty("openggf.marketplace.codeKeys", encoded(code));
     }
+
+    /** Takes effect in the next published list. */
+    public void withdraw(Path jar) throws Exception { withdrawn.add(CatalogueFiles.sha256(Files.readAllBytes(jar))); }
 
     public void publish(Path... jars) throws Exception {
         byte[] picture = PngCodec.encode(PixelImage.blank(104, 60));
@@ -52,9 +56,9 @@ public final class SignedFeed implements AutoCloseable {
             releases.add(release);
             details.add(new Official(release.id(), "0.8.1", Map.of(), Map.of(), "", cover, Base64.getEncoder().encodeToString(
                     sign(code, Official.statement(release, "0.8.1", Map.of(), Map.of(), "")))));
-            Files.copy(jar, directory.resolve("packages").resolve(release.fileName()));
+            Files.copy(jar, directory.resolve("packages").resolve(release.fileName()), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         }
-        byte[] json = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, ++revision, soon(), releases, List.of(), List.of(), details).encode();
+        byte[] json = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, ++revision, soon(), releases, withdrawn, List.of(), details).encode();
         Files.write(directory.resolve(CatalogueVerifier.INDEX), json);
         Files.write(directory.resolve(CatalogueVerifier.SIGNATURE), sign(list, json));
     }

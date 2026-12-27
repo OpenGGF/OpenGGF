@@ -120,7 +120,7 @@ class TestDiscoverExampleLessons {
         }
     }
 
-    private static ModManifest manifest(String id, String name, String game) {
+    static ModManifest manifest(String id, String name, String game) {
         return new ModManifest(1, id, name, SemanticVersion.parse("0.1.0"), List.of("OpenGGF contributors"),
                 "Example description.", VersionRange.parse("*"), ModType.PATCH, game, "sample.Mod",
                 List.of(), Map.of(), Map.of(), null, OptionalInt.empty());

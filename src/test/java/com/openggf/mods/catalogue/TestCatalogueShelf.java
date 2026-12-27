@@ -26,6 +26,7 @@ import com.openggf.mods.marketplace.ModShelf.Snapshot;
 import com.openggf.mods.marketplace.ModShelf.Source;
 import com.openggf.mods.marketplace.ModShelf.State;
 import com.openggf.mods.marketplace.ModShelf.Transfer;
+import com.openggf.mods.marketplace.ModShelf.Version;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
 import org.junit.jupiter.api.BeforeEach;
@@ -453,6 +454,16 @@ class TestCatalogueShelf {
         assertEquals(State.NEEDS_MOD, only(shelf.current()).state());
         shelf = shelf(now, BUILD, "java", Set.of("helper"));
         assertEquals(State.AVAILABLE, only(shelf.current()).state(), "a built-in mod counts");
+    }
+
+    @Test void aBuiltInModMeetsANeedOnlyWhenItIsNewEnough() throws Exception {
+        publishNeeding(1, "2.0.0");
+        for (String version : List.of("1.9.0", "2.0.0")) {
+            var client = client(now, BUILD, "java", Set.of(), this::open)
+                    .withBuiltIn(Map.of("helper", new Version(version, 1, "a".repeat(64))));
+            var entry = new CatalogueShelf(client, null, mods, game -> true, Set.of()).refresh(new Transfer()).entries().getFirst();
+            assertEquals(version.equals("2.0.0") ? State.AVAILABLE : State.NEEDS_MOD, entry.state());
+        }
     }
 
     @Test void whatARequiredModNeedsIsCheckedToo() throws Exception {

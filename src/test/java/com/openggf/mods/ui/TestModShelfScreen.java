@@ -58,6 +58,22 @@ class TestModShelfScreen {
         assertEquals(CLOSE, screen.update(MenuInput.NEUTRAL, false, 0, 0, false, true));
     }
 
+    @Test void aBuiltInModShowsItselfUntilTheStoreHasANewerVersion() {
+        var row = new ModManagerScreen.RowView("kart", "Kart", "", true, true, false, List.of("BUNDLED"));
+        var local = new ModDiscoverScreen.Listing(0, TestDiscoverExampleLessons.manifest("kart", "Kart", "any"), row);
+        var newer = new Version("2.0", 1000, "d".repeat(64));
+        for (var offered : new Version[] {null, newer}) {
+            var entry = new Entry("kart", Source.OPENGGF, Kind.GAME, "Kart", "Race", List.of("OpenGGF"), "any", FIRST, List.of(),
+                    offered, VERSION, null, offered == null ? State.INSTALLED : State.UPDATE_AVAILABLE, true, "", List.of(), "", VERSION);
+            var snapshot = new Snapshot(List.of(entry), false, false);
+            try (var screen = new ModShelfScreen(List.of(local), snapshot, Set.of(), 1, null)) {
+                assertEquals(offered == null ? "Built in" : "Update", screen.selected().row(true, snapshot, Map.of()).state());
+                screen.update(MenuInput.NEUTRAL, false, 0, 1, false, false);
+                assertEquals("kart", screen.selected().id(), "one card");
+            }
+        }
+    }
+
     @Test void emptyStillAllowsInstalledAndBack() {
         var screen = screen();
         assertNull(screen.selected());

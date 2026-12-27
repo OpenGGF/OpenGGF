@@ -17,6 +17,7 @@ import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
 import com.openggf.mods.marketplace.ModShelf.Failure;
 import com.openggf.mods.marketplace.ModShelf.ShelfException;
 import com.openggf.mods.marketplace.ModShelf.Transfer;
+import com.openggf.mods.marketplace.ModShelf.Version;
 import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.image.PixelImage;
 
@@ -71,6 +72,7 @@ public final class CatalogueClient {
     private final Set<String> reserved;
     private final boolean manual;
     private final CatalogueDevice device;
+    private final Map<String, Version> builtIn;
     private Map<Path, Stamp> claimedFiles;
     private Set<String> claimed;
 
@@ -172,16 +174,33 @@ public final class CatalogueClient {
 
     CatalogueClient(Path state, CatalogueSource source, CatalogueVerifier verifier, Clock clock,
                     Set<String> reserved, boolean manual, CatalogueDevice device) {
+        this(state, source, verifier, clock, reserved, manual, device, Map.of());
+    }
+
+    private CatalogueClient(Path state, CatalogueSource source, CatalogueVerifier verifier, Clock clock,
+                            Set<String> reserved, boolean manual, CatalogueDevice device, Map<String, Version> builtIn) {
         this.device = device;
+        this.builtIn = Map.copyOf(builtIn);
         this.state = state;
         this.source = source;
         this.verifier = verifier;
-        this.store = new CatalogueStore(state, verifier, device);
+        this.store = new CatalogueStore(state, verifier, device, builtIn);
         this.cache = new PreviewCache(state);
         this.clock = clock;
         this.reserved = Set.copyOf(reserved);
         this.manual = manual;
     }
+
+    /**
+     * The same store in a game which carries these mods itself. A newer signed version may be downloaded
+     * over one of them, and the game's own copy is back when that version is removed or cannot be used.
+     */
+    public CatalogueClient withBuiltIn(Map<String, Version> mods) {
+        return new CatalogueClient(state, source, verifier, clock, reserved, manual, device, mods);
+    }
+
+    /** The version inside the game, or null. */
+    Version builtIn(String id) { return builtIn.get(id); }
 
     /** A manual copy of the very same bytes remains under the player's control. */
     public boolean owns(ModDescriptor descriptor) {
@@ -372,7 +391,7 @@ public final class CatalogueClient {
     /**
      * The name and lowest version of the first required mod which is neither installed nor on offer, or null.
      * A damaged, withdrawn or waiting copy does not count, nor does one whose own needs are not met.
-     * A built-in or hand-installed mod counts as installed: the next start compares its version.
+     * A hand-installed mod counts as installed: the next start compares its version.
      */
     String missing(Official details, ModCatalogue offers, Map<String, CatalogueStore.Checked> installed) throws IOException {
         return details == null ? null : missing(details, offers, installed, new HashSet<>(Set.of(details.id())));
@@ -384,6 +403,8 @@ public final class CatalogueClient {
             String id = needed.getKey();
             if (claimed().contains(id)) continue;
             var lowest = SemanticVersion.parse(needed.getValue());
+            var own = builtIn.get(id);
+            if (own != null && SemanticVersion.parse(own.number()).compareTo(lowest) >= 0) continue;
             var have = installed.get(id);
             Release offer = offers == null ? null : offers.release(id);
             String missing = (offer != null ? offer.name() : have != null ? have.release().name() : id) + " " + needed.getValue();
@@ -550,6 +571,8 @@ public final class CatalogueClient {
 
     boolean updates(Release next, Release current) { return store.updates(next, current); }
 
+    boolean beatsBuiltIn(Release release) { return store.beatsBuiltIn(release); }
+
     /** Installed copies with the result of this boot's checks. */
     List<CatalogueStore.Checked> check() throws IOException {
         CatalogueFiles.requireSafePath(state);
@@ -557,7 +580,7 @@ public final class CatalogueClient {
         return verifier.locked(() -> store.check(reserved));
     }
 
-    /** IDs which belong to a built-in mod or one the player added. Those are never replaced. */
+    /** IDs which belong to a mod the player added. Those are never replaced. */
     synchronized Set<String> claimed() throws IOException {
         if (!manual) return reserved;
         var files = new HashMap<Path, Stamp>();
@@ -581,6 +604,7 @@ public final class CatalogueClient {
         boolean repair = old != null && verifier.official() && old.current.equals(release);
         if (old == null ? expected != null : !old.current.equals(expected) || !repair && !store.updates(release, old.current))
             throw new ShelfException(Failure.CHANGED, "Not a new installation or update");
+        if (!store.beatsBuiltIn(release)) throw new ShelfException(Failure.CHANGED, "The built-in version is as new");
         checkRepository(release, installed);
     }
 
@@ -628,7 +652,7 @@ public final class CatalogueClient {
         verifier.locked(() -> {
             // A newly installed manual or bundled mod may have claimed the ID. Reclaim only
             // the catalogue's own files in that case, leaving the other owner's settings alone.
-            boolean shared = reserved.contains(expected.id())
+            boolean shared = reserved.contains(expected.id()) || builtIn.containsKey(expected.id())
                     || manualEntries().stream().anyMatch(file -> conflict(file, expected.id()));
             store.remove(expected, shared);
             return null;

@@ -244,16 +244,184 @@ class TestMarketplaceBoot {
         return jar;
     }
 
+    private Path jar(String version) throws Exception {
+        return Files.write(temp.resolve("sample-" + version + ".jar"), TestBundledModBoot.modJar(ID, version));
+    }
+
+    private static ModDescriptor inUse(ModSubsystem boot) {
+        var copies = boot.processCatalog().effective().orderedEnabled().stream().filter(mod -> mod.manifest().id().equals(ID)).toList();
+        assertEquals(1, copies.size());
+        return copies.getFirst();
+    }
+
+    private void assertRuns(ModSubsystem boot, String version) throws Exception {
+        assertEquals(version, inUse(boot).manifest().version().toString());
+        assertTrue(boot.processCatalog().scanned().stream().allMatch(ModDescriptor.class::isInstance), "nothing to warn about");
+        try (var runtime = boot.createRuntime()) {
+            assertTrue(runtime.rejectedOwners().isEmpty());
+            assertEquals(version, runtime.loadOwned(ID, "bundled.Mod").getField("VERSION").get(null));
+        }
+    }
+
+    private void updateBuiltIn(BundledModSource.Locator game, String version) throws Exception {
+        feed.publish(jar(version));
+        try (var boot = boot(game)) {
+            var offer = boot.shelf().refresh(new Transfer()).entries().getFirst();
+            assertEquals(State.UPDATE_AVAILABLE, offer.state());
+            assertTrue(offer.usesBuiltIn());
+            boot.shelf().install(offer, new Transfer());
+        }
+    }
+
+    @Test void anUpdateStandsInForTheBuiltInModAndRemovingItGivesTheBuiltInOneBack() throws Exception {
+        var game = bundle("1.0.0", false, ID, "other");
+        var saved = new ModStateStore(mods);
+        var choices = List.of(new ModState.Entry("other", true, 0), new ModState.Entry(ID, true, 1));
+        saved.save(new ModState(1, choices));
+        try (var boot = boot(game)) {
+            var own = boot.shelf().refresh(new Transfer()).entries().getFirst();
+            assertEquals(State.INSTALLED, own.state(), "the list has nothing newer than the game");
+            assertTrue(own.playable() && own.usesBuiltIn() && own.offered() == null);
+            assertRuns(boot, "1.0.0");
+        }
+        updateBuiltIn(game, "1.1.0");
+        try (var boot = boot(game)) {
+            assertRuns(boot, "1.1.0");
+            assertEquals(List.of("other", ID), enabled(boot));
+            var screen = boot.createManager(null).screen();
+            assertEquals(2, screen.rows().size(), "one row for each mod");
+            assertFalse(TestBundledModBoot.rowById(screen, ID).badges().contains("BUNDLED"));
+            assertEquals(choices, saved.load().state().entries());
+            var update = boot.shelf().current().entries().getFirst();
+            assertEquals("1.0.0", update.builtIn().number());
+            boot.shelf().remove(update);
+        }
+        assertEquals(choices, saved.load().state().entries(), "removing an update is not switching the mod off");
+        try (var boot = boot(game)) {
+            assertRuns(boot, "1.0.0");
+            assertEquals(State.UPDATE_AVAILABLE, boot.shelf().current().entries().getFirst().state());
+        }
+    }
+
+    @Test void aModWhichStartsOnStaysOnWhenItIsUpdatedAndTheChoiceToSwitchItOffIsKept() throws Exception {
+        var game = bundle("1.0.0", true, ID);
+        updateBuiltIn(game, "1.1.0");
+        try (var boot = boot(game)) {
+            assertRuns(boot, "1.1.0");
+            var screen = boot.createManager(null).screen();
+            screen.select(0);
+            TestBundledModBoot.press(screen, TestBundledModBoot.Key.ACCEPT);
+            TestBundledModBoot.apply(screen);
+        }
+        assertEquals(List.of(new ModState.Entry(ID, false, 0)), new ModStateStore(mods).load().state().entries());
+        updateBuiltIn2(game);
+        try (var boot = boot(game)) { assertTrue(enabled(boot).isEmpty()); }
+    }
+
+    /** A second update, over the first download. */
+    private void updateBuiltIn2(BundledModSource.Locator game) throws Exception {
+        feed.publish(jar("1.2.0"));
+        try (var boot = boot(game)) {
+            var offer = boot.shelf().refresh(new Transfer()).entries().getFirst();
+            assertFalse(offer.usesBuiltIn());
+            boot.shelf().install(offer, new Transfer());
+        }
+    }
+
+    @Test void theBuiltInModRunsWheneverTheUpdateCannot() throws Exception {
+        var game = bundle("1.0.0", false, ID);
+        new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry(ID, true, 0))));
+        updateBuiltIn(game, "1.1.0");
+        try (var boot = boot(bundle("1.1.0", false, ID))) {
+            assertRuns(boot, "1.1.0");
+            assertTrue(boot.createManager(null).screen().rows().getFirst().badges().contains("BUNDLED"), "a newer game caught up");
+        }
+
+        Path stored;
+        try (var boot = boot(game)) { stored = inUse(boot).jarPath(); }
+        byte[] good = Files.readAllBytes(stored), bad = good.clone();
+        bad[bad.length / 2] ^= 1;
+        Files.write(stored, bad);
+        try (var boot = boot(game)) {
+            assertRuns(boot, "1.0.0");
+            var repair = boot.shelf().current().entries().getFirst();
+            assertEquals(State.UPDATE_AVAILABLE, repair.state());
+            boot.shelf().install(repair, new Transfer());
+        }
+        try (var boot = boot(game)) { assertRuns(boot, "1.1.0"); }
+
+        feed.withdraw(jar("1.1.0"));
+        feed.publish(jar("1.0.0"));
+        try (var boot = boot(game)) {
+            var after = boot.shelf().refresh(new Transfer()).entries().getFirst();
+            assertEquals(State.INSTALLED, after.state());
+            assertTrue(after.usesBuiltIn());
+        }
+        try (var boot = boot(game)) { assertRuns(boot, "1.0.0"); }
+        feed.close();
+        try (var boot = boot(game)) { assertRuns(boot, "1.0.0"); }
+    }
+
+    @Test void aDamagedUpdateFoundOnTheModsPageLeavesTheBuiltInModThere() throws Exception {
+        var game = bundle("1.0.0", false, ID);
+        new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry(ID, false, 0))));
+        updateBuiltIn(game, "1.1.0");
+        try (var boot = boot(game)) {
+            assertEquals(1, boot.createManager(null).screen().rows().size());
+            var off = (ModDescriptor) boot.processCatalog().scanned().getFirst();
+            assertEquals("1.1.0", off.manifest().version().toString());
+            assertFalse(boot.createManager(null).screen().rows().getFirst().badges().contains("BUNDLED"));
+        }
+        try (var boot = boot(game)) {
+            var off = (ModDescriptor) boot.processCatalog().scanned().getFirst();
+            byte[] bytes = Files.readAllBytes(off.jarPath());
+            bytes[bytes.length / 2] ^= 1;
+            Files.write(off.jarPath(), bytes);
+            var screen = boot.createManager(null).screen();
+            assertEquals(1, screen.rows().size());
+            assertTrue(screen.rows().getFirst().badges().contains("BUNDLED"));
+            screen.select(0);
+            TestBundledModBoot.press(screen, TestBundledModBoot.Key.ACCEPT);
+            assertFalse(screen.trustArmed());
+            TestBundledModBoot.apply(screen);
+        }
+        try (var boot = boot(game)) { assertRuns(boot, "1.0.0"); }
+    }
+
+    @Test void savingAnotherChoiceKeepsThatOfAModWhichCannotRunNow() throws Exception {
+        install();
+        var game = bundle("1.0.0", false, "other");
+        new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry(ID, true, 0), new ModState.Entry("other", false, 1))));
+        Path stored;
+        try (var boot = boot(game)) { stored = inUse(boot).jarPath(); }
+        byte[] good = Files.readAllBytes(stored), bad = good.clone();
+        bad[bad.length / 2] ^= 1;
+        Files.write(stored, bad);
+        try (var boot = boot(game)) {
+            var screen = boot.createManager(null).screen();
+            screen.select(TestBundledModBoot.indexById(screen, "other"));
+            TestBundledModBoot.press(screen, TestBundledModBoot.Key.ACCEPT);
+            TestBundledModBoot.apply(screen);
+        }
+        Files.write(stored, good);
+        try (var boot = boot(game)) { assertEquals(Set.of(ID, "other"), Set.copyOf(enabled(boot))); }
+    }
+
     private BundledModSource.Locator bundle(String... ids) throws Exception {
+        return bundle("1.0.0", false, ids);
+    }
+
+    private BundledModSource.Locator bundle(String version, boolean startsOn, String... ids) throws Exception {
         Path root = Files.createTempDirectory(temp, "engine-");
         var entries = new ArrayList<BundledModManifest.Entry>();
         for (String id : ids) {
-            byte[] jar = TestBundledModBoot.modJarWithCatalog(id, "1.0.0", id, id);
+            byte[] jar = id.equals(ID) ? TestBundledModBoot.modJar(id, version)
+                    : TestBundledModBoot.modJarWithCatalog(id, version, id, id);
             Path file = root.resolve(BundledModManifest.EMBEDDED_PREFIX + id + ".jar");
             Files.createDirectories(file.getParent());
             Files.write(file, jar);
-            entries.add(new BundledModManifest.Entry(id, SemanticVersion.parse("1.0.0"), id + ".jar",
-                    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(jar)), jar.length, false));
+            entries.add(new BundledModManifest.Entry(id, SemanticVersion.parse(version), id + ".jar",
+                    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(jar)), jar.length, startsOn));
         }
         Path manifest = root.resolve(BundledModManifest.RESOURCE);
         Files.createDirectories(manifest.getParent());

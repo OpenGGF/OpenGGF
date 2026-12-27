@@ -21,6 +21,7 @@ import com.openggf.mods.catalogue.ModCatalogue.Official;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 import com.openggf.mods.marketplace.ModShelf.Failure;
 import com.openggf.mods.marketplace.ModShelf.ShelfException;
+import com.openggf.mods.marketplace.ModShelf.Version;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -52,12 +53,14 @@ final class CatalogueStore {
     private final CatalogueVerifier verifier;
     private final ModStateStore preferences;
     private final CatalogueDevice device;
+    private final Map<String, Version> builtIn;
     /** What this start found, so showing the shelf again does not read unchanged packages again. */
     private final Map<Release, Found> found = new HashMap<>();
 
     private record Found(Stamp stamp, ModCatalogEntry entry, boolean read) { }
 
-    CatalogueStore(Path state, CatalogueVerifier verifier, CatalogueDevice device) {
+    CatalogueStore(Path state, CatalogueVerifier verifier, CatalogueDevice device, Map<String, Version> builtIn) {
+        this.builtIn = Map.copyOf(builtIn);
         this.device = device;
         this.state = state;
         index = state.resolve("installed.json");
@@ -145,7 +148,16 @@ final class CatalogueStore {
      *                  so they are only described from their signed receipt.
      */
     List<ModCatalogEntry> scan(Set<String> reserved, Set<String> activeIds) throws IOException {
-        return check(reserved, activeIds, false).stream().map(Checked::entry).toList();
+        // The game's own copy stands in for an update which cannot be used, so there is nothing to report.
+        return check(reserved, activeIds, false).stream()
+                .filter(item -> item.entry() instanceof ModDescriptor || !builtIn.containsKey(item.release().id()))
+                .map(Checked::entry).toList();
+    }
+
+    /** Whether this version may be used where the game has a copy of its own. */
+    boolean beatsBuiltIn(Release release) {
+        Version own = builtIn.get(release.id());
+        return own == null || SemanticVersion.parse(release.version()).compareTo(SemanticVersion.parse(own.number())) > 0;
     }
 
     /** @param official the signed details from the installed copy's own proof, or null for data and invalid proofs */
@@ -182,6 +194,7 @@ final class CatalogueStore {
                 ModCatalogEntry entry;
                 try {
                     if (reserved.contains(copy.release.id())) throw new IOException("Mod ID already in use");
+                    if (!beatsBuiltIn(copy.release)) throw new IOException("The built-in version is as new");
                     boolean active = activeIds == null || activeIds.contains(copy.release.id());
                     Path file = admit(copy, signed, floor);
                     var stamp = Stamp.of(file);
@@ -330,7 +343,7 @@ final class CatalogueStore {
             } else if (repair) CatalogueFiles.atomicWrite(proof, receipt.signed());
             else proof(digest, floor);
             // Only our own signed updates keep the player's choice. Everything new starts switched off.
-            commit(code && old != null ? null : release.id(), before, after);
+            commit(code && (old != null || builtIn.containsKey(release.id())) ? null : release.id(), before, after);
         } catch (IOException | IllegalArgumentException | SecurityException failure) {
             discard(created, before);
             throw failure;

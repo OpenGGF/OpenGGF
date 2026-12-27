@@ -111,11 +111,12 @@ final class ModShelfScreen implements AutoCloseable {
         this.snapshot = snapshot;
         this.enabled = Set.copyOf(enabled);
         this.installedCount = installedCount;
-        var reserved = builtIns.stream().map(row -> row.manifest().id()).collect(Collectors.toSet());
+        var local = builtIns.stream().map(row -> row.manifest().id()).collect(Collectors.toSet());
+        var updates = snapshot.entries().stream().filter(ModShelfScreen::updatesBuiltIn).map(ModShelf.Entry::id).collect(Collectors.toSet());
         var combined = new ArrayList<Item>();
-        for (var local : builtIns) combined.add(new Item(local, null));
+        for (var item : builtIns) if (!updates.contains(item.manifest().id())) combined.add(new Item(item, null));
         for (var entry : snapshot.entries()) {
-            if (!reserved.contains(entry.id())) combined.add(new Item(null, entry));
+            if (!local.contains(entry.id()) || updates.contains(entry.id())) combined.add(new Item(null, entry));
         }
         combined.sort(Comparator.comparing(Item::name, String.CASE_INSENSITIVE_ORDER).thenComparing(Item::id));
         items = List.copyOf(combined);
@@ -128,6 +129,11 @@ final class ModShelfScreen implements AutoCloseable {
                 found = true;
             }
         }
+    }
+
+    /** A built-in mod describes itself until the store has a newer version of it. */
+    static boolean updatesBuiltIn(ModShelf.Entry entry) {
+        return entry.usesBuiltIn() && entry.state() == ModShelf.State.UPDATE_AVAILABLE;
     }
 
     Item selected() { return items.isEmpty() ? null : items.get(index); }
