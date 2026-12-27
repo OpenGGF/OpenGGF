@@ -93,6 +93,19 @@ that an explicit clock override survives opening and closing the disc.
 `TestCdRegionalSpecialStages` covers all eight special stages, both
 special stage demos and the results tally.
 
+I compared the European CHD with the split CUE/BIN set. All 35 tracks
+had the same layout and frame hashes. All 127 files in `CdNativeFile`
+matched byte for byte. Both images matched the European retail record
+(Redump 8302). I pointed `roms.soniccd` at the CHD for a headless player
+session. The game ran at 50 Hz and saved progress. After I called the
+act-clear routine in Palmtree Panic act 1, the game loaded act 2.
+Closing the game restored the host's 60 Hz setting.
+
+To run the single-disc tests on a CHD, set `-Dsoniccd.disc.path` to the image and
+leave `-Dsoniccd.media.root` unset. The media root takes precedence and
+selects its USA disc. `TestCdDiscCheckRecord` verifies that reopening an
+unchanged CHD reuses the checked identity and preserves the release.
+
 For a visual check I compared frame 1800 of the local Japanese and
 European title captures with up to 720 title draws from a silent
 `GameplayCaptureSession`. I used software EGL, `RAW_RGB`, `LIMITED`,

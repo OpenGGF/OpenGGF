@@ -8,9 +8,10 @@ programs from each disc. The launch test moves the player in Palmtree
 Panic act 1, calls the act-clear routine and checks entry to act 2. It
 also plays the three ordinary demos to their return to the title.
 
-On both the Japanese CHD and the European CUE, `TestCdStageOpeningRewind`
-checks movement, a jump, an airborne restore and repeated inputs on all
-70 stages at five aspect ratios. `TestCdGeneratorCampaign` exercises both
+I ran the stage checks on the Japanese CHD and on both the European
+CUE/BIN set and the European CHD. `TestCdStageOpeningRewind` checks
+movement, a jump, an airborne restore and repeated inputs on all 70
+stages at five aspect ratios. `TestCdGeneratorCampaign` exercises both
 Palmtree Panic Past generators and the Good Future boss route.
 `TestCdStageLoadRewind` checks the live rewind limit on arrival from
 another act or time period and the giant ring branches.
