@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Linux on Wayland** now opens the game window when you start with
+  borderless or exclusive fullscreen saved.
+
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
 
