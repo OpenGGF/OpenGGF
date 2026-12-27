@@ -43,6 +43,23 @@ public final class Bk2MovieLoader {
     }
 
     public Bk2Movie load(Path bk2Path, ReadLimits limits) throws IOException {
+        checkMoviePath(bk2Path, limits);
+        return loadZip(bk2Path, limits);
+    }
+
+    /** Checks the same archive and input as playback without retaining or decoding the pad rows. */
+    public int countFrames(Path bk2Path, ReadLimits limits) throws IOException {
+        checkMoviePath(bk2Path, limits);
+        try (ZipFile zip = new ZipFile(bk2Path.toFile())) {
+            MovieInput input = readEntries(zip, limits);
+            SystemActionCheck actions = new SystemActionCheck();
+            InputLog log = input.scan(actions::accept);
+            actions.finish(log.logKey(), input);
+            return log.frameCount();
+        }
+    }
+
+    private static void checkMoviePath(Path bk2Path, ReadLimits limits) throws IOException {
         Objects.requireNonNull(bk2Path, "bk2Path");
         Objects.requireNonNull(limits, "limits");
         String pathString = bk2Path.toString().toLowerCase(Locale.ROOT);
@@ -52,35 +69,42 @@ public final class Bk2MovieLoader {
         if (!Files.exists(bk2Path)) {
             throw new IOException("Movie file not found: " + bk2Path);
         }
-
-        return loadZip(bk2Path, limits);
     }
 
     private Bk2Movie loadZip(Path bk2Path, ReadLimits limits) throws IOException {
         try (ZipFile zip = new ZipFile(bk2Path.toFile())) {
-            ZipEntry inputLogEntry = Bk2Archive.findUniqueEntry(zip, INPUT_LOG_ENTRY);
-            if (inputLogEntry == null) {
-                throw new IOException("BK2 missing required entry: " + INPUT_LOG_ENTRY);
-            }
+            MovieInput input = readEntries(zip, limits);
+            List<String> rows = new ArrayList<>();
+            InputLog log = input.scan((index, line, key) -> rows.add(line));
+            return decodeMovie(bk2Path, input.headerMetadata(), log, rows);
+        }
+    }
 
-            ZipEntry headerEntry = Bk2Archive.findUniqueEntry(zip, HEADER_ENTRY);
-            Map<String, String> headerMetadata = Map.of();
-            if (headerEntry != null) {
-                try (var reader = new Bk2Archive.LineReader(
-                        Bk2Archive.openEntry(zip, headerEntry, limits.maxHeaderBytes()),
-                        limits.maxHeaderBytes(), (int) Math.min(Integer.MAX_VALUE, Math.max(1, limits.maxHeaderBytes())))) {
-                    headerMetadata = parseHeader(reader::readLine);
-                }
-            }
+    private static MovieInput readEntries(ZipFile zip, ReadLimits limits) throws IOException {
+        ZipEntry inputLogEntry = Bk2Archive.findUniqueEntry(zip, INPUT_LOG_ENTRY);
+        if (inputLogEntry == null) {
+            throw new IOException("BK2 missing required entry: " + INPUT_LOG_ENTRY);
+        }
 
-            ParsedInputLog parsed;
+        ZipEntry headerEntry = Bk2Archive.findUniqueEntry(zip, HEADER_ENTRY);
+        Map<String, String> headerMetadata = Map.of();
+        if (headerEntry != null) {
+            try (var reader = new Bk2Archive.LineReader(
+                    Bk2Archive.openEntry(zip, headerEntry, limits.maxHeaderBytes()),
+                    limits.maxHeaderBytes(), (int) Math.min(Integer.MAX_VALUE, Math.max(1, limits.maxHeaderBytes())))) {
+                headerMetadata = parseHeader(reader::readLine);
+            }
+        }
+        return new MovieInput(zip, inputLogEntry, limits, headerMetadata);
+    }
+
+    private record MovieInput(ZipFile zip, ZipEntry inputLogEntry, ReadLimits limits, Map<String, String> headerMetadata) {
+        InputLog scan(FrameConsumer frames) throws IOException {
             try (var reader = new Bk2Archive.LineReader(
                     Bk2Archive.openEntry(zip, inputLogEntry, limits.maxInputBytes()),
                     limits.maxInputBytes(), limits.maxLineBytes())) {
-                parsed = parseInputLog(reader::readLine, limits.maxFrames());
+                return scanInputLog(reader::readLine, limits.maxFrames(), frames);
             }
-            return new Bk2Movie(bk2Path, parsed.logKey(), headerMetadata, parsed.frames(),
-                    parsed.firstFrameLineNumber());
         }
     }
 
@@ -113,9 +137,10 @@ public final class Bk2MovieLoader {
     /** Parses in-memory input-log lines; {@code sourcePath} is diagnostic only. */
     public Bk2Movie parseInputLogText(Path sourcePath, List<String> lines) throws IOException {
         var iterator = Objects.requireNonNull(lines, "lines").iterator();
-        ParsedInputLog parsed = parseInputLog(() -> iterator.hasNext() ? iterator.next() : null, Integer.MAX_VALUE);
-        return new Bk2Movie(sourcePath, parsed.logKey(), Map.of(), parsed.frames(),
-                parsed.firstFrameLineNumber());
+        List<String> rows = new ArrayList<>();
+        InputLog log = scanInputLog(() -> iterator.hasNext() ? iterator.next() : null,
+                Integer.MAX_VALUE, (index, line, key) -> rows.add(line));
+        return decodeMovie(sourcePath, Map.of(), log, rows);
     }
 
     private static boolean isZipFile(Path path) throws IOException {
@@ -160,9 +185,13 @@ public final class Bk2MovieLoader {
     @FunctionalInterface
     private interface LineSource { String readLine() throws IOException; }
 
-    private static ParsedInputLog parseInputLog(LineSource lines, int maxFrames) throws IOException {
+    @FunctionalInterface
+    private interface FrameConsumer { void accept(int index, String line, String logKey); }
+
+    private static InputLog scanInputLog(LineSource lines, int maxFrames, FrameConsumer frames) throws IOException {
         String logKey = null;
-        List<String> frameLines = new ArrayList<>();
+        String firstFrame = null;
+        int frameCount = 0;
         boolean inInputBlock = false;
         // Track the 1-based line number of the first frame data line so that
         // frame indices match BizHawk's display (which uses 1-based file line numbers).
@@ -196,34 +225,40 @@ public final class Bk2MovieLoader {
             }
             if (firstFrameLineNumber < 0) {
                 firstFrameLineNumber = lineNumber;
+                firstFrame = trimmed;
             }
-            if (frameLines.size() == maxFrames) throw new IOException("BK2 input exceeds frame limit");
-            frameLines.add(trimmed);
+            if (frameCount == maxFrames) throw new IOException("BK2 input exceeds frame limit");
+            frames.accept(frameCount, trimmed, logKey);
+            frameCount++;
         }
 
         if (logKey == null || logKey.isBlank()) {
             throw new IOException("BK2 Input Log missing LogKey");
         }
-        if (frameLines.isEmpty()) {
+        if (firstFrame == null) {
             throw new IOException("BK2 Input Log contains no frame lines");
         }
 
         List<String> logKeyFields = splitFields(logKey);
-        List<String> firstFrameFields = splitFields(frameLines.get(0));
+        List<String> firstFrameFields = splitFields(firstFrame);
         FrameBindings p1Bindings = resolveBindings(logKeyFields, firstFrameFields, Lane.P1);
         if (p1Bindings.bindings().isEmpty()) {
             throw new IOException("Unable to resolve P1 Genesis bindings from LogKey");
         }
         // P2 bindings are optional — older single-controller BK2s won't carry P2 fields.
         FrameBindings p2Bindings = resolveBindings(logKeyFields, firstFrameFields, Lane.P2);
+        return new InputLog(logKey, frameCount, Math.max(1, firstFrameLineNumber), p1Bindings, p2Bindings);
+    }
 
+    private static Bk2Movie decodeMovie(Path sourcePath, Map<String, String> header, InputLog log,
+            List<String> frameLines) {
         List<Bk2FrameInput> frames = new ArrayList<>(frameLines.size());
         for (int i = 0; i < frameLines.size(); i++) {
             String raw = frameLines.get(i);
             List<String> fields = splitFields(raw);
 
-            ParsedLane p1 = parseLane(p1Bindings, fields);
-            ParsedLane p2 = parseLane(p2Bindings, fields);
+            ParsedLane p1 = parseLane(log.p1Bindings(), fields);
+            ParsedLane p2 = parseLane(log.p2Bindings(), fields);
 
             frames.add(new Bk2FrameInput(
                     i,
@@ -232,7 +267,42 @@ public final class Bk2MovieLoader {
                     raw));
         }
 
-        return new ParsedInputLog(logKey, frames, Math.max(1, firstFrameLineNumber));
+        return new Bk2Movie(sourcePath, log.logKey(), header, frames, log.firstFrameLineNumber());
+    }
+
+    // Only Reset/Power impose per-row constraints. Playback checks them after the entire log
+    // and both pad bindings. Preserve that error order even if another LogKey follows the rows.
+    private static final class SystemActionCheck {
+        private String firstKey;
+        private Bk2SystemActions.Decoder decoder;
+        private IllegalArgumentException failure;
+
+        void accept(int index, String line, String logKey) {
+            if (index == 0 && logKey != null) {
+                firstKey = logKey;
+                decoder = Bk2SystemActions.decoder(logKey);
+            }
+            if (decoder != null && failure == null) {
+                try {
+                    decoder.read(index, line);
+                } catch (IllegalArgumentException invalid) {
+                    failure = invalid;
+                }
+            }
+        }
+
+        void finish(String finalKey, MovieInput input) throws IOException {
+            if (finalKey.equals(firstKey)) {
+                if (failure != null) throw failure;
+                return;
+            }
+            // A late key applies to every row. Only reread the same bounded entry if it
+            // introduces system fields that couldn't be checked on the first pass.
+            var finalDecoder = Bk2SystemActions.decoder(finalKey);
+            if (finalDecoder.hasBindings()) {
+                input.scan((index, line, key) -> finalDecoder.read(index, line));
+            }
+        }
     }
 
     /**
@@ -529,7 +599,8 @@ public final class Bk2MovieLoader {
     private record FrameBindings(EnumMap<Button, FieldBinding> bindings) {
     }
 
-    private record ParsedInputLog(String logKey, List<Bk2FrameInput> frames, int firstFrameLineNumber) {
+    private record InputLog(String logKey, int frameCount, int firstFrameLineNumber,
+                            FrameBindings p1Bindings, FrameBindings p2Bindings) {
     }
 
     private record GroupDescriptor(List<String> tokens) {

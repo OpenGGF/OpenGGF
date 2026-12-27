@@ -27,7 +27,7 @@ final class UserRecordingImport {
         }
     }
 
-    static Bk2Movie loadBareMovie(Bk2MovieLoader loader, Path path) throws IOException {
+    static int countBareFrames(Bk2MovieLoader loader, Path path) throws IOException {
         try (ZipFile zip = new ZipFile(path.toFile())) {
             Bk2Archive.findUniqueEntry(zip, "Header.txt");
             Bk2Archive.findUniqueEntry(zip, "Input Log.txt");
@@ -36,8 +36,7 @@ final class UserRecordingImport {
                 throw new IOException("BK2 contains a recording manifest");
             }
         }
-        return loader.load(path, new Bk2MovieLoader.ReadLimits(
-                MAX_METADATA_BYTES, MAX_INPUT_BYTES, MAX_LINE_BYTES, MAX_FRAMES));
+        return loader.countFrames(path, limits(MAX_FRAMES));
     }
 
     static UserRecordingManifest readManifest(Path path) throws IOException {
@@ -64,9 +63,22 @@ final class UserRecordingImport {
     }
 
     static Bk2Movie loadMovie(Bk2MovieLoader loader, Path path, UserRecordingManifest manifest) throws IOException {
-        Bk2Movie movie = loader.load(path, new Bk2MovieLoader.ReadLimits(
-                MAX_METADATA_BYTES, MAX_INPUT_BYTES, MAX_LINE_BYTES, manifest.frameCount()));
-        if (movie.getFrameCount() != manifest.frameCount()) throw new IOException("Recording input frame count mismatch");
+        Bk2Movie movie = loader.load(path, limits(manifest.frameCount()));
+        checkFrameCount(movie.getFrameCount(), manifest);
         return movie;
+    }
+
+    static int countFrames(Bk2MovieLoader loader, Path path, UserRecordingManifest manifest) throws IOException {
+        int frameCount = loader.countFrames(path, limits(manifest.frameCount()));
+        checkFrameCount(frameCount, manifest);
+        return frameCount;
+    }
+
+    private static Bk2MovieLoader.ReadLimits limits(int maxFrames) {
+        return new Bk2MovieLoader.ReadLimits(MAX_METADATA_BYTES, MAX_INPUT_BYTES, MAX_LINE_BYTES, maxFrames);
+    }
+
+    private static void checkFrameCount(int frameCount, UserRecordingManifest manifest) throws IOException {
+        if (frameCount != manifest.frameCount()) throw new IOException("Recording input frame count mismatch");
     }
 }

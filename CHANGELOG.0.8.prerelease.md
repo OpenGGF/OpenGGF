@@ -71,6 +71,9 @@ under the matching area heading; see the
   their state through rewind. Stageplay reports the right carried items
   when seeking to a checkpoint where the holder was visible.
   Reloading a mod also lets go of its old classes in the rewind cache.
+- **The Playback browser** uses less memory to list long recordings. It
+  checks each input log as it goes and loads the controller inputs for
+  every frame when you start playback.
 - **Screenshots** now capture the whole game picture when the window has
   black bars. F12 skips empty frames while the window is minimised.
   Saving settings keeps an unreadable number in the file so

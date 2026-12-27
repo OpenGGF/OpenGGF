@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -48,6 +49,34 @@ class TestUserRecordingCatalog {
         assertEquals(RecordingVersionWarning.NONE, entries.get(0).versionWarning());
         assertTrue(entries.get(0).isLoadable());
         assertEquals(older, entries.get(1).path());
+    }
+
+    @Test
+    void mixedLibraryCountsBareRowsAndRejectsUnboundRecordingsInFileNameOrder() throws Exception {
+        BuildIdentity identity = new BuildIdentity("0.8.0", "", false);
+        Path recording = writeRecording("b.bk2", manifest("unbound", identity, 2));
+        try (var zip = FileSystems.newFileSystem(recording)) {
+            // Only the first row can supply an unlabelled pad. The manifest count is correct.
+            Files.writeString(zip.getPath("/Input Log.txt"), "[Input]\n|.|\n|........|\n[/Input]\nLogKey:unknown");
+        }
+        Path bare = writeRecording("a.BK2", manifest("bare", identity, 1));
+        try (var zip = FileSystems.newFileSystem(bare)) {
+            Files.delete(zip.getPath("/OpenGGF/manifest.json"));
+            Files.writeString(zip.getPath("/Input Log.txt"),
+                    "\uFEFF[inPUT]\r\n\uFEFF; comment\r\n\uFEFF|........|\r[/Input]\nignored\n"
+                            + "[Input]\n // comment\nodd\n[/Input]\nLogKey:unknown");
+        }
+        setModifiedAt(recording, "2026-06-29T12:00:00Z");
+        setModifiedAt(bare, "2026-06-29T12:00:00Z");
+
+        var movies = UserRecordingCatalog.scanMovies(tempDir, "s3k", identity);
+
+        assertEquals(2, movies.size());
+        assertEquals(new UserRecordingCatalog.InspectedMovie.Movie(bare, 2, null), movies.getFirst());
+        var rejected = ((UserRecordingCatalog.InspectedMovie.Recording) movies.getLast()).entry();
+        assertEquals("unbound", rejected.displayName());
+        assertEquals(0, rejected.frameCount());
+        assertEquals("b.bk2: Unable to resolve P1 Genesis bindings from LogKey", rejected.loadError());
     }
 
     @Test
