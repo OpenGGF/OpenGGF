@@ -31,6 +31,9 @@ under the matching area heading; see the
   Sonic takes her no longer repeats the chase. The scenery stops cycling colours
   as the final boss scene fades to white. The Tidal Tempest geyser also
   sets its water colours when it appears.
+- **Sonic 1 special stages** can animate 32 items at once. A busy maze
+  could lose the emerald animation that ends the stage. Crossing empty
+  space between a ghost block and its switch also cancels the switch.
 - **Sonic CD special stages** offer another time UFO if the clock drops
   below 20 seconds again after you break the first one.
 - **Sonic CD** now sends you to the good future boss if you win the seventh
