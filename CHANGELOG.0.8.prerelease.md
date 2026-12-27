@@ -174,6 +174,8 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Bundled mods** keep their own classes and resources when two project
+  folders share a name.
 - **The PowerShell character sample** writes the runner image inside the
   copied project even after you change folders with `Set-Location`.
 - **Zone analysis** keeps introductory notes and fenced examples when you
