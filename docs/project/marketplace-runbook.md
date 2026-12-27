@@ -58,8 +58,14 @@ to another host later without a new build. A `pages.dev` address can't.
    platform, get a mod, play it, restart and remove it. **Merging this pull request is what opens the
    store to players**, with the next release. From then on the Release workflow also attaches
    `OpenGGF-mods.zip`, made by [`offline.py`](../../tools/modding/marketplace/offline.py) from the live list, and
-   the release check refuses a release without it. So the store must be up, with a list which has not
-   expired, whenever a release is built.
+   the release check refuses a release without it. It checks our signatures, every file, and that all mods in
+   `mods.json` are there, in the version of that checkout or a newer one. So whenever a release is built, the
+   store must be up, its list must not have expired, and **new and changed mods must already be in it**.
+   To look before a release:
+
+       python3 tools/modding/marketplace/offline.py --output /path/to/OpenGGF-mods.zip
+
+   It also refuses a packaged game which was built for a rehearsal or with other store settings.
 
 6. **Start the daily renewal check.**
 
@@ -127,6 +133,8 @@ Then `openggf-store upload`. Check: `openggf-store check` counts them as withdra
 - That file stops loading for everyone the next time their game reads the list, and **can never be listed
   again**. Saves are kept. Players who are offline keep it until then.
 - **To repair it, publish a higher version.** Players who had the bad one are then offered the update.
+- The next release waits until the store has every mod again: publish the repair, or take the mod out of
+  `mods.json` and out of the `all-builtin-mods` list in `pom.xml`.
 - The copy built into the game is not affected, and takes over again for those players.
 - A mod which another one needs can only be withdrawn together with it.
 

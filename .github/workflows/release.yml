@@ -894,6 +894,11 @@ jobs:
       - name: Display artifacts
         run: ls -R artifacts
 
+      # From the runner's own distribution: this job can publish, so it takes nothing from PyPI.
+      - name: Install the signature check for the store's mods
+        if: hashFiles('artifacts/openggf-offline-mods/OpenGGF-mods.zip') != ''
+        run: sudo apt-get update && sudo apt-get install --yes python3-cryptography
+
       - name: Validate and select release files
         id: files
         env:

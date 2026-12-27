@@ -391,7 +391,9 @@ class StoreTest(unittest.TestCase):
         pins = offline.settings.parse(self.run_store("check", "--pins").partition("\n\n")[2])
         output = self.root / "OpenGGF-mods.zip"
         with mock.patch.object(offline.store, "fetch", self.fetch), mock.patch.object(offline.store, "now", lambda: self.moment), \
-                mock.patch.object(offline.settings, "load", lambda: {"open": False}), contextlib.redirect_stdout(io.StringIO()):
+                mock.patch.object(offline.settings, "load", lambda: {"open": False}), \
+                mock.patch.object(offline, "inventory", lambda: {"base": ("1.1.0", set()), "addon": ("1.0.0", set())}), \
+                contextlib.redirect_stdout(io.StringIO()):
             offline.main(["--output", str(output)])
             self.assertFalse(output.exists(), "a closed store makes nothing")
             offline.settings.load = lambda: pins
@@ -399,6 +401,9 @@ class StoreTest(unittest.TestCase):
             with zipfile.ZipFile(output) as archive:
                 names = set(archive.namelist())
                 self.assertEqual((self.site / "catalogue.json").read_bytes(), archive.read("catalogue.json"))
+            offline.main(["--check", str(output), "--engine", "0.8.0"])
+            with self.assertRaises(offline.store.Stop):
+                offline.main(["--check", str(output), "--engine", "0.7.9"])
             digests = [store.sha256(data) for data in (b"base 1.1.0", b"addon 1.0.0")]
             covers = [store.sha256(data) for data in (b"base", b"addon")]
             self.assertEqual({"catalogue.json", "catalogue.sig", *(f"packages/{each}.jar" for each in digests),

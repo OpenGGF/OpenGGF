@@ -6,10 +6,19 @@
 The release workflow attaches it to each release while the checked-in store settings are filled in.
 It downloads the live list and packages, checks every signature and hash, and holds no secrets.
 Mods > Discover > Import reads the file. With empty settings this makes nothing.
+
+It must hold every mod which mods.json lists, in the version of this checkout or a newer one. So a mod
+which is new or changed goes into the store before the release, and one which is taken away for good
+leaves mods.json and the pom's all-builtin-mods list too.
+
+    python3 tools/modding/marketplace/offline.py --check OpenGGF-mods.zip --engine 0.8.20261227
+
+checks a finished file in the same way, as the release does right before publishing it.
 """
 import argparse
 import json
 from pathlib import Path
+import re
 import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -18,19 +27,65 @@ import settings  # noqa: E402
 import store  # noqa: E402
 
 
+# ModCatalogue.MAX_DOWNLOAD_BYTES: Import refuses a larger file on every platform.
+LIMIT = 256 << 20
+
+
+def inventory():
+    """Every mod the store must have: its version in this checkout, and the platforms it does not run on."""
+    import build
+    projects, data = build.settings()
+    mods = {}
+    for project in projects:
+        name = build.mod_id(project)
+        text = (build.ROOT / project / "src/main/resources/META-INF/openggf-mod.yaml").read_text(encoding="utf-8")
+        mods[name] = (re.search(r"^version: (\S+)$", text, re.MULTILINE)[1], set(data["mods"][name].get("unavailable", {})))
+    return mods
+
+
+def check(files, pins, engine=None):
+    """All of it is signed by our keys, nothing is missing or extra, and this engine can run it. Returns the list."""
+    index = store.verify(files, pins["listKeys"].split(","), pins["codeKeys"].split(","))
+    names = {store.INDEX, store.SIGNATURE}
+    listed = {}
+    for release, official in zip(index["releases"], index["official"], strict=True):
+        names |= {f"packages/{release['sha256']}.jar", f"previews/{official['cover']['sha256']}.png"}
+        store.require(release["id"] not in listed, f"{release['id']} is listed twice.")
+        listed[release["id"]] = release, official
+    store.require(set(files) == names, "There are files which are not in the list: " + ", ".join(sorted(set(files) - names)))
+    store.require(store.expiry(index) > store.now(), "The list has expired. Renew it first.")
+    expected = inventory()
+    store.require(set(listed) == set(expected), "The store and mods.json name different mods: "
+                  + ", ".join(sorted(set(listed) ^ set(expected))))
+    for name, (version, unavailable) in expected.items():
+        release, official = listed[name]
+        store.require(store.number(release["version"]) >= store.number(version),
+                      f"The store has {name} {release['version']}, and this checkout {version}. Publish it in the store first.")
+        store.require(set(official["unavailable"]) == unavailable, f"{name}: the store and this checkout differ on where it runs.")
+        store.require(engine is None or store.number(official["minimumEngine"]) <= store.number(engine),
+                      f"{name} needs OpenGGF {official['minimumEngine']}.")
+    return index
+
+
+def check_file(path, pins, engine=None):
+    store.require(path.stat().st_size <= LIMIT, f"{path.name} is larger than the {LIMIT >> 20} MiB which Import accepts.")
+    with ZipFile(path) as archive:
+        names = archive.namelist()
+        store.require(len(set(names)) == len(names), f"{path.name} holds a name twice.")
+        return check({name: archive.read(name) for name in names}, pins, engine)
+
+
 def collect(pins):
     """The files of the live list by name, all verified."""
     files = {store.INDEX: store.fetch(pins, store.INDEX, 2 << 20), store.SIGNATURE: store.fetch(pins, store.SIGNATURE, 64)}
     list_keys, code_keys = pins["listKeys"].split(","), pins["codeKeys"].split(",")
     store.require(store.signed(list_keys, files[store.INDEX], files[store.SIGNATURE]), "No list key signed the live list.")
     index = json.loads(files[store.INDEX])
-    store.require(index["releases"], "The store offers nothing.")
-    store.require(store.expiry(index) > store.now(), "The live list has expired. Renew it first.")
     for release, official in zip(index["releases"], index["official"], strict=True):
         for name, item in ((f"previews/{official['cover']['sha256']}.png", official["cover"]),
                            (f"packages/{release['sha256']}.jar", release)):
             files[name] = store.fetch(pins, name, item["size"])
-    return files, store.verify(files, list_keys, code_keys)
+    return files
 
 
 def write(files, output):
@@ -41,16 +96,23 @@ def write(files, output):
 
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--output", type=Path, required=True)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--output", type=Path, help="the file to make")
+    action.add_argument("--check", type=Path, help="the file to check")
+    parser.add_argument("--engine", help="with --check: the version of the game it goes with")
     args = parser.parse_args(arguments)
     pins = settings.load()
     if not pins["open"]:
-        print("The store settings are empty, so there is no file to make.")
+        print("The store settings are empty, so there is no such file.")
         return
-    files, index = collect(pins)
-    write(files, args.output)
-    print(f"{args.output}: {len(index['releases'])} mods of revision {index['revision']}, "
-          f"{args.output.stat().st_size / 1e6:.1f} MB")
+    if args.output:
+        files = collect(pins)
+        check(files, pins)
+        write(files, args.output)
+    path = args.output or args.check
+    index = check_file(path, pins, args.engine)
+    print(f"{path}: {len(index['releases'])} mods of revision {index['revision']}, "
+          f"{path.stat().st_size / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":

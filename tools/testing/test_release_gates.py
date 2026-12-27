@@ -1,5 +1,6 @@
 """Exercise the Release workflow's publishing checks with private local fixtures."""
 import base64
+from datetime import timedelta
 import hashlib
 import io
 import json
@@ -12,6 +13,7 @@ import tarfile
 import tempfile
 import textwrap
 import unittest
+import warnings
 from unittest.mock import patch
 from xml.etree import ElementTree
 import zipfile
@@ -24,6 +26,9 @@ import rom_inputs
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = (ROOT / '.github/workflows/release.yml').read_text()
 PUBLISH = WORKFLOW.split('\n  release:\n', 1)[1].split('\n  notify-website:', 1)[0]
+
+IDENTITY = (b'app.version=0.8.123\napp.baseVersion=0.8.123\napp.commit=' + b'f' * 9
+            + b'\napp.dirty=false\napp.storeTest=false\n')
 
 
 class PublishChecks(unittest.TestCase):
@@ -89,59 +94,147 @@ class PublishChecks(unittest.TestCase):
         (self.root / 'mod-api-release-policy.properties').write_text(
             f'currentStatus={status}\ncurrentApi=0.8.0\n')
         self.store()
+        self.write_packages()
+
+    def write_packages(self, identity=IDENTITY, settings=None):
         notice = (ROOT / release_artifacts.NOTICE).read_bytes()
-        (self.root / 'LICENSES').mkdir()
+        settings = settings or (self.root / 'src/main/resources' / release_artifacts.SETTINGS).read_bytes()
+        (self.root / 'LICENSES').mkdir(exist_ok=True)
         (self.root / release_artifacts.NOTICE).write_bytes(notice)
         root = self.root / 'artifacts'
         for folder, name, prefix in [('windows', 'windows.zip', 'OpenGGF/'),
                                       ('universal-jar', 'universal.jar', 'META-INF/openggf/'),
                                       ('universal-jar-all-mods', 'universal-all-mods.jar', 'META-INF/openggf/')]:
             path = root / ('openggf-' + folder) / ('OpenGGF-' + name)
-            path.parent.mkdir(parents=True)
+            path.parent.mkdir(parents=True, exist_ok=True)
             with zipfile.ZipFile(path, 'w') as archive:
                 archive.writestr(prefix + release_artifacts.NOTICE, notice)
+                if folder == 'windows':  # Built on Windows, whose checkout has other line ends.
+                    archive.writestr('OpenGGF/OpenGGF.exe',
+                                     (b'\x7f\0' + identity + b'\0' + settings).replace(b'\n', b'\r\n'))
+                else:
+                    archive.writestr('version.properties', identity)
+                    archive.writestr(release_artifacts.SETTINGS, settings)
         path = root / 'openggf-linux/OpenGGF-linux.tar.gz'
-        path.parent.mkdir(parents=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         with tarfile.open(path, 'w:gz') as archive:
-            member = tarfile.TarInfo('OpenGGF/' + release_artifacts.NOTICE)
-            member.size = len(notice)
-            archive.addfile(member, io.BytesIO(notice))
+            for name, data in ((release_artifacts.NOTICE, notice), ('OpenGGF', b'\x7f\0' + identity + b'\0' + settings)):
+                member = tarfile.TarInfo('OpenGGF/' + name)
+                member.size = len(data)
+                archive.addfile(member, io.BytesIO(data))
 
-    def store(self, is_open=False):
-        spki = release_artifacts.store_settings.SPKI
-        keys = [base64.b64encode(spki + bytes([n]) * 32).decode() if is_open else '' for n in range(4)]
+    def test_a_rehearsal_or_another_checkout_is_never_released(self):
+        self.packages()
+        self.files()
+        good = (self.root / 'src/main/resources' / release_artifacts.SETTINGS).read_bytes()
+        for identity, settings in ((IDENTITY.replace(b'storeTest=false', b'storeTest=true'), good),
+                                   (IDENTITY.replace(b'0.8.123', b'0.8.123-store-test'), good),
+                                   (IDENTITY.replace(b'app.storeTest=false\n', b''), good),
+                                   (IDENTITY.replace(b'dirty=false', b'dirty=true'), good),
+                                   (IDENTITY.replace(b'f' * 9, b'a' * 9), good),
+                                   (IDENTITY, good.replace(b'url=', b'url=https://other.example/'))):
+            for package in ('windows', 'linux', 'universal-jar', 'universal-jar-all-mods'):
+                with self.subTest(identity=identity, package=package):
+                    self.write_packages(identity, settings)
+                    bad = next((self.root / 'artifacts' / f'openggf-{package}').iterdir())
+                    held = bad.read_bytes()
+                    self.write_packages()
+                    bad.write_bytes(held)
+                    with self.assertRaisesRegex(ValueError, 'for players|store settings'):
+                        self.files()
+
+    def store(self, keys=('',) * 4):
+        is_open = any(keys)
         settings = self.root / 'src/main/resources/META-INF/openggf/marketplace.properties'
         settings.parent.mkdir(parents=True, exist_ok=True)
         settings.write_text(f"url={'https://store.invalid/' if is_open else ''}\n"
                             f"listKeys={','.join(filter(None, keys[:2]))}\n"
                             f"codeKeys={','.join(filter(None, keys[2:]))}\nredirectHosts=\n")
 
-    def test_an_open_store_needs_the_file_for_players_without_a_connection(self):
+    def offline(self):
+        try:
+            import offline
+        except ModuleNotFoundError as missing:
+            self.skipTest(f'needs python3-{missing.name}')
+        return offline
+
+    def test_an_open_store_needs_the_whole_signed_file_for_players_without_a_connection(self):
+        offline = self.offline()
+        store, Ed25519PrivateKey = offline.store, offline.store.Ed25519PrivateKey
+        listing, coding, spare, other = (Ed25519PrivateKey.generate() for _ in range(4))
         self.packages()
         closed = self.files()
-        self.store(is_open=True)
+        self.store([store.public(key) for key in (listing, spare, coding, other)])
+        self.write_packages()
         with self.assertRaises(FileNotFoundError):
             self.files()
         path = self.root / 'artifacts/openggf-offline-mods/OpenGGF-mods.zip'
         path.parent.mkdir()
-        digests = [hashlib.sha256(name.encode()).hexdigest() for name in ('kart', 'golf')]
-        index = {'releases': [{'id': name, 'sha256': digest} for name, digest in zip(('kart', 'golf'), digests)],
-                 'official': [{'cover': {'sha256': 'c' * 64}}] * 2}
-        good = {'catalogue.json': json.dumps(index).encode(), 'catalogue.sig': b's', f"previews/{'c' * 64}.png": b'c',
-                f'packages/{digests[0]}.jar': b'kart', f'packages/{digests[1]}.jar': b'golf'}
+        inventory = patch.object(offline, 'inventory', lambda: {'kart': ('1.1.0', set()), 'golf': ('1.0.0', {'android'})})
+        inventory.start()
+        self.addCleanup(inventory.stop)
 
-        def write(files):
-            with zipfile.ZipFile(path, 'w') as archive:
-                for name, data in files.items():
+        def made(kart='1.1.0', engine='0.8.123', code=coding, days=1, away=('android',), names=('kart', 'golf')):
+            files, releases, official = {}, [], []
+            for name in names:
+                package, cover = (name + ' code').encode(), (name + ' cover').encode()
+                releases.append({'id': name, 'version': kart if name == 'kart' else '1.0.0',
+                                 'sha256': store.sha256(package), 'size': len(package)})
+                details = {'id': name, 'minimumEngine': engine, 'requires': {}, 'whatsNew': '',
+                           'unavailable': dict.fromkeys(away, 'Needs a keyboard') if name == 'golf' else {},
+                           'cover': {'sha256': store.sha256(cover), 'size': len(cover)}}
+                details['signature'] = store.b64(code.sign(store.statement(releases[-1], details)))
+                official.append(details)
+                files |= {f"packages/{store.sha256(package)}.jar": package, f"previews/{store.sha256(cover)}.png": cover}
+            index = store.encode({'formatVersion': 3, 'expires': store.stamp(store.now() + timedelta(days=days)),
+                                  'releases': releases, 'official': official, 'revokedSha256': []})
+            return {'catalogue.json': index, 'catalogue.sig': listing.sign(index), **files}
+
+        def write(files, *more):
+            with zipfile.ZipFile(path, 'w') as archive, warnings.catch_warnings():
+                warnings.simplefilter('ignore')  # It names the duplicate this makes on purpose.
+                for name, data in [*files.items(), *more]:
                     archive.writestr(name, data)
 
+        for good in (made(), made(kart='1.2.0', code=other)):
+            write(good)
+            self.assertEqual(closed + [path], self.files())
+        good = made()
+        package, cover = (next(name for name in good if name.startswith(folder)) for folder in ('packages', 'previews'))
+        for why, bad in {
+                'No list key': {**good, 'catalogue.sig': b''},
+                'previews/.* damaged': {**good, cover: b'other'},
+                'packages/.* damaged': {**good, package: b'other'},
+                'packages/.* missing': {name: data for name, data in good.items() if name != package},
+                'not in the list': {**good, 'extra': b''},
+                'No code key': made(code=listing),
+                'different mods: golf': made(names=['kart']),
+                'different mods: chess': made(names=['kart', 'golf', 'chess']),
+                'listed twice': made(names=['kart', 'golf', 'golf']),
+                'Publish it in the store first': made(kart='1.0.9'),
+                'where it runs': made(away=()),
+                'needs OpenGGF 0.8.124': made(engine='0.8.124'),
+                'expired': made(days=-1)}.items():
+            with self.subTest(why):
+                write(bad)
+                with self.assertRaisesRegex(ValueError, why):
+                    self.files()
+        write(good, (cover, good[cover]))
+        with self.assertRaisesRegex(ValueError, 'twice'):
+            self.files()
         write(good)
-        self.assertEqual(closed + [path], self.files())
-        for bad in ({**good, f'packages/{digests[1]}.jar': b'other'}, {**good, 'extra': b''},
-                    {**good, 'catalogue.json': b'{"releases": [], "official": []}'}):
-            write(bad)
-            with self.assertRaises(ValueError):
-                self.files()
+        with patch.object(offline, 'LIMIT', path.stat().st_size - 1), self.assertRaisesRegex(ValueError, 'larger'):
+            self.files()
+
+    def test_the_store_must_have_every_mod_except_the_one_races_depend_on(self):
+        offline = self.offline()
+        import build
+        mods = offline.inventory()
+        self.assertEqual({build.mod_id(project) for project in build.all_mods_projects()} - {'time-attack'}, set(mods))
+        self.assertGreaterEqual(len(mods), 25)
+        self.assertEqual({'android'}, mods['will-it-run'][1])
+        java = (ROOT / 'src/main/java/com/openggf/mods/catalogue/ModCatalogue.java').read_text()
+        self.assertIn(f'MAX_DOWNLOAD_BYTES = {offline.LIMIT >> 20}L * 1024 * 1024;', java)
 
     def files(self, macos=False):
         return release_artifacts.release_files(self.root, macos, '0.8.123', 'f' * 40)
@@ -173,6 +266,8 @@ class PublishChecks(unittest.TestCase):
                 if outcome in ('skipped', 'success'):
                     with zipfile.ZipFile(mac, 'w') as archive:
                         archive.write(self.root / release_artifacts.NOTICE, release_artifacts.NOTICE)
+                        settings = self.root / 'src/main/resources' / release_artifacts.SETTINGS
+                        archive.writestr('OpenGGF.app/Contents/MacOS/OpenGGF.bin', IDENTITY + settings.read_bytes())
                 else:
                     mac.write_bytes(b'PK partial download')
                 output.write_text('')

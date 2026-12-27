@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tarfile
 import zipfile
@@ -11,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'modding/marketplac
 import settings as store_settings  # noqa: E402
 
 
+SETTINGS = 'META-INF/openggf/marketplace.properties'
 NOTICE = 'LICENSES/OpenGGF-Mods-MIT.txt'
 # Projects with a licence of their own, unlike the MIT examples.
 OWN_LICENCES = {'will-it-run': 'LICENSES/GPL-2.0.txt'}
@@ -51,18 +53,38 @@ def check_notice(path, prefix, expected):
         raise ValueError(f'{path}: incorrect {name}')
 
 
-def check_offline_mods(path):
-    """Every mod the store offers must be in the file, or players without a connection can't get them."""
+def check_offline_mods(path, pins, version):
+    """Players without a connection get every mod from this file, so check it as the game will, and that all are there."""
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    import offline  # Needs python3-cryptography, which only a release with a store has to have.
+    try:
+        offline.check_file(path, pins, version)
+    except (offline.store.Stop, zipfile.BadZipFile) as problem:
+        raise ValueError(f'{path}: {problem}') from problem
+
+
+def program(path):
+    """What the packaged game says about itself: two entries of a JAR, or the whole program, which holds them as text."""
+    if path.name.endswith('.tar.gz'):
+        with tarfile.open(path, 'r:gz') as archive:
+            return archive.extractfile('OpenGGF/OpenGGF').read()
     with zipfile.ZipFile(path) as archive:
-        names = set(archive.namelist())
-        index = json.loads(archive.read('catalogue.json'))
-        expected = {'catalogue.json', 'catalogue.sig'}
-        for release, official in zip(index['releases'], index['official'], strict=True):
-            expected |= {f"packages/{release['sha256']}.jar", f"previews/{official['cover']['sha256']}.png"}
-            if hashlib.sha256(archive.read(f"packages/{release['sha256']}.jar")).hexdigest() != release['sha256']:
-                raise ValueError(f"{path}: {release['id']} does not match the list")
-        if not index['releases'] or names != expected:
-            raise ValueError(f'{path}: not every mod of the store and its list')
+        if path.suffix == '.jar':
+            return b'\n'.join(archive.read(name) for name in ('version.properties', SETTINGS))
+        return archive.read('OpenGGF/OpenGGF.exe' if 'windows' in path.name else 'OpenGGF.app/Contents/MacOS/OpenGGF.bin')
+
+
+def check_identity(path, version, commit, settings):
+    """A build made to rehearse the store, or with another store's keys, never reaches players."""
+    data = program(path)
+    said = {line.decode() for line in re.findall(rb'\bapp\.\w+=[ -~]*', data)}
+    if said != {f'app.version={version}', f'app.baseVersion={version}', f'app.commit={commit[:9]}', 'app.dirty=false',
+                'app.storeTest=false'}:
+        raise ValueError(f'{path}: not a build of {version} at {commit} for players: {sorted(said)}')
+    text = settings.replace(b'\r\n', b'\n')
+    if text not in data and text.replace(b'\n', b'\r\n') not in data:
+        raise ValueError(f"{path}: its store settings are not this checkout's")
 
 
 def release_files(root, macos, version, commit):
@@ -79,14 +101,17 @@ def release_files(root, macos, version, commit):
                      ('universal-jar', 'universal.jar', 'META-INF/openggf/'),
                      ('universal-jar-all-mods', 'universal-all-mods.jar', 'META-INF/openggf/')])
     notice = (root / NOTICE).read_bytes()
+    settings = root / 'src/main/resources' / SETTINGS
     files = []
     for folder, filename, prefix in packages:
         path = artifacts / f'openggf-{folder}' / f'OpenGGF-{filename}'
         check_notice(path, prefix, notice)
+        check_identity(path, version, commit, settings.read_bytes())
         files.append(path)
-    if store_settings.load(root / store_settings.FILE.relative_to(store_settings.ROOT))['open']:
+    pins = store_settings.load(settings)
+    if pins['open']:
         path = artifacts / 'openggf-offline-mods/OpenGGF-mods.zip'
-        check_offline_mods(path)
+        check_offline_mods(path, pins, version)
         files.append(path)
     if policy['currentStatus'] == 'published':
         path = artifacts / 'openggf-creator-kit/OpenGGF-creator-kit.zip'

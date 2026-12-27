@@ -172,7 +172,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install --yes libegl1 libegl-mesa0 libgl1 libgles2 libgl1-mesa-dri
+          sudo apt-get install --yes libegl1 libegl-mesa0 libgl1 libgles2 libgl1-mesa-dri python3-cryptography
 
       - name: Verify local test runner and translation catalogs
         if: steps.pr_state.outputs.skip != 'true'
