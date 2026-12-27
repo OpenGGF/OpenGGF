@@ -1,13 +1,13 @@
 package com.openggf.game.sonic2.objects.bosses;
 
+import com.openggf.camera.Camera;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import org.junit.jupiter.api.Test;
-import com.openggf.camera.Camera;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class TestMczBossCycle {
     @Test
@@ -25,5 +25,30 @@ class TestMczBossCycle {
         boss.update(1, null);
         assertTrue(boss.isDestroyed());
         assertTrue(services.objectManager().getActiveObjects().isEmpty());
+    }
+
+    @Test
+    void sideDrillPersistsThroughTheFirstSixtyRisingPasses() {
+        var boss = new Sonic2MCZBossInstance(new ObjectSpawn(0x21A0, 0x560, 0x57, 0, 0, false, 0));
+        boss.setServices(new TestObjectServices());
+        boss.update(0, null);
+        var state = boss.getState();
+        state.routineSecondary = 4;
+        state.yFixed = 0x660 << 16;
+        state.yVel = 0;
+        boss.update(1, null);
+        // 100 stationary passes and 64 steps of -2 from $21A0 to $2120.
+        for (int i = 2; i <= 165; i++) boss.update(i, null);
+        assertEquals(0, state.routineSecondary);
+        assertEquals(0x2120, state.x);
+        for (int i = 166; i <= 225; i++) {
+            var regions = boss.getMultiTouchRegions();
+            assertEquals(2, regions.length);
+            assertEquals(0x20F0, regions[0].x());
+            assertEquals(0x664, regions[0].y());
+            boss.update(i, null);
+        }
+        assertEquals(3, boss.getMultiTouchRegions().length);
+        assertEquals(0x640, boss.getMultiTouchRegions()[0].y());
     }
 }

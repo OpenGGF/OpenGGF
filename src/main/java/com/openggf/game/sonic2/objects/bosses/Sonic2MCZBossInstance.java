@@ -314,12 +314,6 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
     private void updateSub0Rising(AbstractPlayableSprite player) {
         countdown--;
         if (countdown >= 0) {
-            // Still counting down - continue rising or stationary
-            // ROM: check countdown == $28 to disable collision
-            if (countdown == COLLISION_ENABLE_THRESHOLD) {
-                // ROM: move.b #0,(Boss_CollisionRoutine).w
-                // The current engine response models only the generic body byte here.
-            }
             handleHits();
             return;
         }
@@ -924,7 +918,9 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
     private boolean sideDrillCollisionRoutineActive() {
         // ROM Obj57_Main_Sub6 writes Boss_CollisionRoutine=1 once countdown
         // reaches $28; Sub0 later clears it when its cycle countdown reaches $28.
-        return state.routineSecondary == SUB6_HORIZONTAL && countdown <= COLLISION_ENABLE_THRESHOLD;
+        // Obj57_Main_Sub0 (s2.asm:66008-66030) retains the side drill until the timer reaches $28.
+        return (state.routineSecondary == SUB6_HORIZONTAL && countdown <= COLLISION_ENABLE_THRESHOLD)
+                || (state.routineSecondary == SUB0_RISING && countdown > COLLISION_ENABLE_THRESHOLD);
     }
 
     @Override
