@@ -78,6 +78,7 @@ public final class ModSubsystem implements AutoCloseable {
     private CatalogueClient catalogue;
     private CatalogueClient official;
     private ModShelf shelf;
+    private java.util.Optional<String> unreadChoices = java.util.Optional.empty();
     private final ModState startupModState;
     private DeferredManagerState deferredManager;
     private List<ModCatalogEntry> validatedManagerEntries;
@@ -770,7 +771,8 @@ public final class ModSubsystem implements AutoCloseable {
                 }
             }
             ModStateStore stateStore = development == null ? new ModStateStore(root, limits) : null;
-            ModState loadedState = stateStore == null ? ModState.EMPTY : stateStore.load().state();
+            ModStateStore.LoadResult loaded = stateStore == null ? null : stateStore.load();
+            ModState loadedState = loaded == null ? ModState.EMPTY : loaded.state();
             Set<String> enabledInState = new java.util.HashSet<>();
             Set<String> disabledInState = new java.util.HashSet<>();
             for (ModState.Entry entry : loadedState.entries()) {
@@ -892,6 +894,7 @@ public final class ModSubsystem implements AutoCloseable {
                 subsystem.bootSource = bundled;
                 subsystem.bootResourceClose = bundled::close;
             }
+            if (loaded != null) subsystem.unreadChoices = unreadChoices(loaded);
             subsystem.catalogue = catalogue;
             subsystem.official = official;
             if (official != null)
@@ -921,6 +924,19 @@ public final class ModSubsystem implements AutoCloseable {
                 if(!completed)bundled.close();
             }
         };
+    }
+
+    /** What to tell the player when their mod choices could not be read. A damaged file was set aside. */
+    private static java.util.Optional<String> unreadChoices(ModStateStore.LoadResult loaded) {
+        return loaded.message().map(reason -> com.openggf.i18n.UiMessages.text(loaded.quarantinedPath().isPresent()
+                ? "settings.mods.recovered_all_notice" : "menu.mods.settings_unreadable"));
+    }
+
+    /** The message about unread mod choices, once per game start. */
+    synchronized java.util.Optional<String> takeUnreadChoices() {
+        var message = unreadChoices;
+        unreadChoices = java.util.Optional.empty();
+        return message;
     }
 
     static BootTrustReconciliation reconcileBootTrust(

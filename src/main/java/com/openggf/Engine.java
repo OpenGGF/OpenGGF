@@ -2138,6 +2138,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen = createMasterTitleScreen();
 			masterTitleScreen.initialize();
 			gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
+			ModSubsystem.current().takeUnreadChoices().ifPresent(masterTitleScreen::showModChoicesUnread);
 			if (window != null) com.openggf.game.crash.FatalExitReport.takeUnseen(PlatformRuntime.storage().crashReports())
 					.ifPresent(report -> masterTitleScreen.showPreviousExit(
 							com.openggf.game.crash.FatalExitReport.displayPath(report)));

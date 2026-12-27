@@ -78,9 +78,10 @@ public final class ModStateStore {
         return statePath;
     }
 
-    private static final int LOCK_ATTEMPTS = 100;
+    private static final int LOCK_ATTEMPTS = 11;
     private static final long LOCK_RETRY_MILLIS = 20;
 
+    /** Set when the last read failed and left the file in place. */
     private boolean unresolvedRead;
     /** The file as this store last read or wrote it; null before the first of those. */
     private ModState known;
@@ -91,6 +92,9 @@ public final class ModStateStore {
         known = unresolvedRead ? null : result.state();
         return result;
     }
+
+    /** What the file held after this store last read or saved it, with the other window's changes. */
+    synchronized ModState known() { return known; }
 
     private LoadResult loadState(boolean allowQuarantine) {
         RootIdentity identity = null;
@@ -151,7 +155,8 @@ public final class ModStateStore {
 
     /**
      * The open lock file. It is held by one process at a time and stays on disk, as deleting it
-     * would let two windows lock different files. A disk without locks still gets the merge.
+     * would let two windows lock different files. Nothing is saved without it. Apply runs on the
+     * menu's thread and a save takes a few milliseconds, so this waits a fifth of a second at most.
      */
     private FileChannel lockFile() throws IOException {
         FileChannel channel = FileChannel.open(root.resolve(".modstate.lock"), StandardOpenOption.CREATE,
@@ -161,11 +166,11 @@ public final class ModStateStore {
             for (int attempt = 0; attempt < LOCK_ATTEMPTS && !opened; attempt++) {
                 if (attempt > 0) Thread.sleep(LOCK_RETRY_MILLIS);
                 try {
-                    opened = channel.tryLock() != null;
+                    opened = files.tryLock(channel) != null;
                 } catch (OverlappingFileLockException heldInThisProcess) {
                     // Wait for it like any other holder.
                 } catch (IOException | UnsupportedOperationException noLocksHere) {
-                    opened = true;
+                    throw new IOException(UiMessages.text("launch.ui.save_failed_try_again"), noLocksHere);
                 }
             }
             if (!opened) throw new IOException(UiMessages.text("launch.ui.save_failed_try_again"));
@@ -192,8 +197,11 @@ public final class ModStateStore {
             if (current.message().isPresent()) {
                 return new ModStateSaveResult.Failed(UiMessages.text("menu.mods.settings_unreadable"));
             }
-            if (!current.state().equals(known) && !current.state().entries().isEmpty()) {
-                state = state.mergedOnto(current.state(), before == null ? known : before, known);
+            // A file which is gone was cleared by nobody, so the choices stay. Its trust does not.
+            ModState theirs = Files.exists(statePath, LinkOption.NOFOLLOW_LINKS)
+                    ? current.state() : known.withoutTrust();
+            if (!theirs.equals(known)) {
+                state = state.mergedOnto(theirs, before == null ? known : before, known);
             }
         }
         RootIdentity identity = null;
@@ -634,6 +642,10 @@ public final class ModStateStore {
         void write(FileChannel channel, byte[] bytes) throws IOException;
 
         void move(Path source, Path target, CopyOption... options) throws IOException;
+
+        default java.nio.channels.FileLock tryLock(FileChannel channel) throws IOException {
+            return channel.tryLock();
+        }
 
         default void writeMarker(Path marker, String token) throws IOException {
             Files.writeString(marker, token, StandardOpenOption.CREATE_NEW,

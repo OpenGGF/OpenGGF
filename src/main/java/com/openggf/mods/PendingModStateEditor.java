@@ -12,6 +12,7 @@ import java.util.Set;
 /** Manager-session state: a pending editor for installed mods or a frozen launch view. */
 public final class PendingModStateEditor {
     private ModState startup;
+    private List<? extends ModCatalogEntry> scanned;
     private final Set<String> editableIds;
     private final Map<String, ModDescriptor> descriptorsById;
     private final ModStateStore store;
@@ -62,6 +63,7 @@ public final class PendingModStateEditor {
         Objects.requireNonNull(deferredIds, "deferredIds");
         this.store = readOnly ? null : Objects.requireNonNull(store, "store");
         this.derivedTrust = new LinkedHashMap<>(Objects.requireNonNull(derivedTrust, "derivedTrust"));
+        this.scanned = List.copyOf(scanned);
         this.startup = startup.normalize(scanned);
         this.pending = this.startup;
         this.saved = this.startup;
@@ -102,22 +104,20 @@ public final class PendingModStateEditor {
             }
         }
         derivedTrust.putAll(fullDerivedTrust);
+        scanned = List.copyOf(fullScanned);
         ModState normalizedExpanded = expandedStartup.normalize(fullScanned);
-        Set<String> existingIds = new HashSet<>();
-        for (ModState.Entry entry : startup.entries()) {
-            existingIds.add(entry.id());
-        }
-        startup = mergeDeferredState(startup, normalizedExpanded, existingIds, derivedTrust);
-        saved = mergeDeferredState(saved, normalizedExpanded, existingIds, derivedTrust);
-        pending = mergeDeferredState(pending, normalizedExpanded, existingIds, derivedTrust);
+        startup = mergeDeferredState(startup, normalizedExpanded, derivedTrust);
+        saved = mergeDeferredState(saved, normalizedExpanded, derivedTrust);
+        pending = mergeDeferredState(pending, normalizedExpanded, derivedTrust);
         deferredPersistedEntries.clear();
     }
 
     private static ModState mergeDeferredState(ModState current, ModState normalizedExpanded,
-                                               Set<String> existingIds,
                                                Map<String, String> derivedTrust) {
         List<ModState.Entry> merged = new ArrayList<>(normalizedExpanded.entries().size());
+        Set<String> existingIds = new HashSet<>();
         for (ModState.Entry entry : current.entries()) {
+            existingIds.add(entry.id());
             String derived = derivedTrust.get(entry.id());
             if (derived != null && !entry.trustsSha256(derived)) {
                 merged.add(new ModState.Entry(entry.id(), entry.enabled(), entry.order(), true, derived));
@@ -206,8 +206,23 @@ public final class PendingModStateEditor {
     public synchronized ModStateSaveResult save() {
         requireWritable();
         ModStateSaveResult result = store.save(persistable(pending), persistable(saved));
-        if (result instanceof ModStateSaveResult.Saved) saved = pending;
+        if (result instanceof ModStateSaveResult.Saved) continueFrom(store.known());
         return result;
+    }
+
+    /**
+     * Another game window may have saved too, so the file can hold more than this draft. Editing
+     * continues from the file, or the next save would undo the other window's choices.
+     */
+    private void continueFrom(ModState file) {
+        Map<String, ModState.Entry> onDisk = new LinkedHashMap<>();
+        file.entries().forEach(entry -> onDisk.put(entry.id(), entry));
+        deferredPersistedEntries.removeIf(entry -> !onDisk.containsKey(entry.id()));
+        deferredPersistedEntries.replaceAll(entry -> onDisk.get(entry.id()));
+        ModState normalized = file.normalize(scanned);
+        ModState current = mergeDeferredState(normalized, normalized, derivedTrust);
+        saved = current;
+        pending = current;
     }
 
     /** The pending state without boot-derived trust, as written to {@code modstate.json}. */

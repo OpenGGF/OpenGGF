@@ -251,12 +251,14 @@ class TestModStateStore {
         saved(store.save(choices("one", false)));
         try (var held = FileChannel.open(root.resolve(".modstate.lock"), java.nio.file.StandardOpenOption.WRITE)) {
             held.lock();
+            long start = System.nanoTime();
             var failure = assertInstanceOf(ModStateSaveResult.Failed.class, store.save(choices("one", true)));
+            assertTrue(System.nanoTime() - start < 1_000_000_000L, "Apply runs on the menu's thread");
             assertEquals(com.openggf.i18n.UiMessages.text("launch.ui.save_failed_try_again"), failure.message());
             assertEquals(choices("one", false), new ModStateStore(root).load().state());
             var release = new Thread(() -> {
                 try {
-                    Thread.sleep(200);
+                    Thread.sleep(60);
                     held.close();
                 } catch (IOException | InterruptedException error) {
                     throw new IllegalStateException(error);
@@ -266,6 +268,56 @@ class TestModStateStore {
             saved(store.save(choices("one", true)));
             release.join();
         }
+    }
+
+    @Test
+    void nothingIsSavedWithoutTheLock() {
+        Path root = temp.toAbsolutePath().normalize();
+        saved(new ModStateStore(root).save(choices("one", false)));
+        for (Exception refusal : List.of(new IOException("No locks available"), new UnsupportedOperationException())) {
+            var store = new ModStateStore(root, ModInputLimits.production(), new DelegatingOperations() {
+                @Override public java.nio.channels.FileLock tryLock(FileChannel channel) throws IOException {
+                    if (refusal instanceof IOException error) throw error;
+                    throw (UnsupportedOperationException) refusal;
+                }
+            });
+            store.load();
+            var failure = assertInstanceOf(ModStateSaveResult.Failed.class, store.save(choices("one", true)));
+            assertEquals(com.openggf.i18n.UiMessages.text("launch.ui.save_failed_try_again"), failure.message());
+            assertEquals(choices("one", false), new ModStateStore(root).load().state());
+        }
+    }
+
+    @Test
+    void trustDoesNotComeBackWithAnEntryTheOtherWindowCleared() throws Exception {
+        Path root = temp.toAbsolutePath().normalize();
+        var trusted = new ModState.Entry("code", true, 0, true, "a".repeat(64));
+        var off = new ModState.Entry("code", false, 0, true, "a".repeat(64));
+        for (boolean fileGone : List.of(false, true)) {
+            saved(new ModStateStore(root).save(new ModState(1, List.of(trusted))));
+            var first = new ModStateStore(root);
+            var second = new ModStateStore(root);
+            first.load();
+            second.load();
+            saved(first.save(ModState.EMPTY));
+            if (fileGone) Files.delete(first.statePath());
+            saved(second.save(new ModState(1, List.of(off))));
+            assertEquals(choices("code", false), new ModStateStore(root).load().state());
+        }
+    }
+
+    @Test
+    void takingTrustAwayBeatsANewGrantMadeAtTheSameTime() {
+        Path root = temp.toAbsolutePath().normalize();
+        var trusted = new ModState.Entry("code", true, 0, true, "a".repeat(64));
+        saved(new ModStateStore(root).save(new ModState(1, List.of(trusted))));
+        var first = new ModStateStore(root);
+        var second = new ModStateStore(root);
+        first.load();
+        second.load();
+        saved(first.save(new ModState(1, List.of(trusted.withoutTrust()))));
+        saved(second.save(new ModState(1, List.of(new ModState.Entry("code", true, 0, true, "b".repeat(64))))));
+        assertEquals(choices("code", true), new ModStateStore(root).load().state());
     }
 
     private ModStateStore failFirstRead(Path root) {

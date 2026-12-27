@@ -81,6 +81,7 @@ public record ModState(int formatVersion, List<Entry> entries) {
      * This state's changes applied to {@code current}, which another game window saved.
      * {@code before} is what these changes started from. {@code known} is the file as it was then:
      * it tells an entry the other window removed or added from one that was never saved.
+     * Trust taken away in either window stays away, whatever else was changed.
      */
     ModState mergedOnto(ModState current, ModState before, ModState known) {
         Map<String, Entry> theirs = byId(current);
@@ -91,11 +92,14 @@ public record ModState(int formatVersion, List<Entry> entries) {
             Entry other = theirs.get(mine.id());
             Entry was = old.get(mine.id());
             if (other == null) {
-                if (!file.containsKey(mine.id()) || !sameChoice(mine, was)) merged.put(mine.id(), mine);
+                if (!file.containsKey(mine.id())) merged.put(mine.id(), mine);
+                else if (!sameChoice(mine, was)) merged.put(mine.id(), mine.withoutTrust());
                 continue;
             }
             boolean enabled = was != null && mine.enabled() == was.enabled() ? other.enabled() : mine.enabled();
-            Entry grant = was != null && sameTrust(mine, was) ? other : mine;
+            Entry saved = file.get(mine.id());
+            boolean revokedThere = saved != null && saved.trusted() && !other.trusted();
+            Entry grant = revokedThere || was != null && sameTrust(mine, was) ? other : mine;
             merged.put(mine.id(), new Entry(mine.id(), enabled, 0, grant.trusted(), grant.trustedJarSha256()));
         }
         Map<String, Entry> mineById = byId(this);
@@ -116,6 +120,10 @@ public record ModState(int formatVersion, List<Entry> entries) {
             ordered.add(new Entry(id, entry.enabled(), ordered.size(), entry.trusted(), entry.trustedJarSha256()));
         }
         return new ModState(CURRENT_FORMAT_VERSION, ordered);
+    }
+
+    ModState withoutTrust() {
+        return new ModState(CURRENT_FORMAT_VERSION, entries.stream().map(Entry::withoutTrust).toList());
     }
 
     private static Map<String, Entry> byId(ModState state) {
