@@ -53,6 +53,7 @@ public final class MenuPixelFont extends PixelFont {
     private boolean batching;
     private int activeTexture;
     private Object replayKey;
+    private int replayX, replayY;
     private long replayRevision;
     private float[] vertices = new float[TexturedQuadRenderer.COLORED_QUAD_FLOATS * 64];
     private int quads;
@@ -357,17 +358,30 @@ public final class MenuPixelFont extends PixelFont {
      * Never replay a partial batch or a dynamic glyph page, whose slots may change.
      */
     public void drawReusableBatch(Object key, Runnable draw) {
+        drawReusableBatch(key, 0, 0, draw, (font, x, y, task) -> task.run());
+    }
+
+    @FunctionalInterface
+    public interface BatchDraw<T> {
+        void draw(MenuPixelFont font, int x, int y, T data);
+    }
+
+    /** Keep the position separate so a moving overlay can reuse an immutable key and a method reference. */
+    public <T> void drawReusableBatch(Object key, int x, int y, T data, BatchDraw<T> draw) {
         if (menuRenderer == null || batching || quads != 0
                 || clipLeft != Integer.MIN_VALUE || clipRight != Integer.MAX_VALUE) {
-            draw.run();
+            draw.draw(this, x, y, data);
             return;
         }
-        if (key.equals(replayKey) && menuRenderer.replayColored(replayRevision, compactTexture)) return;
+        if (x == replayX && y == replayY && key.equals(replayKey)
+                && menuRenderer.replayColored(replayRevision, compactTexture)) return;
         replayKey = null;
         long before = menuRenderer.coloredRevision();
-        draw.run();
+        draw.draw(this, x, y, data);
         if (menuRenderer.coloredRevision() == before + 1) {
             replayKey = key;
+            replayX = x;
+            replayY = y;
             replayRevision = before + 1;
         }
     }

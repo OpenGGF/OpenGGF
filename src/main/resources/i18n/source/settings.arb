@@ -48,6 +48,14 @@
   "@settings.key.display_hud_time_hundredths.help": {
     "description": "Settings help for stable configuration key DISPLAY_HUD_TIME_HUNDREDTHS. Technical YAML documentation remains separate."
   },
+  "settings.key.display_input_visualiser.label": "Input visualiser",
+  "@settings.key.display_input_visualiser.label": {
+    "description": "Settings label for stable configuration key DISPLAY_INPUT_VISUALISER (display.inputVisualiser)."
+  },
+  "settings.key.display_input_visualiser.help": "Show a controller that lights up the buttons player one holds.",
+  "@settings.key.display_input_visualiser.help": {
+    "description": "Settings help for stable configuration key DISPLAY_INPUT_VISUALISER. Technical YAML documentation remains separate."
+  },
   "settings.key.display_window_autosize.label": "Automatic window size",
   "@settings.key.display_window_autosize.label": {
     "description": "Settings label for stable configuration key DISPLAY_WINDOW_AUTOSIZE (display.windowAutosize)."

@@ -795,6 +795,9 @@ public enum SonicConfiguration {
 	@EngineOnly LAUNCH_CD_DONATIONS,
 	@EngineOnly LAUNCH_S1_DONATIONS,
 	@EngineOnly LAUNCH_S2_DONATIONS,
-	@EngineOnly LAUNCH_S3K_DONATIONS;
+	@EngineOnly LAUNCH_S3K_DONATIONS,
+
+	/** Show the held buttons on player one's logical controller during play. */
+	DISPLAY_INPUT_VISUALISER;
 
 }

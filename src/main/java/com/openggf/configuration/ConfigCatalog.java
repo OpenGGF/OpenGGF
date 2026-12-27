@@ -69,6 +69,8 @@ public final class ConfigCatalog {
         put(DISPLAY_HUD_TIME_HUNDREDTHS, of("display", "hudTimeHundredths", BOOL,
                 "Show hundredths of a second in the HUD's TIME (0:00.00), as Sonic CD does; "
                 + "the original three games show whole seconds"));
+        put(DISPLAY_INPUT_VISUALISER, of("display", "inputVisualiser", BOOL,
+                "Show the buttons player one holds on the Mega Drive controller during play"));
         put(DISPLAY_JAPANESE_GRAPHICS, of("display", "japaneseGraphics", BOOL,
                 "Use Japanese names and trademark variants in Sonic 2 and Sonic 3 & Knuckles"));
         put(DISPLAY_SPRITE_SCANLINE_LIMIT, of("display", "spriteScanlineLimit", BOOL,

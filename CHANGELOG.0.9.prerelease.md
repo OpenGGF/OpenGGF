@@ -5,6 +5,11 @@ Unreleased. Changes on `next` since [0.8.20261226](CHANGELOG.0.8.md). Fixes made
 and are part of this branch too. Add entries under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
+## Playing
+
+- Turn on **Input visualiser** in **Settings > Display > HUD** to see which
+  buttons player one is holding as you play or watch a replay.
+
 ## Modding and tools
 
 - Make your own levels, sprites and mods in the

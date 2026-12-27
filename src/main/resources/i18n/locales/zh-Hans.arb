@@ -15133,6 +15133,22 @@
       "reviewed": false
     }
   },
+  "settings.key.display_input_visualiser.label": "按键显示",
+  "@settings.key.display_input_visualiser.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fedac7523412dfc54a1c6d383f02cd83fdb2aeb6a923857ba56b81f36075db81",
+      "reviewed": false
+    }
+  },
+  "settings.key.display_input_visualiser.help": "在屏幕上显示手柄，并点亮玩家 1 正按住的按键。",
+  "@settings.key.display_input_visualiser.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8b229e5cb62e54b0c14c5c022ad1e3b54aabb9dc8cecc5520c50c7db98699cb6",
+      "reviewed": false
+    }
+  },
   "settings.key.display_window_autosize.label": "自动窗口大小",
   "@settings.key.display_window_autosize.label": {
     "x-openggf": {
