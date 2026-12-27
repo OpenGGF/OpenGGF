@@ -138,6 +138,8 @@ under the matching area heading; see the
   Sonic CD time warp.
 - **Legal Notice and help pages** reuse the background and text on the
   graphics card while the page stays the same. Prompts still animate.
+- **Sonic CD** can play disc music and sound effects on the audio thread
+  while the game draws the picture. Video playback keeps its own timing.
 
 - On Android, skip excess audio still waiting in the engine after a stall.
   Drop stale sound when another app takes audio focus.

@@ -4121,7 +4121,8 @@ public class AudioManager implements MusicRestoreSink {
                     shadowRequestService == null ? null : shadowParity);
             if (shadowRequestService instanceof com.openggf.audio.presentation.GamePcmContributor contributor) {
                 contributor.bindOutputRate(sampleRate);
-                shadowProducer.addPcmOverlay(contributor::render);
+                contributor.bindPresentationBarrier(AudioManager.this::awaitPresentation);
+                shadowProducer.addPcmOverlay(contributor);
             }
             shadowSmpsSession = smpsSession;
             shadowFrameRate = frameRate;

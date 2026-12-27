@@ -72,8 +72,27 @@ public final class CdSubCpuAudio {
     private int outputRate;
     /** Native-versus-streamed selection follows this audio owner's captured state. */
     private boolean suppressMusic;
-    public void suppressMusic(boolean value) { suppressMusic = value; }
-    boolean musicSuppressed() { return suppressMusic; }
+    public void suppressMusic(boolean value) { awaitPresentation(); suppressMusic = value; }
+    boolean musicSuppressed() { awaitPresentation(); return suppressMusic; }
+
+    // Stage loads, sound tests and rewind can reach this owner without entering
+    // AudioManager. They must observe the whole previous packet before touching
+    // the transport or chip. The presentation thread itself never waits.
+    private Runnable takeBack;
+
+    void bindPresentationBarrier(Runnable takeBack) {
+        awaitPresentation();
+        this.takeBack = Objects.requireNonNull(takeBack);
+    }
+
+    private void awaitPresentation() {
+        if (takeBack != null) takeBack.run();
+    }
+
+    boolean canPresentAwayFromHost() {
+        // Video programs drive this same chip and supply samples on the game clock.
+        return takeBack != null && program == null;
+    }
 
     /** Presentation gains, {@link AudioPresentationMixer#UNITY_GAIN} = 1; config, never rewind state. */
     private int musicGain = AudioPresentationMixer.UNITY_GAIN;
@@ -106,6 +125,7 @@ public final class CdSubCpuAudio {
      * of the load, so a music request queued by the new stage finds an initialised driver.
      */
     public void loadStage(com.openggf.game.soniccd.CdStagePayload payload) {
+        awaitPresentation();
         String bank = STAGE_BANKS.get(payload.name());
         if (bank == null || files == null || bank.equals(loadedBank)) return;
         com.openggf.game.soniccd.CdNativeFile file = java.util.Arrays.stream(com.openggf.game.soniccd.CdNativeFile.values())
@@ -119,6 +139,7 @@ public final class CdSubCpuAudio {
 
     /** The loaded PCM driver, or null before a stage. */
     public CdPcmDriver pcmDriver() {
+        awaitPresentation();
         return pcm;
     }
 
@@ -136,6 +157,7 @@ public final class CdSubCpuAudio {
 
     /** Applies one sub-CPU command; returns false for a command with no audio action. */
     public boolean submit(int commandId) {
+        awaitPresentation();
         Command command = COMMANDS.get(commandId);
         if (command == null) {
             return false;
@@ -157,12 +179,14 @@ public final class CdSubCpuAudio {
     }
 
     public void bindOutputRate(int sampleRate) {
+        awaitPresentation();
         outputRate = sampleRate;
         if (cdda != null) cdda.bindOutputRate(sampleRate);
     }
 
     /** Mixes CD audio into one presentation packet on the output clock. */
     public void render(short[] target, int stereoFrames) {
+        awaitPresentation();
         if (cdda != null) {
             if (unity(suppressMusic ? 0 : musicGain)) {
                 cdda.render(target, stereoFrames);
@@ -189,6 +213,7 @@ public final class CdSubCpuAudio {
      * neither captured for rewind nor reset at a stage load.
      */
     public void setMixGains(int musicGain, int sfxGain) {
+        awaitPresentation();
         this.musicGain = Math.clamp(musicGain, 0, AudioPresentationMixer.UNITY_GAIN);
         this.sfxGain = Math.clamp(sfxGain, 0, AudioPresentationMixer.UNITY_GAIN);
     }
@@ -232,6 +257,7 @@ public final class CdSubCpuAudio {
      * produced across that frame's output samples.
      */
     public ProgramPcm beginProgramPcm() {
+        awaitPresentation();
         pcm = null;                                       // timer stopped: no driver ticks while the program runs
         loadedBank = null;                                // move.l #0,curPCMDriver after the program
         program = new ProgramPcm(chip);
@@ -240,6 +266,7 @@ public final class CdSubCpuAudio {
 
     /** The streaming program returned. */
     public void endProgramPcm() {
+        awaitPresentation();
         program = null;
     }
 
@@ -249,6 +276,7 @@ public final class CdSubCpuAudio {
      * the driver, the same one is kept.
      */
     public void loadPcmDriver(String isoName) {
+        awaitPresentation();
         if (files == null || isoName.equals(loadedBank)) return;
         com.openggf.game.soniccd.CdNativeFile file = java.util.Arrays.stream(com.openggf.game.soniccd.CdNativeFile.values())
                 .filter(f -> f.isoName().equals(isoName)).findFirst()
@@ -344,12 +372,14 @@ public final class CdSubCpuAudio {
     }
 
     public State state() {
+        awaitPresentation();
         PcmState pcmState = pcm == null ? null : new PcmState(loadedBank, pcm.capture(), chip.captureState(),
                 pcmPhase, pcmTickCounter, pcmPrevious, pcmCurrent);
         return new State(cdda == null ? pendingRestore : cdda.state(), pcmQueue, pcmState, suppressMusic);
     }
 
     public void restore(State state) {
+        awaitPresentation();
         Objects.requireNonNull(state, "state");
         pcmQueue = state.pcmQueue();
         suppressMusic = state.musicSuppressed();
@@ -389,6 +419,7 @@ public final class CdSubCpuAudio {
 
     /** Last byte written to {@code PCMDrvQueue}; the PCM driver that would consume it is not hosted. */
     public int pcmQueue() {
+        awaitPresentation();
         return pcmQueue;
     }
 
