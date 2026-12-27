@@ -9,6 +9,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.ObjectServices;
@@ -270,14 +271,19 @@ public class CnzBumperObjectInstance extends AbstractObjectInstance
             // Gameplay state must not depend on audio availability in tests.
         }
 
-        if (scoreHits < MAX_SCORE_HITS) {
-            scoreHits++;
-            ObjectServices svc = tryServices();
+        // sub_32F56 caps a loaded placement at $8A. Use the original layout
+        // spawn even while orbiting. Untracked objects retain their local cap.
+        ObjectServices svc = tryServices();
+        var manager = svc == null ? null : svc.objectManager();
+        int hits = Math.max(scoreHits, ObjectManagerInternalAccess.readSpawnLowBits(manager, spawn));
+        if (hits < MAX_SCORE_HITS) {
+            scoreHits = hits + 1;
+            ObjectManagerInternalAccess.writeSpawnLowBits(manager, spawn, 0x7F, scoreHits);
             GameStateManager gameState = svc != null ? svc.gameState() : null;
             if (gameState != null) {
                 gameState.addScore(SCORE_PER_HIT);
             }
-            if (svc != null && svc.objectManager() != null) {
+            if (manager != null) {
                 // ROM sub_32F56 adds the bumper score, then AllocateObject
                 // creates Obj_EnemyScore at the bumper coordinates.
                 // docs/skdisasm/sonic3k.asm:69020-69029
