@@ -17,6 +17,7 @@ import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -74,13 +75,11 @@ public class GrabObjectInstance extends AbstractObjectInstance implements Rewind
     private static final ObjectPlayerParticipationPolicy PLAYER_PARTICIPATION =
             ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED;
 
-    // === Per-Player Grab State ===
-    // ROM uses objoff_30 (player 1 byte) and objoff_31 (player 2 byte)
-    // ROM uses objoff_32/objoff_33 as release delay timers
-    private boolean player1Grabbed;         // objoff_30
-    private boolean player2Grabbed;         // objoff_31
-    private int player1ReleaseDelay;        // objoff_32
-    private int player2ReleaseDelay;        // objoff_33
+    // ObjD9_Main / ObjD9_CheckCharacter (s2.asm:60386-60419) give each player a
+    // grab bit and a mutually exclusive release delay. Additional participants
+    // must keep their own state even when the sidekick order changes.
+    private static final int HELD = -1;
+    private final IdentityHashMap<AbstractPlayableSprite, Integer> grips = new IdentityHashMap<>();
 
     /**
      * Creates a new Grab object instance.
@@ -97,11 +96,10 @@ public class GrabObjectInstance extends AbstractObjectInstance implements Rewind
 
     @Override
     public void releasePlayersForVisualDirection() {
-        var participants = interactionParticipants(null);
-        boolean mainHeld = player1Grabbed, otherHeld = player2Grabbed;
-        for (int i = 0; i < participants.size(); i++) {
-            if ((i == 0 ? mainHeld : otherHeld) && participants.get(i) instanceof AbstractPlayableSprite player)
-                releasePlayer(player, i != 0);
+        for (var actor : interactionParticipants(null)) {
+            if (actor instanceof AbstractPlayableSprite player && grips.getOrDefault(actor, 0) == HELD) {
+                releasePlayer(player);
+            }
         }
     }
 
@@ -118,10 +116,20 @@ public class GrabObjectInstance extends AbstractObjectInstance implements Rewind
 
         // ROM: ObjD9_Main processes MainCharacter, then Sidekick.
         List<PlayableEntity> participants = interactionParticipants(playerEntity);
-        for (int i = 0; i < participants.size(); i++) {
-            if (participants.get(i) instanceof AbstractPlayableSprite player) {
-                processPlayerInteraction(player, i != 0);
-            }
+        if (!grips.isEmpty()) {
+            grips.entrySet().removeIf(entry -> {
+                var owner = entry.getKey();
+                for (var actor : participants) {
+                    if (actor == owner) return false;
+                }
+                if (entry.getValue() == HELD) {
+                    ObjectControlState.none().applyTo(owner);
+                }
+                return true;
+            });
+        }
+        for (var actor : participants) {
+            if (actor instanceof AbstractPlayableSprite player) processPlayerInteraction(player);
         }
     }
 
@@ -130,53 +138,19 @@ public class GrabObjectInstance extends AbstractObjectInstance implements Rewind
         return Sonic2PlayerParticipants.prependIfAbsent(participants, updatePlayer);
     }
 
-    /**
-     * Processes player interaction for grab detection and release.
-     * <p>
-     * ROM Reference: ObjD9_CheckCharacter (loc_2C972-2CA08)
-     * <p>
-     * Flow:
-     * <ol>
-     *   <li>If grabbed: check for A/B/C to release</li>
-     *   <li>If not grabbed: decrement release delay, then check grab zone</li>
-     * </ol>
-     *
-     * @param player    The player sprite to check
-     * @param isPlayer2 true if this is player 2 (Sidekick)
-     */
-    private void processPlayerInteraction(AbstractPlayableSprite player, boolean isPlayer2) {
-        if (player == null) {
+    private void processPlayerInteraction(AbstractPlayableSprite player) {
+        int state = grips.getOrDefault(player, 0);
+        if (state == HELD) {
+            handleGrabbedPlayer(player);
             return;
         }
-
-        boolean isGrabbed = isPlayer2 ? player2Grabbed : player1Grabbed;
-
-        if (isGrabbed) {
-            // Player is currently grabbed - check for release
-            // ROM: tst.b (a2) / beq.s loc_2C9A0
-            handleGrabbedPlayer(player, isPlayer2);
-        } else {
-            // Not grabbed - check release delay timer then try to grab
-            // ROM: tst.b 2(a2) / beq.s + / subq.b #1,2(a2) / bne.w ObjD9_CheckCharacter_End
-            int releaseDelay = isPlayer2 ? player2ReleaseDelay : player1ReleaseDelay;
-            if (releaseDelay > 0) {
-                // Decrement timer
-                releaseDelay--;
-                if (isPlayer2) {
-                    player2ReleaseDelay = releaseDelay;
-                } else {
-                    player1ReleaseDelay = releaseDelay;
-                }
-                // ROM: bne.w ObjD9_CheckCharacter_End - if still > 0, return
-                if (releaseDelay > 0) {
-                    return;
-                }
-                // Timer just reached 0 - fall through to grab check
-            }
-
-            // Check for new grab
-            checkForGrab(player, isPlayer2);
+        if (state > 1) {
+            grips.put(player, state - 1);
+            return;
         }
+        // loc_2C9A0 allows the grab on the turn the delay reaches zero.
+        if (state == 1) grips.remove(player);
+        checkForGrab(player);
     }
 
     /**
@@ -193,29 +167,21 @@ public class GrabObjectInstance extends AbstractObjectInstance implements Rewind
      * </ul>
      *
      * @param player    The grabbed player
-     * @param isPlayer2 true if this is player 2
      */
-    private void handleGrabbedPlayer(AbstractPlayableSprite player, boolean isPlayer2) {
+    private void handleGrabbedPlayer(AbstractPlayableSprite player) {
         // ROM: andi.b #button_B_mask|button_C_mask|button_A_mask,d0
         // ROM: beq.w ObjD9_CheckCharacter_End
         if (!player.isJumpPressed()) {
             return;  // No action button pressed - stay grabbed
         }
 
-        releasePlayer(player, isPlayer2);
+        releasePlayer(player);
     }
 
-    private void releasePlayer(AbstractPlayableSprite player, boolean isPlayer2) {
+    private void releasePlayer(AbstractPlayableSprite player) {
         // Release the player
         // ROM: clr.b obj_control(a1)
         ObjectControlState.none().applyTo(player);
-
-        // ROM: clr.b (a2)
-        if (isPlayer2) {
-            player2Grabbed = false;
-        } else {
-            player1Grabbed = false;
-        }
 
         // Set release delay based on directional input
         // ROM: move.b #18,2(a2)
@@ -225,14 +191,8 @@ public class GrabObjectInstance extends AbstractObjectInstance implements Rewind
                 || player.isLeftPressed() || player.isRightPressed();
         int releaseDelayFrames = directionHeld ? RELEASE_DELAY_DIRECTION : RELEASE_DELAY_NORMAL;
 
-        if (isPlayer2) {
-            player2ReleaseDelay = releaseDelayFrames;
-        } else {
-            player1ReleaseDelay = releaseDelayFrames;
-        }
+        grips.put(player, releaseDelayFrames);
 
-        // Apply upward velocity
-        // ROM: move.w #-$300,y_vel(a1)
         player.setYSpeed((short) RELEASE_Y_VELOCITY);
 
         // Set player to airborne state (physics will handle gravity from here)
@@ -257,9 +217,8 @@ public class GrabObjectInstance extends AbstractObjectInstance implements Rewind
      * </ul>
      *
      * @param player    The player to check
-     * @param isPlayer2 true if this is player 2
      */
-    private void checkForGrab(AbstractPlayableSprite player, boolean isPlayer2) {
+    private void checkForGrab(AbstractPlayableSprite player) {
         // Check horizontal grab zone: +-0x18 pixels from object center
         // ROM: move.w x_pos(a1),d0 / sub.w x_pos(a0),d0 / addi.w #$18,d0 / cmpi.w #$30,d0
         // ROM: bhs.w ObjD9_CheckCharacter_End
@@ -296,7 +255,7 @@ public class GrabObjectInstance extends AbstractObjectInstance implements Rewind
         }
 
         // Grab the player
-        grabPlayer(player, isPlayer2);
+        grabPlayer(player);
     }
 
     /**
@@ -314,9 +273,8 @@ public class GrabObjectInstance extends AbstractObjectInstance implements Rewind
      * </ul>
      *
      * @param player    The player to grab
-     * @param isPlayer2 true if this is player 2
      */
-    private void grabPlayer(AbstractPlayableSprite player, boolean isPlayer2) {
+    private void grabPlayer(AbstractPlayableSprite player) {
         // Zero velocity and inertia
         // ROM: clr.w x_vel(a1) / clr.w y_vel(a1) / clr.w inertia(a1)
         player.setXSpeed((short) 0);
@@ -337,11 +295,7 @@ public class GrabObjectInstance extends AbstractObjectInstance implements Rewind
 
         // Mark as grabbed
         // ROM: move.b #1,(a2)
-        if (isPlayer2) {
-            player2Grabbed = true;
-        } else {
-            player1Grabbed = true;
-        }
+        grips.put(player, HELD);
 
         LOGGER.fine(() -> String.format("Player grabbed Grab at (%d,%d)",
                 spawn.x(), spawn.y()));
@@ -387,8 +341,8 @@ public class GrabObjectInstance extends AbstractObjectInstance implements Rewind
         ctx.drawLine(left, bottom, left, top, 0.0f, 1.0f, 0.0f);
 
         // Draw grabbed state indicator (red X if grabbed, gray X if not)
-        float grabR = (player1Grabbed || player2Grabbed) ? 1.0f : 0.5f;
-        float grabG = (player1Grabbed || player2Grabbed) ? 0.0f : 0.5f;
+        float grabR = grips.containsValue(HELD) ? 1.0f : 0.5f;
+        float grabG = grips.containsValue(HELD) ? 0.0f : 0.5f;
         ctx.drawLine(x - 6, y - 6, x + 6, y + 6, grabR, grabG, 0.0f);
         ctx.drawLine(x + 6, y - 6, x - 6, y + 6, grabR, grabG, 0.0f);
     }

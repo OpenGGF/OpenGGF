@@ -56,6 +56,8 @@ under the matching area heading; see the
 - **Super partners:** a Sonic or Knuckles partner no longer turns Super on its own
   and uses up your rings. Only you can, as in the original games. Heroes mode teams
   still transform together.
+- **Wing Fortress in Sonic 2** lets each teammate hang from the same bar
+  and release it independently.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
