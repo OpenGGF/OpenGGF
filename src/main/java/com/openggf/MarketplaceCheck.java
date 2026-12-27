@@ -46,11 +46,14 @@ public final class MarketplaceCheck {
                 System.exit(2);
             }
         }
-        Thread.ofPlatform().daemon().start(() -> {
+        // Android compiles the whole engine and has no Thread.ofPlatform().
+        var watchdog = new Thread(() -> {
             LockSupport.parkNanos(LIMIT.toNanos());
             System.err.println("Marketplace check failed: not done after " + LIMIT.toSeconds() + " seconds");
             Runtime.getRuntime().halt(1);
-        });
+        }, "marketplace-check-limit");
+        watchdog.setDaemon(true);
+        watchdog.start();
         run(site, mod, System.out); // A failure ends the program with code 1 and its reason.
         System.exit(0);
     }
