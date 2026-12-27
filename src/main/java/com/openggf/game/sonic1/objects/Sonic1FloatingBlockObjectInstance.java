@@ -12,6 +12,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SolidObjectParams;
@@ -159,6 +160,7 @@ public class Sonic1FloatingBlockObjectInstance extends AbstractObjectInstance
 
     // Current movement subtype (low nybble, may change during gameplay)
     private int moveType;
+    private boolean pendingDoorRestore;
 
     // objoff_38: switch activation flag (set when switch triggers movement)
     private boolean activated;
@@ -232,6 +234,7 @@ public class Sonic1FloatingBlockObjectInstance extends AbstractObjectInstance
 
         // Handle high-bit subtypes (bit 7 set -> switch-activated door)
         if ((fullSubtype & 0x80) != 0) {
+            pendingDoorRestore = true;
             // andi.b #$F,d0 -> fb_type = low nybble (switch index)
             this.fbType = fullSubtype & 0x0F;
             // move.b #5,obSubtype(a0) -> moveType = 5
@@ -278,7 +281,15 @@ public class Sonic1FloatingBlockObjectInstance extends AbstractObjectInstance
             // REV01 clears obSubtype so the destination proxy is stationary.
             moveType = 0;
         }
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
+        // FBlock_Main (.chkState, _incObj/56 SYZ, SLZ Floating Blocks and LZ Doors.asm:108-128).
+        // Placement has assigned the counter by the first turn. Read it only on admission.
+        if (pendingDoorRestore) {
+            pendingDoorRestore = false;
+            if ((ObjectManagerInternalAccess.readSpawnLowBits(services().objectManager(), spawn) & 1) != 0) {
+                moveType++;
+                fbHeight = 0;
+            }
+        }
         applyMovement();
         updateDynamicSpawn(x, y);
         romDisplayedLastPass = true;
@@ -492,11 +503,7 @@ public class Sonic1FloatingBlockObjectInstance extends AbstractObjectInstance
         if (activated) {
             // tst.w fb_height(a0) / beq.s .done
             if (fbHeight <= 0) {
-                // Door fully retracted - advance to type 06
-                moveType = 6;
-                activated = false;
-                // Mark respawn state so door stays open on revisit
-                // bset #0,2(a2,d0.w) in disassembly
+                finishDoorMove(true);
                 return;
             }
             // subq.w #2,fb_height(a0)
@@ -505,6 +512,14 @@ public class Sonic1FloatingBlockObjectInstance extends AbstractObjectInstance
 
         // Apply vertical offset
         applyVerticalOffset();
+    }
+
+    // .fullyOpened and .fullyClosed (_incObj/56 SYZ, SLZ Floating Blocks and LZ Doors.asm:297-306,
+    // 347-356, 416-425, 462-471). A partial movement keeps the last completed position on reentry.
+    private void finishDoorMove(boolean open) {
+        moveType += open ? 1 : -1;
+        activated = false;
+        ObjectManagerInternalAccess.writeSpawnLowBits(services().objectManager(), spawn, 1, open ? 1 : 0);
     }
 
     /**
@@ -526,9 +541,7 @@ public class Sonic1FloatingBlockObjectInstance extends AbstractObjectInstance
         if (activated) {
             int maxHeight = halfHeight * 2;
             if (fbHeight >= maxHeight) {
-                // Door fully extended - revert to type 05
-                moveType = 5;
-                activated = false;
+                finishDoorMove(false);
                 return;
             }
             // addq.w #2,fb_height(a0)
@@ -660,9 +673,7 @@ public class Sonic1FloatingBlockObjectInstance extends AbstractObjectInstance
 
         if (activated) {
             if (fbHeight <= 0) {
-                // Door fully retracted - advance to type 0D
-                moveType = 0x0D;
-                activated = false;
+                finishDoorMove(true);
                 return;
             }
             // subq.w #2,fb_height(a0)
@@ -688,9 +699,7 @@ public class Sonic1FloatingBlockObjectInstance extends AbstractObjectInstance
 
         if (activated) {
             if (fbHeight >= TYPE0C_OFFSET) {
-                // Door fully extended - revert to type 0C
-                moveType = 0x0C;
-                activated = false;
+                finishDoorMove(false);
                 return;
             }
             // addq.w #2,fb_height(a0)
