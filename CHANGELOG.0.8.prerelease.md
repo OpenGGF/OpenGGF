@@ -81,6 +81,7 @@ under the matching area heading; see the
 - **Tails in the Sonic 2 ending** jumps along the original path using his own poses.
 - **Birds in the Sonic 2 ending** pause on arrival and hover around the height they reached.
 - **The Sonic 2 ending** holds the camera pan and final flight poses for their original durations.
+- **The Sonic 2 ending photos** start after a short blank interval and remain on screen for the full wait.
 - **When OpenGGF closes after an error, the next launch says so.** On Windows,
   Linux and macOS, an error the crash page cannot show (running out of memory, a
   stack overflow, or a second error while the crash page is open) used to close

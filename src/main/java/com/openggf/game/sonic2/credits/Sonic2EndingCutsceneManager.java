@@ -532,19 +532,16 @@ public class Sonic2EndingCutsceneManager {
         // Play ending music
         GameServices.audio().playMusic(Sonic2AudioConstants.MUS_ENDING);
 
-        // Start photo loop at photo 0
-        photoIndex = 0;
+        beginPhotoSequence(routine == Sonic2EndingArt.EndingRoutine.TAILS);
+        LOGGER.info("Ending cutscene initialized with routine=" + routine);
+    }
+
+    private void beginPhotoSequence(boolean skipPhotos) {
+        // EndingSequence (s2.asm:13112-13120) starts in routine 6 before any photo.
         frameCounter = 0;
         stateFrameCounter = 0;
-        if (routine == Sonic2EndingArt.EndingRoutine.TAILS) {
-            // ROM tails ending path bypasses the photo loop and waits #$100
-            // before entering character appear setup.
-            state = CutsceneState.TAILS_BOOT_WAIT;
-        } else {
-            enterInit();
-        }
-
-        LOGGER.info("Ending cutscene initialized with routine=" + routine);
+        photoIndex = skipPhotos ? PHOTO_COUNT : -1;
+        state = skipPhotos ? CutsceneState.TAILS_BOOT_WAIT : CutsceneState.PALETTE_WAIT_2;
     }
 
     // ========================================================================
@@ -566,7 +563,7 @@ public class Sonic2EndingCutsceneManager {
 
         switch (state) {
             case TAILS_BOOT_WAIT -> updateTailsBootWait();
-            case INIT -> { /* immediate transition done in enterInit() */ }
+            case INIT -> enterInit();
             case PALETTE_WAIT_1 -> updatePaletteWait1();
             case PALETTE_SETUP_2 -> updatePaletteSetup2();
             case PALETTE_WAIT_2 -> updatePaletteWait2();
@@ -736,15 +733,17 @@ public class Sonic2EndingCutsceneManager {
         int duration = palTiming
                 ? Sonic2CreditsData.PALETTE_WAIT_1_50FPS
                 : Sonic2CreditsData.PALETTE_WAIT_1_60FPS;
-        if (stateFrameCounter >= duration) {
+        // loc_A240 (s2.asm:13379-13386) advances only on underflow.
+        if (stateFrameCounter > duration) {
             state = CutsceneState.PALETTE_SETUP_2;
             stateFrameCounter = 0;
         }
     }
 
     private void updateTailsBootWait() {
-        if (stateFrameCounter >= Sonic2CreditsData.TAILS_BOOT_WAIT) {
-            enterCharacterAppear();
+        if (stateFrameCounter > Sonic2CreditsData.TAILS_BOOT_WAIT) {
+            state = CutsceneState.PHOTO_LOAD;
+            stateFrameCounter = 0;
         }
     }
 
@@ -765,7 +764,8 @@ public class Sonic2EndingCutsceneManager {
     }
 
     private void updatePaletteWait2() {
-        if (stateFrameCounter >= Sonic2CreditsData.PALETTE_WAIT_2) {
+        int delay = photoIndex < 0 ? 0x60 : Sonic2CreditsData.PALETTE_WAIT_2;
+        if (stateFrameCounter > delay) {
             state = CutsceneState.PHOTO_LOAD;
             stateFrameCounter = 0;
         }
@@ -773,11 +773,12 @@ public class Sonic2EndingCutsceneManager {
 
     private void updatePhotoLoad() {
         // Current photo displayed; advance to next
-        photoIndex++;
+        if (photoIndex < PHOTO_COUNT) photoIndex++;
 
         if (photoIndex < PHOTO_COUNT) {
             // Loop back for next photo with fresh white fade
-            enterInit();
+            state = CutsceneState.INIT;
+            stateFrameCounter = 0;
         } else {
             // All 4 photos done -> CHARACTER_APPEAR
             enterCharacterAppear();
@@ -789,11 +790,9 @@ public class Sonic2EndingCutsceneManager {
      * Photos are 12x9 tile grids rendered at screen position (112, 64).
      */
     private void drawPhotoSequence(GraphicsManager gm) {
+        if (photoIndex < 0 || photoIndex >= PHOTO_COUNT) return;
         if (presentation != null && presentation.drawPhoto(photoIndex,
                 screenXForWidth(PHOTO_X, viewportWidth), PHOTO_Y)) return;
-        if (photoIndex < 0 || photoIndex >= PHOTO_COUNT) {
-            return;
-        }
         int[] map = photoMaps[photoIndex];
         if (map == null || map.length == 0) {
             return;

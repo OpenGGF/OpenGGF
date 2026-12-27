@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.credits;
 
+import com.openggf.game.sonic2.credits.Sonic2EndingCutsceneManager.CutsceneState;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -87,5 +88,22 @@ class TestS2EndingTiming {
         assertEquals(0x31, read("charOnTornadoX"));
         step("updateSuperFinal");
         assertEquals(0x30, read("charOnTornadoX"));
+    }
+
+    @Test
+    @com.openggf.tests.rules.RequiresRom(com.openggf.tests.rules.SonicGame.SONIC_2)
+    void blankLeadInAndPhotoWaitsUseSignedUnderflow() throws Exception {
+        var scene = new Sonic2EndingCutsceneManager();
+        scene.initialize(com.openggf.game.GameServices.rom().getRom());
+        for (int tick = 1; tick <= 615; tick++) {
+            scene.update();
+            switch (tick) {
+                case 96, 613 -> assertEquals(CutsceneState.PALETTE_WAIT_2, scene.getState());
+                case 97, 614 -> assertEquals(CutsceneState.PHOTO_LOAD, scene.getState());
+                case 98, 615 -> assertEquals(CutsceneState.INIT, scene.getState());
+                case 99, 483 -> assertEquals(CutsceneState.PALETTE_WAIT_1, scene.getState());
+                case 484 -> assertEquals(CutsceneState.PALETTE_SETUP_2, scene.getState());
+            }
+        }
     }
 }
