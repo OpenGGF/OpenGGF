@@ -26,6 +26,8 @@ under the matching area heading; see the
 - **Time Attack** can race your 0.7 act ghosts again. Beat your old time and
   the original goes into an archive beside the new record. Damaged or newer
   ghosts are also kept there so you can carry on saving best times.
+- **Sonic 1 lampposts** no longer save a checkpoint while you fly past
+  in debug mode or when object control disables interaction.
 - **Wacky Workbench** snake blocks turn back when there is no room
   for the next block. They used to wait for a block that never appeared.
 - **Sonic CD** now shows Amy waiting in Collision Chaos. She and Metal Sonic

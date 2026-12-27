@@ -397,6 +397,9 @@ checks the orbit of all four stars twice and enters a Special Stage.
 It checks sidekick contact, expiry of the moving ball and removal of the
 original post separately. The Sonic 1 and Sonic 3 & Knuckles cases cover
 a turn of the ball and the restored bonus star type. They stop before entry.
+The Sonic 1 pole also checks debug placement and both signs of player
+control before activation. This uses a placed pole in the object manager.
+Later-zone approaches with donors and teams remain open.
 In the Knuckles Chemical Plant 2 recording, check the input immediately
 after the last level update too. The movie requests a Special Stage there.
 
@@ -553,6 +556,9 @@ in Palmtree Panic 1 Present. The mod's controller route reaches the next act.
 [Quartz Quadrant and Wacky Workbench riders](../architecture/validation/levels/scd-stages.md#quartz-quadrant-and-wacky-workbench-riders)
 check which object carries Sonic on bridges, platforms and seesaws.
 The same group checks release from the freezer and moving hazards.
+In Wacky Workbench 1 Present, `TestWwzDynamicRewind` also fills the object
+pool during the first and second steps of a snake path. It checks retirement,
+return and restart. A full recorded route under slot pressure remains open.
 
 The [Sonic CD results tally](../architecture/validation/levels/scd-stages.md#rewinding-the-results-tally) has a signpost restore check
 in Stardust Speedway and a live rewind through to Palmtree Panic act 2.
