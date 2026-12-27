@@ -66,10 +66,15 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                 : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         getWindow().setAttributes(attributes);
-        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        getWindow().setSoftInputMode(Build.VERSION.SDK_INT >= 30
+                ? WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+                : WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         game = new GameView(this, session);
         game.getHolder().addCallback(this);
         game.setOnApplyWindowInsetsListener((view, value) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                fitAboveKeyboard(value.getInsets(WindowInsets.Type.ime()).bottom);
+            }
             insets = safeArea(value);
             publish();
             return value;
@@ -92,12 +97,34 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         loadingLabel.setVisibility(session.loading() ? View.VISIBLE : View.GONE);
         root.addView(loadingLabel, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));
+        if (Build.VERSION.SDK_INT < 30) {
+            // Android 10 has no typed IME inset and ignores adjustResize in fullscreen.
+            // Measure the window, never the already shortened SurfaceView.
+            var visible = new android.graphics.Rect();
+            var location = new int[2];
+            root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+                root.getWindowVisibleDisplayFrame(visible);
+                root.getLocationOnScreen(location);
+                int obscured = location[1] + root.getHeight() - visible.bottom;
+                int bars = root.getRootWindowInsets() == null ? 0 : root.getRootWindowInsets().getStableInsetBottom();
+                fitAboveKeyboard(game.editing() && obscured > bars ? obscured : 0);
+            });
+        }
         setContentView(root);
         getSystemService(DisplayManager.class).registerDisplayListener(this, session.ui);
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::requestBack);
         }
+    }
+
+    // Resize the surface itself so both the edge-to-edge game and its touch layout
+    // use the available height. A safe-area inset alone only moves host menus.
+    private void fitAboveKeyboard(int bottom) {
+        var layout = (FrameLayout.LayoutParams) game.getLayoutParams();
+        if (layout.bottomMargin == bottom) return;
+        layout.bottomMargin = bottom;
+        game.setLayoutParams(layout);
     }
 
     @android.annotation.SuppressLint("GestureBackNavigation") // API 33+ registers the platform callback.

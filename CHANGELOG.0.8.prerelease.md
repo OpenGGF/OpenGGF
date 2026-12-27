@@ -131,6 +131,9 @@ under the matching area heading; see the
 
 ## Android
 
+- The game fits above the on-screen keyboard in **Typing of the Hedgehog**
+  and returns to full height when the keyboard closes.
+
 - On Android, skip excess audio still waiting in the engine after a stall.
   Drop stale sound when another app takes audio focus.
 - Show static text until Android presents the first picture. The setup guide
