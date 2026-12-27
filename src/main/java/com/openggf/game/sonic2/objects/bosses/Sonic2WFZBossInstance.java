@@ -505,11 +505,12 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             return; // Keep waiting
         }
 
-        // ROM: ObjC5_CaseLaserSpeed - set velocity and timer
+        // ObjC5_CaseLaserSpeed (s2.asm:81567-81578) aims at the closest player.
         state.routine = ROUTINE_BOUNCE_WITH_LASER;
         actionTimer = LASER_BOUNCE_TIMER; // $80
-        if (player != null) {
-            if (player.getCentreX() <= state.x) {
+        var target = nearestPlayer(player);
+        if (target != null) {
+            if (target.getCentreX() <= state.x) {
                 state.xVel = -LASER_BOUNCE_SPEED;
             } else {
                 state.xVel = LASER_BOUNCE_SPEED;
@@ -613,7 +614,8 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         }
 
         // Spawn explosions
-        if (defeatTimer % EXPLOSION_INTERVAL == 0) {
+        // ObjC5_CaseDefeated (s2.asm:81636-81643) calls Boss_LoadExplosion (s2.asm:61534-61537).
+        if (vIntRunCount % EXPLOSION_INTERVAL == 0) {
             spawnDefeatExplosion();
         }
     }
@@ -967,7 +969,8 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         private boolean visibleThisFrame; // ROM objoff_2F display phase
 
         WFZLaserWall(Sonic2WFZBossInstance parent, int wallX, int wallY) {
-            super(parent, "Laser Wall", 4, Sonic2ObjectIds.WFZ_BOSS);
+            // ObjC5_SubObjData2/3 and ObjC6_SubObjData2 (s2.asm:82195-82202).
+            super(parent, "Laser Wall", 1, Sonic2ObjectIds.WFZ_BOSS);
             this.currentX = wallX;
             this.currentY = wallY;
             this.defeatSignaled = false;
@@ -1118,7 +1121,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         private int yFixed;
 
         WFZPlatformReleaser(Sonic2WFZBossInstance parent) {
-            super(parent, "Platform Releaser", 4, Sonic2ObjectIds.WFZ_BOSS);
+            super(parent, "Platform Releaser", 5, Sonic2ObjectIds.WFZ_BOSS);
             this.started = false;
             this.defeatSignaled = false;
             this.spawnTimer = 0;
@@ -1270,7 +1273,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         private WFZPlatformHurt hurtChild;
 
         WFZFloatingPlatform(Sonic2WFZBossInstance parent, int startX, int startY) {
-            super(parent, "Floating Platform", 4, Sonic2ObjectIds.WFZ_BOSS);
+            super(parent, "Floating Platform", 5, Sonic2ObjectIds.WFZ_BOSS);
             this.currentX = startX;
             this.currentY = startY;
             this.routineEntryX = startX;
@@ -1836,7 +1839,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         private int currentMappingFrame; // Frame to render
 
         WFZRobotnik(Sonic2WFZBossInstance parent) {
-            super(parent, "WFZ Robotnik", 4, Sonic2ObjectIds.WFZ_BOSS);
+            super(parent, "WFZ Robotnik", 5, Sonic2ObjectIds.WFZ_BOSS);
             this.currentX = ROBOTNIK_X;
             this.currentY = ROBOTNIK_Y;
             this.defeatSignaled = false;

@@ -58,6 +58,7 @@ under the matching area heading; see the
 - **The Death Egg Robot** keeps the original bomb arcs. Its broken forearms now fall away.
   Its targeting reticle tracks fractional motion. Footsteps and the front arm now follow the original order.
   Eggman stays surprised until he takes his first step.
+- **Wing Fortress in Sonic 2** aims the laser at the nearer player and restores the original wall and platform drawing order.
 - **Super partners:** a Sonic or Knuckles partner no longer turns Super on its own
   and uses up your rings. Only you can, as in the original games. Heroes mode teams
   still transform together.
