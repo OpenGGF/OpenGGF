@@ -427,9 +427,10 @@ final class HostedTraceCapture {
             } else {
                 throw new IllegalStateException("the tail of a clip reached mode " + mode + ", which no capture draws");
             }
+            loop.renderHostedRunOverlay();
             var ui = graphics.getUiRenderPipeline();
             if (ui != null) ui.renderFadePass();
-            loop.renderHostedRunOverlay();
+            loop.renderWorldPolicyOverlay();
             glFinish();
         }
     }

@@ -22,6 +22,9 @@ Maintainers publishing a release should start with
 [Publishing an OpenGGF release](project/release-publishing.md): a push to
 `master` automatically publishes after validation and builds succeed.
 
+[Marketplace runbook](project/marketplace-runbook.md): signing, publishing, renewing
+and withdrawing OpenGGF's own mods.
+
 - [Agent workflow](agent-workflow/) contains agent procedures, runbooks, and
   reusable prompts.
 - [Architecture](architecture/) contains current architecture references and

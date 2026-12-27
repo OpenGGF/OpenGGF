@@ -1,0 +1,10 @@
+# Runs the installed copy of store.py, never a checkout.
+[Unit]
+Description=Renew the signed list of OpenGGF's own mods when it is due
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/openggf-store renew --go
+UMask=0077
+LimitCORE=0
+TimeoutStartSec=20min

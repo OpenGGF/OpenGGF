@@ -5,6 +5,19 @@ public final class FadeManagerInternalAccess {
     private FadeManagerInternalAccess() {
     }
 
+    /** Both paths release the outgoing picture. Only normal completion opens the destination. */
+    public record ScopedCompletion(Runnable release, Runnable destination, Runnable onCancel) implements Runnable {
+        @Override public void run() {
+            release.run();
+            destination.run();
+        }
+
+        void cancel() {
+            release.run();
+            onCancel.run();
+        }
+    }
+
     public static void bindWhiteFadePresentation(FadeManager fade, boolean paletteWhiteFade,
                                                  int fromWhiteVintsPerStep) {
         java.util.Objects.requireNonNull(fade, "fade")
