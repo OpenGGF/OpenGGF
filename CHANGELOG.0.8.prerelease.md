@@ -51,8 +51,6 @@ under the matching area heading; see the
   you again. Triangle bumpers give you back your midair move.
 - **Pausing a game** now hides its overlays on the main menu. Chaos Mode
   banners no longer cover the menu buttons.
-- **The main menu** no longer wakes the music worker every frame when
-  Hub music is off.
 - **Japanese recording and playback details** can wrap after a Latin name even
   when there is no space before the next word.
 - **Fullscreen startup** now shows the game window with exclusive fullscreen
@@ -77,6 +75,8 @@ under the matching area heading; see the
   black bars. F12 skips empty frames while the window is minimised.
   Saving settings keeps an unreadable number in the file so
   a mistyped music volume no longer becomes a permanent mute.
+- **The main menu** no longer wakes the music worker every frame when
+  Hub music is off.
 - **Sound Select** in Sonic 1 now goes up to CF, so you can play effects
   such as Jump and Signpost.
 - **Speed shoes** now give Sonic 1 songs the right timing, including
