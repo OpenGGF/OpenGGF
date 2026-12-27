@@ -282,6 +282,9 @@ under the matching area heading; see the
   This cuts file operations without changing the samples or their timing.
 - **Bundled mods** keep their own classes and resources when two project
   folders share a name.
+- **Gameplay capture and Boss Rush diagnostics** spend less time compressing
+  PNG frames. The pixels stay the same and the files can be slightly larger.
+  Requested stills use the final picture already saved for that frame.
 - **The PowerShell character sample** writes the runner image inside the
   copied project even after you change folders with `Set-Location`. Both
   sample scripts refuse an existing output folder to protect your edits.

@@ -631,7 +631,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         var folder = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-island-" + screenWidth);
         Files.createDirectories(folder);
         loop.renderHostedRunOverlay();
-        ScreenshotCapture.savePNG(captureViewport(),
+        ScreenshotCapture.saveFramePNG(captureViewport(),
                 folder.resolve(name + ".png"));
     }
 
@@ -1497,7 +1497,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private void captureMenu(String page) throws Exception {
         if (output == null) return;
         var frame = drawMenu();
-        ScreenshotCapture.savePNG(frame, output.resolve(prefix + page + ".png"));
+        ScreenshotCapture.saveFramePNG(frame, output.resolve(prefix + page + ".png"));
     }
 
     private void approachIsland(String id) throws Exception {
@@ -1917,7 +1917,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             if (output != null && (step == 200 || step == 600 || step == 1200)) {
                 renderGameplay(LevelManager.LevelRenderOptions.gameplay());
                 var frame = captureViewport();
-                ScreenshotCapture.savePNG(frame, output.resolve(segment + "-step" + step + ".png"));
+                ScreenshotCapture.saveFramePNG(frame, output.resolve(segment + "-step" + step + ".png"));
                 assertRunwayPixels(view.last(), frame);
             }
         }
@@ -2103,7 +2103,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 if (output != null) {
                     assertFalse(loop.resolveFadeManager().isActive());
                     assertNotNull(previous);
-                    ScreenshotCapture.savePNG(previous, output.resolve(segment + "-before.png"));
+                    ScreenshotCapture.saveFramePNG(previous, output.resolve(segment + "-before.png"));
                     save("publish");
                     var first = captureViewport();
                     assertFalse(java.util.Arrays.equals(previous.pixels(), first.pixels()), segment + " repeated a frame");
@@ -2237,7 +2237,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 }
             }
         }
-        ScreenshotCapture.savePNG(picture, output.resolve(segment + "-" + suffix + ".png"));
+        ScreenshotCapture.saveFramePNG(picture, output.resolve(segment + "-" + suffix + ".png"));
     }
 
     private void trace(String phase) {
