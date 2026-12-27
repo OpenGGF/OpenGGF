@@ -1,5 +1,6 @@
 package com.openggf.audio.output;
 
+import com.openggf.audio.InterpretedAllocationProbe;
 import com.openggf.audio.presentation.AudioPresentationCommandQueue;
 import com.openggf.audio.presentation.AudioPresentationMixer;
 import com.openggf.audio.presentation.AudioPresentationProducer;
@@ -18,17 +19,13 @@ import com.openggf.audio.smps.SmpsCoordFlagRuntimeState;
 import com.openggf.audio.smps.SmpsSequencer;
 import com.openggf.audio.LiveCaptureAudioHandle;
 import com.sun.management.ThreadMXBean;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.lang.management.ManagementFactory;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -70,42 +67,7 @@ class TestOpenAlPcmSink {
 
     @Test
     void warmedAudibleCursorQueriesReusePrimitiveLedgerWithoutAllocation(@TempDir Path tempDir) throws Exception {
-        allocationCounter(); // Keep the capability assumptions in the JUnit process.
-        // Temurin 25 can charge 896 bytes between consecutive counter reads when
-        // HotSpot compiles the counter itself, even with no cursor calls. Run the
-        // same workload interpreted so the zero-byte assertion needs no allowance.
-        Path output = tempDir.resolve("cursor-allocation.log");
-        String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        String classPath = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
-        Process probe = new ProcessBuilder(java, "-Xint", "--enable-native-access=ALL-UNNAMED",
-                "-Djava.io.tmpdir=" + tempDir, "-cp", classPath, TestOpenAlPcmSink.class.getName())
-                .redirectErrorStream(true)
-                .redirectOutput(output.toFile())
-                .start();
-        try {
-            assertTrue(probe.waitFor(30, TimeUnit.SECONDS), "Cursor allocation probe timed out");
-            assertEquals(0, probe.exitValue(), Files.readString(output));
-        } finally {
-            if (probe.isAlive()) probe.destroyForcibly();
-        }
-    }
-
-    private static ThreadMXBean allocationCounter() {
-        var rawBean = ManagementFactory.getThreadMXBean();
-        Assumptions.assumeTrue(rawBean instanceof ThreadMXBean, "JVM cannot report per-thread allocation");
-        ThreadMXBean bean = (ThreadMXBean) rawBean;
-        Assumptions.assumeTrue(bean.isThreadAllocatedMemorySupported(), "JVM cannot report per-thread allocation");
-        if (!bean.isThreadAllocatedMemoryEnabled()) {
-            try {
-                bean.setThreadAllocatedMemoryEnabled(true);
-            } catch (SecurityException | UnsupportedOperationException ignored) {
-                // Skip only the metric when the JVM disallows enabling it.
-            }
-        }
-        Assumptions.assumeTrue(bean.isThreadAllocatedMemoryEnabled(), "JVM cannot enable thread allocation");
-        Assumptions.assumeTrue(bean.getThreadAllocatedBytes(Thread.currentThread().threadId()) >= 0,
-                "JVM cannot read thread allocation");
-        return bean;
+        InterpretedAllocationProbe.run(TestOpenAlPcmSink.class, tempDir);
     }
 
     public static void main(String[] args) {
@@ -119,7 +81,7 @@ class TestOpenAlPcmSink {
             device.consumed = 3_072;
             long expected = device.consumed + sink.droppedStereoFrames();
             for (int chunk = 0; chunk < 100; chunk++) assertEquals(expected * 100, queryCursor(sink, 100));
-            ThreadMXBean bean = allocationCounter();
+            ThreadMXBean bean = InterpretedAllocationProbe.allocationCounter();
             long threadId = Thread.currentThread().threadId();
             // Measure only cursor queries, without the shared benchmark probe's
             // polymorphic Runnable call site or its unrelated heap/GC reads.
