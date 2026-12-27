@@ -15,6 +15,11 @@ made for 0.8 need no changes.
 - **Super Tails** can call his four Flickies in Sonic 1 and Sonic 2 without
   crashing the game. Hyper Sonic's stars also appear in both games.
 
+## Characters
+
+- **Tails** has his two tails again when Sonic 2 borrows him from Sonic 3 &
+  Knuckles.
+
 ## Saves
 
 - **Sonic 1 and Sonic 2 save slots** open the act you reached, not the one you

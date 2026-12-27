@@ -27,8 +27,10 @@ import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RecordingUnderwaterPaletteUploadOps;
+import com.openggf.level.Pattern;
 import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.sprites.render.PlayerResidentBanks;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.RomCatalogueFixture;
 import com.openggf.tests.RomTestUtils;
@@ -44,6 +46,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -184,6 +187,36 @@ class TestTeamDonations {
         assertNotNull(team.getLast().getSuperStateController());
         assertFalse(CrossGameFeatureProvider.isS3kDonorActive());
         fixture.stepIdleFrames(12);
+    }
+
+    /** Sonic 2's art queue never serves S3K's separate tail sheet, so the tails must load when drawn. */
+    @ParameterizedTest
+    @CsvSource({"tails, sonic, 0", "sonic, tails, 1"})
+    @RequiresRom(SonicGame.SONIC_2)
+    void tailsBorrowedFromSonic3kShowsHisTailsInSonic2(String leader, String partner, int slot) {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of(leader, partner), "s3k,s3k");
+        var tails = fixture.gameplayMode().getHeroesMode().team().get(slot);
+        assertEquals(CharacterKey.TAILS, tails.characterKey());
+        fixture.stepIdleFrames(12);
+        tails.setAnimationId(5); // Wait: the tails swish as a separate sprite.
+        var controller = tails.getTailsTailsController();
+        controller.update();
+        assertNotNull(controller.presentation(), "standing Tails has a separate tail pose");
+        controller.draw();
+        var bank = PlayerResidentBanks.capture(controller.getRenderer());
+        boolean loaded = bank.sharedSlots() != null
+                ? Arrays.stream(bank.sharedSlots()).anyMatch(source -> source >= 0)
+                : Arrays.stream(bank.tiles()).anyMatch(TestTeamDonations::hasPixels);
+        assertTrue(loaded, "drawing the tails loads their tiles");
+    }
+
+    private static boolean hasPixels(Pattern tile) {
+        for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++) {
+            for (int x = 0; x < Pattern.PATTERN_WIDTH; x++) {
+                if (tile.getPixel(x, y) != 0) return true;
+            }
+        }
+        return false;
     }
 
     @Test
