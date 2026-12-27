@@ -31,6 +31,14 @@ public final class Hero {
     /** The equipped accessory, or null. */
     public Gear gear() { return gear; }
 
+    /** Compute menu stats without touching the party member's current HP or EP. */
+    public Hero preview(Gear value) {
+        Hero copy = new Hero(id);
+        copy.level = level;
+        copy.gear = value;
+        return copy;
+    }
+
     /** Changes the accessory; current HP/EP keep their values within the new maxima. */
     public void equip(Gear value) {
         gear = value;

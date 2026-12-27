@@ -100,7 +100,7 @@ public final class Progress {
         if (item != null) {
             if (!owns(item)) throw new IllegalArgumentException("Not owned");
             Hero previous = wearer(item);
-            if (previous != null) previous.equip(null);
+            if (previous != null && previous != hero) previous.equip(null);
         }
         hero.equip(item);
     }

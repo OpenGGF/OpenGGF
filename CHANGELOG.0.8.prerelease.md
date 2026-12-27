@@ -82,6 +82,8 @@ under the matching area heading; see the
   mod's name, version, the game and zone, and where the mod's code failed. The
   games menu then names the mod and the report's file. Each mod saves at most one
   report per session. On desktop and Android.
+- **Three Islands** protects your party when Retry cannot read its save. Comparing gear preserves HP and EP, and battle effects last for their advertised turns.
+- **Will It Run** ignores save commands in demos and can save on the next map after taking a hit near the exit. Changing the look keeps paused games silent.
 - **Mica & Talon and Mutator Lab** can save settings on Windows. If a save
   fails, you can still start, resume, restart or return to the Game Hub.
 
