@@ -51,6 +51,27 @@ class ComputeReportTest(unittest.TestCase):
         self.assertIsNone(report([])['cpu_core_hours'])
         self.assertIsNone(report([])['p95_wait_seconds'])
 
+    def test_memory_groups_keep_estimates_separate_and_missing_samples_visible(self):
+        gib = 2**30
+        rows = [job(cores=3, mem=3 * gib, estimate=12, usage={'peak_rss': gib}),
+                job(cores=3, mem=3 * gib, estimate=90),
+                job(cores=3, mem=3 * gib, estimate=90, usage={'peak_rss': 3 * gib}),
+                job(cores=3, mem=3 * gib, estimate=90, usage={'peak_rss': 4 * gib}),
+                job(cores=3, mem=3 * gib, estimate=90, usage={'peak_rss': 5 * gib}),
+                job(cores=2, mem=3 * gib, estimate=90),
+                job(cores=3, mem=4 * gib, estimate=90), job()]
+        data = report(iter(rows), memory_by_request=True)
+        groups = data.pop('memory_by_request')
+        self.assertEqual(report(rows), data)
+        self.assertEqual(5, len(groups))
+        self.assertEqual({'cores': 3, 'memory_bytes': 3 * gib, 'estimate_seconds': 90,
+                          'jobs': 4, 'sampled_peak_rss_jobs': 3, 'p50_peak_rss_gib': 4.,
+                          'p95_peak_rss_gib': 4., 'jobs_above_reserved_memory': 2}, groups[0])
+        unknown = next(g for g in groups if g['memory_bytes'] is None)
+        self.assertIsNone(unknown['jobs_above_reserved_memory'])
+        self.assertIsNone(unknown['p95_peak_rss_gib'])
+        self.assertNotIn('private', json.dumps(groups))
+
     def test_elapsed_queue_time_merges_nested_and_overlapping_intervals(self):
         # Unordered waits span [0, 5400] and [7200, 9000]. A job right on
         # either threshold should stay out of the short-job count.

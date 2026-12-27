@@ -5,7 +5,7 @@ Inputs are completed agent-run telemetry JSONL files, plain or gzip, plus one
 or more checkout roots. Originated in the December 2026 OpenGGF compute audit.
 """
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 import gzip
 import json
@@ -67,11 +67,12 @@ def queued_seconds(intervals):
     return seconds
 
 
-def report(events):
+def report(events, *, memory_by_request=False):
     wait = []
     intervals = []
     short_jobs = []
     rss = []
+    request_peaks = defaultdict(list)
     reasons = Counter()
     held = cpu = 0.
     sampled = above_memory = above_cpu = cpu_budgets = nonzero = 0
@@ -86,6 +87,9 @@ def report(events):
             short_jobs.append(row['wait_seconds'])
         nonzero += row['exit_code'] != 0
         usage = row.get('usage') or {}
+        if memory_by_request:
+            request = (row.get('cores'), row.get('mem'), row.get('estimate'))
+            request_peaks[request].append(usage.get('peak_rss'))
         if usage.get('avg_cores') is not None and usage.get('wall_seconds') is not None:
             sampled += 1
             cpu += usage['avg_cores'] * usage['wall_seconds']
@@ -115,7 +119,7 @@ def report(events):
 
     wait.sort()
     rss.sort()
-    return {
+    result = {
         'jobs': len(wait), 'nonzero_exits': nonzero,
         'sampled_cpu_jobs': sampled, 'cpu_core_hours': hours(cpu) if sampled else None,
         'sampled_jobs_with_cpu_budget': cpu_budgets, 'jobs_averaging_above_reserved_cores': above_cpu,
@@ -132,6 +136,20 @@ def report(events):
         'waits_at_least_one_hour': sum(s >= 3600 for s in wait),
         'queue_hours_by_reason': {k: hours(v) for k, v in sorted(reasons.items())},
     }
+    if memory_by_request:
+        groups = []
+        for (cores, memory, estimate), values in request_peaks.items():
+            peaks = sorted(v / 2**30 for v in values if v is not None)
+            groups.append({
+                'cores': cores, 'memory_bytes': memory, 'estimate_seconds': estimate,
+                'jobs': len(values), 'sampled_peak_rss_jobs': len(peaks),
+                'p50_peak_rss_gib': percentile(peaks, .5),
+                'p95_peak_rss_gib': percentile(peaks, .95),
+                'jobs_above_reserved_memory': (
+                    sum(v > memory for v in values if v is not None) if memory is not None else None),
+            })
+        result['memory_by_request'] = sorted(groups, key=lambda group: -group['jobs'])
+    return result
 
 
 def timestamp(text):
@@ -146,12 +164,15 @@ def main():
                         help='checkout or worktree parent, repeatable (defaults to this checkout)')
     parser.add_argument('--agents-only', action='store_true', help='require an agent tag')
     parser.add_argument('--label', help='exact job label')
+    parser.add_argument('--memory-by-request', action='store_true',
+                        help='group peak RSS by requested cores, memory and duration')
     parser.add_argument('--since', type=timestamp, help='inclusive ISO completion time, UTC by default')
     parser.add_argument('--until', type=timestamp, help='exclusive ISO completion time, UTC by default')
     args = parser.parse_args()
     roots = [p.resolve() for p in args.root] if args.root else [Path(__file__).resolve().parents[2]]
     try:
-        result = report(jobs(args.files, roots, args.agents_only, args.label, args.since, args.until))
+        events = jobs(args.files, roots, args.agents_only, args.label, args.since, args.until)
+        result = report(events, memory_by_request=args.memory_by_request)
     except (OSError, EOFError, ValueError, KeyError) as error:
         parser.error(str(error))
     print(json.dumps(result, indent=2))

@@ -184,6 +184,11 @@ python3 tools/testing/report_compute.py --agents-only --root "$PWD" \
 - Use `--since` and `--until` for an inclusive start and exclusive end by
   completion time, in ISO format with UTC as the default. `--label` matches
   exactly. A generic `mvn` label can cover several workloads.
+- Add `--label mvn --memory-by-request` to separate jobs by requested cores,
+  memory and duration. Each group shows the median and 95th percentile of
+  sampled peak RSS, and how often the peak exceeded the reservation. A short
+  rerun and a fresh compile can request the same memory and use very different
+  amounts. Check sample counts before changing a reservation.
 - Compare the same inputs, fork count and cold or warm build state. CPU
   core-hours use average cores times sampled wall time. The report compares
   the average core count and peak process-tree RSS with the requested
