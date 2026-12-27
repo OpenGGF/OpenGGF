@@ -85,6 +85,7 @@ under the matching area heading; see the
 - **The Sonic 2 ending** restores the cloud sequence, separate character and background fades and half-pixel flight path.
 - **Spring previews** show the idle pose for horizontal and diagonal Sonic 2 springs.
 - **Special Stage debug completion** now awards the required ring count for your Sonic 2 stage and team.
+- **Two-player pause controls** keep the slow-motion unlock when entering competition in Sonic 2.
 - **When OpenGGF closes after an error, the next launch says so.** On Windows,
   Linux and macOS, an error the crash page cannot show (running out of memory, a
   stack overflow, or a second error while the crash page is open) used to close
