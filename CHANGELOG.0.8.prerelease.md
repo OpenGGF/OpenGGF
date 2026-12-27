@@ -197,6 +197,8 @@ under the matching area heading; see the
   with `--sheet`.
 - **The FM capture validator test** uses a fresh folder each time and
   leaves earlier results alone.
+- **Android portability checks** compile bundled shaders in batches and
+  rerun a failed batch one file at a time to identify each error.
 - **Sonic 2 pressure checks** can retry a failed TraceChaser extraction
   without picking up partial files from the previous attempt.
 - **Promo audio** rejects WAV files with the wrong sample width before
