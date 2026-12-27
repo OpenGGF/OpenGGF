@@ -79,6 +79,9 @@ public final class MenuSetupGuide {
     private SetupGuideLibrary.Current library;
     private List<SetupGuideLibrary.Game> available;
     private SetupGuideLibrary.Game playChoice;
+    // Several updates can run between pictures. A drawn null choice means the only button was Hub.
+    private SetupGuideLibrary.Game drawnPlayChoice;
+    private boolean readyDrawn;
     private long libraryRevision;
     private int updatesUntilRecheck;
     private MenuLoadTask<List<SetupGuideLibrary.Game>> recheck;
@@ -178,9 +181,11 @@ public final class MenuSetupGuide {
         else if (step == Step.TOGETHER) library = libraryReader.apply(config);
     }
 
-    /** Read the shelf once for the whole page, including layout, focus and footer. Plans still read live media. */
+    /** Reuse cartridge resolutions across pages. Each availability read still probes hosted media live. */
     private void refreshLibrary() {
-        refreshLibrary(libraryReader.apply(config));
+        boolean reuse = library != null && libraryRevision == ConfigurationInternalAccess.revision(config)
+                && library.cartridgesCurrent();
+        refreshLibrary(reuse ? library : libraryReader.apply(config));
     }
 
     private void refreshLibrary(SetupGuideLibrary.Current current) {
@@ -201,7 +206,7 @@ public final class MenuSetupGuide {
         playChoice = games.isEmpty() ? null : games.getFirst();
         for (var game : games) if (game.id().equals(last)) playChoice = game;
         updatesUntilRecheck = MEDIA_RECHECK_UPDATES;
-        if (step == Step.READY && games.isEmpty()) focus = 0;
+        if (step == Step.READY && !readyDrawn && games.isEmpty()) focus = 0;
     }
 
     private void cancelRecheck() {
@@ -342,7 +347,7 @@ public final class MenuSetupGuide {
             case STYLE -> styles().size();
             case ASPECT -> ASPECTS.size();
             case TOGETHER -> 2;
-            case READY -> anyAvailable() ? 2 : 1;
+            case READY -> readyButton() != null ? 2 : 1;
         };
     }
 
@@ -442,6 +447,10 @@ public final class MenuSetupGuide {
         return games.stream().anyMatch(g -> g.id().equals("s2") && library.available(g));
     }
 
+    private SetupGuideLibrary.Game readyButton() {
+        return readyDrawn ? drawnPlayChoice : playChoice;
+    }
+
     private void updateReady(boolean back, boolean accept, boolean previous, boolean next) {
         move(previous, next);
         if (back) {
@@ -453,7 +462,7 @@ public final class MenuSetupGuide {
         if (!accept) return;
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         // Recheck the game the player saw. If it vanished, never silently launch the fallback.
-        var chosen = focus == 0 ? playChoice : null;
+        var chosen = focus == 0 ? readyButton() : null;
         if (chosen != null) refreshLibrary();
         if (chosen != null && available.contains(chosen)) finish(style, new Outcome(Exit.PLAY, chosen.id()));
         else finish(style, new Outcome(Exit.HUB, null));
@@ -464,6 +473,8 @@ public final class MenuSetupGuide {
     private void go(Step next, int newFocus) {
         cancelRecheck();
         step = next;
+        targets.clear();
+        readyDrawn = false;
         focus = Math.max(0, newFocus);
         followBestFit = next == Step.ASPECT && aspect == null;
         message = null;
@@ -1309,6 +1320,9 @@ public final class MenuSetupGuide {
     }
 
     private void renderReady(PixelFont font) {
+        drawnPlayChoice = playChoice;
+        readyDrawn = true;
+        if (drawnPlayChoice == null) focus = 0;
         int x0 = 24, w = width - 48;
         String game = playGame();
         int y = MenuChrome.HEADER_H + 8;

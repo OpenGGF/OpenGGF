@@ -12,6 +12,7 @@ import com.openggf.game.MasterTitleScreen.GameEntry;
 import com.openggf.game.internal.HostedGameMedia.MediaKind;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.i18n.UiMessages;
+import com.openggf.platform.PlatformRuntime;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
@@ -20,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -89,6 +91,8 @@ public final class SetupGuideLibrary {
     /** Reads the current library: which games are available now, and through which file. */
     public interface Current {
         boolean available(Game game);
+        /** Can another page reuse the cartridge choices with the same configuration? */
+        default boolean cartridgesCurrent() { return true; }
         default boolean hasTierTwoDump() { return false; }
         /** The file the game currently plays from, if it is one whole file. */
         Optional<Path> file(Game game);
@@ -110,10 +114,75 @@ public final class SetupGuideLibrary {
         return games;
     }
 
+    private record Stamp(long size, FileTime modified, Object key) {
+        static Stamp read(Path path) {
+            try {
+                if (!Files.isReadable(path)) return null;
+                var attrs = Files.readAttributes(path, BasicFileAttributes.class);
+                return new Stamp(attrs.size(), attrs.lastModifiedTime(), attrs.fileKey());
+            } catch (IOException | SecurityException unavailable) {
+                return null;
+            }
+        }
+    }
+
+    /** Track all candidates, including split parts and configured files outside the scanned folder. */
+    private static Map<Path, Stamp> cartridgeFiles(SonicConfigurationService config, RomImageCatalogue catalogue) {
+        var files = new LinkedHashMap<Path, Stamp>();
+        for (var image : catalogue.images()) files.put(image.path(), Stamp.read(image.path()));
+        // An absent override may appear without touching the ROM folder.
+        var base = PlatformRuntime.storage().roms().toAbsolutePath();
+        var keys = new ArrayList<>(RomImageCatalogue.SUPPLEMENTAL_KEYS.values());
+        for (var game : RomGame.values()) keys.add(game.configurationKey());
+        for (var key : keys) {
+            String name = config.getString(key);
+            if (!name.isBlank()) files.putIfAbsent(base.resolve(name).normalize(), null);
+        }
+        return files;
+    }
+
+    /** A same-size rewrite can preserve timestamps. Check the chosen parts without hashing the ties again. */
+    private static boolean sameCartridgeHeaders(RomImageCatalogue catalogue) {
+        try {
+            for (var game : RomGame.values()) {
+                var choice = catalogue.resolve(game.identity());
+                if (choice.isEmpty()) continue;
+                for (var part : choice.get().parts()) {
+                    var image = part.image();
+                    var live = PhysicalImage.probe(image.path());
+                    if (live.size() != image.size() || live.headerAt0() != image.headerAt0()
+                            || live.headerAtLockOn() != image.headerAtLockOn()) return false;
+                }
+            }
+            return true;
+        } catch (IOException | SecurityException unavailable) {
+            return false;
+        }
+    }
+
     /** The live library from the ROM catalogue and each hosted game's probe. */
     public static Current current(SonicConfigurationService config) {
         RomImageCatalogue catalogue = RomImageCatalogue.forCurrentWorkingDirectory(config);
+        var files = cartridgeFiles(config, catalogue);
+        String directoryName = config.getString(SonicConfiguration.ROMS_DIRECTORY);
+        var folder = PlatformRuntime.storage().roms().resolve(directoryName.isBlank() ? "." : directoryName).normalize();
         return new Current() {
+            private Stamp directory = Stamp.read(folder);
+
+            @Override public boolean cartridgesCurrent() {
+                for (var file : files.entrySet()) {
+                    if (!Objects.equals(file.getValue(), Stamp.read(file.getKey()))) return false;
+                }
+                var now = Stamp.read(folder);
+                if (!Objects.equals(directory, now)) {
+                    // Check additions with the catalogue's own filters. Listing headers doesn't break ties.
+                    var fresh = RomImageCatalogue.forCurrentWorkingDirectory(config);
+                    if (!files.equals(cartridgeFiles(config, fresh))) return false;
+                    directory = now;
+                }
+                return sameCartridgeHeaders(catalogue);
+            }
+
             @Override public boolean hasTierTwoDump() {
                 return catalogue.isAvailable(RomIdentity.KIS2_CHIP);
             }
