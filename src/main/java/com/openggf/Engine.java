@@ -642,12 +642,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public com.openggf.editor.EditorStockObjectPalette stockObjects() { return levelEditorController.objectPaletteOrNull(); }
 			public com.openggf.editor.ground.GroundSession.Editor ground() { return levelEditorController.ground(); }
 			public void makeProject(java.util.function.Consumer<EditorProjectWorkspace.Adoption> made) {
-				try {
-					editorProjects.adoptLevelOnScreen(adoption -> {
-						if (adoption == EditorProjectWorkspace.Adoption.NONE) editorProjects.openMenu();
-						made.accept(adoption);
-					});
-				} catch (RuntimeException failure) { reportEditorProjectFailure(failure); }
+				levelEditorController.attempt(() -> editorProjects.adoptLevelOnScreen(adoption -> {
+					if (adoption == EditorProjectWorkspace.Adoption.NONE) editorProjects.openMenu();
+					made.accept(adoption);
+				}));
 			}
 			public com.openggf.level.Palette levelPalette(int line) {
 				var level = levelEditorController.currentLevel();

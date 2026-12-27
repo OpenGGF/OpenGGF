@@ -83,6 +83,16 @@ class TestUnsavedWorkIsKept {
     }
 
     @Test
+    void aProjectThatCannotBeMadeSaysWhy() throws Exception {
+        start(GameId.S1);
+        engine.enterEditorFromCurrentPlayer(null, 80, 900);
+        studio.activate();
+        assertDoesNotThrow(() -> studio.makeProject(adoption -> { throw new IllegalStateException("No room for this project"); }));
+        assertEquals("No room for this project", editor().statusText());
+        assertEquals(GameMode.EDITOR, engine.getCurrentGameMode());
+    }
+
+    @Test
     void aFailedSaveFromTheStudioKeepsTheWorkOpen() throws Exception {
         start(GameId.S2);
         createBlank(projects, fixture, "Hill");
