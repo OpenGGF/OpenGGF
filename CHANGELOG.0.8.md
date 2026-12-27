@@ -1,4 +1,4 @@
-# OpenGGF 0.8.20261228
+# OpenGGF 0.8.20261227.1
 
 27 December 2026. A small update that fixes crashes in the two-player games and
 two Android faults. Time Attack gameplay and Mod API 0.8.0 are unchanged, so

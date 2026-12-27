@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide covers [OpenGGF 0.8.20261228](../../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20261227.1](../../changelog/v0.8-release-summary.md).
 Earlier versions may have different menus.
 
 ```mermaid
@@ -126,7 +126,7 @@ MICA and TALON example art. See
 terminal:
 
 ```bash
-git clone --branch v0.8.20261228 https://github.com/OpenGGF/OpenGGF.git
+git clone --branch v0.8.20261227.1 https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 tools/testing/install-hooks.sh
 python3 tools/testing/maven_queue.py -Dmse=off -DskipTests -Dopenggf.multiplayer.channel=master package
@@ -143,7 +143,7 @@ Put your `.gen`, `.bin` or `.md` cartridge images beside `pom.xml`.
 Then run the game.
 
 ```bash
-java -jar target/OpenGGF-0.8.20261228-jar-with-dependencies.jar
+java -jar target/OpenGGF-0.8.20261227.1-jar-with-dependencies.jar
 ```
 
 On macOS, add `-XstartOnFirstThread` before `-jar`. The filename follows the

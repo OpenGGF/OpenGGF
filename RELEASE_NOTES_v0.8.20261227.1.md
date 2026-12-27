@@ -1,4 +1,4 @@
-# OpenGGF 0.8.20261228 release notes
+# OpenGGF 0.8.20261227.1 release notes
 
 This update fixes crashes in Sonic 3 & Knuckles **Competition** and when you leave
 a Sonic 2 or Sonic 3 & Knuckles two-player game. On Android, **Add your games**
