@@ -188,7 +188,8 @@ under the matching area heading; see the
 - **The PowerShell character sample** writes the runner image inside the
   copied project even after you change folders with `Set-Location`.
 - **Zone analysis** keeps introductory notes and fenced examples when you
-  normalise a spec. Read and write errors now fail the command.
+  normalise a spec. Repeating the command keeps the same file contents.
+  A failed write leaves the original in place.
 - **Flying Battery captures** refuse to replace earlier images and receipts.
   Use fresh output paths when repeating a checkpoint.
 - **Route editing** keeps a stopped repair with its own route. Finishing

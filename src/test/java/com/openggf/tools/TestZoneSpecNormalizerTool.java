@@ -18,6 +18,25 @@ import java.nio.file.Path;
 class TestZoneSpecNormalizerTool {
 
     @Test
+    void runningTwiceInPlaceKeepsTheSameNotesSectionsAndPlaceholders(@TempDir Path root) throws IOException {
+        Path spec = root.resolve("spec.md");
+        Files.writeString(spec, "# Zone\n\n> Corrections\n## Summary\nSome notes\n## Other\nExtra");
+        String[] args = {spec.toString(), "-o", spec.toString()};
+        ZoneSpecNormalizerTool.main(args);
+        String once = Files.readString(spec);
+        ZoneSpecNormalizerTool.main(args);
+        assertEquals(once, Files.readString(spec));
+        assertEquals(2, once.split("Normalized by", -1).length);
+    }
+
+    @Test
+    void inlineBacktickSpanDoesNotHideLaterSections() {
+        String out = ZoneSpecNormalizerTool.normalize("# Zone\n```x``` sample\n## Events\nStart here");
+        assertTrue(out.contains("```x``` sample"));
+        assertTrue(out.contains("### Events\nStart here"));
+    }
+
+    @Test
     void preservesNotesBeforeAndAfterTheTitleAndWithoutHeadings() {
         String normalized = ZoneSpecNormalizerTool.normalize("Before\n# Zone\nCorrections\n## Summary\nDetails");
         assertTrue(normalized.startsWith("# Zone\n"));
@@ -44,8 +63,14 @@ class TestZoneSpecNormalizerTool {
         Path input = root.resolve("spec.md");
         assertThrows(IOException.class, () -> ZoneSpecNormalizerTool.main(new String[]{input.toString()}));
         Files.writeString(input, "Notes");
+        Path occupied = Files.createDirectory(root.resolve("occupied"));
+        Path original = Files.writeString(occupied.resolve("keep"), "original");
         assertThrows(IOException.class, () -> ZoneSpecNormalizerTool.main(
-                new String[]{input.toString(), "-o", root.toString()}));
+                new String[]{input.toString(), "-o", occupied.toString()}));
+        assertEquals("original", Files.readString(original));
+        try (var files = Files.list(root)) {
+            assertEquals(2, files.count(), "temporary output left behind");
+        }
     }
 
     /** Canonical section headings in the exact order the normalizer must emit them. */

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -56,6 +57,10 @@ public final class ZoneSpecNormalizerTool {
 
     /** Placeholder body emitted for any canonical section absent from the input. */
     public static final String NOT_ANALYZED = "(not analyzed)";
+
+    private static final String NOTICE = "<!-- Normalized by com.openggf.tools.ZoneSpecNormalizerTool. "
+            + "Sections marked \"" + NOT_ANALYZED + "\" still need a disassembly pass. -->";
+    private static final String UNCLASSIFIED = "Unclassified Notes";
 
     /**
      * Canonical sections in stable order. Each entry pairs the emitted heading title with the
@@ -124,7 +129,14 @@ public final class ZoneSpecNormalizerTool {
 
         String normalized = normalize(Files.readString(input, StandardCharsets.UTF_8));
         if (output != null) {
-            Files.writeString(output, normalized, StandardCharsets.UTF_8);
+            Path target = output.toAbsolutePath();
+            Path staged = Files.createTempFile(target.getParent(), ".zone-spec-", ".tmp");
+            try {
+                Files.writeString(staged, normalized, StandardCharsets.UTF_8);
+                Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(staged);
+            }
             System.out.println("Normalized zone spec written to: " + output.toAbsolutePath());
         } else {
             System.out.print(normalized);
@@ -154,30 +166,25 @@ public final class ZoneSpecNormalizerTool {
         StringBuilder unclassified = new StringBuilder();
 
         for (Heading h : document.headings()) {
+            if (h.body.isBlank()) continue;
             Section target = routeHeading(h.text);
-            if (target == null) {
-                if (!h.body.isBlank()) {
-                    unclassified.append("### ").append(h.text.trim()).append('\n');
-                    unclassified.append(h.body.strip()).append("\n\n");
-                }
-                continue;
+            StringBuilder sb = target == null ? unclassified : bodies.get(target);
+            // A canonical heading already wraps its original subheadings on a second pass.
+            if (!h.text.equals(target == null ? UNCLASSIFIED : target.title)) {
+                sb.append("### ").append(h.text).append('\n');
             }
-            StringBuilder sb = bodies.get(target);
-            if (!h.body.isBlank()) {
-                // Demote the original heading to ### so the canonical ## headings stay authoritative.
-                sb.append("### ").append(h.text.trim()).append('\n');
-                sb.append(h.body.strip()).append("\n\n");
-            }
+            sb.append(h.body.strip()).append("\n\n");
         }
 
         StringBuilder out = new StringBuilder();
-        out.append("# ").append(document.title()).append("\n\n");
-        out.append("<!-- Normalized by com.openggf.tools.ZoneSpecNormalizerTool. ")
-                .append("Sections marked \"").append(NOT_ANALYZED)
-                .append("\" still need a disassembly pass. -->\n\n");
-
-        if (!document.introduction().isBlank()) {
-            out.append(document.introduction().stripTrailing()).append("\n\n");
+        out.append("# ").append(document.title()).append("\n\n").append(NOTICE).append("\n\n");
+        String introduction = document.introduction();
+        String generated = "\n" + NOTICE + "\n\n";
+        if (introduction.startsWith(generated)) {
+            introduction = introduction.substring(generated.length());
+        }
+        if (!introduction.isBlank()) {
+            out.append(introduction.stripTrailing()).append("\n\n");
         }
 
         for (Section s : Section.values()) {
@@ -192,7 +199,7 @@ public final class ZoneSpecNormalizerTool {
 
         String extra = unclassified.toString().strip();
         if (!extra.isEmpty()) {
-            out.append("## Unclassified Notes\n\n");
+            out.append("## ").append(UNCLASSIFIED).append("\n\n");
             out.append(extra).append("\n\n");
         }
 
@@ -239,7 +246,11 @@ public final class ZoneSpecNormalizerTool {
                 continue;
             }
             if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
-                fence = trimmed.substring(0, fenceLength(trimmed));
+                int length = fenceLength(trimmed);
+                // Markdown forbids backticks in the info string of a backtick fence.
+                if (trimmed.charAt(0) != '`' || trimmed.indexOf('`', length) < 0) {
+                    fence = trimmed.substring(0, length);
+                }
             }
             int level = headingLevel(trimmed);
             if (level == 1 && title == null) {
