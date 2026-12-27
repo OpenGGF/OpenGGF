@@ -64,6 +64,7 @@ under the matching area heading; see the
 - **Sonic 2** A partner can trigger the falling pillars in Aquatic Ruin.
 - **Sonic 2** A partner can trigger the rising pillars in Aquatic Ruin.
 - **Sonic 2** Both riders roll into the air when a rising pillar breaks.
+- **Sonic 2** Moving vines let you grab again as soon as the cooldown ends.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
