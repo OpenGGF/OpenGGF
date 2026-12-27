@@ -50,7 +50,7 @@ import java.util.function.Supplier;
  */
 public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
 
-    private final AbstractPlayableSprite sprite;
+    private AbstractPlayableSprite sprite;
     private final LevelManager levelManager;
     private final Supplier<GameLoop> gameLoopOwner;
     private final InputHandler inputHandler = new InputHandler(InputBindingFactory.supplier(GameServices.configuration()));
@@ -108,6 +108,11 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
      */
     public void setStepWrapper(LevelFrameStep.StepWrapper wrapper) {
         this.stepWrapper = wrapper != null ? wrapper : LevelFrameStep.DIRECT_WRAPPER;
+    }
+
+    /** A checkpoint changes the actor, but the input stream and its previous holds continue. */
+    public void rebindPlayer(AbstractPlayableSprite player) {
+        sprite = Objects.requireNonNull(player);
     }
 
     public int getFrameCounter() {

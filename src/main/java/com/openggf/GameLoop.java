@@ -3135,6 +3135,7 @@ public class GameLoop {
                 levelManager.consumeNextZoneRequest();
                 levelManager.consumeCreditsRequest();
             }
+            hostedRuns.prepareActReload(resolveGameplayModeContext(), false);
             // Only a title owner that models the native fresh title/terrain loop
             // (S3K Level/loc_6310-loc_64DC) holds players behind the title card.
             // Other games place the destination players and reset counters now.

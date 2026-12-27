@@ -43,6 +43,34 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.doThrow;
 
 class TestMasterHttpAdmission {
+    private static final int MAX_HTTP_BODY = MasterHttpRoutes.maxHttpBodyBytes(MasterConfig.defaults());
+    private static final int OVERSIZED = MAX_HTTP_BODY + 1;
+
+    @Test
+    void recordingLimitAppliesInsideTheLargerHttpEnvelope() {
+        assertEquals(119_720, MAX_HTTP_BODY);
+        var config = MasterConfig.defaults();
+        var channel = new EmbeddedChannel(new MasterHttpRoutes(config, "session"::equals,
+                null, null, null, null, () -> 0, Runnable::run, (job, pass) -> { }));
+        try {
+            // A wrong digest at the exact limit reaches hash validation. One more
+            // byte is refused before hashing, even though HTTP can aggregate it.
+            for (int extra = 0; extra <= 1; extra++) {
+                var request = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.PUT,
+                        "/recordings/" + "0".repeat(64),
+                        Unpooled.wrappedBuffer(new byte[config.maxRecordingBytes() + extra]));
+                request.headers().set("Authorization", "Bearer session");
+                channel.writeInbound(request);
+                channel.runPendingTasks();
+                assertStatus(channel, extra == 0 ? HttpResponseStatus.BAD_REQUEST
+                        : HttpResponseStatus.REQUEST_ENTITY_TOO_LARGE);
+                assertEquals(0, request.refCnt());
+            }
+        } finally {
+            channel.finishAndReleaseAll();
+        }
+    }
+
     @Test
     void unsupportedExpectationStormHasOneTerminalResponseAndBoundedCleanup() {
         assertExpectationRejectionBounded("unsupported", 0, HttpResponseStatus.EXPECTATION_FAILED);
@@ -50,22 +78,22 @@ class TestMasterHttpAdmission {
 
     @Test
     void oversizedContinueExpectationStormHasOneTerminalResponseAndBoundedCleanup() {
-        assertExpectationRejectionBounded("100-continue", 73_729,
+        assertExpectationRejectionBounded("100-continue", OVERSIZED,
                 HttpResponseStatus.REQUEST_ENTITY_TOO_LARGE);
     }
 
     @Test
     void oversizedDeclaredBodyWithoutExpectationHasOneTerminalResponseAndBoundedCleanup() {
         assertPreAggregationRejectionBounded("POST /verifier/verdicts HTTP/1.1\r\n"
-                        + "Host: localhost\r\nContent-Length: 73729\r\n\r\n", 1000,
+                        + "Host: localhost\r\nContent-Length: " + OVERSIZED + "\r\n\r\n", 1000,
                 "oversized declared body", HttpResponseStatus.REQUEST_ENTITY_TOO_LARGE);
     }
 
     @Test
     void oversizedChunkedBodyHasOneTerminalResponseAndBoundedCleanup() {
         assertPreAggregationRejectionBounded("POST /verifier/verdicts HTTP/1.1\r\n"
-                        + "Host: localhost\r\nTransfer-Encoding: chunked\r\n\r\n12001\r\n"
-                        + "x".repeat(73_729) + "\r\n0\r\n\r\n", 3,
+                        + "Host: localhost\r\nTransfer-Encoding: chunked\r\n\r\n" + Integer.toHexString(OVERSIZED) + "\r\n"
+                        + "x".repeat(OVERSIZED) + "\r\n0\r\n\r\n", 3,
                 "oversized chunked body", HttpResponseStatus.REQUEST_ENTITY_TOO_LARGE);
     }
 
@@ -105,7 +133,7 @@ class TestMasterHttpAdmission {
                     held.add(message);
                     promises.add(promise);
                 }
-            }, routes.pipelineGuard(), new HttpObjectAggregator(73_728), routes);
+            }, routes.pipelineGuard(), new HttpObjectAggregator(MAX_HTTP_BODY), routes);
             var wire = Unpooled.copiedBuffer(request.repeat(completion.equals("storm") ? repetitions : 1),
                     StandardCharsets.US_ASCII);
             try {
@@ -171,9 +199,9 @@ class TestMasterHttpAdmission {
                 held.add(message);
                 promises.add(promise);
             }
-        }, routes.pipelineGuard(), new HttpObjectAggregator(73_728), routes);
+        }, routes.pipelineGuard(), new HttpObjectAggregator(MAX_HTTP_BODY), routes);
         var prefix = Unpooled.copiedBuffer("POST /verifier/verdicts HTTP/1.1\r\nHost: localhost\r\n"
-                + "Transfer-Encoding: chunked\r\n\r\n12000\r\n" + "x".repeat(73_728) + "\r\n",
+                + "Transfer-Encoding: chunked\r\n\r\n" + Integer.toHexString(MAX_HTTP_BODY) + "\r\n" + "x".repeat(MAX_HTTP_BODY) + "\r\n",
                 StandardCharsets.US_ASCII);
         var overflow = Unpooled.copiedBuffer("1\r\nx\r\n0\r\n\r\n", StandardCharsets.US_ASCII);
         try {
@@ -215,7 +243,7 @@ class TestMasterHttpAdmission {
                     held.add(message);
                     promises.add(promise);
                 }
-            }, guard, new HttpObjectAggregator(73_728), routes);
+            }, guard, new HttpObjectAggregator(MAX_HTTP_BODY), routes);
             String request = exchange.equals("terminal")
                     ? "POST /verifier/verdicts HTTP/1.1\r\nExpect: unsupported\r\nContent-Length: 0\r\n\r\n"
                     : "POST /verifier/verdicts HTTP/1.1\r\nContent-Length: 16\r\n\r\n"
@@ -272,7 +300,7 @@ class TestMasterHttpAdmission {
                 if (message instanceof HttpResponse response) statuses.add(response.status());
                 super.write(context, message, promise);
             }
-        }, routes.pipelineGuard(), new HttpObjectAggregator(73_728), routes);
+        }, routes.pipelineGuard(), new HttpObjectAggregator(MAX_HTTP_BODY), routes);
         try {
             channel.writeInbound(Unpooled.copiedBuffer("POST /verifier/verdicts HTTP/1.1\r\n"
                     + "Host: localhost\r\nExpect: 100-CONTINUE\r\nContent-Length: 16\r\n\r\n",
@@ -289,7 +317,7 @@ class TestMasterHttpAdmission {
             broker.remove().run();
             channel.runPendingTasks();
             String chunked = "POST /verifier/verdicts HTTP/1.1\r\nHost: localhost\r\n"
-                    + "Transfer-Encoding: chunked\r\n\r\n12000\r\n" + "x".repeat(73_728) + "\r\n0\r\n\r\n";
+                    + "Transfer-Encoding: chunked\r\n\r\n" + Integer.toHexString(MAX_HTTP_BODY) + "\r\n" + "x".repeat(MAX_HTTP_BODY) + "\r\n0\r\n\r\n";
             for (String next : new String[]{chunked, chunked,
                     "POST /verifier/verdicts HTTP/1.0\r\nHost: localhost\r\nConnection: keep-alive\r\n"
                             + "Expect: unsupported\r\nContent-Length: 0\r\n\r\n"}) {
@@ -325,7 +353,7 @@ class TestMasterHttpAdmission {
                     }
                 });
                 if (guard) channel.pipeline().addLast(routes.pipelineGuard());
-                channel.pipeline().addLast(new HttpObjectAggregator(73_728), routes);
+                channel.pipeline().addLast(new HttpObjectAggregator(MAX_HTTP_BODY), routes);
                 String request = "POST /verifier/%zz HTTP/1.1\r\nHost: localhost\r\n"
                         + "Content-Length: 16\r\n\r\n" + "x".repeat(16);
                 var wire = Unpooled.copiedBuffer(request.repeat(completion.equals("overlap") ? 1000 : 1),
@@ -377,7 +405,7 @@ class TestMasterHttpAdmission {
                     promises.add(promise);
                 }
             }, routes.pipelineGuard(), routes);
-            var first = request(new byte[failure.equals("oversized") ? 73_729 : 16]);
+            var first = request(new byte[failure.equals("oversized") ? OVERSIZED : 16]);
             if (failure.equals("malformed")) {
                 first.setUri("/verifier/%zz");
                 first.headers().set("Connection", "close");
@@ -469,7 +497,7 @@ class TestMasterHttpAdmission {
                 held.add(message);
                 promises.add(promise);
             }
-        }, routes.pipelineGuard(), new HttpObjectAggregator(73_728), routes);
+        }, routes.pipelineGuard(), new HttpObjectAggregator(MAX_HTTP_BODY), routes);
         var wire = Unpooled.copiedBuffer(("POST /verifier/verdicts HTTP/1.1\r\n"
                 + "Host: localhost\r\nContent-Length: 16\r\n\r\n" + "x".repeat(16)).repeat(1000),
                 StandardCharsets.US_ASCII);
@@ -508,7 +536,7 @@ class TestMasterHttpAdmission {
                 });
                 if (guard) channel.pipeline().addLast(routes.pipelineGuard());
                 channel.pipeline().addLast(routes);
-                var first = request(new byte[failure.equals("oversized") ? 73_729 : 16]);
+                var first = request(new byte[failure.equals("oversized") ? OVERSIZED : 16]);
                 var second = request(new byte[16]);
                 try {
                     channel.writeInbound(first, second);
@@ -809,7 +837,7 @@ class TestMasterHttpAdmission {
         var broker = new ArrayDeque<Runnable>();
         var admission = new MasterHttpAdmission(broker::add);
         var channel = admittedChannel(admission, broker::add, MasterConfig.defaults());
-        var request = request(new byte[73_729]);
+        var request = request(new byte[OVERSIZED]);
         try {
             channel.writeInbound(request);
             assertStatus(channel, HttpResponseStatus.REQUEST_ENTITY_TOO_LARGE);
@@ -954,7 +982,7 @@ class TestMasterHttpAdmission {
                 (java.util.function.Function<String, Optional<String>>) token -> Optional.empty(),
                 null, null, null, null, () -> 0, pending::add, (job, pass) -> { });
         var channel = new EmbeddedChannel(new HttpServerCodec(),
-                new HttpObjectAggregator(73_728), routes);
+                new HttpObjectAggregator(MAX_HTTP_BODY), routes);
         try {
             String request = "POST /verifier/verdicts HTTP/1.1\r\nHost: localhost\r\n"
                     + "Content-Length: 4096\r\n\r\n" + "x".repeat(4096);

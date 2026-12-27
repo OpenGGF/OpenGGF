@@ -305,6 +305,13 @@ under the matching area heading; see the
   smoke and fire last through the firing pose, seesaw balls face the lead, and
   enemy jets and shots draw in the right order. Lift clicks follow the stage
   clock. Offscreen lids and swinging platforms stay quiet.
+- **Time Attack and online races** start the object and sprite clocks from the
+  same frame on each attempt. Time spent in menus or a previous run could
+  change an enemy's timing. Everyone races on the original screen width, and
+  wider pictures still show the scenery at the sides. Your usual widescreen
+  setting returns afterwards.
+- **Race retries** start from a fresh player. Retrying in mid-air in Sonic 2 or
+  while facing left in Launch Base used to show the wrong first frames.
 
 ## Mods
 
@@ -333,6 +340,10 @@ under the matching area heading; see the
   title card is showing.
 - **Relay rooms** now close a failed connection and report the error if the
   client cannot send its first message. Joining used to hang.
+- **The race verifier** replays Sonic 3 & Knuckles starts and Sonic 2 retries
+  the way they were played. The racing master now accepts recordings up to
+  111,528 bytes by default, the largest the game sends. Both need a server
+  update.
 
 ## Installation
 

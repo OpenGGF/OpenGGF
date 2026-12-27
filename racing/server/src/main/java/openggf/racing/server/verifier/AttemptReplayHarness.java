@@ -7,6 +7,7 @@ import openggf.timeattack.AttemptStartDescriptor;
 
 import com.openggf.mods.run.DeterminismFingerprint;
 import com.openggf.ModSubsystem;
+import com.openggf.LevelFrameResult;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputActionMasks;
@@ -23,6 +24,7 @@ import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
+import com.openggf.game.session.RaceSimulation;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.patch.GameplayLaunchRequest;
 import com.openggf.game.patch.ModuleResolutionService;
@@ -78,7 +80,7 @@ public final class AttemptReplayHarness {
         SonicConfigurationService configuration = null;
         Object oldMain = null;
         Object oldSidekick = null;
-        try {
+        try (var simulation = new RaceSimulation(EngineServices.current().configuration())) {
             if (!rom.open(romPath.toString())) {
                 return failure("ROM open failed");
             }
@@ -101,10 +103,11 @@ public final class AttemptReplayHarness {
                     services, rootModule, recording.start());
             installReplayAudio(services, rom, module);
 
+            SessionManager.clear();
+            simulation.prepareLoad();
             if (recording.start().trackKind() == com.openggf.mods.run.TrackKind.ARENA)
                 return replayArena(recording, services, rootModule, frames, receipts);
 
-            SessionManager.clear();
             GameplayModeContext mode = SessionManager.openGameplaySession(
                     rootModule, module, StockGameDataSources.pinned(rom, rootModule), null);
             GameplaySessionFactory.attachManagers(mode, services);
@@ -138,6 +141,7 @@ public final class AttemptReplayHarness {
             }
 
             RecordingFrameDriver driver = new RecordingFrameDriver(player);
+            runPendingSetup(driver);
             TimeAttackAttempt attempt = attempt(recording.start());
             var swaps = com.openggf.game.arena.RaceSwapRuntime.applier(module);
             if (swaps != null) swaps.reset();
@@ -181,7 +185,11 @@ public final class AttemptReplayHarness {
                 simulated++;
                 if (recording.start().deathRestart() == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT
                         && GameServices.level().consumeRespawnRequest()) {
+                    simulation.prepareLoad();
+                    player = GameplayTeamBootstrap.restartHostedAct(mode, configuration).mainSprite();
+                    driver.rebindPlayer(player);
                     GameServices.level().restartCurrentLevelFromCheckpointAfterDeath();
+                    runPendingSetup(driver);
                     respawn = true;
                 }
                 if (attempt.phase() == TimeAttackAttempt.Phase.FINISHED) {
@@ -206,6 +214,15 @@ public final class AttemptReplayHarness {
             }
             SessionManager.clear();
             rom.close();
+        }
+    }
+
+    // GameLoop returns before RunHost.afterStep on the initial sprite pass.
+    // Service it after each load before admitting any recorded input or swap.
+    private static void runPendingSetup(RecordingFrameDriver driver) {
+        if (!GameServices.level().hasPendingInitialProcessSpritesPass()) return;
+        if (driver.stepFrame(false, false, false, false, false) != LevelFrameResult.SETUP_ONLY) {
+            throw new IllegalStateException("Expected a setup-only sprite pass");
         }
     }
 
@@ -268,7 +285,6 @@ public final class AttemptReplayHarness {
     private static Result replayArena(AttemptInputRecording recording, EngineContext services,
             GameModule root, Consumer<GhostFrame> frames,
             java.util.List<openggf.racing.server.master.VerificationJobQueue.SwapReceipt> receipts) throws Exception {
-        SessionManager.clear();
         services.graphics().initHeadless();
         services.audio().setBackend(new com.openggf.audio.NullAudioBackend());
         var provider = root.getGameService(com.openggf.game.arena.HostedArenaProvider.class);

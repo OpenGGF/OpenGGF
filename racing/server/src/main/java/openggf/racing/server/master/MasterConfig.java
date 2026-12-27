@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import openggf.racing.server.config.SecretFile;
+import openggf.timeattack.AttemptInputRecording;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -92,7 +93,8 @@ public record MasterConfig(
         newIdentityCacheSize = newIdentityCacheSize <= 0 ? 10_000 : newIdentityCacheSize;
         newIdentityCacheTtlMinutes = newIdentityCacheTtlMinutes <= 0
                 ? 60 : newIdentityCacheTtlMinutes;
-        maxRecordingBytes = maxRecordingBytes <= 0 ? 65_536 : maxRecordingBytes;
+        maxRecordingBytes = maxRecordingBytes <= 0
+                ? AttemptInputRecording.MAX_ENCODED_BYTES : maxRecordingBytes;
         uploadDeadlineSeconds = uploadDeadlineSeconds <= 0 ? 180 : uploadDeadlineSeconds;
         verifiedUploadDeadlineSeconds = verifiedUploadDeadlineSeconds <= 0
                 ? 15 : verifiedUploadDeadlineSeconds;

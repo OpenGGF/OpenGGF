@@ -151,6 +151,7 @@ final class GameLoopContinueCoordinator {
      * the GAME OVER or Continue paths.
      */
     void restartFromStartAfterDeath() {
+        loop.hostedRuns.prepareActReload(loop.resolveGameplayModeContext(), true);
         loop.levelManager.restartCurrentLevelFromStartAfterDeath();
         loop.activateScheduledPlaybackForLoadedLevel();
         // No fade to black preceded this reload, so the screen cuts to black and fades in
@@ -163,6 +164,7 @@ final class GameLoopContinueCoordinator {
     }
 
     void restartFromCheckpointAfterDeath() {
+        loop.hostedRuns.prepareActReload(loop.resolveGameplayModeContext(), true);
         loop.levelManager.restartCurrentLevelFromCheckpointAfterDeath();
         loop.activateScheduledPlaybackForLoadedLevel();
         loop.announceHostedRunLevelReady(true);

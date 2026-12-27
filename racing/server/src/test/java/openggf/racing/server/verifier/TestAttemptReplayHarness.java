@@ -66,6 +66,59 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TestAttemptReplayHarness {
 
     @Test
+    void workerUsesNativeSimulationAndReleasesTheViewport() throws Exception {
+        Path rom = s3kRom();
+        var run = recording(AttemptReplayHarness.fingerprintForRom(rom), false);
+        var config = EngineServices.current().configuration();
+        var draw = SonicConfiguration.WIDESCREEN_DRAW_MODE;
+        var width = SonicConfiguration.SCREEN_WIDTH_PIXELS;
+        Object oldDraw = config.hasSessionOverride(draw) ? config.getConfigValue(draw) : null;
+        Object oldWidth = config.hasSessionOverride(width) ? config.getConfigValue(width) : null;
+        try {
+            config.setSessionOverride(width, 400);
+            config.setSessionOverride(draw, "EDGE");
+            var result = AttemptReplayHarness.replay(run, rom, ghost -> {
+                assertEquals(320, GameServices.camera().getWidth());
+            });
+            assertNull(result.failureReason());
+            assertEquals(run.frameCount(), result.framesSimulated());
+            assertEquals("EDGE", config.getString(draw));
+        } finally {
+            if (oldDraw == null) config.clearSessionOverride(draw);
+            else config.setSessionOverride(draw, oldDraw);
+            if (oldWidth == null) config.clearSessionOverride(width);
+            else config.setSessionOverride(width, oldWidth);
+        }
+    }
+
+    @Test
+    void launchBaseDoesNotInheritThePreviousJobClock() throws Exception {
+        Path rom = s3kRom();
+        var run = new AttemptInputRecording(new AttemptStartDescriptor("s3k", 6, 0, "sonic",
+                AttemptReplayHarness.fingerprintForRom(rom)));
+        // Hold Right and jump for 20 frames every two seconds. Before isolation
+        // the second job inherited the first one's clock and Sonic's hurt flag
+        // differed at step 690 even though both received the same recording.
+        for (int step = 0; step < 1400; step++) {
+            int jump = step % 120 < 20 ? AbstractPlayableSprite.INPUT_JUMP : 0;
+            run.appendFrame(AbstractPlayableSprite.INPUT_RIGHT | jump, false);
+        }
+        var clock = com.openggf.game.session.EngineTiming.vIntRunCounter();
+        var initial = clock.value();
+        try {
+            clock.seed(47);
+            var first = AttemptReplayHarness.replay(run, rom);
+            var second = AttemptReplayHarness.replay(run, rom);
+            assertNull(first.failureReason());
+            assertNull(second.failureReason());
+            assertEquals(run.frameCount(), first.framesSimulated());
+            assertEquals(first, second);
+        } finally {
+            clock.seed(initial);
+        }
+    }
+
+    @Test
     void replayIsDeterministicAndDoctoredInputsDiverge() throws Exception {
         Path rom = s3kRom();
         String fingerprint = AttemptReplayHarness.fingerprintForRom(rom);
@@ -148,7 +201,15 @@ class TestAttemptReplayHarness {
         assertEquals(2, live.stream().filter(GhostFrame::respawnReset).count());
         assertTrue(live.size() < recording.frameCount(), "the third death must end the attempt");
         var replay = new ArrayList<GhostFrame>();
-        var result = AttemptReplayHarness.replay(recording, rom, replay::add);
+        var entryClocks = new ArrayList<Integer>();
+        var result = AttemptReplayHarness.replay(recording, rom, frame -> {
+            if (replay.isEmpty() || frame.respawnReset()) {
+                entryClocks.add(GameServices.level().getObjectManager().getVblaCounter());
+            }
+            replay.add(frame);
+        });
+        assertEquals(3, entryClocks.size());
+        assertEquals(List.of(1, 1, 1), entryClocks);
         assertNull(result.failureReason());
         assertEquals(RaceClock.Failure.GAME_OVER, result.outcome());
         assertEquals(0, result.firstInputFrame());
@@ -365,11 +426,15 @@ class TestAttemptReplayHarness {
                             ? RaceClock.Failure.TIME_OVER : RaceClock.Failure.NONE;
                     clock = new RaceClock(true, 0, 0, failure);
                 }
-                runtime.afterStep(new RunStep(index, mask, false,
+                // A movie includes the initial sprite pass. GameLoop skips the host callback for it.
+                if (driver.getLastFrameResult() == com.openggf.LevelFrameResult.SETUP_ONLY) continue;
+                runtime.afterStep(new RunStep(runtime.nextStepIndex(), mask, false,
                         NativePlayerPose.capture(player), completed, checkpointIndex, false,
                         clock, RaceSignal.NONE, RaceEventResult.NONE));
                 if (recording.start().deathRestart() == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT
                         && GameServices.level().consumeRespawnRequest()) {
+                    player = GameplayTeamBootstrap.restartHostedAct(mode, configuration).mainSprite();
+                    driver.rebindPlayer(player);
                     GameServices.level().restartCurrentLevelFromCheckpointAfterDeath();
                     runtime.onLevelReady(new RunLevelStart(runtime.runSpec(),recording.start().fingerprint(),false,
                             0,0,com.openggf.mods.run.LevelStartCause.CHECKPOINT_RESPAWN,com.openggf.game.arena.TrackGeometry.ACT));

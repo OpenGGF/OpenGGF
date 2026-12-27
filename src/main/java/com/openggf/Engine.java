@@ -3089,6 +3089,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (!preparePresentationForLaunch(module)) {
 			return false;
 		}
+		gameLoop.hostedRuns.prepareRaceLoad();
 		if (spec.kind() == com.openggf.mods.run.TrackKind.ARENA)
 			return HostedArenaLaunch.open(gameLoop, spec, new com.openggf.game.nativemenu.NativeMenuHostContext(
 					EngineServices.current(), module, gameLoop.getInputHandler(), this::publishHostedArenaMode));
