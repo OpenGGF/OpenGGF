@@ -86,6 +86,7 @@ under the matching area heading; see the
 - **Will It Run** ignores save commands in demos and can save on the next map after taking a hit near the exit. Changing the look keeps paused games silent.
 - **Mica & Talon and Mutator Lab** can save settings on Windows. If a save
   fails, you can still start, resume, restart or return to the Game Hub.
+- **Starpost Valley** resumes the winter evaluation after loading a farm. Full bags protect harvests, finds and one-time rewards. You can dig in town again, and leaving a contest early no longer awards a prize.
 
 ## Android
 

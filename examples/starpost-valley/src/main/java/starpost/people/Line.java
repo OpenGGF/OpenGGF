@@ -252,7 +252,8 @@ public final class Line {
         if (dateSeason >= 0 && (s.season() != dateSeason || s.day() != dateDay)) {
             return false;
         }
-        return afterEvent == null || s.seenEvent(afterEvent) && s.daysSince(afterEvent) <= afterDays;
+        String event = "tails_2".equals(afterEvent) && "tails".equals(s.farmer()) ? "sonic_2t" : afterEvent;
+        return event == null || s.seenEvent(event) && s.daysSince(event) <= afterDays;
     }
 
     /** How strongly the line competes: specific lines win more often than general ones. */

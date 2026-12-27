@@ -61,8 +61,8 @@ final class ParadeScreen extends FestivalScreen {
 
     @Override
     void step() {
-        freezeInput();
         boolean skip = (shell.in.confirm || shell.in.act);
+        freezeInput();
         play.update(shell);
         switch (phase) {
             case 0 -> {

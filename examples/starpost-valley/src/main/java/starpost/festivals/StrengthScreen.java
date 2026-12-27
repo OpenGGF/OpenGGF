@@ -65,7 +65,8 @@ final class StrengthScreen implements Screen {
                 int rings = Fair.strengthRings(peak);
                 game.rings += rings;
                 lastRang = rang;
-                boolean gotDog = rang && fair.festivals.takePrize("bell." + FestivalBook.FAIR) && game.catalog.hasItem("chili_dog");
+                boolean gotDog = rang && game.catalog.hasItem("chili_dog")
+                        && game.inventory.fits(game.item("chili_dog"), 1) && fair.festivals.takePrize("bell." + FestivalBook.FAIR);
                 if (gotDog) {
                     game.inventory.add(game.item("chili_dog"), 1);
                 }

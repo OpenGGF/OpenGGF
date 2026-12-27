@@ -74,6 +74,7 @@ public final class TownController extends AbstractObjectInstance implements ModR
                     }
                 }
                 if (nearest!=null) town.talk(nearest.id());
+                else if (town.presentation()!=null && town.presentation().canDig(x)) town.request("dig",null,x,y);
             }
         }
         if (entity instanceof AbstractPlayableSprite player) {
