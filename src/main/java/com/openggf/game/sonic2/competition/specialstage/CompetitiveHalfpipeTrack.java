@@ -169,7 +169,7 @@ public final class CompetitiveHalfpipeTrack {
             default -> -1;
         };
         if (verticalTable >= 0) {
-            int row = (byte) rom.readU8(verticalTable + lastAnimationFrame);
+            int row = (byte) rom.readU8(address(rom, verticalTable) + lastAnimationFrame);
             if (row >= 0) {
                 // SSTrack_ApplyVscroll zero-extends each byte, including $FF.
                 // Native word wrapping preserves the shipped FixBugs=0 result.
