@@ -1255,7 +1255,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private static final class Sonic3kCrossGameDonorProvider implements CrossGameDonorProvider, com.openggf.game.internal.DonorLifeArt {
         @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
                 throws java.io.IOException { return Sonic3kCharacterFont.title(rom); }
-        @Override public int lifeArtAddress(String character) {
+        @Override public int lifeArtAddress(RomByteReader reader, String character) {
             return S3kPlayerArt.forCode(character, GameServices.configuration()).lifeArt;
         }
 
