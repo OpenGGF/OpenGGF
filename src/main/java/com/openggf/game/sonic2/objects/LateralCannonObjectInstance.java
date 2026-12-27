@@ -196,7 +196,8 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
         // addq.b #2,routine(a0) / clr.b anim(a0) / move.w #$A0,objoff_2A(a0)
         routine = Routine.EXTEND_ANIM;
         animIndex = 0;
-        animTimer = ANIM_DELAY;
+        // loc_3BDC6 (s2.asm:80764-80767) loads the first pose on the next pass.
+        animTimer = ANIM_DELAY + 1;
         mappingFrame = EXTEND_FRAMES[0];
         timer = EXTEND_TIMER;
         phaseMatchedVIntRunCount = vIntRunCount;
@@ -207,7 +208,7 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
     // ========================================================================
 
     /**
-     * Play an animation sequence. When the sequence reaches the end ($FC = loop),
+     * Play an animation sequence. When the sequence reaches the end ($FC = advance routine),
      * advance to the next routine.
      * <p>
      * ROM: lea (Ani_objBE).l,a1 / jsrto JmpTo25_AnimateSprite
@@ -251,12 +252,12 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
      */
     private void updateExtendedHold(AbstractPlayableSprite player, int vIntRunCount) {
         timer--;
-        if (timer < -2) {
+        if (timer == 0) {
             // Timer expired - start retracting
             // addq.b #2,routine(a0) / move.b #1,anim(a0)
             routine = Routine.RETRACT_ANIM;
             animIndex = 0;
-            animTimer = ANIM_DELAY;
+            animTimer = ANIM_DELAY + 1;
             mappingFrame = RETRACT_FRAMES[0];
             retractEnteredVIntRunCount = vIntRunCount;
 
@@ -264,8 +265,6 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
             dropStandingPlayers(player);
             return;
         }
-        // Platform collision is handled by the SolidObjectProvider interface;
-        // isSolidFor() returns true only for frames 3 and 4
     }
 
     /**
@@ -275,8 +274,8 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
     private void dropStandingPlayers(AbstractPlayableSprite mainChar) {
         ObjectManager objectManager = services().objectManager();
 
-        // bclr #p1/p2_standing_bit,status(a0) / bclr #status.player.on_object,status(a1)
-        // bset #status.player.in_air,status(a1)
+        // loc_3B7BC (s2.asm:80210-80235), fixBugs=0, names an NPC bit for
+        // each rider. It is bit 3 in both cases, as is the fixed on_object bit.
         for (PlayableEntity participant : playerParticipants(mainChar)) {
             if (objectManager.isRidingObject(participant, this)) {
                 objectManager.clearRidingObject(participant);
@@ -353,8 +352,9 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean isSolidFor(PlayableEntity playerEntity) {
-        // loc_3BE04 (s2.asm:80789-80800) releases the rider on all other frames.
-        return mappingFrame == 3 || mappingFrame == 4;
+        // Only loc_3BDD4 (s2.asm:80770-80782) calls loc_3BE04. On the
+        // $FC pass the routine has changed but the first decrement is still due.
+        return routine == Routine.EXTENDED_HOLD && timer < EXTEND_TIMER;
     }
 
     @Override

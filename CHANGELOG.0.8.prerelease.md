@@ -70,7 +70,8 @@ under the matching area heading; see the
   Disappearing blocks in Casino Night now drop the right player.
 - **Sonic 2 vines** let you grab again as soon as the cooldown ends.
   Losing your grip on a moving vine without jumping leaves its switch on.
-- **Wing Fortress in Sonic 2** no longer lets you land on a retracted cannon.
+- **Wing Fortress in Sonic 2** lets you land on a cannon only while it is
+  fully extended. You fall as soon as it starts to retract.
 - **Mystic Cave in Sonic 2** puts the solid surface under the raised drawbridge
   on the correct side when it swings down.
   Gates only become solid when they finish closing.
