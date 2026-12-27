@@ -1127,6 +1127,19 @@ public class TestTouchResponseManager {
         verify(player, never()).applyHurtOrDeath(anyInt(), any(DamageCause.class), anyBoolean());
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"1,164,true", "1,180,false", "3,164,false"})
+    void unshieldedGlideReflectsOnlyOnBodyContact(int flag, int x, boolean expected) {
+        Knuckles knuckles = mockKnucklesTouchPlayer(GameRules.SONIC_3K);
+        when(knuckles.getDoubleJumpFlag()).thenReturn(flag);
+        var shot = new MockShieldTouchObject(x, 112, 0x98, 8);
+        setupTableSize(0x18, 4, 4);
+        objectManager.addDynamicObject(shot);
+        objectManager.update(0, knuckles, List.of(), 1);
+        assertEquals(expected, shot.wasShieldDeflected);
+        if (expected) verify(knuckles, never()).applyHurtOrDeath(anyInt(), any(DamageCause.class), anyBoolean());
+    }
+
     @Test
     public void realShieldDeflectsShieldReactiveHurtObject() {
         when(player.getGameRules()).thenReturn(GameRules.SONIC_3K);

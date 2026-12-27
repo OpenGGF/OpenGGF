@@ -2553,6 +2553,22 @@ public class TestSolidObjectManager {
     }
 
     @Test
+    void groundedCeilingEdgeKillsOnlyWithoutTheSideEscapeRule() {
+        for (boolean firstGame : new boolean[]{true, false}) {
+            var cylinder = new TestSolidObject(100, 100, new SolidObjectParams(43, 96, 97));
+            var manager = firstGame ? s1ContactManager(cylinder)
+                    : buildManager(cylinder, new TestObjectServices().withGameModule(new Sonic2GameModule())
+                            .withCamera(new Camera(SonicConfigurationService.createStandalone()))
+                            .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry()));
+            var player = s1ContactPlayer(132, 210);
+            if (!firstGame) player.useGameRules(GameRules.SONIC_2);
+            player.setYSpeed((short) 0);
+            runObjectPass(manager, player);
+            assertEquals(firstGame, player.getDead());
+        }
+    }
+
+    @Test
     public void groundedBottomSquashProfileAppliesBeforeVerticalSpeedTest() {
         for (boolean alwaysSquashes : new boolean[] {false, true}) {
             TestSolidObject object = new TestSolidObject(100, 100, new SolidObjectParams(32, 8, 8)) {

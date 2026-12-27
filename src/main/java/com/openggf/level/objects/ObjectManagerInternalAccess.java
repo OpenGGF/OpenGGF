@@ -277,6 +277,9 @@ public final class ObjectManagerInternalAccess {
                 enableTouchResponses, false, false, null);
     }
 
+    /** Full-solid underside behaviour once the vertical collision axis has won. */
+    public enum GroundedSquash { KILL_TO_EDGE }
+
     /** An ordinary world can replace the dynamic slots' routines with retained display. */
     @FunctionalInterface
     public interface DynamicDeathDisplay {

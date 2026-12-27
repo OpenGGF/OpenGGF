@@ -297,6 +297,10 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * Session-persistent state (score, lives, emeralds) is NOT reset.
      */
     public void resetForLevel() {
+        // Level_ClrRam (s2.asm:4806-4811) clears Misc_Variables, including WFZ_SCZ_Fire_Toggle.
+        // Level_ClrRam (sonic.asm:2739-2743) clears v_levelvariables, including v_itembonus.
+        wfzFireToggle = false;
+        resetItemBonus();
         levelDebugPlacement.resetLevel();
         endOfLevelActive = false;
         endOfLevelFlag = false;
