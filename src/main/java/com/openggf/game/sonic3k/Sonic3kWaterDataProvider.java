@@ -196,7 +196,7 @@ public class Sonic3kWaterDataProvider implements WaterDataProvider {
 
         // AIZ2: custom state machine
         if (zoneId == Sonic3kZoneIds.ZONE_AIZ && actId == 1) {
-            return new Aiz2DynamicWaterHandler();
+            return new Aiz2DynamicWaterHandler(character == PlayerCharacter.KNUCKLES);
         }
 
         // HCZ1: threshold table (word_6E8C)

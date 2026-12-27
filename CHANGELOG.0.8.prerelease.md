@@ -72,6 +72,14 @@ under the matching area heading; see the
 - **Sonic CD enemies and platforms:** outside Palmtree Panic they switch to a new
   area's art on a game step. With in-between frames on, one could show the wrong
   tiles for a moment as the camera crossed into the next area.
+- **Angel Island** keeps the water down on Knuckles' route and repeats the
+  shake when you rewind past the switch. The battleship waits for earlier
+  graphics to load and changes colours as it starts loading. Dying stops
+  the ship's scroll and prevents the fire from starting to rise.
+- **Marble Garden** lets the camera rise again when you turn back at the
+  second drill. The left edge stays locked during the terrain change and
+  the stone head starts its platform moving on the same frame.
+  **Carnival Night** keeps the camera in the tunnel between acts.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
 - **When OpenGGF closes after an error, the next launch says so.** On Windows,
