@@ -9,6 +9,9 @@ import com.openggf.mods.run.DeterminismFingerprint;
 import com.openggf.ModSubsystem;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.InputActionMasks;
+import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.control.PlayerInputState;
 import com.openggf.data.Rom;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
@@ -145,16 +148,12 @@ public final class AttemptReplayHarness {
             byte[] encodedFrame = new byte[GhostFrameCodec.BYTES];
             int simulated = 0;
             for (int frameIndex = 0; frameIndex < recording.frameCount(); frameIndex++) {
-                int mask = recording.heldMaskAt(frameIndex) & 0x1F;
+                var input = replayInput(recording, frameIndex);
                 if (eventIndex < recording.events().size() && recording.events().get(eventIndex).step() == frameIndex) {
                     if (swaps == null) return failure("missing swap applier");
                     swaps.queueForStep(replayEvent(recording.events().get(eventIndex++).event(),receipts));
                 }
-                driver.stepFrame((mask & AbstractPlayableSprite.INPUT_UP) != 0,
-                        (mask & AbstractPlayableSprite.INPUT_DOWN) != 0,
-                        (mask & AbstractPlayableSprite.INPUT_LEFT) != 0,
-                        (mask & AbstractPlayableSprite.INPUT_RIGHT) != 0,
-                        (mask & AbstractPlayableSprite.INPUT_JUMP) != 0);
+                driver.stepFrame(LogicalInputSnapshot.ofPlayers(input, PlayerInputState.neutral()));
                 boolean endOfLevel = GameServices.gameState().isEndOfLevelActive()
                         || GameServices.gameState().isActCompletionSignalActive();
                 var checkpoint = GameServices.level().getCheckpointState();
@@ -165,7 +164,7 @@ public final class AttemptReplayHarness {
                         : GameServices.gameState().getLives() == 0 ? com.openggf.game.arena.RaceClock.Failure.GAME_OVER
                         : GameServices.level().getLevelGamestate().isTimeOver() ? com.openggf.game.arena.RaceClock.Failure.TIME_OVER
                         : com.openggf.game.arena.RaceClock.Failure.NONE;
-                attempt.onFrame(mask, endOfLevel, checkpointIndex,new com.openggf.game.arena.RaceClock(true,0,0,failure));
+                attempt.onFrame(input.heldMask(), endOfLevel, checkpointIndex,new com.openggf.game.arena.RaceClock(true,0,0,failure));
                 if (swaps != null) {
                     if(swaps.consumeSignal()==com.openggf.game.arena.RaceSignal.SWAP_REQUEST)requests.add(simulated);
                     checkApplied(recording,simulated,swaps.consumeApplied());
@@ -256,6 +255,16 @@ public final class AttemptReplayHarness {
                 f.priorityBucket(),f.highPriority(),f.hurt(),f.progress(),f.secondaryPath(),f.shoeKind(),respawn);
     }
 
+    static PlayerInputState replayInput(AttemptInputRecording recording, int frame) {
+        int held = recording.heldMaskAt(frame) & 0x1F;
+        int pressed = recording.pressedMaskAt(frame);
+        // Acts and arenas test the union of A/B/C for jump, independently for held and pressed.
+        // Tails_Test_For_Flight (sonic3k.asm:28663-28668) reads the pressed byte.
+        return PlayerInputState.of(held, pressed,
+                (held & AbstractPlayableSprite.INPUT_JUMP) != 0 ? InputActionMasks.ACTION_A : 0,
+                (pressed & AbstractPlayableSprite.INPUT_JUMP) != 0 ? InputActionMasks.ACTION_A : 0, false, false);
+    }
+
     private static Result replayArena(AttemptInputRecording recording, EngineContext services,
             GameModule root, Consumer<GhostFrame> frames,
             java.util.List<openggf.racing.server.master.VerificationJobQueue.SwapReceipt> receipts) throws Exception {
@@ -279,17 +288,13 @@ public final class AttemptReplayHarness {
             var hash = MessageDigest.getInstance("SHA-256");
             byte[] bytes = new byte[GhostFrameCodec.BYTES];
             var requests = new java.util.ArrayList<Integer>();
-            int eventIndex = 0, simulated = 0, previous = 0;
+            int eventIndex = 0, simulated = 0;
             for (int i=0; i<recording.frameCount(); i++) {
-                int mask = recording.heldMaskAt(i) & 31;
+                var input = replayInput(recording, i);
                 if (eventIndex < recording.events().size() && recording.events().get(eventIndex).step() == i) {
                     if (swaps == null) return failure("missing arena swap applier");
                     swaps.queueForStep(replayEvent(recording.events().get(eventIndex++).event(),receipts));
                 }
-                int pressed = mask & ~previous;
-                var input = com.openggf.control.PlayerInputState.of(mask,pressed,
-                        (mask & 16) != 0 ? com.openggf.control.InputActionMasks.ACTION_A : 0,
-                        (pressed & 16) != 0 ? com.openggf.control.InputActionMasks.ACTION_A : 0,false,false);
                 com.openggf.game.arena.ArenaStep[] output = new com.openggf.game.arena.ArenaStep[1];
                 mode.plcFrameLifecycle().runLogicalIteration(() -> {}, frame -> {
                     com.openggf.game.competition.NativeCompetitionIterationAccess.runAdmitted(frame,
@@ -297,7 +302,7 @@ public final class AttemptReplayHarness {
                     return null;
                 });
                 var step = output[0];
-                attempt.onFrame(mask,arena.trackFinished(),-1,step.race());
+                attempt.onFrame(input.heldMask(),arena.trackFinished(),-1,step.race());
                 if (swaps != null) {
                     if(swaps.consumeSignal()==com.openggf.game.arena.RaceSignal.SWAP_REQUEST)requests.add(simulated);
                     checkApplied(recording,simulated,swaps.consumeApplied());
@@ -306,7 +311,7 @@ public final class AttemptReplayHarness {
                 var ghost = withRespawn(com.openggf.mods.run.NativePlayerPose.fromArena(step.pose()).toGhostFrame(false,
                         Math.clamp(step.race().currentLap(),0,15)),arena.respawned());
                 GhostFrameCodec.encode(ghost,bytes,0); hash.update(bytes); frames.accept(ghost);
-                simulated++; previous = mask;
+                simulated++;
                 if (attempt.phase() == TimeAttackAttempt.Phase.FINISHED) break;
             }
             return new Result(attempt.phase() == TimeAttackAttempt.Phase.FINISHED,attempt.clockStartFrame(),

@@ -197,7 +197,8 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
                 up, down, left, right, jump, p2Mask, p2Start, p1Start));
     }
 
-    private LevelFrameResult stepFrame(LogicalInputSnapshot snapshot) {
+    /** Step with an already sampled pad, preserving press edges independent of held buttons. */
+    public LevelFrameResult stepFrame(LogicalInputSnapshot snapshot) {
         return stepFrame(snapshot, () -> { });
     }
 
