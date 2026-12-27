@@ -39,13 +39,14 @@ public class BalkiryJetObjectInstance extends AbstractObjectInstance implements 
     // From Obj9C_SubObjData
     private static final int PRIORITY = 5;
     private final BalkiryBadnikInstance parent;
+    private boolean initialized;
     private int animTimer;
     private int animFrame;
 
     public BalkiryJetObjectInstance(ObjectSpawn spawn, BalkiryBadnikInstance parent) {
         super(spawn, "BalkiryJet");
         this.parent = parent;
-        this.animFrame = FRAME_A;
+        this.animFrame = -1;
         this.animTimer = 0;
     }
 
@@ -69,6 +70,15 @@ public class BalkiryJetObjectInstance extends AbstractObjectInstance implements 
             return;
         }
 
+        // Obj9C_Init (s2.asm:75142-75155) loads the sheet without displaying.
+        if (!initialized) {
+            initialized = true;
+            return;
+        }
+        if (animFrame < 0) {
+            animFrame = FRAME_A;
+            return;
+        }
         // ROM: AnimateSprite with Ani_obj9C (speed 1, frames 8, 9, loop)
         animTimer++;
         if (animTimer > ANIM_SPEED) {
@@ -102,7 +112,7 @@ public class BalkiryJetObjectInstance extends AbstractObjectInstance implements 
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed()) {
+        if (isDestroyed() || animFrame < 0) {
             return;
         }
 

@@ -212,6 +212,34 @@ class TestSkyChaseSlotOrder {
         return assertInstanceOf(BadnikProjectileInstance.class, NativeSstSlotAccess.currentOwner(objects, 22));
     }
 
+    @Test
+    void jetsLoadThenHoldTheFirstMappingForTwoPasses() throws Exception {
+        start(0);
+        placeBalkiry(16, 0x100);
+        placeTurtloid(0xA0);
+        for (int pass = 1; pass <= 5; pass++) {
+            step(pass);
+            if (pass == 1) {
+                for (int slot : List.of(17, 23)) {
+                    var jet = NativeSstSlotAccess.currentOwner(objects, slot);
+                    var loaded = jet.captureRewindState();
+                    jet.update(2, null);
+                    assertExhaustFrame(slot, slot == 17 ? 8 : 6);
+                    jet.restoreRewindState(loaded);
+                }
+            }
+            assertExhaustFrame(17, pass == 1 ? -1 : pass < 4 ? 8 : 9);
+            assertExhaustFrame(23, pass == 1 ? -1 : pass < 4 ? 6 : 7);
+        }
+    }
+
+    private void assertExhaustFrame(int slot, int expected) throws Exception {
+        var jet = NativeSstSlotAccess.currentOwner(objects, slot);
+        var frame = jet.getClass().getDeclaredField("animFrame");
+        frame.setAccessible(true);
+        assertEquals(expected, frame.getInt(jet));
+    }
+
     private void start(int x) {
         camera.resetState();
         camera.setX((short) x);

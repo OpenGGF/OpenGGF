@@ -32,6 +32,7 @@ public class TurtloidJetInstance extends AbstractObjectInstance implements Rewin
     private int currentX;
     private int currentY;
     private int animFrame;
+    private boolean initialized;
     private int animTimer;
 
     public TurtloidJetInstance(ObjectSpawn spawn, TurtloidBadnikInstance parent) {
@@ -39,7 +40,7 @@ public class TurtloidJetInstance extends AbstractObjectInstance implements Rewin
         this.parent = parent;
         this.currentX = spawn.x();
         this.currentY = spawn.y();
-        this.animFrame = JET_FRAME_1;
+        this.animFrame = -1;
         this.animTimer = ANIM_SPEED;
     }
 
@@ -84,10 +85,19 @@ public class TurtloidJetInstance extends AbstractObjectInstance implements Rewin
             return;
         }
 
+        // Obj9C_Init (s2.asm:75142-75155) loads the sheet without displaying.
+        if (!initialized) {
+            initialized = true;
+            return;
+        }
         // Follow parent position exactly (Obj9C copies parent pos in ROM)
         currentX = parent.getParentX();
         currentY = parent.getParentY();
 
+        if (animFrame < 0) {
+            animFrame = JET_FRAME_1;
+            return;
+        }
         // Animate jet exhaust: alternate between frames 6 and 7
         animTimer--;
         if (animTimer < 0) {
@@ -115,6 +125,7 @@ public class TurtloidJetInstance extends AbstractObjectInstance implements Rewin
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (isDestroyed() || animFrame < 0) return;
         PatternSpriteRenderer renderer = getRenderer(Sonic2ObjectArtKeys.TURTLOID);
         if (renderer == null) return;
 
