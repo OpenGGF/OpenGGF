@@ -55,7 +55,7 @@ public final class Controls {
     private boolean physical;
 
     /** Reads this tick's input. Call once per update before asking for pads. */
-    public void update(SceneContext ctx) {
+    public void update(SceneContext ctx, boolean touchShield) {
         previous.clear();
         previous.putAll(held);
         held.clear();
@@ -69,7 +69,10 @@ public final class Controls {
             devices.add(KEYS_WASD);
             for (PhysicalGamepad g : in.gamepads()) {
                 String id = "PAD" + g.deviceId();
-                held.put(id, gamepad(g));
+                int buttons = gamepad(g);
+                // The Android overlay is a separate, unbindable device.
+                if (touchShield && g.deviceId() == Integer.MAX_VALUE) buttons |= Pad.SHIELD;
+                held.put(id, buttons);
                 devices.add(id);
             }
         } else {

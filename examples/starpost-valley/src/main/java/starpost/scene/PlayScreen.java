@@ -278,10 +278,20 @@ public final class PlayScreen implements Screen {
         shell.sfx(Sfx.STARPOST);
     }
 
+    private static final int SLOT = 18;
+
+    private static int barLeft(int width) {
+        return (width - SLOT * Inventory.HOTBAR) / 2;
+    }
+
     private void hotbar(Shell shell) {
         Inventory inv = shell.game.inventory;
         int before = inv.selected();
-        if (shell.in.hotbarKey >= 0) {
+        var pointer = shell.ctx.mouse();
+        int left = barLeft(shell.width());
+        if (pointer.leftPressed() && pointer.over(left, shell.height() - SLOT, SLOT * Inventory.HOTBAR, SLOT)) {
+            inv.select((pointer.x() - left) / SLOT);
+        } else if (shell.in.hotbarKey >= 0) {
             inv.select(shell.in.hotbarKey);
         }
         if (shell.in.nextTool) {
@@ -395,7 +405,7 @@ public final class PlayScreen implements Screen {
     private static void drawHotbar(Shell shell,SceneCanvas canvas,long ticks) {
         Game game = shell.game;
         Inventory inv = game.inventory;
-        int slot = 18, x0 = (canvas.width() - slot * Inventory.HOTBAR) / 2, y = canvas.height() - 18;
+        int slot = SLOT, x0 = barLeft(canvas.width()), y = canvas.height() - SLOT;
         canvas.fill(x0 - 2, y - 2, slot * Inventory.HOTBAR + 4, 20, 0xB0000818);
         for (int i = 0; i < Inventory.HOTBAR; i++) {
             int x = x0 + i * slot;

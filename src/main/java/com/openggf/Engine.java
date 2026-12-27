@@ -1000,7 +1000,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (action == HostWindow.TouchAction.UP) touchPadContacts.remove(pointer);
 			return;
 		}
-		if (context == TouchControlContext.SCENE) {
+		// A scene running over a level still receives pointer input. The
+		// gameplay controls above keep their own contacts for the whole drag.
+		if (context == TouchControlContext.SCENE
+				|| context == TouchControlContext.MOD_GAMEPLAY && gameLoop.hostedRuns.hasSceneOverlay()) {
 			touchPointer.touchScene(inputHandler, pointer, action, x, y);
 		} else if (context == TouchControlContext.ENGINE || context == TouchControlContext.TITLE
 				|| context == TouchControlContext.MENU) {

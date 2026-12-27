@@ -104,6 +104,10 @@ whoever broke it.
 Press attack (or start) on any controller at the character screen to join. Two people can share
 the keyboard.
 
+On Android, tap a portrait to choose a fighter. In a match, A attacks,
+B jumps and C uses a special. Hold the picture clear of the controls to
+shield. Roll with a direction or grab with A while shielding.
+
 | Action | Keyboard (arrows) | Keyboard (WASD) | Gamepad |
 | --- | --- | --- | --- |
 | Move | Arrow keys | W A S D | D-pad / left stick |

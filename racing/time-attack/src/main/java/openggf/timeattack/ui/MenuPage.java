@@ -100,14 +100,16 @@ public final class MenuPage {
     }
 
     /** The keys a page names this tick, for the device pressed last ({@link #controller}). */
-    public record Keys(boolean pad, String confirm, String back, String start, String select) {
+    public record Keys(boolean pad, String confirm, String back, String start, String select, String details) {
+        public Keys(boolean pad, String confirm, String back, String start, String select) {
+            this(pad, confirm, back, start, select, pad ? "R3" : "F1");
+        }
+
         /** Before any input: the keyboard's own keys. */
         public static Keys keyboard() { return new Keys(false, "ENTER", "ESC", "ENTER", ""); }
 
-        /** The details key: F1 on a keyboard, R3 (the right stick press) on any controller. */
-        public String details() { return pad ? "R3" : "F1"; }
-
         public static Keys of(ViewInput input, Keys previous) {
+            if (input.touchPad()) return new Keys(true, "A", "B", "START", "A", "C");
             boolean pad = controller(input, previous == null ? false : previous.pad());
             ButtonPrompts.Button a = ButtonPrompts.Button.A;
             ButtonPrompts.Button c = ButtonPrompts.Button.C;

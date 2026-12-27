@@ -125,7 +125,8 @@ public final class Game {
     public void update() {
         ticks++;
         voices.tick(ticks);
-        controls.update(ctx);
+        // Outside a fight the same pointer picks fighters and changes costumes.
+        controls.update(ctx, screen instanceof BattleScreen && ctx.mouse().inside() && ctx.mouse().leftDown());
         if (fadeDir > 0) {
             fade += 2;
             if (fade >= 12) {

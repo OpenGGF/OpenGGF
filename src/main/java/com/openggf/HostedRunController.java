@@ -119,6 +119,10 @@ final class HostedRunController {
         return host != null;
     }
 
+    boolean hasSceneOverlay() {
+        return overlay != null;
+    }
+
     RunSpec spec() {
         return spec;
     }

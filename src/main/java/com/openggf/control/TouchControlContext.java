@@ -35,7 +35,7 @@ public enum TouchControlContext {
         return primary == Action.JUMP;
     }
 
-    /** A small Start disc beside pause, for menus that a mod runs inside a level. */
+    /** A level with extra actions and Start while mods are active. */
     public boolean startButton() {
         return this == MOD_GAMEPLAY;
     }

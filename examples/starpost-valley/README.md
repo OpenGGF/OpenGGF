@@ -78,6 +78,9 @@ facades even when publication fails.
 | Options (in the inventory) | O | — |
 | Hotbar | Q / E, 1-0, mouse wheel | — |
 
+On Android, tap a slot at the bottom of the farm to equip it. In the
+inventory use A to confirm, B to close and C for Options.
+
 ## How to play
 
 If you know *Stardew Valley*, you know the rhythm; the names are Sonic's.

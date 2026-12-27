@@ -1,6 +1,7 @@
 package starpost.scene;
 
 import com.openggf.mods.scene.SceneCanvas;
+import com.openggf.mods.scene.SceneButtons;
 import com.openggf.mods.scene.SceneDraw;
 import starpost.core.Calendar;
 import starpost.core.Game;
@@ -34,7 +35,9 @@ public final class InventoryMenu implements Screen {
             shell.pop();
             return;
         }
-        if (shell.ctx.keyPressed(com.openggf.mods.scene.SceneKeys.O)) {
+        // The touch pad has no O key. A remains confirm in the inventory.
+        if (shell.ctx.keyPressed(com.openggf.mods.scene.SceneKeys.O)
+                || shell.ctx.buttonPressed(SceneButtons.C) && shell.ctx.physicalInput().gamepad(Integer.MAX_VALUE) != null) {
             shell.push(new OptionsMenu(true));
             return;
         }

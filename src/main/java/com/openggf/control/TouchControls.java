@@ -149,24 +149,44 @@ public final class TouchControls implements GamepadStateSource {
                     Math.max(padTop + padRadius, movement.bottom - lift - padRadius), padRadius);
             Disc jump = new Disc(action.x(jumpRadius, margin), jumpBottom - jumpRadius, jumpRadius);
             if (context.startButton()) {
-                buttons = new SceneButtons(new Disc(0, 0, 0), new Disc(0, 0, 0),
-                        startDisc(secondary, top, smallRadius, gap, List.of(pause, rewind, jump, pad)));
+                // Mod levels can distinguish all three actions (e.g. Survey and Cancel
+                // in Putt-Putt). Keep jump and the floating stick at gameplay size.
+                Disc start = extraDisc(secondary, top, smallRadius, smallRadius, gap, pause, rewind, jump, pad);
+                Side other = action == west ? east : west;
+                Disc b = actionDisc(action, other, top, smallRadius, gap, pause, rewind, jump, pad, start);
+                Disc c = actionDisc(action, other, top, smallRadius, gap, pause, rewind, jump, pad, start, b);
+                buttons = new SceneButtons(b, c, start);
             }
             return new Layout(scale, width, height, pad, jump, pause, rewind, buttons,
                     movement.left, movement.right, padTop, bottom, movement.bottom, padding);
         }
 
-        /** Beside pause and rewind, else under them: the first spot clear of every other control. */
-        private static Disc startDisc(Side side, int top, int radius, int gap, List<Disc> others) {
+        private static Disc actionDisc(Side action, Side other, int top, int radius, int gap, Disc... others) {
+            // Allow a pair above jump. With movement and jump on the same side,
+            // use the opposite edge if the entire column is already occupied.
+            for (Side side : List.of(action, other)) {
+                // Shrink only the extra disc on a crowded edge. Keep its second
+                // row below the original full-size pause and rewind controls.
+                int limit = Math.min(radius, (side.width() - gap) / 4);
+                for (int r = limit; r >= Math.max(1, (radius + 1) / 2); r--) {
+                    Disc disc = extraDisc(side, top, r, radius, gap, others);
+                    if (disc.radius() > 0) return disc;
+                }
+            }
+            return new Disc(0, 0, 0);
+        }
+
+        private static Disc extraDisc(Side side, int top, int radius, int rowRadius, int gap, Disc... others) {
             int step = 2 * radius + gap;
             for (int row = 0; row < 3; row++) {
-                for (int column = 0; column < 3; column++) {
-                    Disc candidate = new Disc(side.x(radius, column * step), top + radius + row * step, radius);
-                    if (candidate.y() + radius <= side.bottom && others.stream().noneMatch(other -> other.radius() > 0
-                            && Math.hypot(candidate.x() - other.x(), candidate.y() - other.y())
-                                    < candidate.radius() + other.radius() + gap)) {
-                        return candidate;
+                candidate: for (int column = 0; column < 3; column++) {
+                    int x = side.x(radius, column * step), y = top + radius + row * (2 * rowRadius + gap);
+                    if (y + radius > side.bottom) break;
+                    for (Disc other : others) {
+                        if (other.radius() > 0 && Math.hypot(x - other.x(), y - other.y())
+                                < radius + other.radius() + gap) continue candidate;
                     }
+                    return new Disc(x, y, radius);
                 }
             }
             return new Disc(0, 0, 0);

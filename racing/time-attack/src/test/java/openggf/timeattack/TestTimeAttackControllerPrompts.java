@@ -115,6 +115,23 @@ class TestTimeAttackControllerPrompts {
     }
 
     @Test
+    void touchCOpensDetailsAndLeavesTheSelectionAlone() {
+        open();
+        boolean[] buttons = new boolean[15];
+        pads.set(List.of(GamepadStateSource.DeviceState.connected(Integer.MAX_VALUE, "Touch controls", buttons, 0, 0)));
+        tick();
+        // The C disc is the virtual pad's east button.
+        buttons[GLFW_GAMEPAD_BUTTON_B] = true;
+        pads.set(List.of(GamepadStateSource.DeviceState.connected(Integer.MAX_VALUE, "Touch controls", buttons, 0, 0)));
+        tick();
+        scene.draw(null, new openggf.timeattack.ui.RecordingSceneCanvas(320));
+        assertFalse(scene.detailsVisibleLines().isEmpty());
+        assertEquals("C", scene.keysForTest().details());
+        assertTrue(launched.isEmpty());
+        assertTrue(exits.isEmpty());
+    }
+
+    @Test
     void padCapsNameEachFamilysButtonsAndThoseButtonsConfirmAndGoBack() {
         open();
         String[][] families = {{"Xbox Wireless Controller", "X", "A", "Start"},

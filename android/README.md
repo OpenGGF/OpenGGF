@@ -114,6 +114,19 @@ One built-in mod needs a specific setup:
   picture. Choose both in the Sonic 3&K **Game Setup** before you press
   **Start**; otherwise the start fails and the mod is switched off.
 
+When a mod is active in a level, Jump still sends A. The smaller B and C
+buttons send separate actions. In **Putt-Putt Paradise** use C to survey
+and B to cancel a shot. In **Act Practice**, press B and C together
+to retry. In **Post Two Ambush** use C to go back in the retry menu.
+
+- **Tractor Factor** — Hold the picture away from the controls for nitro.
+- **Super Sonic Bros** — In a fight, hold the picture to shield. Tap A to
+  attack, B to jump and C for a special.
+- **Starpost Valley** — Tap a slot on the farm's tool bar to equip it.
+  In the inventory A confirms and C opens Options.
+- **Time Attack** — On menus showing Details, tap C to read the full text.
+  A or Start still confirms a choice.
+
 In **Sitar Hero**, tap the notes where they reach the bottom of the lanes.
 For chords, hold the labelled frets and strum with Up or Down. See the
 [full touch controls](../examples/sitar-hero/README.md#controls).

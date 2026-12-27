@@ -131,6 +131,13 @@ under the matching area heading; see the
 
 ## Android
 
+- In levels with mods, **B and C** now work alongside Jump and Start.
+  You can survey and cancel shots in **Putt-Putt Paradise**, use all three
+  lanes in **Chaos Mode** and press B and C together to retry **Act Practice**.
+- Hold the picture to shield in **Super Sonic Bros** or fire the nitro in
+  **Tractor Factor**. Tap a tool to equip it on your **Starpost Valley**
+  farm. C opens Options in the inventory and Details in **Time Attack** menus.
+
 - In **Sitar Hero**, tap a lane to play a note, hold for a sustain or
   use the touch buttons to play chords and drums. Start pauses the song.
 
