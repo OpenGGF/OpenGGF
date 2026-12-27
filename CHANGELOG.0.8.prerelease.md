@@ -131,7 +131,8 @@ under the matching area heading; see the
 
 ## Android
 
-- In levels with mods, **B and C** now work alongside Jump and Start.
+- Mods in levels now receive separate **B and C** presses alongside Jump
+  and Start. Scenes over a level also receive touches on the picture.
   You can survey and cancel shots in **Putt-Putt Paradise**, use all three
   lanes in **Chaos Mode** and press B and C together to retry **Act Practice**.
 - Hold the picture to shield in **Super Sonic Bros** or fire the nitro in

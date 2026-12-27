@@ -139,13 +139,14 @@ difficulty for that gig.
 On **Android**, tap a lane at the strike line to play a single note and keep
 your finger down for its tail. For chords, hold the frets and strum with
 Up or Down. The touch buttons A, B and C play the first three frets.
-Left and Right play the fourth and fifth. On Bongos those same five
-buttons strike the four pads and the kick. Tap the upper left of the
-picture for Star Power or hold the upper right for whammy. Start pauses.
+Left plays the fourth from Medium up. Right plays the fifth on Hard
+and Expert. On Bongos those same five buttons strike the four pads
+and the kick. Tap the upper left of the picture for Star Power or hold
+the upper right for whammy. Start pauses.
 
-These fixed touch controls belong to player one. A tap on the picture
-tracks one finger, so use the buttons for simultaneous notes. Touch
-doesn't change the bindings you saved for a controller or keyboard.
+These fixed touch controls belong to player one. You can alternate thumbs
+on the picture. The most recent finger takes over, so use the buttons
+for simultaneous notes. Touch leaves your saved bindings alone.
 
 Player 1 starts on the first pad and player 2 on the second. The table uses
 Xbox button names. You can set up either player with one pad. The pad that

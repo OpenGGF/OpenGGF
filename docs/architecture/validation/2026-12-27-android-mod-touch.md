@@ -20,7 +20,14 @@ quality and physical devices are outside the check.
    the screen during loading with no keyboard, then fit above the keyboard
    when play starts. Check that the character, words and ground are visible.
 4. Dismiss the keyboard with Android Back. The surface returns to 720 pixels
-   high. Tap the game to reopen the keyboard without leaving the scene.
+   high. Tap A and check the keyboard stays hidden, then tap the picture
+   to reopen it. The keyboard margin already removes the navigation bar
+   from the surface, so its inset must not shrink the controls again.
+
+In the API 34 check the Pause disc was about 25 pixels across with the
+keyboard open at `c25faece21`. Subtracting the keyboard margin from the
+bottom inset brought it to about 40. After Back, pressing A or Pause
+kept Android’s `mInputShown` false. A picture tap changed it to true.
 
 Android 10 has no typed IME inset. With adjust-nothing its window reported
 the bottom of the visible area at 636, the navigation bar, even with the
@@ -39,11 +46,26 @@ The mod reads the virtual pad through PhysicalInput, using the Android
 overlay's current device ID and standard button positions. That ID cannot
 be saved as a PhysicalBinding. No public API or saved binding changes.
 `TouchPerformanceTest` covers a simultaneous chord and strum, drum hits
-with kick and pause isolation. The screen pointer supplies one contact,
+with kick and pause isolation. It also drives the steering pad at 25–40°
+from vertical. Before filtering unused frets, all five angled strums
+missed. Easy has three melodic lanes and Medium has four, so Left
+still counts on Medium. Hard and Expert keep both directions.
+
+The latest finger takes over the scene pointer. A scene host test checks
+that a second thumb supplies a fresh press and lifting the first thumb
+leaves the second held. Only one picture position is sampled per tick,
 so chords use the independent button contacts. Multi-finger play has
 not been judged on a physical phone.
 
-On the final APK, three simultaneous emulator contacts on A, B and Down
+On API 34 with a 960 × 720 display and 4:3 selected, a hold at (202, 484)
+lit Down at `c25faece21`. The same point cleared the steering pad after
+moving it up. Hold (246, 484) in the first lane and press (654, 484)
+with another finger. The first target lit up, then the third. Lifting
+the first finger left the third target lit. The input test also checks
+the strip from y=150 to y=189 on 4:3 and square layouts with either
+steering hand.
+
+At `c25faece21`, three simultaneous emulator contacts on A, B and Down
 lit both targets and strummed. The unsynchronised chord missed. Single
 taps scored 303 in another run. With emulator audio disabled, one resume
 showed Audio Interrupted. Retry restored play. This does not establish
@@ -60,7 +82,7 @@ late unlocks, multiplayer or timing.
 
 | Mod | Touch route and limits |
 | --- | --- |
-| Sonic Survivors | Sonic 2, camp, tap the small ▶ beside Pause. The run started at 5:00 on the release APK. The larger Pause button opens the host menu. The disc was already present in `d9776c1b82`. The final APK passed the same check at 16:9. |
+| Sonic Survivors | Sonic 2, camp, tap the small ▶ beside Pause. The run started at 5:00 on the release APK. The larger Pause button opens the host menu. The disc was already present in `d9776c1b82`. The first PR build passed the same check at 16:9. |
 | Three Islands | New Game, Green Hill, Start to open and close the party menu. |
 | Eggman's Sky | Skip the log, reach the stranded Egg Mobile and fire. Some hints show keyboard keys. |
 | Flappy Tails | Classic, pause and resume with Start, flap with A. |
@@ -91,10 +113,28 @@ mod access to the same actions it already handles on a controller.
 separate actions and clearance from other buttons. The new mod mappings
 identify the Android virtual controller through its existing reserved
 device ID. Changes to the Time Attack menu do not alter race mechanics
-or results.
+or results. A keyboard press restores Enter, Esc and F1 in those menus,
+even while the touch pad is present.
 
-A few menus and HUDs still show keyboard or controller names. The
-Tractor Factor gauge and the Starpost Valley inventory footer are examples.
+With a desktop pad and a left click, Tractor Factor fired the jet and
+Starpost Valley selected a slot in the first patch. Both now require
+the touch device for these actions. The same pointer sample still worked
+with the virtual pad. Run Tractor Factor’s `WorkshopTextTest` from the mod
+root with the engine fonts on the classpath. Removing Noto Sans Arabic UI
+reproduced the reported 65-pixel label in a 58-pixel space. The packaged
+fonts passed all 19 locales.
+
+## Remaining gaps
+
+B or C can disappear in custom control layouts. With movement and Pause
+on the right, Jump and Rewind on the left, Rewind enabled, 125% controls,
+320 dpi and an 84-pixel bottom inset, `TouchControls.Layout.fit` returned
+no C at 1280 × 720 and neither B nor C at 1600 × 720. Both checks used
+a full-height viewport.
+
+Act Practice, Tractor Factor and Starpost Valley still have prompts
+that name keys or controller buttons.
+
 Rebinding physical keys requires a keyboard. A second simultaneous
 player needs another input device. This pass did not test online
 sessions, external controllers, all languages, every display cutout,
