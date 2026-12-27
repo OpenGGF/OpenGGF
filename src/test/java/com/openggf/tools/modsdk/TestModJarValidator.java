@@ -122,6 +122,43 @@ class TestModJarValidator {
     }
 
     @Test
+    void musicThatWouldSwitchTheModOffAtLaunchIsAWarning() throws Exception {
+        var entries = validEntries();
+        entries.put("audio/audio-manifest.yaml", audioManifest(0, null));
+        entries.put("audio/test.wav", silence(1_800));
+        Path jar = jar(entries);
+        assertTrue(new ModJarValidator().validate(jar).findings().stream().noneMatch(finding -> finding.code().startsWith("AUDIO_")));
+        // The 8 kHz file needs 10,800 bytes at 48 kHz.
+        var report = new ModJarValidator(com.openggf.io.ModInputLimits.loweringBuilder().maxAudioCacheBytes(9_000).build()).validate(jar);
+        assertTrue(report.valid(), report.findings().toString());
+        assertCode(report, "AUDIO_LAUNCH_MEMORY_EXCEEDED");
+    }
+
+    @Test
+    void launchMemoryIsCountedInTheManifestsOrder() throws Exception {
+        // Preparing a file needs room beside the ones before it, so the long file only fits when it comes first.
+        var limits = com.openggf.io.ModInputLimits.loweringBuilder().maxAudioCacheBytes(9_500).build();
+        for (boolean longFirst : new boolean[] {true, false}) {
+            var entries = validEntries();
+            String track = "  - id: %s\n    assetPath: audio/%s.wav\n    loop: false\n    loopStartFrame: 0\n    gain: 1.0\n    tempoEffects: false\n";
+            entries.put("audio/audio-manifest.yaml", ("formatVersion: 1\ntracks:\n" + (longFirst
+                    ? track.formatted("z", "long") + track.formatted("a", "short")
+                    : track.formatted("z", "short") + track.formatted("a", "long"))).getBytes(StandardCharsets.UTF_8));
+            entries.put("audio/long.wav", silence(1_000));
+            entries.put("audio/short.wav", silence(400));
+            var findings = new ModJarValidator(limits).validate(jar(entries)).findings().stream()
+                    .filter(finding -> finding.code().startsWith("AUDIO_")).map(ModJarValidator.Finding::code).toList();
+            assertEquals(longFirst ? List.of() : List.of("AUDIO_LAUNCH_MEMORY_EXCEEDED"), findings);
+        }
+    }
+
+    private static byte[] silence(int pcmBytes) throws Exception {
+        byte[] wav = java.util.Arrays.copyOf(tinyWav(), 44 + pcmBytes);
+        java.nio.ByteBuffer.wrap(wav).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(4, wav.length - 8).putInt(40, pcmBytes);
+        return wav;
+    }
+
+    @Test
     void reportsAudioManifestAssetDecodeAndLoopRules() throws Exception {
         Map<String, byte[]> malformedManifest = validEntries();
         malformedManifest.put("audio/audio-manifest.yaml", "formatVersion: nope\n".getBytes(StandardCharsets.UTF_8));

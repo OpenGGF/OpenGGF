@@ -450,7 +450,7 @@ public final class ProjectScaffolder {
                 .map(p -> Character.toUpperCase(p.charAt(0)) + p.substring(1)).toList());
     }
 
-    private static void deleteTree(Path root, Throwable failure) {
+    static void deleteTree(Path root, Throwable failure) {
         if (!Files.exists(root)) return;
         try (var paths = Files.walk(root)) {
             for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);

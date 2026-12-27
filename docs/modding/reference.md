@@ -24,7 +24,7 @@ whole screen. A scene can still need a ROM if it uses the game's pictures or mus
 
 | You see… | What it does |
 | --- | --- |
-| `ggfmod` | [Creates a project, converts art and levels, validates, packages and runs mods](ggfmod.md). |
+| `ggfmod` | [Creates a project, starts one from your Sonic 3 A.I.R. mod, converts art and levels, validates, packages and runs mods](ggfmod.md). |
 | `ggfmod catalogue` | [Build and verify a signed local catalogue](formats/catalogue.md) for data mods. |
 | `META-INF/openggf-mod.yaml` | [Describes the mod](formats/manifest.md), its version and the games it needs. [IDs and names](concepts/id-semantics.md) explains how two mods can both have a `runner`. |
 | `META-INF/openggf-settings.yaml` | [Offer switches, choices and sliders](settings.md). Choose one settings format per mod. |

@@ -150,6 +150,34 @@ class TestModAudioPreparer {
     }
 
     @Test
+    void theCreatorBudgetPredictsWhatThePreparerRefuses() throws Exception {
+        var entries = new java.util.LinkedHashMap<String, byte[]>();
+        entries.put("audio/a.wav", wav(48_000, new short[4_000]));
+        entries.put("audio/b.wav", wav(8_000, new short[900]));
+        entries.put("audio/c.wav", wav(44_100, 2, new short[6_000]));
+        ModDescriptor owner = descriptor("budget", List.of(), entries);
+        var tracks = new ArrayList<ModAudioTrack>();
+        for (String path : entries.keySet()) tracks.add(track("budget", path.substring(6, 7), path, false, 0, OptionalLong.empty()));
+        // The same file again costs nothing more.
+        tracks.add(track("budget", "again", "audio/a.wav", false, 0, OptionalLong.empty()));
+        int accepted = 0, refused = 0;
+        for (int capacity = 24_000; capacity < 84_000; capacity += 750) {
+            ModInputLimits limits = ModInputLimits.loweringBuilder().maxAudioCacheBytes(capacity).build();
+            var budget = new ModAudioLaunchBudget(limits);
+            for (ModAudioTrack track : tracks) {
+                byte[] encoded = entries.get(track.assetPath());
+                budget.add(encoded, new PcmDecoder().decode(track.assetPath(), encoded, ModInputLimits.production()));
+            }
+            var sink = new RecordingSink(new ModStateSaveResult.Saved());
+            new ModAudioPreparer(root(), limits, new ModRuntimeFindingStore(), sink)
+                    .prepare(new EffectiveModCatalog(List.of(owner)), new ModTrackRegistry(tracks), 48_000).close();
+            assertEquals(!sink.calls.isEmpty(), budget.exceeded(), "at " + capacity + " bytes");
+            if (budget.exceeded()) refused++; else accepted++;
+        }
+        assertTrue(accepted > 5 && refused > 5, accepted + " accepted, " + refused + " refused");
+    }
+
+    @Test
     void sharedTrackCacheCannotBypassOneShotDurationLimit() throws Exception {
         ModDescriptor owner = descriptor("shared-limit", List.of(), Map.of(
                 "audio/shared.wav", wav(8_000, new short[8_001])));

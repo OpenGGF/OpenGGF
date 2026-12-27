@@ -64,6 +64,13 @@ and are part of this branch too. Add entries under the matching area heading; se
     [converter](android/README.md#import-a-mod). Android 10 to 13 accept data packs.
   - The code-mod **Marketplace** has no feed. No build includes one, and the isolated player
     makes no request for it.
+- Start an OpenGGF project from a Sonic 3 A.I.R. mod you made with
+  [`ggfmod import-air`](docs/modding/ggfmod.md#start-from-a-sonic-3-air-mod-you-made).
+  It carries over replacement music, redrawn characters and monitors, then lists
+  what is missing in `IMPORT.md`. Scripts and ROM changes don't come across, and
+  A.I.R. mods still can't be played in OpenGGF directly.
+- `ggfmod validate` and `package` warn when a mod's music would need too much
+  memory. OpenGGF switches such a mod off at launch, which packaging never showed.
 - Mod API `0.9.0` is the candidate for this branch. Mods built for the published `0.8.0`
   still load.
 

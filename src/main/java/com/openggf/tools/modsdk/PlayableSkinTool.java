@@ -181,9 +181,9 @@ public final class PlayableSkinTool {
         printArtPoses(gameCode, normalizedChar, source.art(), donor.getDonorCapabilities(), out);
     }
 
-    private record StockSource(SpriteArtSet art, Palette palette) { }
+    record StockSource(SpriteArtSet art, Palette palette) { }
 
-    private static StockSource loadSource(Path romPath, String gameCode, String character, CrossGameDonorProvider donor)
+    static StockSource loadSource(Path romPath, String gameCode, String character, CrossGameDonorProvider donor)
             throws IOException {
         Path file = romPath.toAbsolutePath().normalize();
         try (Rom rom = new Rom()) {
@@ -519,7 +519,7 @@ public final class PlayableSkinTool {
         }
     }
 
-    private static CrossGameDonorProvider requireDonorProvider(GameModule module, String gameCode) {
+    static CrossGameDonorProvider requireDonorProvider(GameModule module, String gameCode) {
         CrossGameDonorProvider donor = module.getCrossGameDonorProvider();
         if (donor == null) {
             throw new IllegalArgumentException(
