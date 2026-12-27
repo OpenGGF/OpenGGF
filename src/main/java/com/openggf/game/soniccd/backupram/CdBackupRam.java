@@ -231,41 +231,58 @@ public final class CdBackupRam {
         host.commit(new CdBackupRamHost.Images(now, cart));
     }
 
-    /** Device bytes, cartridge bytes, the disabled flag and the temporary buffer. */
-    public record Snapshot(byte[] internal, byte[] cartridge, boolean saveDisabled, byte[] temp) { }
+    /** Immutable device images and temporary progress, shared by unchanged rewind checkpoints. */
+    public record Snapshot(byte[] internal, byte[] cartridge, boolean saveDisabled, byte[] temp) {
+        public Snapshot {
+            internal = internal.clone();
+            cartridge = cartridge == null ? null : cartridge.clone();
+            temp = temp.clone();
+        }
 
-    /**
-     * The rewind adapter. Restoring puts the devices back as they were and marks those bytes as the
-     * committed ones, so the restore itself and the frames replayed after it send nothing to the host until
-     * the game changes the devices again.
-     */
-    public RewindSnapshottable<Snapshot> rewindAdapter() {
-        return new RewindSnapshottable<>() {
-            @Override public String key() { return "soniccd.backupRam"; }
-
-            private Snapshot last;
-            private int lastInternal = -1, lastCartridge = -1;
-
-            @Override public Snapshot capture() {
-                // Devices change only on saves; reuse the previous images while their versions stand.
-                int cart = cartridge == null ? 0 : cartridge.version();
-                if (last == null || lastInternal != internal.version() || lastCartridge != cart
-                        || last.saveDisabled() != saveDisabled || !Arrays.equals(last.temp(), temp)) {
-                    last = new Snapshot(internal.image(), cartridge == null ? null : cartridge.image(), saveDisabled, temp.clone());
-                    lastInternal = internal.version();
-                    lastCartridge = cart;
-                }
-                return last;
-            }
-
-            @Override public void restore(Snapshot s) {
-                internal.restore(s.internal());
-                if (cartridge != null && s.cartridge() != null) cartridge.restore(s.cartridge());
-                saveDisabled = hostUnavailable || s.saveDisabled();
-                System.arraycopy(s.temp(), 0, temp, 0, temp.length);
-                committedInternal = internal.image();
-                committedCartridge = cartridge == null ? null : cartridge.image();
-            }
-        };
+        @Override public byte[] internal() { return internal.clone(); }
+        @Override public byte[] cartridge() { return cartridge == null ? null : cartridge.clone(); }
+        @Override public byte[] temp() { return temp.clone(); }
     }
+
+    /** The scene follows the currently attached RAM. Keep its last image with that owner. */
+    public RewindSnapshottable<Snapshot> rewindAdapter() { return rewindAdapter; }
+
+    private final RewindSnapshottable<Snapshot> rewindAdapter = new RewindSnapshottable<>() {
+        private Snapshot last;
+        private int lastInternal, lastCartridge;
+
+        @Override public String key() { return "soniccd.backupRam"; }
+
+        private void remember(Snapshot snapshot) {
+            last = snapshot;
+            lastInternal = internal.version();
+            if (cartridge != null) lastCartridge = cartridge.version();
+        }
+
+        @Override public Snapshot capture() {
+            if (last == null || lastInternal != internal.version()
+                    || (cartridge != null && lastCartridge != cartridge.version())
+                    || last.saveDisabled() != saveDisabled || !Arrays.equals(last.temp, temp)) {
+                remember(CdBackupRamVolume.snapshot(internal, cartridge, saveDisabled, temp));
+            }
+            return last;
+        }
+
+        @Override public void restore(Snapshot s) {
+            internal.restore(s.internal);
+            if (cartridge != null && s.cartridge != null) cartridge.restore(s.cartridge);
+            saveDisabled = hostUnavailable || s.saveDisabled();
+            System.arraycopy(s.temp, 0, temp, 0, temp.length);
+
+            // A replacement owner can have a different cartridge or a read-only host.
+            boolean exact = (cartridge == null) == (s.cartridge == null)
+                    && saveDisabled == s.saveDisabled() && temp.length == s.temp.length;
+            remember(exact ? s
+                    : CdBackupRamVolume.snapshot(internal, cartridge, saveDisabled, temp));
+            // The volumes copied these bytes. Keep the immutable originals for change detection
+            // so restoring and replaying unchanged frames never send a save to the host.
+            committedInternal = last.internal;
+            committedCartridge = last.cartridge;
+        }
+    };
 }
