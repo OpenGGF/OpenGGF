@@ -155,6 +155,11 @@ public class CluckerBadnikInstance extends AbstractBadnikInstance implements Rew
      * ROM: Obj_GetOrientationToPlayer, addi.w #$80,d2, cmpi.w #$100,d2
      */
     private void updateCheckDistance(AbstractPlayableSprite player) {
+        var nearest = tryServices() == null ? null : services().playerQuery().nearestByRomX(
+                com.openggf.level.objects.ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS, currentX);
+        if (nearest != null && nearest.player() instanceof AbstractPlayableSprite target) {
+            player = target;
+        }
         if (player == null) {
             return;
         }
