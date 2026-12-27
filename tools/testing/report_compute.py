@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Summarise CPU, memory and waiting for a checkout without listing its jobs.
+
+Inputs are completed agent-run telemetry JSONL files, plain or gzip, plus one
+or more checkout roots. Originated in the December 2026 OpenGGF compute audit.
+"""
+import argparse
+from collections import Counter
+from datetime import datetime, timezone
+import gzip
+import json
+from pathlib import Path
+
+
+def wait_kind(reason):
+    # An exclusive reason may include a free-form job name. CPU sampling is
+    # a scheduler operation, not evidence that a processor was unavailable.
+    if reason.startswith('Exclusive job'):
+        return 'exclusive'
+    if 'aged waiter' in reason:
+        return 'older_waiter'
+    cpu = 'Reserved CPU' in reason or 'Live CPU' in reason
+    memory = 'Reserved memory' in reason or 'Live memory' in reason
+    if cpu and memory:
+        return 'cpu_and_memory'
+    if cpu:
+        return 'cpu'
+    return 'memory' if memory else 'other'
+
+
+def jobs(files, roots, agents_only=False, label=None, since=None, until=None):
+    seen = set()
+    for path in files:
+        opener = gzip.open if path.suffix == '.gz' else open
+        with opener(path, 'rt', encoding='utf-8') as source:
+            for number, line in enumerate(source, 1):
+                try:
+                    row = json.loads(line)
+                except json.JSONDecodeError:
+                    raise ValueError(f'Invalid telemetry in {path.name} at line {number}') from None
+                if agents_only and not row.get('agent'):
+                    continue
+                if label is not None and row.get('label') != label:
+                    continue
+                if since is not None and row['time'] < since:
+                    continue
+                if until is not None and row['time'] >= until:
+                    continue
+                # Old worktrees may no longer exist. Never traverse their contents.
+                if not any(Path(row['cwd']).is_relative_to(root) for root in roots):
+                    continue
+                if row.get('id'):
+                    if row['id'] in seen:
+                        continue
+                    seen.add(row['id'])
+                yield row
+
+
+def report(events):
+    wait = []
+    rss = []
+    reasons = Counter()
+    held = cpu = 0.
+    sampled = above_memory = above_cpu = cpu_budgets = nonzero = 0
+    for row in events:
+        wait.append(row['wait_seconds'])
+        held += row['hold_seconds']
+        nonzero += row['exit_code'] != 0
+        usage = row.get('usage') or {}
+        if usage.get('avg_cores') is not None and usage.get('wall_seconds') is not None:
+            sampled += 1
+            cpu += usage['avg_cores'] * usage['wall_seconds']
+            if row.get('cores') is not None:
+                cpu_budgets += 1
+                above_cpu += usage['avg_cores'] > row['cores']
+        if usage.get('peak_rss') is not None and row.get('mem') is not None:
+            peak = usage['peak_rss']
+            rss.append(peak / 2**30)
+            above_memory += peak > row['mem']
+
+        # Polling intervals can slightly overshoot the measured wait. Scale
+        # only that job's reasons and leave unobserved time unclassified.
+        spans = row.get('wait_reasons') or {}
+        total = sum(spans.values())
+        scale = min(1., wait[-1] / total) if total else 1.
+        for reason, seconds in spans.items():
+            reasons[wait_kind(reason)] += seconds * scale
+        reasons['unclassified'] += max(0., wait[-1] - total)
+
+    def hours(seconds):
+        return round(seconds / 3600, 3)
+
+    def percentile(ordered, fraction):
+        if ordered:
+            return round(ordered[int((len(ordered) - 1) * fraction)], 2)
+
+    wait.sort()
+    rss.sort()
+    return {
+        'jobs': len(wait), 'nonzero_exits': nonzero,
+        'sampled_cpu_jobs': sampled, 'cpu_core_hours': hours(cpu) if sampled else None,
+        'sampled_jobs_with_cpu_budget': cpu_budgets, 'jobs_averaging_above_reserved_cores': above_cpu,
+        'sampled_memory_jobs': len(rss), 'jobs_above_reserved_memory': above_memory,
+        'p95_peak_rss_gib': percentile(rss, .95),
+        'admitted_job_hours': hours(held), 'queued_job_hours': hours(sum(wait)),
+        'p50_wait_seconds': percentile(wait, .5), 'p95_wait_seconds': percentile(wait, .95),
+        'waits_above_ten_minutes': sum(s > 600 for s in wait),
+        'hours_in_waits_above_ten_minutes': hours(sum(s for s in wait if s > 600)),
+        'waits_at_least_one_hour': sum(s >= 3600 for s in wait),
+        'queue_hours_by_reason': {k: hours(v) for k, v in sorted(reasons.items())},
+    }
+
+
+def timestamp(text):
+    date = datetime.fromisoformat(text)
+    return (date if date.tzinfo else date.replace(tzinfo=timezone.utc)).timestamp()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('files', type=Path, nargs='+', help='agent-run telemetry*.jsonl or .jsonl.gz files')
+    parser.add_argument('--root', type=Path, action='append',
+                        help='checkout or worktree parent, repeatable (defaults to this checkout)')
+    parser.add_argument('--agents-only', action='store_true', help='require an agent tag')
+    parser.add_argument('--label', help='exact job label')
+    parser.add_argument('--since', type=timestamp, help='inclusive ISO completion time, UTC by default')
+    parser.add_argument('--until', type=timestamp, help='exclusive ISO completion time, UTC by default')
+    args = parser.parse_args()
+    roots = [p.resolve() for p in args.root] if args.root else [Path(__file__).resolve().parents[2]]
+    try:
+        result = report(jobs(args.files, roots, args.agents_only, args.label, args.since, args.until))
+    except (OSError, EOFError, ValueError, KeyError) as error:
+        parser.error(str(error))
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == '__main__':
+    main()

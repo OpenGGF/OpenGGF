@@ -151,6 +151,50 @@ python3 -m unittest discover -s tools/testing -p "test_*.py"
 python3 -m unittest discover -s tools/i18n -p "test_*.py"
 ```
 
+## Batching and queue diagnosis
+
+For one revision, profile, media set and JVM configuration, give Surefire the
+related selectors together. This pays for one queue admission, Maven startup
+and compile. Check the names and skips in the result.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestCollisionLogic,TestSonic3kDecodingUtils" test
+```
+
+For independent cartridge segments, put one relative fixture directory per
+line in a list and pass `--suite segment --segment @target/cold.list`. The
+localiser starts a fresh session for each entry. A continuous run still needs
+its own replay. Keep separate runs for different inputs, process isolation
+or when a failure changes what you need to try next.
+
+Use `agent-run --status` to see the blocking resource. A queue draining for an
+older waiter can leave processors idle while it makes room for that job.
+Keep the pending command alive. If the work can yield to other projects,
+prefix the next sweep with `AGENT_RUN_PRIORITY=background`. Reserve exclusive
+access for measurements that require an idle host.
+
+For a longer view, run the report from the checkout root. Add another
+`--root` for linked worktrees outside this directory. Keep raw logs local.
+
+```bash
+python3 tools/testing/report_compute.py --agents-only --root "$PWD" \
+  "${XDG_STATE_HOME:-$HOME/.local/state}"/agent-run/telemetry*.jsonl*
+```
+
+- Use `--since` and `--until` for an inclusive start and exclusive end by
+  completion time, in ISO format with UTC as the default. `--label` matches
+  exactly. A generic `mvn` label can cover several workloads.
+- Compare the same inputs, fork count and cold or warm build state. CPU
+  core-hours use average cores times sampled wall time. The report compares
+  the average core count and peak process-tree RSS with the requested
+  budgets. A brief spike can exceed a reservation. Both measures are sampled.
+- Queued hours add across overlapping jobs. Each recorded interval has one
+  category, with simultaneous CPU and memory pressure counted together.
+  The report scales polling overshoot back to that job's wait and leaves
+  unexplained time unclassified. Percentiles select the observed value at
+  the zero-based index `floor(p × (n − 1))`. Nonzero exits include expected
+  failures such as negative controls.
+
 ## Checking validation inputs
 
 Use `check_validation_inputs.py` only where existing policy permits reuse.
