@@ -13,6 +13,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.CopyOption;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -77,15 +78,35 @@ public final class ModStateStore {
         return statePath;
     }
 
+    private static final int LOCK_ATTEMPTS = 11;
+    private static final long LOCK_RETRY_MILLIS = 20;
+
+    /** Set when the last read failed and left the file in place. */
     private boolean unresolvedRead;
+    /** The file as this store last read or wrote it; null before the first of those. */
+    private ModState known;
 
     public synchronized LoadResult load() {
-        LoadResult result = loadState(true);
+        LoadResult result = loadState(OnDamage.LOCK);
         unresolvedRead = result.message().isPresent() && result.quarantinedPath().isEmpty();
+        known = unresolvedRead ? null : result.state();
         return result;
     }
 
-    private LoadResult loadState(boolean allowQuarantine) {
+    /** What the file held after this store last read or saved it, with the other window's changes. */
+    synchronized ModState known() { return known; }
+
+    /** What to do about a file which can be read but not understood. */
+    private enum OnDamage {
+        /** Leave it. */
+        REPORT,
+        /** Take the lock and read it again, as another window may have repaired it by now. */
+        LOCK,
+        /** Set it aside. Only for the holder of the lock, or this could take a repaired file away. */
+        SET_ASIDE
+    }
+
+    private LoadResult loadState(OnDamage onDamage) {
         RootIdentity identity = null;
         try {
             if (Files.notExists(root, LinkOption.NOFOLLOW_LINKS)) {
@@ -103,10 +124,10 @@ public final class ModStateStore {
             try {
                 return new LoadResult(parse(bytes), Optional.empty(), Optional.empty());
             } catch (IOException | IllegalArgumentException malformed) {
-                return allowQuarantine ? quarantine(malformed, identity) : readFailure(malformed);
+                return damaged(malformed, identity, onDamage);
             }
         } catch (InvalidMetadata error) {
-            return allowQuarantine ? quarantine(error, identity) : readFailure(error);
+            return damaged(error, identity, onDamage);
         } catch (IOException | SecurityException error) {
             return readFailure(error);
         }
@@ -116,15 +137,81 @@ public final class ModStateStore {
         InvalidMetadata(String message) { super(message); }
     }
 
-    public synchronized ModStateSaveResult save(ModState state) {
+    /** Saves the whole state, keeping what another game window changed since this store last read the file. */
+    public ModStateSaveResult save(ModState state) {
+        return save(state, null);
+    }
+
+    /**
+     * Saves the changes from {@code before} to {@code state}. {@code before} is what the player's
+     * edits started from, which may hold defaults that were never in the file. If another game
+     * window saved in the meantime, only those changes replace what it wrote.
+     */
+    public synchronized ModStateSaveResult save(ModState state, ModState before) {
         Objects.requireNonNull(state, "state");
+        synchronized (ModStateStore.class) {
+            try {
+                ensureWritableRoot();
+            } catch (IOException | SecurityException error) {
+                return new ModStateSaveResult.Failed(safeMessage(error));
+            }
+            try (FileChannel lock = lockFile()) {
+                return saveLocked(state, before);
+            } catch (IOException | SecurityException error) {
+                return new ModStateSaveResult.Failed(safeMessage(error));
+            }
+        }
+    }
+
+    /**
+     * The open lock file. It is held by one process at a time and stays on disk, as deleting it
+     * would let two windows lock different files. Nothing is saved without it. Apply runs on the
+     * menu's thread and a save takes a few milliseconds, so this waits a fifth of a second at most.
+     */
+    private FileChannel lockFile() throws IOException {
+        FileChannel channel = FileChannel.open(root.resolve(".modstate.lock"), StandardOpenOption.CREATE,
+                StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+        boolean opened = false;
+        try {
+            for (int attempt = 0; attempt < LOCK_ATTEMPTS && !opened; attempt++) {
+                if (attempt > 0) Thread.sleep(LOCK_RETRY_MILLIS);
+                try {
+                    opened = files.tryLock(channel) != null;
+                } catch (OverlappingFileLockException heldInThisProcess) {
+                    // Wait for it like any other holder.
+                } catch (IOException | UnsupportedOperationException noLocksHere) {
+                    throw new IOException(UiMessages.text("launch.ui.save_failed_try_again"), noLocksHere);
+                }
+            }
+            if (!opened) throw new IOException(UiMessages.text("launch.ui.save_failed_try_again"));
+            return channel;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while waiting to save mod choices", interrupted);
+        } finally {
+            if (!opened) channel.close();
+        }
+    }
+
+    private ModStateSaveResult saveLocked(ModState state, ModState before) {
         if (unresolvedRead) {
             // The draft was built from EMPTY. Retry without moving any file.
             // Even a successful read needs a fresh editor if it reveals saved
             // order, enablement or trust that the draft never saw.
-            LoadResult retry = loadState(false);
+            LoadResult retry = loadState(OnDamage.REPORT);
             if (retry.message().isPresent() || !retry.state().entries().isEmpty()) {
                 return new ModStateSaveResult.Failed(UiMessages.text("menu.mods.settings_unreadable"));
+            }
+        } else if (known != null) {
+            LoadResult current = loadState(OnDamage.REPORT);
+            if (current.message().isPresent()) {
+                return new ModStateSaveResult.Failed(UiMessages.text("menu.mods.settings_unreadable"));
+            }
+            // A file which is gone was cleared by nobody, so the choices stay. Its trust does not.
+            ModState theirs = Files.exists(statePath, LinkOption.NOFOLLOW_LINKS)
+                    ? current.state() : known.withoutTrust();
+            if (!theirs.equals(known)) {
+                state = state.mergedOnto(theirs, before == null ? known : before, known);
             }
         }
         RootIdentity identity = null;
@@ -135,7 +222,6 @@ public final class ModStateStore {
                 throw new IOException("Serialized mod state exceeds metadata byte limit");
             }
             parse(encoded);
-            ensureWritableRoot();
             identity = RootIdentity.capture(root);
             files.checkpoint(Boundary.AFTER_ROOT_CAPTURE, root);
             identity.verify();
@@ -154,6 +240,7 @@ public final class ModStateStore {
             identity.verify();
             validateOwnedStateFile(statePath, temporary.fileKey(), encoded, staging);
             unresolvedRead = false;
+            known = state;
             return new ModStateSaveResult.Saved();
         } catch (IOException | SecurityException error) {
             return new ModStateSaveResult.Failed(safeMessage(error));
@@ -334,6 +421,21 @@ public final class ModStateStore {
             generator.writeEndObject();
         }
         return output.toByteArray();
+    }
+
+    private LoadResult damaged(Exception reason, RootIdentity identity, OnDamage onDamage) {
+        if (onDamage == OnDamage.REPORT) return readFailure(reason);
+        if (onDamage == OnDamage.SET_ASIDE) return quarantine(reason, identity);
+        synchronized (ModStateStore.class) {
+            try {
+                identity.verify();
+                try (FileChannel lock = lockFile()) {
+                    return loadState(OnDamage.SET_ASIDE);
+                }
+            } catch (IOException | SecurityException noLock) {
+                return readFailure(noLock);
+            }
+        }
     }
 
     private LoadResult quarantine(Throwable parseFailure, RootIdentity identity) {
@@ -565,6 +667,10 @@ public final class ModStateStore {
         void write(FileChannel channel, byte[] bytes) throws IOException;
 
         void move(Path source, Path target, CopyOption... options) throws IOException;
+
+        default java.nio.channels.FileLock tryLock(FileChannel channel) throws IOException {
+            return channel.tryLock();
+        }
 
         default void writeMarker(Path marker, String token) throws IOException {
             Files.writeString(marker, token, StandardOpenOption.CREATE_NEW,

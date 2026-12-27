@@ -332,6 +332,17 @@ class TestMasterTitleHub {
         assertFalse(screen.errorPageOpenForTest());
     }
 
+    @Test void modChoicesThatCouldNotBeReadAreExplainedInFull() {
+        var screen = screen();
+        String message = com.openggf.i18n.UiMessages.text("menu.mods.settings_unreadable");
+        screen.showModChoicesUnread(message);
+        assertTrue(screen.errorPageOpenForTest());
+        assertNull(screen.errorPageLayout().locate());
+        assertEquals(message, String.join(" ", screen.errorPageLayout().detail()).replaceAll(" +", " "));
+        press(screen, GLFW_KEY_ENTER);
+        assertFalse(screen.errorPageOpenForTest());
+    }
+
     static void press(MasterTitleScreen screen, int key) {
         var input = new InputHandler();
         input.handleKeyEvent(key, GLFW_PRESS);

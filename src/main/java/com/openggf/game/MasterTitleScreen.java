@@ -2904,6 +2904,15 @@ public class MasterTitleScreen {
         selectErrorGame(null);
     }
 
+    /** The player's mod choices could not be read, so this launch uses the defaults. */
+    public void showModChoicesUnread(String detail) {
+        errorPageTitle = UiMessages.text("hub.tab.mods");
+        launchErrorTitle = "modstate.json";
+        teamReduction = null;
+        launchErrorDetail = detail;
+        selectErrorGame(null);
+    }
+
     public void showTeamUnavailable(String gameId) {
         errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
         launchErrorTitle = UiMessages.text("settings.value.unavailable");
