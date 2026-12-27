@@ -142,9 +142,9 @@ under the matching area heading; see the
   A temporary read failure keeps results waiting for the next visit.
 
 ## Multiplayer
-
 - **The master server** uses less temporary memory when checking for expired
   rooms and answering requests for a page of rooms in the server browser.
+
 - **Sitar Hero** gives both players the autoplay rests. The full dialogue
   box accepts clicks, and returning from settings keeps the results tally.
 - **Super Sonic Bros** back throws launch behind you, buffered get-up
