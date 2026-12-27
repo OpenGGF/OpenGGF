@@ -112,7 +112,8 @@ public class HTZBossLavaBall extends AbstractBossChild
         this.xVel = leftBall ? LEFT_X_VEL : RIGHT_X_VEL;
         this.yVel = fromLeftSide ? Y_VEL_LEFT_SIDE : Y_VEL_RIGHT_SIDE;
         this.animFrame = 0;
-        this.animTimer = 3;
+        // loc_30064 (s2.asm:64618-64621) loads the first pose on move one.
+        this.animTimer = 4;
     }
 
     private void initializePairFromCurrentSlot() {
