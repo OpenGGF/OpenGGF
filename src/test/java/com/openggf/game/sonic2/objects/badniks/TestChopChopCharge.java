@@ -29,4 +29,20 @@ class TestChopChopCharge {
         assertEquals(0xC81, fish.getX());
         assertEquals(0x478, fish.getY());
     }
+
+    @Test
+    void mouthStartsOnlyAfterDetectionAndKeepsCyclingDuringCharge() {
+        var sonic = mock(AbstractPlayableSprite.class);
+        var fish = new ChopChopBadnikInstance(new ObjectSpawn(0xC80, 0x478, 0x91, 8, 0, true, 0x8478));
+        fish.setServices(new TestObjectServices());
+        when(sonic.getCentreX()).thenReturn((short) 0xC30);
+        when(sonic.getCentreY()).thenReturn((short) 0x478);
+        fish.update(8, sonic);
+        fish.update(9, sonic);
+        assertEquals(0, fish.captureRewindState().badnikExtra().animFrame());
+        for (int i = 0; i < 25; i++) {
+            fish.update(10 + i, sonic);
+            assertEquals((i / 5) & 1, fish.captureRewindState().badnikExtra().animFrame());
+        }
+    }
 }

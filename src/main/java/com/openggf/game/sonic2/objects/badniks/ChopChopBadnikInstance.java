@@ -358,22 +358,13 @@ public class ChopChopBadnikInstance extends AbstractBadnikInstance implements Re
 
     @Override
     protected void updateAnimation(int vIntRunCount) {
-        // Animation based on state and frame counter
-        // Frame 0 = mouth closed, Frame 1 = mouth open
-        switch (state) {
-            case PATROLLING -> {
-                // Slow animation during patrol
-                animFrame = ((vIntRunCount >> 3) & 1); // Toggle every 8 frames
-            }
-            case WAITING -> {
-                // Fast mouth animation during wait
-                animFrame = ((vIntRunCount >> 2) & 1); // Toggle every 4 frames
-            }
-            case CHARGING -> {
-                // Mouth open during charge
-                animFrame = 1;
-            }
+        // Obj91_Main returns without animating, including the detection pass.
+        if (state == State.PATROLLING || (state == State.WAITING && waitTimer == WAIT_TIME)) {
+            return;
         }
+        // Ani_obj91 (s2.asm:73962-73965) loops 0,1 with a delay byte of 4.
+        animFrame = animTimer / (ANIM_DELAY + 1);
+        animTimer = (animTimer + 1) % (2 * (ANIM_DELAY + 1));
     }
 
     @Override
