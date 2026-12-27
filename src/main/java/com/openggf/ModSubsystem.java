@@ -72,6 +72,11 @@ public final class ModSubsystem implements AutoCloseable {
     private ExternalContentPolicy policy;
     private SessionExternalContentView sessionView = SessionExternalContentView.EMPTY;
     private long sessionEpoch;
+    private Supplier<Set<String>> launchOwners = () -> null;
+
+    void bindLaunchOwners(Supplier<Set<String>> owners) {
+        launchOwners = Objects.requireNonNull(owners);
+    }
     private RewindClassResolver rewindClassResolver = RewindClassResolver.ENGINE_ONLY;
     private Object bootSource;
     private Runnable bootResourceClose = () -> { };
@@ -587,7 +592,7 @@ public final class ModSubsystem implements AutoCloseable {
             expectedEpoch = sessionEpoch;
         }
         SessionExternalContentView replacement = Objects.requireNonNull(
-                sessionFactory.prepare(outputRate, gameCode), "prepared session view");
+                sessionFactory.prepare(outputRate, gameCode, launchOwners.get()), "prepared session view");
         synchronized (this) {
             if (sessionEpoch != expectedEpoch || !policy.mayUseInSession()) {
                 replacement.close();
@@ -701,26 +706,44 @@ public final class ModSubsystem implements AutoCloseable {
         Objects.requireNonNull(effective, "effective");
         Objects.requireNonNull(registry, "registry");
         Objects.requireNonNull(sfxRegistry, "sfxRegistry");
-        return (outputRate, gameCode) -> {
-            boolean cartridge = StockGameCatalog.isCartridgeCode(gameCode);
-            boolean stock = StockGameCatalog.isStockCode(gameCode);
-            boolean selectedTrack = stock ? !registry.tracks().isEmpty() : registry.tracks().stream()
-                    .anyMatch(track -> track.key().modId().equals(gameCode));
-            boolean selectedSfx = stock ? !sfxRegistry.sfx().isEmpty() : sfxRegistry.sfx().stream()
-                    .anyMatch(sfx -> sfx.key().modId().equals(gameCode));
-            if (!selectedTrack && !selectedSfx) return SessionExternalContentView.EMPTY;
-            PreparedAudioSession audio = preparer.prepare(effective, registry, sfxRegistry, outputRate,
-                    gameCode, cartridge ? loadedRom.get() : null);
-            PreparedModMusic music;
-            try {
-                music = PreparedModMusic.build(effective, registry, sfxRegistry, audio, outputRate,
-                        stock ? null : gameCode);
-            } catch (RuntimeException error) {
-                audio.close();
-                throw error;
+        return new SessionViewFactory() {
+            @Override public SessionExternalContentView prepare(int rate, String game) {
+                return prepare(rate, game, null);
             }
-            return SessionExternalContentView.fromPreparedMusic(music, gameCode);
+
+            @Override public SessionExternalContentView prepare(int rate, String game, Set<String> owners) {
+                if (owners == null) return prepareAudio(preparer, effective, registry, sfxRegistry, loadedRom, rate, game);
+                var selected = new EffectiveModCatalog(effective.orderedEnabled().stream()
+                        .filter(mod -> owners.contains(mod.manifest().id())).toList());
+                var tracks = new ModTrackRegistry(registry.tracks().stream()
+                        .filter(track -> owners.contains(track.key().modId())).toList());
+                var effects = new ModSfxRegistry(sfxRegistry.sfx().stream()
+                        .filter(effect -> owners.contains(effect.key().modId())).toList());
+                return prepareAudio(preparer, selected, tracks, effects, loadedRom, rate, game);
+            }
         };
+    }
+
+    private static SessionExternalContentView prepareAudio(ModAudioPreparer preparer, EffectiveModCatalog effective,
+            ModTrackRegistry registry, ModSfxRegistry sfxRegistry, Supplier<Rom> loadedRom, int outputRate, String gameCode) {
+        boolean cartridge = StockGameCatalog.isCartridgeCode(gameCode);
+        boolean stock = StockGameCatalog.isStockCode(gameCode);
+        boolean selectedTrack = stock ? !registry.tracks().isEmpty() : registry.tracks().stream()
+                .anyMatch(track -> track.key().modId().equals(gameCode));
+        boolean selectedSfx = stock ? !sfxRegistry.sfx().isEmpty() : sfxRegistry.sfx().stream()
+                .anyMatch(sfx -> sfx.key().modId().equals(gameCode));
+        if (!selectedTrack && !selectedSfx) return SessionExternalContentView.EMPTY;
+        PreparedAudioSession audio = preparer.prepare(effective, registry, sfxRegistry, outputRate,
+                gameCode, cartridge ? loadedRom.get() : null);
+        PreparedModMusic music;
+        try {
+            music = PreparedModMusic.build(effective, registry, sfxRegistry, audio, outputRate,
+                    stock ? null : gameCode);
+        } catch (RuntimeException error) {
+            audio.close();
+            throw error;
+        }
+        return SessionExternalContentView.fromPreparedMusic(music, gameCode);
     }
 
     /**
@@ -997,6 +1020,10 @@ public final class ModSubsystem implements AutoCloseable {
     @FunctionalInterface
     public interface SessionViewFactory {
         SessionExternalContentView prepare(int outputRate, String gameCode);
+
+        default SessionExternalContentView prepare(int outputRate, String gameCode, Set<String> owners) {
+            return prepare(outputRate, gameCode);
+        }
     }
 
     public interface SessionAudioBoundary {

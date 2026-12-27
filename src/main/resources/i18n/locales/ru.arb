@@ -11821,6 +11821,70 @@
       "reviewed": false
     }
   },
+  "hub.library.title": "Все карточки",
+  "@hub.library.title": {
+    "x-openggf": {
+      "sourceHash": "b67ed18a00c55523b6229ec71d404b1b07e4c2948deb172f0dddeec0b4118936",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.all": "Все",
+  "@hub.library.all": {
+    "x-openggf": {
+      "sourceHash": "7d855c041c08674676e7ff0d381fd97523cb4c5980f48cada67f24d1ee42add8",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.empty": "Нет карточек",
+  "@hub.library.empty": {
+    "x-openggf": {
+      "sourceHash": "48e79a9916e85c3aa9ce092dcb5fb6b1929465b618333e2d5f6719a8fa193c98",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.pin": "Закрепить",
+  "@hub.library.pin": {
+    "x-openggf": {
+      "sourceHash": "d1333ee1b3dcc6b70f4daf7fe7b233701ae4c6d6375e346d10efabf2a9b74522",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.kept": "Открепить карточку",
+  "@hub.library.kept": {
+    "x-openggf": {
+      "sourceHash": "0866c66237038fff5c2dcdbfe17bdf9cc7a9a92f1d8f1e603c372a11be47d8ae",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.unkept": "Закрепить карточку",
+  "@hub.library.unkept": {
+    "x-openggf": {
+      "sourceHash": "5536073a93a2affc342924dd1f5db2279cd2f8a04ac847af3bab2fb7392959d2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.range": "{first}–{last} из {total}",
+  "@hub.library.range": {
+    "x-openggf": {
+      "sourceHash": "3bd3110269f1b6b06908e63a06620c293003605a44049569057cf86c6d93214a",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.detail": "{title} ({subtitle})",
+  "@hub.library.detail": {
+    "x-openggf": {
+      "sourceHash": "a9e2ea1ea5aba06f4730f0763922ab235cdcd9eb11da41fe18b192cc40aaafd6",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "hub.catalog_error": "Не удалось загрузить каталог: {error}",
   "@hub.catalog_error": {
     "x-openggf": {
