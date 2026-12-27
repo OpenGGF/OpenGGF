@@ -1,0 +1,64 @@
+name: macOS native build
+
+# Runs the release recipe on the free 7 GiB Apple Silicon runner, without the
+# other platforms and without publishing. A change to the recipe can pass on
+# Linux and still take hours here. Not a replacement for the release checks.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/native-macos.yml'
+      - 'tools/native-image/**'
+      - '!tools/native-image/README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-native:
+    runs-on: macos-15
+    timeout-minutes: 105
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python for native build tooling
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install bundled character art tooling
+        run: python -m pip install Pillow==13.0.0
+
+      - name: Set up GraalVM Community
+        run: python tools/native-image/toolchain.py --output "$RUNNER_TEMP/openggf-graalvm"
+
+      - name: Prepare native image
+        run: |
+          mkdir -p target/maven-tmp
+          mvn -Dmse=off package -Pnative -Dmaven.test.skip=true -Dnative.python=python -Dbundled.python=python -Dnative.stage=prepare -Dnative.macos.package.skip=true -B
+
+      # The memory samples show whether the compiler is fighting the machine: compare the
+      # compressor and swap figures, and the "in N GCs" line at the end of the build.
+      - name: Build native image
+        timeout-minutes: 90
+        run: |
+          sysctl hw.memsize vm.swapusage
+          ( while sleep 120; do echo "memory: $(sysctl -n vm.swapusage) $(vm_stat | grep 'occupied by compressor')"; done ) &
+          /usr/bin/time -l python tools/native-image/build.py --stage compile
+
+      - name: Audit retention and load code mods through normal native boot
+        run: |
+          mkdir -p "$RUNNER_TEMP/native-mod-check"
+          cd "$RUNNER_TEMP/native-mod-check"
+          engine="$GITHUB_WORKSPACE/target/OpenGGF"
+          "$engine" --audit
+          for mod in "$GITHUB_WORKSPACE"/target/bundled/*.jar; do
+            "$engine" --check-engine "$(basename "$mod" | sed -E "s/-[0-9.]+\.jar$//")"
+          done
+          "$engine" "-Dggfmod.dev.modDir=$GITHUB_WORKSPACE/target/native-mods/bootstrap-control-classes" --check-engine native-bootstrap-control
+          "$engine" --check-master-discovery multi.openggf.com
