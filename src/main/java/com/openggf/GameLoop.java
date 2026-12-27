@@ -1554,6 +1554,7 @@ public class GameLoop {
         }
 
         syncPlaybackInputBridge();
+        boolean titleCard = currentGameMode == GameMode.TITLE_CARD;
         LevelFrameResult admission = levelIterationAdmission.admit(
                 currentGameMode, () -> updateTitleCardMode(doFrameStep),
                 titleCardLifecycle::releaseResult, levelManager, gameplayMode,
@@ -1576,6 +1577,8 @@ public class GameLoop {
             return false;
         }
         if (admission == LevelFrameResult.SETUP_ONLY) {
+            // A title release that admits gameplay already updates the menu in admitStep.
+            if (titleCard) hostedRuns.updateMenuDuringTitleCard(inputHandler);
             // Locked title/load iterations skip the ordinary frame tail, but
             // still consume host input edges (including the unpause press).
             inputHandler.update();

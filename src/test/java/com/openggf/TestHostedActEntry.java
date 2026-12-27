@@ -1,18 +1,25 @@
 package com.openggf;
 
+import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.OilSurfaceManager;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
+import com.openggf.graphics.GraphicsManager;
 import com.openggf.mods.run.RunArea;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunHost;
+import com.openggf.mods.run.RunInput;
 import com.openggf.mods.run.RunLevelStart;
 import com.openggf.mods.run.RunSpec;
 import com.openggf.mods.scene.ModScene;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
+import com.openggf.mods.scene.SceneKeys;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.timeattack.TimeAttackRuntime;
+import openggf.timeattack.mp.LobbyAreas;
+import openggf.timeattack.ui.ViewInput;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -36,6 +43,60 @@ class TestHostedActEntry extends BossRushSceneFixture {
             @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
             @Override public void update(SceneContext ctx) { }
         }, () -> ready);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"s1", "s2", "s3k"})
+    void lobbyMenuReadsKeysDuringTheTitleCard(String game) throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            try {
+                checkLobby(game);
+            } finally {
+                close();
+                GraphicsManager.getInstance().cleanup();
+            }
+        }
+    }
+
+    private void checkLobby(String game) throws Exception {
+        boot(true, List.of(game));
+        var spec = LobbyAreas.runSpec(LobbyAreas.forGame(game), "sonic");
+        class Lobby implements ModScene {
+            int presses, updates, steps;
+            @Override public void enter(SceneContext ctx) {
+                handle = ctx.gameplay().launchBehind(spec, new RunHost() {
+                    @Override public void onLevelReady(RunLevelStart start) { ready = true; }
+                    @Override public boolean admitStep(RunInput input) { steps++; return true; }
+                });
+                handle.holdControls(true);
+                handle.setLevelCovered(true);
+            }
+            @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
+            @Override public void update(SceneContext ctx) {
+                updates++;
+                if (ViewInput.of(ctx).down()) presses++;
+            }
+        }
+        var lobby = new Lobby();
+        launch(lobby, () -> ready);
+        assertEquals(GameMode.TITLE_CARD, loop.getCurrentGameMode());
+        int updates = lobby.updates;
+        int steps = lobby.steps;
+        input.handleKeyEvent(SceneKeys.DOWN, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        tick();
+        input.handleKeyEvent(SceneKeys.DOWN, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+        tick();
+        assertEquals(GameMode.TITLE_CARD, loop.getCurrentGameMode());
+        assertEquals(steps, lobby.steps, "reading menu input cannot admit an act step");
+        assertEquals(1, lobby.presses);
+        assertEquals(updates + 2, lobby.updates);
+        for (int i = 0; i < 300 && lobby.steps == steps; i++) {
+            int previous = lobby.updates;
+            tick();
+            assertEquals(previous + 1, lobby.updates, "one menu update through control release");
+        }
+        assertEquals(steps + 1, lobby.steps);
     }
 
     @ParameterizedTest

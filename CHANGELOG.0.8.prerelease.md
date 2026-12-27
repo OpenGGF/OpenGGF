@@ -151,6 +151,8 @@ under the matching area heading; see the
 
 ## Multiplayer
 
+- **Time Attack** accepts menu input in the lobby as soon as the title card appears.
+
 - **Racing master** repairs damaged recordings on upload and keeps the job
   leased if saving its verdict fails. A failed maintenance tick no longer stops
   later ticks. Admin requests reject malformed sanctions and an unwritable
