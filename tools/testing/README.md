@@ -61,6 +61,18 @@ The [Android rendering comparison](../../docs/architecture/validation/performanc
 records the ROM-backed routes, rewind intervals and sampling controls used
 alongside this check.
 
+### Repeat builds
+
+Keep test sources under their declared package with the top-level class name as
+the filename. For each test source root, including the racing and Boss Rush
+sources, Maven expects the same relative path under `target/test-classes`.
+A single mismatch can recompile the whole module on an unchanged run.
+
+To diagnose it, run `python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.compiler.showCompilationChanges=true test-compile`
+twice in the same worktree. The second run should find both sets of classes up
+to date. `TestBuildToolingGuard` checks the source-to-output paths on a clean
+build.
+
 ### Resource scheduling (`agent-run`)
 
 `maven_queue.py` wraps Maven commands with `agent-run` using suite-tuned
