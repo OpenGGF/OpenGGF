@@ -286,7 +286,7 @@ runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 While the [marketplace settings](../../src/main/resources/META-INF/openggf/marketplace.properties) are filled in,
 the release also carries `OpenGGF-mods.zip`: every mod the marketplace offers, in one signed file for players
 without a connection. The workflow downloads it from the live marketplace, and `release_artifacts.py` stops a
-release that lacks it or misses a mod.
+release that lacks it, misses a mod or has one which `mods.json` holds back.
 
 The release workflow also builds `OpenGGF-universal-all-mods.jar` with
 `-Puniversal-jar,all-builtin-mods`. That profile lists Time Attack, Boss Rush and the top-level

@@ -33415,6 +33415,30 @@
       "reviewed": false
     }
   },
+  "menu.mods.missing.held": "Ainda não está no Marketplace: {names}",
+  "@menu.mods.missing.held": {
+    "x-openggf": {
+      "sourceHash": "0515196e6d48607c48562521aa9e01b64822480d1510b844d1938b294480c0ba",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.held_note": "Ainda em desenvolvimento. Vamos oferecer aqui quando estiver pronto. Suas escolhas e seus jogos salvos serão mantidos.",
+  "@menu.mods.missing.held_note": {
+    "x-openggf": {
+      "sourceHash": "7303b615fe31aa1bb8281154d5b868b89974a5881ac779712080ad0fa19f64b2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.held_keep": "Para jogar até lá, use seu OpenGGF-universal-all-mods.jar mais antigo.",
+  "@menu.mods.missing.held_keep": {
+    "x-openggf": {
+      "sourceHash": "84ff5806ea5966065d657fbb6dc848a9a315973bd1fbc88a9c145bd7eddf7f2d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.onboarding.keeps_its_own_copy": "O OpenGGF guarda sua própria cópia e não mexe no seu arquivo.",
   "@menu.onboarding.keeps_its_own_copy": {
     "x-openggf": {
