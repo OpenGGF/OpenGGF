@@ -406,6 +406,41 @@ class TestModShelfBrowser {
         }
     }
 
+    /** A built-in mod's lesson opens over this page, which the player comes back to. */
+    @Test void aLessonOpenedDuringAReadIsNotOpenedAgainAfterALaterChange() throws Exception {
+        var row = new ModManagerScreen.RowView("kart", "Kart", "", true, true, false, List.of("BUNDLED"));
+        var lesson = new ModDiscoverScreen.Listing(0, TestDiscoverExampleLessons.manifest("kart", "Kart", "any"), row);
+        page = new ModShelfBrowser(store, EMPTY, List.of(lesson), Set.of(), 1, null);
+        for (int visit = 0; visit < 2; visit++) {
+            doThrow(new ShelfException(Failure.BUSY, "in use")).when(store).refresh(any());
+            page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false);
+            enter(page.actions().indexOf(Action.REFRESH));
+            assertEquals(Result.NONE, finish());
+            var reading = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            doAnswer(call -> {
+                reading.countDown();
+                assertTrue(release.await(5, TimeUnit.SECONDS));
+                return EMPTY;
+            }).when(store).current();
+            back(); // The message.
+            assertEquals(List.of(Action.REFRESH, Action.IMPORT, Action.BACK), page.actions());
+            back(); // More.
+            enter(0);
+            enter(page.actions().indexOf(Action.INFO));
+            for (int i = 0; i < 30; i++) page.update(MenuInput.NEUTRAL, false, 0, 0, false, false, false);
+            try {
+                assertTrue(reading.await(5, TimeUnit.SECONDS));
+                if (visit == 0) assertEquals(Result.NONE, enter(page.actions().indexOf(Action.LESSON)));
+            } finally { release.countDown(); }
+            Result result = Result.NONE;
+            for (int i = 0; i < 300 && result == Result.NONE; i++, Thread.sleep(1))
+                result = page.update(MenuInput.NEUTRAL, false, 0, 0, false, false, false);
+            assertEquals(visit == 0 ? Result.BUILT_IN : Result.NONE, result);
+            back(); // Details.
+        }
+    }
+
     @Test void aMessageIsReadBeforeALaterReadReloads() throws Exception {
         failUnread(Action.REMOVE, new ShelfException(Failure.STORAGE, "internal"));
         doReturn(EMPTY).when(store).current();

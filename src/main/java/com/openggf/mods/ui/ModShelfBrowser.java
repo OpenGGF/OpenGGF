@@ -335,10 +335,12 @@ final class ModShelfBrowser implements AutoCloseable {
             return Result.NONE;
         }
         if (!rereading.isDone()) return Result.NONE;
+        Result going = leaving;
+        leaving = null; // A built-in mod's lesson comes back to this page.
         try {
             Snapshot now = rereading.get();
             unread = false;
-            if (installedState(snapshot).equals(installedState(now))) return leaving == null ? Result.NONE : leaving;
+            if (installedState(snapshot).equals(installedState(now))) return going == null ? Result.NONE : going;
             var reason = error;
             show(now, selected() == null ? null : selected().id());
             if (reason == null) return Result.RELOAD;
@@ -347,7 +349,7 @@ final class ModShelfBrowser implements AutoCloseable {
             return Result.NONE;
         } catch (ExecutionException stillUnread) {
             rereadWait = FIRST_REREAD_TICKS << ++rereads;
-            return leaving == null ? Result.NONE : Result.RELOAD;
+            return going == null ? Result.NONE : Result.RELOAD;
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             return Result.RELOAD;
