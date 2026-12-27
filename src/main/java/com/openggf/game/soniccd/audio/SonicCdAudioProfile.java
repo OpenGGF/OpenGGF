@@ -6,6 +6,7 @@ import com.openggf.audio.GameMusic;
 import com.openggf.audio.GameSound;
 import com.openggf.audio.RingExtraLifeRequestOwner;
 import com.openggf.audio.RomlessSmpsSource;
+import com.openggf.audio.StreamedMusicPort;
 import com.openggf.audio.presentation.AudioRequestService;
 import com.openggf.audio.smps.SmpsCoordFlagHandlerOwner;
 import com.openggf.audio.smps.SmpsLoader;
@@ -114,7 +115,7 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
         return new com.openggf.game.audio.RomSoundCatalog.Catalog(music, sfx);
     }
 
-    @Override public boolean routeMusicRequest(int id, com.openggf.audio.StreamedMusicPort streamed) {
+    @Override public boolean routeMusicRequest(int id, StreamedMusicPort streamed) {
         var command = CdSubCpuAudio.command(id);
         if (command == null) return false;
         if (nativeSounds().music().stream().anyMatch(e -> e.soundId() == id)) {
@@ -127,8 +128,14 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
             switch (command.action()) {
                 case CDDA_STOP -> { streamed.stop(); subCpu.suppressMusic(false); }
                 case CDDA_FADE -> streamed.fadeOut(96, 1);
-                case CDDA_PAUSE -> streamed.pause(com.openggf.audio.StreamedMusicPort.PAUSE_APP);
-                case CDDA_UNPAUSE -> streamed.resume(com.openggf.audio.StreamedMusicPort.PAUSE_APP);
+                case PCM_QUEUE -> {
+                    // PauseMusic and UnpauseMusic (Level/Main.asm:620-672) use
+                    // PCM commands in the Past. Keep forwarding them to the driver.
+                    if (id == CdSoundRequests.PAUSE_PCM) streamed.pause(StreamedMusicPort.PAUSE_APP);
+                    if (id == CdSoundRequests.UNPAUSE_PCM) streamed.resume(StreamedMusicPort.PAUSE_APP);
+                }
+                case CDDA_PAUSE -> streamed.pause(StreamedMusicPort.PAUSE_APP);
+                case CDDA_UNPAUSE -> streamed.resume(StreamedMusicPort.PAUSE_APP);
                 default -> { }
             }
         }
