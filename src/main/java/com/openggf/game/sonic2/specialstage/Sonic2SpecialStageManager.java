@@ -232,6 +232,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     // Checkpoint system
     private Sonic2SpecialStageCheckpoint checkpoint;
     private boolean checkpointRainbowPaletteActive = false;
+    private int starPhase;
     private int rainbowPaletteCycleIndex = 0; // Cycles 0-3 for color cycling
     private boolean pendingCheckpoint = false;
     private int pendingCheckpointNumber = 0;
@@ -829,14 +830,18 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         // PalCycle_SS (s2.asm:6868-6869) keeps the phase across checkpoints.
     }
 
-    /**
-     * Updates the checkpoint rainbow palette cycling.
-     * Based on PalCycle_SS in s2.asm (lines 6859-6873).
-     * Cycles through Red -> Green -> Yellow -> Magenta every 8 frames
-     * while the checkpoint rainbow animation is active.
-     */
-    private void updateRainbowPaletteCycle() {
+    /** PalCycle_SS (s2.asm:6843-6878) samples the successful VInt phase. */
+    private void updateStagePaletteCycles() {
         GraphicsManager graphicsManager = graphicsManagerOrNull();
+        if (palettes != null && dataLoader != null && (renderFrameCounter & 3) == 0) {
+            // SSInitPalAndData (s2.asm:10232-10239) starts the second star four steps ahead.
+            palettes[0].getColor(14).fromSegaFormat(dataLoader.starWord(starPhase));
+            palettes[0].getColor(15).fromSegaFormat(dataLoader.starWord((starPhase + 4) & 7));
+            starPhase = (starPhase + 1) & 7;
+            if (graphicsManager != null) {
+                graphicsManager.cachePaletteTexture(palettes[0], 0);
+            }
+        }
         if (!checkpointRainbowPaletteActive || palettes == null || graphicsManager == null) {
             return;
         }
@@ -920,6 +925,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     }
 
     private void setupPalettes() {
+        starPhase = 0;
         palettes = dataLoader.getPalettes(currentStage);
         // SSInitPalAndData (s2.asm:10232, called at 6639) runs after
         // Pal_FadeToWhite and the masked-interrupt load, so the level's
@@ -1510,7 +1516,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                 handleCheckpointAnimationComplete();
             }
         }
-        updateRainbowPaletteCycle();
+        updateStagePaletteCycles();
 
         pendingMainHeldButtons = 0;
         pendingMainPressedButtons = 0;
@@ -3302,6 +3308,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                 lastDrawingIndex,
                 checkpointRainbowPaletteActive,
                 rainbowPaletteCycleIndex,
+                starPhase,
                 pendingCheckpoint,
                 pendingCheckpointNumber,
                 pendingRingRequirement,
@@ -3388,6 +3395,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         lastDrawingIndex = snapshot.lastDrawingIndex;
         checkpointRainbowPaletteActive = snapshot.checkpointRainbowPaletteActive;
         rainbowPaletteCycleIndex = snapshot.rainbowPaletteCycleIndex;
+        starPhase = snapshot.starPhase;
         pendingCheckpoint = snapshot.pendingCheckpoint;
         pendingCheckpointNumber = snapshot.pendingCheckpointNumber;
         pendingRingRequirement = snapshot.pendingRingRequirement;
