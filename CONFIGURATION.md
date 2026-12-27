@@ -1660,6 +1660,25 @@ versions live in `mods/.catalogue/`. Keep the same source and key for that
 profile. [Android builds](android/README.md#build-with-a-data-pack-catalogue)
 pin the URL and key at build time.
 
+### OpenGGF's own mods
+
+The [store settings](src/main/resources/META-INF/openggf/marketplace.properties) pin
+the address and public keys for our own signed mods. Desktop and Android builds read
+the same file. While its values are empty the store is off and Discover shows only
+the data catalogue.
+
+Setting any property below replaces all of them. `-Dopenggf.marketplace.url=` turns the store off.
+Android test builds use the Gradle properties `openggfMarketplaceUrl`, `openggfMarketplaceListKey`,
+`openggfMarketplaceCodeKeys` and `openggfMarketplaceRedirectHosts` in the same way.
+
+| Property | Value |
+| --- | --- |
+| `openggf.marketplace.url` | HTTPS directory containing the signed list. |
+| `openggf.marketplace.directory` | Local directory for a rehearsal. Mutually exclusive with the URL. |
+| `openggf.marketplace.listKey` | Base64 Ed25519 public key which signs the list and withdrawals. |
+| `openggf.marketplace.codeKeys` | Comma-separated public keys. Only these can introduce code. |
+| `openggf.marketplace.redirectHosts` | Comma-separated hosts which package downloads may be redirected to. |
+
 ### Build properties for bundled mods
 
 These Maven properties (`mvn ... -D<name>=<value>`) shape a build's bundled mods. They are
