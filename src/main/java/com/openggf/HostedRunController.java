@@ -17,6 +17,8 @@ import com.openggf.game.ShieldType;
 import com.openggf.game.ghost.GhostRenderRegistry;
 import com.openggf.game.recording.RecordingMainPlayerResolver;
 import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.GameplayRunPolicy;
+import com.openggf.game.session.RaceSimulation;
 import com.openggf.game.session.WorldSession;
 import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
@@ -68,6 +70,7 @@ final class HostedRunController {
     }
 
     private final SonicConfigurationService configuration;
+    private RaceSimulation raceSimulation;
     private final GhostRenderer ghostRenderer = new GhostRenderer();
     private final LocalPlayerLook localLook = new LocalPlayerLook();
     private final GhostRenderRegistry.GhostLayerRenderer layerRenderer = this::renderGhostsForLayer;
@@ -138,6 +141,12 @@ final class HostedRunController {
         this.spec = Objects.requireNonNull(spec, "spec");
         this.host = Objects.requireNonNull(host, "host");
         this.handle = new Handle();
+        // Whole-track races use fast restarts. Editor playtests and positioned
+        // encounters keep the player's chosen viewport and normal clock carry.
+        if (spec.area() == null && spec.policy().returnsToHostOnActCompletion()
+                && spec.policy().deathRestart() != GameplayRunPolicy.DeathRestart.STOCK) {
+            raceSimulation = new RaceSimulation(configuration);
+        }
         pendingRaceEvent = null;
         raceSwaps = null;
         localLook.request(com.openggf.net.identity.PlayerAppearance.STOCK);
@@ -304,12 +313,8 @@ final class HostedRunController {
         }
     }
 
-    /** Whole-track races use fast restarts. Editor playtests and positioned encounters keep stock clocks. */
     void prepareRaceLoad() {
-        if (spec != null && spec.area() == null && spec.policy().returnsToHostOnActCompletion()
-                && spec.policy().deathRestart() != com.openggf.game.session.GameplayRunPolicy.DeathRestart.STOCK) {
-            com.openggf.game.session.EngineTiming.resetForRaceLoad();
-        }
+        if (raceSimulation != null) raceSimulation.prepareLoad();
     }
 
     /** The run's level is loaded (launch or retry). */
@@ -807,6 +812,10 @@ final class HostedRunController {
             return;
         }
         RunHost ended = host;
+        if (raceSimulation != null) {
+            raceSimulation.close();
+            raceSimulation = null;
+        }
         if (sceneLaunch && (reason == RunEndReason.LEFT || reason == RunEndReason.ACT_COMPLETED)) {
             // Keep the final in-game overlay with a completed act, never the menu used to leave.
             exitPicture = new ExitPicture(handle.body, handle.signpost,

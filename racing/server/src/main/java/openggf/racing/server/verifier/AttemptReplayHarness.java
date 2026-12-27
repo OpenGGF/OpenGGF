@@ -20,6 +20,7 @@ import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
+import com.openggf.game.session.RaceSimulation;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.patch.GameplayLaunchRequest;
 import com.openggf.game.patch.ModuleResolutionService;
@@ -75,7 +76,7 @@ public final class AttemptReplayHarness {
         SonicConfigurationService configuration = null;
         Object oldMain = null;
         Object oldSidekick = null;
-        try {
+        try (var simulation = new RaceSimulation(EngineServices.current().configuration())) {
             if (!rom.open(romPath.toString())) {
                 return failure("ROM open failed");
             }
@@ -99,7 +100,7 @@ public final class AttemptReplayHarness {
             installReplayAudio(services, rom, module);
 
             SessionManager.clear();
-            com.openggf.game.session.EngineTiming.resetForRaceLoad();
+            simulation.prepareLoad();
             if (recording.start().trackKind() == com.openggf.mods.run.TrackKind.ARENA)
                 return replayArena(recording, services, rootModule, frames, receipts);
 
@@ -183,7 +184,7 @@ public final class AttemptReplayHarness {
                 simulated++;
                 if (recording.start().deathRestart() == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT
                         && GameServices.level().consumeRespawnRequest()) {
-                    com.openggf.game.session.EngineTiming.resetForRaceLoad();
+                    simulation.prepareLoad();
                     GameServices.level().restartCurrentLevelFromCheckpointAfterDeath();
                     respawn = true;
                 }

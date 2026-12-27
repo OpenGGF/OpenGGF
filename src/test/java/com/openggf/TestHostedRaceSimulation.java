@@ -1,6 +1,9 @@
 package com.openggf;
 
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
+import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.EngineTiming;
 import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.arena.MonitorRule;
@@ -23,7 +26,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestHostedRaceSimulation extends BossRushSceneFixture {
-    private record Start(int clock, int phase, int level, int sprites, long rng, String oscillation) {}
+    private record Start(int clock, int phase, int level, int sprites, int simulation, int picture,
+                         long rng, String oscillation) {}
 
     @Test @RequiresRom(SonicGame.SONIC_3K)
     void launchBase() throws Exception { checkAct("s3k", 6, GameplayRunPolicy.competition()); }
@@ -45,14 +49,27 @@ class TestHostedRaceSimulation extends BossRushSceneFixture {
     }
 
     private void check(RunSpec spec) throws Exception {
+        screenWidth = spec.gameId().equals("s1") ? 528 : 400;
         boot(false, List.of(spec.gameId()));
+        var config = EngineServices.current().configuration();
+        var draw = SonicConfiguration.WIDESCREEN_DRAW_MODE;
+        boolean override = spec.gameId().equals("s3k");
+        config.setConfigValue(draw, override ? "NATIVE" : "EDGE");
+        if (override) config.setSessionOverride(draw, "EDGE");
+        // Exercise the wide arena on its own as well as alongside the separate
+        // fix for detached competition objects in the dormant preview layer.
+        if (spec.kind() == TrackKind.ARENA) {
+            config.setSessionOverride(SonicConfiguration.WIDESCREEN_DORMANT_STYLE, "HIDDEN");
+        }
         EngineTiming.vIntRunCounter().seed(47);
         var starts = new ArrayList<Start>();
         var host = new RunHost() {
             @Override public void onLevelReady(RunLevelStart start) {
+                var camera = GameServices.camera();
                 var objects = GameServices.level().getObjectManager();
                 starts.add(new Start(objects.getVblaCounter(), objects.getVIntRunCounterPhaseOffset(),
                         GameServices.level().getFrameCounter(), GameServices.sprites().getFrameCounter(),
+                        camera.getWidth(), CameraPresentationAccess.width(camera),
                         GameServices.rng().getSeed(), java.util.HexFormat.of().formatHex(
                                 com.openggf.game.OscillationManager.snapshotRomFormatBytes())));
             }
@@ -77,7 +94,11 @@ class TestHostedRaceSimulation extends BossRushSceneFixture {
         }
         run[0].leave();
         advanceUntil(() -> !run[0].isActive(), 180, "return to scene");
+        assertEquals("EDGE", config.getString(draw));
+        assertEquals(override, config.hasSessionOverride(draw));
         for (var start : starts) {
+            assertEquals(320, start.simulation());
+            assertEquals(screenWidth, start.picture());
             assertEquals(0, start.clock());
             assertEquals(0, start.phase());
             assertEquals(0, start.sprites());

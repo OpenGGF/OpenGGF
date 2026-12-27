@@ -29,6 +29,8 @@ under the matching area heading; see the
   Time Attack and online races start the object and sprite clocks from the
   same frame on each attempt. Time spent in menus or a previous run could
   change an enemy’s timing and leave the verifier with a different ghost.
+  Widescreen players still see the full picture, but everyone races with
+  the same 320-pixel playfield. Your usual draw mode returns afterwards.
 - **Sonic CD** now shows Amy waiting in Collision Chaos. She and Metal Sonic
   turn as soon as you cross their path. Restarting the act after Metal
   Sonic takes her no longer repeats the chase. The scenery stops cycling colours

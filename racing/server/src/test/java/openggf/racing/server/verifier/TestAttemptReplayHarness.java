@@ -59,6 +59,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TestAttemptReplayHarness {
 
     @Test
+    void workerUsesNativeSimulationAndReleasesTheViewport() throws Exception {
+        Path rom = s3kRom();
+        var run = recording(AttemptReplayHarness.fingerprintForRom(rom), false);
+        var config = EngineServices.current().configuration();
+        var draw = SonicConfiguration.WIDESCREEN_DRAW_MODE;
+        var width = SonicConfiguration.SCREEN_WIDTH_PIXELS;
+        Object oldDraw = config.hasSessionOverride(draw) ? config.getConfigValue(draw) : null;
+        Object oldWidth = config.hasSessionOverride(width) ? config.getConfigValue(width) : null;
+        try {
+            config.setSessionOverride(width, 400);
+            config.setSessionOverride(draw, "EDGE");
+            var result = AttemptReplayHarness.replay(run, rom, ghost -> {
+                assertEquals(320, GameServices.camera().getWidth());
+            });
+            assertNull(result.failureReason());
+            assertEquals(run.frameCount(), result.framesSimulated());
+            assertEquals("EDGE", config.getString(draw));
+        } finally {
+            if (oldDraw == null) config.clearSessionOverride(draw);
+            else config.setSessionOverride(draw, oldDraw);
+            if (oldWidth == null) config.clearSessionOverride(width);
+            else config.setSessionOverride(width, oldWidth);
+        }
+    }
+
+    @Test
     void launchBaseDoesNotInheritThePreviousJobClock() throws Exception {
         Path rom = s3kRom();
         var run = new AttemptInputRecording(new AttemptStartDescriptor("s3k", 6, 0, "sonic",
