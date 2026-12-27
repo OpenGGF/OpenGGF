@@ -87,7 +87,7 @@ public final class ModStateStore {
     private ModState known;
 
     public synchronized LoadResult load() {
-        LoadResult result = loadState(true);
+        LoadResult result = loadState(OnDamage.LOCK);
         unresolvedRead = result.message().isPresent() && result.quarantinedPath().isEmpty();
         known = unresolvedRead ? null : result.state();
         return result;
@@ -96,7 +96,17 @@ public final class ModStateStore {
     /** What the file held after this store last read or saved it, with the other window's changes. */
     synchronized ModState known() { return known; }
 
-    private LoadResult loadState(boolean allowQuarantine) {
+    /** What to do about a file which can be read but not understood. */
+    private enum OnDamage {
+        /** Leave it. */
+        REPORT,
+        /** Take the lock and read it again, as another window may have repaired it by now. */
+        LOCK,
+        /** Set it aside. Only for the holder of the lock, or this could take a repaired file away. */
+        SET_ASIDE
+    }
+
+    private LoadResult loadState(OnDamage onDamage) {
         RootIdentity identity = null;
         try {
             if (Files.notExists(root, LinkOption.NOFOLLOW_LINKS)) {
@@ -114,10 +124,10 @@ public final class ModStateStore {
             try {
                 return new LoadResult(parse(bytes), Optional.empty(), Optional.empty());
             } catch (IOException | IllegalArgumentException malformed) {
-                return allowQuarantine ? quarantine(malformed, identity) : readFailure(malformed);
+                return damaged(malformed, identity, onDamage);
             }
         } catch (InvalidMetadata error) {
-            return allowQuarantine ? quarantine(error, identity) : readFailure(error);
+            return damaged(error, identity, onDamage);
         } catch (IOException | SecurityException error) {
             return readFailure(error);
         }
@@ -188,12 +198,12 @@ public final class ModStateStore {
             // The draft was built from EMPTY. Retry without moving any file.
             // Even a successful read needs a fresh editor if it reveals saved
             // order, enablement or trust that the draft never saw.
-            LoadResult retry = loadState(false);
+            LoadResult retry = loadState(OnDamage.REPORT);
             if (retry.message().isPresent() || !retry.state().entries().isEmpty()) {
                 return new ModStateSaveResult.Failed(UiMessages.text("menu.mods.settings_unreadable"));
             }
         } else if (known != null) {
-            LoadResult current = loadState(false);
+            LoadResult current = loadState(OnDamage.REPORT);
             if (current.message().isPresent()) {
                 return new ModStateSaveResult.Failed(UiMessages.text("menu.mods.settings_unreadable"));
             }
@@ -411,6 +421,21 @@ public final class ModStateStore {
             generator.writeEndObject();
         }
         return output.toByteArray();
+    }
+
+    private LoadResult damaged(Exception reason, RootIdentity identity, OnDamage onDamage) {
+        if (onDamage == OnDamage.REPORT) return readFailure(reason);
+        if (onDamage == OnDamage.SET_ASIDE) return quarantine(reason, identity);
+        synchronized (ModStateStore.class) {
+            try {
+                identity.verify();
+                try (FileChannel lock = lockFile()) {
+                    return loadState(OnDamage.SET_ASIDE);
+                }
+            } catch (IOException | SecurityException noLock) {
+                return readFailure(noLock);
+            }
+        }
     }
 
     private LoadResult quarantine(Throwable parseFailure, RootIdentity identity) {

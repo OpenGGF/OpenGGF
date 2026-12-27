@@ -211,6 +211,38 @@ class TestPendingModStateEditor {
         }
     }
 
+    /** Opening the manager scans the mods which are off. It must not bring back what the file no longer has. */
+    @Test
+    void trustRemovedForAnAbsentModDoesNotReturnWhenTheManagerOpens() {
+        Path root = temp.toAbsolutePath().normalize();
+        ModDescriptor absent = codeDescriptor("absent", "a".repeat(64));
+        ModDescriptor off = codeDescriptor("off", "b".repeat(64));
+        ModDescriptor added = codeDescriptor("added", "c".repeat(64));
+        var start = new ModState(1, List.of(new ModState.Entry("absent", true, 0, true, absent.sha256()),
+                new ModState.Entry("off", true, 1, true, off.sha256())));
+        assertInstanceOf(ModStateSaveResult.Saved.class, new ModStateStore(root).save(start));
+        var first = new ModStateStore(root);
+        var second = new ModStateStore(root);
+        first.load();
+        ModState boot = second.load().state();
+        var editor = new PendingModStateEditor(boot, List.of(descriptor("music"), descriptor("other")), second);
+        assertInstanceOf(ModStateSaveResult.Saved.class, first.save(ModState.EMPTY));
+        assertInstanceOf(ModStateSaveResult.Saved.class,
+                ModAudioPreparer.FailureStateSink.pending(editor).disableAndSave(java.util.Set.of("music")));
+
+        List<ModCatalogEntry> all = List.of(descriptor("music"), descriptor("other"), off, added);
+        editor.absorbDeferred(new ModState(1, List.of(start.entries().getFirst(), start.entries().getLast(),
+                new ModState.Entry("added", true, 2, true, added.sha256()))), all, Map.of("added", added.sha256()));
+        assertEquals(List.of("music", "other", "off", "added"),
+                editor.pendingState().entries().stream().map(ModState.Entry::id).toList());
+        assertFalse(editor.dirty());
+        editor.enable("other");
+        assertInstanceOf(ModStateSaveResult.Saved.class, editor.save());
+        assertEquals(List.of(new ModState.Entry("music", false, 0), new ModState.Entry("other", true, 1),
+                        new ModState.Entry("off", false, 2), new ModState.Entry("added", true, 3)),
+                new ModStateStore(root).load().state().entries(), "a new mod's default is kept, an old record is not");
+    }
+
     @Test
     void aLaterSaveKeepsWhatTheOtherWindowTurnedOff() {
         Path root = temp.toAbsolutePath().normalize();

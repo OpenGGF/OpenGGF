@@ -105,32 +105,32 @@ public final class PendingModStateEditor {
         }
         derivedTrust.putAll(fullDerivedTrust);
         scanned = List.copyOf(fullScanned);
-        ModState normalizedExpanded = expandedStartup.normalize(fullScanned);
-        startup = mergeDeferredState(startup, normalizedExpanded, derivedTrust);
-        saved = mergeDeferredState(saved, normalizedExpanded, derivedTrust);
-        pending = mergeDeferredState(pending, normalizedExpanded, derivedTrust);
+        // The expanded state still holds every record read at boot. One which has left this editor since was
+        // deleted on disk by another window: its mod starts over as new, and nothing else of it comes back.
+        Set<String> bootIds = new HashSet<>();
+        startup.entries().forEach(entry -> bootIds.add(entry.id()));
+        List<ModState.Entry> added = new ArrayList<>();
+        for (ModState.Entry entry : expandedStartup.normalize(fullScanned).entries()) {
+            if (!editableIds.contains(entry.id())) continue;
+            added.add(bootIds.contains(entry.id()) ? new ModState.Entry(entry.id(), false, entry.order()) : entry);
+        }
+        startup = withAdded(startup, added);
+        saved = withAdded(saved, added);
+        pending = withAdded(pending, added);
         deferredPersistedEntries.clear();
     }
 
-    private static ModState mergeDeferredState(ModState current, ModState normalizedExpanded,
-                                               Map<String, String> derivedTrust) {
-        List<ModState.Entry> merged = new ArrayList<>(normalizedExpanded.entries().size());
-        Set<String> existingIds = new HashSet<>();
-        for (ModState.Entry entry : current.entries()) {
-            existingIds.add(entry.id());
-            String derived = derivedTrust.get(entry.id());
-            if (derived != null && !entry.trustsSha256(derived)) {
-                merged.add(new ModState.Entry(entry.id(), entry.enabled(), entry.order(), true, derived));
-            } else {
-                merged.add(entry);
-            }
-        }
-        for (ModState.Entry added : normalizedExpanded.entries()) {
-            if (!existingIds.contains(added.id())) {
-                merged.add(added);
-            }
-        }
-        return withContiguousOrder(merged);
+    /** The state with trust which comes with the game, and with those of {@code added} it does not have yet. */
+    private ModState withAdded(ModState current, List<ModState.Entry> added) {
+        Map<String, ModState.Entry> merged = new LinkedHashMap<>();
+        current.entries().forEach(entry -> merged.put(entry.id(), entry));
+        added.forEach(entry -> merged.putIfAbsent(entry.id(), entry));
+        merged.replaceAll((id, entry) -> {
+            String derived = derivedTrust.get(id);
+            return derived == null || entry.trustsSha256(derived) ? entry
+                    : new ModState.Entry(id, entry.enabled(), entry.order(), true, derived);
+        });
+        return withContiguousOrder(List.copyOf(merged.values()));
     }
 
     public boolean editable() { return store != null; }
@@ -219,10 +219,8 @@ public final class PendingModStateEditor {
         file.entries().forEach(entry -> onDisk.put(entry.id(), entry));
         deferredPersistedEntries.removeIf(entry -> !onDisk.containsKey(entry.id()));
         deferredPersistedEntries.replaceAll(entry -> onDisk.get(entry.id()));
-        ModState normalized = file.normalize(scanned);
-        ModState current = mergeDeferredState(normalized, normalized, derivedTrust);
-        saved = current;
-        pending = current;
+        saved = withAdded(file.normalize(scanned), List.of());
+        pending = saved;
     }
 
     /** The pending state without boot-derived trust, as written to {@code modstate.json}. */

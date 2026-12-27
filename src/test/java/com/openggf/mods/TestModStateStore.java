@@ -270,6 +270,58 @@ class TestModStateStore {
         }
     }
 
+    /** Both windows find the file damaged. One has already repaired it when the other gets to set it aside. */
+    @Test
+    void aFileTheOtherWindowRepairedIsNotSetAside() throws Exception {
+        Path root = temp.toAbsolutePath().normalize();
+        Files.writeString(root.resolve("modstate.json"), "{damaged");
+        var repaired = new ModState(1, List.of(new ModState.Entry("kart", true, 0)));
+        var first = new ModStateStore(root, ModInputLimits.production(), new DelegatingOperations() {
+            private boolean done;
+
+            private void otherWindow() {
+                if (done) return;
+                done = true;
+                var second = new ModStateStore(root);
+                assertTrue(second.load().quarantinedPath().isPresent());
+                saved(second.save(repaired));
+            }
+
+            @Override public java.nio.channels.FileLock tryLock(FileChannel channel) throws IOException {
+                otherWindow();
+                return super.tryLock(channel);
+            }
+
+            @Override public void move(Path source, Path target, CopyOption... options) throws IOException {
+                otherWindow();
+                super.move(source, target, options);
+            }
+        });
+        var loaded = first.load();
+        assertEquals(repaired, loaded.state());
+        assertEquals(java.util.Optional.empty(), loaded.message());
+        assertEquals(repaired, new ModStateStore(root).load().state());
+    }
+
+    @Test
+    void aHealthyFileIsReadWithoutTheLockAndADamagedOneIsLeftAloneWhileAnotherWindowHasIt() throws Exception {
+        Path root = temp.toAbsolutePath().normalize();
+        Path file = root.resolve("modstate.json");
+        Files.writeString(file, "{\"formatVersion\":1,\"entries\":[]}");
+        assertTrue(new ModStateStore(root).load().message().isEmpty());
+        assertFalse(Files.exists(root.resolve(".modstate.lock")));
+        Files.writeString(file, "{damaged");
+        try (var channel = FileChannel.open(root.resolve(".modstate.lock"), java.nio.file.StandardOpenOption.CREATE,
+                java.nio.file.StandardOpenOption.WRITE); var lock = channel.lock()) {
+            assertTrue(lock.isValid());
+            var loaded = new ModStateStore(root).load();
+            assertTrue(loaded.message().isPresent());
+            assertTrue(loaded.quarantinedPath().isEmpty());
+        }
+        assertEquals("{damaged", Files.readString(file));
+        assertTrue(new ModStateStore(root).load().quarantinedPath().isPresent());
+    }
+
     @Test
     void nothingIsSavedWithoutTheLock() {
         Path root = temp.toAbsolutePath().normalize();
