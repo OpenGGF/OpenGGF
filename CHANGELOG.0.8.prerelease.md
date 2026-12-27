@@ -128,3 +128,5 @@ under the matching area heading; see the
   playable campaign** works in the JARs again. The JARs left out classes that both
   need, so choosing either closed the game. The Windows, macOS and Linux programs
   could export, but **Import art** always failed with an error.
+- Leaving a startup scene with `exitToGameTitle()` now shows the game's title
+  screen again. The screen used to stay black and block Start.
