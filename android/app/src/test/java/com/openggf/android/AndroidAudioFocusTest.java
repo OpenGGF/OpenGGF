@@ -27,6 +27,10 @@ class AndroidAudioFocusTest {
         first.accept(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK);
         assertTrue(focus.canPlay());
         first.accept(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
+        focus.stop(preview);
+        focus.start(preview);
+        assertFalse(focus.canPlay());
+        assertEquals(1, system.requests);
         first.accept(AudioManager.AUDIOFOCUS_GAIN);
         assertTrue(focus.canPlay());
         assertEquals(1, gameLosses.get());
@@ -47,6 +51,27 @@ class AndroidAudioFocusTest {
         assertTrue(focus.canPlay());
         focus.stop(game);
         assertEquals(2, system.releases);
+    }
+
+    @Test void switchingPreviewsAfterUnplugRequestsFocusWithTheGameStillOpen() {
+        var system = new FakeSystem();
+        var focus = new AndroidAudioFocus(system);
+        Runnable game = () -> {};
+        Runnable preview = () -> {};
+        focus.start(game);
+        focus.start(preview);
+        var oldListener = system.listener;
+
+        focus.abandon();
+        oldListener.accept(AudioManager.AUDIOFOCUS_GAIN);
+        focus.start(game); // The same stream is still registered.
+        focus.stop(preview);
+        assertFalse(focus.canPlay());
+        assertEquals(1, system.requests);
+
+        focus.start(() -> {});
+        assertEquals(2, system.requests);
+        assertTrue(focus.canPlay());
     }
 
     @Test void aPreviewThatFinishesOpeningInTheBackgroundWaitsForResume() {

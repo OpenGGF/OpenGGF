@@ -7,7 +7,8 @@ under the matching area heading; see the
 ## Gameplay and presentation
 
 - **Hub music on Android** now plays when you turn it on in Settings.
-  It also comes back when you return to OpenGGF from another app.
+  It comes back when you return to OpenGGF from another app. If you unplug
+  your headphones, the music stops until you select another game or launch one.
 
 - **Sonic 1 and Sonic 2 save slots** now open the act you reached, not the
   one you just finished. This also covers Scrap Brain's fall into act 3,
