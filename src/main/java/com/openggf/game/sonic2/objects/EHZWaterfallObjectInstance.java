@@ -63,7 +63,13 @@ public class EHZWaterfallObjectInstance extends AbstractObjectInstance implement
         int minX = ox - 64; // Distance from object origin
         int maxX = ox + 64;
 
-        if (px >= minX && px < maxX) {
+        boolean active = px >= minX && px < maxX;
+        // loc_20C36 (s2.asm:46462-46468) also checks the partner's X.
+        if (!active && tryServices() != null) {
+            var partner = services().playerQuery().nativeP2OrNull();
+            active = partner != null && partner.getCentreX() >= minX && partner.getCentreX() < maxX;
+        }
+        if (active) {
             // In range: show active frame (1 + subtype)
             int newFrame = baseFrame + 1;
             if (newFrame != mappingFrame) {
