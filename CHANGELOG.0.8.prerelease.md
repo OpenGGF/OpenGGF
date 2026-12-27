@@ -61,15 +61,18 @@ under the matching area heading; see the
 - **IceCap** lines Knuckles up inside the ice and stops the freezer
   sound when you leave. Marble Garden tops let go off screen and
   Launch Base cup lifts track each extra rider's cooldown separately.
-- **Carnival Night cannons** finish firing before they turn back.
+- **Carnival Night cannons** finish firing before they turn back and
+  keep their angle for the next ride.
   Hydrocity's hand waits for a fresh jump press, Marble Garden loops
   carry your momentum through release and IceCap ropes follow the rider
-  even when Tails is on his own.
+  even when Tails is on his own. Running across an ordinary IceCap
+  bridge sets the ice moving under your feet.
 - **Sonic 3 & Knuckles** keeps Angel Island switch walls intact until
   triggered. Carnival Night tubes and triangle bumpers leave hurt players
   alone. Flying Tails can attack Jawz and Blastoid at point-blank range.
-  Mushroom Hill's miniboss debris is visible and can hurt you, and
-  deflected Snale Blaster shots are harmless.
+  Mushroom Hill's miniboss debris can hurt you until you defeat the
+  boss. The Launch Base boss pauses its hit flash when it rises.
+  Deflected Snale Blaster shots are harmless.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
 - Discord Rich Presence now names the mod when you play its game, scene, mode or level. Character and graphics changes keep the original game name.

@@ -17,6 +17,7 @@ class TestS3kRiderRelease {
     @Test
     void bumperUsesTheCurrentLevelClock() {
         var svc = mock(ObjectServices.class, RETURNS_DEEP_STUBS);
+        when(svc.objectManager()).thenReturn(null);
         var bumper = new CnzBumperObjectInstance(spawn(0x40, 0));
         bumper.setServices(svc);
         when(svc.levelManager().getFrameCounter()).thenReturn(0x1ff);

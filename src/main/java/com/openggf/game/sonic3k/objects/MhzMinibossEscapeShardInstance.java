@@ -107,7 +107,10 @@ final class MhzMinibossEscapeShardInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        if (parent == null || parent.isDestroyed()) {
+        // Touch_Enemy sets status bit 7 on the fatal hit (sonic3k.asm:20955-20958).
+        // Child_DrawTouch_Sprite checks it before adding the shard to the contact list
+        // (sonic3k.asm:178144-178149), even while the boss is still in its slot.
+        if (parent == null || parent.isDestroyed() || parent.getState().defeated) {
             setDestroyed(true);
             return;
         }

@@ -15,11 +15,21 @@ class TestLbzBossTransitions {
     private final LbzEndBossInstance boss = new LbzEndBossInstance(new ObjectSpawn(128, 128, 0, 0, 0, false, 0));
 
     @Test
-    void expiredHitFlashPreservesTheNewCollisionShape() throws Exception {
+    void raisedCollisionPausesTheFlashUntilTheNextHit() throws Exception {
         set("collisionBackup", 0x18);
-        set("collisionFlags", 0x0F);
+        set("cameraRangeLatched", true);
+        set("bossArtLoaded", true);
+        boss.getState().routine = 8; // ROUTINE_RISING
+        boss.setCustomFlag(0x2E, 0);
         set("hitFlashActive", true);
         boss.getState().invulnerabilityTimer = 1;
+        boss.updateBossLogic(1, null);
+        assertEquals(0x0F, boss.getCollisionFlags());
+        assertEquals(1, boss.getState().invulnerabilityTimer);
+        boss.getState().hitCount = 3;
+        boss.onPlayerAttack(null, null);
+        assertEquals(1, boss.getState().invulnerabilityTimer);
+        assertEquals(0, boss.getCollisionFlags());
         step("updateHitFlash");
         assertEquals(0x0F, boss.getCollisionFlags());
     }

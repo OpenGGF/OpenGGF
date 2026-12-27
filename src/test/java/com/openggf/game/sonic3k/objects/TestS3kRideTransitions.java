@@ -1,6 +1,9 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.level.objects.ObjectServices;
+import com.openggf.level.objects.SolidContact;
+import com.openggf.tests.TestablePlayableSprite;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.Test;
@@ -12,6 +15,26 @@ import static org.mockito.Mockito.*;
 class TestS3kRideTransitions {
     private static ObjectSpawn spawn(int subtype, int flags) {
         return new ObjectSpawn(128, 128, 0, subtype, flags, false, 0);
+    }
+
+    @Test
+    void ordinaryIceCapBridgeAnimatesUnderTheMovingLeaderAlone() throws Exception {
+        var bridge = new TensionBridgeObjectInstance(new ObjectSpawn(0x1768, 128, 0, 8, 0, false, 0));
+        var services = mock(ObjectServices.class, RETURNS_DEEP_STUBS);
+        bridge.setServices(services);
+        var leader = mock(AbstractPlayableSprite.class);
+        when(services.romZoneId()).thenReturn(Sonic3kZoneIds.ZONE_ICZ);
+        when(services.playerQuery().nativeP2OrNull()).thenReturn(null);
+        when(services.objectManager().isAnyPlayerRiding(bridge)).thenReturn(true);
+        when(services.objectManager().isRidingObject(leader, bridge)).thenReturn(true);
+        when(leader.getCentreX()).thenReturn((short) 0x1768, (short) 0x1778);
+        bridge.update(1, leader);
+        int[] frames = (int[]) get(bridge, "segmentFrames");
+        assertEquals(0, frames[4]);
+        when(leader.getXSpeed()).thenReturn((short) 0x100);
+        bridge.update(2, leader);
+        assertEquals(2, frames[5]);
+        assertEquals(0, frames[4]);
     }
 
     @Test
@@ -37,6 +60,12 @@ class TestS3kRideTransitions {
         }
         assertTrue(cannon.isSolidFor(null));
         assertEquals(4, cannon.getRenderFrameForTest());
+        int returnedAngle = cannon.getSpinAngle();
+        assertNotEquals(0, returnedAngle);
+        var leader = new TestablePlayableSprite("sonic", (short) 128, (short) 80);
+        cannon.onSolidContact(leader, new SolidContact(true, false, false, true, false), 0);
+        assertFalse(cannon.isSolidFor(null));
+        assertEquals(returnedAngle, cannon.getSpinAngle());
     }
 
     @Test

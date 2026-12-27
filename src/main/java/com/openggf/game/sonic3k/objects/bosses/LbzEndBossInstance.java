@@ -254,7 +254,6 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         if (paletteRuntimeIntegrationPending) {
             requestStartupAssets();
         }
-        updateHitFlash();
         if (defeatStarted) {
             if (pendingDefeatDispatch) {
                 // loc_73A52 was installed after this frame's routine arm already ran.
@@ -274,6 +273,9 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             default -> {
             }
         }
+        // Obj_LBZEndBoss (sonic3k.asm:153419-153428) runs the routine first.
+        // The last rising step can already have installed the raised hitbox.
+        updateHitFlash();
     }
 
     @Override
@@ -338,6 +340,9 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             startDefeat();
             return;
         }
+        // sub_73FE2 (sonic3k.asm:154089-154100) starts the sound and timer
+        // only for a fresh flash. A hit on the raised body resumes a paused one.
+        if (hitFlashActive) return;
         state.invulnerabilityTimer = INVULNERABILITY_TIME;
         state.invulnerable = true;
         hitFlashActive = true;
@@ -828,7 +833,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
     }
 
     private void updateHitFlash() {
-        if (!hitFlashActive) {
+        if (!hitFlashActive || collisionFlags != 0) {
             return;
         }
         state.invulnerable = true;
@@ -840,10 +845,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         applyHitFlashPalette(0x0222);
         hitFlashActive = false;
         state.invulnerable = false;
-        // sub_73FE2 returns if loc_739F2 already installed the raised hitbox.
-        if (!defeatStarted && collisionFlags == 0) {
-            collisionFlags = collisionBackup;
-        }
+        collisionFlags = collisionBackup;
     }
 
     private void applyHitFlashPalette(int segaWord) {

@@ -277,7 +277,8 @@ public final class CnzCannonInstance extends AbstractObjectInstance
     private void capturePlayer(AbstractPlayableSprite player) {
         capturedPlayer = player;
         short captureY = player.getCentreY();
-        spinAngle = 0;
+        // loc_319CE advances the angle even on the last return step.
+        // sub_319F4 keeps it on recapture (sonic3k.asm:67012-67049).
         spinArmed = false;
         chamberFrame = FRAME_CHAMBER_IDLE;
 

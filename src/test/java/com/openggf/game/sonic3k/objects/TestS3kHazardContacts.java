@@ -136,9 +136,36 @@ class TestS3kHazardContacts {
         assertEquals(1, door.getRenderFrameForTest());
     }
 
+    private static MhzMinibossInstance mushroomHillBoss() {
+        return new MhzMinibossInstance(new ObjectSpawn(128, 128, 0, 0, 0, false, 0));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {3, 4})
+    void fatalHitRetiresShardAndSplinterWhileTheBossIsStillPresent(int tick) {
+        var boss = mushroomHillBoss();
+        var shard = new MhzMinibossEscapeShardInstance(128, 128, boss);
+        var splinter = new MhzMinibossEscapeShardSplinterInstance(shard);
+        shard.setServices(services);
+        splinter.setServices(services);
+        shard.update(2, player);
+        splinter.update(2, player);
+        assertEquals(0x8B, shard.getCollisionFlags());
+        assertEquals(0x9A, splinter.getCollisionFlags());
+
+        boss.getState().defeated = true;
+        assertFalse(boss.isDestroyed());
+        shard.update(tick, player);
+        splinter.update(tick, player);
+        assertTrue(shard.isDestroyed());
+        assertTrue(splinter.isDestroyed());
+        assertEquals(0, shard.getCollisionFlags());
+        assertFalse(splinter.publishesTouchResponseListEntryThisFrame());
+    }
+
     @Test
     void escapeShardUsesBossArtAndPublishesTouch() {
-        var shard = new MhzMinibossEscapeShardInstance(128, 128, mock(MhzMinibossInstance.class));
+        var shard = new MhzMinibossEscapeShardInstance(128, 128, mushroomHillBoss());
         var renderer = services.renderManager().getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS);
         when(renderer.isReady()).thenReturn(true);
         shard.setServices(services);
@@ -150,7 +177,7 @@ class TestS3kHazardContacts {
 
     @Test
     void splinterOnlyPublishesOnEvenInterrupts() {
-        var shard = new MhzMinibossEscapeShardInstance(128, 128, mock(MhzMinibossInstance.class));
+        var shard = new MhzMinibossEscapeShardInstance(128, 128, mushroomHillBoss());
         var splinter = new MhzMinibossEscapeShardSplinterInstance(shard);
         splinter.setServices(services);
         var touch = assertInstanceOf(TouchResponseProvider.class, splinter);

@@ -332,7 +332,7 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
         boolean wasPlayerOnBridge = playerOnBridge;
         playerOnBridge = playerEntity != null && objectManager != null
                 && objectManager.isAnyPlayerRiding(this);
-        boolean leaderOnRope = v == Variant.ICZ_ROPE && playerOnBridge
+        boolean leaderOnIce = segmentFrames != null && playerOnBridge
                 && objectManager.isRidingObject(playerEntity, this);
         int nextPlayerSegmentIndex = playerSegmentIndex;
         PlayableEntity nativeSidekick = services().playerQuery().nativeP2OrNull();
@@ -346,7 +346,7 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
                 // anchor or calculating sub_38D74. Unlike the normal bridge's
                 // sub_38A88 tail, the rope therefore publishes both riders'
                 // current segments in this same dispatch before bending.
-                if (leaderOnRope) {
+                if (leaderOnIce) {
                     nextPlayerSegmentIndex = segmentIndexFor(playerEntity);
                     playerSegmentIndex = nextPlayerSegmentIndex;
                 }
@@ -391,18 +391,16 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
             clearOffsets();
         }
 
-        // ICZ per-segment animation (sub_38C12)
-        if (segmentFrames != null) {
-            updateIczAnimation(leaderOnRope ? playerEntity : null, sidekickOnBridge ? nativeSidekick : null);
-        }
-
-        // Update slope data for collision
-        updateSlopeData();
         if (playerOnBridge && !sidekickOnBridge && v != Variant.ICZ_ROPE) {
-            // ROM loc_387E0 bends from the prior $3F value, then sub_38A88
-            // stores the player's current segment for the following dispatch.
+            // loc_38882 bends using the old index, then sub_38A88 stores
+            // the current segment before sub_38C12 animates it
+            // (sonic3k.asm:75725-75768, loc_38AD0 at sonic3k.asm:75972-75974).
             playerSegmentIndex = nextPlayerSegmentIndex;
         }
+        if (segmentFrames != null) {
+            updateIczAnimation(leaderOnIce ? playerEntity : null, sidekickOnBridge ? nativeSidekick : null);
+        }
+        updateSlopeData();
     }
 
     private int segmentIndexFor(PlayableEntity player) {
