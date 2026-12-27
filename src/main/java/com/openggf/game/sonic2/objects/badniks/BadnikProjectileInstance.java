@@ -352,8 +352,8 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
 
     @Override
     public int getPriorityBucket() {
-        // ObjAD_SubObjData3: Clucker shot priority = 5; other projectiles default to 4
-        if (type == ProjectileType.CLUCKER_SHOT) {
+        if (type == ProjectileType.CLUCKER_SHOT || type == ProjectileType.ASTERON_SPIKE
+                || type == ProjectileType.SPINY_SPIKE) {
             return RenderPriority.clamp(5);
         }
         if (type == ProjectileType.AQUIS_BULLET) {

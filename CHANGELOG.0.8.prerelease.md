@@ -79,6 +79,7 @@ under the matching area heading; see the
 - **The Hill Top boss in Sonic 2** leaves a longer smoke trail and holds each lava frame for its full duration.
 - **Sonic 2 sound effects** for Oil Ocean lids and swinging platforms stay quiet off screen.
 - **Sky Chase in Sonic 2** shows enemy exhaust after the jets have finished loading.
+- **Spiny and Asteron shots in Sonic 2** draw behind sprites with priority four.
 - **Sonic CD enemies and platforms:** outside Palmtree Panic they switch to a new
   area's art on a game step. With in-between frames on, one could show the wrong
   tiles for a moment as the camera crossed into the next area.
