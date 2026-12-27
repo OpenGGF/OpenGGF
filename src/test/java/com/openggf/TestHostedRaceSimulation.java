@@ -56,11 +56,6 @@ class TestHostedRaceSimulation extends BossRushSceneFixture {
         boolean override = spec.gameId().equals("s3k");
         config.setConfigValue(draw, override ? "NATIVE" : "EDGE");
         if (override) config.setSessionOverride(draw, "EDGE");
-        // Exercise the wide arena on its own as well as alongside the separate
-        // fix for detached competition objects in the dormant preview layer.
-        if (spec.kind() == TrackKind.ARENA) {
-            config.setSessionOverride(SonicConfiguration.WIDESCREEN_DORMANT_STYLE, "HIDDEN");
-        }
         EngineTiming.vIntRunCounter().seed(47);
         var starts = new ArrayList<Start>();
         var host = new RunHost() {
@@ -85,6 +80,8 @@ class TestHostedRaceSimulation extends BossRushSceneFixture {
             run[0].retry();
             advanceUntil(() -> starts.size() == 2, 180, "retry");
             for (int i = 0; i < 48; i++) tick();
+            // A nonzero phase on the outgoing world must not survive the reload.
+            GameServices.level().getObjectManager().initVIntRunCounterPhaseOffset(23);
             new GameLoopContinueCoordinator(loop).startRespawn(spec.policy(), () -> fail("unexpected stock restart"));
             assertEquals(3, starts.size());
             assertEquals(starts.getFirst(), starts.get(1));

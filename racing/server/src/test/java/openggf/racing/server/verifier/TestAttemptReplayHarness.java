@@ -194,7 +194,15 @@ class TestAttemptReplayHarness {
         assertEquals(2, live.stream().filter(GhostFrame::respawnReset).count());
         assertTrue(live.size() < recording.frameCount(), "the third death must end the attempt");
         var replay = new ArrayList<GhostFrame>();
-        var result = AttemptReplayHarness.replay(recording, rom, replay::add);
+        var entryClocks = new ArrayList<Integer>();
+        var result = AttemptReplayHarness.replay(recording, rom, frame -> {
+            if (replay.isEmpty() || frame.respawnReset()) {
+                entryClocks.add(GameServices.level().getObjectManager().getVblaCounter());
+            }
+            replay.add(frame);
+        });
+        assertEquals(3, entryClocks.size());
+        assertEquals(List.of(1, 1, 1), entryClocks);
         assertNull(result.failureReason());
         assertEquals(RaceClock.Failure.GAME_OVER, result.outcome());
         assertEquals(0, result.firstInputFrame());
