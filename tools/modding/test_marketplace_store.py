@@ -4,12 +4,14 @@ import base64
 from datetime import timedelta
 import contextlib
 import hashlib
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import importlib.util
 import io
 import json
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 import zipfile
@@ -58,7 +60,8 @@ class StoreTest(unittest.TestCase):
 
     def fetch(self, settings, name, limit):
         file = self.site / name
-        store.require(file.is_file(), f"{name}: 404")
+        if not file.is_file():
+            raise store.NotThere(f"{name}: 404", store.MISSING)
         return file.read_bytes()
 
     def run_store(self, *arguments):
@@ -301,6 +304,70 @@ class StoreTest(unittest.TestCase):
         self.fail_upload("upload", halfway=True)
         self.run_store("upload", "--go")
 
+    def test_the_first_list_waits_for_a_clear_answer(self):
+        """The reviewer's case: the site has a list, and only the first look at it times out."""
+        self.run_store("prepare", str(self.build(base="1.0.0")), "--go")
+        store.write(self.site / "catalogue.json", b"someone's")
+        looks = []
+
+        def slow(settings, name, limit):
+            looks.append(name)
+            if len(looks) == 1:
+                raise store.Stop(f"{name}: timed out")
+            return self.fetch(settings, name, limit)
+        with mock.patch.object(store, "fetch", slow):
+            self.assertIn("timed out", self.refused("upload", "--go"))
+        self.assertEqual(b"someone's", (self.site / "catalogue.json").read_bytes())
+        (self.site / "catalogue.json").unlink()
+        store.write(self.site / "catalogue.sig", b"someone's")
+        self.assertIn("already serves a list", self.refused("upload", "--go"))
+
+    def test_only_our_own_site_can_say_it_has_no_list(self):
+        settings = {"url": "", "project": "openggf-store", "account": "0" * 32}
+        token = self.root / "token"
+        store.write(token, b"none")
+        self.patch(store, "TOKEN", token)
+        answers = {"ours": store.MISSING, "changed on the way": store.MISSING + b"<script></script>", "a parked address": b"Not found"}
+        for name, page in answers.items():
+            def answer(*_, page=page):
+                raise store.NotThere("404", page)
+            with self.subTest(name), mock.patch.object(store, "fetch", answer):
+                if name == "a parked address":
+                    with self.assertRaisesRegex(store.Stop, "not from our own site"):
+                        store.nothing_there(settings, None)
+                else:
+                    store.nothing_there(settings, None)
+
+    def test_setup_leaves_a_site_without_a_list_and_can_be_repeated_until_then(self):
+        self.assertEqual({"_headers", "404.html"}, {path.name for path in self.site.iterdir()})
+        home, site = self.root / "second", self.root / "second-site"
+        again = ["--home", str(home), "setup", "--url", "https://mods.example", "--directory", str(site), "--go"]
+        with contextlib.redirect_stdout(io.StringIO()):
+            with mock.patch.object(store.Directory, "upload", side_effect=store.Stop("no connection")), self.assertRaises(store.Stop):
+                store.main(again)
+            store.main(again)
+            self.assertEqual(store.MISSING, (site / "404.html").read_bytes())
+            with self.assertRaisesRegex(store.Stop, "already set up"):
+                store.main(again)
+
+    def test_setup_takes_the_addresses_which_builds_take(self):
+        for line in (Path(__file__).parents[2] / "src/test/resources/mods/store-addresses.txt").read_text("utf-8").splitlines():
+            verdict, kind, address, *_ = [*line.split(" ", 2), ""]
+            if kind == "address" and address.endswith("/") and "://" in address and ":65536" not in address and ":999" not in address:
+                self.assertEqual(verdict == "good", bool(store.ADDRESS.fullmatch(address)), address)
+
+    def test_a_command_reads_the_settings_after_it_has_the_lock(self):
+        lock = store.fcntl.flock
+
+        def another_command_ends(file, how):
+            settings = json.loads((self.home / "store.json").read_bytes())
+            store.write(self.home / "store.json", store.encode(settings | {"live": 7}))
+            lock(file, how)
+        with mock.patch.object(store.fcntl, "flock", another_command_ends):
+            opened = store.Store(self.home)
+        opened.lock.close()
+        self.assertEqual(7, opened.live)
+
     def test_nothing_private_goes_into_a_checkout(self):
         checkout = self.root / "checkout"
         (checkout / "backup").mkdir(parents=True)
@@ -385,6 +452,37 @@ class StoreTest(unittest.TestCase):
         self.publish(base="1.1.0")
         self.assertEqual((2, {"base": "1.1.0"}), self.live())
         self.assertIn("use spare", self.refused("keys", "--backup", str(self.backup), "--go"))
+
+
+class RealAnswersTest(unittest.TestCase):
+    """fetch against a real server: a 404 is the only answer which means that there is nothing."""
+
+    def test_only_a_404_means_nothing_is_there(self):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                code = int(self.path.strip("/").partition("/")[0])
+                if code == 0:
+                    self.wfile.write(b"not HTTP")
+                    return
+                self.send_response(code)
+                self.send_header("Location", "/404/")
+                self.end_headers()
+                self.wfile.write(store.MISSING)
+
+            def log_message(self, *_):
+                pass
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        self.addCleanup(server.server_close)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.shutdown)
+        address = f"http://127.0.0.1:{server.server_port}/"
+        with self.assertRaises(store.NotThere) as gone:
+            store.fetch({"url": address + "404/"}, "x", 0)
+        self.assertIn(store.NO_FILE, gone.exception.page)
+        for url in [f"{address}{code}/" for code in (0, 302, 403, 410, 500, 522)] + ["http://127.0.0.1:1/"]:
+            with self.subTest(url), self.assertRaises(store.Stop) as stopped:
+                store.fetch({"url": url}, "x", 100)
+            self.assertNotIsInstance(stopped.exception, store.NotThere, url)
 
 
 if __name__ == "__main__":
