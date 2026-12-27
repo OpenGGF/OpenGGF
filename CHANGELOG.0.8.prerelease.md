@@ -6,8 +6,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- **Linux on Wayland** now opens the game window when you start with
-  borderless or exclusive fullscreen saved.
+- **Fullscreen startup** now shows the game window with exclusive fullscreen
+  saved on macOS and Wayland. This also fixes borderless startup on Wayland.
 
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
