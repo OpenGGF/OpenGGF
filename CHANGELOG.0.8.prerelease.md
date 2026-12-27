@@ -220,6 +220,8 @@ under the matching area heading; see the
 - **Sonic 1** remembers how many times a Spring Yard bumper has paid
   out when you scroll away and come back. Fully opened Labyrinth doors
   also stay open when you return.
+- **Carnival Night in Sonic 3 & Knuckles** stops awarding points after
+  ten hits on the same round bumper, even when you leave and come back.
 - **Casino Night in Sonic 2** stops awarding points after ten hits on the
   same round bumper, even if you scroll away and come back. Bumpers and
   bonus blocks flash twice when hit.

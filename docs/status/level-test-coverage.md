@@ -8,6 +8,10 @@ and compares player pixels as the Native widescreen margin opens.
 The [IceCap rider check](../architecture/validation/levels/s3k-icz-act1.md#hosted-rider-on-the-snowboard)
 follows a hosted player picture from Sonic to the board and back.
 
+The Carnival Night bumper check covers hits ten and eleven after the
+camera returns, then repeats them after restoring an unloaded snapshot.
+It leaves full routes, donor and viewport combinations open.
+
 The [Doomsday flight check](../architecture/validation/levels/s3k-ddz.md#hosted-player-in-flight)
 covers changing player pictures, powered colours and scripted spins.
 
