@@ -119,6 +119,27 @@ class TestSonic3kLevelLoading {
                 "a presented card still owns the live title wait");
     }
 
+    @Test
+    void newGameFromTitleRetiresInterruptedMushroomHillEnemyArt() throws Exception {
+        preparePlayable();
+        levelManager.loadZoneAndActWithTitleCard(Sonic3kZoneConstants.ZONE_MHZ, 1);
+        levelManager.consumeTitleCardRequest();
+        var objects = (Sonic3kObjectArtProvider) GameServices.module().getObjectArtProvider();
+        objects.reloadEnemyKosArt();
+        var queue = S3kRuntimeArtCoordinator.current().moduleQueue();
+        assertFalse(queue.hasCapacity(), queue::pendingModuleDiagnostics);
+        queue.processModuleQueueAfterObjects();
+        var abandoned = GameServices.hardwareTiming().pendingHandles();
+
+        GameServices.gameState().startNewGameFromTitle();
+        levelManager.loadZoneAndActWithTitleCard(Sonic3kZoneConstants.ZONE_AIZ, 1);
+        assertTrue(levelManager.consumeTitleCardRequest());
+        GameServices.module().getTitleCardProvider().initialize(Sonic3kZoneConstants.ZONE_AIZ, 1);
+        var pending = GameServices.hardwareTiming().pendingHandles();
+        assertTrue(java.util.Collections.disjoint(abandoned, pending));
+        assertEquals(4, pending.size());
+    }
+
     @BeforeEach
     void setUp() {
         SonicConfigurationService config = SonicConfigurationService.getInstance();

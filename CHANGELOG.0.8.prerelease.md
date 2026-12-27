@@ -6,6 +6,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 3 & Knuckles** can start a new act after you leave a demo while
+  enemy art is still loading. The previous act could fill the queue and
+  crash the game at the next title card.
+
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
 
