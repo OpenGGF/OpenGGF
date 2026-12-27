@@ -109,8 +109,8 @@ public final class MenuPage {
         public static Keys keyboard() { return new Keys(false, "ENTER", "ESC", "ENTER", ""); }
 
         public static Keys of(ViewInput input, Keys previous) {
-            if (input.touchPad()) return new Keys(true, "A", "B", "START", "A", "C");
-            boolean pad = controller(input, previous == null ? false : previous.pad());
+            boolean pad = controller(input, previous != null && previous.pad());
+            if (pad && input.touchPad()) return new Keys(true, "A", "B", "START", "A", "C");
             ButtonPrompts.Button a = ButtonPrompts.Button.A;
             ButtonPrompts.Button c = ButtonPrompts.Button.C;
             if (pad) {

@@ -120,7 +120,16 @@ class TestTimeAttackControllerPrompts {
         boolean[] buttons = new boolean[15];
         pads.set(List.of(GamepadStateSource.DeviceState.connected(Integer.MAX_VALUE, "Touch controls", buttons, 0, 0)));
         tick();
+        buttons[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] = true;
+        pads.set(List.of(GamepadStateSource.DeviceState.connected(Integer.MAX_VALUE, "Touch controls", buttons, 0, 0)));
+        tick();
+        assertEquals("A", scene.keysForTest().confirm());
+        key(GLFW_KEY_LEFT_BRACKET);
+        assertEquals("ENTER", scene.keysForTest().confirm());
+        assertEquals("ESC", scene.keysForTest().back());
+        assertEquals("F1", scene.keysForTest().details());
         // The C disc is the virtual pad's east button.
+        buttons[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] = false;
         buttons[GLFW_GAMEPAD_BUTTON_B] = true;
         pads.set(List.of(GamepadStateSource.DeviceState.connected(Integer.MAX_VALUE, "Touch controls", buttons, 0, 0)));
         tick();
