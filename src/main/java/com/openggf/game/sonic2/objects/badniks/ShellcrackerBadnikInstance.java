@@ -89,6 +89,7 @@ public class ShellcrackerBadnikInstance extends AbstractBadnikInstance implement
     private static final int CLAW_SPAWN_Y_OFFSET = -8;
 
     private enum State {
+        INIT,
         WALKING,        // Routine 2: walk + detect player
         PAUSED,         // Routine 4: pause, then reverse direction
         ATTACK_WAIT,    // Routine 6, sub 0: wait before spawning claws
@@ -114,7 +115,7 @@ public class ShellcrackerBadnikInstance extends AbstractBadnikInstance implement
         this.facingLeft = !xFlip;
         this.xVelocity = -WALK_SPEED; // Always starts moving left
 
-        this.state = State.WALKING;
+        this.state = State.INIT;
         this.timer = WALK_TIMER_INIT;
         this.walkAnimIndex = 0;
         this.walkAnimTimer = WALK_ANIM_SPEED;
@@ -131,13 +132,17 @@ public class ShellcrackerBadnikInstance extends AbstractBadnikInstance implement
      * Equivalent to ROM: st.b objoff_2C(a1) where a1 is the parent Shellcracker.
      */
     public void signalClawDone() {
+        // loc_38266 (s2.asm:75895-75900) resets the body when the claw returns.
         this.clawDone = true;
+        animFrame = 0;
     }
 
     @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         switch (state) {
+            // Obj9F_Init (s2.asm:75616-75626) returns before the first walk.
+            case INIT -> state = State.WALKING;
             case WALKING -> updateWalking(player);
             case PAUSED -> updatePaused(player);
             case ATTACK_WAIT -> updateAttackWait();
