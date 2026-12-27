@@ -21,6 +21,7 @@ import com.openggf.game.sonic3k.objects.Sonic3kStarPostBonusStarChild;
 import com.openggf.game.sonic3k.objects.Sonic3kStarPostObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kStarPostStarChild;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRegistry;
@@ -37,6 +38,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -77,6 +80,28 @@ class TestCheckpointStarpostGraphRewind {
     @AfterEach
     void tearDown() {
         GraphicsManager.getInstance().resetState();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void lamppostWaitsForDebugOrSignedPlayerControlToEnd(boolean debug) {
+        var harness = Harness.create(SonicGame.SONIC_1, new Sonic1ObjectRegistry(), List.of(
+                new ObjectSpawn(0x100, 0xA0, Sonic1ObjectIds.LAMPPOST, 1, 0, false, 10)));
+        var pole = only(harness.manager, Sonic1LamppostObjectInstance.class);
+        var sonic = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        sonic.setCentreX((short) 0x100);
+        sonic.setCentreY((short) 0xA0);
+        sonic.setDebugMode(debug);
+        sonic.setObjectControlled(!debug);
+        int before = harness.checkpointState.getLastCheckpointIndex();
+        pole.update(0, sonic);
+        assertEquals(before, harness.checkpointState.getLastCheckpointIndex());
+
+        sonic.setDebugMode(false);
+        sonic.setObjectControlled(true);
+        sonic.setObjectControlAllowsCpu(true);
+        pole.update(1, sonic);
+        assertEquals(1, harness.checkpointState.getLastCheckpointIndex(), "sign-clear control still allows interaction");
     }
 
     @Test
@@ -328,6 +353,8 @@ class TestCheckpointStarpostGraphRewind {
             Harness harness = new Harness();
             Camera camera = mockCameraAtOrigin();
             ObjectServices services = new StubObjectServices() {
+                private final WaterSystem water = new WaterSystem();
+                @Override public WaterSystem waterSystem() { return water; }
                 @Override public ObjectManager objectManager() { return harness.manager; }
                 @Override public GameStateManager gameState() { return harness.state; }
                 @Override public Camera camera() { return camera; }

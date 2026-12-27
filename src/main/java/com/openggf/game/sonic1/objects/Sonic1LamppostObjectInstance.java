@@ -98,6 +98,11 @@ public class Sonic1LamppostObjectInstance extends AbstractObjectInstance impleme
         if (activated || player == null) {
             return; // Lamp_Finish: rts
         }
+        // Lamp_Blue (_incObj/79 Lamppost.asm:52-58) tests the sign of f_playerctrl.
+        // Control modes with only the low bits set still allow the checkpoint.
+        if (player.isDebugMode() || player.isTouchResponseSuppressedByObjectControl()) {
+            return;
+        }
         checkActivation(player);
     }
 
