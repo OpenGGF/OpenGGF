@@ -70,6 +70,7 @@ under the matching area heading; see the
   Chaos, Quartz Quadrant, Stardust Speedway and Metallic Madness, and two swings
   in Palmtree Panic act 2's past.
 - **Metropolis in Sonic 2** shows the exhaust under the boss pod again.
+- **Sonic 2 rewind** keeps the artwork on falling platform pieces after restoration.
 - **Sonic CD enemies and platforms:** outside Palmtree Panic they switch to a new
   area's art on a game step. With in-between frames on, one could show the wrong
   tiles for a moment as the camera crossed into the next area.
