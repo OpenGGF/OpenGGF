@@ -13,7 +13,6 @@ import com.openggf.debug.DebugRenderContext;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.graphics.GraphicsManager;
-import com.openggf.level.PatternDesc;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
@@ -26,7 +25,6 @@ import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteMappingFrame;
-import com.openggf.level.render.SpritePieceRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.util.LazyMappingHolder;
 
@@ -288,23 +286,7 @@ public class MTZPlatformObjectInstance extends AbstractObjectInstance
         if (graphicsManager == null) {
             return;
         }
-        SpritePieceRenderer.renderPieces(
-                mapFrame.pieces(),
-                x, y,
-                0,   // level art starts at tile 0
-                3,   // palette line 3
-                false, false,
-                (patternIndex, pieceHFlip, pieceVFlip, paletteIndex, px, py) -> {
-                    int descIndex = patternIndex & 0x7FF;
-                    if (pieceHFlip) {
-                        descIndex |= 0x800;
-                    }
-                    if (pieceVFlip) {
-                        descIndex |= 0x1000;
-                    }
-                    descIndex |= (paletteIndex & 0x3) << 13;
-                    graphicsManager.renderPattern(new PatternDesc(descIndex), px, py);
-                });
+        Sonic2LevelArtRenderer.draw(graphicsManager, mapFrame, x, y, 3, false, false);
     }
 
     private void init() {
