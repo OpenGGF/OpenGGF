@@ -33423,10 +33423,10 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.held_note": "Ainda em desenvolvimento. Vamos oferecer aqui quando estiver pronto. Suas escolhas e seus jogos salvos serão mantidos.",
+  "menu.mods.missing.held_note": "Ainda em desenvolvimento. Vamos oferecer os mods aqui à medida que ficarem prontos. Suas escolhas e seus jogos salvos serão mantidos.",
   "@menu.mods.missing.held_note": {
     "x-openggf": {
-      "sourceHash": "7303b615fe31aa1bb8281154d5b868b89974a5881ac779712080ad0fa19f64b2",
+      "sourceHash": "b2581f2acf92198fef6b47f5834e46eed6e98fe4d18a0f93bfc6aa947be80f9b",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }
@@ -33434,7 +33434,7 @@
   "menu.mods.missing.held_keep": "Para jogar até lá, use seu OpenGGF-universal-all-mods.jar mais antigo.",
   "@menu.mods.missing.held_keep": {
     "x-openggf": {
-      "sourceHash": "84ff5806ea5966065d657fbb6dc848a9a315973bd1fbc88a9c145bd7eddf7f2d",
+      "sourceHash": "f17871b6779df5bac4b44fa067335c49db25c5a2a49a0a92bee1b5e6e96d2a0a",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

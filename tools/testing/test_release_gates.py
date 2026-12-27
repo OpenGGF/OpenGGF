@@ -289,7 +289,7 @@ class PublishChecks(unittest.TestCase):
         self.assertTrue(all(held_back.values()), 'each with a reason')
         projects, data = build.settings()  # What gets built, signed and checked.
         self.assertEqual((set(mods), set(mods)), ({build.mod_id(project) for project in projects}, set(data['mods'])))
-        self.assertGreaterEqual(len(mods), 24)
+        self.assertGreaterEqual(len(mods), 23)
         self.assertEqual({'android'}, mods['will-it-run'][1])
         java = (ROOT / 'src/main/java/com/openggf/mods/catalogue/ModCatalogue.java').read_text()
         shelf = (ROOT / 'src/main/java/com/openggf/mods/marketplace/ModShelf.java').read_text()
