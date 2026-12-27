@@ -740,8 +740,8 @@ public class MTZSpinTubeObjectInstance extends AbstractObjectInstance implements
 
     @Override
     public boolean isPersistent() {
-        // Keep active while controlling either player.
-        return mainCharState.state == 2 || mainCharState.state == 4
-                || sidekickCharState.state == 2 || sidekickCharState.state == 4;
+        // Obj67 (s2.asm:53425-53433) skips MarkObjGone3 while either rider
+        // is in the tube. Apply the same rule to extra team members.
+        return hasActiveCharacter();
     }
 }

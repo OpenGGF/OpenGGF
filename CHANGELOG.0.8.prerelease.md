@@ -59,6 +59,8 @@ under the matching area heading; see the
 - **Wing Fortress in Sonic 2** lets each teammate hang from the same bar
   and release it independently. Hold jump as you grab the bar and you
   stay on until you press jump again.
+- **Metropolis in Sonic 2** keeps the spin tube active while any teammate
+  is still inside.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
