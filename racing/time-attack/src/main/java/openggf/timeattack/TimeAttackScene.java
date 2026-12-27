@@ -904,7 +904,7 @@ public final class TimeAttackScene implements ModScene {
     }
 
     private String playfieldNote() {
-        return t("menu.playfield", "All racers get 320 px. The rest is scenery.");
+        return t("menu.playfield", "Everyone races on the original screen width.");
     }
 
     /** A field row's value as the menu shows it (the details page repeats it). */
