@@ -135,7 +135,8 @@ public class WallTurretObjectInstance extends AbstractObjectInstance implements 
      *   blo.s   ++          ; branch to activate if in range
      */
     private void updateIdle(PlayableEntity player) {
-        if (!isOnScreen(480)) {
+        // loc_3B980 (s2.asm:80334-80342) checks the last published render flag.
+        if (!isWithinSolidContactBounds()) {
             return;
         }
         if (player == null) {
