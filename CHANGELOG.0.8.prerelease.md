@@ -34,6 +34,10 @@ under the matching area heading; see the
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
+- **Sonic CD Metallic Madness act 3:** the opening boss doors clear the pipes
+  from the arena wall again, as they do in the original. The pipes used to stay
+  drawn in front of the fight. In widescreen the doors clear the whole visible
+  arena.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
