@@ -180,12 +180,10 @@ public class RisingPillarObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        int dx = x - player.getCentreX();
-        if (dx < 0) {
-            dx = -dx;
-        }
-
-        if (dx < TRIGGER_DISTANCE) {
+        var roster = services().playerQuery().playersFor(com.openggf.level.objects.ObjectPlayerParticipationPolicy
+                .MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED);
+        if (Sonic2PlayerParticipants.prependIfAbsent(roster, player).stream()
+                .anyMatch(p -> Math.abs(x - p.getCentreX()) < TRIGGER_DISTANCE)) {
             routineSecondary = 2;
             // ROM (loc_25B3C): only sets routine_secondary to 2, does NOT
             // set objoff_34. Since objoff_34 starts at 0, the first subq.w #1
