@@ -289,7 +289,8 @@ public final class PlayScreen implements Screen {
         int before = inv.selected();
         var pointer = shell.ctx.mouse();
         int left = barLeft(shell.width());
-        if (pointer.leftPressed() && pointer.over(left, shell.height() - SLOT, SLOT * Inventory.HOTBAR, SLOT)) {
+        if (pointer.leftPressed() && shell.ctx.physicalInput().gamepad(Integer.MAX_VALUE) != null
+                && pointer.over(left, shell.height() - SLOT, SLOT * Inventory.HOTBAR, SLOT)) {
             inv.select((pointer.x() - left) / SLOT);
         } else if (shell.in.hotbarKey >= 0) {
             inv.select(shell.in.hotbarKey);

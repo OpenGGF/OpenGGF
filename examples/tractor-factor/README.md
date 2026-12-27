@@ -56,8 +56,7 @@ are untouched.
 ## The big irresponsible button
 
 Hold **X** on the keyboard or **RT/R2** on a controller to fire the nitro.
-On Android hold the picture clear of the controls. With a mouse, hold
-the left button over the level.
+On Android, hold a finger on the picture clear of the controls.
 The key beside **NITRO** changes if X is already bound to jump, Start or
 rewind. The plough works straight out of the shed. No corn drill required.
 
