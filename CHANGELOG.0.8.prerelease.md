@@ -174,6 +174,8 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Sonic 2 pressure checks** can retry a failed TraceChaser extraction
+  without picking up partial files from the previous attempt.
 - **Promo audio** rejects WAV files with the wrong sample width before
   mixing. Previously a 24-bit recording could come out as noise.
 - **Playable art verification** rebuilds frames in a temporary folder, so a
