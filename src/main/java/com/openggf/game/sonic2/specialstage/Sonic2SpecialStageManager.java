@@ -232,6 +232,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     // Checkpoint system
     private Sonic2SpecialStageCheckpoint checkpoint;
     private boolean checkpointRainbowPaletteActive = false;
+    private int starPhase;
     private int rainbowPaletteCycleIndex = 0; // Cycles 0-3 for color cycling
     private boolean pendingCheckpoint = false;
     private int pendingCheckpointNumber = 0;
@@ -826,21 +827,21 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
 
         graphicsManager.cachePaletteTexture(palette, 3);
         checkpointRainbowPaletteActive = bright;
-
-        // Reset cycle index when rainbow state changes
-        if (bright) {
-            rainbowPaletteCycleIndex = 0;
-        }
+        // PalCycle_SS (s2.asm:6868-6869) keeps the phase across checkpoints.
     }
 
-    /**
-     * Updates the checkpoint rainbow palette cycling.
-     * Based on PalCycle_SS in s2.asm (lines 6859-6873).
-     * Cycles through Red -> Green -> Yellow -> Magenta every 8 frames
-     * while the checkpoint rainbow animation is active.
-     */
-    private void updateRainbowPaletteCycle() {
+    /** PalCycle_SS (s2.asm:6843-6878) samples the successful VInt phase. */
+    private void updateStagePaletteCycles() {
         GraphicsManager graphicsManager = graphicsManagerOrNull();
+        if (palettes != null && dataLoader != null && (renderFrameCounter & 3) == 0) {
+            // SSInitPalAndData (s2.asm:10232-10239) starts the second star four steps ahead.
+            palettes[0].getColor(14).fromSegaFormat(dataLoader.starWord(starPhase));
+            palettes[0].getColor(15).fromSegaFormat(dataLoader.starWord((starPhase + 4) & 7));
+            starPhase = (starPhase + 1) & 7;
+            if (graphicsManager != null) {
+                graphicsManager.cachePaletteTexture(palettes[0], 0);
+            }
+        }
         if (!checkpointRainbowPaletteActive || palettes == null || graphicsManager == null) {
             return;
         }
@@ -924,6 +925,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     }
 
     private void setupPalettes() {
+        starPhase = 0;
         palettes = dataLoader.getPalettes(currentStage);
         // SSInitPalAndData (s2.asm:10232, called at 6639) runs after
         // Pal_FadeToWhite and the masked-interrupt load, so the level's
@@ -1514,7 +1516,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                 handleCheckpointAnimationComplete();
             }
         }
-        updateRainbowPaletteCycle();
+        updateStagePaletteCycles();
 
         pendingMainHeldButtons = 0;
         pendingMainPressedButtons = 0;
@@ -1930,12 +1932,6 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                     continue;
                 }
 
-                // For bombs only: also skip during player-owned post-hit invulnerability.
-                // Rings CAN be collected during invulnerability
-                if (obj.isBomb() && player.isInvulnerable()) {
-                    continue;
-                }
-
                 // Original game compares angles, not screen coordinates
                 // Check if player angle is within ±threshold of object angle
                 int playerAngle = player.getAngle() & 0xFF;
@@ -2009,16 +2005,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             player.triggerHit();
             // Original game plays SndID_SlowSmash for bomb explosion
             GameServices.audio().playSfx(GameSound.SLOW_SMASH);
-            // SSPlayer_Collision only plays SndID_RingSpill and enters the hurt
-            // state here; it never touches the ring count. The rings are taken
-            // by Obj5B_Init, and Obj5B is not created until SSHurt_Animation
-            // sees ss_hurt_timer reach 8 -- one RunObjects pass later
-            // (s2.asm:69154-69171, 71266-71298). See applyPendingRingSpills.
-            if (player.getRings() > 0) {
-                GameServices.audio().playSfx(GameSound.RING_SPILL);
-            }
-            LOGGER.fine("Hit bomb! Rings pending spill. Current: " +
-                    objectManager.getRingsCollected());
+            // SSPlayer_Collision (s2.asm:69625-69649) can reject the hit on the next pass.
+            // The bomb still explodes during the player's blink.
             return true;
         }
         return false;
@@ -3306,6 +3294,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                 lastDrawingIndex,
                 checkpointRainbowPaletteActive,
                 rainbowPaletteCycleIndex,
+                starPhase,
                 pendingCheckpoint,
                 pendingCheckpointNumber,
                 pendingRingRequirement,
@@ -3392,6 +3381,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         lastDrawingIndex = snapshot.lastDrawingIndex;
         checkpointRainbowPaletteActive = snapshot.checkpointRainbowPaletteActive;
         rainbowPaletteCycleIndex = snapshot.rainbowPaletteCycleIndex;
+        starPhase = snapshot.starPhase;
         pendingCheckpoint = snapshot.pendingCheckpoint;
         pendingCheckpointNumber = snapshot.pendingCheckpointNumber;
         pendingRingRequirement = snapshot.pendingRingRequirement;
@@ -3445,7 +3435,6 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         lastDecodedFrameIndex = -1;
         lastDecodedFlipped = false;
         palettes = Sonic2SpecialStageSnapshot.clonePalettes(snapshot.palettes);
-        recacheRestoredPalettes();
         if (trackAnimator != null && snapshot.trackAnimator != null) {
             trackAnimator.restoreRewindSnapshot(snapshot.trackAnimator);
         }
@@ -3454,6 +3443,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             intro.attachNativeSlotPool(nativeSlotPool);
             intro.restoreRewindSnapshot(snapshot.intro);
         }
+        recacheRestoredPalettes();
         if (objectManager != null && snapshot.objectManager != null) {
             objectManager.restoreRewindSnapshot(snapshot.objectManager, this);
         }
