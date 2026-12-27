@@ -535,7 +535,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         if (section != null) presentSectionFight();
         boolean advances = fightAdvances();
         if (encounter.finished() && !homing.busy()) {
-            if (section == null && (!advances || phase == Phase.BOSS)) presentHeldPlayer();
+            if (section == null && phase == Phase.BOSS) presentHeldPlayer();
             encounter.clearPickups(this);
             if (phase == Phase.BOSS) {
                 bossDefeated = true;

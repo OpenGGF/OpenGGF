@@ -3,12 +3,12 @@
 Inputs: scratch baseline/ or after/ audit JSON; pinned native disassemblies; indexed
 TALON recipe/handoff. Native art is written only to supplied scratch outside Git.
 Origin: owner-requested missing-family art review, 2026-11-09.
-Run from repository root: python3 examples/mica-and-talon/art/talon/family_review.py SCRATCH
+Run from repository root: python3 examples/mica-and-talon/production/talon/family_review.py SCRATCH
 """
 import argparse,html,json,sys,importlib.util,math
 from pathlib import Path
 from PIL import Image,ImageDraw,GifImagePlugin
-ROOT=Path(__file__).resolve().parents[4];ART=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[4];ART=ROOT/'examples/mica-and-talon/art/talon/sheet'
 sys.path.insert(0,str(ROOT/'tools/modding/playable_art'));import native_pose as n
 N=Image.Resampling.NEAREST
 
@@ -70,9 +70,10 @@ def gif(path,pictures,steps,ticks):
 
     return len(steps)
 
-def review(dest):
+def review(dest, sheet_path):
+    sheet=json.loads(sheet_path.read_text())
     dest=dest.resolve();assert not dest.is_relative_to(ROOT),'Native review pixels must stay outside repository'
-    dest.mkdir(parents=True,exist_ok=True);audit=dest/('after' if (dest/'after/talon-S2.json').exists() else 'baseline');man=json.loads((Path(__file__).resolve().parent / 'frames.yaml').read_text());by={f['id']:f for f in man['frames']};aliases=man['nativeFrames'];gen=json.loads((Path(__file__).resolve().parent / 'family-generation.json').read_text());groups={}
+    dest.mkdir(parents=True,exist_ok=True);audit=dest/('after' if (dest/'after/talon-S2.json').exists() else 'baseline');man=json.loads((ART/'frames.yaml').read_text());by={f['id']:f for f in man['frames']};aliases=man['nativeFrames'];gen=json.loads((Path(__file__).resolve().parent / 'family-generation.json').read_text());groups={}
     for f in man['frames']:groups.setdefault(f['animation'],[]).append(f)
     page='''<!doctype html><meta charset="utf-8"><title>TALON families</title><style>body{color:var(--foreground,#111);font:16px var(--font-sans,system-ui);margin:0}img{image-rendering:pixelated}section{overflow:auto}table{border-collapse:collapse}td,th{border:1px solid var(--border,#678);padding:6px}a{color:var(--primary,#926020)}</style><h1>TALON animation families</h1><p>Left: TALON. Right: native body drawing. Exact native script timing, repetitions and terminators; LOOP_BACK includes two tail repeats. Each 60Hz tick is a full GIF frame, with an exact union palette and cumulative centisecond rounding. Browsers may clamp 10ms delays. Speed-driven clocks use explicit samples from the native reload formula: PUSH at ground speed 0 (33 ticks), roll at $0600 (1 tick), and walk at $0100 (8 ticks). Pose/angle selection is a static review input. No gameplay or route certification. Tails' separate appendage/rotor is excluded; wings are integrated into TALON. S1 has no native Tails: its Sonic route is labelled separately.</p>'''
     groups.setdefault('BURNT', [by[aliases['family-burnt/0']]])
@@ -127,7 +128,6 @@ def review(dest):
         x=i%8*w;y=i//8*h;im=placed(Image.open(ART/f['file']),f['hotspot']).resize((320,320),N);out.paste(im,(x,y),im);draw.text((x+3,y+325),f['id'],fill='white');guide_boxes(draw,x,y)
         for yy,col in [(28,'#f4a0b0'),(38,'#70d0f0'),(53,'#eec16c'),(59,'#88d897')]:draw.line((x,y+yy*4,x+w,y+yy*4),fill=col)
     out.save(dest/'lineup-source.png')
-    sheet=json.loads((ROOT/'examples/mica-and-talon/src/main/mod/talon-sheet.yaml').read_text())
     rows=sum(math.ceil(len(set(script['frames']))/8) for script in sheet['animations'].values())
     out=Image.new('RGB',(320*8,360*rows),'#888888');draw=ImageDraw.Draw(out);row=0
     for animation,script in sheet['animations'].items():
@@ -146,4 +146,7 @@ def review(dest):
     (dest/'review.html').write_text(page)
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('scratch',type=Path);review(parser.parse_args().scratch)
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('scratch',type=Path);parser.add_argument('--sheet',type=Path,
+        default=ROOT/'target/mica-and-talon/generated/talon-sheet.yaml',help='TALON sheet from the example build')
+    args=parser.parse_args()
+    review(args.scratch,args.sheet)
