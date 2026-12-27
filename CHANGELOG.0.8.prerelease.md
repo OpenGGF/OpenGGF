@@ -66,6 +66,8 @@ under the matching area heading; see the
 - **Sonic CD** can rewind while the big door opens in Tidal Tempest 2
   without crashing. The floor door in Palmtree Panic 2 closes on the
   same frame after a rewind.
+- **Sonic CD** uses less memory when loading scenery and objects after time
+  travel or at the start of an act.
 - **Sonic CD** now shows Amy waiting in Collision Chaos. She and Metal Sonic
   turn as soon as you cross their path. Restarting the act after Metal
   Sonic takes her no longer repeats the chase. The scenery stops cycling colours
