@@ -1490,6 +1490,13 @@ disappear after a hit. Repeated captures must preserve each segment’s
 place in the chain and the update when its slot becomes free. These
 checks leave a partially allocated chain on REV00 open.
 
+In Sonic 1, `TestS1SwitchStomper` positions Sonic above the Marble 1 switch
+and checks the chain and block heights on both sides of a rewind.
+`TestS1MovingBlockHandoff` checks a short press during the fall and the
+first turn the Labyrinth 1 raft can take a rider. `TestTouchResponseManager`
+checks Star Light spikeball contacts on both sides. These checks leave
+full approaches, other characters and wider views open.
+
 The [Marble Zone 2 handoff](../architecture/validation/levels/s1-mz-block-handoff.md)
 checks which block carries Sonic as he crosses from a moving block
 onto a push block. Both directions and the last turn on each edge

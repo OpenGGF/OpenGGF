@@ -12,6 +12,7 @@ import com.openggf.game.sonic3k.objects.CnzMinibossSparkInstance;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import com.openggf.game.rules.GameRules;
+import com.openggf.game.sonic1.objects.Sonic1SeesawBallObjectInstance;
 import com.openggf.game.sonic2.objects.bosses.Sonic2MCZBossInstance;
 import com.openggf.game.sonic3k.objects.AizEndBossInstance;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
@@ -1013,6 +1014,25 @@ public class TestTouchResponseManager {
         assertTrue(firstOverlap.wasTouched, "Sidekick should process the first overlapping multi-region object");
         assertFalse(laterOverlap.wasTouched,
                 "ReactToItem returns after the first multi-region overlap, so later objects must not be scanned");
+    }
+
+    @Test
+    void starLightSpikeballHurtsAtItsRightEdgeAndMissesBeyondTheLeftEdge() {
+        setupTableSize(0x0B, 8, 8);
+        var ball = new Sonic1SeesawBallObjectInstance(null, 120, 112, false);
+        objectManager.addDynamicObject(ball);
+        ball.snapshotTouchResponseState();
+        ball.refreshPostCameraRenderState();
+        assertEquals(112, ball.getPreUpdateCollisionY());
+        assertEquals(112, ball.getCollisionY());
+        when(player.getGameRules()).thenReturn(GameRules.SONIC_1);
+        when(player.getCentreX()).thenReturn((short) 140);
+        var controller = new ObjectTouchResponseController(objectManager, table);
+        controller.update(player, 1, true);
+        verify(player, never()).applyHurtOrDeath(anyInt(), any(DamageCause.class), anyBoolean());
+        when(player.getCentreX()).thenReturn((short) 170);
+        controller.update(player, 2, false);
+        verify(player).applyHurtOrDeath(eq(160), any(DamageCause.class), anyBoolean());
     }
 
     @Test

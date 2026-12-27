@@ -7,7 +7,6 @@ import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
-import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -301,12 +300,6 @@ public class Sonic1PushBlockObjectInstance extends AbstractObjectInstance
             case 6 -> runState6AlignTo16px();
         }
 
-        // MZ Act 1 stomper interaction (non-motion path only)
-        // cmpi.w #(id_MZ<<8)+0,(v_zone).w
-        if (!inMotion && isMZ && actIndex == 0) {
-            updateStomperInteraction();
-        }
-
         // PushB_ChkLava (motion path only, after state machine)
         if (inMotion) {
             checkLavaGeyser();
@@ -365,6 +358,12 @@ public class Sonic1PushBlockObjectInstance extends AbstractObjectInstance
                 int centreY = y - getSolidParams().groundHalfHeight() - player.getYRadius();
                 NativePositionOps.writeYPosPreserveSubpixel(player, centreY);
             }
+        }
+
+        // PushB_Action (_incObj/33 MZ, LZ Pushable Blocks.asm:65-90) checks
+        // the block's X after pushing and carrying, including the turn it leaves.
+        if (!inMotion && isMZ && actIndex == 0) {
+            updateStomperInteraction();
         }
 
         // PushB_Display: first out_of_range on the current obX; if that fails,
@@ -620,9 +619,9 @@ public class Sonic1PushBlockObjectInstance extends AbstractObjectInstance
 
         Collection<ObjectInstance> activeObjects = services().objectManager().getActiveObjects();
         for (ObjectInstance obj : activeObjects) {
-            ObjectSpawn objSpawn = obj.getSpawn();
-            if (objSpawn != null && objSpawn.objectId() == Sonic1ObjectIds.CHAINED_STOMPER) {
-                int stomperY = obj.getY();
+            if (obj instanceof Sonic1ChainedStomperObjectInstance stomper) {
+                stomper.markCarryingBlock();
+                int stomperY = stomper.getY();
                 // subi.w #$1C,d0 / move.w d0,obY(a0)
                 y = stomperY - STOMPER_Y_OFFSET;
                 // bset #7,obSubtype(a0)
