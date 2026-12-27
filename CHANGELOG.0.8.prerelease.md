@@ -71,6 +71,8 @@ under the matching area heading; see the
   their state through rewind. Stageplay reports the right carried items
   when seeking to a checkpoint where the holder was visible.
   Reloading a mod also lets go of its old classes in the rewind cache.
+- **Sonic CD** rewind checkpoints share one copy of backup RAM until
+  the save data changes.
 - **Screenshots** now capture the whole game picture when the window has
   black bars. F12 skips empty frames while the window is minimised.
   Saving settings keeps an unreadable number in the file so
@@ -91,8 +93,7 @@ under the matching area heading; see the
   the first step. A broken sample is retired after one failure. Rewind
   audio settings too large for a stereo buffer fall back to 10 MiB.
 - **Sonic CD** uses less memory when loading scenery and objects after time
-  travel or at the start of an act. Rewind checkpoints share one copy of
-  backup RAM until the save data changes.
+  travel or at the start of an act.
 - **Sonic 3 & Knuckles** marks your save as clear when you finish the game.
   Replaying an earlier zone keeps that ending. You can pick the last zone
   you finished, including Sky Sanctuary as Knuckles. Data Select shows
