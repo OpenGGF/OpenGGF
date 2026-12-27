@@ -11,9 +11,14 @@ def keystorePath = setting('openggfKeystorePath', 'OPENGFF_KEYSTORE_PATH').orNul
 def catalogueUrl = setting('openggfCatalogueUrl', 'OPENGGF_CATALOGUE_URL').orElse('').get()
 def catalogueKey = setting('openggfCatalogueKey', 'OPENGGF_CATALOGUE_KEY').orElse('').get()
 def hasCatalogue = !catalogueUrl.isEmpty() || !catalogueKey.isEmpty()
-// OpenGGF's own signed mods. No released build sets these yet. Code keys and redirect hosts are comma-separated.
+// OpenGGF's own signed mods. Every build reads one checked-in file. A test build replaces all of it.
 def marketplace = ['Url', 'ListKey', 'CodeKeys', 'RedirectHosts'].collectEntries {
     [it, providers.gradleProperty('openggfMarketplace' + it).orElse('').get()]
+}
+if (marketplace.values().every { it.isEmpty() }) {
+    def pins = new Properties()
+    rootProject.file('../src/main/resources/META-INF/openggf/marketplace.properties').withInputStream { pins.load(it) }
+    marketplace = marketplace.collectEntries { name, value -> [name, pins.getProperty(name.uncapitalize(), '').strip()] }
 }
 def hasMarketplace = marketplace.values().any { !it.isEmpty() }
 def hasFeed = hasCatalogue || hasMarketplace
