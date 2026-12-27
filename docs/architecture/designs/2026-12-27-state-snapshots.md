@@ -51,6 +51,13 @@ leaves the player's machine, so it has rules of its own ([section 6](#6-the-bug-
 
 *You are over a gap in Emerald Hill. Dinner is ready.*
 
+| The card on the shelf | What you come back to |
+|---|---|
+| ![Paused card](2026-12-27-state-snapshots/1-paused-card.png) | ![Still picture](2026-12-27-state-snapshots/3-still-picture.png) |
+
+These pictures are drawn by OpenGGF's own menu code from a throwaway patch. They are proposals, not a
+working feature.
+
 - **Stop:** close the window, or press Home on a phone. The quit prompt changes from "Your paused
   game will end" to "Your paused game will be kept".
 - **Come back:** the paused game is first on the shelf. Press Resume.
@@ -77,14 +84,19 @@ same on-screen meter as Escape. Pressing anything else with it cancels the hold.
 **Closing the window skips the quit prompt today** (**read**: `Engine.java:2274`). It has to keep the
 game like any other way out, or the most common way to stop is the one that loses it.
 
+On a touch screen the plate sits at bottom centre, clear of the pad and the jump button, and adds "or
+tap here" ([picture](2026-12-27-state-snapshots/3-still-picture-touch.png)).
+
 ### Rules the player can rely on
 
 1. **An update never strands you.** Each paused game also carries its last checkpoint. If a new
    version cannot open the exact spot, Resume uses the checkpoint. The card says so before you press
-   it, names where you will start, and does not show the picture of where you stopped.
+   it, names where you will start, and shows a plain card instead of the picture of where you stopped
+   ([picture](2026-12-27-state-snapshots/4-after-an-update.png)).
 2. **Resuming never writes over newer progress.** If save slot 3 has changed since you paused, you
    are asked: keep it paused, resume without saving, or end it. The prompt says where the slot is now
-   and where the paused game is. While playing without saving, a small mark says so.
+   and where the paused game is. While playing without saving, a small mark says so
+   ([picture](2026-12-27-state-snapshots/5-save-slot-changed.png)). If both are in the same act, it shows dates instead.
 3. **Nothing resumes by itself.** A bad state cannot trap you in a crash loop. If the same moment
    crashes twice, Resume falls back to the checkpoint.
 4. **We say so when a game cannot be kept,** before you quit.
@@ -190,6 +202,11 @@ marked as such until a clean start, and cannot set records.
 The crash page gets **Export bug file**: "Your game just before the crash, to help us fix it. No
 game files or names."
 
+![Crash page](2026-12-27-state-snapshots/6-crash-page.png)
+
+The longer button does not fit the crash page's two columns in any language we tried (German, French,
+Russian, Brazilian Portuguese), so the page moves to two full-width rows.
+
 **A saved state must never be shared.** It contains pieces of the game: level maps, colours, and in
 Sonic CD some of the disc's own program and sound data (**measured** in the captured files). Our
 runtime assets come from the player's own copy, and a shared state would break that.
@@ -218,13 +235,16 @@ touch the game being played do not count.
 
 If that list differs when you press Resume, OpenGGF asks before doing anything:
 
-> **RESUME THIS GAME?**
-> 2 mods have changed since you paused
+![Mods changed](2026-12-27-state-snapshots/7-mods-changed.png)
 
-- **Use the snapshot's mods.** Switches to that set for this game only, and leaves your own mod
+- **Use the mods you paused with.** Switches to that set for this game only, and leaves your own mod
   choices alone. If a mod is missing or a different version, this is greyed out and names it.
 - **Start again with today's mods.** Ends the paused game, and says so.
 - **Keep it paused.** The safe choice, selected first.
+
+The count reads best as "Mods changed since you paused: 2", because the sentence in the picture needs
+different plural forms in many of our 19 languages. If several mods are missing, the choice names the
+first and counts the rest.
 
 There is no "resume anyway". A game built with one set of mods and opened with another is how
 objects go missing and saves break.
