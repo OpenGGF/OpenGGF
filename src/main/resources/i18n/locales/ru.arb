@@ -33431,7 +33431,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.held_keep": "Чтобы играть до этого, используйте прежний файл OpenGGF-universal-all-mods.jar.",
+  "menu.mods.missing.held_keep": "А пока можно играть с прежним файлом OpenGGF-universal-all-mods.jar.",
   "@menu.mods.missing.held_keep": {
     "x-openggf": {
       "sourceHash": "f17871b6779df5bac4b44fa067335c49db25c5a2a49a0a92bee1b5e6e96d2a0a",

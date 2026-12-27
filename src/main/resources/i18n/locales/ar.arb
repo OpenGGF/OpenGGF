@@ -33423,7 +33423,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.held_note": "ما زال العمل عليها جاريًا. سنعرضها عليك هنا عندما تصبح جاهزة. ستبقى اختياراتك وملفات الحفظ كما هي.",
+  "menu.mods.missing.held_note": "ما زال العمل جاريًا. سنوفر المودات هنا عندما تصبح جاهزة. ستبقى اختياراتك وملفات الحفظ كما هي.",
   "@menu.mods.missing.held_note": {
     "x-openggf": {
       "sourceHash": "b2581f2acf92198fef6b47f5834e46eed6e98fe4d18a0f93bfc6aa947be80f9b",
@@ -33431,7 +33431,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.held_keep": "للعب بها حتى ذلك الحين، استخدم ملفك الأقدم OpenGGF-universal-all-mods.jar.",
+  "menu.mods.missing.held_keep": "للعب حتى ذلك الحين، استخدم ملفك الأقدم OpenGGF-universal-all-mods.jar.",
   "@menu.mods.missing.held_keep": {
     "x-openggf": {
       "sourceHash": "f17871b6779df5bac4b44fa067335c49db25c5a2a49a0a92bee1b5e6e96d2a0a",

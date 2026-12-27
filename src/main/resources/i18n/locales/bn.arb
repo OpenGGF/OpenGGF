@@ -33423,7 +33423,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.held_note": "এখনও তৈরি হচ্ছে। তৈরি হলে এখানেই আপনাকে দেওয়া হবে। আপনার পছন্দ ও সেভ থেকে যাবে।",
+  "menu.mods.missing.held_note": "এখনও তৈরি হচ্ছে। তৈরি হলে এখানেই পাওয়া যাবে। আপনার পছন্দ ও সেভ থেকে যাবে।",
   "@menu.mods.missing.held_note": {
     "x-openggf": {
       "sourceHash": "b2581f2acf92198fef6b47f5834e46eed6e98fe4d18a0f93bfc6aa947be80f9b",
