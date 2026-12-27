@@ -15,6 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
@@ -312,6 +313,73 @@ class TestSpotCheck {
             now[0] += 10_000 + HostRoundEngine.FINISH_GRACE_MILLIS + 1;
             manager.tickAll();
             assertEquals(1, cleanRounds(store, solo.fingerprint()));
+        }
+    }
+
+    @Test
+    void officialCreditUsesDistinctAdmittedFinishersAtRoundEnd(@TempDir Path dir) throws Exception {
+        long[] now = {1_000_000};
+        MasterConfig config = MasterConfig.defaults();
+        ArrayDeque<Runnable> broker = new ArrayDeque<>();
+        try (SqliteIdentityStore store = new SqliteIdentityStore(dir.resolve("ids.db"))) {
+            TrustLadder ladder = new TrustLadder(store, new NewIdentityCache(100, 60_000, () -> now[0]),
+                    config.thresholds(), () -> now[0]);
+            PlayerIdentity master = PlayerIdentity.loadOrCreate(dir.resolve("master"));
+            RelayRoomManager manager = own(new RelayRoomManager(master, ladder,
+                    TrackValidationProfileSource.none(), List.of(Runnable::run),
+                    broker::addLast, () -> now[0], (roomId, count) -> { }));
+            String roomId = openOfficial(manager, config, now, master).roomId();
+            var access = manager.find(roomId).orElseThrow();
+            var room = access.room();
+            PlayerIdentity first = PlayerIdentity.loadOrCreate(dir.resolve("first"));
+            PlayerIdentity second = PlayerIdentity.loadOrCreate(dir.resolve("second"));
+            Connection a = admit(manager, access, roomId, first, "A");
+            Connection b = admit(manager, access, roomId, second, "B");
+            String tokenB = last(b, ControlMessage.JoinAccepted.class).sessionToken();
+
+            assertTrue(room.requestStartRound(ROUND));
+            now[0] += HostRoundEngine.COUNTDOWN_MILLIS;
+            room.tick();
+            finish(access, a, last(a, ControlMessage.JoinAccepted.class).sessionToken(),
+                    1, 100, 5, "aa".repeat(32), 100, now);
+            var finishB = finish(access, b, tokenB, 1, 120, 7, "bb".repeat(32), 300, now);
+            // Repeating the finish is a violation, but the accepted result still counts for A.
+            room.onText(b, ControlCodec.encode(tokenB, finishB));
+            now[0] = room.round().snapshot().deadlineHubMillis() + HostRoundEngine.FINISH_GRACE_MILLIS + 1;
+            manager.tickAll();
+            manager.tickAll();
+            assertEquals(2, broker.size(), "one callback per member, including the unclean finisher");
+            assertEquals(0, cleanRounds(store, first.fingerprint()));
+            room.onDisconnected(a);
+            while (!broker.isEmpty()) broker.removeFirst().run();
+            assertEquals(1, cleanRounds(store, first.fingerprint()), "leaving after round end keeps credit");
+            assertEquals(0, cleanRounds(store, second.fingerprint()));
+
+            // In the next round B finishes on two connections. A leaves just before the
+            // transition, so only one distinct finisher remains alongside an idle player.
+            Connection backA = admit(manager, access, roomId, first, "A");
+            admit(manager, access, roomId, PlayerIdentity.loadOrCreate(dir.resolve("idle")), "Idle");
+            assertTrue(room.requestStartRound(ROUND));
+            now[0] += HostRoundEngine.COUNTDOWN_MILLIS;
+            room.tick();
+            finish(access, backA, last(backA, ControlMessage.JoinAccepted.class).sessionToken(),
+                    1, 100, 5, "cc".repeat(32), 100, now);
+            finish(access, b, tokenB, 2, 120, 7, "dd".repeat(32), 300, now);
+            room.onDisconnected(b);
+            Connection backB = admit(manager, access, roomId, second, "B");
+            finish(access, backB, last(backB, ControlMessage.JoinAccepted.class).sessionToken(),
+                    1, 110, 7, "ee".repeat(32), 300, now);
+            assertEquals(3, room.round().standings().size());
+            now[0] = room.round().snapshot().deadlineHubMillis() + HostRoundEngine.FINISH_GRACE_MILLIS;
+            manager.tickAll();
+            assertTrue(broker.isEmpty(), "the last millisecond of grace is still in the round");
+            room.onDisconnected(backA);
+            now[0]++;
+            manager.tickAll();
+            assertEquals(2, broker.size());
+            while (!broker.isEmpty()) broker.removeFirst().run();
+            assertEquals(0, cleanRounds(store, second.fingerprint()),
+                    "neither a retained result nor a reconnect supplies another admitted identity");
         }
     }
 

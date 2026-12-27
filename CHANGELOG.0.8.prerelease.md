@@ -149,6 +149,9 @@ under the matching area heading; see the
   attacks work, and pausing no longer repeats attack effects.
 - **Time Attack** lets you use the lobby menu and leave the room while the
   title card is showing.
+- **Official Time Attack rooms** use less server memory at the end of a
+  busy round. The server checks once per round whether two different
+  players who finished are still in the room.
 - **Relay rooms** now close a failed connection and report the error if the
   client cannot send its first message. Joining used to hang.
 
