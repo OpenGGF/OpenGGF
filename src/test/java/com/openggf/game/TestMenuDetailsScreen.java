@@ -8,6 +8,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
 
 class TestMenuDetailsScreen {
+    @Test
+    void readableKeepsTextAndLineBreaksBetweenEscapedClusters() {
+        assertEquals("A[U+9]e\u0301\r\n[U+1F600][U+7F]Z",
+                MenuDetailsScreen.readable("A\te\u0301\r\n😀\u007fZ"));
+    }
+
     @Test void sharedHelpUsesThePageHeaderAndKeyCapFooterAndAWorkingBackButton() {
         var screen=new MenuDetailsScreen("Audio cue","A readable explanation.");
         var draws=new ArrayList<String>();var titleScale=new float[1];
