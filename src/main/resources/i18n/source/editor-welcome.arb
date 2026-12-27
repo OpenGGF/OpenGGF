@@ -292,6 +292,24 @@
   "@editor.welcome.save.open_elsewhere": {
     "description": "Message when a level project is opened that a second running copy of the editor already has open, and the refusal when the creator tries to save over that file"
   },
+  "editor.welcome.save.changed_title": "Not saved yet",
+  "@editor.welcome.save.changed_title": {
+    "description": "Title of the page shown instead of saving, when the project's file was changed by another editor or program since it was opened. The creator's changes are still open; the next line says what happened"
+  },
+  "editor.welcome.save.changed": "{file} was changed somewhere else, so it was left as it is.",
+  "@editor.welcome.save.changed": {
+    "description": "Says why a project was not saved, renamed or moved to Trash: another editor or program has changed the file in the meantime, and this editor does not touch it",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "emerald-run.ogfproject"
+      }
+    }
+  },
+  "editor.welcome.save.open_changed": "Open the changed file",
+  "@editor.welcome.save.open_changed": {
+    "description": "Choice on the Not saved yet page: gives up the creator's unsaved changes and opens the project file as somebody else has left it. A note under it says that unsaved changes are lost"
+  },
   "editor.welcome.versions.initial": "First saved copy",
   "@editor.welcome.versions.initial": {
     "description": "Change summary on the earliest saved version in Saved versions"

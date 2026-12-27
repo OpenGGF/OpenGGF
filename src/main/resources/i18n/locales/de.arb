@@ -40585,6 +40585,9 @@
       "reviewed": false
     }
   },
+  "editor.welcome.save.changed_title": "Noch nicht gespeichert",
+  "editor.welcome.save.changed": "{file} wurde anderswo geändert und deshalb nicht angetastet.",
+  "editor.welcome.save.open_changed": "Geänderte Datei öffnen",
   "editor.welcome.versions.initial": "Erste gespeicherte Kopie",
   "@editor.welcome.versions.initial": {
     "x-openggf": {
@@ -46206,6 +46209,27 @@
     "x-openggf": {
       "sourceHash": "d05c199f5637ef11c17e43c1978e51c5301966ce75c11ed6d16b4fd2c3998c9c",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.changed_title": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "1066c67d4b58e7dd4242ee8f8496b7f5c32ec04a89af40a1c84defbf7167b4f6",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.changed": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "173e6ccb4819a354bf51b97133c7460f124983e5a9e29b854c256ff9f2a1c03d",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.open_changed": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "07b36df0b1f3854b980abfa34003da6a9cf3f6c2d84b270c705386ca56a9d833",
       "reviewed": false
     }
   }

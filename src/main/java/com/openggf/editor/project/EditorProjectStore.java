@@ -18,9 +18,12 @@ import com.openggf.game.modzone.ModObjectZoneSet;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Objects;
@@ -109,21 +112,50 @@ public final class EditorProjectStore {
         return bytes;
     }
 
-    /** Writes an immutable snapshot to {@code file} atomically without touching any document savepoint. */
+    /** Writes an immutable snapshot over {@code file}, whatever is there, without touching any document savepoint. */
     public void saveSnapshot(Path file, Snapshot snapshot) throws IOException {
-        Path target = projectPath(file);
-        writeAtomic(target, Objects.requireNonNull(snapshot, "snapshot"));
+        writeAtomic(projectPath(file), encode(Objects.requireNonNull(snapshot, "snapshot")), publisher);
     }
 
+    /**
+     * Saves to a new file, or to the document's own file while that still holds what this document read from it or last
+     * saved to it. Any other file stays as it is ({@link ProjectChangedException}).
+     */
     public void save(Path file, EditorProjectDocument document) throws IOException {
+        save(file, document, document.ownsFile(file) ? document.revision() : null);
+    }
+
+    /** Saves over {@code file} only while it holds {@code replacing}, the {@link #revision} its creator agreed to replace. */
+    public void save(Path file, EditorProjectDocument document, String replacing) throws IOException {
         Path target = projectPath(file);
         Snapshot snapshot = captureSnapshot(document);
-        writeAtomic(target, snapshot);
-        document.markSaved(target, snapshot.metadata(), snapshot.level());
+        byte[] bytes = encode(snapshot);
+        writeAtomic(target, bytes, (temporary, to) -> {
+            if (requireUnchanged(to, replacing)) publisher.publish(temporary, to);
+            else try { AtomicFiles.create(temporary, to); }
+            catch (FileAlreadyExistsException appeared) { throw new ProjectChangedException(to); }
+        });
+        document.markSaved(target, checksum(bytes), snapshot.metadata(), snapshot.level());
     }
 
-    private void writeAtomic(Path target, Snapshot snapshot) throws IOException {
-        byte[] bytes = encode(snapshot);
+    /** Tells what is in {@code file} right now from anything else that could be; null when there is no file. */
+    public static String revision(Path file) throws IOException {
+        try (var input = new DigestInputStream(Files.newInputStream(file), sha256())) {
+            input.transferTo(java.io.OutputStream.nullOutputStream());
+            return HexBytes.format(input.getMessageDigest().digest());
+        } catch (NoSuchFileException nothing) {
+            return null;
+        }
+    }
+
+    /** Refuses when {@code file} holds anything but {@code revision}. Returns false when there is no file, so nothing to lose. */
+    public static boolean requireUnchanged(Path file, String revision) throws IOException {
+        String now = revision(file);
+        if (now != null && !now.equals(revision)) throw new ProjectChangedException(file);
+        return now != null;
+    }
+
+    private void writeAtomic(Path target, byte[] bytes, AtomicPublisher publisher) throws IOException {
         Path parent = target.getParent();
         Files.createDirectories(parent);
         Path temporary = Files.createTempFile(parent, "." + target.getFileName() + "-", ".tmp");
@@ -160,8 +192,9 @@ public final class EditorProjectStore {
 
     public EditorProjectDocument open(Path file) throws IOException {
         Path source = projectPath(file);
-        EditorProjectDocument document = decode(readBounded(source));
-        document.markSaved(source, document.metadata(), document.snapshot());
+        byte[] bytes = readBounded(source);
+        EditorProjectDocument document = decode(bytes);
+        document.markSaved(source, checksum(bytes), document.metadata(), document.snapshot());
         return document;
     }
 
@@ -235,8 +268,10 @@ public final class EditorProjectStore {
         return bytes;
     }
 
-    static String checksum(byte[] bytes) {
-        try { return HexBytes.format(MessageDigest.getInstance("SHA-256").digest(bytes)); }
+    static String checksum(byte[] bytes) { return HexBytes.format(sha256().digest(bytes)); }
+
+    private static MessageDigest sha256() {
+        try { return MessageDigest.getInstance("SHA-256"); }
         catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
     }
 

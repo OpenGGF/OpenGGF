@@ -3,6 +3,7 @@ package com.openggf.editor.project;
 import com.openggf.Engine;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.RomManager;
+import com.openggf.editor.EditorSpawnEditMode;
 import com.openggf.editor.LevelEditorController;
 import com.openggf.editor.persistence.EditorSaveManager;
 import com.openggf.editor.sprite.SpriteStudioWorkspace;
@@ -80,6 +81,38 @@ class TestUnsavedWorkIsKept {
         assertTrue(Files.isDirectory(saves));
         assertTrue(studio.active(), "The studio goes on with the project it asked for");
         assertEquals(List.of(EditorProjectWorkspace.Adoption.FRESH), made);
+    }
+
+    /** A copy of Emerald Hill is whole but for the objects that only work in another stage, which a creator can still place. */
+    @Test
+    void makingAProjectAsksBeforeItLeavesAPlacedObjectBehind() throws Exception {
+        start(GameId.S2);
+        engine.enterEditorFromCurrentPlayer(null, 400, 300);
+        int cog = 0x70, held = count(editor().currentLevel(), cog);
+        editor().setSpawnEditMode(EditorSpawnEditMode.OBJECTS);
+        editor().objectPalette().setObjectId(cog);
+        editor().placeObjectSpawnAtCursor();
+        assertEquals(held + 1, count(editor().currentLevel(), cog));
+        MutableLevel edited = editor().currentLevel();
+        studio.activate();
+
+        makeProject();
+        assertNull(projects.document());
+        assertEquals(UiMessages.text("editor.editor_project_workspace.unsaved_native_edits_1n39tqq"), projects.menu().title());
+        assertEquals(UiMessages.text("editor.welcome.template.trimmed_copy_note"), projects.menu().helpText());
+        projects.menu().runAction(0);
+        assertSame(edited, editor().currentLevel());
+        assertEquals(held + 1, count(edited, cog));
+        assertEquals(List.of(), made);
+
+        makeProject();
+        projects.menu().runAction(2);
+        assertEquals(List.of(EditorProjectWorkspace.Adoption.TRIMMED), made);
+        assertEquals(0, count(projects.document().level(), cog));
+    }
+
+    private static int count(MutableLevel level, int object) {
+        return (int) level.getObjects().stream().filter(spawn -> spawn.objectId() == object).count();
     }
 
     @Test

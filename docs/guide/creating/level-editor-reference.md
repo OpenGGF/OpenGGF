@@ -376,8 +376,17 @@ objects, rings, sprites, looks, music, settings and campaign order. It can be up
   the mod on, or change the object, before you play.
 - After you restore unsaved work, the first save asks whether to replace the file or save
   a new level. The replaced one stays under **Saved versions**.
-- If a project is already open in another editor, you can still open and change it. Your
-  save then asks for a new name, so neither editor writes over the other's work.
+- A save only replaces the file you opened. If another editor or a sync program has changed
+  it since, your save leaves it alone. You can save as a new level, or open the changed
+  file and give up your changes. The editor compares the file right before it writes, so
+  only a change in that very moment can slip past it.
+- If a project is already open in another editor, you're usually told when you open it, and
+  your save asks for a new name. Editors tell each other through an empty file called
+  `.openggf-in-use` in the project's folder. This doesn't work in every folder, such as
+  some network drives. Your saves are compared either way.
+- Each open level has its own recovery copy, which no other level writes to.
+- If you make a project from a level you've changed and some of it can't come along, the
+  editor first asks whether to save the level.
 - Stageplay scenes you haven't saved get recovery copies too. Stageplay offers them the next
   time you open it.
 - The hub shows a project on a disconnected drive as **Not reachable**. Try again, open a

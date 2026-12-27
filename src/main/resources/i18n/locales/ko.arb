@@ -40641,6 +40641,9 @@
       "reviewed": false
     }
   },
+  "editor.welcome.save.changed_title": "아직 저장되지 않았어요",
+  "editor.welcome.save.changed": "‘{file}’ 파일이 다른 곳에서 바뀌어서 그대로 두었어요.",
+  "editor.welcome.save.open_changed": "바뀐 파일 열기",
   "editor.welcome.versions.initial": "처음 저장본",
   "@editor.welcome.versions.initial": {
     "x-openggf": {
@@ -46206,6 +46209,27 @@
     "x-openggf": {
       "sourceHash": "39254eff365c176a4ecc7d4733130c63e5d746ad9d7d749a1cc60cf7012a7b48",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.changed_title": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "1066c67d4b58e7dd4242ee8f8496b7f5c32ec04a89af40a1c84defbf7167b4f6",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.changed": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "173e6ccb4819a354bf51b97133c7460f124983e5a9e29b854c256ff9f2a1c03d",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.open_changed": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "07b36df0b1f3854b980abfa34003da6a9cf3f6c2d84b270c705386ca56a9d833",
       "reviewed": false
     }
   }
