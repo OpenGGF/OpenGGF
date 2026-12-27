@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** An official feed in a folder, signed with keys made for one test, for boots which read it as a player's would. */
 public final class SignedFeed implements AutoCloseable {
@@ -96,8 +97,14 @@ public final class SignedFeed implements AutoCloseable {
         return Instant.now().plusSeconds(3600).truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString();
     }
 
+    private final Set<String> heldBack = FormerlyBundled.heldBack;
+
+    /** Mods which this build can't offer yet, until the feed is closed. */
+    public void holdBack(String... ids) { FormerlyBundled.heldBack = Set.of(ids); }
+
     @Override public void close() {
         CatalogueClient.marketTest = false;
+        FormerlyBundled.heldBack = heldBack;
         System.clearProperty(CatalogueClient.DIRECTORY_PROPERTY);
         System.clearProperty(CatalogueClient.KEY_PROPERTY);
         for (String name : SETTINGS) System.clearProperty("openggf.marketplace." + name);

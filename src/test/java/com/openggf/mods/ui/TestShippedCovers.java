@@ -40,6 +40,11 @@ class TestShippedCovers {
         for (var include : new ObjectMapper().readTree(Path.of(
                 "src/main/resources/META-INF/native-image/com.openggf/OpenGGF/resource-config.json").toFile())
                 .get("resources").get("includes")) packaged.add(Pattern.compile(include.get("pattern").asText()));
+        // The game reads from this which mods it can't offer yet.
+        try (var in = ShelfCover.class.getResourceAsStream("/mod-covers/mods.json")) {
+            assertArrayEquals(Files.readAllBytes(Path.of("tools/modding/marketplace/mods.json")), in.readAllBytes());
+        }
+        assertTrue(packaged.stream().anyMatch(pattern -> pattern.matcher("mod-covers/mods.json").matches()));
         for (String mod : mods) {
             String name = "mod-covers/" + mod + ".png";
             byte[] source = Files.readAllBytes(FOLDER.resolve(mod + ".png"));

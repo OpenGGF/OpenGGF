@@ -104,6 +104,8 @@ final class MarketplaceBuild {
         if (real(output).startsWith(real(feed))) throw new IOException("Keep the output apart from the feed");
         var list = ModCatalogue.mapper().readValue(Files.readAllBytes(feed.resolve(CatalogueVerifier.INDEX)), ModCatalogue.class);
         var items = list.releases().stream().map(release -> new Item(release, list.official(release), null)).toList();
+        for (Item item : items) if (!settings.path("mods").has(item.release().id()))
+            throw new IOException(item.release().id() + ": " + settings.at("/heldBack/" + item.release().id()).asText("Not listed in mods.json"));
         Files.createDirectory(output);
         boolean passed = false;
         try {

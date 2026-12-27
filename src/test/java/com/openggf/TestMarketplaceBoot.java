@@ -345,6 +345,34 @@ class TestMarketplaceBoot {
         try (var boot = boot()) { assertFalse(boot.modsToGetBack()); }
     }
 
+    /** Nobody is told to connect or import a file for it, and the notice comes once. A list which has it decides. */
+    @Test void aHeldBackModIsExplainedOnceAndOfferedWhenAListHasIt() throws Exception {
+        String held = "hello-scene", flappy = "flappy-tails";
+        feed.holdBack(held);
+        var saved = new ModStateStore(mods);
+        var choices = List.of(new ModState.Entry(held, true, 0), new ModState.Entry(flappy, true, 1));
+        saved.save(new ModState(1, choices));
+        feed.publish(official(flappy, "Flappy", "Flappy"));
+        try (var boot = boot()) {
+            assertTrue(boot.modsToGetBack());
+            assertEquals(List.of(true, false), boot.shelf().current().missing().stream().map(ModShelf.Missing::heldBack).toList(), "offline too");
+            var missing = boot.shelf().refresh(new Transfer()).missing();
+            assertEquals(List.of(true, false), missing.stream().map(ModShelf.Missing::heldBack).toList());
+            boot.shelf().forgetMissing(missing.subList(1, 2));
+        }
+        try (var boot = boot()) {
+            assertTrue(boot.modsToGetBack(), "though the list has nothing for this player");
+            assertTrue(boot.shelf().toldHeldBack(boot.shelf().current().missing()).missing().isEmpty());
+        }
+        assertEquals(choices.getFirst(), saved.load().state().entries().getFirst(), "still on");
+        try (var boot = boot()) { assertFalse(boot.modsToGetBack(), "said once"); }
+        feed.publish(official(held, "Hello", "Hallo"));
+        try (var boot = boot()) {
+            assertEquals(List.of(new ModShelf.Missing(held, "Hello Scene")), boot.shelf().refresh(new Transfer()).missing());
+        }
+        try (var boot = boot()) { assertTrue(boot.modsToGetBack(), "now there is something to get"); }
+    }
+
     @Test void eachListSaysForItselfWhetherItAnswered() throws Exception {
         new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry("flappy-tails", true, 0))));
         feed.publishData(theme("song"));
