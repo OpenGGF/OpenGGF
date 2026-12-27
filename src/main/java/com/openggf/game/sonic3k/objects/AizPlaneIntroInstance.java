@@ -15,6 +15,7 @@ import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.graphics.GLCommand;
+import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.level.Palette;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectServices;
@@ -26,6 +27,7 @@ import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.physics.SwingMotion;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.art.SpriteArtSet;
+import com.openggf.sprites.ghost.GhostArtBankAllocator;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
@@ -501,9 +503,12 @@ public class AizPlaneIntroInstance extends AbstractObjectInstance implements Rew
             var source = definition.artSupplier().load(definition.key().persisted());
             creatorUsesNativeAliases = PlayableSheetAnimationBinding.hasNativeFrameAliases(source)
                     || !PlayableSheetAnimationBinding.requiresBinding(source);
-            creatorIntroArt = PlayableSheetAnimationBinding.requiresBinding(source)
+            var sheet = PlayableSheetAnimationBinding.requiresBinding(source)
                     ? PlayableSheetAnimationBinding.bind(source, module.getDonorCapabilities(),
                             nativeArt) : source;
+            // A creator sheet is numbered from tile 0, where this level keeps its own art.
+            creatorIntroArt = GhostArtBankAllocator.shiftToGhostBank(sheet,
+                    PatternAtlasRange.CHARACTER_STAGE_PRESENTATION.base());
             sonicRenderer = new PlayerSpriteRenderer(creatorIntroArt, services().graphicsManager());
             StageCharacterPresentation.bindPalette(sonicRenderer, definition);
             superSonicRenderer = sonicRenderer;
