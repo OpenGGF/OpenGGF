@@ -1,11 +1,12 @@
 # OpenGGF 0.8.20261227 release notes
 
 This update fixes crashes in Sonic 2, Sonic CD, Slay the Robotnik and the level
-editor, and protects saves and settings that could be lost. On Android it
-reduces the work each frame takes and adds a lighter setup choice and a
-performance report you can share. Sonic CD draws its goal posts and robot
-generators in every zone and sends you to the right boss after the seventh
-Time Stone. The [changelog](CHANGELOG.0.8.md) describes each change.
+editor, and protects saves and settings that could be lost, including in several
+mods. On Android it reduces the work each frame takes and adds a lighter setup
+choice and a performance report, which you can choose to share. Sonic 1's Sonic
+is visible on Angel Island's vines, and Boss Rush's Casino Night arena is whole
+again. Sonic CD draws its goal posts and robot generators in every zone and sends
+you to the right boss after the seventh Time Stone. The [changelog](CHANGELOG.0.8.md) describes each change.
 
 Back up your settings and saves before you update. Time Attack can use your
 0.7 ghosts again.

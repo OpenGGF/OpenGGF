@@ -18,16 +18,38 @@ for 0.8 need no changes.
 - **Sonic CD title screen:** holding A after the cloud cheat no longer crashes.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end
   of an act. You can also return to the title after a victory or defeat.
+- **Bonus stages and credits demos** that can't be read now show the error
+  screen instead of leaving the game stuck in a fade. Leaving a bonus stage during
+  its title card no longer carries that bonus into the next game you start.
+- **Mods that return you to a game's title screen** now show it. The screen used
+  to stay black and block Start.
 - **Level editor:** **Import art** works in every desktop download, and **Export
   playable campaign** works in the JARs again. Choosing either one in a JAR used
   to close the game.
 - **Sonic 3 & Knuckles saves:** choosing a save the game cannot read in Delete
   mode now leaves it untouched. It used to be deleted without asking.
+- **Saves in custom campaigns:** continuing a save whose zone is missing no
+  longer overwrites it. Campaigns can save past the third act, start from a
+  borrowed Data Select in Sonic 1, and carry on after the results in
+  Sonic 3 & Knuckles.
+- **Your mod choices** survive a temporary read error. If OpenGGF can't save them
+  safely, the **Mods** page tells you to check access to `modstate.json` and
+  restart.
+- **Display settings** survive a restart when you also change the object slot
+  limit.
 - **Eggman's Sky** opens expeditions it used to refuse after a warp, saves your
   current position, and leaves cargo that doesn't fit at the wreck. If **Save and
   Quit** fails, the menu stays open so you can try again.
 - **Starfall Frontier** keeps saves made just as an enemy falls, and keeps its
   backup when it can't read it.
+- **The Typing of the Hedgehog and Super Sonic Bros** no longer overwrite
+  profiles or records they can't read. The Typing of the Hedgehog also keeps your
+  score when it can't write the result.
+- **Three Islands** keeps your party when **Retry** can't read its save.
+- **Starpost Valley** can finish the winter evaluation after you load a farm. A
+  full bag no longer costs you harvests, finds or one-time rewards.
+- **Will It Run?** ignores save commands during demos, and can save on the next
+  map after you take a hit near the exit.
 - **Boss Rush and Time Attack** no longer overwrite custom routes or settings
   they can't read. Boss Rush keeps its save warning visible on the results screen.
 - **Mutator Lab and MICA and TALON** can save their settings on Windows. If a
@@ -48,20 +70,35 @@ for 0.8 need no changes.
 - **Short stalls:** with FPS and Display Pacing on Auto, the app can draw fewer
   pictures for a moment so the game and sound catch up.
 - **Less work per frame:** sound is prepared on a second thread, and the sound
-  chips, terrain, touch controls, menus and settings take less processor or
-  graphics time. How much this helps depends on the phone. We have measured it on
-  one phone and on emulators.
+  chips, terrain, sprites, on-screen counters, touch controls and menus take less
+  processor or graphics time. How much this helps depends on the phone. We have
+  measured it on one phone and on emulators.
 - **Performance (Fast FM)** is a new choice in the setup guide. It uses a 4:3
   picture and turns off rewind and interpolation. The guide also says that
   **Stock** needs more processor time, because it uses Accurate FM.
 - **Performance report:** open **Settings → Advanced → Performance report** and
-  play for 30 seconds where the game slows down. You can then share the text
-  file. Nothing is sent unless you share it.
+  play for 30 seconds where the game slows down. The report describes your device
+  and how fast the game ran. It is a text file that stays on your phone unless you
+  choose to share it.
 - **Main menu:** it is centred and fills the height between display cutouts and
   gesture bars, with the wide layout on wide screens.
+- **Pausing** waits for Sonic 3 & Knuckles Competition and Sonic CD saves to
+  finish, even if you haven't opened a save slot yet.
 - **Memory:** with rewind off, the app no longer reserves about 11 MiB for a
   60-second sound history.
+- **Loading a level** does less work to prepare the players' sprites.
 - **Starting up:** the loading text stays still until the first picture appears.
+
+## Teams and borrowed characters
+
+- **Super partners:** a Sonic or Knuckles partner no longer turns Super alone and
+  uses up your rings. Only you can start it, as in the original games. Heroes mode
+  teams still transform together.
+- **Sonic 1's Sonic in Sonic 3 & Knuckles** no longer turns invisible on Angel
+  Island's vines and other moving parts of the levels. He uses the nearest
+  Sonic 1 pose.
+- **Solo mod characters:** switching to one no longer leaves followers behind
+  from your last team.
 
 ## Sonic 1 and Sonic 2
 
@@ -80,6 +117,8 @@ for 0.8 need no changes.
 - **Competition menus and results in widescreen** keep their 4:3 shape in the
   middle of the screen instead of stretching. The **Blue Spheres** menu and
   results in **Extras** do too.
+- **Blue Spheres stages in widescreen** no longer show a thin blue strip beside
+  the right edge of the stage.
 
 ## Sonic CD preview
 
@@ -87,6 +126,8 @@ for 0.8 need no changes.
   Most stages left them invisible or drew them from the wrong tiles. The same fix
   restores missing spikes, floating blocks, springs, water door splashes and two
   swings in Palmtree Panic act 2's past.
+- **Enemies and platforms** outside Palmtree Panic no longer show the wrong tiles
+  for a moment as you cross into the next area with interpolation on.
 - **Good futures:** winning the seventh Time Stone at the end of act 2 now takes
   you to the good future boss. The results screen shows the whole message again,
   including "FUTURE IN ZONE" and the number.
@@ -110,6 +151,9 @@ for 0.8 need no changes.
 
 ## Boss Rush and Time Attack
 
+- **Boss Rush arenas:** the left side of the Casino Night and Chemical Plant
+  arenas is whole again when you run in from the previous fight. Flat ground used
+  to replace the bowl, wall and pinball pieces for the whole fight.
 - **Boss Rush** never shows an act's Egg Capsule. After the Ice Cap, Mushroom
   Hill and Sandopolis act 2 bosses it used to appear on the way to the next
   fight and then vanish.
@@ -125,8 +169,32 @@ for 0.8 need no changes.
 - **Slay the Robotnik:** you can leave a Starpost when your relics rule out every
   action. Losing your last HP in an event uses a spare life or ends the run. Shop
   discounts and several combat bonuses now do what their descriptions say.
+  Continuing a run keeps your Tornado offers and skipped rewards.
 - **Starfall Frontier:** menu and toolbar clicks match what is on screen, and
   treasure rooms no longer bury shrines.
+- **Starpost Valley:** you can dig in town again, and leaving a contest early no
+  longer awards a prize.
+- **Three Islands:** comparing gear no longer lowers HP or EP, and battle effects
+  last for the turns they promise.
+- **The Typing of the Hedgehog:** **Endless** stays endless after a retry, and the
+  arrow keys work in the pause menu after you have been typing.
+- **Super Sonic Bros:** timed matches count a fall in the last second. A
+  disconnected controller no longer traps you in the menu.
+- **Sitar Hero:** either player can bend a shared part, and a guest can retry from
+  the pause menu.
+- **Putt Putt Paradise** shows guests the score for the hole they just finished.
+- **Sonic Survivors:** defeating the boss also clears enemies you hit just before,
+  **Elite Horde** applies to the opening wave, and the starting level bonus shows
+  the right number.
+- **Flappy Tails** clears the Super Tails banner when you restart and announces a
+  medal only when you earn a new one outside practice.
+- **Act Practice** keeps your ghost between retries and clears it when you change
+  games.
+- **Robotnik Tower Defense** accepts clicks up to the edges of its menu buttons.
+- **Will It Run?** stays silent when you change the look of a paused game.
+- **Hello Scene** lets the runner stop when you click at the edge of the screen.
+- **Discord** shows the name of the mod you are playing, for mods that add a
+  game, scene, mode or level.
 - **Opening the OpenGGF JAR as a mod** now explains that it is the game itself
   and how to start it.
 - **Starting up:** mods that are switched off are checked when you open **Mods**
@@ -139,16 +207,22 @@ for 0.8 need no changes.
 - **Official rooms** no longer accept a build with local changes, or one that
   doesn't know which commit it was made from, as an official release. The
   release downloads still race each other as before.
-- **For people who run a racing server:** the master repairs damaged recordings
-  on upload and retries if it can't save a verdict. One failed maintenance step
-  no longer stops the later ones. Malformed admin requests are refused. Update
-  the server to get these fixes.
+- **For people who run their own racing server:** the server code now repairs
+  damaged recordings on upload and retries when it can't save a verdict. One
+  failed maintenance step no longer stops the later ones, and malformed admin
+  requests are refused. The public server hasn't been updated with these fixes.
 
 ## Installation and tools
 
 - **Opening a JAR with an older Java version** tells you which version opened it
   and links to Java 25. This works with Java 8 to 24. Windows used to say only
   "A Java Exception has occurred."
+- **Recording:** a broken `PATH` entry no longer interrupts startup while OpenGGF
+  looks for FFmpeg. If FFmpeg stops taking frames, the recording stops instead of
+  freezing the game.
+- **Route editing** keeps a stopped repair with its own route. Finishing a save no
+  longer overwrites goals you changed while it was running.
+- **Debug shortcuts panel:** it no longer grows every frame.
 - **Mod guides:** a new lesson shows how to [make a one-button game in 30 minutes](docs/modding/quickstarts/sweet-spot.md).
   Several examples in the other guides that didn't build are corrected.
 
