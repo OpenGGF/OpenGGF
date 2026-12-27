@@ -44,9 +44,11 @@ public class Sonic extends AbstractPlayableSprite {
 			}
 
 			int charge = ChargePose.frame(this);
+			int drawnFrame = charge >= 0 ? charge
+					: PlayableSpriteRuntimeServices.resolveDrawnMappingFrame(this, getMappingFrame());
 			PlayableMutatorPresentation.draw(this, com.openggf.graphics.SpritePresentation.Part.BODY,
 					() -> getSpriteRenderer().drawFrame(
-					charge >= 0 ? charge : getMappingFrame(),
+					drawnFrame,
 					getRenderCentreX(),
 					getRenderCentreY() + ChargePose.yOffset(this, charge),
 					getRenderHFlip(),
