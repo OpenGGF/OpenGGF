@@ -12,6 +12,11 @@ under the matching area heading; see the
 - **The startup notice** waits five seconds only once a day. After your
   first visit, tick **Don't show again** and continue to skip it on future
   launches. You can turn it back on in Settings.
+- **Android** prepares the games' code while it installs OpenGGF, so slower
+  phones and tablets no longer need minutes of play to reach full speed. Android
+  15 and later do this by themselves. On Android 10 to 14, OpenGGF offers to
+  install itself again once. If you choose **Not now**, you can find it later
+  under **Advanced → Speed up this device**.
 - **Hold View** (Back, Share or Select) on any controller for one second
   to return to the games shelf, just like holding Escape. Pressing another
   button, pulling a trigger or moving either stick past halfway on that pad

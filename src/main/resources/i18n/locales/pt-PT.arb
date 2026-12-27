@@ -34360,5 +34360,117 @@
       "sourceHash": "7213f60c5275e2287566afff1a69b7b9ce1134e3392302f6b53ee13f684d8edd",
       "reviewed": false
     }
+  },
+  "speed.title": "Acelerar este dispositivo",
+  "speed.note": "Configuração única para jogos mais fluidos",
+  "speed.explain": "Nesta versão do Android, os jogos podem ficar lentos no início. O OpenGGF pode resolver isso instalando-se novamente, uma única vez.\nO Android pode pedir-lhe que autorize o OpenGGF a instalar aplicações. Depois, o OpenGGF fecha-se sozinho. Volte a abri-lo para jogar.\nOs seus jogos, jogos guardados, mods e definições são mantidos.",
+  "speed.yes": "Acelerar",
+  "speed.no": "Agora não",
+  "speed.ok": "OK",
+  "speed.cancel": "Cancelar",
+  "speed.later": "Se os jogos ficarem lentos mais tarde, abra {menu} e escolha \"{entry}\".",
+  "speed.working": "A configurar. O OpenGGF vai fechar-se sozinho. Depois, volte a abri-lo.",
+  "speed.not_allowed": "Nada foi alterado, porque o OpenGGF não teve autorização para instalar aplicações.",
+  "speed.cancelled": "Configuração cancelada. Nada foi alterado.",
+  "speed.blocked": "Nada foi alterado, porque o Android bloqueou a instalação.",
+  "speed.no_space": "Nada foi alterado, porque não há espaço livre suficiente.",
+  "speed.failed": "A configuração não foi concluída. Nada foi alterado.",
+  "@speed.title": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "eaf6f718bfdbb5d7653aee74e8b8f3cc18fe76ccd60c731081eb8967f045cd09",
+      "reviewed": false
+    }
+  },
+  "@speed.note": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "caa29dfc1292618859e21e7d9df394227049d2ecb926ccfb5efe50a285efa616",
+      "reviewed": false
+    }
+  },
+  "@speed.explain": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "f85f13fdfbf786901c4d73dd9b7abd6aa7dc5efb89d56edf94112fc3764fd8d7",
+      "reviewed": false
+    }
+  },
+  "@speed.yes": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "3c8ef750a17c5cd6089f69ec9c1446f822a44ddb51f040ba379a029b81ecbea5",
+      "reviewed": false
+    }
+  },
+  "@speed.no": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "70312cb1dda17fa1c7c775b2e5f668e265a91ddc1c7380fb3d8a6b9c61fcb26d",
+      "reviewed": false
+    }
+  },
+  "@speed.ok": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "5dccf6059f663b103b0bfe09bccc869867acb4b37f8b47cd1a98406a4d7e8ef8",
+      "reviewed": false
+    }
+  },
+  "@speed.cancel": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "06e26952469e194e007f4292894e424336330742219be5e598dbc8b935bb1040",
+      "reviewed": false
+    }
+  },
+  "@speed.later": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "60cea55df0d22974e0e3f8b984081203da4fb690c2bc1c82084a19cf2e1447aa",
+      "reviewed": false
+    }
+  },
+  "@speed.working": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "9c242be727a6a56a6ffc7ff9d52704dd5e729eec25532693a0a4a650de8712ed",
+      "reviewed": false
+    }
+  },
+  "@speed.not_allowed": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "b1d03b2b22d4d764dc043b39d9e08836b9f331bf5d59e41f4addc6cd275ba331",
+      "reviewed": false
+    }
+  },
+  "@speed.cancelled": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "f2419ac78868f6041e8a967f74b2619fac8345bbba9db84acf7e6db58525977e",
+      "reviewed": false
+    }
+  },
+  "@speed.blocked": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "2df423ccfb41909547b30972a3596712fbe25cc44a28819bc636be062e25745d",
+      "reviewed": false
+    }
+  },
+  "@speed.no_space": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "5e3a9b93992901ff1383af863232396f771ebd8ebec1a601c411fa76a4be620d",
+      "reviewed": false
+    }
+  },
+  "@speed.failed": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "a2fb09863eee783ae2487853fbb20b6ddcd3ba4e92cbeaa8fda5ecd79ee32c05",
+      "reviewed": false
+    }
   }
 }
