@@ -1889,12 +1889,11 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
             AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-            if (!beginUpdate(vIntRunCount)) return;
-
             if (falling) {
                 super.update(vIntRunCount, player);
                 return;
             }
+            if (!beginUpdate(vIntRunCount)) return;
 
             Sonic2DeathEggRobotInstance boss = (Sonic2DeathEggRobotInstance) parent;
 
@@ -2493,6 +2492,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         private boolean detonating;
         private int detonateFrame;
         private int detonateTimer;
+        private int bombFractionX, bombFractionY;
         private static final int BOMB_GROUND_Y = 0x170;
         private static final int BOMB_GROUND_TIMER = 0x40;
 
@@ -2569,8 +2569,13 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             }
 
             if (!onGround) {
-                currentX += (xVel >> 8);
-                currentY += (yVel >> 8);
+                // loc_3DF04 (s2.asm:83784-83796) calls ObjectMoveAndFall with 8.8 velocities.
+                bombFractionX += xVel;
+                bombFractionY += yVel;
+                currentX += bombFractionX >> 8;
+                currentY += bombFractionY >> 8;
+                bombFractionX &= 0xFF;
+                bombFractionY &= 0xFF;
                 yVel += GRAVITY;
                 if (currentY >= BOMB_GROUND_Y) {
                     currentY = BOMB_GROUND_Y;
