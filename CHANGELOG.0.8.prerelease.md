@@ -26,8 +26,6 @@ under the matching area heading; see the
 - **Time Attack** can race your 0.7 act ghosts again. Beat your old time and
   the original goes into an archive beside the new record. Damaged or newer
   ghosts are also kept there so you can carry on saving best times.
-- **Star Light Zone** has its foreground girders back. In Sonic CD,
-  Quartz Quadrant 2 changes its background scroll at the right point.
 - **Sonic CD** now shows Amy waiting in Collision Chaos. She and Metal Sonic
   turn as soon as you cross their path. Restarting the act after Metal
   Sonic takes her no longer repeats the chase. The scenery stops cycling colours
@@ -63,6 +61,8 @@ under the matching area heading; see the
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
 - Discord Rich Presence now names the mod when you play its game, scene, mode or level. Character and graphics changes keep the original game name.
+- **Star Light Zone** has its foreground girders back. In Sonic CD,
+  Quartz Quadrant 2 changes its background scroll at the right point.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
