@@ -3,21 +3,28 @@ package com.openggf.game.recording;
 import com.openggf.control.InputActionMasks;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.serialization.EngineMappers;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.version.BuildIdentity;
+import com.sun.management.ThreadMXBean;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.IntStream;
+import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -47,13 +54,20 @@ class TestUserRecordingWriter {
                         InputActionMasks.ACTION_A,
                         true));
 
-        UserRecordingWriter.write(bk2Path, manifest, inputs, sidecarFrames(2));
+        List<DesyncLiteFrame> sidecar = List.of(sidecarFrame(0), new DesyncLiteFrame(
+                1, 200, -40, Integer.MIN_VALUE, 18, -1, 7, 2, 13, 5, 1, 2, 3, 42, Integer.MAX_VALUE));
+        UserRecordingWriter.write(bk2Path, manifest, inputs, sidecar);
 
         try (ZipFile zip = new ZipFile(bk2Path.toFile())) {
-            assertNotNull(zip.getEntry("Header.txt"));
-            assertNotNull(zip.getEntry("Input Log.txt"));
-            assertNotNull(zip.getEntry("OpenGGF/manifest.json"));
-            assertNotNull(zip.getEntry("OpenGGF/desync-lite.jsonl"));
+            assertEquals(List.of("Header.txt", "Input Log.txt", "OpenGGF/manifest.json", "OpenGGF/desync-lite.jsonl"),
+                    zip.stream().map(ZipEntry::getName).toList());
+            assertEntry(zip, "Header.txt", "Author: OpenGGF\nGameName: s3k\nFrames: 2\n");
+            assertEntry(zip, "Input Log.txt", "[Input]\nLogKey:" + UserRecordingWriter.LOG_KEY
+                    + "\n|...R.A..|........|\n|....S...|..L.SA..|\n[/Input]\n");
+            assertEntry(zip, "OpenGGF/manifest.json", UserRecordingJson.writeManifest(manifest));
+            var mapper = EngineMappers.json();
+            assertEntry(zip, "OpenGGF/desync-lite.jsonl", mapper.writeValueAsString(sidecar.getFirst()) + "\n"
+                    + mapper.writeValueAsString(sidecar.getLast()) + "\n");
         }
 
         Bk2Movie movie = new Bk2MovieLoader().load(bk2Path);
@@ -69,6 +83,57 @@ class TestUserRecordingWriter {
         assertTrue((movie.getFrame(1).p2InputMask() & AbstractPlayableSprite.INPUT_LEFT) != 0);
         assertEquals(InputActionMasks.ACTION_A, movie.getFrame(1).p2ActionMask());
         assertTrue(movie.getFrame(1).p2StartPressed());
+    }
+
+    @Test
+    void emptyRecordingHasAnEmptySidecarAndCompleteInputLog() throws IOException {
+        Path path = tempDir.resolve("empty.bk2");
+        UserRecordingWriter.write(path, sampleManifest(0), List.of(), List.of());
+
+        try (ZipFile zip = new ZipFile(path.toFile())) {
+            assertEntry(zip, "Input Log.txt", "[Input]\nLogKey:" + UserRecordingWriter.LOG_KEY + "\n[/Input]\n");
+            assertEntry(zip, "OpenGGF/desync-lite.jsonl", "");
+        }
+    }
+
+    @Test
+    void replacesAnExistingRecordingWithoutAllocatingAWholeSidecar() throws IOException {
+        Path path = tempDir.resolve("long.bk2");
+        int count = 4_097;
+        var manifest = sampleManifest(count);
+        var inputs = IntStream.range(0, count).mapToObj(i -> i % 2 == 0
+                ? new RecordedFrameInput(i, AbstractPlayableSprite.INPUT_JUMP, 0, true,
+                        AbstractPlayableSprite.INPUT_JUMP, InputActionMasks.ACTION_B | InputActionMasks.ACTION_C, false)
+                : new RecordedFrameInput(i, 0, 0, false, 0, 0, false)).toList();
+        var sidecar = sidecarFrames(count);
+        // Warm Jackson and the ZIP path before measuring just the replacement.
+        UserRecordingWriter.write(path, sampleManifest(1), inputs.subList(0, 1), sidecar.subList(0, 1));
+        var threads = ManagementFactory.getThreadMXBean();
+        ThreadMXBean allocations = threads instanceof ThreadMXBean bean && bean.isThreadAllocatedMemoryEnabled()
+                ? bean : null;
+        long before = allocations == null ? 0 : allocations.getCurrentThreadAllocatedBytes();
+        UserRecordingWriter.write(path, manifest, inputs, sidecar);
+        long allocated = allocations == null ? 0 : allocations.getCurrentThreadAllocatedBytes() - before;
+
+        try (ZipFile zip = new ZipFile(path.toFile())) {
+            if (allocations != null) {
+                long size = zip.getEntry("OpenGGF/desync-lite.jsonl").getSize();
+                assertTrue(allocated < size, "Save allocated " + allocated + " bytes for a " + size + "-byte sidecar");
+            }
+            String pressed = "|....SA..|......BC|\n";
+            String expected = "[Input]\nLogKey:" + UserRecordingWriter.LOG_KEY + "\n"
+                    + (pressed + "|........|........|\n").repeat(count / 2) + pressed + "[/Input]\n";
+            assertEquals(expected, UserRecordingWriter.inputLogText(inputs));
+            assertEntry(zip, "Input Log.txt", expected);
+            var mapper = EngineMappers.json();
+            try (var in = zip.getInputStream(zip.getEntry("OpenGGF/desync-lite.jsonl"))) {
+                for (DesyncLiteFrame frame : sidecar) {
+                    byte[] line = (mapper.writeValueAsString(frame) + "\n").getBytes(StandardCharsets.UTF_8);
+                    assertArrayEquals(line, in.readNBytes(line.length));
+                }
+                assertEquals(-1, in.read());
+            }
+        }
     }
 
     @Test
@@ -117,6 +182,19 @@ class TestUserRecordingWriter {
         assertThrows(IllegalArgumentException.class,
                 () -> UserRecordingWriter.write(bk2Path, sampleManifest(1), inputs, sidecarFrames(1)));
         assertFalse(Files.exists(bk2Path));
+    }
+
+    @Test
+    void reportsIndexedNullsInValidationOrderBeforeCreatingDirectories() {
+        Path path = tempDir.resolve("new/movie.bk2");
+        var first = new RecordedFrameInput(0, 0, 0, false, 0, 0, false);
+        var second = new RecordedFrameInput(1, 0, 0, false, 0, 0, false);
+        assertEquals("inputs[1]", assertThrows(NullPointerException.class, () ->
+                UserRecordingWriter.write(path, sampleManifest(2), Arrays.asList(first, null), List.of())).getMessage());
+        assertEquals("sidecarFrames[1]", assertThrows(NullPointerException.class, () ->
+                UserRecordingWriter.write(path, sampleManifest(2), List.of(first, second),
+                        Arrays.asList(sidecarFrame(0), null))).getMessage());
+        assertFalse(Files.exists(path.getParent()));
     }
 
     @Test
@@ -191,8 +269,28 @@ class TestUserRecordingWriter {
         assertEquals("sentinel", Files.readString(deterministicTmp, StandardCharsets.UTF_8));
     }
 
+    @Test
+    void failedReplacementPreservesTargetAndRemovesTemporaryArchive() throws IOException {
+        Path target = Files.createDirectory(tempDir.resolve("occupied.bk2"));
+        Path sentinel = Files.writeString(target.resolve("keep"), "original");
+
+        assertThrows(IOException.class, () -> UserRecordingWriter.write(target, sampleManifest(1),
+                List.of(new RecordedFrameInput(0, 0, 0, false, 0, 0, false)), sidecarFrames(1)));
+
+        assertEquals("original", Files.readString(sentinel));
+        try (var files = Files.list(tempDir)) {
+            assertEquals(List.of(target), files.toList());
+        }
+    }
+
+    private static void assertEntry(ZipFile zip, String name, String expected) throws IOException {
+        try (var in = zip.getInputStream(zip.getEntry(name))) {
+            assertArrayEquals(expected.getBytes(StandardCharsets.UTF_8), in.readAllBytes(), name);
+        }
+    }
+
     private static List<DesyncLiteFrame> sidecarFrames(int count) {
-        return java.util.stream.IntStream.range(0, count)
+        return IntStream.range(0, count)
                 .mapToObj(TestUserRecordingWriter::sidecarFrame)
                 .toList();
     }
