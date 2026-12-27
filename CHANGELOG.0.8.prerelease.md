@@ -330,6 +330,9 @@ under the matching area heading; see the
   into a `rejected` subfolder beside the new receipt.
 - **Mods** that return no frame decision or player input now go through the
   usual mod error handler, which identifies and disables the faulty mod.
+- **Trace diagnostics** read common nearby-object records without building a
+  temporary JSON tree for each one. Unrecognised fields still go through the
+  full decoder.
 - **Scene images** over 4,096 pixels on either side are rejected before decoding.
 - **Route editing** accepts large repairs, and the one-hour limit also covers
   workers that stop reading or sending data.
