@@ -59,6 +59,7 @@ under the matching area heading; see the
   Its targeting reticle tracks fractional motion. Footsteps and the front arm now follow the original order.
   Eggman stays surprised until he takes his first step.
 - **Wing Fortress in Sonic 2** aims the laser at the nearer player and restores the original wall and platform drawing order.
+  The case keeps its momentum at the wall. The beam flashes during charging, stops hurting on expiry and the platforms animate again.
 - **Super partners:** a Sonic or Knuckles partner no longer turns Super on its own
   and uses up your rings. Only you can, as in the original games. Heroes mode teams
   still transform together.
