@@ -1,5 +1,6 @@
 """Bounded launcher/publisher safety checks; fake commands never start the engine or Maven."""
 import contextlib
+import io
 import json
 import importlib.util
 from pathlib import Path
@@ -80,6 +81,34 @@ class BuildSafety(unittest.TestCase):
             self.assertFalse(config["debug"]["startup"]["s3kSkipIntros"])
             self.assertEqual({"main": character, "sidekick": partner}, config["characters"])
             self.assertEqual({"mainCharacter": character, "sidekick": partner}, config["launch"]["s3k"])
+
+    def test_existing_legacy_profile_warns_without_changing_it(self):
+        profile = self.root / "legacy"
+        profile.mkdir()
+        config = profile / "config.yaml"
+        args = ["build.py", "--run", "--profile", str(profile)]
+
+        def publish(command, **kwargs):
+            if "com.openggf.tools.modsdk.GgfModCli" in command:
+                Path(command[command.index("--out") + 1]).write_bytes(b"validated replacement")
+            self.commands.append(command)
+
+        for settings, legacy in [({"SONIC_3K_ROM": "old.gen", "MAIN_CHARACTER_CODE": "tails"}, True),
+                                 ({"roms": {"sonic3k": "current.gen"}}, False)]:
+            original = json.dumps(settings, indent=2)
+            config.write_text(original)
+            warning = io.StringIO()
+            with patch.object(build.sys, "argv", args), patch.object(build.subprocess, "run", publish), \
+                    contextlib.redirect_stderr(warning):
+                build.main()
+            self.assertEqual(original, config.read_text())
+            self.assertIn("com.openggf.Engine", self.commands[-1])
+            if legacy:
+                self.assertIn(str(config), warning.getvalue())
+                self.assertIn("SONIC_3K_ROM", warning.getvalue())
+                self.assertIn("--profile", warning.getvalue())
+            else:
+                self.assertEqual("", warning.getvalue())
 
     def test_existing_profile_without_overrides_is_preserved_and_used(self):
         profile = self.root / "player"; profile.mkdir()

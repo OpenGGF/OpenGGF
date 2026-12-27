@@ -106,7 +106,7 @@ under the matching area heading; see the
 
 ## Mods
 
-- **Second Strike** uses the requested ROM, character and partner when creating a launch profile.
+- **Second Strike** uses the requested ROM, character and partner when creating a launch profile. The build script warns if an older profile still uses keys the engine ignores.
 - **The Typing of the Hedgehog** protects unreadable profiles and keeps your score when a result cannot be written. Endless remains endless after a retry, and the pause menu respects arrow keys after typing. A wrong pillar answer no longer blocks the next attack. Word highlights, rescue scores, menu clicks and the custom dictionary path now match what you type, earn or select.
 - **Starfall Frontier** keeps saves made just as enemies fall and preserves backup data after a read error. Menu and toolbar clicks now follow the displayed controls. Treasure rooms no longer bury shrines.
 - **Eggman’s Sky** recovers expeditions with a stranded Starpost, saves your current position, and leaves cargo that does not fit at the wreck. Failed saves keep the menu open for another try.

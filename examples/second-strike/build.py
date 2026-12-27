@@ -20,6 +20,21 @@ sys.path.insert(0, str(ROOT / "tools/testing"))
 from maven_queue import worktree_build_slot, inherited_slot
 
 
+def warn_legacy_profile(config):
+    # Older versions of this script wrote flat JSON. Leave arbitrary YAML
+    # and all config validation to the engine.
+    try:
+        settings = json.loads(config.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return
+    legacy = {"SONIC_3K_ROM", "S3K_SKIP_INTROS", "MAIN_CHARACTER_CODE",
+              "SIDEKICK_CHARACTER_CODE", "LAUNCH_S3K_MAIN_CHARACTER", "LAUNCH_S3K_SIDEKICK"}
+    if isinstance(settings, dict) and (ignored := legacy.intersection(settings)):
+        print(f"Warning: {config} contains keys the engine ignores: {', '.join(sorted(ignored))}. "
+              "Leaving it unchanged. Use the native launch UI or choose a new --profile with --rom.",
+              file=sys.stderr)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", action="store_true", help="open the interactive engine")
@@ -75,7 +90,9 @@ def main():
             raise SystemExit("Profile/config/saves must be owned paths, not symlinks")
         profile.mkdir(parents=True, exist_ok=True)
         config = profile / "config.yaml"
-        if not config.exists():
+        if config.exists():
+            warn_legacy_profile(config)
+        else:
             # JSON is a valid YAML subset, and avoids unsafe path interpolation.
             partner = "tails" if character == "sonic" and not args.solo else ""
             config.write_text(json.dumps({
