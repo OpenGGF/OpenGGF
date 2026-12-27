@@ -75,6 +75,11 @@ class TestS2EndingTiming {
         set("departureTimer", 1);
         set("superDepartureTick", 2);
         step("updateDeparture");
+        var helix = scene.getClass().getDeclaredField("objCfHelixActive");
+        helix.setAccessible(true);
+        assertEquals(false, helix.getBoolean(scene));
+        step("updateDeparture");
+        assertEquals(true, helix.getBoolean(scene));
         step("updateCameraPan");
         assertEquals(-58, read("horizScrollOffset"));
         assertEquals(136, read("vscrollOffset"));
@@ -104,6 +109,41 @@ class TestS2EndingTiming {
                 case 99, 483 -> assertEquals(CutsceneState.PALETTE_WAIT_1, scene.getState());
                 case 484 -> assertEquals(CutsceneState.PALETTE_SETUP_2, scene.getState());
             }
+        }
+    }
+
+    @Test
+    @com.openggf.tests.rules.RequiresRom(com.openggf.tests.rules.SonicGame.SONIC_2)
+    void backgroundFadesAfterTheCharacterAndCloudsWaitForMainEnding() throws Exception {
+        scene.initialize(com.openggf.game.GameServices.rom().getRom());
+        step("enterCharacterAppear");
+        assertEquals(1, read("paletteFadeEndLine"));
+        for (int tick = 0; tick < 64; tick++) scene.update();
+        assertEquals(CutsceneState.CHARACTER_APPEAR, scene.getState());
+        scene.update();
+        assertEquals(CutsceneState.CAMERA_SCROLL, scene.getState());
+        assertEquals(2, read("paletteFadeStartLine"));
+        var clouds = scene.getClass().getDeclaredField("clouds");
+        clouds.setAccessible(true);
+        for (int tick = 0; tick < 192; tick++) scene.update();
+        assertEquals(CutsceneState.CAMERA_SCROLL, scene.getState());
+        assertEquals(0, ((java.util.List<?>) clouds.get(scene)).size());
+        scene.update();
+        assertEquals(CutsceneState.MAIN_ENDING, scene.getState());
+        scene.update();
+        assertEquals(1, ((java.util.List<?>) clouds.get(scene)).size());
+    }
+
+    @Test
+    void superFlightMovesHalfAPixelHorizontallyForSixtyFourTicks() throws Exception {
+        set("routine", Sonic2EndingArt.EndingRoutine.SUPER_SONIC);
+        set("charOnTornadoX", 0xA0);
+        set("charOnTornadoY", 0x50);
+        set("tornadoTimer", 100);
+        for (int i = 1; i <= 65; i++) {
+            step("updateBirdsAndHold");
+            assertEquals(0xA0 + Math.min(i, 64) / 2, read("charOnTornadoX"));
+            assertEquals(0x50 + Math.min(i, 64), read("charOnTornadoY"));
         }
     }
 }
