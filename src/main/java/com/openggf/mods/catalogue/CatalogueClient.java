@@ -354,7 +354,7 @@ public final class CatalogueClient {
     public Shelf shelf(boolean offline) throws IOException {
         CatalogueFiles.directory(state);
         return verifier.locked(() -> {
-            var usage = cache.usage();
+            var usage = usage();
             var accepted = verifier.last();
             var index = accepted == null ? null : accepted.index();
             var receipts = store.receipts();
@@ -363,6 +363,16 @@ public final class CatalogueClient {
             return new Shelf(index, store.installed(), reserved, offline, index == null || expired(index),
                     usage.bytes(), usage.limitMiB());
         });
+    }
+
+    /** Pictures are extras: a folder of them which can't be read hides no mod. */
+    private PreviewCache.Usage usage() {
+        try {
+            return cache.usage();
+        } catch (IOException | SecurityException failure) {
+            LOG.log(Level.WARNING, "Cannot read the saved mod pictures", failure);
+            return new PreviewCache.Usage(PreviewCache.DEFAULT_MIB, 0);
+        }
     }
 
     private ModCatalogue listed(Screenshot shot) throws IOException {
@@ -506,7 +516,7 @@ public final class CatalogueClient {
             requireSpace(0);
             throw failure;
         } finally {
-            Files.deleteIfExists(pending);
+            CatalogueFiles.tidy(pending);
         }
     }
 
@@ -538,6 +548,9 @@ public final class CatalogueClient {
      * with their covers, under the names the feed uses. It needs no connection, and its list may have expired.
      */
     Download open(Path file) throws IOException {
+        // Before the ZIP reader sees it: that one reads the whole directory of a file into memory.
+        if (Files.size(file) > ModCatalogue.MAX_DOWNLOAD_BYTES)
+            throw new ShelfException(Failure.NOT_OFFICIAL, "Larger than any official download");
         ZipFile zip;
         try {
             zip = new ZipFile(file.toFile());
@@ -624,12 +637,17 @@ public final class CatalogueClient {
                 }
                 publish(pending, release, expected, proof, transfer);
             } finally {
-                Files.deleteIfExists(pending);
+                CatalogueFiles.tidy(pending);
             }
-            verifier.locked(() -> {
-                cache.store(proof.index().official(release).cover(), covers.get(release));
-                return null;
-            });
+            // The mod is installed now, whatever becomes of its picture.
+            try {
+                verifier.locked(() -> {
+                    cache.store(proof.index().official(release).cover(), covers.get(release));
+                    return null;
+                });
+            } catch (IOException | SecurityException failure) {
+                LOG.log(Level.WARNING, "Cannot save the picture of " + release.id(), failure);
+            }
         }
 
         @Override public void close() throws IOException { zip.close(); }

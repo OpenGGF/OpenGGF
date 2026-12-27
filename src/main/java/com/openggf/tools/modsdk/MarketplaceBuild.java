@@ -301,6 +301,9 @@ final class MarketplaceBuild {
                 zip.closeEntry();
             }
         }
+        if (Files.size(file) > ModCatalogue.MAX_DOWNLOAD_BYTES)
+            throw new IOException(file.getFileName() + " is larger than the " + (ModCatalogue.MAX_DOWNLOAD_BYTES >> 20)
+                    + " MiB which Import accepts");
     }
 
     /** Installs everything as a player would, from the feed, from each file, and from the one file with all of them. */

@@ -19,6 +19,8 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /** Shared bounds for the static publisher, browser cache and package staging area. */
 public final class CatalogueFiles {
@@ -68,8 +70,17 @@ public final class CatalogueFiles {
             Files.move(pending, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         }
 
-        @Override public void close() throws IOException {
+        @Override public void close() {
+            tidy(pending);
+        }
+    }
+
+    /** Removes a working file. A leftover one is no reason to call what was already installed a failure. */
+    static void tidy(Path pending) {
+        try {
             Files.deleteIfExists(pending);
+        } catch (IOException | SecurityException failure) {
+            Logger.getLogger(CatalogueFiles.class.getName()).log(Level.WARNING, "Cannot remove a temporary file", failure);
         }
     }
 

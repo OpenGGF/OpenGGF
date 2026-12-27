@@ -565,6 +565,28 @@ class TestCatalogueShelf {
         try (var files = Files.list(state)) { assertTrue(files.noneMatch(path -> path.toString().endsWith(".tmp"))); }
     }
 
+    /** The review's case: covers can't be saved. The mod is there and starts, so nothing may say otherwise. */
+    @Test void aCoverWhichCannotBeSavedDoesNotTurnAnInstalledModIntoAFailure() throws Exception {
+        Path file = download(first);
+        Files.createDirectories(state);
+        Files.write(state.resolve("previews"), new byte[1]); // Not a folder, on every system and for every user.
+        Entry entry = only(shelf.importFile(file, new Transfer()).snapshot());
+        assertEquals(State.INSTALLED, entry.state());
+        assertInstanceOf(ModDescriptor.class, shelf.launchable().getFirst());
+        shelf.remove(entry);
+        assertEquals(State.INSTALLED, only(shelf.install(only(shelf.refresh(new Transfer())), new Transfer())).state());
+    }
+
+    @Test void aFileLargerThanAnyDownloadIsRefusedUnopened() throws Exception {
+        Path file = temp.resolve("huge.zip");
+        try (var out = new java.io.RandomAccessFile(file.toFile(), "rw")) { // Sparse. As a ZIP it would be "damaged" too.
+            out.setLength(ModCatalogue.MAX_DOWNLOAD_BYTES + 1);
+        }
+        var refused = assertThrows(ShelfException.class, () -> shelf.importFile(file, new Transfer()));
+        assertEquals(Failure.NOT_OFFICIAL, refused.failure());
+        assertNull(refused.getCause(), "decided by its size alone");
+    }
+
     @Test void oneFileWithEveryModAddsOnlyWhatIsMissingOrNewerWithoutAConnection() throws Exception {
         String empty = "[]";
         Package kart = pack("kart", 1, "s3k", Kind.GAME, "", empty), golf = pack("golf", 2, "s3k", Kind.GAME, "", empty),

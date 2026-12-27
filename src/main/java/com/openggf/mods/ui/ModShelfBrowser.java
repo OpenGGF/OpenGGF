@@ -60,8 +60,8 @@ final class ModShelfBrowser implements AutoCloseable {
     private static boolean waiting(Snapshot snapshot) { return !snapshot.feed(Source.OPENGGF).usable(); }
 
     /** @param failed what a batch left out, for the player to read before the title reloads with the rest */
-    private record Completion(Snapshot snapshot, PixelImage image, Map<String, ShelfException> failed) {
-        Completion(Snapshot snapshot, PixelImage image) { this(snapshot, image, Map.of()); }
+    private record Completion(Snapshot snapshot, PixelImage image, Map<String, ShelfException> failed, ShelfException problem) {
+        Completion(Snapshot snapshot, PixelImage image) { this(snapshot, image, Map.of(), null); }
     }
     private final ModShelf store;
     private final List<ModDiscoverScreen.Listing> builtIns;
@@ -92,6 +92,8 @@ final class ModShelfBrowser implements AutoCloseable {
     private ShelfException error;
     /** The names a batch left out, while the ones it got still wait for the title to reload. */
     private String leftOut = "";
+    /** The title must load what changed before or despite {@link #error}. */
+    private boolean reloadAfter;
     private int choice, offset, shot;
     private PixelImage image;
     private FutureTask<Completion> task;
@@ -158,7 +160,7 @@ final class ModShelfBrowser implements AutoCloseable {
     List<Action> actions() {
         if (busy()) return transfer == null || cancelling ? List.of() : List.of(Action.CANCEL);
         if (confirmation != null) return List.of(Action.CANCEL, confirmation);
-        if (error != null && (showingDetails() || !leftOut.isEmpty())) return List.of(Action.BACK);
+        if (error != null && (showingDetails() || reloadAfter)) return List.of(Action.BACK);
         if (info) {
             var extra = new ArrayList<Action>();
             if (localDetail && !fromInstalled) extra.add(Action.LESSON);
@@ -214,23 +216,38 @@ final class ModShelfBrowser implements AutoCloseable {
         task = new FutureTask<>(() -> {
             if (action == Action.SCREENSHOTS)
                 return new Completion(null, store.screenshot(shown.screenshots().get(number), request));
-            if (action == Action.GET_ALL || action == Action.IMPORT) {
-                ModShelf.Batch got;
-                try (file) { got = action == Action.IMPORT ? store.importFile(file.file(), request) : store.installAll(wanted, request); }
-                return new Completion(got.snapshot(), null, got.failed());
+            try {
+                return change(action, shown, wanted, declined, file, request);
+            } catch (ShelfException failure) {
+                if (action == Action.REFRESH || failure.failure() == Failure.CANCELLED) throw failure;
+                // It may have changed something first, so show what is on the device and not what was there before.
+                try {
+                    return new Completion(store.current(), null, Map.of(), failure);
+                } catch (ShelfException unreadable) {
+                    throw failure;
+                }
             }
-            Snapshot next = switch (action) {
-                case CURRENT -> store.current();
-                case REFRESH -> store.refresh(request);
-                case GET, UPDATE -> store.install(shown, request);
-                case FORGET -> store.forgetMissing(declined);
-                case ROLLBACK -> store.rollback(shown);
-                case REMOVE -> store.remove(shown);
-                default -> throw new IllegalStateException(action.name());
-            };
-            return new Completion(next, null);
         });
         EngineThreads.start("mod-shelf", task);
+    }
+
+    private Completion change(Action action, Entry shown, List<Entry> wanted, List<Missing> declined,
+                              PickedModPackage file, Transfer request) throws ShelfException {
+        if (action == Action.GET_ALL || action == Action.IMPORT) {
+            ModShelf.Batch got;
+            try (file) { got = action == Action.IMPORT ? store.importFile(file.file(), request) : store.installAll(wanted, request); }
+            return new Completion(got.snapshot(), null, got.failed(), got.failed().values().stream().findFirst().orElse(null));
+        }
+        Snapshot next = switch (action) {
+            case CURRENT -> store.current();
+            case REFRESH -> store.refresh(request);
+            case GET, UPDATE -> store.install(shown, request);
+            case FORGET -> store.forgetMissing(declined);
+            case ROLLBACK -> store.rollback(shown);
+            case REMOVE -> store.remove(shown);
+            default -> throw new IllegalStateException(action.name());
+        };
+        return new Completion(next, null);
     }
 
     void checkOnOpen() {
@@ -257,7 +274,12 @@ final class ModShelfBrowser implements AutoCloseable {
                 return Result.CACHED;
             }
             // Refresh can withdraw an installed copy even though the player did not install anything.
-            boolean reload = busy != Action.REFRESH || !installedState(snapshot).equals(installedState(done.snapshot()));
+            boolean reload = !installedState(snapshot).equals(installedState(done.snapshot()));
+            if (done.problem() != null && done.failed().isEmpty() && !reload) {
+                if (done.problem().failure() != Failure.CANCELLED) error = done.problem();
+                return Result.NONE; // Nothing happened, so the player stays on the same page.
+            }
+            reload |= busy != Action.REFRESH;
             String focus = selected() == null ? null : selected().id();
             if (busy == Action.IMPORT) {
                 var before = installed(snapshot);
@@ -265,10 +287,10 @@ final class ModShelfBrowser implements AutoCloseable {
                         .map(Entry::id).findFirst().orElse(focus);
             }
             show(done.snapshot(), focus);
-            var problem = done.failed().values().stream().findFirst();
-            if (problem.isPresent() && problem.get().failure() != Failure.CANCELLED) {
+            if (done.problem() != null && done.problem().failure() != Failure.CANCELLED) {
                 leftOut = String.join(", ", done.failed().keySet());
-                error = problem.get();
+                error = done.problem();
+                reloadAfter = reload; // Once the player has read why.
                 return Result.NONE;
             }
             return reload ? Result.RELOAD : Result.NONE;
@@ -302,7 +324,7 @@ final class ModShelfBrowser implements AutoCloseable {
     }
 
     private Result back() {
-        if (!leftOut.isEmpty()) return Result.RELOAD;
+        if (reloadAfter) return Result.RELOAD;
         if (info || image != null || confirmation != null || error != null) reset();
         else if (offering) { later = true; offering = false; reset(); }
         else if (fromInstalled) return Result.CLOSE;

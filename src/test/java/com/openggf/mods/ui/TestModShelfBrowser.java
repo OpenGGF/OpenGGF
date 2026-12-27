@@ -49,6 +49,7 @@ class TestModShelfBrowser {
     }
 
     private void open(Snapshot snapshot) {
+        try { doReturn(snapshot).when(store).current(); } catch (ShelfException impossible) { throw new AssertionError(impossible); }
         page = new ModShelfBrowser(store, snapshot, List.of(), Set.of(), 0, null);
         if (!snapshot.entries().isEmpty()) enter(0);
     }
@@ -119,6 +120,23 @@ class TestModShelfBrowser {
         assertEquals("Golf", page.lines().getLast());
         assertEquals(List.of(Action.BACK), page.actions());
         assertEquals(Result.RELOAD, back());
+    }
+
+    @Test void aFailureStillShowsAndLoadsWhatIsOnTheDevice() throws Exception {
+        var had = entry(State.UPDATE_AVAILABLE);
+        var now = new Entry("theme", Source.REVIEWED_DATA, Kind.MUSIC, "Theme", "A short theme", List.of("Alice"),
+                "s2", null, List.of(PHOTO), null, NEW, OLD, State.INSTALLED, true, "");
+        for (var after : List.of(now, had)) {
+            open(new Snapshot(List.of(had), false, false));
+            when(store.install(eq(had), any())).thenThrow(new ShelfException(Failure.STORAGE, "internal"));
+            when(store.current()).thenReturn(new Snapshot(List.of(after), false, false));
+            enter(page.actions().indexOf(Action.UPDATE));
+            enter(1);
+            assertEquals(Result.NONE, finish(), "the player reads why first");
+            assertEquals(List.of(Action.BACK), page.actions());
+            assertEquals(after.installed(), page.snapshot().entries().getFirst().installed());
+            assertEquals(after == now ? Result.RELOAD : Result.NONE, back());
+        }
     }
 
     /** The offer depends on our own list alone. */
@@ -211,7 +229,9 @@ class TestModShelfBrowser {
         var cover = new PixelImage(104, 60, new int[6240]);
         when(store.screenshot(eq(shown.cover()), any())).thenReturn(cover);
         when(store.install(same(shown), any())).thenThrow(new ShelfException(Failure.BAD_DOWNLOAD, "invalid"));
-        page = new ModShelfBrowser(store, new Snapshot(List.of(shown), false, false), List.of(), Set.of(), 1, null);
+        var snapshot = new Snapshot(List.of(shown), false, false);
+        when(store.current()).thenReturn(snapshot);
+        page = new ModShelfBrowser(store, snapshot, List.of(), Set.of(), 1, null);
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (page.cover() == null && System.nanoTime() < deadline) Thread.sleep(5);
         assertSame(cover, page.cover());
