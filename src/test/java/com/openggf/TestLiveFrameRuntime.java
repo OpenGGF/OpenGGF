@@ -1190,6 +1190,7 @@ class TestLiveFrameRuntime {
         assertEquals(LiveFrameRuntime.InterpolationStatus.FPS_LIMIT, stats.interpolation());
         assertEquals(0, stats.blendedPerSecond());
         assertEquals(60, stats.servicesPerSecond(), 1.5);
+        assertEquals("blend 0.0", Engine.blendPanelLine(stats.blendedPerSecond(), stats.lastAlpha()));
 
         now = 0;
         var blending = new LiveFrameRuntime(new InterpolatedHost(60, 144), () -> now);
@@ -1200,6 +1201,7 @@ class TestLiveFrameRuntime {
         assertTrue(stats.picturesPerSecond() > 60, () -> "render deadlines add pictures: " + measured);
         assertTrue(stats.blendedPerSecond() > 0, () -> "blended pictures are counted: " + measured);
         assertTrue(stats.lastAlpha() >= 0 && stats.lastAlpha() < 1);
+        assertEquals("blend 60.0 a0.25", Engine.blendPanelLine(60, 0.25));
     }
 
     @Test void screenshotBarrierNeverMovesBackwardWithinAServiceInterval() {
