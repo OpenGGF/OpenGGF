@@ -6,6 +6,7 @@ import org.junit.jupiter.api.extension.AfterAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
 import java.io.IOException;
+import java.nio.file.Path;
 
 /**
  * One read-only disc for a test class. Register on a static field with
@@ -16,9 +17,13 @@ public final class CdTestDisc implements AfterAllCallback {
     private CdDiscDataSource disc;
 
     /** Borrow until the test returns. Only this extension closes the source. */
-    public synchronized CdDiscDataSource borrow() throws IOException {
+    public CdDiscDataSource borrow() throws IOException {
         // Resolve inside the caller so missing media skips only the cases that use it.
-        var path = CdTestMedia.usaCue();
+        return borrow(CdTestMedia.usaCue());
+    }
+
+    /** Some tests resolve the path before preparing a movie or setting up donor media. */
+    public synchronized CdDiscDataSource borrow(Path path) throws IOException {
         if (disc == null) {
             disc = CdDiscDataSource.open(path);
         } else {
