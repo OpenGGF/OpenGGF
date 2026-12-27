@@ -519,7 +519,8 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         }
         if (player.isHurt()
                 || player.getDead()) {
-            leaveWfzWindTunnel(player);
+            // WindTunnel_LeaveHurt (s2.asm:5520-5522) skips the Walk write.
+            wfzWindTunnelActive = false;
             return;
         }
 

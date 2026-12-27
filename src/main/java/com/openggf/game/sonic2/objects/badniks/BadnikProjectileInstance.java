@@ -125,6 +125,7 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
             }
             case REXON_FIREBALL -> {
                 this.gravity = GRAVITY_REXON_FIREBALL;
+                animFrame = 3; // Obj97_FireProjectile mapping until Obj98_Main first runs.
                 this.collisionSizeIndex = COLLISION_SIZE_REXON_FIREBALL;
             }
             case OCTUS_BULLET -> {
@@ -299,6 +300,7 @@ public class BadnikProjectileInstance extends AbstractObjectInstance
         // entries (s2.asm:74854-74858) seed the render bit, so the first
         // Obj98_Main (s2.asm:74794-74799) runs even outside the viewport.
         return switch (type) {
+            case REXON_FIREBALL -> animFrame != 3;
             case NEBULA_BOMB -> animFrame != NEBULA_BOMB_INITIAL_MAPPING;
             case TURTLOID_SHOT -> animFrame != TURTLOID_SHOT_INITIAL_MAPPING;
             default -> true;

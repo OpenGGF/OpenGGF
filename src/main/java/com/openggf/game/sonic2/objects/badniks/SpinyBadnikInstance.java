@@ -90,6 +90,7 @@ public class SpinyBadnikInstance extends AbstractBadnikInstance implements Rewin
     private static final int CRAWL_ANIM_DELAY = 9;  // 9-frame delay between crawl frames
 
     private enum State {
+        INIT,
         PATROLLING,
         ATTACKING
     }
@@ -104,7 +105,7 @@ public class SpinyBadnikInstance extends AbstractBadnikInstance implements Rewin
 
     public SpinyBadnikInstance(ObjectSpawn spawn) {
         super(spawn, "Spiny", Sonic2BadnikConfig.DESTRUCTION);
-        this.state = State.PATROLLING;
+        this.state = State.INIT;
         this.moveCounter = MOVE_TIMER;
         this.attackTimer = 0;
         // ROM ObjA5_Init `move.w #$80,objoff_2A` also seeds objoff_2B=$80, giving
@@ -125,6 +126,8 @@ public class SpinyBadnikInstance extends AbstractBadnikInstance implements Rewin
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         switch (state) {
+            // ObjA5_Init (s2.asm:76566-76570) returns before movement or detection.
+            case INIT -> state = State.PATROLLING;
             case PATROLLING -> updatePatrolling(player);
             case ATTACKING -> updateAttacking(player);
         }
@@ -183,7 +186,9 @@ public class SpinyBadnikInstance extends AbstractBadnikInstance implements Rewin
             currentX++;
             subPixelX -= 0x100;
         }
-        while (subPixelX <= -0x100) {
+        // loc_38B3C (s2.asm:76593-76598) uses ObjectMove. The fraction
+        // stays nonnegative, even on the first quarter pixel to the left.
+        while (subPixelX < 0) {
             currentX--;
             subPixelX += 0x100;
         }
@@ -273,24 +278,10 @@ public class SpinyBadnikInstance extends AbstractBadnikInstance implements Rewin
         final int spawnX = currentX;
         final int spawnY = currentY; // ROM uses y_pos(a0) directly, no -8 offset
         final int fireXVel = xVel;
-        // ROM loc_38C22 uses AllocateObjectAfterCurrent (s2.asm:76487), so the
-        // Obj98 spike takes the slot right after the spiny and runs THIS frame's
-        // exec pass — but its first pass is routine 0 (Obj98_Init -> LoadSubObject,
-        // no movement, s2.asm:74583-74584); it only starts Obj98_SpinyShotFall
-        // movement on the NEXT frame. Without deferring that init frame the engine
-        // spike moves one frame early, arriving in the player/sidekick touchbox a
-        // frame ahead of the ROM. Mirror CluckerBadnikInstance/NebulaBadnikInstance:
-        // build with construction context, defer the init frame, add-after-current.
+        // loc_38C22 (s2.asm:76693-76711) allocates a later slot. Its first
+        // pass is Obj98_Init (s2.asm:74790-74791). Obj98_SpinyShotFall
+        // (s2.asm:74835-74839) moves on the next pass with no further delay.
         spawnChild(() -> {
-            // ROM Obj98_SpinyShotFall runs one routine-0 init frame (no move) then
-            // moves from routine 2. The engine models that with
-            // deferFirstMovementForLoadSubObjectInit(). However, the engine's
-            // object-execution phase (objects move at end of frame; the CPU sidekick's
-            // slot-1 TouchResponse reads them at frame start) places a freshly spawned
-            // projectile one frame ahead of ROM's Obj98 at sidekick-touch time, hurting
-            // the co-located CPU sidekick one frame early (CPZ1 f1157; ROM hurts f1158).
-            // One extra stationary (initialDelay) frame realigns the spike's trajectory
-            // with ROM frame-for-frame. See docs/status/trace-frontier-log.md (CPZ1 f1157).
             BadnikProjectileInstance spike = new BadnikProjectileInstance(
                     spawn,
                     BadnikProjectileInstance.ProjectileType.SPINY_SPIKE,
@@ -299,8 +290,7 @@ public class SpinyBadnikInstance extends AbstractBadnikInstance implements Rewin
                     fireXVel,
                     SPIKE_Y_VEL,
                     true,  // Apply gravity (Obj98_SpinyShotFall)
-                    false, // No initial flip
-                    1      // Extra init-phase stationary frame (engine object-phase realignment)
+                    false  // No initial flip
             );
             spike.deferFirstMovementForLoadSubObjectInit();
             return spike;

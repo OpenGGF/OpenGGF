@@ -276,6 +276,32 @@ under the matching area heading; see the
   platform or rolling onto a rock. Tails can board a Launch Base tube first
   without sending it away, and the boss ship waits for a free object slot
   before leaving. The Angel Island drawbridge turns through its full arc.
+- **Mystic Cave in Sonic 2** has swing traps that react at the left edge,
+  keep swinging and hurt you on contact.
+- **Casino Night in Sonic 2** checks your crouching height against bumpers
+  and sends you the right way on centre hits and shallow approaches. Crawl
+  reacts at the edge of its range and holds its impact pose.
+- **Wing Fortress in Sonic 2** keeps the hurt or death animation when you
+  leave the wind tunnel. Tilting platforms start moving a little later,
+  wall turrets wait until they come into view and Clucker can spot your partner.
+- **Chemical Plant in Sonic 2** lets Grabber catch the partner, resume patrol
+  after a miss and explode in place. Spiny pauses before crawling left.
+  Wall-mounted Spinys fire from the height they reach after climbing.
+- **Aquatic Ruin in Sonic 2** lets Chop Chop spot the partner and change its
+  aim before charging. Grounder faces left on a tie and walks at the original
+  animation speed.
+- **Hill Top in Sonic 2** keeps falling fireballs active below the camera.
+  Rexon no longer carries you or raises its head too soon. Its shots now
+  start at its mouth.
+- **Metropolis in Sonic 2** brings floor spikes back up on the level clock.
+  Slicer spots you at the edge of its range. Shellcracker lowers its claw as
+  soon as it returns. Detached claws, pincers and Rexon heads fall along
+  their original paths. Asteron starts flashing on its third move.
+- **Sky Chase in Sonic 2** lets Turtloid fire after losing its rider.
+  Nebula targets the closer player when dropping bombs.
+- **Sonic 2** keeps barriers from activating while another object controls
+  you. Whisp flaps its wings more slowly and Buzzer waits for its
+  turn to target you when playing solo.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
