@@ -3898,15 +3898,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		touchControls.rewindAllowed(gameLoop.touchRewindAllowed());
 		GameMode mode = getCurrentGameMode();
 		long acknowledged = InputHandlerInternalAccess.acknowledgedFrames(inputHandler);
+		FrameAdvance frame;
 		try {
-			return advanceFrame();
+			frame = advanceFrame();
 		} finally {
 			if (InputHandlerInternalAccess.acknowledgedFrames(inputHandler) != acknowledged) touchControls.acknowledge();
-			if (mode != getCurrentGameMode()) {
-				cancelTouch();
-				syncTouchContext();
-			}
 		}
+		// A failed transition can leave the destination incomplete. Preserve the frame failure.
+		if (mode != getCurrentGameMode()) {
+			cancelTouch();
+			syncTouchContext();
+		}
+		return frame;
 	}
 
 	/**

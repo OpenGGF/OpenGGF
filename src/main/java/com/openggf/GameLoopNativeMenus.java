@@ -11,6 +11,7 @@ import com.openggf.game.internal.TitleAttractDemo;
 import com.openggf.game.nativemenu.NativeExtra;
 import com.openggf.game.nativemenu.NativeMenuController;
 import com.openggf.game.nativemenu.NativeMenuHostContext;
+import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.nativemenu.NativeMenuScreen.RetainedProgress;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.GameplayModeContext;
@@ -288,6 +289,37 @@ final class GameLoopNativeMenus {
                 input.get(), publisher);
     }
 
+    // A competition act can replace the cartridge world. Keep the title's modules and
+    // the progress bank that receives P1's special-stage progress when the visit resets.
+    private record CompetitionTitle(GameModule root, GameModule module, GameStateManager progress) { }
+    private CompetitionTitle competitionTitle;
+
+    private boolean openTitleMenu(NativeMenuScreen screen) {
+        if (!nativeMenus.open(screen)) return false;
+        var world = SessionManager.getCurrentWorldSession();
+        competitionTitle = screen.mode() == GameMode.COMPETITION_MENU
+                ? new CompetitionTitle(world.rootGameModule(), world.resolvedGameModule(), loop.gameState)
+                : null;
+        return true;
+    }
+
+    void close() {
+        competitionTitle = null;
+        nativeMenus.close();
+    }
+
+    void closeForTitle() {
+        var title = competitionTitle;
+        close();
+        restoreRetiredWorld(title);
+    }
+
+    private void restoreRetiredWorld(CompetitionTitle title) {
+        if (title != null && SessionManager.getCurrentWorldSession() == null) {
+            openTitleRuntime(title.root(), title.module(), title.progress().capture());
+        }
+    }
+
     private NativeExtra pendingExtra;
     private Consumer<NativeExtra> extraLaunchHandler;
 
@@ -349,7 +381,7 @@ final class GameLoopNativeMenus {
                 com.openggf.game.nativemenu.NativeTitleModeProvider.class);
         var screen = provider == null ? null
                 : options ? provider.optionsScreen() : provider.competitionScreen(nativeMenuHostContext());
-        if (!nativeMenus.open(screen)) {
+        if (!openTitleMenu(screen)) {
             // An action token is not permission to boot an ordinary one-player
             // world as competition. Only a connected native provider can launch it.
             loop.setGameMode(GameMode.TITLE_SCREEN);
@@ -371,11 +403,11 @@ final class GameLoopNativeMenus {
         switch (exit.destination()) {
             case NONE -> { }
             case TITLE_SCREEN -> {
-                nativeMenus.close();
+                closeForTitle();
                 loop.initializeTitleScreenMode();
             }
             case SEGA_SCREEN -> {
-                nativeMenus.close();
+                closeForTitle();
                 // TwoPlayerResultsDone_Game enters SegaScreen. The title provider's
                 // initialize() begins at SEGA_LOGO, as the GAME OVER exit does.
                 GameLoopGameOverExit.startToBlack(GameOverExit.TITLE_SCREEN, loop.levelManager,
@@ -392,7 +424,7 @@ final class GameLoopNativeMenus {
                 var competition = provider == null ? null : provider.competitionScreen(nativeMenuHostContext());
                 if (competition == null) {
                     screen.initialize();
-                } else if (nativeMenus.open(competition)) {
+                } else if (openTitleMenu(competition)) {
                     loop.setGameMode(competition.mode());
                 }
             }
@@ -406,8 +438,12 @@ final class GameLoopNativeMenus {
     void completeFrame() {
         if (!nativeMenus.completeFrame()) return;
         var screen = nativeMenus.screen();
-        if (screen != null && NativeMenuController.handles(currentMode.get())
-                && screen.mode() != currentMode.get()) loop.setGameMode(screen.mode());
+        var previous = currentMode.get();
+        if (screen == null || !NativeMenuController.handles(previous) || screen.mode() == previous) return;
+        // An arena can retire its world on the way to results or selection,
+        // while the same competition screen continues to own input.
+        if (previous == GameMode.COMPETITION) restoreRetiredWorld(competitionTitle);
+        loop.setGameMode(screen.mode());
     }
 
     void startAttractDemo(TitleAttractDemo.Launch launch, GameLoopSpecialStageLifecycle stages) {
@@ -420,7 +456,7 @@ final class GameLoopNativeMenus {
             case TitleAttractDemo.Destination.SpecialStage stage -> {
                 var world = SessionManager.getCurrentWorldSession();
                 var progress = launch.retainProgress() ? GameServices.gameState().capture() : null;
-                openAttractRuntime(world.rootGameModule(), world.resolvedGameModule(), progress);
+                openTitleRuntime(world.rootGameModule(), world.resolvedGameModule(), progress);
                 var provider = loop.getActiveSpecialStageProvider();
                 if (provider == null || !provider.hasSpecialStages()) {
                     throw new IllegalStateException("Attract demo requires a special-stage provider");
@@ -437,18 +473,18 @@ final class GameLoopNativeMenus {
 
     void restoreAttractTitle(GameModule root, GameModule module,
             com.openggf.game.rewind.snapshot.GameStateSnapshot progress) {
-        nativeMenus.close();
+        close();
         engineServices.graphics().clearPaletteFadePresentation();
         loop.resolveFadeManager().cancel();
-        openAttractRuntime(root, module, progress);
+        openTitleRuntime(root, module, progress);
     }
 
-    private void openAttractRuntime(GameModule root, GameModule module,
+    private void openTitleRuntime(GameModule root, GameModule module,
             com.openggf.game.rewind.snapshot.GameStateSnapshot progress) {
         try {
             bootstrap.get().openTitleRuntime(root, module, engineServices, publisher, progress);
         } catch (IOException failure) {
-            throw new java.io.UncheckedIOException("Cannot open the attract visit runtime", failure);
+            throw new java.io.UncheckedIOException("Cannot open the cartridge title runtime", failure);
         }
     }
 
@@ -468,7 +504,7 @@ final class GameLoopNativeMenus {
         }
         var root = world.rootGameModule();
         var module = world.getGameModule();
-        nativeMenus.close();
+        close();
         try {
             bootstrap.get().openNativeMenuLaunch(root, module, engineServices,
                     loop.configService, exit.zone(), exit.act(), launchPublisher, exit.team(), progress);
