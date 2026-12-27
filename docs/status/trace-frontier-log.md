@@ -4236,3 +4236,19 @@ revision passed 442 recordings and 3,275,269 rows, with eight skipped
 profile cases in the first 1,034 and all 54 additional cases executed.
 These totals include presentation comparisons. They are separate from
 the direct ten-field sample counts above.
+
+### 2026-12-27 — Sonic 2 Chemical Plant floor Spiny and its projectile
+
+- Tested the production code at `a3e10b89c5` on `bugfix/ai-s2-traps` (#1285,
+  base `0922bded54`), then the parent setup change alone and the paired
+  correction in this commit.
+- Ran `python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-segment -Dtrace.segment=@<list> test`
+  with `s2/cpz`, `s2/cpz2` and the complete emerald run's segments 8–10.
+- All five passed before the change. With only the parent setup pass,
+  `tails_x_speed` first differed on frame 1158 in `s2/cpz` (9,840 errors)
+  and frame 1946 in segment 8 (10,915 errors). Segment 9 first differed
+  on `x_speed` at frame 350 (18,181 errors). Removing the extra projectile
+  delay restored all 37,462 frames with zero errors or warnings.
+  [TestSpinyFraction](../../src/test/java/com/openggf/game/sonic2/objects/badniks/TestSpinyFraction.java)
+  checks both initialization passes and the first projectile movement.
+- No remaining Chemical Plant divergence in this selection.
