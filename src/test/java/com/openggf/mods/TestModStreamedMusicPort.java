@@ -2,6 +2,8 @@ package com.openggf.mods;
 
 import com.openggf.ModStreamedMusicPort;
 import com.openggf.audio.StreamedMusicPort;
+import com.openggf.game.soniccd.audio.CdSubCpuAudio;
+import com.openggf.game.soniccd.audio.SonicCdAudioProfile;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -16,6 +18,25 @@ import java.util.function.Consumer;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestModStreamedMusicPort {
+    @Test
+    void pastMusicReplacementPausesAndResumesAtTheSameSample() {
+        int past = CdSubCpuAudio.commandId("SCMD_PASTMUS");
+        var profile = new SonicCdAudioProfile(() -> null);
+        try (var port = fixture("scd", past, false, player -> { }).port()) {
+            assertTrue(profile.routeMusicRequest(past, port));
+            port.playStockOverride(past);
+            assertEquals(1, port.mixInto(new short[2], 1));
+            assertFalse(profile.routeMusicRequest(CdSubCpuAudio.commandId("SCMD_PAUSEPCM"), port));
+            short[] paused = new short[2];
+            port.mixInto(paused, 1);
+            assertArrayEquals(new short[2], paused);
+            assertFalse(profile.routeMusicRequest(CdSubCpuAudio.commandId("SCMD_UNPAUSEPCM"), port));
+            short[] resumed = new short[2];
+            assertEquals(1, port.mixInto(resumed, 1));
+            assertArrayEquals(new short[] {2, 2}, resumed);
+        }
+    }
+
     @Test
     void resolvesOnlyThePortsGameAndDelegatesPresentationControls() {
         Fixture fixture = fixture("s1", 12, false, player -> { });

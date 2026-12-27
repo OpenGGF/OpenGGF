@@ -6,6 +6,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.LevelSelectProvider;
 import com.openggf.game.sonic1.audio.Sonic1Music;
+import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.sonic1.titlescreen.Sonic1TitleScreenManager;
 import com.openggf.graphics.GLCommand;
@@ -74,7 +75,7 @@ public class Sonic1LevelSelectManager implements LevelSelectProvider, NativeTouc
     }
 
     private int selectedIndex = 0;      // Menu selection (0-20)
-    private int soundTestValue = 0;     // Sound test internal value (0-31)
+    private int soundTestValue = 0;     // Sound test offset from $80
 
     // Input handling
     private int upHoldTimer = 0;
@@ -287,12 +288,12 @@ public class Sonic1LevelSelectManager implements LevelSelectProvider, NativeTouc
             // Sound test - play the selected sound
             int soundId = soundTestValue + SOUND_TEST_OFFSET;
             LOGGER.info("Playing sound test: 0x" + Integer.toHexString(soundId));
-            // Sonic 1 sound test plays values 0x80-0x9F which covers both music and SFX
-            if (soundId >= 0x80 && soundId <= 0x93) {
-                // Music range
+            // LevSel_NoCheat (sonic.asm:2223-2231), FixBugs=0: skip $94-$9F
+            // here because the shipped driver cannot handle that gap. The fixed
+            // branch lets PlaySoundID reject those requests instead.
+            if (soundId <= Sonic1Music.ID_MAX) {
                 GameServices.audio().playMusic(soundId);
-            } else {
-                // SFX range
+            } else if (soundId >= Sonic1Sfx.ID_BASE) {
                 GameServices.audio().playSfx(soundId);
             }
         } else {
@@ -399,7 +400,7 @@ public class Sonic1LevelSelectManager implements LevelSelectProvider, NativeTouc
 
     /**
      * Draws the sound test value as a 2-digit hex number.
-     * Display format: 0x80-0x9F (internal value + 0x80 offset).
+     * Display format: 0x80-0xCF (internal value + 0x80 offset).
      */
     private void drawSoundTestValue(GraphicsManager gm) {
         int displayValue = soundTestValue + SOUND_TEST_OFFSET;

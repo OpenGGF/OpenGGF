@@ -37,7 +37,7 @@ public final class Sonic1SmpsSequencerConfig {
 
     /**
      * Speed-up tempos map: music ID to sped-up main tempo byte.
-     * Only 8 entries in Sonic 1 (0x81-0x88), from s1disasm SpeedUpIndex.
+     * The eight SpeedUpIndex entries plus the act-clear lookup past the table.
      */
     public static final Map<Integer, Integer> SPEED_UP_TEMPOS;
 
@@ -54,6 +54,10 @@ public final class Sonic1SmpsSequencerConfig {
         tempos.put(Sonic1Music.SBZ.id, 0x08);
         tempos.put(Sonic1Music.INVINCIBILITY.id, 0xFF);
         tempos.put(Sonic1Music.EXTRA_LIFE.id, 0x05);
+        // Sound_PlayBGM (s1.sounddriver.asm:795-797) indexes straight past
+        // SpeedUpIndex for $8E. Offset $0D reads byte 1 of ptr_mus82 (:101),
+        // the $07 bank shared by the retail S1 music data.
+        tempos.put(Sonic1Music.GOT_THROUGH.id, 0x07);
         SPEED_UP_TEMPOS = Collections.unmodifiableMap(tempos);
 
         // Sonic 1 coord flag differences: ED is 1 byte (0 params), EE is 1 byte (0 params)

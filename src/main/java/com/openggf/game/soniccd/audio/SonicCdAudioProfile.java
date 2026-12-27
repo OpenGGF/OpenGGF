@@ -127,6 +127,14 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
             switch (command.action()) {
                 case CDDA_STOP -> { streamed.stop(); subCpu.suppressMusic(false); }
                 case CDDA_FADE -> streamed.fadeOut(96, 1);
+                case PCM_QUEUE -> {
+                    // PauseMusic / UnpauseMusic (Level/Main.asm:620-672) address PCM in the Past.
+                    if (id == CdSoundRequests.PAUSE_PCM) {
+                        streamed.pause(com.openggf.audio.StreamedMusicPort.PAUSE_APP);
+                    } else if (id == CdSoundRequests.UNPAUSE_PCM) {
+                        streamed.resume(com.openggf.audio.StreamedMusicPort.PAUSE_APP);
+                    }
+                }
                 case CDDA_PAUSE -> streamed.pause(com.openggf.audio.StreamedMusicPort.PAUSE_APP);
                 case CDDA_UNPAUSE -> streamed.resume(com.openggf.audio.StreamedMusicPort.PAUSE_APP);
                 default -> { }

@@ -94,12 +94,16 @@ public final class PcmHistoryRing {
      * is computed from {@code sampleRate * seconds}.
      */
     public static int capacityFramesFor(int sampleRate, String limitType, int seconds, int sizeMB) {
-        if ("size".equalsIgnoreCase(limitType)) {
-            long bytes = (long) Math.max(1, sizeMB) * 1024L * 1024L;
-            long frames = bytes / (CHANNELS * (long) Short.BYTES);
-            return (int) Math.max(1, Math.min(Integer.MAX_VALUE, frames));
+        long framesPerMiB = 1024L * 1024 / (CHANNELS * Short.BYTES);
+        long frames = "size".equalsIgnoreCase(limitType)
+                ? Math.max(1, sizeMB) * framesPerMiB
+                : (long) sampleRate * Math.max(1, seconds);
+        // An unrepresentable stereo array would abort audio startup. Use the default
+        // 10 MiB budget instead of trying to allocate a nearly 4 GiB short array.
+        if (frames > (Integer.MAX_VALUE - 8) / CHANNELS) {
+            return (int) (10 * framesPerMiB);
         }
-        return Math.max(1, sampleRate * Math.max(1, seconds));
+        return (int) Math.max(1, frames);
     }
 
     public void write(short[] source, int frames) {

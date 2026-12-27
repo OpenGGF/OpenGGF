@@ -92,6 +92,26 @@ class TestSmpsSequencerTempoMath {
     }
 
     @Test
+    void invincibilityLoadedWithShoesStartsWithTheSelectedTempo() {
+        checkShoeLoad(com.openggf.game.sonic1.audio.Sonic1SmpsSequencerConfig.CONFIG,
+                com.openggf.game.sonic1.audio.Sonic1Music.INVINCIBILITY.id, 8);
+        checkShoeLoad(com.openggf.game.sonic2.audio.Sonic2SmpsSequencerConfig.CONFIG,
+                com.openggf.game.sonic2.audio.Sonic2Music.INVINCIBILITY.id, 0xE8);
+    }
+
+    private static void checkShoeLoad(SmpsSequencerConfig config, int id, int headerTempo) {
+        var data = new MinimalMusicData(headerTempo);
+        data.setId(id);
+        var song = new SmpsSequencer(data, AudioTestFixtures.EMPTY_DAC,
+                new VirtualSynthesizer(), AudioManager.getInstance(), config);
+        song.setSpeedShoes(true);
+        song.seedPackageTempoOnActivation();
+        assertEquals(0xFF, song.captureSnapshot().tempoAccumulator());
+        song.serviceOuterFrame();
+        assertEquals(0xFE, song.captureSnapshot().tempoAccumulator());
+    }
+
+    @Test
     void exhaustiveCounterSweepNtsc44100() {
         Harness h = new Harness(0x80, SmpsSequencerConfig.TempoMode.OVERFLOW2, 44100.0, SmpsSequencer.Region.NTSC);
         // samplesPerFrame = 735: visit every integer counter state once.
@@ -163,6 +183,20 @@ class TestSmpsSequencerTempoMath {
             }
             h.advance(random.nextInt(1024));
         }
+    }
+
+    @Test
+    void s1ActClearWithShoesUsesTheMusicPointerByteAsItsReload() {
+        var data = new MinimalMusicData(3);
+        data.setId(com.openggf.game.sonic1.audio.Sonic1Music.GOT_THROUGH.id);
+        var song = new SmpsSequencer(data, AudioTestFixtures.EMPTY_DAC,
+                new VirtualSynthesizer(), AudioManager.getInstance(),
+                com.openggf.game.sonic1.audio.Sonic1SmpsSequencerConfig.CONFIG);
+        song.setSpeedShoes(true);
+        song.seedPackageTempoOnActivation();
+        assertEquals(7, song.captureSnapshot().tempoWeight());
+        song.setSpeedShoes(false);
+        assertEquals(3, song.captureSnapshot().tempoWeight());
     }
 
     @Test
