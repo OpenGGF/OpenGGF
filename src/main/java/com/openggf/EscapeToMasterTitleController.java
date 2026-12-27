@@ -3,6 +3,7 @@ package com.openggf;
 import com.openggf.i18n.UiMessages;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.ViewHold;
 import com.openggf.game.GameMode;
 import com.openggf.game.MenuChrome;
 
@@ -12,7 +13,7 @@ import java.util.function.BooleanSupplier;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
 
 /**
- * Hold Escape to leave a running game for the master title. A tap shows the hold
+ * Hold Escape or View alone to leave a running game for the master title. An Escape tap shows the hold
  * toast so the shortcut is discoverable; holding fills it, and a full hold fades out
  * to the game shelf. The master title owns its own Escape (Back, then the Quit
  * dialog), so this controller is inactive there.
@@ -20,7 +21,8 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
  * <p>Mod scenes and standalone mod games read a short Escape press themselves (often to
  * open their own pause menu), so while a mod owns the screen a tap shows nothing: the
  * toast appears only once the key has been held for {@link #MOD_TAP_FRAMES}. The full
- * hold still takes {@link #HOLD_FRAMES} from the press.
+ * hold still takes {@link #HOLD_FRAMES} from the press. View always has this quiet
+ * tap interval, so a button combination need not bring up a toast.
  */
 public final class EscapeToMasterTitleController {
     public static final String MESSAGE_ID = "menu.escape_toast.hold";
@@ -42,6 +44,8 @@ public final class EscapeToMasterTitleController {
     private int heldFrames;
     private int shownFrames;
     private boolean transitionStarted;
+    private ViewHold view;
+    private String key = "Esc";
 
     public EscapeToMasterTitleController(BooleanSupplier transitionBlocked, Runnable returnToMasterTitleStarter) {
         this(transitionBlocked, returnToMasterTitleStarter, () -> false);
@@ -61,25 +65,42 @@ public final class EscapeToMasterTitleController {
             return;
         }
 
+        if (transitionStarted) {
+            shownFrames++;
+            return;
+        }
+
         boolean escapeDown = input.isKeyDown(GLFW_KEY_ESCAPE);
-        boolean escapePressed = input.isKeyPressed(GLFW_KEY_ESCAPE);
-        quietTap = modOwnsEscapeTap.getAsBoolean();
-        if (escapePressed && !quietTap) {
+        ViewHold press = escapeDown ? null : ViewHold.current(input);
+        if (press != null && press.cancelled()) {
+            reset();
+            return;
+        }
+        // Neither a hand-off between pads nor switching to Escape can inherit a partial hold.
+        if (press != view) {
+            heldFrames = 0;
+            view = press;
+        }
+        boolean down = escapeDown || view != null;
+        if (down) key = escapeDown ? "Esc" : view.label();
+        quietTap = view != null || modOwnsEscapeTap.getAsBoolean();
+        if (input.isKeyPressed(GLFW_KEY_ESCAPE) && !quietTap) {
             promptFramesRemaining = PROMPT_MINIMUM_FRAMES;
-        } else if (promptFramesRemaining > 0 && !escapeDown) {
+        } else if (promptFramesRemaining > 0 && !down) {
             promptFramesRemaining--;
         }
 
-        if (escapeDown) {
+        if (down) {
             heldFrames = Math.min(HOLD_FRAMES, heldFrames + 1);
             // Once a held key is clearly a hold, the toast lingers after release as it does for a tap.
             if (quietTap && heldFrames >= MOD_TAP_FRAMES) promptFramesRemaining = PROMPT_MINIMUM_FRAMES;
-        } else if (!transitionStarted) {
+        } else {
             heldFrames = 0;
         }
 
-        if (!transitionStarted && heldFrames >= HOLD_FRAMES && !transitionBlocked.getAsBoolean()) {
+        if (heldFrames >= HOLD_FRAMES && !transitionBlocked.getAsBoolean()) {
             transitionStarted = true;
+            if (view != null) view.returnedToShelf();
             returnToMasterTitleStarter.run();
         }
         shownFrames = visible() ? shownFrames + 1 : 0;
@@ -88,6 +109,8 @@ public final class EscapeToMasterTitleController {
     public boolean visible() {
         return promptFramesRemaining > 0 || heldFrames > (quietTap ? MOD_TAP_FRAMES - 1 : 0) || transitionStarted;
     }
+
+    public String key() { return key; }
 
     public String message() {
         return UiMessages.text(transitionStarted ? "menu.escape_toast.leaving" : "menu.escape_toast.hold");
@@ -118,6 +141,8 @@ public final class EscapeToMasterTitleController {
     }
 
     public void reset() {
+        view = null;
+        key = "Esc";
         quietTap = false;
         promptFramesRemaining = 0;
         heldFrames = 0;

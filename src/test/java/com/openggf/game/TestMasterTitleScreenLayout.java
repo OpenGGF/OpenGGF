@@ -142,6 +142,37 @@ class TestMasterTitleScreenLayout {
     }
 
     @Test
+    void returningWithSecondaryViewHeldCannotOpenSetupWhenThatPadBecomesPrimary() {
+        var screen = activeScreen();
+        var source = new FakeGamepadStateSource();
+        var input = new InputHandler(InputBindingFactory.standaloneSupplier(), source);
+        var held = GamepadStateSource.DeviceState.connected(2, "pad", buttons(GLFW_GAMEPAD_BUTTON_BACK), 0f, 0f);
+        source.setDevices(GamepadStateSource.DeviceState.connected(1, "pad", buttons(), 0f, 0f), held);
+        var controller = new com.openggf.EscapeToMasterTitleController(() -> false, () -> {});
+        for (int i = 0; i < com.openggf.EscapeToMasterTitleController.HOLD_FRAMES; i++) {
+            input.refreshLogicalSnapshot();
+            controller.update(GameMode.LEVEL, input);
+            input.update();
+        }
+        controller.reset();
+        source.setDevices(held);
+        input.refreshLogicalSnapshot();
+        assertTrue(input.isGamepadBackButtonPressed(), "the new primary has an ordinary View edge");
+        screen.update(input);
+        assertFalse(screen.isLaunchConfigPanelOpenForTest());
+        input.update();
+
+        source.setDevices(GamepadStateSource.DeviceState.connected(2, "pad", buttons(), 0f, 0f));
+        input.refreshLogicalSnapshot();
+        screen.update(input);
+        input.update();
+        source.setDevices(held);
+        input.refreshLogicalSnapshot();
+        screen.update(input);
+        assertTrue(screen.isLaunchConfigPanelOpenForTest());
+    }
+
+    @Test
     void testModePlaybackBrowserTakesPrecedenceOverLaunchPanelTab() {
         SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
         config.setConfigValue(com.openggf.configuration.SonicConfiguration.TEST_MODE_ENABLED, true);

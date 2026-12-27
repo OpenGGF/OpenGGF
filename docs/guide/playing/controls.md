@@ -77,7 +77,7 @@ connected pad:
 | Right bumper | RB | R1 | Advance one frame while paused (`debug.keys.frameStep`) |
 | Left trigger | LT | L2 | [Heroes mode](#heroes-mode): take control of the previous team member |
 | Right trigger | RT | R2 | [Heroes mode](#heroes-mode): take control of the next team member |
-| Back button | View | Select | Open/close the per-game options panel on the main menu (stands in for `Tab` in that flow only) |
+| Back button | View | Share / Select | Open or close Game Setup on the shelf (`Tab`). In play, hold alone for one second to return to the shelf. |
 | Start | Start | Options | Pause / unpause (`input.pause`, same as Enter -- shows the top-right `PAUSE` plate and halts audio). Keyboard Player 1 Start uses this same pause. |
 
 ## Level select
@@ -361,9 +361,15 @@ field opens the file browser. Mods requires explicit Apply to save drafts.
 
 ### Returning to the master title
 
-During a game, tap **Escape** to see the *Hold to return to games* toast at the top
-of the screen; hold it for one second to return to the master title. At the
-master title Escape is Back: it returns to the game card, then opens **Quit OpenGGF?**.
+Hold **Escape** or hold **View** (Back, Share or Select) on any controller
+for one second to return to the games shelf. The bar at the top fills as
+you hold. Pressing another button on that pad cancels the hold until you
+release View. Once on the shelf, release View and press it again to open
+**Game Setup**.
+
+A tap of Escape shows the hint. A tap of View does nothing in normal play.
+Mods still receive the button and may use it themselves. On the shelf,
+Escape goes back to the game card, then opens **Quit OpenGGF?**.
 
 ### Paused games
 
@@ -391,7 +397,7 @@ or restore the running value. Game Setup changes take effect on resume or the ne
 game, as described in each row.
 
 Recordings, trace replays,
-editor playtests, mod scenes and standalone mod games still close when you hold Escape.
+editor playtests, mod scenes and standalone mod games still close when you hold Escape or View.
 
 Mod scenes and standalone mod games often use a tap of Escape themselves (for
 example, to open their own pause menu). While one is running, a tap reaches the mod

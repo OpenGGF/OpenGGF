@@ -37,6 +37,7 @@ public class InputHandler {
 	private final List<PhysicalInputEvent> pendingSceneEvents = new ArrayList<>();
 	private final Map<Integer, PhysicalGamepad> sceneGamepads = new LinkedHashMap<>();
 	private List<GamepadStateSource.DeviceState> lastTrackedSceneDevices;
+	private final Map<Integer, ViewHold> viewHolds = new LinkedHashMap<>();
 	private long sceneEventSequence;
 	private int droppedSceneEvents;
 	private LogicalInputSnapshot logicalSnapshot = LogicalInputSnapshot.neutral();
@@ -299,6 +300,7 @@ public class InputHandler {
 		Map<Integer, PhysicalGamepad> current = new LinkedHashMap<>(devices.size() * 2);
 		for (int i = 0, n = devices.size(); i < n; i++) {
 			GamepadStateSource.DeviceState device = devices.get(i);
+			ViewHold.observe(viewHolds, device);
 			PhysicalGamepad next = new PhysicalGamepad(device.joystickId(), device.name(), device.buttons(), device.axes());
 			PhysicalGamepad previous = sceneGamepads.get(next.deviceId());
 			// A newly connected held device establishes a baseline, not an attack.
@@ -307,12 +309,29 @@ public class InputHandler {
 		}
 		for (PhysicalGamepad previous : sceneGamepads.values()) {
 			if (!current.containsKey(previous.deviceId())) {
+				viewHolds.remove(previous.deviceId());
 				appendGamepadChanges(previous, null, timestamp);
 			}
 		}
 		sceneGamepads.clear();
 		sceneGamepads.putAll(current);
 		lastTrackedSceneDevices = devices;
+	}
+
+	ViewHold viewHold() {
+		if (viewHolds.isEmpty() || !inputBindings.controllerEnabled() || gamepadSuppressed || exclusiveHeldInput != null) return null;
+		// Preserve press order across host polls. A chord on another pad cannot mask a clean hold.
+		ViewHold cancelled = null;
+		for (ViewHold hold : viewHolds.values()) {
+			if (!hold.cancelled()) return hold;
+			cancelled = hold;
+		}
+		return cancelled;
+	}
+
+	ViewHold primaryViewHold() {
+		return lastTrackedSceneDevices == null || lastTrackedSceneDevices.isEmpty()
+				? null : viewHolds.get(lastTrackedSceneDevices.getFirst().joystickId());
 	}
 
 	private void appendGamepadChanges(PhysicalGamepad previous, PhysicalGamepad next, long timestamp) {

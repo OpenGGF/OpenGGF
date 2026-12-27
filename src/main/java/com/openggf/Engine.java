@@ -4772,14 +4772,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		menuOverlayTextRenderer.setProjectionMatrix(getProjectionMatrixBuffer());
 		PixelFont font = menuOverlayTextRenderer.font();
 		int width = (int) projectionWidth;
-		int toastWidth = MenuChrome.holdToastWidth("Esc", controller.message());
+		int toastWidth = MenuChrome.holdToastWidth(controller.key(), controller.message());
 		var plates = topRightSessionPlates(width);
 		int left = MenuChrome.holdToastX(width, toastWidth);
 		int restY = escapeToastMotion.restY(escapeToastRestY(width, toastWidth, plates), controller.shownFrames(),
 				left, width, plates);
 		int[] origin = escapeToastOrigin(width, toastWidth, restY, controller.presence());
 		font.beginMegaBatch();
-		MenuChrome.holdToast(font, width, origin[0] - MenuChrome.holdToastX(width, toastWidth), origin[1], "Esc",
+		MenuChrome.holdToast(font, width, origin[0] - MenuChrome.holdToastX(width, toastWidth), origin[1], controller.key(),
 				controller.message(), (float) controller.progress(), controller.transitionStarted(),
 				controller.shownFrames());
 		font.endMegaBatch();
