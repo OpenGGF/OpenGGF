@@ -1,7 +1,6 @@
 package com.openggf.data.compression;
 
 import com.openggf.data.Rom;
-import com.openggf.data.RomByteReader;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -22,7 +21,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class KosinskiInspectionCache {
     /** Bounded read for moduled archives, matching the module queue's window. */
     private static final int MODULED_INSPECTION_LIMIT = 0x40000;
-    private static final int FILE_READ_SIZE = 4096;
 
     private static final Map<Rom, Map<Long, KosinskiReader.StandardArchiveInfo>> STANDARD =
             Collections.synchronizedMap(new WeakHashMap<>());
@@ -53,7 +51,7 @@ public final class KosinskiInspectionCache {
             throw new IOException("Kosinski stream exceeds Java inspection limit");
         }
         int length = (int) remaining;
-        var info = KosinskiReader.inspectStandard(length, window(rom, source, length));
+        var info = KosinskiReader.inspectStandard(new KosinskiInspectionWindow(rom, source, length));
         perRom.putIfAbsent((long) source, info);
         return info;
     }
@@ -76,33 +74,9 @@ public final class KosinskiInspectionCache {
                     + Integer.toHexString(source));
         }
         int length = (int) Math.min(remaining, MODULED_INSPECTION_LIMIT);
-        var info = KosinskiReader.inspectModuled(length, window(rom, source, length));
+        var info = KosinskiReader.inspectModuled(new KosinskiInspectionWindow(rom, source, length));
         perRom.putIfAbsent((long) source, info);
         return info;
-    }
-
-    private static KosinskiReader.ReadByteFunction window(Rom rom, int source, int length)
-            throws IOException {
-        if (rom.isInMemory() && rom.isOpen()) {
-            return RomByteReader.fromRom(rom).window(source, length)::readU8;
-        }
-        // For a newly opened file, requesting its shared reader would buffer
-        // the entire ROM. Fetch small blocks as the parser advances and
-        // let Rom.readBytes report unavailable or closed sources.
-        return new KosinskiReader.ReadByteFunction() {
-            private int start;
-            private byte[] block;
-
-            @Override
-            public int read(int position) throws IOException {
-                if (block == null || position < start || position - start >= block.length) {
-                    int count = Math.min(FILE_READ_SIZE, length - position);
-                    block = rom.readBytes((long) source + position, count);
-                    start = position;
-                }
-                return block[position - start] & 0xFF;
-            }
-        };
     }
 
     /** Test seam: forgets every cached inspection. */
