@@ -15,6 +15,9 @@ under the matching area heading; see the
 - **Recording** skips invalid PATH entries when looking for FFmpeg at
   startup. If the encoder stops taking frames during live recording,
   the game stops recording instead of waiting indefinitely.
+- **Sound** in Sonic CD now pauses with the game when you replace a Past
+  track. Tidal Tempest prize rings chime on collection. In Sonic 1, you
+  can hear Scrap Brain flamethrowers start just out of view.
 - **Pausing on Android** waits for competition and Sonic CD saves even
   if you have not opened a campaign slot yet.
 - **Leaving a bonus stage** during its title card no longer carries the

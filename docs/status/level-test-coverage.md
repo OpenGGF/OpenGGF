@@ -1477,6 +1477,12 @@ cover all 44 recorded ordinary segments at 320 pixels. They distinguish
 the completed trajectories from interruptions, pickup sparks and other
 objects in the same slots.
 
+`TestS1FlamethrowerSound` checks the first Scrap Brain 2 pipe outside the
+view. `TestTtzPrizeSound` checks ring and extra-life requests in Tidal
+Tempest 1 Good Future. `TestCdPastMusicPause` follows the Palmtree Panic
+Past pause commands to a replacement track. These checks cover requests,
+leaving audible playback and a continuous prize-switch approach open.
+
 The [S1 boss mechanics matrix](../architecture/audits/2026-10-22-s1-boss-components.md#bounded-verification-and-inherited-gaps)
 records native component, allocation, animation, contact and recreation checks
 for GHZ3, MZ3, SYZ3, LZ3 and SLZ3, plus ROM explosion pixels. Continuous boss
