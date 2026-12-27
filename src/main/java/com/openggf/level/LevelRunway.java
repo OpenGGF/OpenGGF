@@ -187,7 +187,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     Strip foregroundStrip() {
         if (showingLinkedStop()) return stop.terrain();
         if (extension != null) return extension;
-        return approach != null ? approach.leadIn : state.strip();
+        if (approach != null) return approach.arenaOwnsRoom() ? null : approach.leadIn;
+        return state.strip();
     }
 
     RunwayStop openStop(int bankX, int bankRow) {
@@ -236,7 +237,14 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         awaitingArena = true;
     }
 
-    void arenaTriggered() { awaitingArena = false; }
+    void arenaTriggered() {
+        boolean returnsRoom = awaitingArena && approach != null;
+        awaitingArena = false;
+        // Draw the room's own terrain in place of the stitched ground.
+        if (returnsRoom && approach.arenaOwnsRoom()) {
+            GameServices.zoneLayoutMutationPipeline().queue(context -> MutationEffects.foregroundRedraw());
+        }
+    }
     /** The arrival has yet to run its destination's arena trigger. */
     boolean awaitingArena() { return awaitingArena; }
 
@@ -626,6 +634,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     void finishArrival(int x, int y) {
         awaitingArena = true;
+        if (approach != null) approach.arrive();
         retryTarget = new Arrival(x, y, manager.getApparentAct());
         LevelSceneActAccess.prepareSpawn(manager, OptionalInt.empty(), OptionalInt.empty());
         state = new State(null, 0, false, manager.frameCounter);

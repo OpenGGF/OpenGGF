@@ -37,6 +37,9 @@ under the matching area heading; see the
 - **Sonic CD** leaves the wreck of a destroyed robot generator on screen
   in the past. Broken monitors stay broken when you backtrack, and
   passing a goal clears any time travel you had armed.
+- **Boss Rush:** after a runway arrival, the left side of the Casino Night and
+  Chemical Plant arenas is whole again. The flat runway ground no longer
+  replaces the bowl, wall and pinball pieces for the whole fight.
 - **Boss Rush:** after the Ice Cap, Mushroom Hill and Sandopolis act 2 bosses, the
   Egg Capsule no longer appears on the way to the next boss and then vanishes.
   Boss Rush acts never show their capsule now.
