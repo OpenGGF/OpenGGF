@@ -27,6 +27,8 @@ under the matching area heading; see the
 - **Saves and custom campaigns** keep your original slot if its zone is
   unavailable. Campaigns can save past the third act, start from Data Select
   in Sonic 1 and resume at the next act after results in Sonic 3 & Knuckles.
+- **Mutators** keep your existing preferences file if it cannot be read.
+  Changes still work for the current session.
 - **Time Attack** can race your 0.7 act ghosts again. Beat your old time and
   the original goes into an archive beside the new record. Damaged or newer
   ghosts are also kept there so you can carry on saving best times.
