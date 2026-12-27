@@ -98,6 +98,34 @@ def dependency_failures(references, guarded_dex):
     return failures
 
 
+def check_shader_batch(batch, work):
+    # Without -l glslang compiles each source independently, even when several
+    # shaders in this batch declare main() for the same stage.
+    result = subprocess.run(["glslangValidator", *(path.name for _, path in batch)], cwd=work,
+                            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if result.returncode == 0:
+        return {}
+
+    # A batch error doesn't reliably name the offending archive member. Recover
+    # the original per-shader diagnostics used by the reviewed exception list.
+    failures = {}
+    for name, path in batch:
+        shader = work / ("shader" + path.suffix)
+        shutil.copyfile(path, shader)
+        single = subprocess.run(["glslangValidator", str(shader)], text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if single.returncode:
+            errors = [line for line in single.stdout.splitlines() if line.startswith("ERROR:")]
+            if not errors:
+                raise RuntimeError(single.stdout)
+            # Ignore line-number churn. A different compiler error requires review.
+            diagnostic = re.sub(r"^ERROR: \d+:\d+:\s*", "", errors[0]).strip()
+            failures[f"shader {name.removeprefix('assets/')} {diagnostic}"] = single.stdout.strip()
+    if not failures:
+        raise RuntimeError("Shader batch failed without an individual diagnostic: " + result.stdout)
+    return failures
+
+
 def shader_failures(bundle, work):
     failures = {}
     with ZipFile(bundle) as archive:
@@ -106,22 +134,20 @@ def shader_failures(bundle, work):
                          and name.endswith((".glsl", ".vert", ".frag")))
         if not shaders:
             raise ValueError("No bundled shaders found")
+        batch = []
         for name in shaders:
             source = archive.read(name).decode("utf-8")
             stage = "vert" if name.endswith(".vert") or (
                 name.endswith(".glsl") and re.search(r"\bgl_Position\s*=", source)) else "frag"
             source = re.sub(r"(?m)^\s*#version[^\n]*\n", "", source, count=1)
-            shader = work / ("shader." + stage)
+            shader = work / f"shader-{len(batch)}.{stage}"
             shader.write_text("#version 300 es\n" + PRECISION + source)
-            result = subprocess.run(["glslangValidator", str(shader)], text=True,
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-            if result.returncode:
-                errors = [line for line in result.stdout.splitlines() if line.startswith("ERROR:")]
-                if not errors:
-                    raise RuntimeError(result.stdout)
-                # Ignore line-number churn. A different compiler error requires review.
-                diagnostic = re.sub(r"^ERROR: \d+:\d+:\s*", "", errors[0]).strip()
-                failures[f"shader {name.removeprefix('assets/')} {diagnostic}"] = result.stdout.strip()
+            batch.append((name, shader))
+            if len(batch) == 64:  # Bound command length and temporary space for large bundles.
+                failures.update(check_shader_batch(batch, work))
+                batch.clear()
+        if batch:
+            failures.update(check_shader_batch(batch, work))
     print(f"Checked {len(shaders)} bundled shaders as ES 3.0")
     return failures
 
