@@ -40,13 +40,7 @@ public final class RaceSimulation implements AutoCloseable {
             objects.initVIntRunCounterPhaseOffset(0);
         }
         var sprites = mode.getSpriteManager();
-        if (sprites == null) return;
-        sprites.setFrameCounter(0);
-        // Level_ClrRam (s2.asm:4806-4810) clears player state before the title
-        // passes. A reused animator can otherwise select Walk during the omitted
-        // presentation using the previous attempt's last ground speed.
-        var player = sprites.getMainPlayable();
-        if (player != null) player.getAnimationManager().clearGroundMovementAnimSpeed();
+        if (sprites != null) sprites.setFrameCounter(0);
     }
 
     @Override public void close() {

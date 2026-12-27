@@ -187,6 +187,8 @@ public final class AttemptReplayHarness {
                 if (recording.start().deathRestart() == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT
                         && GameServices.level().consumeRespawnRequest()) {
                     simulation.prepareLoad();
+                    player = GameplayTeamBootstrap.restartHostedAct(mode, configuration).mainSprite();
+                    driver.rebindPlayer(player);
                     GameServices.level().restartCurrentLevelFromCheckpointAfterDeath();
                     runPendingSetup(driver);
                     respawn = true;

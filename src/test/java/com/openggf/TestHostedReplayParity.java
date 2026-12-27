@@ -1,6 +1,8 @@
 package com.openggf;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameId;
+import com.openggf.game.GameServices;
 import com.openggf.game.arena.MonitorRule;
 import com.openggf.game.session.EngineServices;
 import com.openggf.mods.run.TrackKind;
@@ -18,6 +20,8 @@ import openggf.timeattack.GhostStore;
 import openggf.timeattack.TimeAttackLaunchRequest;
 import openggf.timeattack.TimeAttackRuntime;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -25,6 +29,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
@@ -59,6 +64,63 @@ class TestHostedReplayParity extends BossRushSceneFixture implements TimeAttackR
     @Test @RequiresRom(SonicGame.SONIC_3K)
     void launchBase() throws Exception {
         retry("s3k", 6);
+    }
+
+    @ParameterizedTest
+    @RequiresRom(SonicGame.SONIC_2)
+    @CsvSource({"3, sonic", "4, sonic", "6, sonic", "7, sonic", "3, tails", "6, tails", "7, tails"})
+    void midAirRetry(int zone, String character) throws Exception {
+        start(new TimeAttackLaunchRequest("s2", zone, 0, character, List.of()));
+        advanceUntil(() -> frames.size() >= 35, 120, "start moving");
+        input.handleKeyEvent(jump, GLFW_PRESS);
+        tick();
+        assertTrue(player().getAir());
+        input.handleKeyEvent(jump, GLFW_RELEASE);
+        verifyRetry(INPUT_RIGHT);
+    }
+
+    @Test @RequiresRom(SonicGame.SONIC_2)
+    void rollingRetry() throws Exception {
+        start(new TimeAttackLaunchRequest("s2", 3, 0, "sonic", List.of()));
+        advanceUntil(() -> frames.size() >= 115, 160, "approach the Casino Night slope");
+        int down = GameServices.configuration().getInt(SonicConfiguration.DOWN);
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        input.handleKeyEvent(down, GLFW_PRESS);
+        tick();
+        assertTrue(player().getRolling() && !player().getAir());
+        input.handleKeyEvent(down, GLFW_RELEASE);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        verifyRetry(INPUT_RIGHT);
+    }
+
+    @Test @RequiresRom(SonicGame.SONIC_2)
+    void underwaterRetry() throws Exception {
+        start(new TimeAttackLaunchRequest("s2", 2, 1, "sonic", List.of()));
+        advanceUntil(() -> player().isInWater(), 400, "enter Aquatic Ruin water");
+        verifyRetry(INPUT_RIGHT);
+    }
+
+    @Test @RequiresRom(SonicGame.SONIC_2)
+    void hurtRetry() throws Exception {
+        start(new TimeAttackLaunchRequest("s2", 0, 0, "sonic", List.of()));
+        advanceUntil(() -> player().isHurt(), 400, "take a hit in Emerald Hill");
+        verifyRetry(INPUT_RIGHT);
+    }
+
+    @Test @RequiresRom(SonicGame.SONIC_3K)
+    void leftFacingLaunchBaseRetry() throws Exception {
+        start(new TimeAttackLaunchRequest("s3k", 6, 0, "sonic", List.of()));
+        advanceUntil(() -> frames.size() >= 35, 120, "start moving");
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        input.handleKeyEvent(GameServices.configuration().getInt(SonicConfiguration.LEFT), GLFW_PRESS);
+        advanceUntil(() -> player().getRenderHFlip(), 60, "face left");
+        verifyRetry(INPUT_LEFT);
+    }
+
+    private void verifyRetry(int direction) throws Exception {
+        Sample retry = retryHolding(direction);
+        close();
+        verify("retry", retry);
     }
 
     @Test @RequiresRom(SonicGame.SONIC_2)
@@ -102,6 +164,7 @@ class TestHostedReplayParity extends BossRushSceneFixture implements TimeAttackR
 
     private void verifyCompetition(int steps) throws Exception {
         Sample sample = sample(steps);
+        assertEquals(INPUT_RIGHT, sample.recording().heldMaskAt(0));
         close();
         verify("competition", sample);
     }
@@ -109,11 +172,18 @@ class TestHostedReplayParity extends BossRushSceneFixture implements TimeAttackR
     private Sample retry(String game, int zone) throws Exception {
         start(new TimeAttackLaunchRequest(game, zone, 0, "sonic", List.of()));
         Sample initial = sample(90);
-        runtime.requestRetry();
-        advanceUntil(() -> attempts == 2, 180, "retry while holding Right");
-        Sample retry = sample(90);
+        assertEquals(INPUT_RIGHT, initial.recording().heldMaskAt(0));
+        Sample retry = retryHolding(INPUT_RIGHT);
         close();
         assertAll(() -> verify("launch", initial), () -> verify("retry", retry));
+        return retry;
+    }
+
+    private Sample retryHolding(int direction) throws Exception {
+        runtime.requestRetry();
+        advanceUntil(() -> attempts == 2, 180, "retry");
+        Sample retry = sample(90);
+        assertEquals(direction, retry.recording().heldMaskAt(0));
         return retry;
     }
 
@@ -144,7 +214,6 @@ class TestHostedReplayParity extends BossRushSceneFixture implements TimeAttackR
         field.setAccessible(true);
         var recording = (AttemptInputRecording) field.get(runtime);
         assertEquals(frames.size(), recording.frameCount());
-        assertEquals(INPUT_RIGHT, recording.heldMaskAt(0));
         return new Sample(AttemptInputRecording.decodeChecked(recording.encode()), List.copyOf(frames));
     }
 

@@ -18,6 +18,7 @@ import com.openggf.game.ghost.GhostRenderRegistry;
 import com.openggf.game.recording.RecordingMainPlayerResolver;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayRunPolicy;
+import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.RaceSimulation;
 import com.openggf.game.session.WorldSession;
 import com.openggf.level.LevelFrameRuntimeAccess;
@@ -97,6 +98,7 @@ final class HostedRunController {
     /** Player input is released for the admitted step because the host asked; this run set it. */
     private boolean inputHeld;
     private boolean retryRequested;
+    private boolean retryLoadPending;
     private RunEndReason leaveReason;
     private boolean actCompleteSeen;
     private boolean spectating;
@@ -151,6 +153,7 @@ final class HostedRunController {
         raceSwaps = null;
         localLook.request(com.openggf.net.identity.PlayerAppearance.STOCK);
         retryRequested = false;
+        retryLoadPending = false;
         leaveReason = null;
         overlay = null;
         lastHud = null;
@@ -317,6 +320,17 @@ final class HostedRunController {
         if (raceSimulation != null) raceSimulation.prepareLoad();
     }
 
+    void prepareActReload(GameplayModeContext mode, boolean fastDeath) {
+        prepareRaceLoad();
+        // Keep stock death, act transitions, editor sessions and positioned
+        // encounters on their own entry paths. A retry still plays under the
+        // fade, so replace the actors here, only when the load actually starts.
+        if ((fastDeath || retryLoadPending) && sceneLaunch && spec.area() == null
+                && spec.kind() == com.openggf.mods.run.TrackKind.ACT) {
+            GameplayTeamBootstrap.restartHostedAct(mode, configuration);
+        }
+    }
+
     /** The run's level is loaded (launch or retry). */
     void onLevelReady(boolean debugAssisted) {
         onLevelReady(debugAssisted, false);
@@ -371,6 +385,7 @@ final class HostedRunController {
         // The load that just finished satisfies any retry requested before it (for example a
         // second press during the reload fade); only a request made from here on reloads again.
         retryRequested = false;
+        retryLoadPending = false;
         // The sidekick pattern-bank cursor resets on every level load
         // (LevelPlayableArtInitializer), so cached ghost slots hold stale bank
         // bases; clear them before the new level's first render.
@@ -699,6 +714,7 @@ final class HostedRunController {
     void requestRetry(LevelManager level, GameplayModeContext mode, boolean actCompleted) {
         int zone = mode != null && mode.getRunZone() >= 0 ? mode.getRunZone() : spec.zone();
         int act = mode != null && mode.getRunAct() >= 0 ? mode.getRunAct() : spec.act();
+        retryLoadPending = true;
         level.getCheckpointState().clear();
         LevelFrameRuntimeAccess.armEncounterRetrySpawn(level);
         if (actCompleted) {
@@ -860,6 +876,7 @@ final class HostedRunController {
         spec = null;
         handle = null;
         retryRequested = false;
+        retryLoadPending = false;
         leaveReason = null;
         try {
             ended.onRunEnded(reason);

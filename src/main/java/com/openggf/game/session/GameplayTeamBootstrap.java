@@ -95,6 +95,13 @@ public final class GameplayTeamBootstrap {
                                                       short mainX,
                                                       short mainY,
                                                       CharacterFindingSink findingSink) {
+        return assembleTeam(module, registry, availability, spriteManager, configService,
+                mainX, mainY, findingSink, false);
+    }
+
+    private static BootstrappedTeam assembleTeam(GameModule module, PlayableCharacterRegistry registry,
+            CharacterAvailability availability, SpriteManager spriteManager, SonicConfigurationService configService,
+            short mainX, short mainY, CharacterFindingSink findingSink, boolean replaceRoster) {
         Objects.requireNonNull(module, "module");
         Objects.requireNonNull(registry, "registry");
         Objects.requireNonNull(availability, "availability");
@@ -155,12 +162,39 @@ public final class GameplayTeamBootstrap {
 
         // Factories are creator callbacks. Publish only after the entire graph is built so
         // a typed callback abort cannot leave a main or prefix of the sidekick chain live.
+        if (replaceRoster) {
+            // Retire effects with external owners, including the speed shoes timer.
+            for (var sprite : spriteManager.getAllSprites()) {
+                if (sprite instanceof AbstractPlayableSprite player) player.clearPowerUps();
+            }
+            spriteManager.clearAllSprites();
+        }
         spriteManager.addSprite(mainSprite);
         for (int i = 0; i < sidekicks.size(); i++) {
             spriteManager.addSprite(sidekicks.get(i), resolvedSidekickNames.get(i));
         }
 
         return new BootstrappedTeam(mainSprite, List.copyOf(sidekicks));
+    }
+
+    /**
+     * Level_ClrRam (s2.asm:4806-4810) and loc_60DE (sonic3k.asm:7649-7653)
+     * clear object memory before the level starts. Reconstruct the whole hosted
+     * team, including CPU controllers, before any skipped title animation runs.
+     * The selected characters and slot order belong to the session. Lives and
+     * checkpoint data stay with their owners. The level loader restores position,
+     * time and rings under the same rules as a fresh start or checkpoint load.
+     */
+    public static BootstrappedTeam restartHostedAct(GameplayModeContext mode,
+                                                    SonicConfigurationService config) {
+        var world = mode.getWorldSession();
+        var registry = world.getPlayableCharacterRegistry();
+        var team = assembleTeam(world.getGameModule(), registry, CharacterAvailability.fromRegistry(registry),
+                mode.getSpriteManager(), config, DEFAULT_MAIN_X, DEFAULT_MAIN_Y,
+                finding -> { throw new IllegalStateException("Hosted character unavailable: " + finding.requestedCode()); },
+                true);
+        mode.getCamera().setFocusedSprite(team.mainSprite());
+        return team;
     }
 
     public static void repositionRegisteredSidekicks(GameModule module, LevelManager levelManager) {
