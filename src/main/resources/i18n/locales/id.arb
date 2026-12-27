@@ -34387,16 +34387,16 @@
   },
   "speed.title": "Percepat perangkat ini",
   "speed.note": "Penyiapan satu kali agar game lebih lancar",
-  "speed.explain": "Di versi Android ini, game bisa berjalan lambat pada awalnya. OpenGGF dapat mengatasinya dengan memasang ulang dirinya, satu kali saja.\nAndroid mungkin meminta Anda mengizinkan OpenGGF memasang aplikasi. Setelah itu OpenGGF menutup sendiri. Buka lagi untuk bermain.\nGame, data simpanan, mod, dan pengaturan Anda tetap ada.",
+  "speed.explain": "Di versi Android ini, game bisa berjalan lambat pada awalnya. OpenGGF dapat mengatasinya dengan menginstal ulang aplikasi ini, satu kali saja.\nAndroid mungkin meminta Anda mengizinkan OpenGGF menginstal aplikasi. Setelah itu, OpenGGF akan tertutup sendiri. Tunggu satu atau dua menit, lalu buka lagi.\nGame, data simpanan, mod, dan pengaturan Anda tetap ada.",
   "speed.yes": "Percepat",
   "speed.no": "Nanti saja",
   "speed.ok": "OK",
   "speed.cancel": "Batal",
   "speed.later": "Jika nanti game terasa lambat, buka {menu} dan pilih \"{entry}\".",
-  "speed.working": "Sedang menyiapkan. OpenGGF akan menutup sendiri. Setelah itu buka lagi.",
-  "speed.not_allowed": "Tidak ada yang berubah, karena OpenGGF tidak diizinkan memasang aplikasi.",
+  "speed.working": "Sedang menyiapkan. OpenGGF akan tertutup sendiri. Tunggu satu atau dua menit, lalu buka lagi.",
+  "speed.not_allowed": "Tidak ada yang berubah, karena OpenGGF tidak diizinkan menginstal aplikasi.",
   "speed.cancelled": "Penyiapan dibatalkan. Tidak ada yang berubah.",
-  "speed.blocked": "Tidak ada yang berubah, karena Android memblokir pemasangan.",
+  "speed.blocked": "Tidak ada yang berubah, karena Android memblokir penginstalan.",
   "speed.no_space": "Tidak ada yang berubah, karena ruang penyimpanan kosong tidak cukup.",
   "speed.failed": "Penyiapan tidak selesai. Tidak ada yang berubah.",
   "@speed.title": {
@@ -34416,7 +34416,7 @@
   "@speed.explain": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "f85f13fdfbf786901c4d73dd9b7abd6aa7dc5efb89d56edf94112fc3764fd8d7",
+      "sourceHash": "faa014f6f04959eed4fd5698ef93fce6922f43e244898cf40473264347b49c86",
       "reviewed": false
     }
   },
@@ -34458,7 +34458,7 @@
   "@speed.working": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "9c242be727a6a56a6ffc7ff9d52704dd5e729eec25532693a0a4a650de8712ed",
+      "sourceHash": "9e4ce8de3a3daa736d18d5b60108409e70e92eb42d5c7e8c618930bff435aea2",
       "reviewed": false
     }
   },

@@ -34387,13 +34387,13 @@
   },
   "speed.title": "এই ডিভাইসের গতি বাড়ান",
   "speed.note": "গেম মসৃণভাবে চালাতে একবারের সেটআপ",
-  "speed.explain": "Android-এর এই সংস্করণে শুরুতে গেম ধীরে চলতে পারে। OpenGGF নিজেকে আরও একবার ইনস্টল করে এটি ঠিক করতে পারে।\nAndroid অ্যাপ ইনস্টলের অনুমতি চাইতে পারে। এরপর OpenGGF নিজে থেকেই বন্ধ হবে। খেলতে আবার খুলুন।\nআপনার গেম, সেভ, মড ও সেটিংস থেকে যাবে।",
+  "speed.explain": "Android-এর এই সংস্করণে শুরুতে গেম ধীরে চলতে পারে। OpenGGF নিজেকে আরও একবার ইনস্টল করে এটি ঠিক করতে পারে।\nOpenGGF যাতে অ্যাপ ইনস্টল করতে পারে, সেই অনুমতি Android চাইতে পারে। এরপর OpenGGF বন্ধ হবে। এক-দুই মিনিট পরে আবার খুলুন।\nআপনার গেম, সেভ, মড ও সেটিংস থেকে যাবে।",
   "speed.yes": "গতি বাড়ান",
   "speed.no": "এখন নয়",
   "speed.ok": "ঠিক আছে",
   "speed.cancel": "বাতিল",
   "speed.later": "পরে গেম ধীরে চললে {menu} খুলে \"{entry}\" বেছে নিন।",
-  "speed.working": "সেটআপ চলছে। OpenGGF নিজে থেকেই বন্ধ হবে। তারপর এটি আবার খুলুন।",
+  "speed.working": "সেটআপ চলছে। OpenGGF নিজে থেকেই বন্ধ হবে। এক-দুই মিনিট অপেক্ষা করে আবার খুলুন।",
   "speed.not_allowed": "কিছুই বদলায়নি, কারণ OpenGGF অ্যাপ ইনস্টল করার অনুমতি পায়নি।",
   "speed.cancelled": "সেটআপ বাতিল হয়েছে। কিছুই বদলায়নি।",
   "speed.blocked": "কিছুই বদলায়নি, কারণ Android ইনস্টলেশন আটকে দিয়েছে।",
@@ -34416,7 +34416,7 @@
   "@speed.explain": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "f85f13fdfbf786901c4d73dd9b7abd6aa7dc5efb89d56edf94112fc3764fd8d7",
+      "sourceHash": "faa014f6f04959eed4fd5698ef93fce6922f43e244898cf40473264347b49c86",
       "reviewed": false
     }
   },
@@ -34458,7 +34458,7 @@
   "@speed.working": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "9c242be727a6a56a6ffc7ff9d52704dd5e729eec25532693a0a4a650de8712ed",
+      "sourceHash": "9e4ce8de3a3daa736d18d5b60108409e70e92eb42d5c7e8c618930bff435aea2",
       "reviewed": false
     }
   },

@@ -34387,13 +34387,13 @@
   },
   "speed.title": "Acelerar este dispositivo",
   "speed.note": "Configuración única para que los juegos vayan más fluidos",
-  "speed.explain": "En esta versión de Android, los juegos pueden ir lentos al principio. OpenGGF puede solucionarlo instalándose de nuevo una sola vez.\nEs posible que Android te pida permiso para que OpenGGF instale aplicaciones. Después, OpenGGF se cierra solo. Vuelve a abrirlo para jugar.\nTus juegos, partidas, mods y ajustes se conservan.",
+  "speed.explain": "En esta versión de Android, los juegos pueden ir lentos al principio. OpenGGF puede solucionarlo instalándose de nuevo una sola vez.\nEs posible que Android te pida permiso para que OpenGGF instale aplicaciones. Después, OpenGGF se cierra solo. Espera uno o dos minutos y vuelve a abrirlo.\nTus juegos, partidas, mods y ajustes se conservan.",
   "speed.yes": "Acelerar",
   "speed.no": "Ahora no",
   "speed.ok": "Aceptar",
   "speed.cancel": "Cancelar",
   "speed.later": "Si más adelante los juegos van lentos, abre {menu} y elige \"{entry}\".",
-  "speed.working": "Preparando. OpenGGF se cerrará solo. Después, vuelve a abrirlo.",
+  "speed.working": "Preparando. OpenGGF se cerrará solo. Espera uno o dos minutos y vuelve a abrirlo.",
   "speed.not_allowed": "No se ha cambiado nada, porque OpenGGF no tenía permiso para instalar aplicaciones.",
   "speed.cancelled": "Configuración cancelada. No se ha cambiado nada.",
   "speed.blocked": "No se ha cambiado nada, porque Android bloqueó la instalación.",
@@ -34416,7 +34416,7 @@
   "@speed.explain": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "f85f13fdfbf786901c4d73dd9b7abd6aa7dc5efb89d56edf94112fc3764fd8d7",
+      "sourceHash": "faa014f6f04959eed4fd5698ef93fce6922f43e244898cf40473264347b49c86",
       "reviewed": false
     }
   },
@@ -34458,7 +34458,7 @@
   "@speed.working": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "9c242be727a6a56a6ffc7ff9d52704dd5e729eec25532693a0a4a650de8712ed",
+      "sourceHash": "9e4ce8de3a3daa736d18d5b60108409e70e92eb42d5c7e8c618930bff435aea2",
       "reviewed": false
     }
   },

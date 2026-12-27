@@ -31,7 +31,6 @@ import java.util.List;
 public final class MainActivity extends Activity implements SurfaceHolder.Callback, DisplayManager.DisplayListener {
     private static final int PICK_FILES = 1;
     private static final int PICK_FOLDER = 2;
-    static final int ALLOW_INSTALL = 3;
 
     private AndroidSession session;
     private GameView game;
@@ -148,6 +147,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         if (crashed) return;
         immersive();
         session.gamepads.refresh();
+        session.host.speedSetup().permissionReturned();
         publish();
         session.postEvent(events -> events.lifecycle(HostWindow.Lifecycle.RESUME));
         if (decodeSpinner != null) decodeSpinner.post(decodeWatch);
@@ -298,10 +298,6 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         if (request >= ModPackagePicker.FIRST_REQUEST && request <= 0xffff) {
             if (session != null) session.host.packages.finish(request, getApplication(),
                     !crashed && result == RESULT_OK && data != null ? data.getData() : null);
-            return;
-        }
-        if (request == ALLOW_INSTALL) {
-            session.host.speedSetup().permissionReturned();
             return;
         }
         if (request != PICK_FILES && request != PICK_FOLDER) return;

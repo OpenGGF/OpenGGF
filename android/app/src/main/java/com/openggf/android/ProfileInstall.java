@@ -49,7 +49,7 @@ final class ProfileInstall implements SpeedSetup {
     /** The attempt in progress. A late answer from an older one is ignored. */
     private volatile int attempt = -1;
     private volatile boolean committed;
-    private boolean awaitingPermission;
+    private volatile boolean awaitingPermission;
 
     ProfileInstall(Application application, AndroidSession session) {
         this.application = application;
@@ -185,8 +185,8 @@ final class ProfileInstall implements SpeedSetup {
         else session.withActivity(activity -> {
             awaitingPermission = true;
             try {
-                activity.startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + application.getPackageName())), MainActivity.ALLOW_INSTALL);
+                activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + application.getPackageName())));
             } catch (RuntimeException unavailable) {
                 Log.w("OpenGGF", "No settings page for installing apps", unavailable);
                 permissionReturned();
@@ -194,7 +194,10 @@ final class ProfileInstall implements SpeedSetup {
         }, this::cancel);
     }
 
-    /** Called on the UI thread when the player comes back from the settings page. */
+    /**
+     * Called on the UI thread whenever OpenGGF comes to the front. Android 14's settings page hands over
+     * to a second page, so its result never says when the player is done.
+     */
     void permissionReturned() {
         if (!awaitingPermission) return;
         awaitingPermission = false;
@@ -206,6 +209,7 @@ final class ProfileInstall implements SpeedSetup {
 
     @Override public void cancel() {
         if (committed) return; // Android has it now and reports the outcome itself.
+        awaitingPermission = false;
         int open = attempt;
         attempt = -1;
         step = Step.CANCELLED;

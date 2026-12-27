@@ -34387,13 +34387,13 @@
   },
   "speed.title": "Acelerar este dispositivo",
   "speed.note": "Configuração única para jogos mais fluidos",
-  "speed.explain": "Nesta versão do Android, os jogos podem ficar lentos no começo. O OpenGGF pode resolver isso instalando a si mesmo de novo, uma única vez.\nO Android pode pedir que você permita que o OpenGGF instale apps. Depois, o OpenGGF fecha sozinho. Abra-o de novo para jogar.\nSeus jogos, saves, mods e configurações são mantidos.",
+  "speed.explain": "Nesta versão do Android, os jogos podem ficar lentos no começo. O OpenGGF pode resolver isso se reinstalando uma única vez.\nO Android pode pedir permissão para o OpenGGF instalar apps. Depois, o OpenGGF fecha sozinho. Espere um ou dois minutos e abra o app de novo.\nSeus jogos, saves, mods e configurações são mantidos.",
   "speed.yes": "Acelerar",
   "speed.no": "Agora não",
   "speed.ok": "OK",
   "speed.cancel": "Cancelar",
   "speed.later": "Se os jogos ficarem lentos depois, abra {menu} e escolha \"{entry}\".",
-  "speed.working": "Preparando. O OpenGGF vai fechar sozinho. Depois, abra-o de novo.",
+  "speed.working": "Preparando. O OpenGGF vai fechar sozinho. Espere um ou dois minutos e abra o app de novo.",
   "speed.not_allowed": "Nada mudou, porque o OpenGGF não teve permissão para instalar apps.",
   "speed.cancelled": "Configuração cancelada. Nada mudou.",
   "speed.blocked": "Nada mudou, porque o Android bloqueou a instalação.",
@@ -34416,7 +34416,7 @@
   "@speed.explain": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "f85f13fdfbf786901c4d73dd9b7abd6aa7dc5efb89d56edf94112fc3764fd8d7",
+      "sourceHash": "faa014f6f04959eed4fd5698ef93fce6922f43e244898cf40473264347b49c86",
       "reviewed": false
     }
   },
@@ -34458,7 +34458,7 @@
   "@speed.working": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "9c242be727a6a56a6ffc7ff9d52704dd5e729eec25532693a0a4a650de8712ed",
+      "sourceHash": "9e4ce8de3a3daa736d18d5b60108409e70e92eb42d5c7e8c618930bff435aea2",
       "reviewed": false
     }
   },

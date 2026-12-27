@@ -182,8 +182,10 @@ start, and after an update only if the player accepted before. The same step
 stays under Advanced → Speed up this device until Android has used the list.
 Devices that are already prepared see neither.
 
-Android closes the app to replace it and does not let it reopen itself. It then
-records OpenGGF as its own installer.
+Android closes the app to replace it and does not let it reopen itself. OpenGGF
+cannot be opened until Android has compiled the code. That took 3.5 seconds on
+a fast emulator and about a minute with every core slowed to 10%, and adds about
+50 MB to the installed size. Android then records OpenGGF as its own installer.
 
 Collect the list again after moving or renaming many classes, or when a new
 game or mode should start fast. Log play on the desktop with

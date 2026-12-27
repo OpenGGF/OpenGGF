@@ -34387,13 +34387,13 @@
   },
   "speed.title": "เพิ่มความเร็วอุปกรณ์นี้",
   "speed.note": "ตั้งค่าครั้งเดียวให้เกมลื่นขึ้น",
-  "speed.explain": "ใน Android เวอร์ชันนี้ เกมอาจทำงานช้าในช่วงแรก OpenGGF แก้ไขได้ด้วยการติดตั้งตัวเองใหม่เพียงครั้งเดียว\nAndroid อาจขอให้คุณอนุญาตให้ OpenGGF ติดตั้งแอป จากนั้น OpenGGF จะปิดเอง เปิดใหม่อีกครั้งเพื่อเล่น\nเกม เซฟ ม็อด และการตั้งค่าของคุณจะยังอยู่",
+  "speed.explain": "ใน Android เวอร์ชันนี้ เกมอาจทำงานช้าในช่วงแรก OpenGGF แก้ไขได้ด้วยการติดตั้งตัวเองใหม่เพียงครั้งเดียว\nAndroid อาจขอให้คุณอนุญาตให้ OpenGGF ติดตั้งแอป จากนั้น OpenGGF จะปิดเอง รอหนึ่งถึงสองนาที แล้วเปิดใหม่อีกครั้ง\nเกม เซฟ ม็อด และการตั้งค่าของคุณจะยังอยู่",
   "speed.yes": "เพิ่มความเร็ว",
   "speed.no": "ไว้ทีหลัง",
   "speed.ok": "ตกลง",
   "speed.cancel": "ยกเลิก",
   "speed.later": "หากภายหลังเกมช้า ให้เปิด {menu} แล้วเลือก \"{entry}\"",
-  "speed.working": "กำลังตั้งค่า... OpenGGF จะปิดเอง จากนั้นให้เปิดใหม่อีกครั้ง",
+  "speed.working": "กำลังตั้งค่า... OpenGGF จะปิดเอง รอหนึ่งถึงสองนาที แล้วเปิดใหม่อีกครั้ง",
   "speed.not_allowed": "ไม่มีอะไรเปลี่ยนแปลง เพราะ OpenGGF ไม่ได้รับอนุญาตให้ติดตั้งแอป",
   "speed.cancelled": "ยกเลิกการตั้งค่าแล้ว ไม่มีอะไรเปลี่ยนแปลง",
   "speed.blocked": "ไม่มีอะไรเปลี่ยนแปลง เพราะ Android บล็อกการติดตั้ง",
@@ -34416,7 +34416,7 @@
   "@speed.explain": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "f85f13fdfbf786901c4d73dd9b7abd6aa7dc5efb89d56edf94112fc3764fd8d7",
+      "sourceHash": "faa014f6f04959eed4fd5698ef93fce6922f43e244898cf40473264347b49c86",
       "reviewed": false
     }
   },
@@ -34458,7 +34458,7 @@
   "@speed.working": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "9c242be727a6a56a6ffc7ff9d52704dd5e729eec25532693a0a4a650de8712ed",
+      "sourceHash": "9e4ce8de3a3daa736d18d5b60108409e70e92eb42d5c7e8c618930bff435aea2",
       "reviewed": false
     }
   },

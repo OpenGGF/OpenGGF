@@ -34387,13 +34387,13 @@
   },
   "speed.title": "이 기기 속도 높이기",
   "speed.note": "더 부드러운 게임을 위한 1회 설정",
-  "speed.explain": "이 버전의 Android에서는 처음에 게임이 느리게 실행될 수 있습니다. OpenGGF를 한 번만 다시 설치하면 해결할 수 있습니다.\nAndroid에서 OpenGGF의 앱 설치를 허용할지 물을 수 있습니다. 그런 다음 OpenGGF가 자동으로 닫힙니다. 다시 열어 플레이하세요.\n게임, 저장 데이터, 모드, 설정은 그대로 유지됩니다.",
+  "speed.explain": "이 버전의 Android에서는 처음에 게임이 느리게 실행될 수 있습니다. OpenGGF가 스스로를 한 번만 다시 설치하면 해결할 수 있습니다.\nAndroid에서 OpenGGF의 앱 설치를 허용할지 물을 수 있습니다. 그런 다음 OpenGGF가 자동으로 닫힙니다. 1~2분 기다린 후 다시 여세요.\n게임, 저장 데이터, 모드, 설정은 그대로 유지됩니다.",
   "speed.yes": "속도 높이기",
   "speed.no": "나중에",
   "speed.ok": "확인",
   "speed.cancel": "취소",
   "speed.later": "나중에 게임이 느리면 {menu} 메뉴를 열고 \"{entry}\" 항목을 선택하세요.",
-  "speed.working": "설정 중입니다. OpenGGF가 자동으로 닫힙니다. 그런 다음 앱을 다시 여세요.",
+  "speed.working": "설정 중입니다. OpenGGF가 자동으로 닫힙니다. 1~2분 기다린 후 앱을 다시 여세요.",
   "speed.not_allowed": "OpenGGF의 앱 설치가 허용되지 않아 변경된 내용이 없습니다.",
   "speed.cancelled": "설정을 취소했습니다. 변경된 내용이 없습니다.",
   "speed.blocked": "Android가 설치를 차단하여 변경된 내용이 없습니다.",
@@ -34416,7 +34416,7 @@
   "@speed.explain": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "f85f13fdfbf786901c4d73dd9b7abd6aa7dc5efb89d56edf94112fc3764fd8d7",
+      "sourceHash": "faa014f6f04959eed4fd5698ef93fce6922f43e244898cf40473264347b49c86",
       "reviewed": false
     }
   },
@@ -34458,7 +34458,7 @@
   "@speed.working": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "9c242be727a6a56a6ffc7ff9d52704dd5e729eec25532693a0a4a650de8712ed",
+      "sourceHash": "9e4ce8de3a3daa736d18d5b60108409e70e92eb42d5c7e8c618930bff435aea2",
       "reviewed": false
     }
   },

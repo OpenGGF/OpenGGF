@@ -34387,13 +34387,13 @@
   },
   "speed.title": "इस डिवाइस को तेज़ करें",
   "speed.note": "गेम बेहतर चलाने के लिए एक बार का सेटअप",
-  "speed.explain": "Android के इस वर्शन पर गेम शुरू में धीमे चल सकते हैं। OpenGGF खुद को एक बार फिर से इंस्टॉल करके इसे ठीक कर सकता है।\nAndroid आपसे OpenGGF को ऐप इंस्टॉल करने की अनुमति देने के लिए कह सकता है। इसके बाद OpenGGF अपने आप बंद हो जाएगा। खेलने के लिए इसे फिर से खोलें।\nआपके गेम, सेव, मॉड और सेटिंग्स बने रहेंगे।",
+  "speed.explain": "Android के इस वर्शन पर गेम शुरू में धीमे चल सकते हैं। OpenGGF खुद को एक बार फिर से इंस्टॉल करके इसे ठीक कर सकता है।\nAndroid आपसे OpenGGF को ऐप इंस्टॉल करने की अनुमति देने के लिए कह सकता है। इसके बाद OpenGGF अपने आप बंद हो जाएगा। एक-दो मिनट बाद इसे फिर से खोलें।\nआपके गेम, सेव, मॉड और सेटिंग्स बने रहेंगे।",
   "speed.yes": "तेज़ करें",
   "speed.no": "अभी नहीं",
   "speed.ok": "ठीक है",
   "speed.cancel": "रद्द करें",
   "speed.later": "अगर बाद में गेम धीमे चलें, तो {menu} खोलें और \"{entry}\" चुनें।",
-  "speed.working": "सेटअप हो रहा है। OpenGGF अपने आप बंद हो जाएगा। फिर इसे दोबारा खोलें।",
+  "speed.working": "सेटअप हो रहा है। OpenGGF अपने आप बंद हो जाएगा। एक-दो मिनट रुकें, फिर इसे दोबारा खोलें।",
   "speed.not_allowed": "कुछ नहीं बदला, क्योंकि OpenGGF को ऐप इंस्टॉल करने की अनुमति नहीं मिली।",
   "speed.cancelled": "सेटअप रद्द किया गया। कुछ नहीं बदला।",
   "speed.blocked": "कुछ नहीं बदला, क्योंकि Android ने इंस्टॉलेशन रोक दिया।",
@@ -34416,7 +34416,7 @@
   "@speed.explain": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "f85f13fdfbf786901c4d73dd9b7abd6aa7dc5efb89d56edf94112fc3764fd8d7",
+      "sourceHash": "faa014f6f04959eed4fd5698ef93fce6922f43e244898cf40473264347b49c86",
       "reviewed": false
     }
   },
@@ -34458,7 +34458,7 @@
   "@speed.working": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "9c242be727a6a56a6ffc7ff9d52704dd5e729eec25532693a0a4a650de8712ed",
+      "sourceHash": "9e4ce8de3a3daa736d18d5b60108409e70e92eb42d5c7e8c618930bff435aea2",
       "reviewed": false
     }
   },

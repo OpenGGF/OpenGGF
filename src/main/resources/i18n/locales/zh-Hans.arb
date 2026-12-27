@@ -34387,13 +34387,13 @@
   },
   "speed.title": "为此设备提速",
   "speed.note": "一次性设置，让游戏更流畅",
-  "speed.explain": "在此版本的 Android 上，游戏刚开始可能运行较慢。OpenGGF 可以通过重新安装自身来解决，只需一次。\nAndroid 可能会提示你允许 OpenGGF 安装应用。随后 OpenGGF 会自动关闭，重新打开即可游玩。\n你的游戏、存档、模组和设置都会保留。",
+  "speed.explain": "在此版本的 Android 上，游戏刚开始可能运行较慢。OpenGGF 可以通过重新安装自身来解决，只需一次。\nAndroid 可能会提示你允许 OpenGGF 安装应用。随后 OpenGGF 会自动关闭。请等待一两分钟，再重新打开。\n你的游戏、存档、模组和设置都会保留。",
   "speed.yes": "提速",
   "speed.no": "暂不",
   "speed.ok": "确定",
   "speed.cancel": "取消",
   "speed.later": "如果以后觉得游戏运行较慢，请打开“{menu}”，然后选择“{entry}”。",
-  "speed.working": "正在设置。OpenGGF 会自动关闭，之后请重新打开。",
+  "speed.working": "正在设置。OpenGGF 会自动关闭。请等待一两分钟，再重新打开。",
   "speed.not_allowed": "未做任何更改，因为 OpenGGF 未获准安装应用。",
   "speed.cancelled": "设置已取消，未做任何更改。",
   "speed.blocked": "未做任何更改，因为 Android 阻止了安装。",
@@ -34416,7 +34416,7 @@
   "@speed.explain": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "f85f13fdfbf786901c4d73dd9b7abd6aa7dc5efb89d56edf94112fc3764fd8d7",
+      "sourceHash": "faa014f6f04959eed4fd5698ef93fce6922f43e244898cf40473264347b49c86",
       "reviewed": false
     }
   },
@@ -34458,7 +34458,7 @@
   "@speed.working": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "9c242be727a6a56a6ffc7ff9d52704dd5e729eec25532693a0a4a650de8712ed",
+      "sourceHash": "9e4ce8de3a3daa736d18d5b60108409e70e92eb42d5c7e8c618930bff435aea2",
       "reviewed": false
     }
   },

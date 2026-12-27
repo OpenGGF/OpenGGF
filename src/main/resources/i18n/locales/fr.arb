@@ -34387,13 +34387,13 @@
   },
   "speed.title": "Accélérer cet appareil",
   "speed.note": "Réglage unique pour des jeux plus fluides",
-  "speed.explain": "Avec cette version d’Android, les jeux peuvent être lents au début. OpenGGF peut y remédier en se réinstallant une seule fois.\nAndroid peut vous demander d’autoriser OpenGGF à installer des applications. OpenGGF se ferme ensuite tout seul. Rouvrez-le pour jouer.\nVos jeux, sauvegardes, mods et réglages sont conservés.",
+  "speed.explain": "Avec cette version d’Android, les jeux peuvent être lents au début. OpenGGF peut y remédier en se réinstallant une seule fois.\nAndroid peut vous demander d’autoriser OpenGGF à installer des applications. OpenGGF se ferme ensuite tout seul. Attendez une ou deux minutes, puis rouvrez-le.\nVos jeux, sauvegardes, mods et réglages sont conservés.",
   "speed.yes": "Accélérer",
   "speed.no": "Pas maintenant",
   "speed.ok": "OK",
   "speed.cancel": "Annuler",
   "speed.later": "Si les jeux sont lents plus tard, ouvrez {menu} et choisissez \"{entry}\".",
-  "speed.working": "Préparation en cours. OpenGGF va se fermer tout seul. Rouvrez-le ensuite.",
+  "speed.working": "Préparation en cours. OpenGGF va se fermer tout seul. Attendez une ou deux minutes, puis rouvrez-le.",
   "speed.not_allowed": "Rien n’a changé, car OpenGGF n’a pas été autorisé à installer des applications.",
   "speed.cancelled": "Opération annulée. Rien n’a changé.",
   "speed.blocked": "Rien n’a changé, car Android a bloqué l’installation.",
@@ -34416,7 +34416,7 @@
   "@speed.explain": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "f85f13fdfbf786901c4d73dd9b7abd6aa7dc5efb89d56edf94112fc3764fd8d7",
+      "sourceHash": "faa014f6f04959eed4fd5698ef93fce6922f43e244898cf40473264347b49c86",
       "reviewed": false
     }
   },
@@ -34458,7 +34458,7 @@
   "@speed.working": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "9c242be727a6a56a6ffc7ff9d52704dd5e729eec25532693a0a4a650de8712ed",
+      "sourceHash": "9e4ce8de3a3daa736d18d5b60108409e70e92eb42d5c7e8c618930bff435aea2",
       "reviewed": false
     }
   },

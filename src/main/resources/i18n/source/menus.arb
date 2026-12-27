@@ -6323,7 +6323,7 @@
   "@speed.note": {
     "description": "One-time speed setup on Android 10 to 14. Short note under its row in the Advanced menu."
   },
-  "speed.explain": "On this version of Android, games can run slowly at first. OpenGGF can fix that by installing itself again, once.\nAndroid may ask you to let OpenGGF install apps. OpenGGF then closes by itself. Open it again to play.\nYour games, saves, mods and settings are kept.",
+  "speed.explain": "On this version of Android, games can run slowly at first. OpenGGF can fix that by installing itself again, once.\nAndroid may ask you to let OpenGGF install apps. OpenGGF then closes by itself. Wait a minute or two, then open it again.\nYour games, saves, mods and settings are kept.",
   "@speed.explain": {
     "description": "One-time speed setup on Android 10 to 14. The question on the first start. Three short paragraphs, separated by line breaks. The buttons are \"Speed up\" and \"Not now\"."
   },
@@ -6355,7 +6355,7 @@
       }
     }
   },
-  "speed.working": "Setting up. OpenGGF will close by itself. Then open it again.",
+  "speed.working": "Setting up. OpenGGF will close by itself. Wait a minute or two, then open it again.",
   "@speed.working": {
     "description": "One-time speed setup on Android 10 to 14. Shown while it works."
   },

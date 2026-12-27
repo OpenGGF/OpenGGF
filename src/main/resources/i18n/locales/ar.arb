@@ -34387,13 +34387,13 @@
   },
   "speed.title": "تسريع هذا الجهاز",
   "speed.note": "إعداد لمرة واحدة لألعاب أكثر سلاسة",
-  "speed.explain": "في هذا الإصدار من Android قد تعمل الألعاب ببطء في البداية. يستطيع OpenGGF إصلاح ذلك بتثبيت نفسه من جديد مرة واحدة.\nقد يطلب منك Android السماح لتطبيق OpenGGF بتثبيت التطبيقات. بعد ذلك يُغلق OpenGGF تلقائيًا. افتحه من جديد للعب.\nستبقى ألعابك وملفات الحفظ والتعديلات والإعدادات كما هي.",
+  "speed.explain": "في هذا الإصدار من Android قد تعمل الألعاب ببطء في البداية. يستطيع OpenGGF إصلاح ذلك بتثبيت نفسه من جديد مرة واحدة.\nقد يطلب منك Android السماح لتطبيق OpenGGF بتثبيت التطبيقات. بعد ذلك يُغلق OpenGGF تلقائيًا. انتظر دقيقة أو دقيقتين، ثم افتحه من جديد.\nستبقى ألعابك وملفات الحفظ والتعديلات والإعدادات كما هي.",
   "speed.yes": "تسريع",
   "speed.no": "ليس الآن",
   "speed.ok": "حسنًا",
   "speed.cancel": "إلغاء",
   "speed.later": "إذا بدت الألعاب بطيئة لاحقًا، فافتح {menu} واختر \"{entry}\".",
-  "speed.working": "جارٍ الإعداد. سيُغلق OpenGGF تلقائيًا. بعد ذلك افتحه من جديد.",
+  "speed.working": "جارٍ الإعداد. سيُغلق OpenGGF تلقائيًا. انتظر دقيقة أو دقيقتين، ثم افتحه من جديد.",
   "speed.not_allowed": "لم يتغير شيء، لأنه لم يُسمح لتطبيق OpenGGF بتثبيت التطبيقات.",
   "speed.cancelled": "أُلغي الإعداد. لم يتغير شيء.",
   "speed.blocked": "لم يتغير شيء، لأن Android منع التثبيت.",
@@ -34416,7 +34416,7 @@
   "@speed.explain": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "f85f13fdfbf786901c4d73dd9b7abd6aa7dc5efb89d56edf94112fc3764fd8d7",
+      "sourceHash": "faa014f6f04959eed4fd5698ef93fce6922f43e244898cf40473264347b49c86",
       "reviewed": false
     }
   },
@@ -34458,7 +34458,7 @@
   "@speed.working": {
     "x-openggf": {
       "origin": "claude-opus-5-6",
-      "sourceHash": "9c242be727a6a56a6ffc7ff9d52704dd5e729eec25532693a0a4a650de8712ed",
+      "sourceHash": "9e4ce8de3a3daa736d18d5b60108409e70e92eb42d5c7e8c618930bff435aea2",
       "reviewed": false
     }
   },
