@@ -174,6 +174,8 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Flying Battery captures** refuse to replace earlier images and receipts.
+  Use fresh output paths when repeating a checkpoint.
 - **Route editing** keeps a stopped repair with its own route. Finishing
   a save no longer overwrites goals you changed while it was running.
 

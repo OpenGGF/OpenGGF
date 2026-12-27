@@ -54,6 +54,7 @@ public final class FbzVisualCaptureTool {
         Path outputRoot = arguments.requiredPath("output-root");
         FbzVisualCapturePaths paths = mode.paths(outputRoot, checkpoint, plan.recipe().output());
         FbzVisualCapturePublisher publisher = new FbzVisualCapturePublisher(MAPPER);
+        FbzVisualCapturePublisher.requireFreshOutputs(paths);
         long rngSeed = arguments.longValue("rng-seed", 0L);
 
         FbzVisualPrebootVerifier.Inputs prebootInputs = new FbzVisualPrebootVerifier.Inputs(
@@ -104,6 +105,11 @@ public final class FbzVisualCaptureTool {
                 "production scene/HUD/fade render",
                 "full framebuffer and native crop readback"));
 
+        Path textureDirectory = outputRoot.resolve("gpu-textures").resolve(checkpoint);
+        Files.createDirectories(textureDirectory.getParent());
+        Files.createDirectory(textureDirectory);
+        EncodedImages encoded;
+        FbzVisualCaptureReceipt receipt;
         try (HiddenGlCaptureSession session = new HiddenGlCaptureSession(mode)) {
             session.boot(prebootInputs.rom(), plan.zeroBasedAct(), rngSeed);
             FbzVisualScenarioExecutor.Execution execution =
@@ -117,8 +123,6 @@ public final class FbzVisualCaptureTool {
             FbzVisualVisibilityVerifier.verifyState(post.values());
             HiddenGlCaptureSession.CapturedImages images = session.renderAndCapture();
             provenance.put("gpu_sampling_state", session.captureGpuSamplingState());
-            Path textureDirectory = outputRoot.resolve("gpu-textures").resolve(checkpoint);
-            java.nio.file.Files.createDirectories(textureDirectory);
             Map<String, Object> textures = new java.util.LinkedHashMap<>();
             for (var entry : session.captureGpuTextures().entrySet()) {
                 Path texture = textureDirectory.resolve(entry.getKey());
@@ -127,9 +131,9 @@ public final class FbzVisualCaptureTool {
                         "sha256", FbzVisualPrebootVerifier.sha256(entry.getValue())));
             }
             provenance.put("gpu_textures", textures);
-            EncodedImages encoded = encode(images, outputRoot, mode.nativeMode());
+            encoded = encode(images, outputRoot, mode.nativeMode());
 
-            FbzVisualCaptureReceipt receipt = FbzVisualCaptureReceipt.accepted(
+            receipt = FbzVisualCaptureReceipt.accepted(
                     checkpoint,
                     mode.key(),
                     provenance,
@@ -141,14 +145,14 @@ public final class FbzVisualCaptureTool {
             if (!execution.cadenceFrames().isEmpty()) {
                 throw new IllegalStateException("Cadence candidates preserved; native presentation and visible-owner pairing pending");
             }
-            publisher.publishAccepted(paths, encoded.fullPng(), encoded.nativeCropPng(), receipt);
-            return 0;
         } catch (Exception failure) {
             provenance.put("capture_failure_type", failure.getClass().getName());
             publisher.publishRejected(paths, FbzVisualCaptureReceipt.rejected(
                     checkpoint, mode.key(), "capture rejected: " + message(failure), provenance));
             return 5;
         }
+        publisher.publishAccepted(paths, encoded.fullPng(), encoded.nativeCropPng(), receipt);
+        return 0;
     }
 
     private static void publishCadenceIfPresent(FbzVisualScenarioExecutor.Execution execution,

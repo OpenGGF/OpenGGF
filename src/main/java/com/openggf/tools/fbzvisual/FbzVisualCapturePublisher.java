@@ -3,10 +3,10 @@ package com.openggf.tools.fbzvisual;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
-import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -15,7 +15,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-/** Atomically publishes accepted captures or a receipt-only rejection. */
+/** Publishes a new capture or a receipt-only rejection without replacing earlier evidence. */
 public final class FbzVisualCapturePublisher {
 
     private final ObjectMapper mapper;
@@ -39,6 +39,8 @@ public final class FbzVisualCapturePublisher {
             throw new IllegalArgumentException("Native full-frame and crop bytes differ for one output path");
         }
 
+        requireFreshOutputs(paths);
+        Set<Path> published = new LinkedHashSet<>();
         Set<Path> temporary = new LinkedHashSet<>();
         try {
             Path fullTemp = writeTemporary(paths.fullPng(), fullPng);
@@ -52,18 +54,20 @@ public final class FbzVisualCapturePublisher {
                     .writeValueAsBytes(receipt));
             temporary.add(receiptTemp);
 
-            moveAtomically(fullTemp, paths.fullPng());
+            Files.move(fullTemp, paths.fullPng());
+            published.add(paths.fullPng());
             temporary.remove(fullTemp);
             if (!paths.fullPng().equals(paths.nativeCropPng())) {
-                moveAtomically(cropTemp, paths.nativeCropPng());
+                Files.move(cropTemp, paths.nativeCropPng());
+                published.add(paths.nativeCropPng());
                 temporary.remove(cropTemp);
             }
-            moveAtomically(receiptTemp, paths.receipt());
+            Files.move(receiptTemp, paths.receipt());
             temporary.remove(receiptTemp);
         } catch (IOException failure) {
-            deleteImages(paths);
+            for (Path path : published) Files.deleteIfExists(path);
             try {
-                writeReceipt(paths.receipt(), receipt.rejectedAfterPublicationFailure(
+                publishRejected(paths, receipt.rejectedAfterPublicationFailure(
                         "publication failure: " + failure.getMessage()));
             } catch (IOException receiptFailure) {
                 failure.addSuppressed(receiptFailure);
@@ -83,7 +87,7 @@ public final class FbzVisualCapturePublisher {
         if (!"rejected".equals(receipt.status())) {
             throw new IllegalArgumentException("publishRejected requires a rejected FBZ receipt");
         }
-        deleteImages(paths);
+        requireFreshOutputs(paths);
         writeReceipt(paths.receipt(), receipt);
     }
 
@@ -104,6 +108,7 @@ public final class FbzVisualCapturePublisher {
                 throw new IOException("Refusing to overwrite FBZ cadence evidence: " + frame.png());
             }
         }
+        Set<Path> published = new LinkedHashSet<>();
         try {
             for (FbzVisualCadenceCapture.FramePublication frame : frames) {
                 temporaryByDestination.put(frame.png(), writeTemporary(frame.png(), frame.pngBytes()));
@@ -111,10 +116,11 @@ public final class FbzVisualCapturePublisher {
                         mapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(frame.provenance())));
             }
             for (Map.Entry<Path, Path> entry : temporaryByDestination.entrySet()) {
-                moveAtomically(entry.getValue(), entry.getKey());
+                Files.move(entry.getValue(), entry.getKey());
+                published.add(entry.getKey());
             }
         } catch (IOException | RuntimeException failure) {
-            for (Path destination : destinations) Files.deleteIfExists(destination);
+            for (Path destination : published) Files.deleteIfExists(destination);
             throw failure;
         } finally {
             for (Path temporary : temporaryByDestination.values()) Files.deleteIfExists(temporary);
@@ -125,7 +131,7 @@ public final class FbzVisualCapturePublisher {
         Path temporary = writeTemporary(destination,
                 mapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(receipt));
         try {
-            moveAtomically(temporary, destination);
+            Files.move(temporary, destination);
         } finally {
             Files.deleteIfExists(temporary);
         }
@@ -142,19 +148,11 @@ public final class FbzVisualCapturePublisher {
         return temporary;
     }
 
-    private static void moveAtomically(Path source, Path destination) throws IOException {
-        try {
-            Files.move(source, destination, StandardCopyOption.ATOMIC_MOVE,
-                    StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException ignored) {
-            Files.move(source, destination, StandardCopyOption.REPLACE_EXISTING);
-        }
-    }
-
-    private static void deleteImages(FbzVisualCapturePaths paths) throws IOException {
-        Files.deleteIfExists(paths.fullPng());
-        if (!paths.nativeCropPng().equals(paths.fullPng())) {
-            Files.deleteIfExists(paths.nativeCropPng());
+    static void requireFreshOutputs(FbzVisualCapturePaths paths) throws IOException {
+        for (Path path : paths.allFiles()) {
+            if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
+                throw new FileAlreadyExistsException(path.toString());
+            }
         }
     }
 }
