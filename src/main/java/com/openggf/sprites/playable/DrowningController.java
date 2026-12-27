@@ -9,7 +9,6 @@ import com.openggf.game.rules.GameRules;
 import com.openggf.level.objects.BreathingBubbleInstance;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelFrameRuntimeAccess;
-import com.openggf.game.AbstractLevelEventManager;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -435,16 +434,11 @@ public class DrowningController {
                     // ResumeMusic (s2.asm:42306-42313): raw status first, then global Super.
                     raw != null ? raw : player.getInvincibleFrames() > 0,
                     player.isSuperSonic(),
-                    bossOwnsMusic());
+                    // Player_ResetAirTimer (sonic3k.asm:33703-33726) checks Boss_flag
+                    // after both invincibility and the Super flag.
+                    PlayableSpriteRuntimeServices.bossOwnsMusic(player));
         }
         audioManager.playMusic(musicId);
-    }
-
-    /** ROM: {@code tst.b (Boss_flag).w} at sonic3k.asm:33721. */
-    private boolean bossOwnsMusic() {
-        return PlayableSpriteRuntimeServices.levelEventsOrNull(player)
-                instanceof AbstractLevelEventManager events
-                && events.isBossActive();
     }
 
     /**

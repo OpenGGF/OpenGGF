@@ -24,6 +24,21 @@ under the matching area heading; see the
   black bars. F12 skips empty frames while the window is minimised.
   Saving settings keeps an unreadable number in the file so
   a mistyped music volume no longer becomes a permanent mute.
+- **Sound Select** in Sonic 1 now goes up to CF, so you can play effects
+  such as Jump and Signpost.
+- **Speed shoes** now give Sonic 1 songs the right timing, including
+  Invincibility, boss fights and Act Clear. Sonic 2 keeps the outgoing
+  song's tempo during a fade and starts the boss music at normal speed.
+  In Sonic 3 & Knuckles, the extra life jingle plays at normal speed
+  and the stage gets its previous tempo back. Getting air in a boss
+  fight brings back the boss music. Rewinding to the start of a fade
+  keeps its timing.
+- **Sound effects** in Sonic 3 & Knuckles now keep the slide going when
+  you lose rings and leave the turbine quiet after Stop SFX. Finished
+  samples release the DAC and a reset stops the SEGA sample.
+- **Replacement music** stays silent if you cancel a fade-in before
+  the first step. A broken sample is retired after one failure. Rewind
+  audio settings too large for a stereo buffer fall back to 10 MiB.
 
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.

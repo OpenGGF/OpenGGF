@@ -200,6 +200,7 @@ public class SmpsSequencer implements CoordFlagContext {
         private boolean fadeActive;
         private boolean fadeOut;
         private boolean deferFirstFadeStep;
+        private boolean armedOutsideService;
         private double sampleRate;
         private double samplesPerFrame;
         private double sampleCounter;
@@ -271,6 +272,7 @@ public class SmpsSequencer implements CoordFlagContext {
         token.fadeActive = fadeState.active;
         token.fadeOut = fadeState.fadeOut;
         token.deferFirstFadeStep = fadeState.deferFirstStep;
+        token.armedOutsideService = fadeArmedOutsideService;
         token.sampleRate = sampleRate;
         token.samplesPerFrame = samplesPerFrame;
         token.sampleCounter = sampleCounter;
@@ -333,6 +335,7 @@ public class SmpsSequencer implements CoordFlagContext {
         fadeState.active = token.fadeActive;
         fadeState.fadeOut = token.fadeOut;
         fadeState.deferFirstStep = token.deferFirstFadeStep;
+        fadeArmedOutsideService = token.armedOutsideService;
         sampleRate = token.sampleRate;
         samplesPerFrame = token.samplesPerFrame;
         sampleCounter = token.sampleCounter;
@@ -974,6 +977,12 @@ public class SmpsSequencer implements CoordFlagContext {
         return clock > 0 && clocksPerService > 0 ? (double) clock / clocksPerService : region.frameRate;
     }
 
+    /** FadeOutMusic (s1.sounddriver.asm:1360-1367) and zFadeOutMusic
+     * (s2.sounddriver.asm:2423-2436) leave the fading song's tempo intact. */
+    public void clearSpeedShoesForFade() {
+        speedShoes = false;
+    }
+
     public void setRegion(Region region) {
         this.region = region;
         this.samplesPerFrame = sampleRate / serviceRate();
@@ -981,14 +990,22 @@ public class SmpsSequencer implements CoordFlagContext {
     }
 
     public void setSpeedShoes(boolean active) {
+        // Reapplying unchanged controls on restore must not replace the captured
+        // CurrentTempo. In particular a fade clears the flag without slowing down.
+        if (speedShoes == active) return;
         this.speedShoes = active;
         calculateTempo();
     }
 
-    /** Seeds a newly activated classic package after the session applies its speed-shoes state. */
+    /** Seed the selected shoe tempo only on song load, never on snapshot restoration. */
     public void seedPackageTempoOnActivation() {
         var parameters = SmpsMusicParameters.of(smpsData);
-        if (speedShoes && parameters.tempoEffects() && parameters.speedUpTempo() != null) {
+        // Sound_PlayBGM (s1.sounddriver.asm:805-813) and zBGMLoad
+        // (s2.sounddriver.asm:1811-1822) seed both fields from the selected tempo.
+        boolean hasShoeTempo = SmpsMusicParameters.isCreatorMusic(smpsData)
+                ? parameters.tempoEffects() && parameters.speedUpTempo() != null
+                : config.getSpeedUpTempos().containsKey(smpsData.getId());
+        if (speedShoes && hasShoeTempo) {
             tempoAccumulator = tempoWeight;
         }
     }
@@ -1511,7 +1528,7 @@ public class SmpsSequencer implements CoordFlagContext {
             return;
         }
         if (config.isTempoOnFirstTick()) {
-            if (tempoWeight != 0) {
+            if (tempoWeight != 0 || config.getTempoMode() == SmpsSequencerConfig.TempoMode.TIMEOUT) {
                 processTempoFrame();
             } else {
                 // Tempo-0 songs (e.g. S3K Title Screen) need an unconditional
@@ -1655,7 +1672,7 @@ public class SmpsSequencer implements CoordFlagContext {
     }
 
     private boolean ticksEveryFrameWithZeroTempo() {
-        return config.getTempoMode() == SmpsSequencerConfig.TempoMode.OVERFLOW;
+        return config.getTempoMode() != SmpsSequencerConfig.TempoMode.OVERFLOW2;
     }
 
     private void tick() {
@@ -2101,8 +2118,10 @@ public class SmpsSequencer implements CoordFlagContext {
             // always runs; S1 has no skip frame. SFX and special tracks are never
             // held (they live in their own sequencers, sfxMode == true there).
             if (!sfxMode) {
-                tempoAccumulator--;
-                if (tempoAccumulator <= 0) {
+                // UpdateMusic (s1.sounddriver.asm:174-176) decrements a byte.
+                // A zero shoe tempo wraps to $FF and waits 256 frames before reload.
+                tempoAccumulator = (tempoAccumulator - 1) & 0xFF;
+                if (tempoAccumulator == 0) {
                     tempoAccumulator = tempoWeight;
                     for (Track t : tracks) {
                         t.duration++;
@@ -5007,7 +5026,7 @@ public class SmpsSequencer implements CoordFlagContext {
                         fadeState.addPsg,
                         fadeState.active,
                         fadeState.fadeOut,
-                        fadeState.deferFirstStep),
+                        fadeState.deferFirstStep, fadeArmedOutsideService),
                 sampleRate,
                 samplesPerFrame,
                 sampleCounter,
@@ -5048,6 +5067,7 @@ public class SmpsSequencer implements CoordFlagContext {
         fadeState.active = snapshot.fade().active();
         fadeState.fadeOut = snapshot.fade().fadeOut();
         fadeState.deferFirstStep = snapshot.fade().deferFirstStep();
+        fadeArmedOutsideService = snapshot.fade().armedOutsideService();
         sampleRate = snapshot.sampleRate();
         samplesPerFrame = snapshot.samplesPerFrame();
         sampleCounter = snapshot.sampleCounter();

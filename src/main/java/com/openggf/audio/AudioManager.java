@@ -4101,7 +4101,9 @@ public class AudioManager implements MusicRestoreSink {
                     != com.openggf.audio.session.SmpsNativePausePolicy.NONE) {
                 shadowRequestService = new NativePauseForwardService();
             }
-            AudioPresentationMixer mixer = new AudioPresentationMixer(maxFrames);
+            // Bind the registry instance with the mixer. A crossfade can still
+            // render this graph after another registry has been published.
+            AudioPresentationMixer mixer = new AudioPresentationMixer(maxFrames, shadowRegistry::onVoiceFailure);
             AudioPresentationSink sink = presentationSink != null
                     ? presentationSink : new NoDeviceAudioSink(sampleRate);
             if (sink.sampleRate() != sampleRate) {

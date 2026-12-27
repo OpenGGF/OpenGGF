@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.levelselect;
 
+import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.sonic1.scroll.Sonic1ZoneConstants;
 import com.openggf.graphics.PatternAtlasRange;
 
@@ -52,10 +53,10 @@ public final class Sonic1LevelSelectConstants {
     public static final int SOUND_TEST_X = 192; // column 24 * 8px
     public static final int SOUND_TEST_Y = 192; // row 24 * 8px (same row as SOUND SELECT)
 
-    /** Sound test value range (0x80-0x9F in original, stored as 0-31 internally) */
+    /** LevSel_SndTest (sonic.asm:2480-2503) wraps at the last ordinary SFX. */
     public static final int SOUND_TEST_MIN = 0;
-    public static final int SOUND_TEST_MAX = 31;
-    public static final int SOUND_TEST_OFFSET = 0x80; // added to internal value for display/playback
+    public static final int SOUND_TEST_OFFSET = 0x80;
+    public static final int SOUND_TEST_MAX = Sonic1Sfx.NORMAL_ID_MAX - SOUND_TEST_OFFSET;
 
     /** Palette indices (matching VDP palette line assignment) */
     public static final int NORMAL_PALETTE_INDEX = 3;    // VDP palette 3 (0xE)
