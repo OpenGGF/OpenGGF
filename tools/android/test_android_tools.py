@@ -762,6 +762,12 @@ class AndroidModListTest(unittest.TestCase):
         self.assertIn("releaseImplementation files(engineJar)", gradle)
         self.assertIn("variant.buildType in ['exampleMods', 'releaseMods']", gradle)
 
+    def test_a_store_rehearsal_is_another_app_and_never_has_the_release_key(self):
+        gradle = (ROOT / "android/app/build.gradle").read_text()
+        self.assertIn("def isRehearsal = appVersionName.endsWith('-store-test')", gradle)
+        self.assertIn("if (isRehearsal && keystorePath) {\n    throw new GradleException(", gradle)
+        self.assertIn("applicationId isRehearsal ? 'com.openggf.android.storetest' : 'com.openggf.android'", gradle)
+
     def write_apk(self, path, mods, extra=()):
         entries = []
         with ZipFile(path, "w") as archive:

@@ -83,6 +83,23 @@ class TestMarketplacePins {
         }
     }
 
+    /** Of two rules, one could leave a build without its mods and without a store to get them from. */
+    @Test void theGameTakesTheSameAddressesAsTheBuilds() throws Exception {
+        int seen = 0;
+        for (String line : Files.readAllLines(Path.of("src/test/resources/mods/store-addresses.txt"))) {
+            if (line.startsWith("#")) continue;
+            String[] example = line.split(" ", 3);
+            String value = example.length == 3 ? example[2] : "";
+            var pins = new Properties();
+            pins.putAll(Map.of("listKeys", key(), "codeKeys", key(), "url", "https://store.example/"));
+            pins.setProperty(example[1].equals("hosts") ? "redirectHosts" : "url", value);
+            if (example[0].equals("good")) assertNotNull(CatalogueClient.rehearsal(mods, Set.of(), pins), line);
+            else assertThrows(IllegalArgumentException.class, () -> CatalogueClient.rehearsal(mods, Set.of(), pins), line);
+            seen++;
+        }
+        assertTrue(seen > 40);
+    }
+
     @Test void onlyARehearsalBuildTakesAnotherStoreAndItsKeys() throws Exception {
         assertFalse(CatalogueClient.storeTest, "this build is not one");
         boolean open = CatalogueClient.official(mods, Set.of(), true) != null;
