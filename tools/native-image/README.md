@@ -35,6 +35,10 @@ mod contract except the fourth:
 | G1, 5.5 GiB, class-level JDK retention | unfinished at 60m | 33% by then | 52141885962 |
 | G1, 10 GiB, late marking | unfinished at 60m | — | 52150150673 |
 
+Runners differ. A third build with the current settings (run 52170233723) was
+still creating the image when a new push cancelled it at 57 minutes; its
+analysis took 24 minutes instead of 17–19. Allow an hour.
+
 A 10 GiB heap with the code cache quiet took 44m58s and hit one full collection
 of ten minutes, which is why the limit is 14 GiB.
 

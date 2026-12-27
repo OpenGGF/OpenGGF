@@ -28,7 +28,7 @@ Source and universal-JAR builds use JDK 25. Native packaging uses checksum-pinne
 25.4.4.1.1+1.1 for Windows x64, Linux x64, and macOS Apple Silicon; Intel macOS uses the JVM
 distribution. On the free `macos-15` runner the compiler uses
 [its own memory settings](../../tools/native-image/README.md#the-free-mac-runner)
-and takes about 45 minutes, with a 90-minute limit. The full mod contract stays.
+and takes 45 to 60 minutes, with a 90-minute limit. The full mod contract stays.
 If the macOS job fails or GitHub cancels it before a runner
 is available, the other packages can still ship. Check the release for
 `OpenGGF-macos.zip` before announcing it.

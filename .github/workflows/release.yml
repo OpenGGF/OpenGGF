@@ -317,8 +317,8 @@ jobs:
 
       - name: Build native image
         shell: bash
-        # The free 7 GiB Mac takes about 45 minutes; tools/native-image/README.md has the measurements.
-        # Twice that bounds the wait for publication, which goes ahead without the Mac package.
+        # The free 7 GiB Mac takes 45 to 60 minutes; tools/native-image/README.md has the measurements.
+        # The limit bounds the wait for publication, which goes ahead without the Mac package.
         timeout-minutes: ${{ matrix.platform == 'macos' && 90 || 120 }}
         run: python tools/native-image/build.py --stage compile
 
