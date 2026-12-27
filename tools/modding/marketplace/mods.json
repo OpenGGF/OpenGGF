@@ -23,6 +23,7 @@
       "kind": "GAME"
     },
     "hardened-s3k": {
+      "heldBack": "It isn't finished: its README still calls it a prototype. Delete this line to list it.",
       "kind": "CHALLENGE"
     },
     "hello-scene": {
