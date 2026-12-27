@@ -356,18 +356,20 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
      * ROM: Obj52_Mobile_Defeated (s2.asm:64620-64685)
      */
     private void updateDefeated() {
+        // Obj52_Mobile_Defeated (s2.asm:64685-64712) checks the decremented
+        // timer for the damaged picture but uses the VInt clock for both effects.
         defeatTimer--;
 
         if (defeatTimer >= 0) {
             // Explosion phase
-            if (defeatTimer % 8 == 0) {
+            if ((currentVIntRunCount & 7) == 0) {
                 spawnDefeatExplosion();
             }
 
             // Switch to explosion frame at 30 frames remaining
             // ROM: cmpi.w #$1E,(Boss_Countdown).w
-            if (defeatTimer <= 0x1E) {
-                // Show explosion frame
+            if (defeatTimer <= 0x1E && (currentVIntRunCount & 31) == 0) {
+                spawnDefeatSmoke();
             }
             return;
         }
@@ -653,7 +655,7 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
         // ROM: s2.asm:63663-63665 - sub2_x_pos, sub2_y_pos, sub2_mapframe
         // ROM: mainspr_childsprites = 1 during flamethrower phase
 
-        if (state.defeated) {
+        if (state.defeated && defeatTimer <= 0x1E) {
             // Frame 16: Defeated body (smaller cockpit, no eye animation)
             renderer.drawFrameIndex(FRAME_DEFEATED, state.x, state.y, flipped, false);
         } else {
