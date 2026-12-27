@@ -30,6 +30,9 @@ under the matching area heading; see the
   leave the title screen alone, so waiting there was enough to crash 0.8. These
   two-player acts now always use Sonic 2's own Sonic and Tails. Borrowing comes
   back when you return to the title screen.
+- **Super partners:** a Sonic or Knuckles partner no longer turns Super on its own
+  and uses up your rings. Only you can, as in the original games. Heroes mode teams
+  still transform together.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
