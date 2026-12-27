@@ -49,6 +49,7 @@ under the matching area heading; see the
 - **Sonic 2 REV00** loads the correct sprites for two-player stages, results
   and custom character endings. The signpost and special stage background
   no longer read the wrong tables and crash.
+- **Sonic 2** ignores sound effect requests past the end of the ROM table.
 - **Sonic 2 with a borrowed game:** the first title screen demo and **2 PLAYER VS**
   no longer crash when **Borrow from** is set. The demo starts by itself if you
   leave the title screen alone, so waiting there was enough to crash 0.8. These
