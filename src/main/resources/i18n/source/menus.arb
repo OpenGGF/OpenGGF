@@ -6200,6 +6200,10 @@
   "@performance.note": {
     "description": "Android performance report, note."
   },
+  "performance.panel": "Show performance panel",
+  "@performance.panel": {
+    "description": "Switch in the Advanced menu on Android. Shows speed and timing figures over the game."
+  },
   "performance.explain": "Play for 30 seconds where the game slows down. The report says what your device is and how fast the game ran. Nothing is sent unless you share it.",
   "@performance.explain": {
     "description": "Android performance report, explain.",

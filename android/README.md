@@ -279,3 +279,7 @@ The report describes the first gameplay scene, settings and device, then
 summarises the whole run. Stay in the same act for comparisons. The verdict
 is an estimate. Graphics chip time is unavailable, because the timer queries can
 crash a phone's own graphics driver (seen on a Mali-G78).
+
+Advanced → Show performance panel turns on the live panel that desktop players
+open with P. It stays on through game launches and level loads until you turn
+it off or close the app.

@@ -80,6 +80,9 @@ for 0.8 need no changes.
   and play for 30 seconds where the game slows down. The report describes your device
   and how fast the game ran. It is a text file that stays on your phone unless you
   choose to share it.
+- **Show performance panel:** this new switch under **Advanced** opens the timing
+  panel that desktop players open with **P**. It stays on while you play. Its
+  text is in English for now.
 - **Main menu:** it is centred and fills the height between display cutouts and
   gesture bars, with the wide layout on wide screens.
 - **Pausing** waits for Sonic 3 & Knuckles Competition and Sonic CD saves to
