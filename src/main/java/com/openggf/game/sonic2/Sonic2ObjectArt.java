@@ -3116,16 +3116,15 @@ public class Sonic2ObjectArt {
         int eggpodOffset = Sonic2Constants.ART_TILE_EGGPOD_4 - Sonic2Constants.ART_TILE_MTZ_BOSS;
 
         // Create combined array
+        // PlrList_MtzBoss (s2.asm:89849-89852) loads the
+        // two four-tile exhaust frames immediately after the pod.
+        Pattern[] jets = safeLoadNemesisPatterns(Sonic2Constants.ART_NEM_EGGPOD_JETS_ADDR, "EggpodJets");
+        int jetOffset = Sonic2Constants.ART_TILE_EGGPOD_JETS_2 - Sonic2Constants.ART_TILE_MTZ_BOSS;
         int combinedSize = Math.max(bossPatterns.length, eggpodOffset + eggpodPatterns.length);
-        Pattern[] combined = new Pattern[combinedSize];
-
-        // Copy MTZ boss patterns at base
+        Pattern[] combined = new Pattern[Math.max(combinedSize, jetOffset + jets.length)];
+        System.arraycopy(eggpodPatterns, 0, combined, eggpodOffset, eggpodPatterns.length);
         System.arraycopy(bossPatterns, 0, combined, 0, bossPatterns.length);
-
-        // Copy Eggpod patterns at offset $184 (388)
-        for (int i = 0; i < eggpodPatterns.length && (eggpodOffset + i) < combinedSize; i++) {
-            combined[eggpodOffset + i] = eggpodPatterns[i];
-        }
+        System.arraycopy(jets, 0, combined, jetOffset, jets.length);
 
         List<SpriteMappingFrame> mappings = loadMappingFrames(address(reader, Sonic2Constants.MAP_UNC_MTZ_BOSS_ADDR));
         return new ObjectSpriteSheet(combined, mappings, 0, 0);
