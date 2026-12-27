@@ -209,6 +209,8 @@ under the matching area heading; see the
   rerun a failed batch one file at a time to identify each error.
 - **Sonic 2 pressure checks** can retry a failed TraceChaser extraction
   without picking up partial files from the previous attempt.
+- **Java 25 builds** spend less time compiling the large rewind and editor
+  tables. The generated classes are unchanged.
 - **Promo audio** rejects WAV files with the wrong sample width before
   mixing. Previously a 24-bit recording could come out as noise.
 - **Playable art verification** rebuilds frames in a temporary folder, so a

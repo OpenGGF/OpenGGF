@@ -97,6 +97,13 @@ tree peaked at 3.53 GiB here, above the focused default of 3 GiB.
 `--mem 4160M` reserves extra room for a similar run. Check the observed
 peak before choosing a budget for another checkout.
 
+If a clean build spends most of its samples in javac’s `Type.containsAny` or
+`equalsIgnoreMetadata`, look for large `Map.ofEntries(Map.entry(...), ...)`
+initialisers. Supplying the key and value types on the outer call, as in
+`Map.<FieldKey, RewindFieldPolicy>ofEntries(...)`, lets Java 25 check the
+entries without inferring hundreds of nested calls together. Compare
+`.class` files built with the same JDK and flags before and after the edit.
+
 ### ROM and disc discovery
 
 `tools/testing/rom_inputs.py` identifies verified `.gen` images by SHA-1 and
