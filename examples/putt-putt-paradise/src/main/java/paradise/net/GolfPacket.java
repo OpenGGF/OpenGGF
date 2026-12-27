@@ -102,10 +102,21 @@ public sealed interface GolfPacket {
         @Override public int hashCode() { return 31 * Objects.hash(id, revision, tick) + Arrays.hashCode(payload); }
         @Override public String toString() { return "ViewFrame[" + id + ", revision=" + revision + ", bytes=" + payload.length + "]"; }
     }
+    record Finish(int total, boolean holeComplete) { }
     record TurnCommitted(ShotId id, Outcome outcome, int lieX, int lieY,
                          Score player0, Score player1, int nextOwner) implements GolfPacket {
         public TurnCommitted { Objects.requireNonNull(id); Objects.requireNonNull(outcome);
             Objects.requireNonNull(player0); Objects.requireNonNull(player1); range(nextOwner, -1, 1, "next owner"); }
+
+        public Finish finish(TurnOpened first, TurnOpened current) {
+            // Scores are cumulative. The commit may already describe the next hole's flags.
+            boolean p0 = id.owner() == 0;
+            Score end = p0 ? player0 : player1;
+            Score start = p0 ? first.player0() : first.player1();
+            Score opponent = p0 ? current.player1() : current.player0();
+            return new Finish(end.strokes() + end.penalties() - start.strokes() - start.penalties(),
+                    opponent.finished());
+        }
     }
     record Pause(UUID match, String reason) implements GolfPacket {
         public Pause { Objects.requireNonNull(match); text(reason); }

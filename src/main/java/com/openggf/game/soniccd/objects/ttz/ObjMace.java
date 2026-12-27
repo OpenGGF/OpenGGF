@@ -17,7 +17,6 @@ import java.util.List;
  * cosine (SineCosine, ±$100) shifted into 16.16 pixels: {@code asr.l #2} gives 64 pixels, then 32 and 16.
  * If any of the six spawns fails the hub deletes itself (loc_20EFBC, objects/r4/mace.asm:39-117). It ends in CheckObjectDespawn.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjMace extends TtzObject implements ObjectVisualFacing.NonDirectional {
     private int routine;
     /** oVar2A: the angle word; oVar2C its step (MaceObject_0_Routine0, objects/r4/mace.asm:26-38). */

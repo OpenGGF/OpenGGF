@@ -178,6 +178,7 @@ public final class GameplayModeContext implements ModeContext {
 
     private PerformanceProfiler profiler;
     private RewindRegistry rewindRegistry;
+    private com.openggf.game.mode.GameplayFrameController selectedController;
     private RewindController rewindController;
     private PlaybackController playbackController;
     private SpecialStageProvider registeredSpecialStageProvider;
@@ -307,6 +308,16 @@ public final class GameplayModeContext implements ModeContext {
         }
     }
 
+    /** The controller can change as a patch enters or leaves a stock act. */
+    public com.openggf.game.mode.GameplayFrameController resolveFrameController() {
+        selectedController = worldSession.getGameModule().gameplayFrameController();
+        return selectedController;
+    }
+
+    public String controllerOwner() {
+        return com.openggf.game.internal.NativeProviderDispatch.controllerOwner(selectedController);
+    }
+
     public boolean isGameplayRuntimeReady() {
         return !managersTornDown
                 && camera != null
@@ -399,7 +410,7 @@ public final class GameplayModeContext implements ModeContext {
             dynamicArtLifecycle.beginRun();
         }
 
-        this.rewindRegistry = new RewindRegistry(profiler, worldSession.getGameModule().gameplayFrameController());
+        this.rewindRegistry = new RewindRegistry(profiler, resolveFrameController());
         this.worldRewindAdapter = null;
         this.levelEventExtraRewindKeys.clear();
         this.contributedZoneRewindKeys.clear();

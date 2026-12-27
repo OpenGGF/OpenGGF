@@ -1,11 +1,13 @@
 package com.openggf.mods.code;
 
+import com.openggf.game.modzone.ModLevelSettings;
 import com.openggf.game.modzone.ModObjectZoneSet;
 import com.openggf.game.modzone.ModPaletteClaim;
 import com.openggf.game.modzone.ModZoneHostMetadata;
 import com.openggf.game.modzone.ModZoneLevelData;
 import com.openggf.game.modzone.ModZoneRegistrationException;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.Sonic3kModZoneAdapter;
 import org.junit.jupiter.api.Test;
@@ -59,6 +61,30 @@ class TestS3kModZoneAdapter {
                                 1, 10, 20, 3, 0, 0, false, 20))))));
         assertDoesNotThrow(() -> adapter.validate("alpha",
                 hostData(definition(2, null, claims))));
+    }
+
+    /** Springs work in every level; scenery drawn with a stage's own tiles only in a level made from an act that has them. */
+    @Test
+    void sceneryDrawnWithItsStagesTilesNeedsThatStage() {
+        for (int zone = Sonic3kZoneIds.ZONE_AIZ; zone <= Sonic3kZoneIds.ZONE_DEZ; zone++)
+            for (int spring : new int[] {0x07, 0x08, 0x01}) assertTrue(works(zone, 1, spring), "zone " + zone + ", object " + spring);
+        // Angel Island's scenery and falling logs, and Hydrocity's doors.
+        assertTrue(works(Sonic3kZoneIds.ZONE_AIZ, 1, 0x2F));
+        assertFalse(works(Sonic3kZoneIds.ZONE_AIZ, 0, 0x2F));
+        assertTrue(works(Sonic3kZoneIds.ZONE_AIZ, 0, 0x2D));
+        assertFalse(works(Sonic3kZoneIds.ZONE_CNZ, 0, 0x2D));
+        assertTrue(works(Sonic3kZoneIds.ZONE_HCZ, 0, 0x3C));
+        assertFalse(works(Sonic3kZoneIds.ZONE_MGZ, 0, 0x3C));
+        // $41 is Carnival Night's balloon in one half of the game and the light switch of Sandopolis 2 in the other.
+        assertTrue(works(Sonic3kZoneIds.ZONE_CNZ, 0, 0x41));
+        assertFalse(works(Sonic3kZoneIds.ZONE_AIZ, 0, 0x41));
+        assertTrue(works(Sonic3kZoneIds.ZONE_SOZ, 1, 0x41));
+        assertFalse(works(Sonic3kZoneIds.ZONE_SOZ, 0, 0x41));
+    }
+
+    private static boolean works(int zone, int act, int id) {
+        return new Sonic3kModZoneAdapter(new com.openggf.game.sonic3k.Sonic3kGameModule()).runsOutsideItsStage(
+                ModObjectZoneSet.valueOf(S3kZoneSet.forZone(zone).name()), new ModLevelSettings.SourceStage(zone, act, false), id);
     }
 
     @Test

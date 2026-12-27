@@ -150,6 +150,7 @@ public final class SurfaceMode implements Mode {
         populate(g);
         Player p = g.player;
         float startX;
+        if (arrive == ARRIVE_DESCEND) p.surfaceX = -1;
         if (arrive == ARRIVE_RESUME && p.surfaceX >= 0) {
             startX = p.surfaceX;
             ship.x = startX;
@@ -187,6 +188,9 @@ public final class SurfaceMode implements Mode {
         if (p.visitedSystems.add(planet.system.id)) {
             p.statWarps += 0;
         }
+        // The host can save on exit during the 150-tick destruction sequence.
+        if (arrive == ARRIVE_RESUME && p.hull == 0 && p.graveSystem == planet.system.id
+                && p.gravePlanet == planet.spec.index) respawn(g);
     }
 
     private boolean pendingPlanetBanner;
@@ -349,6 +353,7 @@ public final class SurfaceMode implements Mode {
     }
 
     private Thing graveThing;
+    private Thing enteredRing;
 
     // ---------------------------------------------------------------- update
 
@@ -991,6 +996,14 @@ public final class SurfaceMode implements Mode {
 
     // ---------------------------------------------------------------- vitals
 
+    static boolean roomForStormCrystal(List<Thing> things) {
+        int live = 0;
+        for (Thing t : things) {
+            if (t.alive && t.kind == Planet.P_CRYSTAL && t.variant == 3 && ++live >= 64) return false;
+        }
+        return true;
+    }
+
     private void updateVitals(Game g) {
         Player p = g.player;
         boolean wasSheltered = sheltered;
@@ -1056,7 +1069,7 @@ public final class SurfaceMode implements Mode {
             p.shield = Math.min(p.maxShield(), p.shield + 0.12f + 0.06f * p.level(Catalog.T_SHIELD));
         }
         // Storm crystals grow in storms.
-        if (weather.storm > 0.7f && rng.chance(0.004)) {
+        if (weather.storm > 0.7f && rng.chance(0.004) && roomForStormCrystal(things)) {
             float x = ship.x + rng.range(-300f, 300f);
             int floor = terrain.topFloor(x);
             if (floor > 0) {
@@ -1076,6 +1089,7 @@ public final class SurfaceMode implements Mode {
     }
 
     private void hurtHull(Game g, float amount) {
+        if (phase != PLAY) return;
         Player p = g.player;
         p.hull -= amount;
         if (p.hull <= 0 && phase == PLAY) {
@@ -1213,9 +1227,10 @@ public final class SurfaceMode implements Mode {
                 if ((int) wanted == 0) {
                     g.toast(VoiceLine.WANTED_CLEAR, g.t("surface.wanted_cleared"), 0xFF60FF60);
                     for (Hero h : heroes) {
-                        h.hp = 0;
+                        if (h.hp > 0) h.alive = false;
                     }
                     g.sound.music(planet.spec.biome.music());
+                    return;
                 } else {
                     g.toast(wantedVoice((int) wanted), g.t("surface.wanted_level", Map.of("level", (int) wanted)), 0xFFFFC040);
                 }
@@ -1539,28 +1554,24 @@ public final class SurfaceMode implements Mode {
     }
 
     private void updateInteractions(Game g) {
+        if (enteredRing != null && !touching(enteredRing)) enteredRing = null;
         Player p = g.player;
         for (Thing t : things) {
             if (Math.abs(terrain.dx(t.x, ship.x)) > 140) {
                 continue;
             }
             if (t == graveThing && touching(t)) {
-                Player pl = g.player;
-                eggsky.game.Inventory dropped = new eggsky.game.Inventory(g.catalog, pl.slots());
-                dropped.decode(pl.graveCargo);
-                int recovered = 0;
-                for (int i = 0; i < dropped.slots(); i++) {
-                    if (dropped.itemAt(i) > 0) {
-                        recovered += dropped.countAt(i) - pl.cargo.add(dropped.itemAt(i), dropped.countAt(i));
-                    }
+                int recovered = p.recoverCargo();
+                if (p.graveCargo.isEmpty()) {
+                    things.remove(t);
+                    graveThing = null;
+                } else if (recovered == 0) {
+                    if (g.ticks % 120 == 0) g.toast(VoiceLine.CARGO_FULL, g.t("surface.cargo_full"), 0xFFFF5050);
+                    break;
                 }
-                pl.graveCargo = "";
-                pl.graveSystem = Long.MIN_VALUE;
-                things.remove(t);
-                graveThing = null;
                 g.toast(VoiceLine.CARGO_RECOVERED, g.t("surface.cargo_recovered", Map.of("count", recovered)), 0xFF80FF80);
                 g.sound.sfx(Sound.GRAB);
-                return;
+                break;
             }
             switch (t.kind) {
                 case Planet.P_RINGS -> {
@@ -1606,7 +1617,8 @@ public final class SurfaceMode implements Mode {
                     }
                 }
                 case Planet.P_GIANT_RING -> {
-                    if (!t.spent && touching(t)) {
+                    if (!t.spent && touching(t) && enteredRing != t) {
+                        enteredRing = t;
                         giantRing(g, t);
                     }
                 }
@@ -2626,9 +2638,10 @@ public final class SurfaceMode implements Mode {
     @Override
     public eggsky.ui.Toasts.Layout notices(Game g) {
         boolean free = !visor && dialogTitle == null;
-        return new eggsky.ui.Toasts.Layout(SurfaceHud.VITALS_RIGHT + 3, g.width - 3,
+        var panel = SurfaceHud.vitals(this, g);
+        return new eggsky.ui.Toasts.Layout(3 + panel.width() + 3, g.width - 3,
                 SurfaceHud.locationBottom(this, g) + 3, false, 90, live() && free, free,
-                SurfaceHud.vitalsBottom(this, g) - 2);
+                SurfaceHud.vitalsBottom(this, g, panel.pitch()) - 2);
     }
 
     // Accessors for the HUD.

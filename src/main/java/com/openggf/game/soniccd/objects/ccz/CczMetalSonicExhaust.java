@@ -19,7 +19,6 @@ import java.util.List;
  * runs before the parent deletes itself) and a rewind restore always rebuilds it from its captured spawn and slot; its
  * next turn then makes the same ID test.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczMetalSonicExhaust extends CczObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
     /** var_34: the parent's slot, which the native child stores and tests each turn ({@code cmpi.b #$31,obj.id(a1)}). */
     private int parentSlot = -1;
@@ -59,7 +58,7 @@ public final class CczMetalSonicExhaust extends CczObject implements ObjectVisua
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, CczObjectArt.METAL_SONIC, tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, CczObjectArt.METAL_SONIC, tileWord);
         if (key != null) drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 }

@@ -263,17 +263,24 @@ final class BossRushPresentation {
         }
         BossRushText.drawName(canvas, deathsLine, statsLeft, y, TEXT);
         BossRushText.drawName(canvas, stock, statsRight - stockW, y, TEXT);
-        if (!saved) {
-            String warning = BossRushText.msg(messages, "results.save_failed", "Record save failed");
-            BossRushText.drawName(canvas, warning, centre - BossRushText.nameWidth(canvas, warning) / 2,
-                    btnY + 1, AMBER);
-        }
         String retryLabel = BossRushText.msg(messages, "results.button.retry", "Retry run");
         String backLabel = BossRushText.msg(messages, "results.button.back", "Back");
         int retryW = Math.max(70, BossRushText.nameWidth(canvas, retryLabel) + 12);
         int backW = Math.max(70, BossRushText.nameWidth(canvas, backLabel) + 12);
         resultButton(canvas, retryLabel, left, btnY, retryW, btnH, selected == 0);
         resultButton(canvas, backLabel, right - backW, btnY, backW, btnH, selected == 1);
+        if (!saved) {
+            String warning = BossRushText.msg(messages, "results.save_failed", "Record save failed");
+            int warningW = BossRushText.nameWidth(canvas, warning);
+            if (warningW + 2 * Math.max(retryW, backW) + 8 > RESULT_WIDTH) {
+                SceneMenuChrome.footer(canvas, List.of());
+                warning = BossRushText.fitName(canvas, warning, canvas.width() - 2 * MARGIN);
+                BossRushText.drawName(canvas, warning, centre - BossRushText.nameWidth(canvas, warning) / 2,
+                        FOOTER_Y + 3, AMBER);
+                return;
+            }
+            BossRushText.drawName(canvas, warning, centre - warningW / 2, btnY + 1, AMBER);
+        }
         var choose = SceneMenuChrome.hint(confirm, BossRushText.msg(messages, "hint.choose", "Choose"));
         var leave = SceneMenuChrome.hint(back, BossRushText.msg(messages, "hint.back", "Back"));
         var splitsHint = SceneMenuChrome.hint("UP/DOWN", BossRushText.msg(messages, "hint.splits", "Splits"));

@@ -91,6 +91,15 @@ public class SwScrlLrz extends SwScrlS3kDefault implements com.openggf.level.scr
 
     private final ScrollEffectComposer composer;
 
+    private boolean detachedPresentation;
+
+    /** Moves as it does while no event of the act runs, whatever game is open meanwhile. */
+    public static SwScrlLrz detachedPresentation() {
+        var scroll = new SwScrlLrz();
+        scroll.detachedPresentation = true;
+        return scroll;
+    }
+
     public SwScrlLrz() {
         this(224);
     }
@@ -234,6 +243,16 @@ public class SwScrlLrz extends SwScrlS3kDefault implements com.openggf.level.scr
     }
 
     /**
+     * {@code Camera_X_pos_BG_copy}, {@code Events_bg+$10} and {@code +$12} as {@link #publishDeformationWords}
+     * hands them to the tile animation, for a level without the act's runtime state.
+     */
+    public static int[] deformationWords(int cameraX) {
+        int base = (cameraX << 16) >> 3;
+        int step = base >> 2;
+        return new int[] {base >> 16, (base - step) >> 16, (base - 2 * step) >> 16};
+    }
+
+    /**
      * {@code Events_bg+$10} = {@code b - s} and {@code Events_bg+$12} = {@code b - 2s}, together
      * with the two background camera words. Both acts write the same four.
      */
@@ -289,7 +308,7 @@ public class SwScrlLrz extends SwScrlS3kDefault implements com.openggf.level.scr
 
     /** The Lava Reef runtime state, or {@code null} outside a gameplay runtime. */
     protected LrzZoneRuntimeState lrzState() {
-        if (!GameServices.hasRuntime()) {
+        if (detachedPresentation || !GameServices.hasRuntime()) {
             return null;
         }
         return S3kRuntimeStates.currentLrz(GameServices.zoneRuntimeRegistry()).orElse(null);

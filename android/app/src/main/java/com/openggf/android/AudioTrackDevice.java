@@ -46,6 +46,8 @@ final class AudioTrackDevice implements PcmDevice {
     private int playbackRate = SAMPLE_RATE;
     private int requestedPlaybackRate = SAMPLE_RATE;
     private boolean rateAdjustable = true;
+    private boolean interrupted;
+    private long retiredUnderruns;
     private int underrunsAtFlush;
 
     AudioTrackDevice(Context context, Handler mainHandler) {
@@ -106,6 +108,7 @@ final class AudioTrackDevice implements PcmDevice {
     private void retireTrack() {
         if (track == null) return;
         // The native queue is gone. Keep the source cursor aligned to the frames previously accepted.
+        retiredUnderruns = underrunCount();
         retiredFrames += written;
         written = lastHead = wraps = 0;
         track.removeOnRoutingChangedListener(routeListener);
@@ -127,12 +130,34 @@ final class AudioTrackDevice implements PcmDevice {
     private synchronized void focusChanged(int generation, int change) {
         if (generation != focusGeneration || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) return;
         focused = change == AudioManager.AUDIOFOCUS_GAIN;
+        if (!focused) interruptPlayback();
     }
 
     private synchronized void pauseForNoisyRoute() {
         if (!receiverRegistered) return;
         abandonFocus();
+        interruptPlayback();
+    }
+
+    private void interruptPlayback() {
+        // Latch even a loss/gain pair between engine pumps. A normal app
+        // pause/resume is separate and retains its paused queue.
+        interrupted = true;
         if (track != null && track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) track.pause();
+    }
+
+    @Override public synchronized boolean discardInterruptedStream() {
+        if (focused && !interrupted) return false;
+        if (track != null && written > 0) {
+            retiredUnderruns = underrunCount();
+            retiredFrames += written;
+            track.pause();
+            track.flush();
+            written = lastHead = wraps = 0;
+            underrunsAtFlush = track.getUnderrunCount();
+        }
+        interrupted = false;
+        return true;
     }
 
     private synchronized void routingChanged(AudioRouting source) {
@@ -146,6 +171,7 @@ final class AudioTrackDevice implements PcmDevice {
     }
 
     @Override public synchronized int writeAvailable(short[] pcm, int frames, int sampleRate) {
+        if (!focused || interrupted || paused) return 0;
         boolean rebuilt = track == null;
         if (rebuilt && !rebuildTrack()) return 0;
         int samples = track.write(pcm, 0, frames * 2, AudioTrack.WRITE_NON_BLOCKING);
@@ -205,7 +231,7 @@ final class AudioTrackDevice implements PcmDevice {
 
     private void updatePlayback() {
         boolean playing = track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING;
-        if (paused || !focused) {
+        if (paused || !focused || interrupted) {
             if (playing) track.pause();
         } else if (!playing && written > playedStereoFrames()) {
             track.play();
@@ -240,7 +266,7 @@ final class AudioTrackDevice implements PcmDevice {
     }
 
     @Override public synchronized long underrunCount() {
-        return track == null ? 0 : track.getUnderrunCount() - underrunsAtFlush;
+        return retiredUnderruns + (track == null ? 0 : Math.max(0, track.getUnderrunCount() - underrunsAtFlush));
     }
 
     @Override public synchronized boolean supportsPlaybackRate() { return track != null && rateAdjustable; }
@@ -266,6 +292,7 @@ final class AudioTrackDevice implements PcmDevice {
     }
 
     @Override public synchronized void flush() {
+        retiredUnderruns = 0;
         retiredFrames = written = lastHead = wraps = 0;
         if (track == null) return;
         track.pause();

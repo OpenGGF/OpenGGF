@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2;
 
 import com.openggf.game.LevelDebugPlacement;
+import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.camera.Camera;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
@@ -150,7 +151,10 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
             if (waterSurfaceManager != null && waterSurfaceManager.isInitialized() && objects != null
                     && objects.objectIdInSlot(FIRST_WATER_SURFACE_SLOT) == Sonic2ObjectIds.WATER_SURFACE) {
                 // The pair shares one staged renderer to preserve the established surface picture.
-                waterSurfaceManager.render(context.camera(), context.frameCounter());
+                var owner = NativeSstSlotAccess.currentOwner(objects, FIRST_WATER_SURFACE_SLOT);
+                if (owner instanceof WaterSurfaceObjectInstance surface) {
+                    waterSurfaceManager.render(context.camera(), context.frameCounter(), surface);
+                }
             }
         }
     };

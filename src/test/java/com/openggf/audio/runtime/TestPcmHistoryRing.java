@@ -7,6 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class TestPcmHistoryRing {
     @Test
+    void unrepresentableSettingsFallBackToTheDefaultSizeBudget() {
+        int fallback = PcmHistoryRing.capacityFramesFor(44100, "size", 1, 10);
+        assertEquals(fallback, PcmHistoryRing.capacityFramesFor(44100, "size", 1, 4096));
+        assertEquals(fallback, PcmHistoryRing.capacityFramesFor(48000, "time", Integer.MAX_VALUE, 1));
+    }
+
+    @Test
     void diagnosticFingerprintCopiesAllReadablePcmInWrapOrder() {
         PcmHistoryRing history = new PcmHistoryRing(3);
         history.write(new short[] {1, 10, 2, 20}, 2);

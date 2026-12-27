@@ -2,6 +2,9 @@ package com.openggf.level;
 
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameServices;
+import com.openggf.game.session.EngineTiming;
+import com.openggf.game.timing.VIntRunCounter;
+import com.openggf.game.sonic2.scroll.Sonic2ScrollHandlerProvider;
 import com.openggf.game.sonic2.Sonic2;
 import com.openggf.game.sonic2.Sonic2Level;
 import com.openggf.graphics.GraphicsManager;
@@ -43,6 +46,31 @@ class TestSonic2PreparedLevelLoads {
     @BeforeEach
     void boot() {
         HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = BossAct.class, names = {"CNZ2", "OOZ2"})
+    void runwayAndLiveActUseTheSameRipplePhase(BossAct act) throws Exception {
+        var game = (Sonic2) GameServices.level().getGame();
+        var preview = game.prepareHostedEncounter(act.levelIndex, true).call().runwayBackground();
+        int zone = act.ordinal();
+        var live = new Sonic2ScrollHandlerProvider();
+        live.load(GameServices.rom().getRom());
+        live.initForZone(zone, 1, 0, 0);
+        preview.scroll().initForZone(zone, 1, 0, 0);
+        // Arrive at an eighth interrupt while the level clock is still on frame 3.
+        int[] expected = new int[224];
+        int[] projected = new int[224];
+        try (var timing = mockStatic(EngineTiming.class)) {
+            timing.when(EngineTiming::vIntRunCounter).thenReturn(new VIntRunCounter(8));
+            live.getHandler(zone).update(expected, 0, 0, 3, 1);
+        }
+        int arrival = switch (preview.clock()) {
+            case VINT -> 8;
+            case LEVEL_FRAME -> 3;
+        };
+        preview.scroll().getHandler(zone).update(projected, 0, 0, arrival, 1);
+        assertArrayEquals(expected, projected);
     }
 
     @ParameterizedTest

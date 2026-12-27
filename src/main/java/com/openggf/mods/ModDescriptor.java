@@ -34,7 +34,7 @@ public record ModDescriptor(Path jarPath, ModManifest manifest, String sha256,
         Objects.requireNonNull(jarPath, "jarPath");
         Objects.requireNonNull(manifest, "manifest");
         Objects.requireNonNull(sha256, "sha256");
-        if (!sha256.matches("[0-9a-f]{64}")) {
+        if (!isLowerHexSha256(sha256)) {
             throw new IllegalArgumentException("sha256 must be 64 lowercase hexadecimal characters");
         }
         findings = List.copyOf(Objects.requireNonNull(findings, "findings"));
@@ -65,5 +65,14 @@ public record ModDescriptor(Path jarPath, ModManifest manifest, String sha256,
     @Override
     public Path sourcePath() {
         return jarPath;
+    }
+
+    static boolean isLowerHexSha256(String value) {
+        if (value == null || value.length() != 64) return false;
+        for (int i = 0; i < 64; i++) {
+            char c = value.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+        }
+        return true;
     }
 }

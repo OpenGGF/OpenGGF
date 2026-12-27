@@ -26,7 +26,6 @@ import java.util.List;
  * <p>The wall probes ({@code CheckBlockLeft}/{@code CheckBlockRight}) add the byte {@code oXRadius} to X for both directions
  * (Tentou/Main.asm:107-112 loads {@code oXRadius}, which init never sets, so the probe is at X itself).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczTentou extends CczBadnik {
     private int hVel;                // oVar2A (long)
     private int vVel;                // oVar2E (long)
@@ -164,8 +163,7 @@ public final class CczTentou extends CczBadnik {
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, secondSheet ? CczObjectArt.TENTOU2 : CczObjectArt.TENTOU1, tileWord,
-                services().camera().getX());
+        String key = CczObjectArt.key(provider, secondSheet ? CczObjectArt.TENTOU2 : CczObjectArt.TENTOU1, tileWord);
         if (key != null) drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 
@@ -177,7 +175,6 @@ public final class CczTentou extends CczBadnik {
      * frames (animating {@code Ani_TentouBomb}), and explodes (the slot becomes explosion $18 with routine 2 = "not a
      * badnik"). A touch by the player ({@code oColStatus}) explodes it at once. Collision {@code $8B}, priority 2, size 6.
      */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     public static final class Bomb extends CczObject implements TouchResponseProvider, TouchResponseListener,
             ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         /** FM_EXPLODE (Sound Drivers/FM/_Sound IDs.inc:24). */
@@ -254,7 +251,7 @@ public final class CczTentou extends CczBadnik {
             if (routine == 0) return;
             CdObjectArtProvider provider = provider();
             if (provider == null) return;
-            String key = CczObjectArt.key(provider, CczObjectArt.TENTOU_BOMB, tileWord, services().camera().getX());
+            String key = CczObjectArt.key(provider, CczObjectArt.TENTOU_BOMB, tileWord);
             if (key != null) drawFrame(key, mapFrame, false, false);
         }
 

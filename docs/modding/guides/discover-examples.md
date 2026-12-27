@@ -1,11 +1,14 @@
 # Edit a bundled mod from Discover
 
-Choose **Mods → Discover → Bundled with OpenGGF**. On a card with a **SOURCE** badge, open
-Details and scroll to **Edit in Creator Kit**. Press Details again to jump
-there. You'll see the authors, the kit to use, a file to edit and the build
-command. You can read the lesson without installing or enabling anything.
+Open **Mods → Discover**. Choose **Bundled with OpenGGF** if prompted.
+Open an example marked **SOURCE**. In the combined list of downloads and
+examples, open a **Built in** card instead. Look for **Edit in Creator Kit**
+in the details. If the example has a lesson, press Details to jump to it.
+It lists the authors, the kit to use, a file to edit and the build command.
+You can read it without installing or enabling anything.
 
-The standard download includes **MICA and TALON**. The all-mods build
+The standard desktop download includes the **MICA and TALON**, **Time Attack**
+and **Boss Rush** examples. The all-mods build
 includes the other cards below. All five projects and the two-act
 campaign are in the kit, so you can start with any one of them.
 

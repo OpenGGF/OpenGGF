@@ -62,11 +62,12 @@ final class EndView implements RunScreen.RoomView {
         return false;
     }
 
+    private int summaryStart() { return victory ? VICTORY_SUMMARY_AT : SUMMARY_AT; }
+
     @Override
     public void update(Shell shell, RunScreen screen) {
         age++;
-        if (age > SUMMARY_AT + SUMMARY_RISE && (shell.in.accept || shell.in.back || shell.in.mouse.leftPressed())) {
-            shell.run = null;
+        if (age > summaryStart() + SUMMARY_RISE && (shell.in.accept || shell.in.back || shell.in.mouse.leftPressed())) {
             shell.go(new TitleScreen());
         }
     }
@@ -137,7 +138,7 @@ final class EndView implements RunScreen.RoomView {
      * the right beside the victorious hero.
      */
     private void drawSummary(Shell shell, SceneCanvas c, int w) {
-        int start = victory ? VICTORY_SUMMARY_AT : SUMMARY_AT;
+        int start = summaryStart();
         float in = Math.min(1f, Math.max(0f, (age - start) / (float) SUMMARY_RISE));
         if (in <= 0f) {
             return;

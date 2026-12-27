@@ -42,13 +42,15 @@ py -3 tools/build_project.py ../my-ambush
 .\ggfmod.ps1 run ../my-ambush/target/classes
 ```
 
-If the setup guide appears, use **Locate a game** to add your ROM. The fight was designed for Sonic
-on his own in a screen of the original shape, so set that up first. You only have to do it once.
+If the setup guide appears, use **Locate a game** to add your ROM.
+If the example starts at once, hold Escape to reach the game list.
+Set up solo Sonic at the original aspect ratio. You only have to do this once.
 
 1. Choose **Sonic 3&K** in the list, then **Game Setup**.
-2. Set **Borrow from** to **Off**, **Character** to **Sonic**, **Sidekick** to **None** and
-   **Aspect ratio** to 4:3.
-3. Press Escape, choose **Save** and then **Start**.
+2. Set **Borrow from** to **Off** and **Aspect ratio** to 4:3.
+3. Open **Team**. Choose **Sonic** on the first card. Select each follower and
+   choose **Advanced → Remove** until only Sonic remains.
+4. Choose **Done**, save any changes in Game Setup, then choose **Start**.
 
 The Post Two Ambush title appears. Read **How to play**, then choose **Begin ambush**. A mushroom
 enemy warns you, takes aim and fires twice. Move once its marker turns red, and go to the exit when
@@ -172,7 +174,8 @@ research, but it isn't something your mod can load.
 
 This shelf has no original rings. The plan keeps none and adds one recovery ring at `(0x1D70,0x01A8)`.
 
-All of these are rejected.
+Try these separately. Most fail on construction or when you call `validatePattern`.
+The ring identity check happens later.
 
 ```java
 // A plan cannot name another owner's factory.
@@ -182,8 +185,9 @@ new LevelPlacementPlan.ObjectAddition("other-owner:shot", 100, 100, 0, 0);
 new LevelPlacementPlan.Bounds(0, 0, 1025, 200);
 
 // A coordinate match does not authorize inventing a native placement identity.
-// An absent RingSpawn placementId causes owner-attributed assembly failure.
-new RingSpawn(100, 100, 999999);
+// This constructs a ring. Putting it in a retention list fails at level load
+// if the decoded level has no matching ring inside the bounds.
+var inventedRing = new RingSpawn(100, 100, 999999);
 
 // Added rings must be inside their plan and must not duplicate any native ring.
 new LevelPlacementPlan.RingAddition(-1, 100);

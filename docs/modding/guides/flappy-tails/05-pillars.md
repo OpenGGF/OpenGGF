@@ -58,7 +58,11 @@ To keep memory small, `Course` generates gates just before they enter the right 
 Tails' hitbox comes from the ROM's player touch box (`Touch_NoInstaShield`), extending 8 pixels left and right of his centre and `y_radius - 3` (12 pixels) above and below. A gate scores as soon as its midpoint passes Tails' centre, playing `sfx_BlueSphere` (the special stage's chime). Tails crashes if his touch box overlaps a pillar outside the gap or if his feet touch the ground.
 
 ```java
-if (!gate.passed && gate.x + ZoneArt.PILLAR_WIDTH / 2 < x) { gate.passed = true; score++; ... }
+if (!gate.passed && gate.x + ZoneArt.PILLAR_WIDTH / 2 < x) {
+    gate.passed = true;
+    score++;
+    ctx.audio().playSfx(SFX_GATE);
+}
 if (x + HALF_WIDTH > gate.x && x - HALF_WIDTH < gate.right()
         && (y - HALF_HEIGHT < gate.top() || y + HALF_HEIGHT > gate.bottom())) crash = true;
 ```

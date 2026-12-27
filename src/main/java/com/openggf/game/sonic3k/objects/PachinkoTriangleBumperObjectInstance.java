@@ -110,6 +110,9 @@ public class PachinkoTriangleBumperObjectInstance extends AbstractObjectInstance
         }
 
         player.setAir(true);
+        // loc_49B9E restores the air move and clears the roll-jump lock.
+        player.setDoubleJumpFlag(0);
+        player.setRollingJump(false);
         player.setPushing(false);
         player.setJumping(false);
         player.setOnObject(false);

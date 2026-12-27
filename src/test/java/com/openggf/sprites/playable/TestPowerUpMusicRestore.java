@@ -23,6 +23,7 @@ import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -60,6 +61,23 @@ class TestPowerUpMusicRestore {
         audio.setBackend(new NullAudioBackend());
         audio.resetState();
         SessionManager.clear();
+    }
+
+    @Test
+    void gettingAirRestartsTheBossTrackOnlyWhileTheBossOwnsIt() {
+        var drowning = player.getDrowningController();
+        try {
+            for (int id : new int[] {0, com.openggf.game.sonic3k.constants.Sonic3kObjectIds.HCZ_END_BOSS, 0}) {
+                GameServices.gameState().setCurrentBossId(id);
+                drowning.setRemainingAirFromFixedCountdown(12);
+                drowning.performFixedCountdownAirEvent(true);
+                audio.commandTimeline().clear();
+                drowning.replenishAir();
+                assertEquals(List.of(id == 0 ? LEVEL_MUSIC : Sonic3kMusic.MINIBOSS.id), musicRequests());
+            }
+        } finally {
+            GameServices.gameState().setCurrentBossId(0);
+        }
     }
 
     @Test
@@ -122,6 +140,21 @@ class TestPowerUpMusicRestore {
         } finally {
             GameServices.gameState().setCurrentBossId(0);
         }
+    }
+
+    /** A custom level's own track has no number, and invincibility or air music must still end with it. */
+    @Test
+    void aLevelWithItsOwnTrackGetsItBack() {
+        installLevelMusic(-1);
+        player.setInvincibleFrames(1);
+        player.tickStatus();
+        verify(GameServices.level()).playCurrentLevelMusic();
+
+        var drowning = player.getDrowningController();
+        drowning.setRemainingAirFromFixedCountdown(11);
+        drowning.takeCountdownAudio(null, true);
+        drowning.replenishAir();
+        verify(GameServices.level(), org.mockito.Mockito.times(2)).playCurrentLevelMusic();
     }
 
     /** ROM: {@code cmpi.b #12,air_left(a0)} — don't change music while drowning. */

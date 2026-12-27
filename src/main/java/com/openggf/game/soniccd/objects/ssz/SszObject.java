@@ -13,7 +13,6 @@ import java.util.List;
  * bits 0-1), {@code MoveObject} and the sheet lookup. Shipped {@code FixBugs = 0}: each routine is modelled
  * as assembled.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 abstract class SszObject extends CdObject {
 
     /** oRoutine, a byte stepping by 2. */
@@ -95,7 +94,7 @@ abstract class SszObject extends CdObject {
         if (!initialised) return;
         CdObjectArtProvider provider = artProvider();
         if (provider == null) return;
-        String key = SszObjectArt.key(provider, sheetKind(), tileWord, cameraX());
+        String key = SszObjectArt.key(provider, sheetKind(), tileWord);
         if (key != null) drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 

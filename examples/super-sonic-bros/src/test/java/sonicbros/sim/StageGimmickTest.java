@@ -58,6 +58,21 @@ class StageGimmickTest {
         return f;
     }
 
+    @Test void aLaserOpeningAnEggmanMonitorTriggersTheTrapOnTheShooter() {
+        Match m = match(Arena.flat(288, true), new Rules());
+        Fighter opener = m.fighters.getFirst();
+        opener.spawn(-80, 1);
+        var trap = new Item(Item.EGGMAN, 20, opener.y);
+        m.items.add(trap);
+        var laser = new Projectile.Def(Projectile.K_LASER, 7, 0, 0, 44, 5,
+                Hit.of(0, 0, 0, 0, 5, 5, 25, 25, 20), null, 0, false, true, 2, false);
+        m.projectiles.add(new Projectile(laser, opener, 13, opener.y - 10, 1));
+        step(m, Pad.none());
+        assertTrue(trap.dead);
+        assertEquals(14.0, opener.damage, .001);
+        assertEquals(0.0, m.fighters.get(1).damage, .001);
+    }
+
     @Test void movingPlatformsCarryTheirRiderWithoutSlipping() {
         List<Motion> motions = List.of(new Motion.Swing(0x0A, 0x20, false, false), new Motion.Swing(0x1E, 0x40, false, true),
                 new Motion.Swing(0x0A, 0x20, true, false), new Motion.Circle(64, 64, 1));
@@ -290,5 +305,57 @@ class StageGimmickTest {
             best = Math.max(best, Math.abs(f.vx));
         }
         return best;
+    }
+
+    @Test void throwsReleaseInTheChosenDirectionFromEitherSide() {
+        for (int facing : new int[]{-1, 1}) for (int direction : new int[]{-1, 1}) {
+            var m = match(Arena.flat(288, false), new Rules());
+            Fighter f = m.fighters.getFirst(), victim = m.fighters.getLast();
+            f.facing = facing;
+            f.grab(victim);
+            f.timer = 7;
+            f.step(new Pad(direction < 0 ? Pad.LEFT : Pad.RIGHT, 0));
+            for (int i = 0; i < 60 && f.holding != null; i++) f.step(Pad.none());
+            assertNull(f.holding);
+            assertEquals(direction, victim.pendingLaunchDirection);
+        }
+    }
+
+    @Test void attackBufferedWhileDownSurvivesUntilGetUp() {
+        Fighter f = match(Arena.flat(288, false), new Rules()).fighters.getFirst();
+        f.state = Fighter.State.LYING;
+        f.timer = 7;
+        f.step(new Pad(Pad.ATTACK, Pad.ATTACK));
+        for (int i = 0; i < 3; i++) f.step(Pad.none());
+        assertEquals(FighterDef.Slot.GETUP_ATTACK, f.moveSlot);
+    }
+
+    @Test void climbAndRollVacateTheLedge() {
+        for (int button : new int[]{Pad.RIGHT, Pad.SHIELD}) {
+            var m = match(Arena.flat(288, false), new Rules());
+            Fighter f = m.fighters.getFirst();
+            m.ledgeOwner[0] = f;
+            f.state = Fighter.State.LEDGE;
+            f.ledgeSide = -1;
+            f.timer = 9;
+            f.step(new Pad(button, button));
+            assertEquals(button == Pad.RIGHT ? Fighter.State.LEDGE_CLIMB : Fighter.State.LEDGE_ROLL, f.state);
+            assertNull(m.ledgeOwner[0]);
+        }
+    }
+
+    @Test void secondSpinDashGetsItsOwnAirTime() {
+        Fighter f = match(Arena.flat(288, false), new Rules()).fighters.getFirst();
+        for (int attempt = 0; attempt < 2; attempt++) {
+            f.spawn(0, 1);
+            f.startMove(FighterDef.Slot.SSPEC);
+            f.moveFrame = f.move.loopTo;
+            f.ground = -1;
+            f.y = -140;
+            f.step(Pad.none());
+            assertTrue(f.rolling);
+            for (int i = 1; i <= 14; i++) f.step(Pad.none());
+            assertEquals(Fighter.State.AIR, f.state);
+        }
     }
 }

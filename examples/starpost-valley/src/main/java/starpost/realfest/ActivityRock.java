@@ -18,6 +18,6 @@ public final class ActivityRock extends AbstractObjectInstance implements ModRew
  }
  public void appendRenderCommands(List<GLCommand> commands) {
   var s=services().gameService(ActivitySession.class); if(hit||s==null||!s.active()) return;
-  if(art==null) art=new ActivityPresentation(s); art.rock(services(),s,spawn.x(),spawn.y());
+  if(art==null) art=s.presentation(); art.rock(services(),s,spawn.x(),spawn.y());
  }
 }

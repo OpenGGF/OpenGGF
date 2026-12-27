@@ -265,10 +265,22 @@ class TestLevelPriorityPass {
                 byte[] expected = terrainPixels(level, viewport, false);
                 byte[] expectedMask = RgbaTextureTestReadback.read(graphics.getTilePriorityFBO().getTextureId(), 0, 0, width, height);
                 assertNotEquals(expectedMask[0], expectedMask[8 * 4], "Both priorities must be visible");
+                if (driver.isEmbedded()) {
+                    // An uncleared terrain target must replace stale priority even over empty tiles.
+                    var terrain = com.openggf.level.render.BackgroundRendererInternalAccess.terrainWithPriority(
+                            graphics.getBackgroundRenderer(), width, height);
+                    terrain.begin();
+                    try {
+                        glClearColor(1, 1, 1, 1);
+                        glClear(GL_COLOR_BUFFER_BIT);
+                    } finally {
+                        terrain.end();
+                    }
+                }
                 var calls = mock(GlDriver.class, delegatesTo(driver));
                 GL.install(calls);
                 assertArrayEquals(expected, terrainPixels(level, viewport, true));
-                verify(calls, times(driver.isEmbedded() ? 2 : 1)).glClearBufferfv(eq(GL_COLOR), eq(0), any(FloatBuffer.class));
+                verify(calls).glClearBufferfv(eq(GL_COLOR), eq(0), any(FloatBuffer.class));
                 assertTarget(0, 0, viewport);
                 assertArrayEquals(expectedMask, RgbaTextureTestReadback.read(
                         graphics.getTilePriorityFBO().getTextureId(), 0, 0, width, height));
@@ -294,7 +306,7 @@ class TestLevelPriorityPass {
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                 clearInvocations(calls);
                 assertArrayEquals(blended, terrainPixels(level, viewport, true));
-                verify(calls, times(driver.isEmbedded() ? 2 : 1)).glClearBufferfv(eq(GL_COLOR), eq(0), any(FloatBuffer.class));
+                verify(calls).glClearBufferfv(eq(GL_COLOR), eq(0), any(FloatBuffer.class));
 
                 // Keep the original mask semantics on overlapping high tiles. The
                 // rear plane can hide sprites even behind a low foreground pixel.

@@ -299,17 +299,17 @@ public final class FishArt {
         };
         switch (pattern) {
             case "spots" -> {
-                rows[1] = ".kkFFfFFFfFFkk.kk".substring(0, 16);
+                rows[1] = ".kkFFfFFFfFkk.kk";
                 rows[3] = "kFFFFfFFFFfFFFfk";
             }
             case "stripes" -> {
-                rows[1] = ".kkFfFFfFFfFkk.kk".substring(0, 16);
+                rows[1] = ".kkFfFFfFFfkk.kk";
                 rows[2] = "kwkFfFFfFFfFFkFk";
                 rows[3] = "kFFFfFFfFFfFFFfk";
             }
             case "streak" -> rows[2] = "kwkFwwwwwwwFFkFk";
             case "stars" -> {
-                rows[1] = ".kkFFyFFFFyFkk.kk".substring(0, 16);
+                rows[1] = ".kkFFyFFFFykk.kk";
                 rows[3] = "kFFFFFFyFFFFFFfk";
             }
             default -> {

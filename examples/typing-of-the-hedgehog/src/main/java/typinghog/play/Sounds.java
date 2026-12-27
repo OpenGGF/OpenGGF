@@ -15,6 +15,22 @@ public final class Sounds {
         TALLY, TALLY_END
     }
 
+    /** Only a monitor, never No-Fail grace, takes ownership of the level music. */
+    static final class MonitorMusic {
+        private boolean active;
+
+        void requested(Cue cue) {
+            // The 1-up jingle restores the underlying music itself.
+            if (cue != Cue.EXTRA_LIFE_MUSIC) active = cue == Cue.INVINCIBLE_MUSIC;
+        }
+
+        boolean restoreOnExpiry(int remaining) {
+            if (remaining != 0 || !active) return false;
+            active = false;
+            return true;
+        }
+    }
+
     private final Map<Cue, Integer> ids = new HashMap<>();
 
     public static Sounds parse(String text) {

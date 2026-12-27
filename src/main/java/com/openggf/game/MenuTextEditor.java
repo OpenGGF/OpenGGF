@@ -48,6 +48,8 @@ public final class MenuTextEditor {
     private Composition composition = Composition.EMPTY;
     private int caret;
     private boolean trailingCaret;
+    /** Ctrl+A: the next character, paste or delete replaces the whole value; any caret movement lets go again. */
+    private boolean allSelected;
     private int horizontalOffset;
     private int page;
     private int cell;
@@ -71,7 +73,17 @@ public final class MenuTextEditor {
         return window == null ? null : window.readClipboard();
     };
 
-    /** Allows the address editor to paste a complete LAN invite with Ctrl/Cmd+V. */
+    private java.util.function.Consumer<String> clipboardWriter = text -> {
+        var window = com.openggf.platform.PlatformRuntime.window();
+        if (window != null) window.writeClipboard(text);
+    };
+
+    /** Where Ctrl/Cmd+C puts the field's text. */
+    public void setClipboardWriter(java.util.function.Consumer<String> clipboardWriter) {
+        this.clipboardWriter = Objects.requireNonNull(clipboardWriter, "clipboardWriter");
+    }
+
+    /** Where Ctrl/Cmd+V takes its text from: a LAN invite, a file path, a name. */
     public void setClipboardReader(Supplier<String> clipboardReader) {
         this.clipboardReader = Objects.requireNonNull(clipboardReader, "clipboardReader");
     }
@@ -183,6 +195,7 @@ public final class MenuTextEditor {
         if (footer == 1) { if (keypadFocused) chooseCell(); else accept(); return; }
         if (mouse != null && mouse.click() && mouse.over(8, 37, frame.width() - 16, 31)) {
             keypadFocused = false;
+            allSelected = false;
             return;
         }
         if (mouse != null && (mouse.moved() || mouse.click())) {
@@ -195,10 +208,20 @@ public final class MenuTextEditor {
             }
         }
         // Physical typing edits the field directly; device presentation never owns focus.
-        boolean paste = mode == Mode.ADDRESS
-                && (input.isPhysicalControlDown() || input.isPhysicalSuperDown())
-                && MenuInput.textKeyPressed(input, GLFW_KEY_V);
-        if (paste) {
+        boolean command = input.isPhysicalControlDown() || input.isPhysicalSuperDown();
+        if (command && MenuInput.textKeyPressed(input, GLFW_KEY_A)) {
+            keypadFocused = false;
+            setCaret(value.length());
+            allSelected = !value.isEmpty();
+            return;
+        }
+        // A field is one line and is selected as a whole, so copying takes all of it.
+        if (command && MenuInput.textKeyPressed(input, GLFW_KEY_C) && !value.isEmpty()) {
+            clipboardWriter.accept(value);
+            MenuFeedback.emit(CONFIRM);
+            return;
+        }
+        if (command && MenuInput.textKeyPressed(input, GLFW_KEY_V)) {
             String copied = clipboardReader.get();
             if (copied != null && !copied.isEmpty()) {
                 keypadFocused = false;
@@ -285,8 +308,14 @@ public final class MenuTextEditor {
         textLease = null;
         composition = Composition.EMPTY;
     }
+    private void replaceSelection() {
+        if (!allSelected) return;
+        value = "";
+        setCaret(0);
+    }
     private void insert(String text) {
         error = null;
+        replaceSelection();
         StringBuilder accepted = new StringBuilder();
         int remaining = Math.max(0, maxLength - value.codePointCount(0, value.length()));
         for (int offset = 0; offset < text.length();) {
@@ -316,6 +345,7 @@ public final class MenuTextEditor {
     private void setCaret(ShapedLine.Caret point) {
         caret = point.index();
         trailingCaret = point.trailing();
+        allSelected = false;
     }
     private void setCaret(int index) { setCaret(fieldLine().caretAt(index)); }
     private void moveToEdge(int direction) { setCaret(fieldLine().edgeCaret(direction)); }
@@ -325,6 +355,7 @@ public final class MenuTextEditor {
         setCaret(fieldLine().moveCaret(caretPoint(), direction));
     }
     private void eraseBefore() {
+        if (allSelected) { replaceSelection(); error = null; return; }
         if (caret <= 0) return;
         int previous = Graphemes.previous(value, caret);
         value = value.substring(0, previous) + value.substring(caret);
@@ -332,6 +363,7 @@ public final class MenuTextEditor {
         error = null;
     }
     private void eraseAfter() {
+        if (allSelected) { replaceSelection(); error = null; return; }
         if (caret >= value.length()) return;
         value = value.substring(0, caret) + value.substring(Graphemes.next(value, caret));
         setCaret(caret);
@@ -381,6 +413,8 @@ public final class MenuTextEditor {
         if (position >= horizontalOffset + room) horizontalOffset = position - room + 1;
         int caretX = 15 + position - horizontalOffset;
         if (font instanceof MenuPixelFont menu) {
+            if (allSelected) menu.fillRect(15, 43 - line.above(), Math.min(room, line.width() - horizontalOffset),
+                    line.metrics().lineHeight(), .25f, .5f, .95f, .8f);
             menu.drawTextWindow(line, 15, 43, room, horizontalOffset, 1, 1, 1, 1, 1);
             CompositionPresentation.underline(menu, line, composition, caret, 15, 43, room, horizontalOffset);
             if (!composition.isEmpty() || ticks % 60 < 40) menu.fillRect(caretX, 42 - line.above(), 1,
@@ -479,6 +513,8 @@ public final class MenuTextEditor {
         if (position >= horizontalOffset + room) horizontalOffset = position - room + 1;
         int caretX = 15 + position - horizontalOffset;
         if (font instanceof MenuPixelFont menu) {
+            if (allSelected) menu.fillRect(15, 45 - line.above(), Math.min(room, line.width() - horizontalOffset),
+                    line.metrics().lineHeight(), .25f, .5f, .95f, .8f);
             menu.drawTextWindow(line, 15, 45, room, horizontalOffset, 1, 1, 1, 1, 1);
             CompositionPresentation.underline(menu, line, composition, caret, 15, 45, room, horizontalOffset);
             if (!composition.isEmpty() || ticks % 60 < 40) menu.fillRect(caretX, 45 - line.above(), 1,

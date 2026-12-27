@@ -18,6 +18,19 @@ class TestRecordingBlobStore {
     private static final String OTHER_HASH = "b".repeat(64);
 
     @Test
+    void equalPrefixDoesNotHideDamageBeyondTheFirstBuffer(@TempDir Path dir) throws Exception {
+        byte[] upload = new byte[8193];
+        byte[] damage = upload.clone();
+        damage[8192] = 9;
+        Files.write(dir.resolve(HASH), damage);
+        var store = new RecordingBlobStore(dir);
+        assertTrue(store.putIfWithinLimit(HASH, upload, upload.length));
+        assertEquals(0, upload[8192]);
+        assertEquals(0, Files.readAllBytes(dir.resolve(HASH))[8192]);
+        assertEquals(upload.length, store.totalBytes());
+    }
+
+    @Test
     void accountsForExistingWritesOverwritesAndRetentionWithoutRescanning(@TempDir Path dir) throws Exception {
         Files.write(dir.resolve(HASH), new byte[]{1, 2, 3});
         RecordingBlobStore store = new RecordingBlobStore(dir);
@@ -44,7 +57,10 @@ class TestRecordingBlobStore {
         Files.write(dir.resolve(HASH), corrupt);
         RecordingBlobStore store = new RecordingBlobStore(dir);
 
+        byte[] original = validatedUpload.clone();
         assertTrue(store.putIfWithinLimit(HASH, validatedUpload, corrupt.length));
+        assertArrayEquals(original, validatedUpload);
+        assertArrayEquals(original, Files.readAllBytes(dir.resolve(HASH)));
 
         assertArrayEquals(validatedUpload, store.get(HASH).orElseThrow());
         assertEquals(validatedUpload.length, store.totalBytes());

@@ -167,6 +167,18 @@ public final class ShopRoom implements Room {
             default -> state.addPotion(item.potion());
         }
         sold.set(index, true);
+        if (item.kind().equals(RELIC)) {
+            Relic bought = state.relic(item.relicId());
+            for (int i = 0; i < items.size(); i++) {
+                if (sold.get(i)) continue;
+                Item stock = items.get(i);
+                int price = Math.max(0, bought.modifyShopPrice(state, stock.price()));
+                if (price != stock.price()) {
+                    items.set(i, new Item(stock.kind(), stock.card(), stock.relicId(), stock.potion(),
+                            price, stock.onSale()));
+                }
+            }
+        }
         for (Relic relic : state.relics()) {
             relic.onShopPurchase(state);
         }

@@ -16,7 +16,6 @@ import java.util.List;
  * are negated, so the pair moves in opposition; the twin deletes itself when the entry's slot stops being ID $48.
  * SolidObject runs before the move while the block is rising and after it otherwise (:66-96).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjTwinMoveBlock extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     /** byte_20D8E6 (byte_20D8E6, objects/r4/twin_move_block.asm:118-126): count, acceleration, initial speed. */
     private static final int[][] CYCLE = {{0x80, -4, 0x200}, {0x80, -4, 0}, {0x80, 4, -0x200}, {0x80, 4, 0}};

@@ -478,17 +478,14 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
                         // Read big-endian Genesis color: ----BBB0GGG0RRR0
                         int genesisColor = ((paletteData[byteOffset] & 0xFF) << 8) |
                                 (paletteData[byteOffset + 1] & 0xFF);
-                        int r = ((genesisColor >> 1) & 0x7) * 36;
-                        int g = ((genesisColor >> 5) & 0x7) * 36;
-                        int b = ((genesisColor >> 9) & 0x7) * 36;
-                        resultsPalettes[line].setColor(c, new Palette.Color((byte) r, (byte) g, (byte) b));
+                        resultsPalettes[line].getColor(c).fromSegaFormat(genesisColor);
                     }
                 }
             }
             paletteLoaded = true;
             LOGGER.fine("Loaded results palette (4 lines, 64 colors)");
 
-        } catch (Exception e) {
+        } catch (IOException e) {
             LOGGER.warning("Failed to load palette: " + e.getMessage());
             paletteLoaded = false;
         }
@@ -1333,7 +1330,7 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
 
     /**
      * Renders collected emeralds using ROM art.
-     * From s2.asm Obj6F_Emerald0:
+     * Obj6F_Emerald0 (s2.asm:28295-28303):
      *   btst #0,(Vint_runcount+3).w  ; test bit 0 of frame counter
      *   beq.s +                       ; skip display on even frames
      *   bsr.w DisplaySprite           ; display on odd frames only
@@ -1356,7 +1353,7 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
 
             if (hasThisEmerald) {
                 // ROM-accurate flash: display on odd frames only (btst #0)
-                if ((totalFrames & 1) != 0) {
+                if ((vIntRunCount & 1) != 0) {
                     // Fixed positions from EMERALD_POSITIONS - no sliding
                     int emeraldX = baseX + EMERALD_POSITIONS[i][0];
                     int emeraldY = baseY + EMERALD_POSITIONS[i][1];
@@ -1388,7 +1385,7 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
 
             if (hasThisEmerald) {
                 // ROM-accurate flash: display on odd frames only (btst #0)
-                if ((totalFrames & 1) != 0) {
+                if ((vIntRunCount & 1) != 0) {
                     // Fixed positions from EMERALD_POSITIONS - no sliding
                     int emeraldX = EMERALD_POSITIONS[i][0];
                     int emeraldY = EMERALD_POSITIONS[i][1];

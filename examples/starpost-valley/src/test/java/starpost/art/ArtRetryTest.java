@@ -14,7 +14,7 @@ import starpost.scene.StarpostScene;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Original fixture pixels test failure recovery; canonical ROM pixels remain an engine check. */
-class ArtRetryTest {
+public class ArtRetryTest {
     @Test void ruinsFailedBankRecoversAndRepeatedMissingMissileIsBounded() throws Exception {
         Fixture f = new Fixture();
         RuinsArt ruins = ruins(f.art(), f);
@@ -151,7 +151,7 @@ class ArtRetryTest {
         catch (NoSuchMethodException old) { return new FestivalArt(art, f.s2); }
     }
 
-    static final class Fixture {
+    public static final class Fixture {
         long ticks;
         int spriteLoads, tileLoads, musicLoads, musicStops, paletteLoads, tileFailureAt = -1, paletteFailureAt = -1;
         int[] lastPalette;
@@ -180,7 +180,7 @@ class ArtRetryTest {
                 default -> throw new UnsupportedOperationException(m.getName());
             });
         final SceneRomArt s1 = rom("s1"), s3k = rom("s3k"), s2 = rom("s2");
-        Art art() { return new Art(s1, s3k, () -> ticks, "starpost-valley"); }
+        public Art art() { return new Art(s1, s3k, () -> ticks, "starpost-valley"); }
         SceneRomArt rom(String game) {
             return (SceneRomArt) Proxy.newProxyInstance(SceneRomArt.class.getClassLoader(), new Class<?>[] {SceneRomArt.class},
                 (p, m, a) -> switch (m.getName()) {
@@ -193,12 +193,21 @@ class ArtRetryTest {
                     case "sprites" -> { spriteLoads++; if (failure != null) throw failure; lastPalette = ((int[]) a[1]).clone(); yield set; }
                     case "character", "characterAccessory" -> set;
                     case "hasTitleCard" -> false;
-                    case "read" -> { byte[] bytes = new byte[(int) a[1]]; if (bytes.length == 4) bytes[1] = 1; yield bytes; }
+                    case "read" -> {
+                        byte[] bytes = new byte[(int) a[1]];
+                        if (bytes.length == 4) bytes[1] = 1;
+                        // The dust and tail animation tables share a single stationary frame here.
+                        if (bytes.length == 52 || bytes.length == 100) {
+                            for (int i = 1; i < 32; i += 2) bytes[i] = 32;
+                            bytes[34] = -1;
+                        }
+                        yield bytes;
+                    }
                     case "tiles" -> { tileLoads++; if (tileLoads == tileFailureAt || alwaysS3TilesFail && game.equals("s3k")) throw new IllegalArgumentException("tile decode"); yield picture((int) a[3] * 8, (int) a[4] * 8); }
                     default -> throw new UnsupportedOperationException(m.getName());
                 });
         }
-        SceneContext context() {
+        public SceneContext context() {
             SceneArt source = (SceneArt) Proxy.newProxyInstance(SceneArt.class.getClassLoader(), new Class<?>[] {SceneArt.class},
                 (p, m, a) -> m.getName().equals("rom") ? (a == null || a.length == 0 ? s3k : a[0].equals("s1") ? s1 : s2) : null);
             SceneAudio audio = (SceneAudio) Proxy.newProxyInstance(SceneAudio.class.getClassLoader(), new Class<?>[] {SceneAudio.class},
@@ -208,5 +217,61 @@ class ArtRetryTest {
         }
         static int[] palette(int count) { int[] result = new int[count]; Arrays.fill(result, 0xFF123456); return result; }
         static SceneImage picture(int w, int h) { int[] pixels = new int[w * h]; Arrays.fill(pixels, 0xFF123456); return new SceneImage(w, h, pixels); }
+    }
+
+    @Test void wideAndTallInventoryIconsKeepTheirProportions() throws Exception {
+        var fit = ItemIcons.class.getDeclaredMethod("fit", SceneImage.class);
+        fit.setAccessible(true);
+        for (int[] dimensions : new int[][]{{48, 27, 16, 9}, {27, 48, 9, 16}, {8, 8, 8, 8}}) {
+            var original = new SceneImage(dimensions[0], dimensions[1], new int[dimensions[0] * dimensions[1]]);
+            var icon = (SceneImage) fit.invoke(null, original);
+            assertEquals(dimensions[2], icon.width());
+            assertEquals(dimensions[3], icon.height());
+        }
+    }
+
+    @Test void theTailOfEachLongFishKeepsTheSameSilhouette() throws Exception {
+        var fish = starpost.fishing.FishArt.class.getDeclaredMethod("fish", String.class);
+        fish.setAccessible(true);
+        var plain = (SceneImage) fish.invoke(null, "spindash_shad");
+        for (String id : List.of("drizzle_trout", "loop_pike", "starlight_eel")) {
+            var picture = (SceneImage) fish.invoke(null, id);
+            for (int x = 0; x < plain.width(); x++) for (int y = 0; y < plain.height(); y++) {
+                assertEquals(plain.pixel(x, y) >>> 24, picture.pixel(x, y) >>> 24, id);
+            }
+        }
+    }
+
+    @Test void ringPickupsSharePresentationOnlyWithinOneActivity() throws Exception {
+        var shell = starpost.scene.PersistenceTest.festivalShell();
+        var play = new starpost.scene.PlayScreen(shell);
+        var session = new starpost.realfest.ActivitySession();
+        var town = new starpost.realtown.TownSession();
+        var type = com.openggf.level.objects.ObjectServices.class;
+        var services = (com.openggf.level.objects.ObjectServices) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{type}, (p, m, args) -> session);
+        var ring = starpost.realfest.ActivityRing.class;
+        var collected = ring.getDeclaredField("collected");
+        collected.setAccessible(true);
+        var presentation = ring.getDeclaredField("presentation");
+        presentation.setAccessible(true);
+        Object previous = null;
+        for (int round = 0; round < 2; round++) {
+            session.prepare(shell, play, town, "hunt", 60);
+            Object shared = null;
+            for (int i = 0; i < 2; i++) {
+                var pickup = new starpost.realfest.ActivityRing(
+                        new com.openggf.level.objects.ObjectSpawn(10, 20, 1, i, 0, false, 20, i));
+                pickup.setServices(services);
+                collected.setBoolean(pickup, true);
+                pickup.appendRenderCommands(new java.util.ArrayList<>());
+                var current = presentation.get(pickup);
+                assertNotNull(current);
+                if (shared != null) assertSame(shared, current);
+                shared = current;
+            }
+            assertNotSame(previous, shared);
+            previous = shared;
+        }
     }
 }

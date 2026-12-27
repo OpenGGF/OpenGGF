@@ -10,6 +10,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -19,7 +20,7 @@ public final class PresenceManager implements AutoCloseable {
     private static final long TIMER_UPDATE_INTERVAL_MS = 15_000L;
     private static final Duration CLOSE_TIMEOUT = Duration.ofSeconds(1);
 
-    private final boolean configuredEnabled;
+    private BooleanSupplier pendingRunPolicy;
     private final boolean showTimer;
     private final boolean showZone;
     private final PresenceSnapshotProvider snapshotProvider;
@@ -58,9 +59,20 @@ public final class PresenceManager implements AutoCloseable {
                     PresenceFormatter formatter,
                     PresenceClient client,
                     LongSupplier clockMillis,
+                    BooleanSupplier runPolicy) {
+        this(configuredEnabled, showTimer, showZone, snapshotProvider, formatter, client, clockMillis);
+        pendingRunPolicy = Objects.requireNonNull(runPolicy);
+    }
+
+    PresenceManager(boolean configuredEnabled,
+                    boolean showTimer,
+                    boolean showZone,
+                    PresenceSnapshotProvider snapshotProvider,
+                    PresenceFormatter formatter,
+                    PresenceClient client,
+                    LongSupplier clockMillis,
                     Duration closeTimeout,
                     LongSupplier nanoTime) {
-        this.configuredEnabled = configuredEnabled;
         this.showTimer = showTimer;
         this.showZone = showZone;
         this.snapshotProvider = Objects.requireNonNull(snapshotProvider, "snapshotProvider");
@@ -77,8 +89,18 @@ public final class PresenceManager implements AutoCloseable {
     }
 
     public void tick() {
-        if (!configuredEnabled || !enabledForRun || closed.get()) {
+        if (!enabledForRun || closed.get()) {
             return;
+        }
+        // Engine constructs GameLoop before opening its window. Check once on the game
+        // thread after show(), before capturing a snapshot or scheduling any Discord IPC.
+        if (pendingRunPolicy != null) {
+            boolean allowed = pendingRunPolicy.getAsBoolean();
+            pendingRunPolicy = null;
+            if (!allowed) {
+                enabledForRun = false;
+                return;
+            }
         }
         try {
             // RuntimePresenceSnapshotProvider reads gameplay-owned state here,

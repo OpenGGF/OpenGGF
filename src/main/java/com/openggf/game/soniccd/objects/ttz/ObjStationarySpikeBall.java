@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.ttz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -11,7 +10,6 @@ import com.openggf.level.objects.TouchResponseProvider;
 import java.util.List;
 
 /** The stationary $37 hazard, SpikeBallObject (objects/r4/spike_ball.asm:3-18). */
-@CameraRelativeDraw(CameraRelativeDraw.Use.ART_SELECTION)
 final class ObjStationarySpikeBall extends TtzObject
         implements TouchResponseProvider, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
     static final int TILE = 0x0370;

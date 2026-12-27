@@ -19,7 +19,6 @@ import java.util.List;
  * at zero outside the past. CheckTopSolid (:57-85) requires the last draw's
  * on-screen flag and chooses its past-only radius by mapping frame.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczDrumPlatform extends CczObject implements ReevaluatingSolidObject,
         ObjectVisualFacing.NonDirectional {
     /** ObjDrumPlatform_MotionData: velocity (whole pixels), Y radius, mapping frame (:221-240). */
@@ -187,7 +186,7 @@ public final class CczDrumPlatform extends CczObject implements ReevaluatingSoli
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, CczObjectArt.DRUM_PLATFORM, tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, CczObjectArt.DRUM_PLATFORM, tileWord);
         if (key != null) drawFrame(key, mapFrame, false, false);
     }
 

@@ -19,7 +19,6 @@ import java.util.List;
  * leaves a dust object at its position each flip. Collision $25 and $26; priority 1; width $10, Y radius 8; tile $A421.
  * It is deleted by DestroyOnGoodFuture and by CheckObjectDespawn.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczGa extends CczBadnik {
     private int timer;               // oVar2A
     private int hVel;                // oVar2C (long)
@@ -148,8 +147,7 @@ public final class CczGa extends CczBadnik {
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, secondSheet ? CczObjectArt.GA2 : CczObjectArt.GA1, tileWord,
-                services().camera().getX());
+        String key = CczObjectArt.key(provider, secondSheet ? CczObjectArt.GA2 : CczObjectArt.GA1, tileWord);
         if (key != null) drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 

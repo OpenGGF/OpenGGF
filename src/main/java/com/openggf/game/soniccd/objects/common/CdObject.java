@@ -257,9 +257,12 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
         return provider == null ? null : new CdAnimator(provider.image(), table.applyAsInt(provider.entry()), anim);
     }
 
+    /** The sheet's renderer, with the art of the section the level chose last ({@link CdObjectArtProvider#chooseSection}). */
     protected PatternSpriteRenderer art(String key) {
         var renderManager = services().renderManager();
-        PatternSpriteRenderer renderer = renderManager == null ? null : renderManager.getRenderer(key);
+        if (renderManager == null) return null;
+        CdObjectArtProvider provider = artProvider();
+        PatternSpriteRenderer renderer = renderManager.getRenderer(provider == null ? key : provider.sectionKey(key));
         return renderer == null || !renderer.isReady() ? null : renderer;
     }
 

@@ -1,5 +1,6 @@
 package com.openggf.isolation;
 
+import com.openggf.ContentImportService.SharedInstallStatus;
 import com.openggf.data.RomIdentity;
 import com.openggf.data.RomManager;
 import com.openggf.isolation.catalog.SessionCatalog;
@@ -9,6 +10,10 @@ import com.openggf.mods.BundledModSource;
 import com.openggf.mods.catalogue.CatalogueClient;
 import com.openggf.platform.StorageLocations;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -24,13 +29,18 @@ import java.util.Objects;
 
 /**
  * Runs on the player I/O thread. A package is opaque even when bundled. Display text
- * comes from trusted metadata or a filename. A mod manifest is never read here.
+ * comes from trusted metadata, a filename or the card that a worker made of a shared level.
+ * A mod manifest is never read here.
  */
 final class SessionLibrary implements AutoCloseable {
     enum Source { INCLUDED, LOCAL, INSTALLED, CATALOGUE, PICKED, WEBZONE }
     record Entry(Source origin, String id, String label, String version, boolean update, boolean unavailable,
                  SessionPlan.Artifact bundle, Path path, BundledModManifest.Listing display,
-                 SessionCatalog.Listing selection) {
+                 SessionCatalog.Listing selection, SharedLevelCard level) {
+        Entry(Source origin, String id, String label, String version, boolean update, boolean unavailable,
+              SessionPlan.Artifact bundle, Path path, BundledModManifest.Listing display, SessionCatalog.Listing selection) {
+            this(origin, id, label, version, update, unavailable, bundle, path, display, selection, null);
+        }
         SessionCatalog.Offer offer() { return selection == null ? null : selection.offer(); }
         boolean catalog() { return origin == Source.CATALOGUE || origin == Source.INSTALLED; }
 
@@ -133,7 +143,7 @@ final class SessionLibrary implements AutoCloseable {
             for (var path : files.limit(2048).filter(SessionLibrary::packageName)
                     .filter(p -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS))
                     .sorted(Comparator.comparing(Path::getFileName)).limit(FILES_PER_DIRECTORY).toList()) {
-                entries.add(local(path, Source.LOCAL));
+                entries.add(known(local(path, Source.LOCAL)));
             }
         }
     }
@@ -150,7 +160,65 @@ final class SessionLibrary implements AutoCloseable {
         return new Entry(source, name, clean(label), "", false, false, null, path, null, null);
     }
 
-    private static String clean(String text) {
+    /** Adds what a worker once said of this file, if it is a shared level that this library keeps. */
+    private static Entry known(Entry file) {
+        Path note = note(file.path());
+        if (!Files.isRegularFile(note, LinkOption.NOFOLLOW_LINKS) || !file.id().matches("[a-f0-9]{64}-.+")) return file;
+        try (var in = new DataInputStream(new ByteArrayInputStream(readNote(note)))) {
+            var card = SharedLevelCard.read(in, file.id().substring(0, 64));
+            return new Entry(file.origin(), file.id(), card.title(), "", false, false, null, file.path(), null, null, card);
+        } catch (IOException unreadable) {
+            return file; // Still playable like any other package.
+        }
+    }
+
+    private static byte[] readNote(Path note) throws IOException {
+        try (var in = Files.newInputStream(note, LinkOption.NOFOLLOW_LINKS)) {
+            return in.readNBytes(SharedLevelCard.MAX_BYTES);
+        }
+    }
+
+    private static Path note(Path file) { return file.resolveSibling(file.getFileName() + ".level"); }
+
+    /** What adding this level would do. The library keeps one version of a level, as the mods folder does. */
+    static SharedInstallStatus status(Listing listing, SharedLevelCard card) {
+        var status = SharedInstallStatus.NEW;
+        for (var entry : listing.items()) {
+            if (entry.level() == null) {
+                if (entry.origin() != Source.LOCAL && entry.origin() != Source.CATALOGUE && entry.id().equals(card.modId()))
+                    return SharedInstallStatus.CONFLICT_NON_EDITOR;
+            } else if (entry.level().modId().equals(card.modId())) {
+                if (entry.level().sha256().equals(card.sha256())) return SharedInstallStatus.SAME_BYTES;
+                status = SharedInstallStatus.UPDATE_AVAILABLE;
+            }
+        }
+        return status;
+    }
+
+    /** Keeps a shared level that a worker described, in the place of an older version of it. */
+    Entry add(Path file, SharedLevelCard card) throws IOException {
+        var before = list();
+        if (status(before, card) == SharedInstallStatus.CONFLICT_NON_EDITOR) throw new IOException("Another mod has this ID");
+        var picked = local(file, Source.PICKED);
+        if (!SessionPlan.Artifact.local(file).sha256().equals(card.sha256())) throw new IOException("Package changed since inspection");
+        var kept = install(picked).installed();
+        var bytes = new ByteArrayOutputStream();
+        card.write(new DataOutputStream(bytes));
+        Path staging = Files.createTempFile(imports, ".incoming-", ".tmp");
+        try {
+            Files.write(staging, bytes.toByteArray(), LinkOption.NOFOLLOW_LINKS);
+            Files.move(staging, note(kept.path()), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(staging);
+        }
+        for (var old : before.items()) {
+            if (old.level() != null && old.level().modId().equals(card.modId()) && !old.path().equals(kept.path())
+                    && removable(old)) uninstall(old);
+        }
+        return known(kept);
+    }
+
+    static String clean(String text) {
         return text.replaceAll("[\\p{Cc}\\p{Cf}]", " ").strip();
     }
 
@@ -215,7 +283,10 @@ final class SessionLibrary implements AutoCloseable {
         if (!removable(entry)) throw new IOException("Not managed");
         if (entry.origin() == Source.INSTALLED) catalog.uninstall(entry.id());
         else if (entry.origin() == Source.WEBZONE) webZone.remove(entry.bundle().dataPack());
-        else if (Files.isDirectory(imports, LinkOption.NOFOLLOW_LINKS)) Files.deleteIfExists(entry.path());
+        else if (Files.isDirectory(imports, LinkOption.NOFOLLOW_LINKS)) {
+            Files.deleteIfExists(entry.path());
+            Files.deleteIfExists(note(entry.path()));
+        }
     }
 
     void refresh() throws IOException { catalog.refresh(); }
@@ -223,7 +294,7 @@ final class SessionLibrary implements AutoCloseable {
     void releaseTrial() { if (catalog != null) catalog.releaseTrial(); }
     @Override public void close() { if (catalog != null) catalog.close(); }
 
-    private void checkRevocations(Iterable<SessionPlan.Artifact> artifacts) throws IOException {
+    void checkRevocations(Iterable<SessionPlan.Artifact> artifacts) throws IOException {
         catalog.checkRevocations(artifacts);
         var withdrawn = CatalogueClient.sessionWithdrawals(storage.files(), webZone);
         for (var artifact : artifacts) {

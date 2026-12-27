@@ -71,10 +71,15 @@ public final class SszObjectArt {
         art.zoneArt(SszObjectArt.class, () -> new SszObjectArt(art.payload())).registerAll(art, art.image(), art.image().reader());
     }
 
-    /** The renderer key of a Stardust Speedway sheet for the camera's section, or {@code null} when not loaded. */
-    public static String key(CdObjectArtProvider art, String kind, int tileWord, int cameraX) {
+    /** The renderer key of a Stardust Speedway sheet in the level's chosen section, or {@code null} when not loaded. */
+    public static String key(CdObjectArtProvider art, String kind, int tileWord) {
+        return art == null ? null : key(art, kind, tileWord, art.section());
+    }
+
+    /** As above for a given section. */
+    public static String key(CdObjectArtProvider art, String kind, int tileWord, int section) {
         SszObjectArt state = art == null ? null : art.zoneArt(SszObjectArt.class);
-        return state == null ? null : state.sheets.get(index(kind, tileWord, state.section(cameraX)));
+        return state == null ? null : state.sheets.get(index(kind, tileWord, section));
     }
 
     private void registerAll(CdObjectArtProvider art, CdStageImage stage, RomByteReader reader) throws IOException {
@@ -105,12 +110,13 @@ public final class SszObjectArt {
             vram.loadPlc(stage, stageEntry.plcLists(), TITLE_CARD_PLC);
             sectionVram.add(vram);
         }
+        art.useSections(sectionVram, this::section);
         CdAnimalArt.register(art,
                 SszObjectCatalogue.offset(loaded, "animalBaseTiles"),
                 SszObjectCatalogue.offset(loaded, "flyingAnimalMappings"),
                 -1,
                 SszObjectCatalogue.offset(loaded, "flyingAnimalAnimations"),
-                0, 12, sectionVram, this::section);
+                0, 12, sectionVram);
         sheet(art, reader, GROUND_ANIMAL, SszObjectCatalogue.offset(loaded, "groundAnimalMappings"),
                 groundAnimalTile(art));
         sheet(art, reader, MESH, entry.meshMappings(), MESH_TILE);

@@ -5,6 +5,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.AuthoredRules;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
@@ -153,9 +154,14 @@ public class AnimatedStillSpriteInstance extends AbstractObjectInstance
         if (info != null) {
             ObjectRenderManager renderManager = services().renderManager();
             if (renderManager != null) {
+                int kind = shown();
+                SubtypeInfo info = SUBTYPE_TABLE[kind];
                 PatternSpriteRenderer renderer = renderManager.getRenderer(info.artKey);
                 if (renderer != null && renderer.isReady()) {
-                    int localFrame = currentGlobalFrame - info.globalFrameBase;
+                    int[] script = ANIM_SCRIPTS[kind];
+                    int globalFrame = info == this.info ? currentGlobalFrame
+                            : script[1 + animScriptIndex % (script.length - 1)];
+                    int localFrame = globalFrame - info.globalFrameBase;
                     renderer.drawFrameIndex(localFrame, getX(), getY(), false, false);
                     return;
                 }
@@ -166,5 +172,15 @@ public class AnimatedStillSpriteInstance extends AbstractObjectInstance
             placeholder = new PlaceholderObjectInstance(spawn, name);
         }
         placeholder.appendRenderCommands(commands);
+    }
+
+    /** The sprite's own kind, or the first kind that an authored level has the art for. */
+    private int shown() {
+        int own = spawn.subtype() & 0xFF;
+        for (int kind = -1; kind < SUBTYPE_TABLE.length; kind++) {
+            int tried = kind < 0 ? own : kind;
+            if (AuthoredRules.hasArt(services(), SUBTYPE_TABLE[tried].artKey)) return tried;
+        }
+        return own;
     }
 }

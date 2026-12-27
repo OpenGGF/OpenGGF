@@ -15,6 +15,11 @@ final class ScenePng {
             throw new IllegalArgumentException("Empty PNG data");
         }
         try {
+            // Enforce SceneImage's bounds before allocating the decoder's scanlines.
+            var info = PngCodec.info(bytes);
+            if (info.width() > 4096 || info.height() > 4096) {
+                throw new IllegalArgumentException("Image size out of range: " + info.width() + "x" + info.height());
+            }
             PixelImage img = PngCodec.decode(bytes);
             return new SceneImage(img.getWidth(), img.getHeight(), img.pixels());
         } catch (IOException e) {

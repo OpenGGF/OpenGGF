@@ -1,5 +1,7 @@
 package com.openggf.mods.ui;
 
+import com.openggf.game.MenuChrome;
+import com.openggf.mods.ModManifest;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.i18n.UiMessages;
 import com.openggf.mods.InvalidModEntry;
@@ -18,6 +20,9 @@ import com.openggf.mods.ModStateSaveResult;
 import com.openggf.mods.PendingModStateEditor;
 import com.openggf.mods.RepositoryScanFailure;
 import com.openggf.mods.catalogue.CatalogueClient;
+import com.openggf.mods.marketplace.ModShelf;
+import com.openggf.platform.PickedModPackage;
+import com.openggf.graphics.PixelFont;
 import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.game.session.PatternWindowState;
 import com.openggf.mods.code.ModPatternWindowAllocator;
@@ -37,7 +42,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * Pending-state editor for the current catalog. The host activates saved changes
@@ -60,10 +67,11 @@ public final class ModManagerScreen {
     private static final int ACTION_Y = 178;
     private static final int ACTION_HEIGHT = 16;
     private enum Action {
-        DETAILS, ORDER, NOTICES, DISCOVER, APPLY, BACK;
+        PLAY, DETAILS, ORDER, NOTICES, DISCOVER, APPLY, BACK;
 
         String label() {
             return switch (this) {
+                case PLAY -> UiMessages.text("menu.isolated.play");
                 case DETAILS -> UiMessages.text("menu.mods.ui.details");
                 case ORDER -> UiMessages.text("menu.mods.ui.order");
                 case NOTICES -> UiMessages.text("menu.mods.ui.notices");
@@ -87,6 +95,14 @@ public final class ModManagerScreen {
     private static final List<ActionButton> FIXED_WITH_DISCOVER = List.of(
             new ActionButton(Action.DETAILS, 8, 73), new ActionButton(Action.NOTICES, 85, 73),
             new ActionButton(Action.DISCOVER, 162, 73), new ActionButton(Action.BACK, 239, 73));
+    /** Levels without code have Play in place of Order: they compete with no other mod. */
+    private static final List<ActionButton> LEVELS = List.of(
+            new ActionButton(Action.PLAY, 8, 56), new ActionButton(Action.DETAILS, 68, 74),
+            new ActionButton(Action.NOTICES, 146, 76), new ActionButton(Action.APPLY, 226, 86));
+    private static final List<ActionButton> LEVELS_WITH_DISCOVER = List.of(
+            new ActionButton(Action.PLAY, 8, 48), new ActionButton(Action.DETAILS, 60, 58),
+            new ActionButton(Action.NOTICES, 122, 58), new ActionButton(Action.DISCOVER, 184, 66),
+            new ActionButton(Action.APPLY, 254, 58));
     private static final int PROMPT_Y = 112;
     private static final int PROMPT_HEIGHT = 22;
     private static final int[] PROMPT_X = {33, 87, 168};
@@ -107,16 +123,18 @@ public final class ModManagerScreen {
     private final Set<ModCatalogEntry> bundledEntries = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private List<Row> rows = List.of();
-    private List<ActionButton> actions;
     private List<Integer> bundledRows = List.of();
     private ModDiscoverScreen discover;
     private final CatalogueClient catalogue;
+    private final ModLocalCoverLoader localCovers = new ModLocalCoverLoader();
     private ModCatalogueScreen browser;
+    private ModShelfSession shelf;
     private int sourceChoice = -1;
     private String reloadSelection;
     private String lastDiscoveredId;
     private Map<String, Boolean> cartridgeAvailability = Map.of();
     private String locateRomRequest;
+    private String playRequest;
     private String gameFilter;
     private int selectedIndex;
     private int scrollOffset;
@@ -239,22 +257,194 @@ public final class ModManagerScreen {
     }
 
     private List<Object> feedbackState() {
-        return List.of(selectedIndex, detailScrollOffset, actionFocus, selectedAction, detailsPage,
+        return List.of(storedIndex, moreChoice, moreInstalled, selectedIndex, detailScrollOffset, actionFocus, selectedAction, detailsPage,
                 noticesPage, orderPage, orderReading, pageOffset, closeRequested, discardPrompt, promptChoice, confirmChoice, statusMessage, editor.pendingState(),
                 java.util.Optional.ofNullable(armedTrust), java.util.Optional.ofNullable(armedCascade),
-                sourceChoice, discover == null ? false : discover.feedbackState(),
-                browser == null ? false : browser.feedbackState());
+                sourceChoice, playRequest == null ? false : playRequest, discover == null ? false : discover.feedbackState(),
+                browser == null ? false : browser.feedbackState(),
+                shelfOpen() ? shelf.feedbackState() : false);
+    }
+
+    /** Attach before first input. A null snapshot starts a local read. Only Discover refreshes. */
+    public void connectShelf(ModShelf store, ModShelf.Snapshot snapshot, PixelFont font,
+                             Supplier<CompletableFuture<PickedModPackage>> chooseFile) {
+        if (!editor.editable() || shelf != null) throw new IllegalStateException("Cannot attach a store");
+        shelf = new ModShelfSession(store, snapshot, font, chooseFile);
+        installed = new InstalledShelf(shelf);
+        var manifests = new HashMap<String, ModManifest>();
+        descriptorsById.forEach((id, descriptor) -> manifests.put(id, descriptor.manifest()));
+        shelf.manifests(manifests);
+        actionFocus = false;
+        rebuildRows(null);
+    }
+
+    private InstalledShelf installed;
+    private boolean moreInstalled;
+    private int moreChoice;
+    private int storedIndex = -1;
+    private List<ModShelf.Entry> unavailable = List.of();
+    private Map<String, ModShelf.Entry> downloads = Map.of();
+    private ModShelf.Snapshot displayed;
+
+    private void syncInstalled() {
+        var current = shelf.local();
+        if (current == displayed) return;
+        displayed = current;
+        var known = new HashMap<String, ModShelf.Entry>();
+        var extra = new ArrayList<ModShelf.Entry>();
+        for (var entry : current.entries()) {
+            if (entry.installed() == null) continue;
+            if (!descriptorsById.containsKey(entry.id())) {
+                if (gameFilter == null || gameFilter.equals(entry.baseGame()) || "any".equals(entry.baseGame()))
+                    extra.add(entry);
+            } else if (entry.state() != ModShelf.State.ID_CONFLICT) known.put(entry.id(), entry);
+        }
+        unavailable = List.copyOf(extra);
+        downloads = Map.copyOf(known);
+        if (storedIndex >= extra.size()) storedIndex = -1;
+        if (rows.isEmpty() && !extra.isEmpty()) storedIndex = 0;
+    }
+
+    private int installedIndex() { return storedIndex < 0 ? selectedIndex : rows.size() + storedIndex; }
+
+    private ModShelfScreen.Item installedItem(int index) {
+        if (index >= rows.size()) return new ModShelfScreen.Item(null, unavailable.get(index - rows.size()));
+        Row row = rows.get(index);
+        if (row.descriptor() == null) return null;
+        var entry = downloads.get(row.identity());
+        if (entry != null && !isBundled(row.descriptor())) return new ModShelfScreen.Item(null, entry);
+        return new ModShelfScreen.Item(new ModDiscoverScreen.Listing(index, row.descriptor().manifest(), toView(row)), null);
+    }
+
+    private DiscoverShelfView.Row installedRow(int index) {
+        var item = installedItem(index);
+        if (item == null) return new DiscoverShelfView.Row("", rows.get(index).identity(), "",
+                UiMessages.text("menu.mods.ui.blocked_caps"), MenuChrome.RED, "",
+                UiMessages.text("menu.mods.ui.invalid_jars_cannot_be_enabled"), MenuChrome.Icon.FOLDER);
+        return InstalledShelf.row(item, isEnabled(item.id()), displayed, cartridgeAvailability);
+    }
+
+    private Set<String> enabledIds() {
+        var enabled = new HashSet<String>();
+        for (var entry : editor.pendingState().entries()) if (entry.enabled()) enabled.add(entry.id());
+        return enabled;
+    }
+
+    private List<Action> installedActions() {
+        if (storedIndex >= 0) return List.of(Action.DETAILS, Action.NOTICES, Action.APPLY);
+        if (levelsSelected()) return List.of(Action.PLAY, Action.DETAILS, Action.NOTICES, Action.APPLY);
+        return rows.isEmpty() ? List.of(Action.NOTICES, Action.APPLY)
+                : List.of(Action.DETAILS, Action.ORDER, Action.NOTICES, Action.APPLY);
+    }
+
+    private void updateInstalled(MenuInput input, int dx, int dy, boolean accept, boolean options) {
+        syncInstalled();
+        int size = rows.size() + unavailable.size();
+        int x = input.pointerX(), y = input.pointerY();
+        boolean click = input.pointerClick();
+        if (input.wheel() != 0) dy = -input.wheel();
+        if (moreInstalled) {
+            var menu = installedActions();
+            moreChoice = Math.floorMod(moreChoice + dy + dx, menu.size());
+            for (int i = 0; click && i < menu.size(); i++) {
+                if (over(x, y, 12, 72 + i * InstalledShelf.step(), 296, InstalledShelf.step() - 3)) {
+                    moreChoice = i;
+                    accept = true;
+                }
+            }
+            if (options) moreInstalled = false;
+            if (!accept) return;
+            moreInstalled = false;
+            pageOffset = detailScrollOffset = 0;
+            switch (menu.get(moreChoice)) {
+                case PLAY -> playSelected();
+                case DETAILS -> openInstalledDetails(installedItem(installedIndex()));
+                case ORDER -> orderPage = true;
+                case NOTICES -> noticesPage = true;
+                case APPLY -> applyDraft();
+                default -> throw new IllegalStateException();
+            }
+            return;
+        }
+        var target = DiscoverShelfView.target(input, size);
+        if (dx != 0 || input.horizontalSwipe() != 0 || target == DiscoverShelfView.Target.DISCOVER || size == 0 && accept) {
+            openDiscover();
+            return;
+        }
+        if (options || target == DiscoverShelfView.Target.MORE) {
+            moreInstalled = true;
+            moreChoice = 0;
+            return;
+        }
+        if (size == 0) return;
+        int current = installedIndex();
+        int hit = click || input.pointerMoved() ? installed.hit(input, current, size) : -1;
+        int next = hit >= 0 ? hit : Math.clamp(current + dy, 0, size - 1);
+        if (next != current) {
+            if (next < rows.size()) select(next);
+            else storedIndex = next - rows.size();
+            statusMessage = "";
+        }
+        var item = installedItem(next);
+        if (click && (hit >= 0 || over(x, y, 8, 35, 304, 70)) || accept && storedIndex >= 0) {
+            openInstalledDetails(item);
+        } else if (accept) {
+            if (item == null) detailsPage = true;
+            else toggleSelected();
+        }
+    }
+
+    private void openInstalledDetails(ModShelfScreen.Item item) {
+        if (item == null || editor.dirty()) {
+            if (storedIndex < 0) { detailsPage = true; detailScrollOffset = 0; }
+            else statusMessage = UiMessages.text("menu.mods.catalogue.dirty");
+            return;
+        }
+        shelf.details(item, enabledIds(), rows.size() + unavailable.size());
+    }
+
+    private void renderInstalled() {
+        syncInstalled();
+        String status = !statusMessage.isBlank() ? statusMessage : editor.dirty()
+                ? UiMessages.text("menu.mods.ui.draft_choose_apply_to_save") : "";
+        if (moreInstalled) {
+            var menu = installedActions();
+            moreChoice = Math.min(moreChoice, menu.size() - 1);
+            installed.more(previousInput, ticks, moreChoice, menu.stream().map(Action::label).toList(),
+                    patternBudgetLine(), status);
+            return;
+        }
+        int size = rows.size() + unavailable.size();
+        var item = size == 0 ? null : installedItem(installedIndex());
+        installed.render(previousInput, cartridgeAvailability, ticks, installedIndex(), size,
+                this::installedRow, item == null ? null : item.entry(), status,
+                storedIndex < 0 && item != null ? isEnabled(item.id()) : null);
+    }
+
+    private boolean shelfOpen() { return shelf != null && shelf.open(); }
+
+    private List<ModDiscoverScreen.Listing> builtIns() {
+        return bundledRows.stream().map(i -> {
+            Row row = rows.get(i);
+            return new ModDiscoverScreen.Listing(i, row.descriptor().manifest(), toView(row));
+        }).toList();
     }
 
     private void openBundled() {
-        discover = new ModDiscoverScreen(bundledRows.stream().map(i -> {
-            Row row = rows.get(i);
-            return new ModDiscoverScreen.Listing(i, row.descriptor().manifest(), toView(row));
-        }).toList(), lastDiscoveredId);
+        discover = new ModDiscoverScreen(builtIns(), lastDiscoveredId);
     }
 
     private void openDiscover() {
-        if (catalogue == null) openBundled();
+        if (shelf != null) {
+            if (editor.dirty()) {
+                statusMessage = UiMessages.text("menu.mods.catalogue.dirty");
+                feedbackError = true;
+                return;
+            }
+            if (gameFilter != null) setGameFilter(null);
+            syncInstalled();
+            shelf.open(builtIns(), enabledIds(), rows.size() + unavailable.size(), lastDiscoveredId);
+        } else if (catalogue == null) openBundled();
         else sourceChoice = 0;
     }
 
@@ -276,6 +466,12 @@ public final class ModManagerScreen {
 
     public void focusInstalled(String id) {
         if (gameFilter != null) setGameFilter(null);
+        if (shelf != null) {
+            syncInstalled();
+            for (int i = 0; i < unavailable.size(); i++) {
+                if (unavailable.get(i).id().equals(id)) { storedIndex = i; return; }
+            }
+        }
         for (int i = 0; i < rows.size(); i++) {
             if (rows.get(i).identity().equals(id)) {
                 select(i);
@@ -285,9 +481,24 @@ public final class ModManagerScreen {
     }
 
     public String reloadSelection() { return reloadSelection; }
-    public Image screenshot() { return browser == null || discover != null ? null : browser.screenshot(); }
+    public Image screenshot() {
+        if (showingShelfImage()) return shelf.image();
+        return browser == null || discover != null ? null : browser.screenshot();
+    }
+    private boolean showingShelfImage() {
+        return shelf != null && discover == null && !detailsPage && !noticesPage && !orderPage && !discardPrompt
+                && armedTrust == null && armedCascade == null && !moreInstalled;
+    }
+    public boolean showingCover() { return showingShelfImage() && shelf.cover(); }
+    public Image detailCover() {
+        if (!detailsPage || browser != null || discover != null || rows.isEmpty()) return null;
+        ModDescriptor descriptor = rows.get(selectedIndex).descriptor();
+        return descriptor == null ? null : localCovers.coverFor(descriptor);
+    }
 
     public void close() {
+        localCovers.close();
+        if (shelf != null) shelf.close();
         sourceChoice = -1;
         if (browser != null) browser.close();
         browser = null;
@@ -370,6 +581,48 @@ public final class ModManagerScreen {
             }
             return;
         }
+        if (shelfOpen() && discover == null) {
+            var result = shelf.update(input, right ? 1 : left ? -1 : 0, down ? 1 : up ? -1 : 0,
+                    accept, details, escapeEdge || back);
+            var item = shelf.selected();
+            if (item != null) lastDiscoveredId = item.id();
+            switch (result) {
+                case CLOSE -> close();
+                case INSTALLED -> {
+                    close();
+                    if (item != null) focusInstalled(item.id());
+                }
+                case RELOAD -> {
+                    reloadSelection = Objects.requireNonNullElse(lastDiscoveredId, "");
+                    close();
+                    activationRequested = true;
+                }
+                case DISCOVER -> { close(); openDiscover(); }
+                case REPORT -> {
+                    close();
+                    detailsPage = true;
+                    detailScrollOffset = 0;
+                }
+                case TOGGLE -> {
+                    close();
+                    if (item.local() != null) {
+                        select(item.local().managerRow());
+                        toggleSelected();
+                    } else {
+                        focusInstalled(item.id());
+                        if (storedIndex < 0 && !rows.isEmpty() && rows.get(selectedIndex).identity().equals(item.id()))
+                            toggleSelected();
+                    }
+                }
+                case LOCATE -> locateRomRequest = item.entry().needs();
+                case BUILT_IN -> {
+                    discover = new ModDiscoverScreen(List.of(item.local()), item.id());
+                    discover.openDetails();
+                }
+                case IMPORT, NONE -> { }
+            }
+            return;
+        }
         if (discover != null) {
             var result = discover.update(input, right ? 1 : left ? -1 : 0, down ? 1 : up ? -1 : 0,
                     accept, details, escapeEdge || back, cartridgeAvailability);
@@ -385,7 +638,9 @@ public final class ModManagerScreen {
                     }
                 }
                 case LOCATE -> locateRomRequest = discover.selected().card().baseGame();
-                case NONE -> { }
+                case NONE -> {
+                    if (shelfOpen() && !discover.reading()) discover = null;
+                }
             }
             return;
         }
@@ -411,10 +666,11 @@ public final class ModManagerScreen {
             return;
         }
         if (escapeEdge || back) {
+            if (moreInstalled) { moreInstalled = false; return; }
             if (orderReading) { orderReading = false; return; }
             if (detailsPage || noticesPage || orderPage) { detailsPage = false; noticesPage = false; orderPage = false; return; }
             // Keyboard Back steps from the buttons to the list; right-click goes straight back.
-            if (actionFocus && !rows.isEmpty() && !input.pointerBack()) { actionFocus = false; return; }
+            if (shelf == null && actionFocus && !rows.isEmpty() && !input.pointerBack()) { actionFocus = false; return; }
             handleBack();
             return;
         }
@@ -453,6 +709,10 @@ public final class ModManagerScreen {
             }
             return;
         }
+        if (shelf != null && armedTrust == null && armedCascade == null) {
+            updateInstalled(input, right ? 1 : left ? -1 : 0, down ? 1 : up ? -1 : 0, accept, details);
+            return;
+        }
         if (armedTrust != null || armedCascade != null) {
             // Hovering a button focuses it; clicking runs it, as Enter runs the focused one.
             ButtonRow buttons = confirmButtons();
@@ -470,6 +730,7 @@ public final class ModManagerScreen {
                         : Math.clamp(pageOffset - wheel, 0, maxOffset);
                 return;
             }
+            if (shelf != null && (up || down)) { cancelArmedConfirmation(); return; }
             if (accept) {
                 if (confirmChoice == 1) cancelArmedConfirmation();
                 else if (editor.editable()) toggleSelected();
@@ -502,11 +763,12 @@ public final class ModManagerScreen {
         }
         if (actionFocus || rows.isEmpty()) {
             actionFocus = true;
-            if (left || right) selectedAction = Math.floorMod(selectedAction + (right ? 1 : -1), actions.size());
+            if (left || right) selectedAction = Math.floorMod(selectedAction + (right ? 1 : -1), actions().size());
             if ((up || down) && !rows.isEmpty()) { actionFocus = false; return; }
             if (accept) {
                 pageOffset = 0;
-                switch (actions.get(selectedAction).action()) {
+                switch (actions().get(selectedAction).action()) {
+                    case PLAY -> playSelected();
                     case DETAILS -> { detailsPage = true; detailScrollOffset = 0; }
                     case ORDER -> { orderPage = true; orderReading = false; }
                     case NOTICES -> noticesPage = true;
@@ -573,6 +835,10 @@ public final class ModManagerScreen {
                 renderSources();
                 return;
             }
+            if (shelfOpen() && discover == null) {
+                shelf.render(previousInput, cartridgeAvailability, ticks);
+                return;
+            }
             if (discover != null) {
                 discover.render(text, cartridgeAvailability, previousInput, ticks);
                 return;
@@ -624,13 +890,14 @@ public final class ModManagerScreen {
                 renderReadingPage(UiMessages.text("menu.mods.ui.mod_notices_caps"), lines, pageOffset, hints);
                 return;
             }
+            if (shelf != null) { renderInstalled(); return; }
             int enabledCount = (int) rows().stream().filter(RowView::enabled).count();
             text.page(UiMessages.text("menu.mods.ui.mod_manager_caps"), editor.editable()
                     ? UiMessages.text("menu.mods.merge.installed_count", Map.of("count", rows.size(), "enabled", enabledCount))
                     : UiMessages.text("menu.mods.merge.mods_are_fixed_for_this_launch"));
             text.panel(6, 48, 308, listPanelHeight());
             int y = LIST_Y;
-            if (rows.isEmpty()) draw(catalogue != null ? UiMessages.text("menu.mods.catalogue.start")
+            if (rows.isEmpty()) draw(shelf != null || catalogue != null ? UiMessages.text("menu.mods.catalogue.start")
                     : gameFilter == null ? UiMessages.text("menu.mods.ui.no_mods_apply_to_rescan_jars")
                     : UiMessages.text("menu.mods.ui.no_mods_apply_to_this_game"), 12, y + 1, 1f, 1f, 1f);
             for (RowView row : visibleRows()) {
@@ -653,7 +920,7 @@ public final class ModManagerScreen {
             if (!statusMessage.isBlank()) text.status(statusMessage, 9, budgetY() + 2 * (lineHeight() + 1), Tone.WARNING);
             ButtonRow buttons = actionButtons();
             for (int i = 0; i < buttons.labels().length; i++) {
-                boolean primary = actions.get(i).action() == Action.APPLY && editor.dirty();
+                boolean primary = actions().get(i).action() == Action.APPLY && editor.dirty();
                 button(buttons.x()[i], actionY(), buttons.width()[i], actionHeight(), buttons.labels()[i],
                         actionFocus && selectedAction == i, primary);
             }
@@ -762,11 +1029,11 @@ public final class ModManagerScreen {
         if (hidden > 0 && !shown.isEmpty()) text.tag(tagX, y, "+" + hidden, Tone.MUTED);
     }
 
-    private static int actionHeight() { return Math.max(ACTION_HEIGHT, com.openggf.game.MenuChrome.compactLineHeight() + 6); }
+    private static int actionHeight() { return Math.max(ACTION_HEIGHT, MenuChrome.compactLineHeight() + 6); }
     private static int actionY() { return Math.min(ACTION_Y, com.openggf.game.MenuStyle.footerTop() - actionHeight() - 4); }
-    private static int promptHeight() { return Math.max(PROMPT_HEIGHT, com.openggf.game.MenuChrome.compactLineHeight() + 6); }
-    private static int rowHeight() { return Math.max(ROW_HEIGHT, com.openggf.game.MenuChrome.compactLineHeight() + 3); }
-    private static int lineHeight() { return Math.max(LINE_HEIGHT, com.openggf.game.MenuChrome.compactLineHeight() + 2); }
+    private static int promptHeight() { return Math.max(PROMPT_HEIGHT, MenuChrome.compactLineHeight() + 6); }
+    private static int rowHeight() { return Math.max(ROW_HEIGHT, MenuChrome.compactLineHeight() + 3); }
+    private static int lineHeight() { return Math.max(LINE_HEIGHT, MenuChrome.compactLineHeight() + 2); }
     private static int budgetY() { return actionY() - 3 * lineHeight() - 4; }
     private static int listPanelHeight() { return Math.max(rowHeight() + 4, budgetY() - 5 - 48); }
     private static int visibleRowCapacity() { return Math.min(MAX_VISIBLE_ROWS, Math.max(1, (listPanelHeight() - 4) / rowHeight())); }
@@ -817,6 +1084,7 @@ public final class ModManagerScreen {
         int offset = Math.clamp(requestedOffset, 0, Math.max(0, lines.size() - visibleDetailCapacity()));
         text.page(title, lines.size() <= visibleDetailCapacity() ? "" : UiMessages.text("menu.mods.merge.line_position", Map.of("first", offset + 1, "last", Math.min(lines.size(), offset + visibleDetailCapacity()), "count", lines.size())));
         text.panel(6, 47, 308, Math.min(143, com.openggf.game.MenuStyle.footerTop() - 53));
+        if (detailsPage && detailCover() != null) text.panel(204, 52, 100, 70);
         for (int i = 0; i < visibleDetailCapacity() && offset + i < lines.size(); i++)
             drawReadingLine(lines.get(offset + i), 52 + i * lineHeight());
         text.scrollbar(308, 50, Math.min(137, com.openggf.game.MenuStyle.footerTop() - 59), offset, visibleDetailCapacity(), lines.size());
@@ -916,17 +1184,26 @@ public final class ModManagerScreen {
         if (column == 0) return inline;
         List<ReadingLine> result = new ArrayList<>();
         List<String> source = detailLines();
+        int coverRows = detailsPage && detailCover() != null ? Math.max(1, (74 + lineHeight() - 1) / lineHeight()) : 0;
         for (int i = 0; i < source.size(); i++) {
             String value = source.get(i);
+            int maxWidth = result.size() < coverRows ? 184 : 294;
             int start = fieldValue(value);
             boolean field = i > 0 && start > 0 && findingTone(value) == null
                     && measuredWidth(value.substring(0, start).stripTrailing(), SCALE) + 6 <= column;
-            if (!field) { result.addAll(readingLines(List.of(value), i == 0)); continue; }
+            if (!field) {
+                Tone tone = findingTone(value);
+                ReadingStyle style = i == 0 ? ReadingStyle.TITLE : tone != null ? ReadingStyle.FINDING : ReadingStyle.BODY;
+                for (String part : wrapped(List.of(value), style == ReadingStyle.FINDING ? Math.min(282, maxWidth - 11) : maxWidth))
+                    result.add(new ReadingLine(part, style, tone == null ? Tone.MUTED : tone));
+                continue;
+            }
             String label = value.substring(0, start);
-            List<String> parts = wrapped(List.of(value.substring(start)), 294 - column);
-            result.add(new ReadingLine(label + parts.getFirst(), ReadingStyle.FIELD, Tone.MUTED, column));
+            int useCol = Math.min(column, Math.max(48, maxWidth - 52));
+            List<String> parts = wrapped(List.of(value.substring(start)), Math.max(36, maxWidth - useCol));
+            result.add(new ReadingLine(label + parts.getFirst(), ReadingStyle.FIELD, Tone.MUTED, useCol));
             for (int j = 1; j < parts.size(); j++)
-                result.add(new ReadingLine(parts.get(j), ReadingStyle.FIELD_VALUE, Tone.MUTED, column));
+                result.add(new ReadingLine(parts.get(j), ReadingStyle.FIELD_VALUE, Tone.MUTED, useCol));
         }
         return List.copyOf(result);
     }
@@ -1111,8 +1388,17 @@ public final class ModManagerScreen {
         return game;
     }
 
+    /** The mod whose levels the player wants to play now; it is switched on and saved. */
+    public String consumePlayRequest() {
+        String id = playRequest;
+        playRequest = null;
+        return id;
+    }
+
     /** Filters presentation only; pending state and dependency operations retain the full catalog. */
     public void setGameFilter(String gameId) {
+        displayed = null;
+        storedIndex = -1;
         gameFilter = gameId;
         selectedAction = 0;
         selectedIndex = 0;
@@ -1127,6 +1413,7 @@ public final class ModManagerScreen {
             throw new IllegalArgumentException("Selection outside catalog rows: " + index);
         }
         discover = null;
+        storedIndex = -1;
         selectedIndex = index;
         actionFocus = false;
         detailsPage = false;
@@ -1140,6 +1427,38 @@ public final class ModManagerScreen {
 
     private void toggleSelected() {
         toggleSelected(true);
+    }
+
+    private boolean levelsSelected() {
+        if (rows.isEmpty() || rows.get(selectedIndex).descriptor() == null) return false;
+        var manifest = rows.get(selectedIndex).descriptor().manifest();
+        return manifest.campaign() != null && descriptorCounts.getOrDefault(manifest.id(), 0) == 1;
+    }
+
+    /** Switches the levels on when they are off, saves the draft, and asks the host to start them. */
+    private void playSelected() {
+        ModDescriptor levels = rows.get(selectedIndex).descriptor();
+        String id = levels.manifest().id();
+        if (Boolean.FALSE.equals(cartridgeAvailability.get(levels.manifest().baseGame()))) {
+            locateRomRequest = levels.manifest().baseGame();
+            return;
+        }
+        LinkedHashSet<String> needed = disabledDependencyClosure(id);
+        if (needed.size() > (isEnabled(id) ? 0 : 1)) {
+            // Other mods come along: that is the player's decision, as when switching it on.
+            toggleSelected();
+            return;
+        }
+        needed.add(id);
+        String refusal = enableRefusal(needed, id);
+        if (refusal != null) {
+            statusMessage = UiMessages.text("menu.mods.enable_refused", Map.of("id", id, "reason", refusal));
+            feedbackError = true;
+            return;
+        }
+        if (!isEnabled(id)) editor.setEnabled(id, true);
+        if (editor.dirty() && !saveDraft()) return;
+        playRequest = id;
     }
 
     private boolean selectedEnabledCodeNeedsTrust() {
@@ -1396,19 +1715,25 @@ public final class ModManagerScreen {
     }
 
     private void applyDraft() {
+        if (saveDraft()) activationRequested = true;
+    }
+
+    private boolean saveDraft() {
         ModStateSaveResult result = editor.save();
         if (result instanceof ModStateSaveResult.Saved) {
             saveFailure = null;
             reloadFailure = null;
             statusMessage = UiMessages.text("menu.mods.ui.saved_reloading_mods");
-            activationRequested = true;
             closeRequested = false;
-        } else if (result instanceof ModStateSaveResult.Failed failed) {
+            return true;
+        }
+        if (result instanceof ModStateSaveResult.Failed failed) {
             saveFailure = failed.message();
             feedbackError = true;
             statusMessage = UiMessages.text("menu.mods.ui.pending_changes_were_not_saved");
             closeRequested = false;
         }
+        return false;
     }
 
     private void rebuildRows(String preserveIdentity) {
@@ -1436,13 +1761,10 @@ public final class ModManagerScreen {
         sourceChoice = -1;
         discover = null;
         bundledRows = List.copyOf(bundled);
-        boolean hasDiscover = catalogue != null || !bundled.isEmpty();
-        actions = editor.editable() ? (hasDiscover ? EDITABLE_WITH_DISCOVER : EDITABLE)
-                : (hasDiscover ? FIXED_WITH_DISCOVER : FIXED);
         if (rows.isEmpty()) {
-            if (catalogue != null) {
-                for (int i = 0; i < actions.size(); i++)
-                    if (actions.get(i).action() == Action.DISCOVER) selectedAction = i;
+            if (shelf != null || catalogue != null) {
+                for (int i = 0; i < actions().size(); i++)
+                    if (actions().get(i).action() == Action.DISCOVER) selectedAction = i;
             }
             selectedIndex = 0;
             scrollOffset = 0;
@@ -1515,7 +1837,7 @@ public final class ModManagerScreen {
                 List.copyOf(badges));
     }
 
-    private static String gameLabel(com.openggf.mods.ModManifest manifest) {
+    private static String gameLabel(ModManifest manifest) {
         if (manifest.type() == com.openggf.mods.ModType.STANDALONE) return UiMessages.text("menu.mods.ui.standalone");
         return "any".equals(manifest.baseGame())
                 ? StockGameCatalog.stockCodes().stream().map(ModManagerScreen::gameBadge)
@@ -1547,7 +1869,7 @@ public final class ModManagerScreen {
         String names = modName(id) + ", " + String.join(", ", others);
         String named = UiMessages.text(trusted ? "menu.mods.merge.trusted_named"
                 : enable ? "menu.mods.merge.enabled_named" : "menu.mods.merge.disabled_named", Map.of("mods", names));
-        if (com.openggf.game.MenuChrome.compactWidth(named) <= STATUS_WIDTH) return named;
+        if (MenuChrome.compactWidth(named) <= STATUS_WIDTH) return named;
         return UiMessages.text(trusted ? "menu.mods.merge.trusted_count"
                 : enable ? "menu.mods.merge.enabled_count" : "menu.mods.merge.disabled_count", Map.of("mod", modName(id), "count", others.size()));
     }
@@ -1563,7 +1885,12 @@ public final class ModManagerScreen {
     private List<String> descriptorDetailLines(ModDescriptor descriptor) {
         List<String> lines = new ArrayList<>();
         var manifest = descriptor.manifest();
+        boolean hasCover = localCovers.coverFor(descriptor) != null;
         lines.add(descriptor.displayName());
+        if (hasCover) {
+            lines.add(UiMessages.text("menu.mods.authors", Map.of("authors", String.join(", ", manifest.authors()))));
+            lines.add(UiMessages.text("menu.mods.description", Map.of("description", descriptor.displayDescription())));
+        }
         lines.add(UiMessages.text("menu.mods.merge.version", Map.of("version", String.valueOf(manifest.version()))));
         lines.add(UiMessages.text("menu.mods.jar", Map.of("file", filename(descriptor.jarPath()))));
         if (isBundled(descriptor)) {
@@ -1577,8 +1904,10 @@ public final class ModManagerScreen {
                 // The effective catalog assigns windows only to mods it loaded.
                 .orElse(UiMessages.text("menu.mods.merge.none_assigned_until_it_loads"));
         lines.add(UiMessages.text("menu.mods.pattern_windows", Map.of("count",requestedWindows,"allocation",allocation)));
-        lines.add(UiMessages.text("menu.mods.authors", Map.of("authors",String.join(", ",manifest.authors()))));
-        lines.add(UiMessages.text("menu.mods.description", Map.of("description",descriptor.displayDescription())));
+        if (!hasCover) {
+            lines.add(UiMessages.text("menu.mods.authors", Map.of("authors",String.join(", ",manifest.authors()))));
+            lines.add(UiMessages.text("menu.mods.description", Map.of("description",descriptor.displayDescription())));
+        }
         if (manifest.dependencies().isEmpty()) {
             lines.add(UiMessages.text("menu.mods.ui.dependencies_none"));
         } else {
@@ -1686,7 +2015,15 @@ public final class ModManagerScreen {
     /** Labels and places of one row of buttons, shared by drawing and the mouse. */
     private record ButtonRow(String[] labels, int[] x, int[] width) { }
 
+    private List<ActionButton> actions() {
+        boolean hasDiscover = shelf != null || catalogue != null || !bundledRows.isEmpty();
+        if (!editor.editable()) return hasDiscover ? FIXED_WITH_DISCOVER : FIXED;
+        if (levelsSelected()) return hasDiscover ? LEVELS_WITH_DISCOVER : LEVELS;
+        return hasDiscover ? EDITABLE_WITH_DISCOVER : EDITABLE;
+    }
+
     private ButtonRow actionButtons() {
+        List<ActionButton> actions = actions();
         return buttonRow(actions.stream().mapToInt(ActionButton::x).toArray(),
                 actions.stream().mapToInt(ActionButton::width).toArray(), 8, 312,
                 actions.stream().map(button -> button.action().label()).toArray(String[]::new));
@@ -1789,12 +2126,12 @@ public final class ModManagerScreen {
 
     private static String safeText(String text) {
         String normalized = normalizeText(text);
-        return com.openggf.game.MenuChrome.fitCompact(normalized, 302);
+        return MenuChrome.fitCompact(normalized, 302);
     }
 
     private static String primaryHint(String text) {
         String normalized = normalizeText(text);
-        return com.openggf.game.MenuChrome.fitLabel(normalized, 302);
+        return MenuChrome.fitLabel(normalized, 302);
     }
 
     private static String normalizeText(String text) {
@@ -1852,7 +2189,7 @@ public final class ModManagerScreen {
             draw(safeText(subtitle), 9, 34, SCALE, .7f, .8f, .95f, 1);
         }
         default void panel(int x, int y, int width, int height) { }
-        default void icon(com.openggf.game.MenuChrome.Icon icon, int x, int y, int scale, Tone tone) { }
+        default void icon(MenuChrome.Icon icon, int x, int y, int scale, Tone tone) { }
         default void focus(int x, int y, int width, int height) { }
         /** Host-independent ten-pixel primary text cell, centered inside a row. */
         default int primaryTextY(int rowTop, int rowHeight) { return rowTop + (rowHeight - 10) / 2; }
@@ -1938,6 +2275,7 @@ public final class ModManagerScreen {
         default String directionLabel() { return "Arrows"; }
         default String horizontalKey() { return controller() ? directionLabel() : KEYS_LEFT_RIGHT; }
         default String verticalKey() { return controller() ? directionLabel() : KEYS_UP_DOWN; }
+        default boolean touch() { return false; }
         default int horizontalSwipe() { return 0; }
         /** True when the latest menu input came from a controller. */
         default boolean controller() { return false; }

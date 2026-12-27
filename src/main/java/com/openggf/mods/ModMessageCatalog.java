@@ -151,7 +151,17 @@ public final class ModMessageCatalog implements ModMessages {
 
     /** Whether {@code entry} sits where {@link #load} reads English or translated text. */
     public static boolean isDocument(String entry) {
-        return entry.matches("i18n/(source|locales)/[^/]+\\.arb");
+        int prefixLength;
+        if (entry.startsWith("i18n/source/")) {
+            prefixLength = "i18n/source/".length();
+        } else if (entry.startsWith("i18n/locales/")) {
+            prefixLength = "i18n/locales/".length();
+        } else {
+            return false;
+        }
+        return entry.endsWith(".arb")
+                && entry.length() > prefixLength + ".arb".length()
+                && entry.indexOf('/', prefixLength) < 0;
     }
 
     private static ModMessageCatalog failed(String owner, List<ModFinding> findings) {

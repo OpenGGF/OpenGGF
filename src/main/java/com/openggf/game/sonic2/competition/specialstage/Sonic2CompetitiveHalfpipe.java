@@ -2,7 +2,6 @@ package com.openggf.game.sonic2.competition.specialstage;
 
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameMusic;
-import com.openggf.audio.GameSound;
 import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
@@ -148,11 +147,10 @@ public final class Sonic2CompetitiveHalfpipe implements Sonic2CompetitiveSpecial
     private void tickPlayer(int slot, PlayerInputState input) {
         var player = player(slot);
         boolean spillEdge = player.isHurt() && player.getHurtTimer() == 0;
-        boolean wasHurt = player.isHurt();
         int held = (input.heldMask() & 15) | InputActionMasks.toMegaDriveButtonBits(input.actionHeldMask());
         int pressed = (input.pressedMask() & 15) | InputActionMasks.toMegaDriveButtonBits(input.actionPressedMask());
         players.step(slot, held, pressed, track.animationTimer());
-        if (!wasHurt && player.isHurt() && player.getRings() != 0) audio.playSfx(GameSound.RING_SPILL);
+        // SSPlayer_Collision (s2.asm:69625-69649) already requested the sound on hit.
         // Allocation owns the one-shot timer-$08 attempt. A full table keeps
         // the rings; a later Obj5B init owns the debit and particle allocations.
         if (spillEdge && player.getHurtTimer() == 8) machine.requestSpill(slot);

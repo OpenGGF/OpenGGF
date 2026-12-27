@@ -70,6 +70,18 @@ class TestCczIntroAmyCapturedRewind {
             rewind.restore(before);
             rewind.restore(after);
             assertEquals(end, sample(stage, intro), "Restoring the completed chase must keep it over");
+
+            var levels = com.openggf.game.GameServices.level();
+            levels.restartCurrentLevelAfterDeath();
+            var reloaded = (com.openggf.game.soniccd.level.CdLevel) levels.getCurrentLevel();
+            for (int i = 0; i < 240 && reloaded.flags().ctrlLocked; i++) stage.runner.stepIdleFrames(1);
+            assertTrue(CczIntroState.of(reloaded).amyCaptured(), "RunR31 is still in progress");
+            for (int i = 0; i < 300 && stage.sonic.getCentreX() < 0x298; i++) {
+                stage.runner.stepFrame(false, false, false, true, false);
+            }
+            assertTrue(stage.sonic.getCentreX() >= 0x298);
+            assertTrue(levels.getObjectManager().getActiveObjects().stream()
+                    .noneMatch(o -> !o.isDestroyed() && (o instanceof CczAmyRose || o instanceof CczIntroSpikes)));
         }
     }
 

@@ -1,7 +1,7 @@
 formatVersion: 1
 id: starfall-frontier
 name: Starfall Frontier
-version: 1.4.0
+version: 1.4.1
 authors:
   - OpenGGF contributors
 description: A Terraria inspired mining and building adventure. Explore a world with selectable Small, Medium or Large lengths with eleven S3K inspired biomes and their own enemies, craft equipment, awaken ancient wardens and restore the Starfall beacon. Native ROM terrain, Sonic, badniks and biome music from your S3K ROM.

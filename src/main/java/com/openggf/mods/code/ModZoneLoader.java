@@ -31,7 +31,7 @@ public final class ModZoneLoader {
         }
         List<ObjectSpawn> objects = decodeObjects(definition, true);
         List<RingSpawn> rings = decodeRings(definition);
-        return Sonic2Level.inMemoryBuilder(definition.zoneIndex(), definition.patternBytes(),
+        var loaded = Sonic2Level.inMemoryBuilder(definition.zoneIndex(), definition.patternBytes(),
                         definition.chunkBytes(), definition.blockBytes())
                 .layout(definition.width(), definition.height(), definition.foregroundMap(),
                         definition.backgroundMap().orElse(null))
@@ -42,6 +42,9 @@ public final class ModZoneLoader {
                         definition.bounds().minY(), definition.bounds().maxY())
                 .spawns(objects, rings, Objects.requireNonNull(ringSheet, "ringSheet"))
                 .build();
+        com.openggf.level.LevelCreations.install(loaded, definition.creations());
+        com.openggf.level.LevelCreations.installLooks(loaded, definition.looks());
+        return loaded;
     }
 
     /** Converts a private parsed definition into the neutral game-owned host seam. */
@@ -51,7 +54,7 @@ public final class ModZoneLoader {
 
     static ModZoneLevelData prepareHostData(ModLevelDefinition definition, int runtimeZoneIndex) throws IOException {
         Objects.requireNonNull(definition, "definition");
-        return new ModZoneLevelData(
+        return com.openggf.game.modzone.ModZoneCreations.create(
                 definition.formatVersion(), runtimeZoneIndex, definition.blockGridSide(),
                 definition.width(), definition.height(), definition.bounds().minX(),
                 definition.bounds().maxX(), definition.bounds().minY(), definition.bounds().maxY(),
@@ -61,7 +64,7 @@ public final class ModZoneLoader {
                 definition.primaryCollisionIndices(), definition.secondaryCollisionIndices(),
                 definition.paletteLines(), definition.hostMetadata(), definition.paletteClaims(),
                 decodeObjects(definition, true), decodeRings(definition), definition.patternCount(),
-                definition.chunkCount(), definition.blockCount(), definition.settings());
+                definition.chunkCount(), definition.blockCount(), definition.settings(), definition.creations(), definition.looks());
     }
 
     /** Builds a standalone level without consulting a ROM or host game module. */
@@ -105,7 +108,7 @@ public final class ModZoneLoader {
                                             RingSpriteSheet ringSheet) throws IOException {
         List<ObjectSpawn> objects = decodeObjects(definition, false);
         List<RingSpawn> rings = decodeRings(definition);
-        return ModLevel.builder(definition.zoneIndex(), definition.blockGridSide(),
+        var loaded = ModLevel.builder(definition.zoneIndex(), definition.blockGridSide(),
                         definition.patternBytes(), definition.chunkBytes(), definition.blockBytes())
                 .layout(definition.width(), definition.height(), definition.foregroundMap(),
                         definition.backgroundMap().orElse(null))
@@ -116,6 +119,9 @@ public final class ModZoneLoader {
                         definition.bounds().minY(), definition.bounds().maxY())
                 .spawns(objects, rings, Objects.requireNonNull(ringSheet, "ringSheet"))
                 .build();
+        com.openggf.level.LevelCreations.install(loaded, definition.creations());
+        com.openggf.level.LevelCreations.installLooks(loaded, definition.looks());
+        return loaded;
     }
 
     /** Converts immutable creator entries into engine-owned runtime spawns. */
@@ -139,6 +145,7 @@ public final class ModZoneLoader {
         }
         try {
             com.openggf.level.objects.authored.AuthoredGizmos.validatePlacements(objects);
+            com.openggf.level.objects.authored.AuthoredGizmos.validateSprites(objects, definition.creations());
             int cellSize = definition.blockGridSide() * 16;
             com.openggf.level.objects.authored.AuthoredGizmos.validateBounds(objects,
                     definition.width() * cellSize, definition.height() * cellSize);

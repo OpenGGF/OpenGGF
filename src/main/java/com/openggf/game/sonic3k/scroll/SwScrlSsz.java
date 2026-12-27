@@ -118,13 +118,44 @@ public class SwScrlSsz extends SwScrlS3kDefault
         composer = new ScrollEffectComposer(height);
     }
 
+    /** Set for a level without this act's events; it only remembers the last words written. */
+    private SszZoneRuntimeState cloudsOnly;
+    /** Where the top of a level that is not as deep as the clouds lies among them. */
+    private static final int HIGH_LEVEL_TOP = 0xA00;
+
+    /**
+     * The drifting clouds of act 1 behind a level of any height. The act shows them between two
+     * camera heights and starts $C00 deep; a level above that sees what the act shows near its start.
+     */
+    public static SwScrlSsz detachedPresentation() {
+        var scroll = new SwScrlSsz();
+        scroll.cloudsOnly = new SszZoneRuntimeState(0, com.openggf.game.PlayerCharacter.SONIC_ALONE);
+        return scroll;
+    }
+
+    private void composeClouds(int[] horizScrollBuf, int cameraX, int cameraY, int frame) {
+        resetScrollTracking();
+        composer.reset();
+        int height = Math.clamp(cameraY < CLOUD_BAND_MIN_Y ? cameraY + HIGH_LEVEL_TOP : cameraY, CLOUD_BAND_MIN_Y, CLOUD_BAND_MAX_Y - 1);
+        cloudsOnly.setCloudDrift(frame * CLOUD_DRIFT_PER_FRAME);
+        cloudParameters(cloudsOnly, cameraX, height);
+        short bgY = (short) cloudsOnly.backgroundCameraY();
+        composer.setVscrollFactorBG(bgY);
+        DeformationPlan.applyTableBands(composer, bgY, negWord(cameraX), hScrollTable,
+                SSZ1_BG_DEFORM, DEFORM_TABLE_START_INDEX, NEGATE_WORD);
+        composer.copyPackedScrollWordsTo(horizScrollBuf);
+        vscrollFactorBG = bgY;
+        minScrollOffset = composer.getMinScrollOffset();
+        maxScrollOffset = composer.getMaxScrollOffset();
+    }
+
     private final ScrollValueTable hScrollTable = ScrollValueTable.ofLength(SCROLL_WORD_COUNT);
 
     private int currentBgPeriodWidth = 512;
     /** The VDP plane B width the cloud path fills whole ({@code moveq #$20,d6}). */
     private static final int VDP_PLANE_WIDTH_PX = 512;
     /** {@code move.w #$1C00,d1}: background layout column 56, four chunks wide. */
-    private static final int CLOUD_WINDOW_LAYOUT_X = 0x1C00;
+    public static final int CLOUD_WINDOW_LAYOUT_X = 0x1C00;
 
     private int[] act2ForegroundBands;
     private int[] act2IslandBands;
@@ -220,6 +251,10 @@ public class SwScrlSsz extends SwScrlS3kDefault
 
     @Override
     public void update(int[] horizScrollBuf, int cameraX, int cameraY, int frameCounter, int actId) {
+        if (cloudsOnly != null) {
+            composeClouds(horizScrollBuf, cameraX, cameraY, frameCounter);
+            return;
+        }
         SszZoneRuntimeState state = state();
         if (actId == 1 && state != null && state.screenInitApplied() && state.backgroundRoutine() != 0) {
             updateAct2EndingBackground(state, horizScrollBuf, frameCounter);
@@ -649,7 +684,7 @@ public class SwScrlSsz extends SwScrlS3kDefault
         // and moves it only with the HScroll bands, so its period is the plane, not the fan width.
         // Act 1 draws Plane B as a nametable in both modes, so its period is the plane. Act 2's
         // layer is slice 9's and keeps the fan-derived period.
-        return backgroundWindowActive() ? VDP_PLANE_WIDTH_PX : currentBgPeriodWidth;
+        return cloudsOnly != null || backgroundWindowActive() ? VDP_PLANE_WIDTH_PX : currentBgPeriodWidth;
     }
 
     /**
@@ -676,7 +711,7 @@ public class SwScrlSsz extends SwScrlS3kDefault
      */
     @Override
     public int getBgCameraX() {
-        if (cloudWindowActive()) {
+        if (cloudsOnly != null || cloudWindowActive()) {
             return CLOUD_WINDOW_LAYOUT_X;
         }
         // Plain mode is camera-derived on the cartridge, but the cache window still has to follow

@@ -3,6 +3,7 @@ package com.openggf.control;
 import com.openggf.InputBindingFactory;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.platform.text.Composition;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
@@ -78,6 +79,15 @@ class TestOrderedPhysicalGameplayInput {
         var lease = InputHandlerInternalAccess.captureKeyboardText(input, owner);
         lease.close(); InputHandlerInternalAccess.releaseKeyboardText(input, owner);
         for (int i = 0; i < 4; i++) assertEquals(PlayerInputState.neutral(), sample());
+    }
+    @Test void compositionDiscardsTapsQueuedBeforeItStarted() {
+        for (int tap = 0; tap < 3; tap++) { key(GLFW_KEY_SPACE, true); key(GLFW_KEY_SPACE, false); }
+        var text = InputHandlerInternalAccess.textInput(input);
+        text.claim(this);
+        text.preedit(Composition.fromCodepoints(new int[] {'a'}, new int[] {1}, 0, 0));
+        assertEquals(PlayerInputState.neutral(), sample());
+        text.preedit(Composition.EMPTY); text.endEvents();
+        for (int i = 0; i < 8; i++) assertEquals(PlayerInputState.neutral(), sample());
     }
     @Test void modalHostAcknowledgmentDiscardsTheWholePendingSequence() {
         key(GLFW_KEY_SPACE, true); key(GLFW_KEY_SPACE, false);
@@ -295,6 +305,50 @@ class TestOrderedPhysicalGameplayInput {
             boolean[] buttons = new boolean[GLFW_GAMEPAD_BUTTON_LAST + 1];
             buttons[GLFW_GAMEPAD_BUTTON_A] = b;
             return List.of(DeviceState.connected(0, "pad", buttons, x, 0));
+        }
+    }
+
+    /** Discarding everything at once must equal discarding each control in turn. */
+    @Test
+    void discardingAllControlsMatchesDiscardingEachOne() {
+        var random = new java.util.Random(7);
+        for (int round = 0; round < 200; round++) {
+            var whole = new OrderedGameplayInput();
+            var each = new OrderedGameplayInput();
+            OrderedGameplayInput.Sample wholeSample = null, eachSample = null;
+            // Some rounds pass the journal's 4096-transition limit without an acknowledgment.
+            int steps = round % 20 == 0 ? 6000 : 120;
+            for (int step = 0; step < steps; step++) {
+                int operation = random.nextInt(steps == 6000 && step < 5900 ? 1 : 12);
+                if (operation < 8) {
+                    int control = random.nextInt(OrderedGameplayInput.KEY_COUNT + 16);
+                    boolean down = random.nextBoolean();
+                    whole.observe(control, down);
+                    each.observe(control, down);
+                } else if (operation == 8) {
+                    wholeSample = whole.sample();
+                    eachSample = each.sample();
+                } else if (operation == 9 && wholeSample != null) {
+                    whole.acknowledge(wholeSample);
+                    each.acknowledge(eachSample);
+                    wholeSample = eachSample = null;
+                } else if (operation >= 10) {
+                    whole.discardAll(wholeSample);
+                    each.discard(control -> true, eachSample);
+                    each.acknowledge(new OrderedGameplayInput.Sample(null, each.sample().held, 0));
+                }
+                if (wholeSample != null) {
+                    assertEquals(eachSample.previous, wholeSample.previous);
+                    assertEquals(eachSample.held, wholeSample.held);
+                }
+                if (steps == 120 || step >= 5900) {
+                    var expected = each.sample();
+                    var actual = whole.sample();
+                    assertEquals(expected.previous, actual.previous);
+                    assertEquals(expected.held, actual.held);
+                    assertEquals(expected.through, actual.through);
+                }
+            }
         }
     }
 }

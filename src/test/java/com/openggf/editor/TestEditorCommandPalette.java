@@ -103,4 +103,24 @@ class TestEditorCommandPalette {
         assertEquals(EditorCommandPalette.WorkflowKind.COMMAND,
                 palette.extraWorkflowCommands().getFirst().kind(), "Legacy host commands have no inferred label semantics");
     }
+
+    @Test
+    void hostCommandsFollowTheLanguage() {
+        var before = com.openggf.i18n.UiMessages.locale().toLanguageTag();
+        try {
+            com.openggf.i18n.UiMessages.selectLanguage("en");
+            var palette = new EditorCommandPalette();
+            palette.setHostActions(() -> { }, () -> { });
+            palette.setHostCommands(() -> List.of(new EditorCommandPalette.HostCommand(
+                    com.openggf.i18n.UiMessages.text("editor.editor_hud.undo_1klxg"), () -> { })));
+            palette.setWorkspaceCommands(() -> List.of(new EditorCommandPalette.HostCommand(
+                    com.openggf.i18n.UiMessages.text("editor.editor_hud.redo_1iiam"), () -> { })));
+            var english = palette.extraCommands().stream().map(EditorCommandPalette.HostCommand::label).toList();
+            com.openggf.i18n.UiMessages.selectLanguage("de");
+            var german = palette.extraCommands().stream().map(EditorCommandPalette.HostCommand::label).toList();
+            assertEquals(english.size(), german.size());
+            for (int i = 0; i < english.size(); i++) assertNotEquals(english.get(i), german.get(i));
+            assertEquals(com.openggf.i18n.UiMessages.text("editor.editor_hud.redo_1iiam"), german.get(2));
+        } finally { com.openggf.i18n.UiMessages.selectLanguage(before); }
+    }
 }

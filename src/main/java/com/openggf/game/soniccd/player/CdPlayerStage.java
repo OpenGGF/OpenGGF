@@ -303,6 +303,8 @@ public final class CdPlayerStage implements PlayerStageRoutines {
         CdLevel level = level(player);
         if (player == null || level == null) return;
         applyControlLock(player, level);
+        var camera = player.currentCamera();
+        if (camera != null) profile(level).afterScroll(camera);
         if (!profile(level).hasWater()) return;
         var flags = player.currentGameModule()
                 .getGameService(com.openggf.game.soniccd.objects.shared.SharedSwitchFlags.class);
@@ -473,6 +475,13 @@ public final class CdPlayerStage implements PlayerStageRoutines {
 
             @Override public void resetForMissingSnapshot() { }
         };
+
+    /** The loaded stage's zone profile, or the standard one outside a Sonic CD stage. */
+    public CdZonePlayerProfile currentProfile() {
+        var levels = com.openggf.game.GameServices.levelOrNull();
+        return levels != null && levels.getCurrentLevel() instanceof CdLevel level
+                ? profile(level) : CdZonePlayerProfile.STANDARD;
+    }
 
     public CdZonePlayerProfile profile(CdLevel level) {
         if (level != profiledLevel) {

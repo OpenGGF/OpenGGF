@@ -183,11 +183,18 @@ public class Rom implements AutoCloseable {
         return fileChannel;
     }
 
+    private synchronized FileChannel requireFileChannel() throws IOException {
+        if (fileChannel == null) {
+            throw new IOException("Cannot read a closed ROM");
+        }
+        return fileChannel;
+    }
+
     public long getSize() throws IOException {
         if (memoryView != null) {
             return memoryView.size();
         }
-        return fileSize >= 0 ? fileSize : fileChannel.size();
+        return fileSize >= 0 ? fileSize : requireFileChannel().size();
     }
 
     /**
@@ -198,6 +205,7 @@ public class Rom implements AutoCloseable {
             requireMemoryOpen();
             return memoryView.slice(0, memoryView.size());
         }
+        FileChannel channel = requireFileChannel();
         long size = getSize();
         if (size > Integer.MAX_VALUE) {
             throw new IOException("ROM too large to buffer in memory: " + size + " bytes");
@@ -205,7 +213,7 @@ public class Rom implements AutoCloseable {
         ByteBuffer buffer = ByteBuffer.allocate((int) size);
         long offset = 0;
         while (buffer.hasRemaining()) {
-            int read = fileChannel.read(buffer, offset);
+            int read = channel.read(buffer, offset);
             if (read < 0) {
                 break;
             }
@@ -248,12 +256,13 @@ public class Rom implements AutoCloseable {
             }
             return count;
         }
+        FileChannel channel = requireFileChannel();
         ByteBuffer buffer = ByteBuffer.allocate(CHECKSUM_BUFFER_SIZE);
         long position = 512; // Skip the first 512 bytes
         int count = 0;
 
         int read;
-        while ((read = fileChannel.read(buffer, position)) != -1) {
+        while ((read = channel.read(buffer, position)) != -1) {
             position += read;
             buffer.flip();
             for (int i = 0; i < buffer.limit(); i += 2) {
@@ -301,7 +310,7 @@ public class Rom implements AutoCloseable {
                 return (byte) byteReader.readU8((int) offset);
             }
             buffer1.clear();
-            fileChannel.read(buffer1, offset);
+            requireFileChannel().read(buffer1, offset);
             buffer1.flip();
             return buffer1.get();
         }
@@ -322,7 +331,7 @@ public class Rom implements AutoCloseable {
                 return byteReader.slice((int) offset, count);
             }
             ByteBuffer buffer = ByteBuffer.allocate(count);
-            int bytesRead = fileChannel.read(buffer, offset);
+            int bytesRead = requireFileChannel().read(buffer, offset);
             if (bytesRead < count) {
                 throw new IOException("ROM short read at offset 0x" + Long.toHexString(offset) + ": expected " + count + " bytes, got " + bytesRead);
             }
@@ -340,7 +349,7 @@ public class Rom implements AutoCloseable {
         }
         synchronized (this) {
             buffer2.clear();
-            fileChannel.read(buffer2, offset);
+            requireFileChannel().read(buffer2, offset);
 
             buffer2.flip();
             return (Byte.toUnsignedInt(buffer2.get()) << 8) | Byte.toUnsignedInt(buffer2.get());
@@ -357,7 +366,7 @@ public class Rom implements AutoCloseable {
         }
         synchronized (this) {
             buffer4.clear();
-            fileChannel.read(buffer4, offset);
+            requireFileChannel().read(buffer4, offset);
 
             buffer4.flip();
 
@@ -422,10 +431,11 @@ public class Rom implements AutoCloseable {
             requireMemoryOpen();
             return new String(memoryView.slice((int) offset, length)).trim();
         }
+        FileChannel channel = requireFileChannel();
         ByteBuffer buffer = ByteBuffer.allocate(length);
         long position = offset;
         while (buffer.hasRemaining()) {
-            int read = fileChannel.read(buffer, position);
+            int read = channel.read(buffer, position);
             if (read < 0) {
                 break;
             }

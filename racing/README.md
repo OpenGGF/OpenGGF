@@ -81,8 +81,13 @@ the familiar `.ggfinputs` filename remains a legacy copy. The HUD distinguishes
 an unconfirmed save, a preserved rejected primary, and a saved record whose legacy
 copy still needs maintenance. This is one atomic publication authority, not a
 two-file crash-atomic rename. Existing primary/history pairs remain available
-while a new record is staged, and previous valid ghosts can be used for playback
-without permitting an overwrite of a corrupt or future primary.
+while a new record is staged. Solo act ghosts from 0.7 still play and set the
+time to beat. Sky Chase and Doomsday now start the clock at release, so a
+0.7 run with a later first input cannot set a best there. A damaged or newer ghost
+falls back to the previous valid best.
+Before a new best replaces a 0.7 or unreadable ghost, the client keeps the
+original and any companion input file in a separate `archive-*` folder beside
+the record. If archiving fails, the original stays in place.
 
 Per-route hash sidecars retain the best and two previous records. Legacy sidecar
 lookup visits paths lazily, skips corrupt/oversized files, and limits depth to six,

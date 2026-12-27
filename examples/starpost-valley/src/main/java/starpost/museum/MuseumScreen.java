@@ -414,7 +414,7 @@ final class MuseumScreen implements Screen {
         for (int band = 0; band < 3; band++) {
             for (String relic : Finds.ruinsRelics(band)) {
                 if (relic.equals(id)) {
-                    String bandName = new String[] {"MARBLE", "LABYRINTH", "SCRAP BRAIN"}[band];
+                    String bandName = starpost.core.Msg.text(m, "museum.band." + band, new String[] {"MARBLE", "LABYRINTH", "SCRAP BRAIN"}[band]);
                     String seasons = digSeasons(id, m);
                     return starpost.core.Msg.text(m, "museum.hint.relic",
                             java.util.Map.of("band", bandName, "seasons", seasons),

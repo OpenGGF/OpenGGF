@@ -105,9 +105,13 @@ public abstract class CczObject extends CdObject {
     /** Draws frame {@code frame} of the Collision Chaos sheet {@code kind} at the object's tile word, flipped by the sprite flags. */
     protected final void drawSheet(String kind, int frame) {
         if (routine == 0) return;
+        drawInitializedSheet(kind, frame);
+    }
+
+    protected final void drawInitializedSheet(String kind, int frame) {
         CdObjectArtProvider provider = artProvider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, kind, tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, kind, tileWord);
         if (key != null) drawFrame(key, frame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 

@@ -41,12 +41,28 @@ public class SwScrlScz extends AbstractZoneScrollHandler implements CameraDriven
     // Word (high 16 bits) is the actual BG X position
     private int bgXPos32 = 0;
 
+    /** Half a pixel per frame: SwScrl_SCZ shifts $100 left by seven bits while the camera moves (s2.asm:17847-17908). */
+    private static final int CLOUD_DRIFT = 0x8000;
+
     // Level events routine index (ROM: Dynamic_Resize_Routine)
     private int routineIndex = 0;
 
     private final ScrollEffectComposer composer = new ScrollEffectComposer();
 
+    /** Without a Tornado nothing moves the camera, so the clouds drift by the frame alone. */
+    private final boolean withoutTornado;
+
     public SwScrlScz() {
+        this(false);
+    }
+
+    private SwScrlScz(boolean withoutTornado) {
+        this.withoutTornado = withoutTornado;
+    }
+
+    /** The Sky Chase clouds behind a level whose camera follows the player. */
+    public static SwScrlScz withoutTornado() {
+        return new SwScrlScz(true);
     }
 
     /**
@@ -80,7 +96,7 @@ public class SwScrlScz extends AbstractZoneScrollHandler implements CameraDriven
         camera.setYAfterRenderCopy((short) (camera.getY() + tornadoVelocityY));
 
         if (tornadoVelocityX != 0) {
-            bgXPos32 += 0x8000;
+            bgXPos32 += CLOUD_DRIFT;
         }
         return true;
     }
@@ -95,6 +111,7 @@ public class SwScrlScz extends AbstractZoneScrollHandler implements CameraDriven
         composer.reset();
 
         int camX = cameraX & 0xFFFF;
+        if (withoutTornado) bgXPos32 = frameCounter * CLOUD_DRIFT;
 
         // BG Y is always 0 (d5 = 0 in SetHorizVertiScrollFlagsBG)
 

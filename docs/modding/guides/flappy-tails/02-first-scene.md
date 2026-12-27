@@ -29,9 +29,11 @@ Every mod jar includes a **manifest**, a short YAML file that tells OpenGGF what
 ```yaml
 # src/main/resources/META-INF/openggf-mod.yaml
 formatVersion: 1
-id: flappy-tails
-name: Flappy Tails
-version: 1.0.0
+id: flappy-tails-part2
+name: Flappy Tails tutorial, part 2
+version: 0.2.0
+authors: [OpenGGF contributors]
+description: A scrolling view of Angel Island.
 engineApiRange: ">=0.8.0 <0.9.0"
 type: patch
 baseGame: s3k

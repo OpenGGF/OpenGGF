@@ -714,6 +714,10 @@ final class LevelPlayableArtInitializer {
                                   PlayerSpriteRenderer renderer,
                                   SpriteArtSet artSet) {
         SpriteManagerInternalAccess.forgetNativePlayerArt(spriteManager, playable);
+        if (!LevelCreations.looks(levelManager.getCurrentLevel()).entries().isEmpty()
+                && playable.characterKey().isBuiltin() && !usesDonation(playable))
+            LevelLooks.bind(levelManager.getCurrentLevel(), playable, playable.characterKey().persisted(),
+                    artSet.paletteIndex(), renderer, graphicsManager);
         playable.setSpriteRenderer(renderer);
         // Mod playables can reach art init before an animation manager exists.
         if (playable.getAnimationManager() != null) {
@@ -861,6 +865,13 @@ final class LevelPlayableArtInitializer {
             return stockArt;
         }
         com.openggf.game.PlayableArtOverlay overlay = activePlayableArtOverlay();
+        var looks = LevelCreations.looks(levelManager.getCurrentLevel());
+        if (!looks.entries().isEmpty()) {
+            String key = characterCode.toLowerCase(Locale.ROOT);
+            var project = com.openggf.game.LookArt.overlay(key, stockArt, looks.find("playable:" + key));
+            // Existing mod precedence stays intact. Explicit mod overrides win per frame.
+            overlay = com.openggf.game.LookArt.stack(project, overlay);
+        }
         if (overlay == null || !overlay.hasOverridesFor(characterCode)) {
             return stockArt;
         }

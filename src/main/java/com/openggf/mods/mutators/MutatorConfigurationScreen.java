@@ -279,27 +279,39 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             case ENABLE, OPTION -> edit(item,1);
             case BACK -> back();
             case RESET -> { settings.resetDefaults(); status=""; notice=(inGameplay ? UiMessages.text("mutator.mutator_configuration_screen.defaults_requested_choose_resume_to_apply_4634uh") : UiMessages.text("mutator.mutator_configuration_screen.defaults_requested_choose_start_to_play_cg4lqi")); save(); }
+            case START, RESUME, RESTART, HUB -> {
+                if (save()) proceed(item.action());
+                else {
+                    details = new MenuDetailsScreen(new MenuDetailsScreen.Content(title,
+                            UiMessages.text("mutator.menu.continue_unsaved"), "", MenuDetailsScreen.Tone.WARNING,
+                            List.of(), "", List.of(new MenuDetailsScreen.Action(item.label(), () -> {
+                                details = null;
+                                proceed(item.action());
+                            }, true)), ""));
+                }
+            }
+        }
+    }
+
+    private void proceed(Action action) {
+        switch (action) {
             case START -> {
-                if (!save()) break;
                 var admission=MutatorWorldAccess.prepareLaunch(world);
                 if (!admission.accepted()) { status=admission.message(); sound(Cue.ERROR); break; }
                 state=State.EXITING; open=false;
                 status=UiMessages.text("mutator.mutator_configuration_screen.loading_your_native_level_1e4ha0a"); sound(Cue.START);
             }
             case RESUME -> {
-                if (!save()) break;
                 var admission=settings.boundary(MutatorScope.LIVE);
                 if (!admission.accepted()) { status=admission.message(); sound(Cue.ERROR); }
                 else { command=Command.RESUME; waitingForFade=true; sound(Cue.NAVIGATE); }
             }
             case RESTART -> {
-                if (!save()) break;
                 var admission=settings.previewBoundary(MutatorScope.LOAD, MutatorSessionState.LoadCause.FULL_RESTART);
                 if (!admission.accepted()) { status=admission.message(); sound(Cue.ERROR); }
                 else { command=Command.FULL_RESTART; status=UiMessages.text("mutator.mutator_configuration_screen.restarting_from_the_act_start_wusgya"); waitingForFade=true; }
             }
             case HUB -> {
-                if (!save()) break;
                 command=Command.RETURN_TO_HUB; status=UiMessages.text("mutator.mutator_configuration_screen.returning_to_game_hub_9phrw0"); waitingForFade=true;
             }
         }
@@ -364,6 +376,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     }
     private boolean save() {
         if (MutatorWorldAccess.save(world)) return true;
+        notice = "";
         status=UiMessages.text("mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6");
         sound(Cue.ERROR);
         return false;

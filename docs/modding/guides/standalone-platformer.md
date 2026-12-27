@@ -309,7 +309,7 @@ In order: the owner-tagged `CharacterKey`; the display name; the sprite factory
 `SonicRespawnStrategy`); `PlayerCharacter.SONIC_ALONE` for `behavesLike` (Bolt routes
 through Sonic's solo event/level bucket — there's no team here, since
 `supportsSidekick()` is `false`); `SecondaryAbility.NONE`; `false` for
-`supportsSuperForm` (mandatory for mod characters); and the art/palette suppliers
+`supportsSuperForm` (Bolt has no powered form), and the art/palette suppliers
 sourced from the materialized `.ggfp`. `SecondaryAbility.NONE` is not a contradiction
 with the double jump in Chapter 5 — that enum selects a *built-in* ability dispatch
 value (`FLY`, `GLIDE`, `INSTA_SHIELD`); a wholly custom ability still declares `NONE`
@@ -401,7 +401,7 @@ private boolean doubleJumpUsed;
     doubleJumpUsed = true;
     setYSpeed((short) -0x600);
     setJumping(false);
-    key.ownerModId().ifPresent(owner ->
+    characterKey().ownerModId().ifPresent(owner ->
             currentAudioManager().playNamespacedSfx(new StreamedMusicPort.SfxRef(owner, "jump2")));
     return true;
 }
@@ -480,10 +480,11 @@ null contracts). Try the same jump before and after rewinding to check the latch
 ## 6. Badnik + gimmick
 
 **`ZapBug`** extends `AbstractBadnikInstance` and reuses the published
-`PatrolMovementHelper` instead of hand-rolling a subpixel counter:
+`PatrolMovementHelper` for subpixel movement. Read this method inside the sample’s
+`ZapBug` class. Keep its constructor, collision size, patrol fields, animation
+and rewind code.
 
 ```java
-public final class ZapBug extends AbstractBadnikInstance implements ModRewindRecreatable {
     @Override protected void updateMovement(int frameCounter, PlayableEntity player) {
         int leftBound = spawn.x() - PATROL_RANGE;
         int rightBound = spawn.x() + PATROL_RANGE;
@@ -495,9 +496,8 @@ public final class ZapBug extends AbstractBadnikInstance implements ModRewindRec
 
         if (currentX <= leftBound) { currentX = leftBound; direction = 1; facingLeft = false; }
         else if (currentX >= rightBound) { currentX = rightBound; direction = -1; facingLeft = true; }
-        // ... 2-frame walk animation tick ...
+        // Keep the two-frame walk animation here.
     }
-}
 ```
 
 `PatrolMovementHelper.applyVelocity(x, xSub, velocity)` is the **timer-style,

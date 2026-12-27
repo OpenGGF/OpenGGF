@@ -23,7 +23,6 @@ import java.util.List;
  * <p>When the collapse starts the routine clears its saved-flags ID ({@code clr.b obj.state_id}, :47), so its layout
  * entry stays loaded after it deletes itself and the floor does not respawn.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class TtzCollapseFloor extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     /** move.w #8,obj.var_2a(a0) (:47); move.w #7 after each column (:121). */
     private static final int FIRST_DELAY = 8, NEXT_DELAY = 7;
@@ -134,7 +133,6 @@ public final class TtzCollapseFloor extends TtzObject implements ReevaluatingSol
     public int columns() { return columns; }
 
     /** A falling piece: {@code oSubtype2} non-zero (objects/r4/collapse_floor.asm:128-176). */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     static final class Piece extends TtzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         /** addi.l #$4000; cmpi.l #$160000; ble.s (:163-168). */
         private static final int GRAVITY = 0x4000, MAX_SPEED = 0x160000;

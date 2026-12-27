@@ -239,7 +239,7 @@ class TestModApiSdkPackager {
         assertTrue(pom.contains("<classifier>openggf-mod-sdk-javadoc</classifier>"));
         assertTrue(pom.contains("${project.build.directory}/mod-sdk/classes"));
         assertTrue(pom.contains("${project.build.directory}/mod-sdk/javadocs"));
-        assertTrue(pom.contains("com/openggf/tools/modsdk/**"));
+        assertTrue(pom.contains("<exclude>%regex[com[\\\\/]openggf[\\\\/]tools[\\\\/]modsdk"));
         assertTrue(pom.contains("src/assembly/openggf-jar-with-dependencies.xml"));
     }
 

@@ -161,15 +161,19 @@ public final class Missions {
         if (m == null || !complete(g, m)) {
             return null;
         }
+        Inventory next = new Inventory(g.catalog, p.cargo.slots());
+        next.decode(p.cargo.encode());
         if (m[0] == DELIVER) {
-            p.cargo.remove((int) m[1], (int) m[2]);
+            next.remove((int) m[1], (int) m[2]);
         }
+        if (m[6] != 0 && next.add((int) m[6], (int) m[7]) != 0) {
+            g.toast(eggsky.core.VoiceLine.CARGO_FULL, g.t("surface.cargo_full"), Ui.RED);
+            return null;
+        }
+        p.cargo.replaceWith(next);
         p.rings += m[4];
         p.statRingsEarned += m[4];
         p.shards += (int) m[5];
-        if (m[6] != 0) {
-            p.cargo.add((int) m[6], (int) m[7]);
-        }
         p.missions = "";
         return reward(g, m);
     }

@@ -113,7 +113,17 @@ final class GameLoopTouchMenus {
         if (loop.resolveFadeManager().isActive()) return;
         if (touchMenuProvider() instanceof NativeTouchMenu menu && menu.back()) return;
         switch (loop.getCurrentGameMode()) {
-            case DATA_SELECT, LEVEL_SELECT, OPTIONS, COMPETITION_MENU ->
+            case DATA_SELECT -> loop.fadeOutTo(() -> {
+                var provider = dataSelect.get();
+                if (provider != null) provider.reset();
+                continueScreen.returnToTitleScreen();
+            });
+            case LEVEL_SELECT -> loop.fadeOutTo(() -> {
+                var provider = levelSelect.get();
+                if (provider != null) provider.reset();
+                continueScreen.returnToTitleScreen();
+            });
+            case OPTIONS, COMPETITION_MENU ->
                     loop.fadeOutTo(continueScreen::returnToTitleScreen);
             // Blue Spheres opens directly from Extras on the game shelf.
             case TITLE_SCREEN, BLUE_SPHERES, SPECIAL_STAGE_RESULTS, CONTINUE_SCREEN, COMPETITION_RESULTS ->

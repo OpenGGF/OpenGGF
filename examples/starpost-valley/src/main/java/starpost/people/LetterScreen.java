@@ -66,6 +66,13 @@ final class LetterScreen implements Screen {
 
     static View resolve(PeopleSystem sys, String id, Game game, ModMessages messages) {
         People people = sys.people;
+        if (People.reward(id)) {
+            String[] fields = id.split(":");
+            if (game.catalog.hasItem(fields[1])) {
+                return new View("post", Msg.itemName(messages, game.item(fields[1])), null,
+                        fields[1], Integer.parseInt(fields[2]));
+            }
+        }
         Letter letter = people.cast.letter(id);
         if (letter != null) {
             String resolved;

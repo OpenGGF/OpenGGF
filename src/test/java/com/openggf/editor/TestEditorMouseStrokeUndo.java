@@ -89,6 +89,33 @@ class TestEditorMouseStrokeUndo {
     }
 
     @Test
+    void escapeGivesUpTheStrokeAndTheButtonPaintsNoFurther() {
+        MutableLevel level = createMutableLevel();
+        LevelEditorController controller = new LevelEditorController();
+        controller.attachLevel(level);
+        controller.selectBlock(2);
+        EditorInputHandler handler = new EditorInputHandler(controller, () -> camera, () -> graphics);
+        InputHandler input = new InputHandler();
+
+        input.handleMouseMove(40, 40);
+        input.handleMouseButton(GLFW_MOUSE_BUTTON_LEFT, GLFW_PRESS);
+        handler.update(input);
+        input.update();
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, GLFW_PRESS);
+        handler.update(input);
+        input.update();
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, GLFW_RELEASE);
+        input.handleMouseMove(72, 40);
+        handler.update(input);
+        input.handleMouseButton(GLFW_MOUSE_BUTTON_LEFT, GLFW_RELEASE);
+        handler.update(input);
+
+        assertEquals(0, Byte.toUnsignedInt(level.getMap().getValue(0, 1, 1)));
+        assertEquals(0, Byte.toUnsignedInt(level.getMap().getValue(0, 2, 1)));
+        assertFalse(controller.hasUndoHistory());
+    }
+
+    @Test
     void finishActiveStrokeCommitsDragBeforeEditorExit() {
         MutableLevel level = createMutableLevel();
         LevelEditorController controller = new LevelEditorController();

@@ -133,6 +133,37 @@ class TestModCompatibilityRuntime {
     }
 
     @Test
+    void aFailedCallbackSavesOneReportNamingTheModVersionAndCaller() throws Exception {
+        var a = retainedDescriptor(descriptor("a", List.of()));
+        var catalog = new ModCatalog(List.of(a), new EffectiveModCatalog(List.of(a)));
+        Path reports = temp.resolve("crash-reports");
+        try (var sink = com.openggf.game.crash.ModFaultReports.install(reports,
+                     () -> List.of(new com.openggf.game.crash.CrashReport.Field("Game", "s3k")));
+             var subsystem = new ModSubsystem(catalog, new ModRuntimeFindingStore(), (rate, game) -> SessionExternalContentView.EMPTY);
+             var runtime = new ModClassLoaderFactory(getClass().getClassLoader()).create(catalog.effective(), Set.of())) {
+            var boundary = subsystem.createFaultBoundary(runtime);
+            runtime.installFaultBoundary(boundary);
+            runtime.newRegistrationPlan();
+            subsystem.beginNormalSession(48000, "s3k");
+
+            assertThrows(ModFaultBoundary.CallbackAborted.class, () -> callingEngineSite(boundary));
+
+            var notice = com.openggf.game.crash.ModFaultReports.takeNotice().orElseThrow();
+            assertEquals(a.displayName(), notice.modName());
+            String text = Files.readString(notice.report().orElseThrow());
+            assertTrue(text.contains("Failed mod: a " + a.manifest().version()), text);
+            assertTrue(text.contains("Callback: TestModCompatibilityRuntime.callingEngineSite("), text);
+            assertTrue(text.contains("Game: s3k"), text);
+            assertTrue(text.contains("IllegalStateException: flame mobile"), text);
+            try (var files = Files.list(reports)) { assertEquals(1, files.count()); }
+        }
+    }
+
+    private static void callingEngineSite(ModFaultBoundary boundary) {
+        boundary.run("a", () -> { throw new IllegalStateException("flame mobile"); });
+    }
+
+    @Test
     void hardDependencyBlockIsVisibleAtBootAndHealthyContentIsStillAvailable() throws Exception {
         var a = descriptor("a", List.of(new ModDependency("b", VersionRange.parse("*"))));
         var b = descriptor("b", List.of(new ModDependency("a", VersionRange.parse("*"))));

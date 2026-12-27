@@ -25,6 +25,7 @@ public final class LevelTilemapRewindAccess {
     }
 
     public static void invalidateGeometryCachesForRestore(LevelManager manager) {
+        if (manager.getCurrentLevel() instanceof MutableLevel mutable) mutable.rebuildRewindLookups();
         LevelTilemapManager tilemaps = manager.getTilemapManager();
         if (tilemaps != null) {
             tilemaps.invalidateGeometryCachesForRewindRestore();

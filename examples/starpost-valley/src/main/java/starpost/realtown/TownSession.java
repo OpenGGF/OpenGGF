@@ -181,9 +181,13 @@ public final class TownSession implements RewindSnapshottable<TownSession.Snapsh
     }
 
     public void collected(String item) {
-        notice = item == null ? "" : starpost.core.Msg.text(messages, "town.found",
+        showNotice(item == null ? "" : starpost.core.Msg.text(messages, "town.found",
                 Map.of("item", starpost.core.Msg.itemName(messages, game.item(item))),
-                "FOUND " + game.item(item).name());
+                "FOUND " + game.item(item).name()));
+    }
+
+    void showNotice(String text) {
+        notice = text;
         noticeTicks = 120;
     }
 

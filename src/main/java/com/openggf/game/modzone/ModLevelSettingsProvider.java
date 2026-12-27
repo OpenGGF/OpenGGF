@@ -20,9 +20,11 @@ public interface ModLevelSettingsProvider {
         Objects.requireNonNull(settings, "settings");
         if (settings.background() != null && stockScrollSources().stream()
                 .noneMatch(option -> option.source().equals(settings.background())))
-            throw new IllegalArgumentException("Unsupported authored background scroll source: " + settings.background());
+            throw new ModLevelSettingsException(ModLevelSettingsException.Reason.BACKGROUND_UNSUPPORTED,
+                    "Unsupported authored background scroll source: " + settings.background());
         if (settings.waterHeight() != null && !supportsWater())
-            throw new IllegalArgumentException("This host does not support authored water");
+            throw new ModLevelSettingsException(ModLevelSettingsException.Reason.WATER_UNSUPPORTED,
+                    "This host does not support authored water");
     }
 
     /** A ROM is required only for settings whose selected host resources actually read it. */

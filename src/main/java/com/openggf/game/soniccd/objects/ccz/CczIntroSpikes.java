@@ -30,7 +30,6 @@ import java.util.List;
  * unless time warping, invincible, already hurt or past routine 4 (:562-590), after moving the player back by its Y
  * velocity (:576-584) as Sonic 1's spikes do. Time Attack deletes the barrier before its routine runs.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczIntroSpikes extends CczObject implements BreakableSpikes, ReevaluatingSolidObject, TouchResponseProvider,
         ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** IntroSpikesMotion: X and Y velocity of shard {@code var_3c} (:730-735). */
@@ -204,7 +203,7 @@ public final class CczIntroSpikes extends CczObject implements BreakableSpikes, 
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, CczObjectArt.INTRO_SPIKES, tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, CczObjectArt.INTRO_SPIKES, tileWord);
         if (key != null) drawFrame(key, mapFrame, (spriteFlip & 1) != 0, (spriteFlip & 2) != 0);
     }
 }

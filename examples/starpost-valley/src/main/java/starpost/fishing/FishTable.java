@@ -117,7 +117,7 @@ public final class FishTable {
     }
 
     /** Whether the weather suits a fish today. */
-    static boolean weatherFits(int want, int weather, boolean aurora) {
+    public static boolean weatherFits(int want, int weather, boolean aurora) {
         return switch (want) {
             case FishDef.DRY -> weather == Game.SUN;
             case FishDef.WET -> weather == Game.RAIN || weather == Game.STORM;

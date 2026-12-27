@@ -10,7 +10,8 @@ import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /** Both orientations share the opening sequence. The button, rescued animals and results can differ. */
-public abstract class AbstractS3kEggCapsuleInstance extends AbstractObjectInstance {
+public abstract class AbstractS3kEggCapsuleInstance extends AbstractObjectInstance
+        implements com.openggf.game.internal.HostedEncounterEntry.GoalCapsule {
     private static final int[] FRAGMENT_X = {0, -0x10, 0x10, -0x18, 0x18};
     private static final int[] ANIMAL_X = {0, -8, 8, 0x10, -0x10, -0x18, 0x18, -4, 4};
     private final PlayerControlOwners nativeP2ControlOwners = new PlayerControlOwners();

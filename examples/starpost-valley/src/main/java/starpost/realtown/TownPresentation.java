@@ -16,6 +16,7 @@ import starpost.valley.Valley;
 
 /** ROM presentation only; schedules, rewards and dialogue changes are never run during draw. */
 public final class TownPresentation {
+    boolean canDig(int x) { return play != null && shell != null && play.valleyDigAt(shell.game, x) != null; }
     private final Art art;
     private final PeopleArt peopleArt;
     private final FestivalSystem festivals;

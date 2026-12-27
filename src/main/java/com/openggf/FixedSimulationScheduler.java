@@ -54,8 +54,8 @@ final class FixedSimulationScheduler {
     /**
      * Reserves services and coalesces missed presentation deadlines. At full rate
      * the caller presents once per batch. A strict batch has one service at most.
-     * Auto may recover several overdue services but never carries whole debt into
-     * another poll. At lower caps, zero elapsed time can still drain tick debt.
+     * Auto may recover several overdue services. The bounded recovery overload
+     * can retain a further batch across polls. At lower caps, zero elapsed time can still drain tick debt.
      *
      * <p>Elapsed time must include work and swap time since the previous observation.
      * Tick allowances are consumed here, not acknowledged as completed gameplay.
@@ -64,6 +64,10 @@ final class FixedSimulationScheduler {
      * Negative elapsed time is rejected without changing either phase.
      */
     Batch advance(long elapsedNanos, boolean recoverOverdue) {
+        return advance(elapsedNanos, recoverOverdue, 0);
+    }
+
+    Batch advance(long elapsedNanos, boolean recoverOverdue, int carryLimit) {
         if (elapsedNanos < 0) {
             throw new IllegalArgumentException("elapsedNanos must be nonnegative; reset after a clock discontinuity");
         }
@@ -72,7 +76,23 @@ final class FixedSimulationScheduler {
         long discardedNanos;
         // A long discontinuity (such as a debugger stop) always restarts with one service.
         int limit = recoverOverdue && elapsedNanos <= maxDebtUnits / simulationHz ? maxTicksPerBatch : 1;
-        if (fullPictureRate && elapsedNanos >= ceilingDivide((limit + 1L) * SECOND - tickUnits, simulationHz)) {
+        // A short stall may cost more than three periods. Keep up to one
+        // more picture of work for the next poll. Never carry it across
+        // a strict presentation, paused input, or a long discontinuity.
+        boolean carry = carryLimit > 0 && limit > 1;
+        long retired = 0;
+        if (!carry && fullPictureRate && tickUnits >= SECOND) {
+            retired = tickUnits / SECOND * SECOND / simulationHz;
+            discardWholeTickDebt();
+        }
+        if (carry) {
+            long capacity = (2L * carryLimit * SECOND - tickUnits) / simulationHz;
+            long admitted = Math.min(elapsedNanos, capacity);
+            tickUnits += admitted * simulationHz;
+            ticks = (int) Math.min(tickUnits / SECOND, carryLimit);
+            tickUnits -= ticks * SECOND;
+            discardedNanos = elapsedNanos - admitted;
+        } else if (fullPictureRate && elapsedNanos >= ceilingDivide((limit + 1L) * SECOND - tickUnits, simulationHz)) {
             // Bound the number of services before multiplying an arbitrarily long elapsed time.
             discardedNanos = elapsedNanos - ceilingDivide(limit * SECOND - tickUnits, simulationHz);
             ticks = limit;
@@ -86,6 +106,7 @@ final class FixedSimulationScheduler {
             ticks = (int) Math.min(tickUnits / SECOND, maxTicksPerBatch);
             tickUnits -= ticks * SECOND;
         }
+        discardedNanos = Math.min(Long.MAX_VALUE - retired, discardedNanos) + retired;
         phaseUnavailable = discardedNanos > 0;
 
         boolean render = elapsedNanos >= ceilingDivide(SECOND - renderUnits, renderHz);

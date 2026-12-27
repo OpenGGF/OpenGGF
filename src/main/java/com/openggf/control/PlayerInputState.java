@@ -45,8 +45,10 @@ public record PlayerInputState(
                 | (actionPressedMask != 0 ? AbstractPlayableSprite.INPUT_JUMP : 0);
     }
 
+    private static final PlayerInputState NEUTRAL = new PlayerInputState(0, 0, 0, 0, false, false);
+
     public static PlayerInputState neutral() {
-        return of(0, 0, 0, 0, false, false);
+        return NEUTRAL;
     }
 
     public static PlayerInputState of(
@@ -56,6 +58,14 @@ public record PlayerInputState(
             int actionPressedMask,
             boolean startHeld,
             boolean startPressed) {
+        if ((heldMask & DIRECTION_MASK) == 0
+                && (pressedMask & DIRECTION_MASK) == 0
+                && (actionHeldMask & (InputActionMasks.ACTION_A | InputActionMasks.ACTION_B | InputActionMasks.ACTION_C)) == 0
+                && (actionPressedMask & (InputActionMasks.ACTION_A | InputActionMasks.ACTION_B | InputActionMasks.ACTION_C)) == 0
+                && !startHeld
+                && !startPressed) {
+            return NEUTRAL;
+        }
         return new PlayerInputState(
                 heldMask,
                 pressedMask,
@@ -104,8 +114,11 @@ public record PlayerInputState(
     }
 
     public PlayerInputState merge(PlayerInputState other) {
-        if (other == null) {
+        if (other == null || other == NEUTRAL) {
             return this;
+        }
+        if (this == NEUTRAL) {
+            return other;
         }
         return of(
                 heldMask | other.heldMask,

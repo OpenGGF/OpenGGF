@@ -170,6 +170,8 @@ public final class SitarScene implements ModScene, DebuggableScene {
     /** Tick the current screen opened, the screen before it, and whether Back opened it.
      *  The cursor glides in sixteenths of a row so the highlight moves smoothly. */
     long screenTick;
+    private long resultsTick;
+    private int storyHeight = SitarScreens.STORY_HEIGHT;
     Screen previousScreen = Screen.TITLE;
     boolean enteredBack;
     long storyLineTick;
@@ -337,7 +339,10 @@ public final class SitarScene implements ModScene, DebuggableScene {
     private void present(Screen before, int beforeSelected, boolean beforeSecond, int beforeLine, boolean backInput) {
         long now = context.ticks();
         if (screen != before || choosingSecond != beforeSecond) {
-            previousScreen = before; screenTick = now; enteredBack = backInput;
+            if (before == Screen.RESULTS && screen == Screen.SETTINGS) resultsTick = screenTick;
+            screenTick = before == Screen.SETTINGS && screen == Screen.RESULTS ? resultsTick : now;
+            previousScreen = before;
+            enteredBack = backInput;
             cursor.snap(selected * 16);
             if (screen == Screen.ERROR) house.cue(Cue.DENIED);
             else if (screen != Screen.LOADING && screen != Screen.RESULTS && !performing(screen))
@@ -695,9 +700,18 @@ public final class SitarScene implements ModScene, DebuggableScene {
         }
         return valid ? score : 0;
     }
+    int storyBoxHeight(int textBottom) {
+        storyHeight = Math.min(114, Math.max(SitarScreens.STORY_HEIGHT, textBottom - SitarScreens.STORY_TOP + 6));
+        return storyHeight;
+    }
+
+    boolean overStory(com.openggf.mods.scene.SceneMouse mouse, int width) {
+        return mouse.over(12, SitarScreens.STORY_TOP, width - 24, storyHeight);
+    }
+
     private void careerMenu() {
         if (screen == Screen.STORY) {
-            mouseAccepted = context.mouse().leftPressed() && context.mouse().over(12, SitarScreens.STORY_TOP, context.width() - 24, SitarScreens.STORY_HEIGHT);
+            mouseAccepted = context.mouse().leftPressed() && overStory(context.mouse(), context.width());
             if (back()) closeStory();
             else if (accept() && ++storyLine >= story.lines().size()) closeStory();
             return;
@@ -832,14 +846,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
             pause(); underruns = player.underrunCount(); return;
         }
         if (autoplay) {
-            while (session.nextNote() < session.chart().notes().size()) {
-                ChartNote note = session.chart().notes().get(session.nextNote());
-                if (note.onset() > now) break;
-                double second = note.onset() / (double) prepared.sampleRate();
-                if (resting(second)) break;
-                performanceInput(session, note.onset(), note.lanes(), role.drums() ? note.lanes() : 0,
-                        !role.drums(), session.starCharge() >= .5, false);
-            }
+            autoplay(session, now);
             if (context.keyPressed(SceneKeys.ESCAPE)) { pause(); return; }
         } else {
             for (MappedControls.Frame frame : controls.accept(input)) {
@@ -848,20 +855,18 @@ public final class SitarScene implements ModScene, DebuggableScene {
                         ? postrollPosition(frame.timestamp()) : player.samplePositionAt(frame.timestamp()))
                         - (long) settings.inputOffsetMs() * prepared.sampleRate() / 1000;
                 performanceInput(session, at, frame.frets(), frame.directPressed(), frame.strum(), frame.power(), frame.whammy() > .2f);
-                player.setWhammy(role.drums() ? 0 : frame.whammy());
+                performanceAudio.whammy(0, frame.whammy());
             }
         }
         if (session2 != null) {
             if (autoplay) {
-                while (session2.nextNote() < session2.chart().notes().size()) {
-                    ChartNote note = session2.chart().notes().get(session2.nextNote()); if (note.onset() > now) break;
-                    performanceInput(session2, note.onset(), note.lanes(), role.drums() ? note.lanes() : 0, !role.drums(), session2.starCharge() >= .5, false);
-                }
+                autoplay(session2, now);
             } else for (MappedControls.Frame frame : controls2.accept(input)) {
                 if (frame.pause()) { pause(); return; }
                 long at = (eofNanos != Long.MIN_VALUE && frame.timestamp() >= eofNanos ? postrollPosition(frame.timestamp()) : player.samplePositionAt(frame.timestamp()))
                         - (long) settings2.inputOffsetMs() * prepared.sampleRate() / 1000;
                 performanceInput(session2, at, frame.frets(), frame.directPressed(), frame.strum(), frame.power(), frame.whammy() > .2f);
+                performanceAudio.whammy(1, frame.whammy());
             }
             performanceAdvance(session2, now - (long) settings2.inputOffsetMs() * prepared.sampleRate() / 1000);
             highway2.observe(session2, context.ticks());
@@ -985,7 +990,13 @@ public final class SitarScene implements ModScene, DebuggableScene {
     }
     private void retry() {
         if (online != null) {
-            if (!online.host()) { screen = Screen.LOBBY; setNotice("notice.wait_rematch"); house.cue(Cue.DENIED); return; }
+            if (!online.host()) {
+                // During a live round the guest still needs Resume to release their pause.
+                if (screen == Screen.RESULTS) screen = Screen.LOBBY;
+                setNotice("notice.wait_rematch");
+                house.cue(Cue.DENIED);
+                return;
+            }
             online.offer(song, role, difficulty, mode == Mode.ONLINE_COOP); preparedRound = online.round();
         }
         load(false);
@@ -1183,6 +1194,15 @@ public final class SitarScene implements ModScene, DebuggableScene {
     public List<String> availableSongs() { return songs.stream().map(SongSpec::id).toList(); }
     public List<String> availablePerformers() { return roster.stream().map(Roster::id).toList(); }
     public String error() { return errorText(); }
+
+    void autoplay(RhythmSession active, long now) {
+        while (active.nextNote() < active.chart().notes().size()) {
+            ChartNote note = active.chart().notes().get(active.nextNote());
+            if (note.onset() > now || resting(note.onset() / (double) prepared.sampleRate())) break;
+            performanceInput(active, note.onset(), note.lanes(), role.drums() ? note.lanes() : 0,
+                    !role.drums(), active.starCharge() >= .5, false);
+        }
+    }
 
     private boolean resting(double second) {
         for (int i = 0; i + 1 < rests.length; i += 2) if (second >= rests[i] && second < rests[i + 1]) return true;

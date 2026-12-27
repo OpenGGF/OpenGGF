@@ -11,7 +11,6 @@ import java.util.List;
  * drops to the floor, then patrols $199+1 frames each way following the floor, with a saw child ({@link MmzMechaBuSaw})
  * that swings in front of it. Collision $2A (killable). The routine ends in CheckObjectDespawn2 against its initial X.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzMechaBu extends MmzBadnik {
     private int initialX;                        // oVar30
     private int speed = -0x5000;                 // oVar2C

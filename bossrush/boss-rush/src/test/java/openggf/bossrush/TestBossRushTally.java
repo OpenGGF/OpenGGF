@@ -40,6 +40,40 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestBossRushTally {
     @TempDir Path storage;
 
+    @Test void longSaveWarningIsClearOfTheRetryButton() {
+        var host = new ModSceneHost();
+        var results = new Results();
+        results.result = new BossRushRun.Result(true, List.of(), 600, 0, 0, 10, null, Map.of());
+        results.messages = new com.openggf.mods.ModMessages() {
+            public String languageTag() { return "de"; }
+            public String text(String id, Map<String, ?> args) { return text(id); }
+            public String text(String id) {
+                return switch (id) {
+                    case "results.save_failed" -> "Rekord konnte nicht gespeichert werden";
+                    case "results.button.retry" -> "Erneut laufen";
+                    case "results.button.back" -> "Zurück";
+                    default -> "Test";
+                };
+            }
+        };
+        var boundary = new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
+                owners -> new ModStateSaveResult.Saved(), owners -> { });
+        var launcher = new SceneGameplay() {
+            public List<String> availableGames() { return List.of("s2"); }
+            public RunHandle launch(RunSpec spec, RunHost runHost) { throw new AssertionError(); }
+        };
+        try {
+            host.open(ModContextTestAccess.ownedScene("boss-rush", () -> results, boundary),
+                    new SceneServices(null, null, storage, null, () -> { }, () -> { }, null, launcher), 320, 224);
+            var frame = results.record(host, null);
+            var warning = frame.stream().filter(op -> op.tint() == MenuTheme.AMBER).toList();
+            assertFalse(warning.isEmpty());
+            assertTrue(warning.stream().allMatch(op -> op.y0() >= MenuTheme.FOOTER_Y && op.y1() <= 224));
+        } finally {
+            host.close();
+        }
+    }
+
     @Test @RequiresRom(SonicGame.SONIC_1)
     void sonic1() throws IOException {
         exercise(BossRushGames.SONIC_1, RomTestUtils.ensureSonic1RomAvailable());
@@ -250,11 +284,12 @@ class TestBossRushTally {
         BossRushTally tally;
         BossRushRecords.Bests previous = new BossRushRecords.Bests(45_330, Map.of());
         int page;
+        com.openggf.mods.ModMessages messages;
 
         @Override public void enter(SceneContext ctx) { art = ctx.art(); }
         @Override public void update(SceneContext ctx) { }
         @Override public void draw(SceneContext ctx, SceneCanvas canvas) {
-            BossRushPresentation.drawResults(canvas, result, previous, true, 0, page, "ENTER", "ESC", tally);
+            BossRushPresentation.drawResults(canvas, result, previous, messages == null, 0, page, "ENTER", "ESC", tally, messages);
         }
 
         List<SceneDrawOp> record(ModSceneHost host, BossRushTally tally) {

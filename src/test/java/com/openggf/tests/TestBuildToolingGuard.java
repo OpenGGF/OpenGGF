@@ -64,6 +64,10 @@ class TestBuildToolingGuard {
             "src/main/java/com/openggf/trace/TraceReplayBootstrap.java - && \"s3k_bonus_stage\".equals(metadata.traceProfile());");
 
     private static final Set<String> REVIEWED_S3K_STATIC_SESSION_STATE = Set.of(
+            // Both handlers retain the last tick's participants in mutable static lists.
+            // Existing session state missed by the old initializer-call filter.
+            "src/main/java/com/openggf/game/sonic3k/features/HCZWaterSkimHandler.java - private static List<PlayableEntity> lastParticipants = List.of();",
+            "src/main/java/com/openggf/game/sonic3k/features/HCZWaterTunnelHandler.java - private static List<PlayableEntity> lastParticipants = List.of();",
             "src/main/java/com/openggf/game/sonic3k/events/S3kSeamlessMutationExecutor.java - private static volatile AizFireTerrainData cachedAizFireTerrain;",
             "src/main/java/com/openggf/game/sonic3k/events/Sonic3kAIZEvents.java - private static volatile PendingFireSequence pendingFireSequence;",
             "src/main/java/com/openggf/game/sonic3k/features/HCZWaterSkimHandler.java - private static boolean slotRetired;",
@@ -548,6 +552,13 @@ class TestBuildToolingGuard {
         return signals;
     }
 
+    @Test
+    void initializerCallDoesNotMakeAFieldAMethod() {
+        String field = "private static List<Player> participants = List.of();";
+        assertEquals(List.of("Sample.java - " + field), s3kStaticSessionStateSignals(
+                "Sample.java", field + "\nprivate static int size() { return 0; }"));
+    }
+
     private static List<String> s3kStaticSessionStateSignals(String relative, String source) {
         String normalizedRelative = relative.replace('\\', '/');
         if (normalizedRelative.contains("/constants/")
@@ -561,7 +572,7 @@ class TestBuildToolingGuard {
             String line = rawLine.strip();
             String lower = line.toLowerCase();
             if (line.isEmpty() || !lower.contains("private static")
-                    || lower.contains(" final ") || lower.contains(" class ") || line.contains("(")) {
+                    || lower.contains(" final ") || lower.contains(" class ") || line.split("=", 2)[0].contains("(")) {
                 continue;
             }
             signals.add(normalizedRelative + " - " + line.replaceAll("\\s+", " "));

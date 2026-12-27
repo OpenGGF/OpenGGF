@@ -3,6 +3,7 @@ package com.openggf;
 import com.openggf.control.InputHandler;
 import com.openggf.control.*;
 import com.openggf.graphics.PixelFont;
+import com.openggf.graphics.MenuPixelFont;
 import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModCatalog;
 import com.openggf.mods.ModRuntimeFindingStore;
@@ -10,6 +11,7 @@ import com.openggf.mods.ModState;
 import com.openggf.mods.ModStateStore;
 import com.openggf.mods.PendingModStateEditor;
 import com.openggf.mods.ui.ModManagerScreen;
+import com.openggf.mods.marketplace.ModShelf;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -19,6 +21,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.Mockito.*;
 
 class TestModManagerScreenHost {
     @TempDir Path temp;
@@ -70,11 +74,126 @@ class TestModManagerScreenHost {
 
         assertTrue(font.drawn.contains("MOD MANAGER"));
         assertTrue(font.drawn.contains("No mods. Apply to rescan jars."));
+        assertFalse(font.drawn.contains("Discover"));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void discoverReadsLocalShelfOnEachVisitAndRefreshesOnceOffTheUiThread(boolean deferred) throws Exception {
+        var font = new RecordingFont();
+        var catalog = new ModCatalog(List.of(), EffectiveModCatalog.EMPTY, Map.of());
+        var editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(),
+                new ModStateStore(temp.resolve("mods")));
+        var screen = new ModManagerScreen(catalog, editor,
+                new ModRuntimeFindingStore(), ModManagerScreenHost.textSink(font));
+        var shelf = mock(ModShelf.class);
+        var ui = Thread.currentThread();
+        when(shelf.current()).thenAnswer(call -> {
+            org.junit.jupiter.api.Assertions.assertNotSame(ui, Thread.currentThread());
+            return new ModShelf.Snapshot(List.of(), true, false);
+        });
+        when(shelf.refresh(any())).thenAnswer(call -> {
+            org.junit.jupiter.api.Assertions.assertNotSame(ui, Thread.currentThread());
+            return new ModShelf.Snapshot(List.of(), true, false);
+        });
+        var host = deferred ? ModManagerScreenHost.loading(font,
+                java.util.concurrent.CompletableFuture.completedFuture(null), () -> screen, shelf)
+                : new ModManagerScreenHost(screen, font, shelf);
+        try {
+            host.render();
+            assertTrue(font.drawn.contains("Discover"), font.drawn.toString());
+            verify(shelf, org.mockito.Mockito.never()).refresh(any());
+            screen.update(new ModManagerScreen.MenuInput() {
+                @Override public boolean menuAccept() { return true; }
+            });
+            awaitOfflinePage(screen, host, font);
+            screen.update(new ModManagerScreen.MenuInput() {
+                @Override public boolean menuBack() { return true; }
+            });
+            screen.update(ModManagerScreen.MenuInput.NEUTRAL);
+            screen.update(new ModManagerScreen.MenuInput() {
+                @Override public boolean menuAccept() { return true; }
+            });
+            awaitOfflinePage(screen, host, font);
+            verify(shelf, org.mockito.Mockito.timeout(5000).times(3)).current();
+            verify(shelf).refresh(any());
+            verifyNoMoreInteractions(shelf);
+            assertFalse(screen.consumeActivationRequested());
+        } finally {
+            host.close();
+        }
+    }
+
+    private void awaitOfflinePage(ModManagerScreen screen, ModManagerScreenHost host, RecordingFont font)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        do {
+            screen.update(ModManagerScreen.MenuInput.NEUTRAL);
+            font.drawn.clear();
+            host.render();
+            if (font.drawn.contains("Refresh")) break;
+            Thread.sleep(5);
+        } while (System.nanoTime() < deadline);
+        assertTrue(String.join(" ", font.drawn).contains("Catalogue unavailable."), font.drawn.toString());
+    }
+
+    @Test
+    void backDuringLoadingDoesNotBuildDiscoverOrCancelSharedPreparation() {
+        var gate = new java.util.concurrent.CompletableFuture<Void>();
+        var shelf = mock(ModShelf.class);
+        var host = ModManagerScreenHost.loading(new RecordingFont(), gate,
+                () -> { throw new AssertionError("Closed manager was built"); }, shelf);
+        host.pointer(0, 0, false, false, true, 0);
+        host.update(new InputHandler());
+        assertTrue(host.consumeCloseRequested());
+        host.close();
+        assertTrue(gate.complete(null));
+        org.junit.jupiter.api.Assertions.assertNull(host.screen());
+        verifyNoInteractions(shelf);
+    }
+
+    @Test
+    void loadingHostIsNullSafeAndForwardsTouchPresentationOnceScreenArrives() {
+        RecordingFont font = new RecordingFont();
+        var gate = new java.util.concurrent.CompletableFuture<Void>();
+        ModCatalog catalog = new ModCatalog(List.of(), EffectiveModCatalog.EMPTY, Map.of());
+        PendingModStateEditor editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(),
+                new ModStateStore(temp.resolve("mods-late")));
+        ModManagerScreenHost host = ModManagerScreenHost.loading(font, gate, () ->
+                new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(),
+                        ModManagerScreenHost.textSink(font)), null);
+
+        // Every ModManagerView query must be null-safe while the screen is still loading.
+        org.junit.jupiter.api.Assertions.assertTrue(host.isLoading());
+        org.junit.jupiter.api.Assertions.assertFalse(host.showingCover());
+        org.junit.jupiter.api.Assertions.assertNull(host.screenshot());
+        org.junit.jupiter.api.Assertions.assertNull(host.reloadSelection());
+        org.junit.jupiter.api.Assertions.assertNull(host.consumeLocateRomRequest());
+        org.junit.jupiter.api.Assertions.assertFalse(host.consumeActivationRequested());
+        host.activationFailed("ignored while loading");
+
+        InputHandler input = new InputHandler();
+        InputHandlerInternalAccess.noteTouch(input);
+        assertTrue(ModManagerScreenHost.menuInput(input).touch());
+        host.update(input);
+        host.render();
+
+        // Once the worker completes, the host promotes and forwards touch input cleanly.
+        gate.complete(null);
+        font.drawn.clear();
+        host.update(input);
+        host.render();
+
+        org.junit.jupiter.api.Assertions.assertFalse(host.isLoading());
+        org.junit.jupiter.api.Assertions.assertFalse(host.showingCover());
+        assertTrue(font.drawn.contains("MOD MANAGER"));
+        assertTrue(font.drawn.contains("No mods. Apply to rescan jars."));
     }
 
     private static final class RecordingFont extends PixelFont {
         private final List<String> drawn = new ArrayList<>();
 
+        @Override public int measureWidth(String text, float scale) { return MenuPixelFont.textWidth(text, scale); }
         @Override public void beginMegaBatch() { }
         @Override public void endMegaBatch() { }
         @Override public void drawText(String text, int x, int y, float scale,

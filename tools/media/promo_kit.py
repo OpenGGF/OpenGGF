@@ -915,6 +915,8 @@ SR = 48000
 def read_wav(path):
     """A 16-bit WAV as float stereo at its own rate, DC removed."""
     with wave.open(str(path)) as w:
+        if w.getsampwidth() != 2:
+            raise ValueError(f"Expected a 16-bit PCM WAV: {path}")
         ch, rate = w.getnchannels(), w.getframerate()
         a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
     a = a.reshape(-1, ch)

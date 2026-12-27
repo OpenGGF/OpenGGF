@@ -3,7 +3,7 @@
 Inputs: scratch before-manifest.json + before/*.png, previous native reference
 archives beside scratch, and this directory's indexed handoff. No native art is
 written to the repository. Origin: owner consistency review, 2026-11-09.
-Usage: python3 examples/mica-and-talon/art/talon/consistency_review.py SCRATCH
+Usage: python3 examples/mica-and-talon/production/talon/consistency_review.py SCRATCH
 """
 import argparse,html,json
 from pathlib import Path
@@ -11,8 +11,8 @@ from PIL import Image,ImageDraw,GifImagePlugin
 N=Image.Resampling.NEAREST
 
 def review(scratch):
-    root=Path(__file__).resolve().parent
-    man=json.loads((Path(__file__).resolve().parent / 'frames.yaml').read_text())
+    root=Path(__file__).resolve().parents[2]/'art/talon/sheet'
+    man=json.loads((root / 'frames.yaml').read_text())
     old=json.loads((scratch/'before-manifest.json').read_text())
     audit=json.loads((Path(__file__).resolve().parent / 'consistency-landmarks.json').read_text())
     groups={}
@@ -52,7 +52,7 @@ def review(scratch):
         page+=f'<h2>{name}</h2><section><img src="{name}-lineup.png"></section>'
         script=man.get('scripts',{}).get(anim,{}) if angle=='flat' else {};steps=script.get('frames',[f['id'] for f in fs]);dur=script.get('durations',[5 if anim=='WALK' else 3 if anim=='RUN' else 1 if anim in ('ROLL','SPINDASH') else 6]*len(steps));seq=[key for key,dt in zip(steps,dur) for _ in range(dt)]
         # Exact TALON palette plus backdrop, full independent frames per tick.
-        colors=json.loads((Path(__file__).resolve().parent / 'palette.yaml').read_text())['colors']+[[136,136,136]];palette=sum(colors,[])+[0]*(768-len(colors)*3);lookup={tuple(c):i for i,c in enumerate(colors)}
+        colors=json.loads((root / 'palette.yaml').read_text())['colors']+[[136,136,136]];palette=sum(colors,[])+[0]*(768-len(colors)*3);lookup={tuple(c):i for i,c in enumerate(colors)}
         with (scratch/f'{name}.gif').open('wb') as fp:
             for t,key in enumerate(seq):
                 im=Image.new('RGB',(64,80),'#888');pic=canvas(Image.open(root/by[key]['file']),by[key],air);im.paste(pic,(0,0),pic);im=im.resize((256,320),N);idx=Image.new('P',im.size);idx.putpalette(palette);idx.putdata([lookup[c] for c in im.get_flattened_data()])

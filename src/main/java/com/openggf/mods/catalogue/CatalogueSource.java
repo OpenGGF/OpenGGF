@@ -9,6 +9,8 @@ import java.net.SocketTimeoutException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import javax.net.ssl.HttpsURLConnection;
@@ -45,7 +47,16 @@ interface CatalogueSource {
         };
     }
 
-    static CatalogueSource https(String url) {
+    static CatalogueSource https(String url) { return https(url, Set.of()); }
+
+    /** @param redirectHosts exact host names which package and list requests may be redirected to */
+    static CatalogueSource https(String url, Set<String> redirectHosts) {
+        return https(url, redirectHosts, address -> (HttpsURLConnection) address.toURL().openConnection());
+    }
+
+    @FunctionalInterface interface Connector { HttpsURLConnection open(URI address) throws IOException; }
+
+    static CatalogueSource https(String url, Set<String> redirectHosts, Connector connector) {
         URI directory = URI.create(url.endsWith("/") ? url : url + "/");
         if (!"https".equalsIgnoreCase(directory.getScheme()) || directory.getHost() == null
                 || directory.getUserInfo() != null || directory.getQuery() != null || directory.getFragment() != null)
@@ -53,12 +64,9 @@ interface CatalogueSource {
         return (name, limit) -> {
             requireName(name);
             long start = System.nanoTime();
-            var connection = (HttpsURLConnection) directory.resolve(name).toURL().openConnection();
-            connection.setUseCaches(false);
-            connection.setInstanceFollowRedirects(false);
-            connection.setConnectTimeout(6_000);
-            connection.setReadTimeout(10_000);
-            connection.setRequestProperty("Accept-Encoding", "identity");
+            // The read timeout ends a stalled transfer. Only a package may take minutes on a slow connection.
+            long allowed = TimeUnit.SECONDS.toNanos(name.startsWith("packages/") ? 600 : 60);
+            var connection = connect(directory.resolve(name), redirectHosts, connector);
             boolean opened = false;
             try {
                 if (connection.getResponseCode() != 200 || connection.getContentLengthLong() > limit
@@ -69,7 +77,7 @@ interface CatalogueSource {
                 return new FilterInputStream(body) {
                     private void check() throws IOException {
                         if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException("Cancelled");
-                        if (System.nanoTime() - start > TimeUnit.SECONDS.toNanos(60))
+                        if (System.nanoTime() - start > allowed)
                             throw new SocketTimeoutException("Catalogue request timed out");
                     }
                     @Override public int read() throws IOException { check(); return super.read(); }
@@ -85,5 +93,37 @@ interface CatalogueSource {
                 if (!opened) connection.disconnect();
             }
         };
+    }
+
+    private static HttpsURLConnection connect(URI address, Set<String> redirectHosts, Connector connector)
+            throws IOException {
+        for (int hop = 0; ; hop++) {
+            var connection = connector.open(address);
+            boolean done = false;
+            try {
+                connection.setUseCaches(false);
+                connection.setInstanceFollowRedirects(false);
+                connection.setConnectTimeout(6_000);
+                connection.setReadTimeout(10_000);
+                connection.setRequestProperty("Accept-Encoding", "identity");
+                int status = connection.getResponseCode();
+                if (redirectHosts.isEmpty() || !Set.of(301, 302, 303, 307, 308).contains(status)) {
+                    done = true;
+                    return connection;
+                }
+                String target = connection.getHeaderField("Location");
+                if (hop == 3 || target == null) throw new IOException("Catalogue redirect rejected");
+                URI next = address.resolve(target);
+                if (!"https".equalsIgnoreCase(next.getScheme()) || next.getUserInfo() != null
+                        || next.getPort() != -1 && next.getPort() != 443 || next.getHost() == null
+                        || !redirectHosts.contains(next.getHost().toLowerCase(Locale.ROOT)))
+                    throw new IOException("Catalogue redirect rejected");
+                address = next;
+            } catch (IllegalArgumentException invalid) {
+                throw new IOException("Catalogue redirect rejected", invalid);
+            } finally {
+                if (!done) connection.disconnect();
+            }
+        }
     }
 }

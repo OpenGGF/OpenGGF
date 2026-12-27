@@ -143,6 +143,7 @@ public final class S3kFloatingEggCapsuleButton extends AbstractObjectInstance
     private void press(boolean nativeP1, int vIntRunCount) {
         // loc_867AA: subq.b #8,child_dy then bset #1,$38(parent). This
         // entry has already refreshed and drawn from the old child_dy.
+        if (!com.openggf.level.AuthoredRules.tryGoal(tryServices())) return;
         pressed = true;
         childDy = (byte) (childDy - PRESS_CHILD_DY_STEP);
         parent.signalButtonPressed(nativeP1, vIntRunCount);

@@ -16,7 +16,6 @@ import java.util.List;
  * $B1 while {@code stage_layer} is 0, none on the other layer. It is never solid; the routine ends in
  * CheckObjectDespawn2 against its initial X.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzSpikeWall extends MmzObject implements BreakableSpikes, TouchResponseProvider, ObjectVisualFacing.NonDirectional {
     /** move.b #$B1,oVar33 (SpikeWallObject_0_Routine0, objects/r8/spike_wall.asm:17-26): the collision type that applies on layer 0. */
     private static final int HURT_TYPE = 0xB1;

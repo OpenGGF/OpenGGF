@@ -318,7 +318,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         fightFrames = 0;
         stageFrames = Math.max(0, survivalSeconds()) * 60;
         spawnTimer = 30;
-        eliteTimer = ELITE_PERIOD;
+        eliteTimer = run().eliteInterval(ELITE_PERIOD);
         if (phase == BOSS) spawnBoss();
     }
 
@@ -407,7 +407,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
                 services().playSfx(0xBA);
             }
             if (--eliteTimer <= 0) {
-                eliteTimer = Difficulty.elitePeriod(tier, seconds) / (run.rule(Rules.ELITE_HORDE) ? 2 : 1);
+                eliteTimer = run.eliteInterval(Difficulty.elitePeriod(tier, seconds));
                 spawnEnemy(ground, air, tier, true);
                 banner("banner.elite", "banner.elite_detail", 60, Draw.ORANGE);
             }
@@ -878,7 +878,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         // Their rings are the prize; elite monitors and chests are not, or a crowd left to grow
         // before the boss falls would pay out a chest for every fourth elite in it.
         sweeping = true;
-        for (Enemy enemy : enemies()) enemy.hurt(99999, 0);
+        for (Enemy enemy : enemies()) enemy.hurtIgnoringFrames(99999);
         sweeping = false;
         boolean silverSonic = arena().stage() == Stages.DEZ && !finale;
         if (!silverSonic) services().audioManager().fadeOutMusic();
@@ -1666,7 +1666,7 @@ public final class Stage extends AbstractObjectInstance implements ModRewindRecr
         int banked = earned * (100 + Rules.totalBonus(run.rules)) / 100;
         var settlement = profile.settle(run, banked, won,
                 endless() && run.mode == RunState.ENDLESS ? arena().stage() : -1, fightFrames / 60);
-        newUnlocks = settlement.unlocks();
+        newUnlocks |= settlement.unlocks();
         bankedThisRun = settlement.banked();
         run.end();
         return bankedThisRun;

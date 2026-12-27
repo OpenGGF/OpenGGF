@@ -68,6 +68,11 @@ public final class EncoderSink implements FrameSink {
 
     @Override
     public void submit(CapturedFrame frame) throws CaptureException {
+        submit(frame, false);
+    }
+
+    // Offline captures may wait indefinitely. Live capture owns the window event thread.
+    void submit(CapturedFrame frame, boolean limitStalls) throws CaptureException {
         boolean accepted = false;
         try {
             checkWorker();
@@ -75,9 +80,23 @@ public final class EncoderSink implements FrameSink {
                 case BLOCK -> {
                     if (offer(frame)) { accepted = true; break; }
                     long blockStartNanos = System.nanoTime();
+                    long lastProgress = blockStartNanos;
+                    long observedFrames = completedFrames;
                     try {
                         while (!offer(frame)) {
                             checkWorker();
+                            if (limitStalls) {
+                                long currentFrames = completedFrames;
+                                if (currentFrames != observedFrames) {
+                                    observedFrames = currentFrames;
+                                    lastProgress = System.nanoTime();
+                                } else if (System.nanoTime() - lastProgress >= TimeUnit.MILLISECONDS.toNanos(stallTimeoutMillis)
+                                        && queue.remainingCapacity() == 0) {
+                                    abort();
+                                    throw new CaptureException("encoder stalled during submit: no frame progress for "
+                                            + stallTimeoutMillis + " ms");
+                                }
+                            }
                             // Wake promptly for capacity or failure, including waits shorter
                             // than the health-check interval. Insertion is lifecycle-locked.
                             synchronized (lifecycleLock) {

@@ -73,6 +73,7 @@ public final class Sonic2ObjectArtKeys {
 
     // Collapsing Platform (OOZ/MCZ)
     public static final String OOZ_COLLAPSING_PLATFORM = "ooz_collapsing_platform";
+    public static final String OOZ_SWINGING_PLATFORM = "ooz_swinging_platform";
     public static final String MCZ_COLLAPSING_PLATFORM = "mcz_collapsing_platform";
 
     // OOZ Badniks

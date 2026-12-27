@@ -20,13 +20,12 @@ public final class DesktopPresence {
         return new PresenceManager(
                 desktopPresenceAllowed
                         && config.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED)
-                        && !config.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)
-                        && PresenceRunPolicy.allowsPublishing(),
+                        && !config.getBoolean(SonicConfiguration.TEST_MODE_ENABLED),
                 config.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_TIMER),
                 config.getBoolean(SonicConfiguration.DISCORD_RICH_PRESENCE_SHOW_ZONE),
                 snapshotProvider,
                 new PresenceFormatter(),
                 new DiscordIpcPresenceClient(DiscordIpcTransports.defaultFactory()),
-                System::currentTimeMillis);
+                System::currentTimeMillis, PresenceRunPolicy::allowsPublishing);
     }
 }

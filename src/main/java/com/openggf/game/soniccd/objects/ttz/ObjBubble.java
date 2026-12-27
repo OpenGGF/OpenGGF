@@ -25,7 +25,6 @@ import java.util.List;
  * spawner, so it first runs a frame after it is made), which the layout walk and {@code CdObject.onUnload} (a
  * range-deleted parent takes its children with it) now give.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjBubble extends TtzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     private boolean forPlayer;
     private int startAngle;

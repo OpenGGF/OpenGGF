@@ -5,8 +5,8 @@ import com.openggf.game.rewind.coverage.ObjectClasspathScan;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.TreeSet;
 import java.util.Map;
+import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,9 +20,34 @@ class TestRewindRoundTripHarnessCoverage {
     }
 
     @Test
+    void historicalGraphCitationsCannotBeCountedAsEvidence() {
+        for (String name : java.util.List.of(
+                "com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance$Segment",
+                "com.openggf.game.sonic3k.objects.LbzPipePlugShardInstance",
+                "com.openggf.game.sonic3k.objects.CutsceneKnucklesMhz2Instance$Mhz2KnucklesLiftChild")) {
+            var result = RewindRoundTripHarness.probeClass(name);
+            var unprobed = assertInstanceOf(RoundTripSweepResult.Unprobed.class, result, name);
+            assertTrue(unprobed.reason().startsWith("No graph evidence"), unprobed.reason());
+            assertThrows(AssertionError.class, () -> RewindRoundTripHarnessCoverage.assertResult(name,
+                    new RoundTripSweepResult.GraphCovered(RewindRoundTripHarness.GRAPH_GAPS.get(name))));
+        }
+    }
+
+    @Test
+    void seededRetryRequiresBothParentAndExactlyOneChild() {
+        var before = Map.of("parent", 1, "child", 1);
+        for (var after : java.util.List.of(Map.of("child", 1), Map.of("child", 2, "parent", 1))) {
+            assertEquals(new RoundTripSweepResult.CountMismatch(before, after),
+                    RewindRoundTripHarness.seededMismatch(before, after));
+        }
+        assertNull(RewindRoundTripHarness.seededMismatch(before, before));
+    }
+
+    @Test
     void sameCountCannotSubstituteADifferentCoveredObject() {
         var names = new TreeSet<>(RewindRoundTripHarnessCoverage.isolatedClasses());
         names.addAll(RewindRoundTripHarness.declaredGraphCoverage().keySet());
+        names.addAll(RewindRoundTripHarness.GRAPH_GAPS.keySet());
         names.remove(names.first());
         names.add("example.UnreviewedObject");
         var discovered = names.stream().map(name -> new ObjectClasspathScan.SourceClass(name, "test")).toList();
@@ -66,8 +91,8 @@ class TestRewindRoundTripHarnessCoverage {
                 "TestS1EggmanNativeComponents#midScriptRewindRecreatesIdentityAndProducesTheSameForwardFramesWithoutRespawn");
         for (var graph : graphs.entrySet()) {
             String name = prefix + graph.getKey();
-            assertEquals(graph.getValue(), RewindRoundTripHarness.declaredGraphCoverage().get(name));
-            assertEquals(RewindRoundTripHarnessCoverage.Outcome.GRAPH,
+            assertEquals(graph.getValue(), RewindRoundTripHarness.GRAPH_GAPS.get(name));
+            assertEquals(RewindRoundTripHarnessCoverage.Outcome.GRAPH_GAP,
                     RewindRoundTripHarnessCoverage.assertResult(name, RewindRoundTripHarness.probeClass(name)));
             assertFalse(RewindRoundTripHarnessCoverage.isolatedClasses().contains(name));
         }

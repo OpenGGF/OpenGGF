@@ -22,7 +22,8 @@ preview is running. Playback starts again with the new samples. Try changing
 
 Type a command and press Enter. Use `p` to replay, `s` to stop and `l` to
 toggle looping. Use `list` to see the available entries, then `t theme`
-to select a track or `sfx jump` to try a sound effect called `jump`.
+to select a track. The starter has no effects. In a pack that declares a
+sound effect called `jump`, use `sfx jump` to hear it.
 
 For a project with a different layout, point to its resources directly.
 
@@ -60,7 +61,7 @@ tile bank and animation table. Choose an animation at launch or type
 `a WAIT` to see its timing.
 
 ```sh
-sh ggfmod preview sprite --playable --project my-character --animation WAIT --out runner-check.png
+sh ggfmod preview sprite --playable --project ../my-character --animation WAIT --out runner-check.png
 ```
 
 Without `--out`, an interactive sprite preview uses a temporary PNG and

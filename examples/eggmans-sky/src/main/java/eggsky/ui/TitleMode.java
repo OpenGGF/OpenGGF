@@ -93,6 +93,16 @@ public final class TitleMode implements Mode {
         cam.update();
     }
 
+    private int menuStep(Game g) {
+        int step = 14;
+        for (MenuItem item : options) step = Math.max(step, g.font.lineHeight(g.t(item.key)) + 3);
+        return step;
+    }
+
+    private int menuTop(Game g, int step) {
+        return Math.min(150, g.height - options.size() * step - 8);
+    }
+
     @Override
     public void update(Game g) {
         age++;
@@ -138,9 +148,11 @@ public final class TitleMode implements Mode {
             g.sound.sfx(Sound.SWITCH, 3);
         }
         if (in.mouseMoved) {
+            int step = menuStep(g);
+            int baseY = menuTop(g, step);
             for (int i = 0; i < options.size(); i++) {
-                int y = 150 + i * 16;
-                if (in.mouseY >= y - 3 && in.mouseY < y + 12 && Math.abs(in.mouseX - g.width / 2) < 90) {
+                int y = baseY + i * step;
+                if (in.mouseY >= y - 3 && in.mouseY < y + step - 3 && Math.abs(in.mouseX - g.width / 2) < 90) {
                     choice = i;
                 }
             }
@@ -221,11 +233,8 @@ public final class TitleMode implements Mode {
             drawHelp(g, c);
             return;
         }
-        int step = 14;
-        for (MenuItem item : options) {
-            step = Math.max(step, f.lineHeight(g.t(item.key)) + 3);
-        }
-        int baseY = Math.min(150, g.height - options.size() * step - 8);
+        int step = menuStep(g);
+        int baseY = menuTop(g, step);
         for (int i = 0; i < options.size(); i++) {
             int y = baseY + i * step;
             MenuItem item = options.get(i);

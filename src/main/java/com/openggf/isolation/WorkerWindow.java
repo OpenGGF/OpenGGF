@@ -30,6 +30,7 @@ final class WorkerWindow implements HostWindow {
     private boolean pending;
     private boolean stop;
     private boolean save;
+    private boolean over;
 
     WorkerWindow(WorkerPlatform platform, Events events, DataInputStream in, DataOutputStream out,
                  WorkerAudio audio, SonicConfigurationService config, java.nio.file.Path saves) {
@@ -57,6 +58,7 @@ final class WorkerWindow implements HostWindow {
     @Override public boolean shouldClose() { return stop; }
     @Override public void requestExit() { stop = true; }
     boolean saveRequested() { return save; }
+    void over() { over = true; }
 
     @Override public void pollEvents() {
         if (stop || pending) return;
@@ -94,7 +96,7 @@ final class WorkerWindow implements HostWindow {
         pixels.position(0);
         pixels.get(picture.rgba);
         audio.drain(picture);
-        picture.controls = menu.getAsBoolean() ? SessionWire.Controls.MENU
+        picture.controls = over ? SessionWire.Controls.OVER : menu.getAsBoolean() ? SessionWire.Controls.MENU
                 : rewind.getAsBoolean() ? SessionWire.Controls.BUTTONS_WITH_REWIND : SessionWire.Controls.BUTTONS;
         try {
             picture.write(out, sequence++);

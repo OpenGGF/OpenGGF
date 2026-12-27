@@ -33,6 +33,41 @@ class TestCczFlipperRewind {
     private static final int FLIPPER_OBJECT_ID = 0x1E;
 
     @Test
+    void bumperLaunchesClearTheRollJumpBitButSideStopsKeepIt() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224)) {
+            var scene = new CczRewindStage(boot, disc, CdStagePayload.R31A);
+            var player = scene.sonic;
+            var platform = new CczBumperPlatform(scene.level.getObjects().stream()
+                    .filter(o -> o.objectId() == 0x2A).findFirst().orElseThrow());
+            var round = new CczBumper(scene.level.getObjects().stream()
+                    .filter(o -> o.objectId() == 0x1D).findFirst().orElseThrow());
+            scene.objects.addDynamicObject(platform);
+            scene.objects.addDynamicObject(round);
+            player.setAir(true);
+            player.setRolling(true);
+            player.setRollingJump(true);
+            player.setCentreX((short) platform.getX());
+            player.setCentreY((short) platform.getY());
+            platform.onTouchResponse(player, null, 0);
+            platform.update(0, player);
+            assertTrue(player.getRollingJump());
+            player.setCentreY((short) (platform.getY() - 12));
+            platform.onTouchResponse(player, null, 1);
+            platform.update(1, player);
+            assertEquals(-0x700, player.getYSpeed());
+            assertFalse(player.getRollingJump());
+            player.setRollingJump(true);
+            player.setCentreX((short) round.getX());
+            player.setCentreY((short) (round.getY() - 12));
+            round.onTouchResponse(player, null, 2);
+            round.update(2, player);
+            assertFalse(player.getRollingJump());
+            assertTrue(player.getRolling());
+        }
+    }
+
+    @Test
     void destructiveRewindOntoFlipperRetainsBindingBiasPositioningAndJumpLaunch() throws Exception {
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
              var boot = new HeadlessGameBoot(320, 224)) {

@@ -7,7 +7,7 @@ import com.openggf.net.ghost.GhostFrameCodec;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.BufferedOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,7 +15,7 @@ import java.nio.file.Path;
 /**
  * Reader/writer for .ggfghost files: header + 7-byte frame stream (main spec §3/§7).
  *
- * <p>Format 2 (unreleased; 0.7 shipped format 1, which this reader rejects) carries the track kind,
+ * <p>Format 1 (0.7) recorded solo acts only. Format 2 adds the track kind,
  * room mode, monitor rule and lap times. An arena ghost's lap total is its lap count (1 to
  * {@link ArenaOptions#MAX_LAPS}) and its items setting is its monitor rule, so the arena options a
  * solo record is keyed on need no further header field.
@@ -56,8 +56,11 @@ public final class GhostFileCodec {
     /** Reads {@link #encode}'s bytes with the same validation as {@link #read}. */
     public static GhostRecording decode(byte[] encoded) throws IOException {
         if (encoded == null || encoded.length > MAX_FILE_BYTES) throw new IOException("ghost exceeds ghost file byte limit");
-        try (DataInputStream in = new DataInputStream(new java.io.ByteArrayInputStream(encoded))) {
-            return readFrom(in, "ghost");
+        try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(encoded))) {
+            GhostRecording ghost = readFrom(in, "ghost");
+            // Only 0.7's files hold format 1. They are never in storage which writes the current one.
+            if (ghost.header().formatVersion() != FORMAT_VERSION) throw new IOException("Unsupported ghost format version");
+            return ghost;
         } catch (java.io.EOFException truncated) {
             throw new IOException("ghost is truncated", truncated);
         }
@@ -68,6 +71,7 @@ public final class GhostFileCodec {
             throw new IOException("recording has " + r.frameCount()
                     + " frames, exceeding MAX_FRAMES " + MAX_FRAMES);
         }
+        if (r.header() == null || r.header().formatVersion() != FORMAT_VERSION) throw new IOException("Unsupported ghost format version");
         validateHeader(r.header());
     }
 
@@ -95,10 +99,22 @@ public final class GhostFileCodec {
         out.write(r.frameData());
     }
 
+    /** Only a format rejection may be archived. An I/O failure must stop publication. */
+    public static final class InvalidGhost extends IOException {
+        public InvalidGhost(String message) { super(message); }
+        private InvalidGhost(IOException cause) { super(cause.getMessage(), cause); }
+    }
+
     public static GhostRecording read(Path path) throws IOException {
-        if (Files.size(path)>MAX_FILE_BYTES) throw new IOException(path+" exceeds ghost file byte limit");
-        try (DataInputStream in = new DataInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
+        byte[] data;
+        try (var input = Files.newInputStream(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            data = input.readNBytes(MAX_FILE_BYTES + 1);
+        }
+        if (data.length > MAX_FILE_BYTES) throw new InvalidGhost(path+" exceeds ghost file byte limit");
+        try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(data))) {
             return readFrom(in, path);
+        } catch (IOException malformed) {
+            throw new InvalidGhost(malformed);
         }
     }
 
@@ -109,7 +125,7 @@ public final class GhostFileCodec {
             throw new IOException(path + " is not a .ggfghost file");
         }
         int version = in.readUnsignedShort();
-        if (version != FORMAT_VERSION) {
+        if (version != 1 && version != FORMAT_VERSION) {
             throw new IOException(path + " has unsupported .ggfghost format version " + version);
         }
         String gameId = readText(in);
@@ -117,18 +133,22 @@ public final class GhostFileCodec {
         int act = in.readUnsignedByte();
         String character = readText(in);
         String displayName = readText(in);
-        com.openggf.mods.run.TrackKind kind;
-        openggf.timeattack.CompetitionRoomSettings.Mode mode;
-        com.openggf.game.arena.MonitorRule monitors;
-        try {
-            kind = com.openggf.mods.run.TrackKind.valueOf(readText(in));
-            mode = openggf.timeattack.CompetitionRoomSettings.Mode.valueOf(readText(in));
-            monitors = com.openggf.game.arena.MonitorRule.valueOf(readText(in));
-        } catch (IllegalArgumentException invalid) { throw new IOException("Invalid ghost rules", invalid); }
-        int lapCount = in.readUnsignedByte();
-        if (lapCount > MAX_LAPS) throw new IOException("Too many ghost laps");
-        int[] laps = new int[lapCount];
-        for (int i = 0; i < lapCount; i++) laps[i] = in.readInt();
+        // v1 used the same first-input clock and frame stream, with no room or arena rules.
+        var kind = com.openggf.mods.run.TrackKind.ACT;
+        var mode = openggf.timeattack.CompetitionRoomSettings.Mode.TIME_ATTACK;
+        var monitors = MonitorRule.NORMAL;
+        int[] laps = new int[0];
+        if (version == FORMAT_VERSION) {
+            try {
+                kind = com.openggf.mods.run.TrackKind.valueOf(readText(in));
+                mode = openggf.timeattack.CompetitionRoomSettings.Mode.valueOf(readText(in));
+                monitors = MonitorRule.valueOf(readText(in));
+            } catch (IllegalArgumentException invalid) { throw new IOException("Invalid ghost rules", invalid); }
+            int lapCount = in.readUnsignedByte();
+            if (lapCount > MAX_LAPS) throw new IOException("Too many ghost laps");
+            laps = new int[lapCount];
+            for (int i = 0; i < lapCount; i++) laps[i] = in.readInt();
+        }
         int firstInput = in.readInt();
         int finish = in.readInt();
         int[] splits = new int[in.readUnsignedByte()];
@@ -140,7 +160,8 @@ public final class GhostFileCodec {
         byte[] hash = new byte[HASH_LENGTH];
         in.readFully(hash);
         int frameCount = in.readInt();
-        if (frameCount < 1 || frameCount > MAX_FRAMES) {
+        int limit = version == 1 ? 36_000 : MAX_FRAMES;
+        if (frameCount < 1 || frameCount > limit || finish > limit) {
             throw new IOException(path + " has invalid frame count " + frameCount);
         }
         byte[] frames = new byte[frameCount * GhostFrameCodec.BYTES];
@@ -160,7 +181,6 @@ public final class GhostFileCodec {
     }
 
     private static void validateHeader(GhostHeader h) throws IOException {
-        if (h==null || h.formatVersion()!=FORMAT_VERSION) throw new IOException("Unsupported ghost format version");
         validateRoute(h.gameId(),h.zone(),h.act(),h.character());
         for(String text:new String[]{h.gameId(),h.character(),h.displayName()}) {
             if (text==null || modifiedUtfLength(text)>MAX_TEXT_BYTES) throw new IOException("Ghost text exceeds byte limit");
@@ -201,7 +221,7 @@ public final class GhostFileCodec {
         if(length>MAX_TEXT_BYTES)throw new IOException("Ghost text exceeds byte limit");
         byte[] encoded=new byte[length+2];encoded[0]=(byte)(length>>>8);encoded[1]=(byte)length;
         input.readFully(encoded,2,length);
-        try(var text=new DataInputStream(new java.io.ByteArrayInputStream(encoded))) { return text.readUTF(); }
+        try(var text=new DataInputStream(new ByteArrayInputStream(encoded))) { return text.readUTF(); }
     }
 
     private static byte[] magic() {

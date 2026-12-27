@@ -8,7 +8,7 @@ on both sides. Eight-connected ink paths join the lid root to all three tips.
 import json
 from pathlib import Path
 from PIL import Image
-from s3k_hand_ownership import points_from_spans
+from s3k_hand_ownership import TITLE_ART, points_from_spans
 
 def neighbours(point):
     x,y=point
@@ -51,4 +51,4 @@ def inputs(root):
     return plane,{i:Image.open(root/f's3k-sprite-{i}.png') for i in (2,3)},json.loads((Path(__file__).resolve().parent / 's3k-wink-ownership.json').read_text())
 
 if __name__=='__main__':
-    result=errors(*inputs(Path(__file__).parent));print('wink continuity failures:',len(result));assert not result,result[:20]
+    result=errors(*inputs(TITLE_ART));print('wink continuity failures:',len(result));assert not result,result[:20]

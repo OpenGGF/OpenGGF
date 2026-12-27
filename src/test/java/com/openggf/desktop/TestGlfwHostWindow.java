@@ -14,6 +14,55 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 
 class TestGlfwHostWindow {
+    private static final DisplayWindowController.Monitor MONITOR =
+            new DisplayWindowController.Monitor(2, 0, 0, 1366, 768, 60);
+
+    @Test
+    void hiddenStartupWindowIsShownBeforeAttachingTheMonitorOnWaylandAndCocoa() {
+        checkEarlyShow(GLFW.GLFW_PLATFORM_WAYLAND, DisplayWindowController.Mode.BORDERLESS);
+        checkEarlyShow(GLFW.GLFW_PLATFORM_WAYLAND, DisplayWindowController.Mode.FULLSCREEN);
+        checkEarlyShow(GLFW.GLFW_PLATFORM_COCOA, DisplayWindowController.Mode.FULLSCREEN);
+    }
+
+    private static void checkEarlyShow(int platform, DisplayWindowController.Mode mode) {
+        try (var glfw = mockStatic(GLFW.class)) {
+            glfw.when(GLFW::glfwGetPlatform).thenReturn(platform);
+            new GlfwDisplay(1).fullscreen(mode, MONITOR);
+
+            var order = inOrder(GLFW.class);
+            order.verify(glfw, () -> GLFW.glfwShowWindow(1));
+            order.verify(glfw, () -> GLFW.glfwSetWindowMonitor(1, 2, 0, 0, 1366, 768, 60));
+        }
+    }
+
+    @Test
+    void x11AndWindowsUseTheNormalShowAfterAttachingTheMonitor() {
+        for (int platform : new int[] { GLFW.GLFW_PLATFORM_X11, GLFW.GLFW_PLATFORM_WIN32 }) {
+            try (var glfw = mockStatic(GLFW.class)) {
+                glfw.when(GLFW::glfwGetPlatform).thenReturn(platform);
+                new GlfwDisplay(1).fullscreen(DisplayWindowController.Mode.FULLSCREEN, MONITOR);
+
+                glfw.verify(() -> GLFW.glfwSetWindowMonitor(1, 2, 0, 0, 1366, 768, 60));
+                glfw.verify(() -> GLFW.glfwShowWindow(1), never());
+            }
+        }
+    }
+
+    @Test
+    void cocoaSkipsTheEarlyShowForBorderlessAndVisibleWindows() {
+        try (var glfw = mockStatic(GLFW.class)) {
+            glfw.when(GLFW::glfwGetPlatform).thenReturn(GLFW.GLFW_PLATFORM_COCOA);
+            var display = new GlfwDisplay(1);
+            display.fullscreen(DisplayWindowController.Mode.BORDERLESS, MONITOR);
+            glfw.verify(() -> GLFW.glfwSetWindowMonitor(1, 0, 0, 0, 1366, 768, 60));
+
+            glfw.when(() -> GLFW.glfwGetWindowAttrib(1, GLFW.GLFW_VISIBLE)).thenReturn(GLFW.GLFW_TRUE);
+            display.fullscreen(DisplayWindowController.Mode.FULLSCREEN, MONITOR);
+            glfw.verify(() -> GLFW.glfwSetWindowMonitor(1, 2, 0, 0, 1366, 768, 60));
+            glfw.verify(() -> GLFW.glfwShowWindow(1), never());
+        }
+    }
+
     @Test
     void keyNamesSkipUnmappedPositionsAndRespectTheCurrentLayout() {
         var window = mock(GlfwHostWindow.class, CALLS_REAL_METHODS);

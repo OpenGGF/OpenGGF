@@ -160,8 +160,8 @@ Both reports describe experiments.
 
 The builds above run built-in mods inside the game, as in 0.8. For development,
 a separate app runs every mod in its own [isolated service](https://developer.android.com/guide/topics/manifest/service-element).
-Nothing in the other apps can start one: they carry no service, creator DEX
-loader or importer.
+Nothing in the other apps can start one: they carry no isolated service and
+cannot import or load a creator's own code.
 
 ```sh
 python3 tools/android/build_apk.py --isolated-mods
@@ -193,7 +193,7 @@ The isolated apps accept data packages on Android 10 and later. Imported Java co
 For Java packages, authors should run the ordinary SDK packaging and validation first. Build the Android engine JAR with the normal local build, then use JDK 25 and the Android SDK to add a DEX entry to a new package.
 
 ```sh
-python3 tools/android/package_mod_dex.py path/to/mod.jar path/to/mod-android.jar
+python3 tools/android/package_mod_dex.py --isolated path/to/mod.jar path/to/mod-android.jar
 ```
 
 Repackage older hybrids that use native DEX record annotations. Android 14
@@ -236,7 +236,7 @@ To require a creator DEX test, use a freshly built Boss Rush JAR and the normal 
 
 ```sh
 mkdir -p target/android/isolated-test-assets
-python3 tools/android/package_mod_dex.py target/bundled/boss-rush-*.jar target/android/isolated-test-assets/creator.jar
+python3 tools/android/package_mod_dex.py --isolated target/bundled/boss-rush-*.jar target/android/isolated-test-assets/creator.jar
 (cd android && ./gradlew :app:assembleIsolatedModsAndroidTest)
 adb install -t -r android/app/build/outputs/apk/androidTest/isolatedMods/app-isolatedMods-androidTest.apk
 adb shell am instrument -w -e requireHybrid true com.openggf.android.isolated.test/com.openggf.android.SessionIsolationCheck
@@ -303,7 +303,12 @@ current scaling setting. On a 1200 × 900 screen, for example, **Fit** favours
 Tap the highlighted ratio to use it, choose **Native 4:3** for the original
 view, or tap any other ratio. For example, a 2400 × 1080 phone gets **Ultra-wide
 21:9** as its closest match. The 21:9 and 32:9 presets are experimental.
-**Stock** always uses Native 4:3.
+**Stock** and **Performance (Fast FM)** both use Native 4:3. Stock uses
+Accurate FM, which takes more processor time. Performance selects Fast FM,
+turns off interpolation and rewind and sets FPS and display pacing to Auto.
+You can review the changes before saving. Game-specific overrides still apply.
+
+For local measurements see the [Android performance checks](../docs/architecture/validation/performance/2026-12-26-android-performance.md).
 
 Check your choice on **Ready to play**. Finishing setup saves the ratio as
 the default for games that use the global setting. It stays the same when you
@@ -375,3 +380,21 @@ Controls use the physical display density and stay clear of the system's gesture
 The separate [ART feasibility probe](art-feasibility/) exercises the engine
 without the Android UI. Its [measurements and commands](../docs/architecture/validation/2026-12-04-android-art-feasibility.md)
 cover simulation, audio synthesis and heap usage.
+
+### Performance report
+
+On the main menu, open Advanced → Performance report and choose Start report.
+Play for 30 seconds where the game slows down. Pausing stops the timer.
+When the ready message appears, pause to share the text file or return to
+Performance report later. The pause shortcut lasts until you choose a share
+target or restart the app. The app keeps only the latest report in private
+storage. You choose whether to share it and with whom.
+
+The report describes the first gameplay scene, settings and device, then
+summarises the whole run. Stay in the same act for comparisons. The verdict
+is an estimate. Graphics chip time is unavailable, because the timer queries can
+crash a phone's own graphics driver (seen on a Mali-G78).
+
+Advanced → Show performance panel turns on the live panel that desktop players
+open with P. It stays on through game launches and level loads until you turn
+it off or close the app.

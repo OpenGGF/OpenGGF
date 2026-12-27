@@ -21,7 +21,6 @@ import java.util.List;
  * {@code $18000}) in its facing direction until it despawns. Every frame ends in {@code DrawObject} and CheckObjectDespawn on the
  * current X, after {@code DestroyInGoodFuture}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjTagaTaga extends TtzBadnik {
     /** The sound the wind-up plays on screen: move.w #$B3,d0; jsr PlayFmSound (Routine4, :166-168). */
     private static final int SFX_WIND_UP = 0xB3;
@@ -184,7 +183,6 @@ public final class ObjTagaTaga extends TtzBadnik {
     }
 
     /** A missile uses the body's object ID with subtype $FF. */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     public static final class Missile extends TtzObject implements ObjectVisualFacing.NonDirectional, RewindRecreatable {
         private final ObjTagaTaga parent;
         private int parentSlot;         // oVar3E

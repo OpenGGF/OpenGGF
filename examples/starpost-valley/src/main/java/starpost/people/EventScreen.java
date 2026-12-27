@@ -174,6 +174,7 @@ final class EventScreen implements Screen {
             case GIVE -> {
                 if (shell.catalog.hasItem(step.text())) {
                     int left = game.inventory.add(game.item(step.text()), Math.max(1, step.a()));
+                    if (left > 0) sys.people.postReward(step.text(), left);
                     String itemName = starpost.core.Msg.itemName(shell.messages(), game.item(step.text()));
                     shell.toast(left == 0 ? shell.t("toast.got_item", java.util.Map.of("item", itemName))
                             : shell.t("toast.no_room_monitors"));

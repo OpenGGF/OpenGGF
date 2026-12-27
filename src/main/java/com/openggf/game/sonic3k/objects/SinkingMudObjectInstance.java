@@ -298,7 +298,7 @@ public class SinkingMudObjectInstance extends AbstractObjectInstance
         if (svc == null) {
             return false;
         }
-        int zoneId = svc.romZoneId();
+        int zoneId = com.openggf.level.AuthoredRules.homeZone(svc);
         return zoneId >= Sonic3kZoneIds.ZONE_ALZ && zoneId <= Sonic3kZoneIds.ZONE_EMZ;
     }
 

@@ -44,9 +44,8 @@ import java.util.function.Consumer;
  * {@code AnimateStageGfx} after n+1 calls, as native's do.
  *
  * <p>{@code UpdateGlobalAnims} keeps no engine state (the ring frame is derived from the object pass counter,
- * {@code CdGlobalAnimations}); {@code UpdateSectionArt} and the PLC queue are owned by the objects that
- * read them. The zone scroll, palette cycle and tile animator are each zone's fragment hooks
- * ({@code CdZoneFragment}); this class names no zone.
+ * {@code CdGlobalAnimations}); the PLC queue is owned by the objects that read it. The zone scroll, palette
+ * cycle and tile animator are each zone's fragment hooks ({@code CdZoneFragment}); this class names no zone.
  */
 final class CdFirstMainLoopIteration {
     private CdFirstMainLoopIteration() { }
@@ -89,6 +88,7 @@ final class CdFirstMainLoopIteration {
         if (palette != null && palette != level.getAnimatedPatternManager()) {
             palette.update();                            // iteration 1: bsr.w PaletteCycle (Level/Main.asm:423-425)
         }
+        CdLevelEventProvider.chooseArtSection();         // iteration 1: jsr UpdateSectionArt (Level/Main.asm:428)
         animateTiles();                                  // iteration 2's VInt_Level, as the engine's frame runs it
         com.openggf.game.soniccd.objects.common.CdFixedObjects.publishHudCounters(objects);
     }

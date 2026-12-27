@@ -19,6 +19,24 @@ class TestSuspendedSettings {
     @TempDir Path directory;
 
     @Test
+    void hostedResumeAppliesTheSavedCdProfileOverGlobalSettings() throws Exception {
+        var config = SonicConfigurationService.createStandalone(directory);
+        save(config, SonicConfiguration.DEBUG_VIEW_ENABLED, "false");
+        save(config, SonicConfiguration.LIVE_REWIND_ENABLED, "false");
+        var paused = SuspendedSettings.suspend(config);
+        var cd = MasterTitleScreen.GameEntry.SONIC_CD;
+        var profile = LaunchProfile.stockFor(cd).withNext(LaunchProfile.Row.DEBUG_TOOLS, cd)
+                .withNext(LaunchProfile.Row.REWIND, cd);
+        new LaunchProfileStore(config).save(cd, profile);
+        paused.resume(config, com.openggf.game.MasterTitleEntry.Hosted.of(com.openggf.game.GameId.SCD), true);
+        assertTrue(config.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED));
+        assertTrue(config.getBoolean(SonicConfiguration.LIVE_REWIND_ENABLED));
+        config.clearSessionOverrides();
+        assertFalse(config.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED));
+        assertFalse(config.getBoolean(SonicConfiguration.LIVE_REWIND_ENABLED));
+    }
+
+    @Test
     void hostedResumeTakesLivePreferencesAndPinsLaunchStateWithoutACartridgeProfile() throws Exception {
         var config = SonicConfigurationService.createStandalone(directory);
         config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, "NATIVE_4_3");

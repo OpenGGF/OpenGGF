@@ -336,6 +336,9 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
         // The stage's goodFuture mirror starts from the campaign byte LevelStart leaves: a death, a warp or a
         // restart keeps a destroyed generator's flag, and all Time Stones force it (Level/Main.asm:22-26).
         cd.flags().goodFuture = timeTravel.goodFuture();
+        if (cd.payload() == com.openggf.game.soniccd.CdStagePayload.R31A) {
+            com.openggf.game.soniccd.objects.ccz.CczIntroState.of(cd).restoreAmyCaptured(timeTravel.amyCaptured());
+        }
         if (arrival == null) return;
         var player = com.openggf.game.GameServices.sprites().getMainPlayable();
         if (player != null) {

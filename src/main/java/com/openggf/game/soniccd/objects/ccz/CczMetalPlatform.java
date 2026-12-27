@@ -23,7 +23,6 @@ import java.util.List;
  * vertical and drop paths) and the despawn: the object's own chunk test on {@code oVar32} (the base X) with no
  * on-screen exemption, then {@code DespawnObjectR3} (:96-109; Object Despawn.asm:12-24).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczMetalPlatform extends CczObject implements ReevaluatingSolidObject,
         ObjectVisualFacing.NonDirectional {
     /** ObjMetalPlatform_HorizontalStartRight/Left (:206-232). */
@@ -232,7 +231,7 @@ public final class CczMetalPlatform extends CczObject implements ReevaluatingSol
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, CczObjectArt.METAL_PLATFORM, tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, CczObjectArt.METAL_PLATFORM, tileWord);
         if (key != null) drawFrame(key, 0, false, false);
     }
 

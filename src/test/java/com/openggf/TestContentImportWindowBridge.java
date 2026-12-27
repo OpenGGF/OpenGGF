@@ -14,7 +14,7 @@ class TestContentImportWindowBridge {
     void callbackDoesNotOpenAModalAndNextUiFrameConsumesTheDropOnce() {
         var delivered = new ArrayList<List<Path>>();
         var errors = new ArrayList<String>();
-        var bridge = new ContentImportWindowBridge(delivered::add, () -> null, errors::add);
+        var bridge = new ContentImportWindowBridge(delivered::add, () -> null, () -> false, errors::add);
         var input = new ArrayList<>(List.of("a level.zip"));
         bridge.receive(input);
         input.clear();
@@ -29,7 +29,7 @@ class TestContentImportWindowBridge {
         var delivered = new ArrayList<List<Path>>();
         var errors = new ArrayList<String>();
         var block = new AtomicReference<>("Finish the current dialog before importing.");
-        var bridge = new ContentImportWindowBridge(delivered::add, block::get, errors::add);
+        var bridge = new ContentImportWindowBridge(delivered::add, block::get, () -> false, errors::add);
         bridge.receive(List.of("course.ogfproject"));
         bridge.update();
         block.set(null); bridge.update();
@@ -40,9 +40,24 @@ class TestContentImportWindowBridge {
     @Test
     void invalidPathCannotEscapeTheUiFrame() {
         var errors = new ArrayList<String>();
-        var bridge = new ContentImportWindowBridge(paths -> fail("invalid path must not reach import"), () -> null, errors::add);
+        var bridge = new ContentImportWindowBridge(paths -> fail("invalid path must not reach import"), () -> null, () -> false, errors::add);
         bridge.receive(List.of("bad\0name.zip"));
         assertDoesNotThrow(bridge::update);
         assertEquals(1, errors.size());
+    }
+
+    @Test
+    void aDropOnTheFirstPagesWaitsForTheTitle() {
+        var delivered = new ArrayList<List<Path>>();
+        var errors = new ArrayList<String>();
+        var block = new AtomicReference<>("The setup guide is open.");
+        var bridge = new ContentImportWindowBridge(delivered::add, block::get, () -> true, errors::add);
+        bridge.receive(List.of("level.jar"));
+        bridge.update(); bridge.update();
+        assertTrue(delivered.isEmpty());
+        block.set(null);
+        bridge.update(); bridge.update();
+        assertEquals(List.of(List.of(Path.of("level.jar"))), delivered);
+        assertTrue(errors.isEmpty());
     }
 }

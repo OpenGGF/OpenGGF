@@ -15,6 +15,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
     private int bgX;
     private boolean desert;
     private short foregroundY;
+    private boolean detachedPresentation;
 
     public SwScrlSoz(Rom rom) { this.rom = rom; }
 
@@ -38,6 +39,19 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
             bandHeights[i] = ((bands[i * 2] & 255) << 8) | (bands[i * 2 + 1] & 255);
     }
 
+    /** Moves as it does while no event of the act runs, whatever game is open meanwhile. */
+    public static SwScrlSoz detachedPresentation(Rom rom) {
+        var scroll = new SwScrlSoz(rom);
+        scroll.detachedPresentation = true;
+        return scroll;
+    }
+
+    private com.openggf.game.sonic3k.runtime.SozZoneRuntimeState runtimeState() {
+        return !detachedPresentation && com.openggf.game.GameServices.hasRuntime()
+                ? com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentSoz(
+                        com.openggf.game.GameServices.zoneRuntimeRegistry()).orElse(null) : null;
+    }
+
     public static int desertBackgroundX(int cameraX) { return (short) cameraX >> 4; }
     public static int desertTilePhase(int cameraX) {
         return (((short) cameraX >> 5) - desertBackgroundX(cameraX)) & 31;
@@ -55,9 +69,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
         desert = actId == 0;
         // SOZ1/2_ScreenEvent applies the previous shake offset to these copies
         // before background deformation. Sprites consume the same published copy.
-        var runtime = com.openggf.game.GameServices.hasRuntime()
-                ? com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentSoz(
-                        com.openggf.game.GameServices.zoneRuntimeRegistry()).orElse(null) : null;
+        var runtime = runtimeState();
         if (runtime != null && runtime.actIndex() == actId && !runtime.departingDesert()) {
             cameraX = com.openggf.game.GameServices.camera().getXCopy();
             cameraY = com.openggf.game.GameServices.camera().getYCopy();
@@ -68,9 +80,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
             resetScrollTracking();
             bgX = (short) cameraX >> 1;
             vscrollFactorBG = (short) ((short) cameraY >> 1);
-            var state = com.openggf.game.GameServices.hasRuntime()
-                    ? com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentSoz(
-                            com.openggf.game.GameServices.zoneRuntimeRegistry()).orElse(null) : null;
+            var state = runtimeState();
             if (state != null && state.actIndex() == 1) {
                 var events = state.events();
                 if (events.backgroundRoutine() == 0x24 || events.backgroundRoutine() == 0x28) {
@@ -104,8 +114,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
         }
         ensureTablesLoaded();
         resetScrollTracking();
-        var arenaState=com.openggf.game.GameServices.hasRuntime()
-                ?com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentSoz(com.openggf.game.GameServices.zoneRuntimeRegistry()).orElse(null):null;
+        var arenaState=runtimeState();
         if(arenaState!=null && arenaState.actIndex()==0 && arenaState.backgroundPlaneWindowActive()){
             // sub_55DB6 + sub_55E4C: equal foreground/background shimmer phase.
             bgX=(short)(cameraX-0x3CD0);
@@ -141,12 +150,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
 
     @Override public com.openggf.level.scroll.ScrollProjectionPhase captureProjection(
             com.openggf.level.scroll.ScrollProjectionContext context) {
-        var state =
-                com.openggf.game.GameServices.hasRuntime()
-                        ? com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentSoz(
-                                        com.openggf.game.GameServices.zoneRuntimeRegistry())
-                                .orElse(null)
-                        : null;
+        var state = runtimeState();
         boolean matching = state != null && state.actIndex() == context.act() && !state.departingDesert();
         int stage = matching ? state.events().backgroundRoutine() : 0;
         int bossX = matching ? state.events().bossX() : 0;
@@ -232,9 +236,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
 
     @Override
     public int getBgPeriodWidth() {
-        var state = com.openggf.game.GameServices.hasRuntime()
-                ? com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentSoz(
-                        com.openggf.game.GameServices.zoneRuntimeRegistry()).orElse(null) : null;
+        var state = runtimeState();
         if (state != null && state.actIndex() == 0 && state.backgroundPlaneWindowActive()) {
             // sub_55DB6 streams a continuous pyramid layout through the native
             // 512px plane. Widescreen needs a larger residency window, not a
@@ -249,9 +251,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
     @Override public short getVscrollFactorFG() { return foregroundY; }
 
     @Override public int getBgCameraX() {
-        var state = com.openggf.game.GameServices.hasRuntime()
-                ? com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentSoz(
-                        com.openggf.game.GameServices.zoneRuntimeRegistry()).orElse(null) : null;
+        var state = runtimeState();
         // The SOZ1 ROM shimmer table contains 0/+1 offsets. On an aligned
         // camera column, select the preceding column as well: the first pixel
         // samples bgX-1. HScroll keeps the unmodified world coordinate; this

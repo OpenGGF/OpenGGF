@@ -7,8 +7,13 @@ import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.game.sonic1.objects.Sonic1SignpostObjectInstance;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PaletteFadePresentation;
+import com.openggf.graphics.PaletteUploadPresentation;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.mods.run.GhostPose;
+import com.openggf.mods.run.PlayerPose;
+import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunHost;
 import com.openggf.mods.run.RunLevelStart;
@@ -24,6 +29,8 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Arrays;
 import java.util.List;
@@ -206,6 +213,7 @@ class TestHostedPlayerBody extends BossRushSceneFixture {
                 int top = player().getCentreY() - view.top() - 17;
                 assertEquals(0xffff00ff, first.argb(left, top));
                 assertEquals(0xffff00ff, first.argb(left + 40, top + 34));
+                assertPrivatePaletteFades(left, top);
 
                 assertThrows(IllegalArgumentException.class,
                         () -> handle.setPlayerSprite(new SceneSprite(image, image.width(), 0)));
@@ -254,17 +262,159 @@ class TestHostedPlayerBody extends BossRushSceneFixture {
                 assertNull(HostedSignpost.faceOf(owner), "release the previous renderer on retry");
                 var next = player().getSpriteRenderer();
                 assertNull(HostedSignpost.faceOf(next));
-                handle.setSignpostFace(whiteBoard());
+                var face = whiteBoard();
+                handle.setSignpostFace(face);
+                handle.setPlayerSprite(magentaSprite(8, 8));
                 handle.leave();
                 advanceUntil(() -> !handle.isActive(), 100, "retire handle");
-                assertNull(HostedSignpost.faceOf(next), "release the renderer on leave");
                 assertThrows(IllegalStateException.class, handle::playerMotion);
                 assertThrows(IllegalStateException.class, () -> handle.setPlayerSprite(sprite));
                 assertThrows(IllegalStateException.class, () -> handle.setSignpostFace(whiteBoard()));
+                // The old handle is powerless. Only its last pictures survive the return fade.
+                assertSame(face, HostedSignpost.faceOf(next));
+                assertEquals(64, magenta(drawGameplay()));
+                advanceUntil(() -> loop.getCurrentGameMode() == GameMode.MOD_SCENE, 64, "fade to scene");
+                assertNull(HostedSignpost.faceOf(next), "release the renderer at black");
             } finally {
                 close();
                 GraphicsManager.getInstance().cleanup();
             }
+        }
+    }
+
+    /** A one-pixel badge whose source changes as soon as the run ends. */
+    private final class BadgeScene implements ModScene, RunHost {
+        final SceneImage badge = SceneImage.streaming(1, 1);
+        int draws, focusLosses, textPolls;
+        boolean typing;
+
+        @Override public void enter(SceneContext ctx) {
+            badge.update(new int[] {0xffff00ff});
+            var spec = new RunSpec("s1", 0, 0, "sonic", GameplayRunPolicy.isolatedAct());
+            handle = ctx.gameplay().launchBehind(spec, this);
+        }
+        @Override public void onLevelReady(RunLevelStart start) { loads++; }
+        @Override public void onRunEnded(RunEndReason reason) { badge.update(new int[] {0xff00ff00}); }
+        @Override public List<GhostPose> ghosts() {
+            var pose = new PlayerPose(player().getCentreX() + 64, player().getCentreY(), 1, false, false, 2, false);
+            return List.of(new GhostPose("previous", "sonic", pose, "LAST", 1f));
+        }
+        @Override public boolean capturesTextInput() { textPolls++; return typing; }
+        @Override public void focusLost(SceneContext ctx) { focusLosses++; }
+        @Override public void update(SceneContext ctx) { }
+        @Override public void draw(SceneContext ctx, SceneCanvas canvas) {
+            draws++;
+            canvas.draw(badge, 5, 5);
+        }
+    }
+
+    private BadgeScene startBadgeScene() throws Exception {
+        boot(true, List.of("s1"));
+        var scene = new BadgeScene();
+        launch(scene, () -> loads == 1);
+        waitForLevel();
+        handle.setSignpostFace(whiteBoard());
+        return scene;
+    }
+
+    @Test @RequiresRom(SonicGame.SONIC_1)
+    void returnFadeUsesDisplayedPixelsOnlyUntilCancelled() throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            try {
+                var scene = startBadgeScene();
+                handle.setPlayerSprite(magentaSprite(8, 8));
+                var owner = player().getSpriteRenderer();
+                var live = drawGameplay();
+                assertEquals(64, magenta(live));
+                loop.renderHostedRunOverlay();
+                live.setArgb(5, 5, 0xffff00ff);
+                assertFalse(Arrays.equals(live.pixels(), captureViewport().pixels()), "ghost name visible beside badge");
+                int draws = scene.draws;
+                scene.typing = true;
+                assertTrue(loop.modSceneHost.prepareTextInput(input));
+                int polls = scene.textPolls;
+
+                loop.endHostedRun(RunEndReason.ACT_COMPLETED);
+                assertFalse(handle.isActive());
+                assertEquals(0xff00ff00, scene.badge.pixel(0, 0));
+                var level = drawGameplay();
+                assertEquals(64, magenta(level));
+                loop.renderHostedRunOverlay();
+                level.setArgb(5, 5, 0xffff00ff);
+                assertArrayEquals(level.pixels(), captureViewport().pixels(), "replay only the original badge");
+                assertEquals(draws, scene.draws, "no more calls to draw after retirement");
+
+                loop.pause();
+                loop.modSceneHost.windowFocusChanged(false);
+                assertAll(
+                        () -> assertFalse(loop.modSceneHost.prepareTextInput(input)),
+                        () -> assertEquals(polls, scene.textPolls),
+                        () -> assertEquals(0, scene.focusLosses));
+                loop.resolveFadeManager().cancel();
+                assertNull(HostedSignpost.faceOf(owner), "cancel retires art without another game tick");
+                assertEquals(0, magenta(drawGameplay()));
+                loop.renderHostedRunOverlay();
+                assertEquals(0, magenta(captureViewport()));
+                assertFalse(loop.modSceneHost.isOpen(), "a cancelled return cannot strand the launcher");
+                assertFalse(loop.modSceneHost.isSuspended());
+            } finally {
+                close();
+                GraphicsManager.getInstance().cleanup();
+            }
+        }
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {false, true}) @RequiresRom(SonicGame.SONIC_1)
+    void tallyNeverResubmitsACoveredOrExplicitlyAbandonedFrame(boolean covered) throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            try {
+                startBadgeScene();
+                var owner = player().getSpriteRenderer();
+                handle.setLevelCovered(covered);
+                drawGameplay();
+                loop.renderHostedRunOverlay();
+                assertEquals(1, magenta(captureViewport()));
+
+                handle.setLevelCovered(false);
+                if (!covered) handle.leave();
+                var reason = loop.hostedRuns.resolveActCompletion();
+                assertEquals(RunEndReason.ACT_COMPLETED, reason);
+                loop.endHostedRun(reason);
+                var level = drawGameplay();
+                loop.renderHostedRunOverlay();
+                assertArrayEquals(level.pixels(), captureViewport().pixels(), "the previous menu must not come back");
+                assertNotNull(HostedSignpost.faceOf(owner));
+                loop.resolveFadeManager().startFadeToWhite(() -> { });
+                assertNull(HostedSignpost.faceOf(owner), "a different pending fade cannot own the sign");
+                assertFalse(loop.modSceneHost.isOpen(), "the replacement has no use for the launcher");
+            } finally {
+                close();
+                GraphicsManager.getInstance().cleanup();
+            }
+        }
+    }
+
+    private void assertPrivatePaletteFades(int x, int y) {
+        var graphics = GameServices.graphics();
+        try {
+            graphics.setPaletteFadePresentation(PaletteFadePresentation.Mode.FROM_BLACK, 0,
+                    PaletteFadePresentation.LINES_1_TO_3);
+            PaletteUploadPresentation.publishAndLatch(graphics);
+            assertEquals(0xffff00ff, drawGameplay().argb(x, y), "the masked opening leaves the driver visible");
+            for (var mode : PaletteFadePresentation.Mode.values()) {
+                if (mode == PaletteFadePresentation.Mode.NONE) continue;
+                for (int step : new int[] {0, 5, 11, PaletteFadePresentation.COLOR_STEPS}) {
+                    graphics.setPaletteFadePresentation(mode, step, PaletteFadePresentation.ALL_LINES);
+                    PaletteUploadPresentation.publishAndLatch(graphics);
+                    int expected = PaletteFadePresentation.fadeRgb(255, 0, 255, mode, step);
+                    assertEquals(0xff000000 | expected, drawGameplay().argb(x, y), mode + " at " + step);
+                }
+            }
+        } finally {
+            graphics.clearPaletteFadePresentation();
+            PaletteUploadPresentation.release(graphics);
         }
     }
 

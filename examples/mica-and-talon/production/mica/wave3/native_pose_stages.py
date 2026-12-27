@@ -11,6 +11,7 @@ from pathlib import Path
 from PIL import Image
 HERE=Path(__file__).resolve().parent
 ART=HERE.parent
+PALETTE=ART.parents[1]/'art/mica/sheet/palette.yaml'
 GROUPS=('half_pipe','blue_sphere','slot_machine','snowboard')
 
 def context(group):
@@ -32,7 +33,7 @@ def rebuild(group):
     path=source_path(group)
     if not path.exists():return
     source=json.loads(path.read_text());folder,surface=context(group)
-    colors=json.loads((ART/'palette.yaml').read_text())['colors']
+    colors=json.loads(PALETTE.read_text())['colors']
     for f in source['frames']:
         im=indexed(f['rows'],colors);im.save(folder/f['file'],bits=4,transparency=0)
         mf=next(m for m in surface['frames'] if m['id']==f['id'])
@@ -42,7 +43,7 @@ def rebuild(group):
             q.save(folder/mf['fixed_palette_file'],bits=4,transparency=0)
 
 def verify(group):
-    folder,surface=context(group);colors=json.loads((ART/'palette.yaml').read_text())['colors']
+    folder,surface=context(group);colors=json.loads(PALETTE.read_text())['colors']
     source=json.loads(source_path(group).read_text());count=0
     assert len(source['frames'])==len(surface['frames'])
     for f in surface['frames']:

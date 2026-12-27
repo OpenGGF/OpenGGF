@@ -11,6 +11,11 @@ import starpost.scene.*;
 
 /** Captured competition progress; native movement, rings and camera remain engine-owned. */
 public final class ActivitySession implements RewindSnapshottable<ActivitySession.Snapshot> {
+    private transient ActivityPresentation presentation;
+    ActivityPresentation presentation() {
+        if (presentation == null) presentation = new ActivityPresentation(this);
+        return presentation;
+    }
     private Shell shell;
     private TownSession town;
     private Game game;
@@ -27,6 +32,7 @@ public final class ActivitySession implements RewindSnapshottable<ActivitySessio
     private RingHunt.Champion champion;
     private LakeState lake;
     public void prepare(Shell shell,PlayScreen play,TownSession town,String kind,int seconds) {
+        presentation = null;
         this.shell=shell; this.game=shell.game; this.town=town; this.kind=kind;
         TownBridge.prepare(town,shell,play); town.consumeHandBack();
         active=true; ticks=laps=farmer=tricks=0; trick=-1; controller=-1; wasAir=false; exit=null;

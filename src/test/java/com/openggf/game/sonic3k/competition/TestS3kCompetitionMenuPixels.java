@@ -127,6 +127,61 @@ class TestS3kCompetitionMenuPixels {
         }
     }
 
+    @Test @RequiresRom(SonicGame.SONIC_3K)
+    void widescreenCentersCompetitionMenuWithoutHorizontalStretch() throws Exception {
+        assumeTrue(PresentationOffscreenTestContext.requested(), "requires owned surfaceless EGL");
+        var settings = new GameplayCaptureSession.Settings(400, "sonic", "", "off", null, null, null);
+        try (var capture = new GameplayCaptureSession(settings)) {
+            capture.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 0, 0, settings);
+            var graphics = GameServices.graphics();
+            graphics.setDisplayColorProfile(DisplayColorProfile.RAW_RGB);
+            graphics.setDisplayColorExpansion(DisplayColorExpansion.FULL);
+            var rom = GameServices.rom().getRom();
+            var composer = new S3kCompetitionMenuScene(rom, new S3kCompetitionAssets(rom));
+            var records = new S3kCompetitionRecords(new byte[80]);
+            String outDir = System.getProperty("openggf.test.native.menu.outDir");
+            try (var renderer = new S3kCompetitionMenuRenderer(graphics)) {
+                for (var phase : List.of(S3kCompetitionScreen.Phase.MODE, S3kCompetitionScreen.Phase.RESULTS)) {
+                    var view = new S3kCompetitionScreen.MenuView(phase, 8, 0, true,
+                            S3kCompetitionSession.Mode.GRAND_PRIX, 0, 2,
+                            List.of(0, 1), List.of(0x40, 0x95), List.of(false, false), 0, 0,
+                            result(S3kCompetitionSession.Mode.GRAND_PRIX));
+                    var scene = composer.compose(view, records);
+                    var picture = S3kCompetitionMenuRenderer.rasterize(scene);
+                    int[] expected = picture.rgb(scene.palettes(), new PaletteFadePresentation(),
+                            DisplayColorProfile.RAW_RGB, DisplayColorExpansion.FULL);
+                    glViewport(0, 0, 400, 224);
+                    graphics.setViewport(0, 0, 400, 224);
+                    glClearColor(0, 0, 0, 1);
+                    glClear(GL_COLOR_BUFFER_BIT);
+                    PaletteUploadPresentation.withoutDisplayedFade(graphics, () -> {
+                        renderer.draw(scene);
+                        graphics.flushScreenSpace();
+                    });
+                    glFinish();
+                    var actual = ScreenshotCapture.captureFramebuffer(400, 224);
+                    if (outDir != null && !outDir.isBlank()) {
+                        var dir = java.nio.file.Path.of(outDir);
+                        java.nio.file.Files.createDirectories(dir);
+                        ScreenshotCapture.savePNG(actual, dir.resolve("comp-"
+                                + phase.name().toLowerCase(java.util.Locale.ROOT) + "-400.png"));
+                    }
+                    // Left and right 40px pillarboxes must remain black (unstretched 320px centred in 400px).
+                    for (int y = 0; y < 224; y++) {
+                        for (int x = 0; x < 40; x++) {
+                            assertEquals(0xFF000000, actual.argb(x, y), phase + " left pillar at " + x + "," + y);
+                            assertEquals(0xFF000000, actual.argb(360 + x, y), phase + " right pillar at " + (360 + x) + "," + y);
+                        }
+                        for (int x = 0; x < 320; x++) {
+                            assertEquals(0xFF000000 | expected[y * 320 + x], actual.argb(40 + x, y),
+                                    phase + " centred pixel at " + x + "," + y);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private static S3kCompetitionSession.Result result(S3kCompetitionSession.Mode mode) {
         var times = List.of(101, 202, 303, 404, 505);
         var first = new S3kCompetitionSession.PlayerResult(0, S3kCompetitionPlayer.Character.SONIC,

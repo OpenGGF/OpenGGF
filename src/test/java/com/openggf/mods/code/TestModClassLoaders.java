@@ -68,6 +68,57 @@ class TestModClassLoaders {
         }
     }
 
+    /** The host's loader stands in for Android's, which holds the same classes as bytecode of its own. */
+    @Test
+    void aDownloadedModOwnsOnlyItsOwnClassesAndSharesNoNames() throws Exception {
+        Path firstJar = jar("first.jar", "example.first.Mod", "com.openggf.mods.ModDescriptor");
+        Path secondJar = jar("second.jar", "example.first.Mod");
+        ClassLoader engine = getClass().getClassLoader();
+        try (var archive = archive(firstJar); var clash = archive(secondJar);
+             var host = new java.net.URLClassLoader(new URL[] {firstJar.toUri().toURL()}, engine);
+             var other = new java.net.URLClassLoader(new URL[] {secondJar.toUri().toURL()}, engine);
+             var mod = ModClasses.downloaded("first", host, archive)) {
+            Class<?> type = mod.loadClass("example.first.Mod");
+            assertSame(host, type.getClassLoader());
+            assertEquals(true, mod.owns(type));
+            assertEquals(false, mod.owns(ModDescriptor.class));
+            assertThrows(ClassNotFoundException.class, () -> mod.loadClass(ModDescriptor.class.getName()));
+            assertThrows(ClassNotFoundException.class, () -> mod.loadClass("java.lang.String"));
+            assertSame(type, com.openggf.platform.HostModClasses.find("example.first.Mod"));
+            assertThrows(IllegalArgumentException.class, () -> ModClasses.downloaded("second", other, clash));
+            mod.close();
+            assertNull(com.openggf.platform.HostModClasses.find("example.first.Mod"));
+            ModClasses.downloaded("second", other, clash).close();
+        }
+    }
+
+    /** Reloading the mods opens the new copies before it closes the old ones. */
+    @Test
+    void aReloadedModTakesItsNamesFromItsOlderCopy() throws Exception {
+        Path jar = jar("mod.jar", "example.first.Mod");
+        ClassLoader engine = getClass().getClassLoader();
+        URL[] url = {jar.toUri().toURL()};
+        try (var archive = archive(jar); var before = new java.net.URLClassLoader(url, engine);
+             var after = new java.net.URLClassLoader(url, engine); var failed = new java.net.URLClassLoader(url, engine)) {
+            var old = ModClasses.downloaded("first", before, archive);
+            ModClasses.downloaded("first", failed, archive).close();
+            assertSame(before, com.openggf.platform.HostModClasses.find("example.first.Mod").getClassLoader(),
+                    "the old copy stays in use when a reload fails");
+            var reloaded = ModClasses.downloaded("first", after, archive);
+            assertSame(after, com.openggf.platform.HostModClasses.find("example.first.Mod").getClassLoader());
+            old.close();
+            assertSame(after, com.openggf.platform.HostModClasses.find("example.first.Mod").getClassLoader());
+            assertThrows(IllegalArgumentException.class, () -> ModClasses.downloaded("second", before, archive));
+            reloaded.close();
+            assertNull(com.openggf.platform.HostModClasses.find("example.first.Mod"));
+        }
+    }
+
+    private static com.openggf.io.PackedModAssetRoot archive(Path jar) throws IOException {
+        return com.openggf.io.ModAssetRoot.jar(jar.getParent(), jar,
+                com.openggf.io.ModInputLimits.production(), Files.size(jar));
+    }
+
     private ModDependencyClassLoader loader(String id, Path jar,
                                             List<ModDependencyClassLoader> dependencies) throws IOException {
         return new ModDependencyClassLoader(id, new URL[] {jar.toUri().toURL()},

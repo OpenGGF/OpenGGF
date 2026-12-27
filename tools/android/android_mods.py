@@ -89,6 +89,14 @@ def apk_failures(apk, expected_ids):
         wads = sorted(name for name in names if name.lower().endswith(".wad"))
         if wads:
             failures.append(f"WAD files in the package: {', '.join(wads)}")
+        raw_catalogs = sorted(name for name in names
+                              if name == "i18n/catalogs.list"
+                              or (name.startswith("i18n/") and name.endswith(".arb")))
+        if raw_catalogs:
+            failures.append(f"raw host i18n catalogs in the package (ship i18n/catalogs.json instead): "
+                            f"{', '.join(raw_catalogs[:5])}")
+        if "i18n/openggf-host-catalog.list" in names and "i18n/catalogs.json" not in names:
+            failures.append("host catalog marker present without packed i18n/catalogs.json")
     actual = sorted(listed.values())
     if actual != sorted(expected_ids):
         failures.append(f"mod IDs differ from the Android all-mods list: missing "

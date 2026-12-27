@@ -109,7 +109,17 @@ public final class Skills implements SaveSection {
         };
     }
 
+    public static boolean inactive(String profession) {
+        return switch (profession) {
+            case "smelter", "palm_tapper", "lure_maker", "brawler", "diver", "geologist",
+                 "insta_shield", "pot_master", "tracker", "trapper", "shard_hunter",
+                 "hyper_bopper", "drop_dash", "prospector", "acrobat" -> true;
+            default -> false;
+        };
+    }
+
     public static String describe(String profession) {
+        if (inactive(profession)) return "NO EFFECT IN THIS VERSION.";
         return switch (profession) {
             case "ringgrower" -> "CROPS SELL FOR 10% MORE.";
             case "rancher" -> "ANIMAL GOODS SELL FOR 20% MORE.";

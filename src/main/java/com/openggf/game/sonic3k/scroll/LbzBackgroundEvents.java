@@ -599,6 +599,12 @@ public class LbzBackgroundEvents extends AbstractZoneScrollHandler implements co
         }
     }
 
+    /** The phase that AnimateTiles_LBZ2 takes from {@link #buildUnderwaterBands}, for a level without the act's runtime state. */
+    public static int tilePhase(int cameraX) {
+        int value = fixedFromWord(cameraX) >> 1;
+        return (wordFromFixed(value - (value >> 3)) - wordFromFixed(value)) & 0x0F;
+    }
+
     private void buildUnderwaterBands(int cameraXFixed, int equilibriumDelta) {
         int value = cameraXFixed >> 1;
         int step = value >> 3;

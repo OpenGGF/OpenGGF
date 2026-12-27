@@ -14,7 +14,6 @@ import java.util.List;
  * Once the player is within 128 pixels vertically and at or past its X, it locks the left
  * boundary at the camera, stops a time warp and queues PLC $12 (signpost and big ring art). It is
  * not drawn in act 3. In Tidal Tempest act 2 Present it first queues PLC $13 and waits for the queue.
- * The time-warp clear is the time-travel lane's state and is not hosted.
  */
 public final class CdGoalPost extends CdObject implements ObjectVisualFacing.NonDirectional {
     /** ObjGoalPost_Init: moveq #$13,d0; jmp LoadPLC (Level End/Main.asm:594-604). */
@@ -36,16 +35,25 @@ public final class CdGoalPost extends CdObject implements ObjectVisualFacing.Non
         if (routine == 2) main(player);
     }
 
+    /**
+     * The list the goal post queues for its own art, or -1 where the stage's lists hold it:
+     * {@code cmpi.w #$201,zoneAct; cmpi.b #TIME_PRESENT,timeZone; moveq #$13,d0; jmp LoadPLC}
+     * (Level End/Main.asm:595-606).
+     */
+    static int ownPlc(int zone, int act, int timeZone) {
+        return zone == 2 && act == 1 && timeZone == 1 ? TTZ2_PLC : -1;
+    }
+
     /** ObjGoalPost_Init (Level End/Main.asm:594-620); false while it waits for PLC $13. */
     private boolean init(int vIntRunCount) {
-        // cmpi.w #$201,zoneAct; cmpi.b #TIME_PRESENT,timeZone (Level End/Main.asm:595-598).
-        if (zone() == 2 && act() == 1 && timeZone() == 1) {
+        int ownPlc = ownPlc(zone(), act(), timeZone());
+        if (ownPlc >= 0) {
             var level = cdLevel();
             CdObjectArtProvider provider = artProvider();
             if (!plcQueued && level != null && provider != null) {
                 plcQueued = true;
                         int batch = flags().scrollLock ? CdPlcQueue.FAST_BATCH : CdPlcQueue.SLOW_BATCH;
-                plcDrain = CdPlcQueue.framesToDrain(provider.image(), level.payload(), TTZ2_PLC, batch);
+                plcDrain = CdPlcQueue.framesToDrain(provider.image(), level.payload(), ownPlc, batch);
                 return false;
             }
             if (--plcDrain > 0) return false;
@@ -66,6 +74,8 @@ public final class CdGoalPost extends CdObject implements ObjectVisualFacing.Non
         routine = 4;
         var camera = services().camera();
         if (camera != null) camera.setMinX(camera.getX());   // leftBound / destLeftBound = cameraX
+        var travel = com.openggf.game.soniccd.timetravel.CdTimeTravel.of(services().gameModule());
+        if (travel != null) travel.stopTimeWarp();
         signpostPlcQueued = true;                            // LoadPLC $12: drawn from the level-end sheet
     }
 

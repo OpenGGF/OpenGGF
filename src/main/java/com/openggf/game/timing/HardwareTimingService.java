@@ -492,6 +492,25 @@ public final class HardwareTimingService
         }
     }
 
+    /**
+     * A new game abandons both the module parents and their direct children.
+     * Keep claimed history and the ordinal cursors so a stale handle can never
+     * identify a new submission of the same archive.
+     */
+    public void discardPendingKosinskiWork() {
+        jobs.removeIf(job -> {
+            HardwareWorkHandle handle = job.handle();
+            if (job.isClaimed() || (handle.kind() != HardwareWorkKind.KOS_MODULE_QUEUE
+                    && handle.kind() != HardwareWorkKind.KOS_DECOMPRESSION_QUEUE)) {
+                return false;
+            }
+            schedulerJobsByKind.remove(handle.kind());
+            unrepresentedSubmissions.remove(handle);
+            wasSubmittedUnrepresented.remove(handle);
+            return true;
+        });
+    }
+
     /** History was discarded or the live session is running without rewind. */
     public void retireClaimsWithoutHistory() {
         retireClaimedJobs(job -> true);

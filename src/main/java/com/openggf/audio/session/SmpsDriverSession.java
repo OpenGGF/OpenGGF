@@ -625,7 +625,7 @@ public final class SmpsDriverSession implements AutoCloseable {
             SmpsSessionProfileFingerprint profile,
             SmpsDriverSessionConfiguration configuration) {
         ownerThread = configuration.presentationOwner() != null
-                ? configuration.presentationOwner() : Thread.currentThread();
+                ? configuration.presentationOwner() : com.openggf.audio.presentation.AudioPresentationHandover.currentOwner();
         SmpsPhysicalDevice.Settings resolvedSettings =
                 Objects.requireNonNull(settings, "settings");
         this.policy = Objects.requireNonNull(policy, "policy");
@@ -887,6 +887,9 @@ public final class SmpsDriverSession implements AutoCloseable {
             if (service.logical() != null) {
                 restoreLogicalWithoutWrites(service.logical());
                 applyCurrentLogicalControls();
+                if (service.activation() != null) {
+                    driver.firstMusicSequencer().seedPackageTempoOnActivation();
+                }
             }
             withPort(driverIdentity, port -> {
                 if (service.selectedDac() != null) {
@@ -983,7 +986,6 @@ public final class SmpsDriverSession implements AutoCloseable {
                     "scratch does not hold the requested frame range");
         }
         renderFrames(scratch, 0, stereoFrames);
-        emitPendingDacSampleEnds();
     }
 
     /**
@@ -1044,10 +1046,11 @@ public final class SmpsDriverSession implements AutoCloseable {
             short[] target, int offsetSamples, int stereoFrames) {
         requireInstalled();
         applyMusicGain();
-        if (segaPcmTransport == null) {
-            return device.renderFrames(target, offsetSamples, stereoFrames);
-        }
-        return renderSegaPcmTransport(target, offsetSamples, stereoFrames);
+        int rendered = segaPcmTransport == null
+                ? device.renderFrames(target, offsetSamples, stereoFrames)
+                : renderSegaPcmTransport(target, offsetSamples, stereoFrames);
+        emitPendingDacSampleEnds();
+        return rendered;
     }
 
     /**
@@ -1474,6 +1477,11 @@ public final class SmpsDriverSession implements AutoCloseable {
     public boolean speedShoesEnabled() {
         requireActive();
         return speedShoesEnabled;
+    }
+
+    public int speedMultiplier() {
+        requireActive();
+        return speedMultiplier;
     }
 
     public SmpsDriverSessionSnapshot captureSnapshot() {
@@ -2087,6 +2095,11 @@ public final class SmpsDriverSession implements AutoCloseable {
                 current,
                 policyForSavedMusic(current),
                 selectedDacFor(current), pendingService);
+        // zPlayMusic.no_fade (Sound/Z80 Sound Driver.asm:1748-1756)
+        // saves the stage speed and starts the jingle at normal speed.
+        if (activation.logicalPolicy().resetsTempoOnMusicStart()) {
+            speedMultiplier = 1;
+        }
         queueActivation(activation, false);
         driver.observeLifecycle(
                 SmpsDriverServiceObserver.LifecycleKind.SAVE);
@@ -2155,6 +2168,12 @@ public final class SmpsDriverSession implements AutoCloseable {
                         saved.selectedDac(), plan, context, plan.begin(context));
             }
         }
+        // zFadeInToPrevious (Sound/Z80 Sound Driver.asm:2728-2731)
+        // reinstates the saved value even if shoes expired during the jingle.
+        SmpsSequencer restored = driver.firstMusicSequencer();
+        if (restored != null && saved.policy().resetsTempoOnMusicStart()) {
+            speedMultiplier = restored.getSpeedMultiplier();
+        }
         applyCurrentLogicalControls();
         if (transactionOpen) {
             restoredMusicOverrideInMutation = true;
@@ -2192,7 +2211,8 @@ public final class SmpsDriverSession implements AutoCloseable {
         }
         if (effects.clearSpeedShoes()) {
             speedShoesEnabled = false;
-            applyCurrentLogicalControls();
+            SmpsSequencer song = driver.firstMusicSequencer();
+            if (song != null) song.clearSpeedShoesForFade();
         }
     }
 
@@ -2224,6 +2244,9 @@ public final class SmpsDriverSession implements AutoCloseable {
     }
 
     private void hardReset() {
+        // zInitAudioDriver (Sound/Z80 Sound Driver.asm:523-551) clears the SEGA flag,
+        // discarding any unfinished zPlaySEGAPCM loop from the old session.
+        segaPcmTransport = null;
         silentFadeInServices = 0;
         nativePause = SmpsNativePauseState.RUNNING;
         nativePauseConsumed = null;
@@ -2655,7 +2678,7 @@ public final class SmpsDriverSession implements AutoCloseable {
     }
 
     private void requireOwnerThread() {
-        if (Thread.currentThread() != ownerThread) {
+        if (com.openggf.audio.presentation.AudioPresentationHandover.currentOwner() != ownerThread) {
             throw new IllegalStateException(
                     "SMPS driver session accessed off its owner thread");
         }

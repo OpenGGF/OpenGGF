@@ -1292,7 +1292,10 @@ public final class RaceLobbyView {
     private static int resultCapitals(int rowPitch) { return rowPitch > NameFont.LINE_HEIGHT ? 4 : 2; }
 
     /** A racer's line, their laps, or a note under them ({@code shaped} as in {@link DetailLine}). */
-    private record SplitLine(CompetitionHudState.PlacementRow row, String text, boolean laps, boolean shaped) {
+    private record SplitLine(CompetitionHudState.PlacementRow row, String text, boolean laps, boolean shaped, int start) {
+        SplitLine(CompetitionHudState.PlacementRow row, String text, boolean laps, boolean shaped) {
+            this(row, text, laps, shaped, 0);
+        }
         SplitLine(CompetitionHudState.PlacementRow row, String text, boolean laps) {
             this(row, text, laps, LocalizedText.needsShaping(text));
         }
@@ -1302,11 +1305,17 @@ public final class RaceLobbyView {
         int width = canvas.width();
         int x = MenuPage.MARGIN + 6;
         int right = width - MenuPage.MARGIN - 6;
+        int perLine = Math.max(1, (right - x - DETAIL_INDENT
+                - com.openggf.mods.ui.CompactFont.width("00", 1) + 2) / (timeColumn() + 6));
         List<SplitLine> lines = new ArrayList<>();
         boolean tainted = false;
         for (CompetitionHudState.PlacementRow row : rows) {
             lines.add(new SplitLine(row, "", false));
-            if (round.isArena() && !row.lapFrames().isEmpty()) lines.add(new SplitLine(row, "", true));
+            if (round.isArena()) {
+                for (int lap = 0; lap < row.lapFrames().size(); lap += perLine) {
+                    lines.add(new SplitLine(row, "", true, false, lap));
+                }
+            }
             if (!row.reason().isBlank()) {
                 String outcomeLabel = row.outcome() == CompetitionHudState.Outcome.DNF ? t("badge.dnf", "DNF")
                         : row.outcome() == CompetitionHudState.Outcome.DNS ? t("badge.dns", "DNS")
@@ -1362,7 +1371,7 @@ public final class RaceLobbyView {
                 int lapX = x + DETAIL_INDENT + com.openggf.mods.ui.CompactFont.width("00", 1) + 4;
                 int bestIndex = row.lapFrames().indexOf(row.lapFrames().stream().min(Integer::compare).orElse(-1));
                 List<String> laps = new ArrayList<>();
-                for (int lap = 0; lap < row.lapFrames().size(); lap++) {
+                for (int lap = line.start(); lap < Math.min(line.start() + perLine, row.lapFrames().size()); lap++) {
                     String time = LapTimeFormat.lap(row.lapFrames().get(lap));
                     HudTextLayout.compact(canvas, time, lapX, compactY, lap == bestIndex ? MenuPage.GOLD : MenuPage.MUTED);
                     lapX += timeColumn() + 6;

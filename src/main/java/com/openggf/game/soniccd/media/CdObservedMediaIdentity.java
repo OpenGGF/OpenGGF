@@ -4,6 +4,7 @@ import com.openggf.game.internal.MediaCheckProgress;
 import com.openggf.platform.HexBytes;
 import com.openggf.data.cd.DiscImage;
 import com.openggf.data.cd.DiscTrack;
+import com.openggf.data.cd.chd.ChdFormatException;
 
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -17,6 +18,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Logger;
 
 /**
  * Frozen observations of all supplied tracks, not an authenticity certificate.
@@ -36,6 +38,7 @@ public record CdObservedMediaIdentity(String definition, String normalizedSha256
                                        List<TrackContent> tracks) {
     public static final String DEFINITION = "scd-cue-layout-content-v1";
     private static final int HASH_FRAMES = 1024;
+    private static final Logger LOGGER = Logger.getLogger(CdObservedMediaIdentity.class.getName());
 
     public record FileHash(String path, long bytes, String sha256) { }
     public record TrackContent(int number, DiscTrack.Mode mode, long discIndex01Frame,
@@ -103,7 +106,18 @@ public record CdObservedMediaIdentity(String definition, String normalizedSha256
                 long first = -track.filePregapFrames();
                 while (first < track.programFrames()) {
                     int frames = (int) Math.min(HASH_FRAMES, track.programFrames() - first);
-                    disc.readRawFramesInto(track.number(), first, frames, frameBuffer, 0);
+                    try {
+                        disc.readRawFramesInto(track.number(), first, frames, frameBuffer, 0);
+                    } catch (ChdFormatException failure) {
+                        // The stored-file pass already hashed this exact handle. Two CHDs of the
+                        // same release can contain identical tracks but different compressed bytes.
+                        if (sources.size() == 1) {
+                            FileHash image = sources.getFirst();
+                            LOGGER.warning("Sonic CD track " + track.number() + ", CHD " + image.bytes()
+                                    + " bytes, SHA-256 " + image.sha256() + ": " + failure.getMessage());
+                        }
+                        throw failure;
+                    }
                     content.update(frameBuffer, 0, frames * frameBytes);
                     first += frames;
                     work.decoded(disc, track, (long) frames * frameBytes);

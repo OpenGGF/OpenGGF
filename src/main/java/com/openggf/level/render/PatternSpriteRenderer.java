@@ -391,10 +391,23 @@ public class PatternSpriteRenderer {
                 com.openggf.graphics.SpritePresentation.subject(this.graphicsManager),
                 () -> drawNativeFramePieces(pieces, originX, originY, hFlip, vFlip, paletteIndex)))
             return;
-        if (drawWithHead(pieces, originX, originY, hFlip, vFlip,
+        if (com.openggf.graphics.SpritePresentation.subject(graphicsManager).headScalePercent() != 100
+                && drawWithHead(pieces, originX, originY, hFlip, vFlip,
                 index -> drawNativeFramePieces(List.of(pieces.get(index)),
                         originX, originY, hFlip, vFlip, paletteIndex))) return;
         drawNativeFramePieces(pieces, originX, originY, hFlip, vFlip, paletteIndex);
+    }
+
+    // Bind the two native priority variants once, instead of capturing a lambda for each piece.
+    private final SpritePieceRenderer.TileConsumer lowTile =
+            (index, h, v, palette, x, y) -> drawTile(index, h, v, palette, x, y, 0);
+    private final SpritePieceRenderer.TileConsumer highTile =
+            (index, h, v, palette, x, y) -> drawTile(index, h, v, palette, x, y, 0x8000);
+
+    private void drawTile(int index, boolean h, boolean v, int palette, int x, int y, int priority) {
+        reusableDesc.set((index & 0x7ff) | (h ? 0x800 : 0) | (v ? 0x1000 : 0) | ((palette & 3) << 13) | priority);
+        reusableDesc.setPaletteIndex(palette);
+        graphicsManager.renderPatternWithId(index, reusableDesc, x, y);
     }
 
     private void drawNativeFramePieces(List<? extends SpriteFramePiece> pieces,
@@ -420,34 +433,8 @@ public class PatternSpriteRenderer {
         // sprite index = higher priority.
         for (int i = pieces.size() - 1; i >= 0; i--) {
             SpriteFramePiece piece = pieces.get(i);
-            boolean piecePriority = piece.priority();
-            // VDP priority is independent of palette selection; keep the configured palette.
-            SpritePieceRenderer.renderPiece(
-                    piece,
-                    originX,
-                    originY,
-                    patternBase,
-                    paletteIndex,
-                    hFlip,
-                    vFlip,
-                    (patternIdx, pieceHFlip, pieceVFlip, palIdx, drawX, drawY) -> {
-                        // Build PatternDesc with masked index (for flip/palette flags)
-                        int descIndex = patternIdx & 0x7FF;
-                        if (piecePriority) {
-                            descIndex |= 0x8000;
-                        }
-                        if (pieceHFlip) {
-                            descIndex |= 0x800;
-                        }
-                        if (pieceVFlip) {
-                            descIndex |= 0x1000;
-                        }
-                        descIndex |= (palIdx & 0x3) << 13;
-                        reusableDesc.set(descIndex);
-                    reusableDesc.setPaletteIndex(palIdx);
-                        // Use full patternIndex for texture lookup (avoids 11-bit limit)
-                        graphicsManager.renderPatternWithId(patternIdx, reusableDesc, drawX, drawY);
-                    });
+            SpritePieceRenderer.renderPiece(piece, originX, originY, patternBase, paletteIndex, hFlip, vFlip,
+                    piece.priority() ? highTile : lowTile);
         }
     }
 

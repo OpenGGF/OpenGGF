@@ -3,7 +3,9 @@ package com.openggf.mods.ui;
 import com.openggf.ModManagerScreenHost;
 import com.openggf.control.InputHandler;
 import com.openggf.control.TouchMenuPointer;
+import com.openggf.game.MenuChrome;
 import com.openggf.game.session.PatternWindowState;
+import com.openggf.i18n.UiMessages;
 import com.openggf.platform.HostWindow.TouchAction;
 import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.PixelFont;
@@ -12,6 +14,7 @@ import com.openggf.mods.ModDescriptor;
 import com.openggf.mods.ModFinding;
 import com.openggf.mods.ModFindingSeverity;
 import com.openggf.mods.ModManifest;
+import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.mods.ModRuntimeFindingStore;
 import com.openggf.mods.ModState;
 import com.openggf.mods.ModStateStore;
@@ -29,14 +32,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class TestModDiscoverScreen {
     @TempDir Path root;
     private final List<Ink> drawn = new ArrayList<>();
     private ModManagerScreen screen;
+    private PixelFont shelfFont;
 
     @Test void browsingDoesNotChangeTheDraftAndShowInModsSelectsTheExactInstalledRow() {
         var local = mod("local", "Sky", "s2", "Local version");
@@ -263,6 +270,156 @@ class TestModDiscoverScreen {
         }
     }
 
+    @Test void translatedTabsKeepTheirCountAndRowsShareOneTextCentre() {
+        open(List.of(), Set.of(), true);
+        String before = UiMessages.locale().toLanguageTag();
+        try {
+            for (var language : UiMessages.languages()) {
+                UiMessages.selectLanguage(language.tag());
+                String discover = UiMessages.text("menu.mods.discover.title");
+                String installed = UiMessages.text("menu.mods.catalogue.installed") + " 26";
+                var header = new DiscoverShelfView.Header("Mods", 26, "S3K", true);
+                var row = new DiscoverShelfView.Row("s2", "Name", "Kind", "State", MenuChrome.GREEN,
+                        "Author", "Description", MenuChrome.Icon.PLAY);
+                for (boolean touch : List.of(false, true)) {
+                    drawn.clear();
+                    new DiscoverShelfView(touch).render(shelfFont, header, true, List.of(row), 0, 0,
+                            false, "", List.of(), false, 180);
+                    var tabs = drawn.stream().filter(ink -> ink.y() == 10).toList();
+                    var first = tabs.stream().filter(ink -> ink.value().equals(discover)).findFirst().orElseThrow();
+                    var second = tabs.stream().filter(ink -> ink.value().equals(installed)).findFirst().orElseThrow();
+                    assertTrue(first.x() + MenuChrome.compactWidth(discover) < second.x(), language.tag());
+                    assertTrue(second.x() + MenuChrome.compactWidth(installed) < 297 - MenuChrome.compactWidth("S3K"),
+                            language.tag());
+                    var columns = drawn.stream().filter(ink -> ink.y() > 110 &&
+                            List.of("S2", "Name", "Kind", "State").contains(ink.value())).toList();
+                    assertEquals(4, columns.size(), language.tag());
+                    assertEquals(1, columns.stream().map(Ink::y).distinct().count(), language.tag());
+                }
+            }
+        } finally {
+            UiMessages.selectLanguage(before);
+        }
+    }
+
+    @Test void sitarHeroKeepsItsMusicCategoryAcrossInstalledAndDiscover() {
+        var mod = mod("sitar-hero", "Sitar Hero", "any", "Play music");
+        open(List.of(mod), Set.of(mod), true);
+        screen.connectShelf(mock(ModShelf.class), new ModShelf.Snapshot(List.of(), false, false), shelfFont,
+                () -> CompletableFuture.completedFuture(null));
+        assertTrue(render().contains("Music"));
+        press(Key.RIGHT);
+        assertTrue(render().contains("Music"));
+        press(Key.ACCEPT);
+        assertTrue(render().contains("v1.2.3"));
+    }
+
+    @Test void builtInKeepsItsManagerRowAndLessonWhenAnOnlineIdCollides() {
+        var builtIn = new ModDiscoverScreen.Listing(4, mod("flappy-tails", "Flight", "s3k", "Fly").manifest(),
+                new ModManagerScreen.RowView("flappy-tails", "Flight", "S3K", false, true, false, List.of("BUNDLED")));
+        var conflict = new ModShelf.Entry("flappy-tails", ModShelf.Source.REVIEWED_DATA, ModShelf.Kind.MUSIC,
+                "Other", "Not the example", List.of(), "s3k", null, List.of(), null, null, null,
+                ModShelf.State.ID_CONFLICT, false, "");
+        var snapshot = new ModShelf.Snapshot(List.of(conflict), false, false);
+        var page = new ModShelfScreen(List.of(builtIn), snapshot, Set.of(), 1, "flappy-tails");
+        assertSame(builtIn, page.selected().local());
+        assertEquals("Built in", page.selected().row(false, snapshot, Map.of("s3k", true)).state());
+        page.update(ModManagerScreen.MenuInput.NEUTRAL, false, 0, 1, false, false);
+        assertSame(builtIn, page.selected().local());
+        assertTrue(page.selected().local().lesson().isPresent());
+    }
+
+    @Test void connectedDiscoverKeepsLessonsAndDoesNotReplaceADirtyDraft() {
+        var game = mod("flappy-tails", "Flight", "s3k", "Fly");
+        open(List.of(game), Set.of(game), true);
+        var store = mock(ModShelf.class);
+        screen.connectShelf(store, new ModShelf.Snapshot(List.of(), false, false), shelfFont,
+                () -> CompletableFuture.completedFuture(null));
+        click("Discover");
+        assertTrue(render().containsAll(List.of("Built in", "Flight")));
+        press(Key.ACCEPT);
+        assertTrue(render().contains("Turn on"));
+        press(Key.DETAILS, Key.ACCEPT);
+        assertTrue(render().contains("Show in Mods"));
+        press(Key.BACK, Key.BACK);
+        assertTrue(render().contains("Built in"));
+        press(Key.RIGHT);
+        press(Key.ACCEPT);
+        var draft = screen.pendingState();
+        assertTrue(draft.entries().getFirst().enabled());
+        click("Discover");
+        assertFalse(render().contains("Built in"));
+        assertEquals(draft, screen.pendingState());
+        verifyNoInteractions(store);
+    }
+
+    @Test void installedDetailsAndMoreShareTheDraftAndKeepTheManagerReport() {
+        var mod = mod("my-pack", "Island Music", "s3k", "Music for the islands");
+        open(List.of(mod), Set.of(), true);
+        var store = mock(ModShelf.class);
+        screen.connectShelf(store, new ModShelf.Snapshot(List.of(), false, false), shelfFont,
+                () -> CompletableFuture.completedFuture(null));
+        assertTrue(render().containsAll(List.of("Discover", "Installed 1", "Island Music", "Off")));
+        press(Key.DETAILS, Key.ACCEPT);
+        assertTrue(render().containsAll(List.of("Turn on", "Requires Sonic 3 & Knuckles")));
+        press(Key.DETAILS, Key.ACCEPT);
+        assertTrue(render().contains("MOD DETAILS"));
+        press(Key.BACK);
+        click("Island Music");
+        click("Turn on");
+        assertTrue(screen.pendingState().entries().getFirst().enabled());
+        press(Key.LEFT);
+        assertTrue(render().contains("On"));
+        press(Key.DETAILS);
+        assertTrue(render().containsAll(List.of("Details", "Order", "Notices", "Apply")));
+        press(Key.BACK, Key.BACK);
+        assertFalse(screen.closeRequested());
+        verifyNoInteractions(store);
+    }
+
+    @Test void withdrawnDownloadsRemainReachableWithoutAnEditableDescriptor() {
+        open(List.of(), Set.of(), true);
+        var removed = new ModShelf.Entry("old-pack", ModShelf.Source.REVIEWED_DATA, ModShelf.Kind.MUSIC,
+                "Retired music", "Album", List.of(), "s2", null, List.of(), null,
+                new ModShelf.Version("1.0", 10, "a".repeat(64)), null, ModShelf.State.WITHDRAWN, false, "");
+        var store = mock(ModShelf.class);
+        screen.connectShelf(store, new ModShelf.Snapshot(List.of(removed), false, false), shelfFont,
+                () -> CompletableFuture.completedFuture(null));
+        assertTrue(render().containsAll(List.of("Retired music", "Withdrawn")));
+        press(Key.ACCEPT);
+        assertTrue(render().contains("Remove"));
+        press(Key.ACCEPT, Key.BACK, Key.BACK);
+        assertTrue(render().contains("Withdrawn"));
+        verifyNoInteractions(store);
+    }
+
+    @Test void anEmptyManagerCanImportAndRequestATitleReloadWithoutNetwork() throws Exception {
+        open(List.of(), Set.of(), true);
+        var store = mock(ModShelf.class);
+        var empty = new ModShelf.Snapshot(List.of(), true, false);
+        var picker = new CompletableFuture<com.openggf.platform.PickedModPackage>();
+        var file = root.resolve("official.jar");
+        var imported = new ModShelf.Entry("theme", ModShelf.Source.REVIEWED_DATA, ModShelf.Kind.MUSIC,
+                "Theme", "Music", List.of(), "any", null, List.of(), null,
+                new ModShelf.Version("1.0", 10, "a".repeat(64)), null, ModShelf.State.INSTALLED, true, "");
+        when(store.importFile(eq(file), any()))
+                .thenReturn(new ModShelf.Snapshot(List.of(imported), true, false));
+        screen.connectShelf(store, empty, shelfFont, () -> picker);
+        press(Key.ACCEPT);
+        assertTrue(render().contains("Refresh"));
+        press(Key.RIGHT, Key.ACCEPT);
+        verifyNoInteractions(store);
+        picker.complete(() -> file);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (screen.reloadSelection() == null && System.nanoTime() < deadline) {
+            screen.update(ModManagerScreen.MenuInput.NEUTRAL);
+            Thread.sleep(5);
+        }
+        assertEquals("theme", screen.reloadSelection());
+        assertTrue(screen.consumeActivationRequested());
+        verify(store, never()).refresh(any());
+    }
+
     private static ModDescriptor mod(String id, String name, String game, String description) {
         boolean code = "any".equals(game);
         var manifest = new ModManifest(1, id, name, SemanticVersion.parse("1.2.3"), List.of("Alice", "Bob"),
@@ -285,6 +442,7 @@ class TestModDiscoverScreen {
                 drawn.add(new Ink(value, x, y));
             }
         };
+        shelfFont = font;
         screen = new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), ModManagerScreenHost.textSink(font),
                 PatternWindowState.EMPTY, bundled.stream().map(ModDescriptor::sourcePath).collect(Collectors.toSet()));
     }

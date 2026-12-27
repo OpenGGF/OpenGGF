@@ -27,9 +27,21 @@ public final class FbzVisualCaptureTool {
     }
 
     public static void main(String[] args) throws Exception {
-        int status = run(Arguments.parse(args));
+        int status;
+        try {
+            status = run(Arguments.parse(args));
+        } catch (CaptureFailure failure) {
+            failure.printStackTrace(System.err);
+            status = 5;
+        }
         if (status != 0) {
             System.exit(status);
+        }
+    }
+
+    private static final class CaptureFailure extends Exception {
+        CaptureFailure(String checkpoint, Exception cause) {
+            super("FBZ capture failed for " + checkpoint + ": " + message(cause), cause);
         }
     }
 
@@ -54,6 +66,7 @@ public final class FbzVisualCaptureTool {
         Path outputRoot = arguments.requiredPath("output-root");
         FbzVisualCapturePaths paths = mode.paths(outputRoot, checkpoint, plan.recipe().output());
         FbzVisualCapturePublisher publisher = new FbzVisualCapturePublisher(MAPPER);
+        publisher.checkDestinations(paths, checkpoint, mode.key());
         long rngSeed = arguments.longValue("rng-seed", 0L);
 
         FbzVisualPrebootVerifier.Inputs prebootInputs = new FbzVisualPrebootVerifier.Inputs(
@@ -104,6 +117,8 @@ public final class FbzVisualCaptureTool {
                 "production scene/HUD/fade render",
                 "full framebuffer and native crop readback"));
 
+        EncodedImages encoded;
+        FbzVisualCaptureReceipt receipt;
         try (HiddenGlCaptureSession session = new HiddenGlCaptureSession(mode)) {
             session.boot(prebootInputs.rom(), plan.zeroBasedAct(), rngSeed);
             FbzVisualScenarioExecutor.Execution execution =
@@ -117,8 +132,7 @@ public final class FbzVisualCaptureTool {
             FbzVisualVisibilityVerifier.verifyState(post.values());
             HiddenGlCaptureSession.CapturedImages images = session.renderAndCapture();
             provenance.put("gpu_sampling_state", session.captureGpuSamplingState());
-            Path textureDirectory = outputRoot.resolve("gpu-textures").resolve(checkpoint);
-            java.nio.file.Files.createDirectories(textureDirectory);
+            Path textureDirectory = createTextureDirectory(outputRoot, checkpoint);
             Map<String, Object> textures = new java.util.LinkedHashMap<>();
             for (var entry : session.captureGpuTextures().entrySet()) {
                 Path texture = textureDirectory.resolve(entry.getKey());
@@ -127,9 +141,9 @@ public final class FbzVisualCaptureTool {
                         "sha256", FbzVisualPrebootVerifier.sha256(entry.getValue())));
             }
             provenance.put("gpu_textures", textures);
-            EncodedImages encoded = encode(images, outputRoot, mode.nativeMode());
+            encoded = encode(images, outputRoot, mode.nativeMode());
 
-            FbzVisualCaptureReceipt receipt = FbzVisualCaptureReceipt.accepted(
+            receipt = FbzVisualCaptureReceipt.accepted(
                     checkpoint,
                     mode.key(),
                     provenance,
@@ -141,14 +155,24 @@ public final class FbzVisualCaptureTool {
             if (!execution.cadenceFrames().isEmpty()) {
                 throw new IllegalStateException("Cadence candidates preserved; native presentation and visible-owner pairing pending");
             }
-            publisher.publishAccepted(paths, encoded.fullPng(), encoded.nativeCropPng(), receipt);
-            return 0;
         } catch (Exception failure) {
             provenance.put("capture_failure_type", failure.getClass().getName());
-            publisher.publishRejected(paths, FbzVisualCaptureReceipt.rejected(
-                    checkpoint, mode.key(), "capture rejected: " + message(failure), provenance));
-            return 5;
+            try {
+                publisher.publishRejected(paths, FbzVisualCaptureReceipt.rejected(
+                        checkpoint, mode.key(), "capture rejected: " + message(failure), provenance));
+            } catch (IOException | IllegalArgumentException receiptFailure) {
+                failure.addSuppressed(receiptFailure);
+            }
+            throw new CaptureFailure(checkpoint, failure);
         }
+        publisher.publishAccepted(paths, encoded.fullPng(), encoded.nativeCropPng(), receipt);
+        return 0;
+    }
+
+    // Receipts record the exact texture paths. A failed attempt may already have written some.
+    static Path createTextureDirectory(Path outputRoot, String checkpoint) throws IOException {
+        Path parent = Files.createDirectories(outputRoot.resolve("gpu-textures"));
+        return Files.createTempDirectory(parent, checkpoint + "-");
     }
 
     private static void publishCadenceIfPresent(FbzVisualScenarioExecutor.Execution execution,

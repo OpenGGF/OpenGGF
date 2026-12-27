@@ -1056,7 +1056,69 @@ class TestLiveFrameRuntime {
         public void serviceDevice() { }
     }
 
+    @Test void mobileAutoRecoversShortStallsWithAtMostTwoMissedPictures() {
+        var host = new InterpolatedHost(60, 60);
+        host.mobile = true;
+        host.enabled = false;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runtime.iterate();
+        assertEquals(1, iterate(runtime, 16_666_667).services());
+        assertEquals(0, runtime.statistics().skippedPictures());
+        // Five services are due. Three can share a picture, two wait for the next poll.
+        var late = iterate(runtime, 83_333_333);
+        assertEquals(3, late.services());
+        assertTrue(late.presented());
+        assertEquals(2, runtime.statistics().pendingTicks());
+        assertTrue(late.wakeAtNanos() <= now);
+        assertEquals(2, runtime.iterate().services());
+        assertEquals(3, runtime.statistics().skippedPictures());
+        assertEquals(0, runtime.statistics().discardedWallNanos());
+        assertEquals(6, host.ticks);
+        assertEquals(4, host.requests.size(), "Initial picture and three batches");
+        assertEquals(1, iterate(runtime, SECOND).services(), "A discontinuity never queues a burst");
+    }
+
+    @Test void mobileAutoServicesTheGameClockDuringSlowDraws() {
+        var host = new InterpolatedHost(60, 60);
+        host.mobile = true;
+        host.enabled = false;
+        host.drawCost = 24_000_000;
+        host.work = 4_000_000;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        var iterations = runUntil(runtime, runtime.iterate(), 12 * SECOND);
+        assertTrue(iterations.stream().allMatch(it -> it.services() <= 3));
+        assertTrue(host.requests.size() < host.ticks);
+        assertEquals(0, runtime.statistics().discardedWallNanos());
+        assertEquals(720, host.ticks, 3);
+    }
+
+    @ParameterizedTest @CsvSource({"capture", "screenshot", "forced", "protected", "reverse"})
+    void mobileAutoDoesNotShareProtectedPictures(String presentation) {
+        var host = new InterpolatedHost(60, 60);
+        host.mobile = true;
+        host.enabled = false;
+        var runtime = new LiveFrameRuntime(host, () -> now);
+        runtime.iterate();
+        assertEquals(3, iterate(runtime, 83_333_334).services());
+        host.capture = presentation.equals("capture");
+        host.screenshot = presentation.equals("screenshot");
+        host.forced = presentation.equals("forced");
+        host.protectedSession = presentation.equals("protected");
+        host.reverse = presentation.equals("reverse");
+        var step = iterate(runtime, 50_000_000);
+        assertEquals(1, step.services());
+        assertTrue(step.presented());
+        assertEquals(0, runtime.statistics().pendingTicks());
+    }
+
     private final class InterpolatedHost implements LiveFrameRuntime.Owner {
+        boolean mobile, protectedSession, reverse;
+        long drawCost;
+        public int automaticBatchLimit() {
+            if (protectedSession) return 1;
+            return mobile ? LiveFrameRuntime.MOBILE_BATCH : LiveFrameRuntime.MAX_TICKS_PER_BATCH;
+        }
+        public boolean requiresOwnPicture() { return reverse; }
         final int hz, cap;
         boolean enabled = true, paused, capture, forced, screenshot, quarterSpeed, moduleRemainder,
                 dropInterpolationDuringTick;
@@ -1069,10 +1131,10 @@ class TestLiveFrameRuntime {
         InterpolatedHost(int hz, int cap) { this.hz = hz; this.cap = cap; }
         public LiveFrameRuntime.HostState hostState() {
             return new LiveFrameRuntime.HostState(hz, cap, true, paused, boundary, capture, forced,
-                    vsync == null ? DisplayPacing.EXACT : DisplayPacing.AUTO,
+                    vsync == null && !mobile ? DisplayPacing.EXACT : DisplayPacing.AUTO,
                     // Without vsync this models a fast panel; an unknown refresh first learns its swap holds.
                     vsync == null ? new DisplayOutput(1, 240) : new DisplayOutput(1, 60),
-                    vsync != null, enabled, screenshot, false);
+                    vsync != null, enabled, screenshot, mobile);
         }
         public boolean tick(boolean active) {
             ticks++;
@@ -1087,7 +1149,7 @@ class TestLiveFrameRuntime {
         public PictureSelection modulePicture() {
             return moduleRemainder ? new PictureSelection.Between(0.55) : null;
         }
-        public boolean draw(LivePictureRequest picture) { requests.add(picture); screenshot = false; return true; }
+        public boolean draw(LivePictureRequest picture) { now += drawCost; requests.add(picture); screenshot = false; return true; }
         public void swap() { if (vsync != null) vsync.swap(); }
         public void swapInterval(int interval) { assertEquals(1, interval); }
         public void serviceDevice() { }

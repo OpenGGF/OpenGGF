@@ -20,6 +20,23 @@ class TestTouchPauseMenu {
     @TempDir Path directory;
 
     @Test
+    void pauseOnlyOffersAnUnsharedReportFromThisSession() {
+        var offer = new com.openggf.platform.PerformanceReport.ShareOffer();
+        assertEquals(LEAVE, new TouchPauseMenu(offer).choose(2, true));
+        offer.saved("first");
+        assertEquals(SHARE, new TouchPauseMenu(offer).choose(2, true));
+        // Opening and cancelling the chooser does not count as sharing.
+        var menu = new TouchPauseMenu(offer);
+        assertEquals(SHARE, menu.choose(2, true));
+        offer.saved("second");
+        offer.shared("first");
+        assertEquals(SHARE, new TouchPauseMenu(offer).choose(2, true));
+        offer.shared("second");
+        assertEquals(RESUME, press(menu, new InputHandler(), GLFW_KEY_ENTER, true));
+        assertEquals(LEAVE, new TouchPauseMenu(offer).choose(2, true));
+    }
+
+    @Test
     void resumesOpensSettingsAndLeavesImmediatelyWhenTheVisitCanSuspend() {
         var menu = new TouchPauseMenu();
         assertEquals(RESUME, menu.choose(0, true));

@@ -19,7 +19,8 @@ import static com.openggf.level.scroll.M68KMath.negWord;
  */
 public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.level.scroll.ScrollProjectionSource {
     private static final int ICZ1_INDOOR_X_THRESHOLD = 0x3940;
-    private static final int ICZ1_INTRO_BG_PLANE_X = 0x1880;
+    /** The mountains of the opening: ICZ1_BackgroundInit draws the plane from this place of the layout. */
+    public static final int ICZ1_INTRO_BG_PLANE_X = 0x1880;
     private static final int ICZ1_BG_X_OFFSET = 0x1D80;
 
     private static final int[] ICZ1_INTRO_BG_DEFORM = {
@@ -49,11 +50,19 @@ public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.
     private final ScrollValueTable icz2InTable = ScrollValueTable.ofLength(9);
 
     private int lastBgCameraX = Integer.MIN_VALUE;
+    private boolean detachedPresentation;
     // Foreground plane-A vertical scroll, published to the renderer with the
     // screen-shake offset folded in so the level tiles shake with the sprites
     // and background (ROM ShakeScreen_Setup adds Screen_shake_offset to
     // Camera_Y_pos_copy, the vscroll source for both planes and the sprites).
     private short foregroundVscroll;
+
+    /** Moves as it does while no event of the act runs, whatever game is open meanwhile. */
+    public static SwScrlIcz detachedPresentation() {
+        var scroll = new SwScrlIcz();
+        scroll.detachedPresentation = true;
+        return scroll;
+    }
 
     @Override
     public void init(int actId, int cameraX, int cameraY) {
@@ -74,7 +83,7 @@ public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.
         foregroundVscroll = (short) (cameraY + resolveShakeOffsetY());
 
         if (actId == 0) {
-            if (((short) cameraX & 0xFFFF) >= ICZ1_INDOOR_X_THRESHOLD) {
+            if (showsCaves(0, cameraX, cameraY)) {
                 updateAct1Indoor(cameraX, cameraY, fgScroll);
             } else {
                 updateAct1Intro(cameraX, cameraY, fgScroll, frameCounter);
@@ -120,25 +129,24 @@ public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.
      * rendering, so reading it multiple times in one frame is stable.
      */
     private int resolveShakeOffsetY() {
-        if (!GameServices.hasRuntime()) {
-            return 0;
-        }
-        return GameServices.zoneRuntimeRegistry()
-                .currentAs(IczZoneRuntimeState.class)
-                .map(IczZoneRuntimeState::screenShakeOffsetY)
-                .orElse(0);
+        var state = state();
+        return state == null ? 0 : state.screenShakeOffsetY();
     }
 
     private IczZoneRuntimeState state() {
-        return GameServices.hasRuntime() ? GameServices.zoneRuntimeRegistry()
+        return !detachedPresentation && GameServices.hasRuntime() ? GameServices.zoneRuntimeRegistry()
                 .currentAs(IczZoneRuntimeState.class).orElse(null) : null;
     }
 
     private boolean indoor(int x, int y) {
         var state = state();
-        return state != null ? state.isIndoorPaletteCyclingActive()
-                : (x & 0xFFFF) < 0x3600 && ((y & 0xFFFF) >= 0x720
-                || (x & 0xFFFF) < 0x1000 && (y & 0xFFFF) >= 0x580);
+        return state != null ? state.isIndoorPaletteCyclingActive() : showsCaves(1, x, y);
+    }
+
+    /** Whether the background shows the caves and not the mountains where no event of the act has decided it. */
+    public static boolean showsCaves(int act, int cameraX, int cameraY) {
+        int x = cameraX & 0xFFFF, y = cameraY & 0xFFFF;
+        return act == 0 ? x >= ICZ1_INDOOR_X_THRESHOLD : x < 0x3600 && (y >= 0x720 || x < 0x1000 && y >= 0x580);
     }
 
     private void updateAct1Intro(int cameraX, int cameraY, short fgScroll, int frameCounter) {

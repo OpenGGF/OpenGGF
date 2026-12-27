@@ -19,7 +19,6 @@ import java.util.List;
  * routines 6 and 8: it follows the water and is pushed toward the player's next X a pixel at a time while the wall
  * ahead is clear, and the player riding it takes its X, :85-146). It despawns by its own X ({@code obj.var_36}).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjWoodBlock extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     static final int TILE = 0x0350;
     /** {@code water_speed} in the act 2 index: 1 (move.b #1,water_speed, r4/main.asm:209); only act 1's future raises it. */

@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.objects.ssz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -16,7 +15,6 @@ import java.util.List;
  * Stardust Speedway's non-holographic ground animal.
  * AnimalObject (objects/r7/animal.asm:3-11) selects the ground routines for nonzero low subtype bits.
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjSszGroundAnimal extends SszObject implements ObjectVisualFacing.Source, RewindRecreatable {
     private static final int HOP_Y_SPEED = -0x40000;
 

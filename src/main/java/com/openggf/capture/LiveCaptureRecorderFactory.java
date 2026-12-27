@@ -61,6 +61,6 @@ public final class LiveCaptureRecorderFactory {
         return new CaptureRecorder(encoder, BackpressurePolicy.BLOCK, queueFrames,
                 com.openggf.platform.PlatformRuntime.storage().runtimePath(config.getString(SonicConfiguration.CAPTURE_OUTPUT_DIR)),
                 "live", TIMESTAMP.format(clock.instant()),
-                config.getString(SonicConfiguration.CAPTURE_CONTAINER));
+                config.getString(SonicConfiguration.CAPTURE_CONTAINER), true);
     }
 }

@@ -466,6 +466,90 @@ public class TestGraphicsManagerSpriteSatReplay {
         }
     }
 
+    @Test
+    void directSatPreparationMatchesBucketOrderClipsGhostsShadowsHudInsetAndMotionBindings() {
+        graphicsManager.cachePatternTexture(createSolidPattern((byte) 15), 0x400);
+        var ownerA = new MotionPacket.Owner("actor-a", 40, 60, MotionPacket.Anchoring.FOLLOW);
+        var ownerB = new MotionPacket.Owner("actor-b", 90, 80, MotionPacket.Anchoring.FOLLOW);
+        var subject = new SpritePresentation.Subject("player", SpritePresentation.Part.BODY, false, 100);
+        var capture = SpriteMotionInternalAccess.collect(graphicsManager, 10, 20, () ->
+                SpritePresentation.prepare(graphicsManager, 10, 20, () -> {
+                    SpriteSatInternalAccess.beginCollection(graphicsManager,
+                            SpriteSatMaskPostProcessor.Raster.h40(10, 20, 224));
+                    SpritePresentation.beginHud(graphicsManager, 32);
+                    graphicsManager.setCurrentSpriteSatBucket(0);
+                    graphicsManager.submitMappedSpriteSatPiece(26, 28, 1, 1, 0x100, 0x100, 1, false, false, true, true,
+                            SpriteMaskReplayRole.NORMAL);
+
+                    SpritePresentation.layer(graphicsManager, SpritePresentation.Layer.OBJECT);
+                    graphicsManager.setCurrentSpriteSatBucket(5);
+                    SpriteMotionInternalAccess.withOwner(graphicsManager, ownerA, () ->
+                            graphicsManager.submitMappedSpriteSatPiece(40, 60, 2, 2, 0x200, 0x200, 5, true, true,
+                                    false, true, SpriteMaskReplayRole.NORMAL));
+
+                    // Same bucket 5 submitted later -> replays BEFORE ownerA (descending index within bucket).
+                    graphicsManager.beginGhostRenderEffect(0.4f, true);
+                    SpritePresentation.withSubject(graphicsManager, subject, () ->
+                            graphicsManager.submitMappedSpriteSatPiece(60, 70, 1, 2, 0x300, 0x300, 2, false, false,
+                                    false, false, SpriteMaskReplayRole.NORMAL));
+                    ObjectVisualGraphicsAccess.clipLastSatTile(graphicsManager, 2, 6);
+                    graphicsManager.endGhostRenderEffect();
+
+                    // Bucket 2 shadow entry with motion binding.
+                    graphicsManager.setCurrentSpriteSatBucket(2);
+                    SpriteMotionInternalAccess.withOwner(graphicsManager, ownerB, () ->
+                            graphicsManager.withSpritePixelOperation(SpriteSatEntry.PixelOperation.SHADOW_15, () ->
+                                    graphicsManager.submitMappedSpriteSatPiece(90, 80, 1, 1, 0x400, 0x400, 3,
+                                            false, false, false, false, SpriteMaskReplayRole.NORMAL)));
+
+                    graphicsManager.endSpriteSatCollectionAndReplay();
+                }, descriptor -> {
+                    throw new AssertionError("Direct SAT ingestion must not round-trip through PatternDesc decoder");
+                }));
+
+        var frame = capture.frame();
+        // Order: bucket 5 (ghost clipped entry first, then 2x2 ownerA), bucket 2 (shadow ownerB), bucket 0 (HUD).
+        assertEquals(7, frame.tileCount());
+
+        // Tile 0: clipped ghost (rowStart=2, rowEnd=6 on tile 0 at y=70; second tile at y=78 is clipped out).
+        var ghostTile = frame.tile(0);
+        assertEquals(SpritePresentation.Layer.OBJECT, ghostTile.layer());
+        assertEquals(0x300, ghostTile.patternId());
+        assertEquals(50f, ghostTile.x());
+        assertEquals(50f, ghostTile.y());
+        assertTrue(ghostTile.ghost());
+        assertEquals(0.4f, ghostTile.ghostAlpha());
+        assertTrue(ghostTile.ghostColour());
+        assertEquals(2, ghostTile.rowStart());
+        assertEquals(6, ghostTile.rowEnd());
+        assertSame(subject, ghostTile.subject());
+        assertNull(capture.motion().owner(0));
+
+        // Tiles 1..4: 2x2 hFlip+vFlip with derived palette 5 and ownerA.
+        assertEquals(0x200, frame.patternId(1));
+        assertEquals(5, frame.palette(1));
+        assertTrue(frame.hFlip(1));
+        assertTrue(frame.vFlip(1));
+        assertTrue(frame.priority(1));
+        assertEquals(38f, frame.x(1)); // (40 + 1*8) - 10
+        assertEquals(48f, frame.y(1)); // (60 + 1*8) - 20
+        assertSame(ownerA, capture.motion().owner(1));
+        assertSame(ownerA, capture.motion().owner(4));
+
+        // Tile 5: SHADOW_15 with bound pattern sample and ownerB.
+        assertEquals(0x400, frame.patternId(5));
+        assertEquals(SpriteSatEntry.PixelOperation.SHADOW_15, frame.pixelOperation(5));
+        assertEquals(SpritePresentation.patternSample(graphicsManager, 0x400), frame.patternVersion(0x400));
+        assertSame(ownerB, capture.motion().owner(5));
+
+        // Tile 6: HUD tile with hudInset=32 applied.
+        var hudTile = frame.tile(6);
+        assertEquals(SpritePresentation.Layer.HUD, hudTile.layer());
+        assertEquals(0x100, hudTile.patternId());
+        assertEquals(48f, hudTile.x()); // 26 - 10 + 32
+        assertEquals(8f, hudTile.y());  // 28 - 20
+    }
+
     private static Object field(Object target, String name) throws Exception {
         Field field = target.getClass().getDeclaredField(name); field.setAccessible(true); return field.get(target);
     }

@@ -1,6 +1,7 @@
 package com.openggf.audio.presentation;
 
 import com.openggf.audio.rewind.SmpsSourceDescriptor;
+import com.openggf.audio.session.SmpsDriverSession;
 import com.openggf.audio.smps.DacData;
 import com.openggf.audio.smps.SmpsLoadReadiness;
 
@@ -44,6 +45,19 @@ public interface AudioPresentationDependencyResolver {
     default SmpsLoadReadiness resolveSmpsLoadReadiness(
             SmpsSourceDescriptor source) {
         return SmpsLoadReadiness.immediatePlan();
+    }
+
+    /**
+     * What an SMPS session needs to restore a snapshot. Always pass this as a whole: a snapshot taken
+     * while a song was still loading is refused without the song's own readiness.
+     */
+    default SmpsDriverSession.DacDependencyResolver smpsDependencies() {
+        return new SmpsDriverSession.DacDependencyResolver() {
+            @Override public DacData resolve(SmpsSourceDescriptor source) { return resolveDac(source); }
+            @Override public SmpsLoadReadiness resolveReadiness(SmpsSourceDescriptor source) {
+                return resolveSmpsLoadReadiness(source);
+            }
+        };
     }
 
     /**

@@ -133,15 +133,69 @@ public class TestGameLoop {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings = {"bonus", "ending"})
-    void ordinaryIoFailureKeepsBonusAndEndingFallbackBehavior(String route) throws Exception {
-        var levels = mock(com.openggf.level.LevelManager.class);
-        doThrow(new java.io.IOException("missing ROM")).when(levels).loadZoneAndAct(anyInt(), anyInt());
-        setPrivateField(gameLoop, "levelManager", levels);
-        GameMode before = gameLoop.getCurrentGameMode();
+    void failedVisitReportsTheLoadAndAllowsANewGame(String route,
+            @org.junit.jupiter.api.io.TempDir Path reports) throws Exception {
+        TestEnvironment.configureGameModuleFixture(new Sonic2GameModule());
+        try {
+            var engine = new Engine(EngineServices.current());
+            engine.setInputHandler(mockInputHandler);
+            var loop = engine.getGameLoop();
+            var previous = SessionManager.getCurrentGameplayMode();
+            loop.setGameplayMode(previous);
+            var levels = mock(com.openggf.level.LevelManager.class);
+            var failure = new IOException("missing ROM");
+            doThrow(failure).when(levels).loadZoneAndAct(anyInt(), anyInt());
+            setPrivateField(loop, "levelManager", levels);
 
-        assertDoesNotThrow(() -> invokeFailingLoadRoute(route));
-        assertEquals(route.equals("bonus") ? GameMode.LEVEL : before, gameLoop.getCurrentGameMode());
-        if (route.equals("bonus")) assertNull(BonusStageSessionTestAccess.provider(gameLoop));
+            var bonus = (GameLoopBonusStageSession) getPrivateField(loop, "bonusSession");
+            var ending = (GameLoopEndingSession) getPrivateField(loop, "endingSession");
+            var prize = mock(BonusStageProvider.class);
+            var credits = mock(EndingProvider.class);
+            Runnable load;
+            if (route.equals("bonus")) {
+                loop.setGameMode(GameMode.LEVEL);
+                BonusStageSessionTestAccess.pending(loop, true);
+                load = () -> bonus.doEnterBonusStage(prize, BonusStageType.GUMBALL, null);
+            } else {
+                loop.setGameMode(GameMode.CREDITS_TEXT);
+                when(credits.getCurrentPhase()).thenReturn(EndingPhase.CREDITS_TEXT);
+                when(credits.hasDemoLoadRequest()).thenReturn(true);
+                setPrivateField(ending, "endingProvider", credits);
+                load = () -> ending.runFrame(previous.plcFrameLifecycle().latchBeforeFadeUpdate());
+            }
+
+            var crash = new EngineCrashBoundary(Map::of, text -> false, command -> {}, reports);
+            assertFalse(Engine.runFrameWithFaultBoundary(load, EngineServices.current().graphics()::discardQueuedCommands,
+                    loop::returnToMasterTitle, crash::capture));
+            assertTrue(crash.isOpen());
+            var error = assertInstanceOf(java.io.UncheckedIOException.class, crash.screen().report().failure());
+            assertSame(failure, error.getCause());
+            if (route.equals("bonus")) verify(prize).onExit();
+            else verify(credits).consumeDemoLoadRequest();
+            assertNull(bonus.provider());
+            assertNull(BonusStageSessionTestAccess.deferred(loop));
+            assertFalse(bonus.isTransitionPending());
+            assertNull(loop.getEndingProvider());
+            assertNull(SessionManager.getCurrentGameplayMode());
+            assertEquals(GameMode.MASTER_TITLE_SCREEN, loop.getCurrentGameMode());
+
+            com.openggf.game.crash.CrashScreenAccess.returnToGames(crash.screen());
+            assertFalse(crash.isOpen());
+            // Use the normal title exit and a fresh gameplay session without requiring a ROM or a window.
+            loop.setMasterTitleExitHandler(id -> {
+                assertEquals("s2", id);
+                var next = SessionManager.openGameplaySession(new Sonic2GameModule());
+                com.openggf.game.session.GameplaySessionFactory.attachManagers(next, EngineServices.current());
+                loop.setGameplayMode(next);
+            });
+            invokePrivateMethod(loop, "doExitMasterTitleScreen",
+                    new Class<?>[]{String.class, boolean.class}, "s2", false);
+            assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
+            assertNotSame(previous, SessionManager.getCurrentGameplayMode());
+            assertTrue(SessionManager.getCurrentGameplayMode().isGameplayRuntimeReady());
+        } finally {
+            Engine.clearGlobalInstance();
+        }
     }
 
     private void invokeFailingLoadRoute(String route) throws Exception {

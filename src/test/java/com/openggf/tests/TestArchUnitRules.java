@@ -829,10 +829,33 @@ class TestArchUnitRules {
                     "com.openggf.io.ModAssetRoot", "com.openggf.mods.code.ModCampaignDefinition").contains(target);
             case "com.openggf.editor.project.EditorCampaignResources" -> Set.of(
                     "com.openggf.io.DirectoryAccess", "com.openggf.io.ModAssetRoot", "com.openggf.io.ModInputLimits").contains(target);
+            case "com.openggf.editor.project.EditorProjectMedia" ->
+                    target.equals("com.openggf.io.ModAssetRoot");
             case "com.openggf.editor.project.EditorCampaignExportService" -> Set.of(
-                    "com.openggf.io.ModInputLimits", "com.openggf.mods.ModApiVersion", "com.openggf.mods.SemanticVersion",
+                    "com.openggf.io.DirectoryAccess", "com.openggf.io.ModAssetRoot", "com.openggf.io.ModInputLimits",
+                    "com.openggf.mods.ModApiVersion", "com.openggf.mods.ModAudioAssetValidation",
+                    "com.openggf.mods.ModAudioManifest", "com.openggf.mods.ModAudioManifestParser",
+                    "com.openggf.mods.ModAudioTrack", "com.openggf.mods.SemanticVersion", "com.openggf.mods.TrackKey",
                     "com.openggf.mods.code.ModCampaignDefinition", "com.openggf.mods.code.ModLevelExportStagingValidator",
                     "com.openggf.tools.modsdk.JarPackager").contains(target);
+            case "com.openggf.editor.share.LevelShareCheck" -> Set.of(
+                    "com.openggf.io.ModAssetRoot", "com.openggf.io.ModInputLimits",
+                    "com.openggf.mods.ModAudioAssetValidation", "com.openggf.mods.ModAudioTrack",
+                    "com.openggf.mods.TrackKey", "com.openggf.mods.code.ModLevelExportStagingValidator").contains(target);
+            case "com.openggf.editor.share.LevelShareService" -> Set.of(
+                    "com.openggf.io.ModAssetRoot", "com.openggf.io.ModInputLimits",
+                    "com.openggf.io.PackedModAssetRoot", "com.openggf.mods.ModApiVersion",
+                    "com.openggf.mods.ModManifest", "com.openggf.mods.ModManifestException",
+                    "com.openggf.mods.ModManifestParser", "com.openggf.mods.ModState",
+                    "com.openggf.mods.ModState$Entry", "com.openggf.mods.ModStateSaveResult",
+                    "com.openggf.mods.ModStateSaveResult$Failed", "com.openggf.mods.ModStateStore",
+                    "com.openggf.mods.ModStateStore$LoadResult", "com.openggf.mods.SemanticVersion",
+                    "com.openggf.tools.modsdk.ModJarValidator", "com.openggf.tools.modsdk.ModJarValidator$Finding",
+                    "com.openggf.tools.modsdk.ModJarValidator$Report").contains(target);
+            // Music a creator brings along is decoded once, to say how long it is or that it can't be played.
+            case "com.openggf.editor.share.MusicFile" -> Set.of(
+                    "com.openggf.io.ModInputLimits", "com.openggf.io.ModLimitExceededException",
+                    "com.openggf.mods.PcmDecoder", "com.openggf.mods.PcmData").contains(target);
             // Screenplay import/export uses only the pure compiler and decompiler.
             case "com.openggf.editor.stageplay.StageplayWorkspace" -> Set.of(
                     "com.openggf.tools.StageplayScriptCompiler",
@@ -876,6 +899,8 @@ class TestArchUnitRules {
             java.util.Map.entry("com.openggf.editor.stageplay.StageplayWorkspace", Set.of("com.openggf.stageplay.StageplayGround", "com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayScene", "com.openggf.stageplay.StageplayStaging", "com.openggf.stageplay.StageplayTimeline", "com.openggf.stageplay.StageplayController", "com.openggf.stageplay.StageplayStore", "com.openggf.stageplay.StageplayDialogue", "com.openggf.stageplay.runtime.StageplayObjectInspection", "com.openggf.stageplay.editor.StageplayRouteJob", "com.openggf.stageplay.editor.StageplayRouteOverlay", "com.openggf.stageplay.route.StageplayRouteContract", "com.openggf.stageplay.route.StageplayRouteFootprint", "com.openggf.stageplay.route.StageplayRouteProtocol", "com.openggf.stageplay.route.StageplayRouteRequest", "com.openggf.stageplay.route.StageplayRouteResult", "com.openggf.stageplay.StageplaySpeech",
                     // Frozen input rows open in the route tape editor through Stageplay's own translation.
                     "com.openggf.stageplay.route.StageplayRoutes")),
+            // Copies of unsaved scenes are whole scene files, written and read by the scene store.
+            java.util.Map.entry("com.openggf.editor.stageplay.SceneRecovery", Set.of("com.openggf.stageplay.StageplayScene", "com.openggf.stageplay.StageplayStore")),
             // Live/Posed/Held names and the player mode-switch edits read and rebuild document values only.
             java.util.Map.entry("com.openggf.editor.stageplay.StageplayModeNames", Set.of("com.openggf.stageplay.StageplayDocument")),
             java.util.Map.entry("com.openggf.editor.stageplay.StageplayPropAuthoring", Set.of("com.openggf.stageplay.StageplayDocument", "com.openggf.stageplay.StageplayController", "com.openggf.stageplay.StageplayTimeline", "com.openggf.stageplay.StageplayScene", "com.openggf.stageplay.StageplayStaging", "com.openggf.stageplay.runtime.StageplayPropArt")),
@@ -1128,6 +1153,26 @@ class TestArchUnitRules {
             if (allowed != null && allowed.stream().noneMatch(owner -> typeOrNested(name,owner))) violations.add(dependency.getDescription());
         }
         assertTrue(violations.isEmpty(),"Native scan/selection ownership: " + String.join("\n",violations));
+    }
+
+    /** pom.xml and the assembly leave these packages out of the engine jars, apart from the shared SDK classes. */
+    @ArchTest
+    static void engine_code_uses_only_classes_its_jar_carries(JavaClasses classes) {
+        String sdk = "com.openggf.tools.modsdk.";
+        var shared = com.openggf.tools.modsdk.ModSdkArtifactVerifier.SHARED_WITH_ENGINE;
+        java.util.function.Predicate<String> leftOut = name -> name.startsWith("com.openggf.tools.modtestkit.")
+                || name.startsWith("com.openggf.mods.testing.")
+                || name.startsWith(sdk) && shared.stream().noneMatch(type -> typeOrNested(name, sdk + type));
+        Set<String> violations = new TreeSet<>();
+        for (JavaClass origin : classes) {
+            if (leftOut.test(origin.getName())) continue;
+            for (Dependency dependency : origin.getDirectDependenciesFromSelf()) {
+                JavaClass target = dependency.getTargetClass();
+                String used = (target.isArray() ? target.getBaseComponentType() : target).getName();
+                if (leftOut.test(used)) violations.add(origin.getName() + " -> " + used);
+            }
+        }
+        assertTrue(violations.isEmpty(), "Missing from the packaged engine:\n" + String.join("\n", violations));
     }
 
     @ArchTest

@@ -166,4 +166,20 @@ class TestMessageCatalogs {
             assertFalse(line.rightToLeft(), "English fallback keeps its own paragraph direction");
         }
     }
+
+    @Test
+    void messageIdCheckMatchesOriginalAsciiSyntaxWithoutRegexCompilation() {
+        for (String valid : java.util.List.of("a", "Z", "menu.title_1-a", "A0._-z9")) {
+            assertTrue(CatalogRepository.isValidMessageId(valid), valid);
+        }
+        for (String invalid : java.util.List.of("", "0abc", "_abc", ".abc", "-abc", "a/b", "a b", "a:b", "a\nb", "é")) {
+            assertFalse(CatalogRepository.isValidMessageId(invalid), invalid);
+        }
+        assertTrue(com.openggf.mods.ModMessageCatalog.isDocument("i18n/source/core.arb"));
+        assertTrue(com.openggf.mods.ModMessageCatalog.isDocument("i18n/locales/pt-BR.arb"));
+        for (String invalid : java.util.List.of("i18n/source/.arb", "i18n/source/a/b.arb",
+                "i18n/locales/en.json", "i18n/other/en.arb", "source/core.arb", "i18n/locales/.arb")) {
+            assertFalse(com.openggf.mods.ModMessageCatalog.isDocument(invalid), invalid);
+        }
+    }
 }

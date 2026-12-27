@@ -449,37 +449,21 @@ public class PsgChip {
      * comparison of 2026-08-29). {@code reload} is always at least one.
      */
     private void advanceNoise(int ticks, int audible, int reload) {
-        boolean emits = (audible & (1 << NOISE_CHANNEL)) != 0;
         int remaining = counter[NOISE_CHANNEL];
-        boolean clockHigh = polarity[NOISE_CHANNEL];
-        int time = 1;
-        if (remaining == 0) {
-            // Reload without an edge on the first tick.
-            remaining = reload;
-            time = 2;
+        // A counter at zero reloads on the first tick without an edge.
+        int first = remaining == 0 ? 1 + reload : remaining;
+        if (first > ticks) {
+            counter[NOISE_CHANNEL] = first - ticks;
+            return;
         }
-        while (time <= ticks) {
-            int last = time + remaining - 1;
-            if (last > ticks) {
-                remaining -= ticks - time + 1;
-                break;
-            }
-            time = last;
-            remaining = reload;
-            clockHigh = !clockHigh;
-            // libvgm sn76489: the LFSR shifts once per rising edge of the
-            // noise square wave (§4.1), never on the falling edge.
-            if (clockHigh) {
-                int previous = lfsr;
-                shiftLfsr();
-                if (emits && time < ticks && ((previous ^ lfsr) & 1) != 0) {
-                    emitLevel(time, NOISE_CHANNEL, (lfsr & 1) != 0);
-                }
-            }
-            time++;
-        }
-        counter[NOISE_CHANNEL] = remaining;
-        polarity[NOISE_CHANNEL] = clockHigh;
+        int edges = 1 + (ticks - first) / reload;
+        counter[NOISE_CHANNEL] = reload - (ticks - first) % reload;
+        // libvgm sn76489: the LFSR shifts once per rising edge of the
+        // noise square wave (§4.1), never on the falling edge.
+        boolean high = polarity[NOISE_CHANNEL];
+        polarity[NOISE_CHANNEL] = high ^ ((edges & 1) != 0);
+        shiftNoise(high ? edges / 2 : (edges + 1) / 2, high ? first + reload : first, 2 * reload,
+                (audible & (1 << NOISE_CHANNEL)) != 0 ? ticks : 0);
     }
 
     /**
@@ -507,16 +491,36 @@ public class PsgChip {
         return period <= 1 && chipType == ChipType.INTEGRATED;
     }
 
-    /** One shift-register step (§4.2, §4.3); the output bit is bit 0 after it. */
-    private void shiftLfsr() {
+    /**
+     * Shifts the register {@code shifts} times (§4.2, §4.3), at {@code time} and every {@code period}
+     * ticks after it, emitting each output change before tick {@code emitUntil}. The output bit is bit 0
+     * after a shift. No bit fed back within one batch reaches a tap in it, so the whole batch comes from
+     * the register it starts with.
+     */
+    private void shiftNoise(int shifts, int time, int period, int emitUntil) {
         boolean white = (noiseControl & 0x4) != 0;
-        int feedback;
-        if (white) {
-            feedback = Integer.bitCount(lfsr & lfsrTaps()) & 1;
-        } else {
-            feedback = lfsr & 1;
+        int width = lfsrWidth();
+        int farTap = 31 - Integer.numberOfLeadingZeros(lfsrTaps());
+        int batch = white ? width - farTap : width - 1;
+        int state = lfsr;
+        while (shifts > 0) {
+            int count = Math.min(shifts, batch);
+            int mask = (1 << count) - 1;
+            if (time < emitUntil) {
+                for (int changes = (state ^ (state >>> 1)) & mask; changes != 0; changes &= changes - 1) {
+                    int shift = Integer.numberOfTrailingZeros(changes);
+                    int at = time + shift * period;
+                    if (at < emitUntil) {
+                        emitLevel(at, NOISE_CHANNEL, (state >>> (shift + 1) & 1) != 0);
+                    }
+                }
+            }
+            int feedback = (white ? state ^ (state >>> farTap) : state) & mask;
+            state = (state >>> count) | (feedback << (width - count));
+            time += count * period;
+            shifts -= count;
         }
-        lfsr = (lfsr >>> 1) | (feedback << (lfsrWidth() - 1));
+        lfsr = state;
     }
 
     private int lfsrWidth() {

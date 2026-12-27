@@ -27,6 +27,7 @@ class TestGgfModCliCommands {
     @Test void runCommandUsesDedicatedAuthorEntryAndCurrentClasspath() {
         var command = GgfModCli.engineCommand(temp);
         assertTrue(command.contains("--enable-native-access=ALL-UNNAMED"));
+        assertTrue(command.contains("-Dopenggf.discord.presence=off"));
         assertTrue(command.stream().noneMatch(s -> s.startsWith("-Dggfmod.dev.modDir=")));
         assertTrue(command.contains(System.getProperty("java.class.path")));
         assertEquals("com.openggf.desktop.DesktopHost$AuthorRun", command.get(command.size()-2));

@@ -41,15 +41,20 @@
  */
 package com.openggf.data.cd.chd;
 
+import com.openggf.platform.HexBytes;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
-import java.io.UncheckedIOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.logging.Logger;
 import java.util.stream.IntStream;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
@@ -62,6 +67,8 @@ import java.util.zip.Inflater;
  * its own codec workspace; positional file reads are safe to share.
  */
 public final class ChdHunkDecoder {
+    private static final Logger LOGGER = Logger.getLogger(ChdHunkDecoder.class.getName());
+
     /** One CD frame unit: 2352 sector bytes followed by 96 subcode bytes. */
     public static final int FRAME_BYTES = 2448;
     private static final int SECTOR_BYTES = 2352;
@@ -102,7 +109,7 @@ public final class ChdHunkDecoder {
     private boolean closed;
 
     /** Codec state and scratch for one decoding thread. */
-    private final class Workspace {
+    private final class Workspace implements AutoCloseable {
         private ByteBuffer compressed = ByteBuffer.allocate(0);
 
         ByteBuffer compressedInput(int length) {
@@ -119,6 +126,10 @@ public final class ChdHunkDecoder {
         final ZstdDecoder zstd = new ZstdDecoder();
         final byte[] sectors = new byte[hunkBytes / FRAME_BYTES * SECTOR_BYTES];
         final byte[] subcodes = new byte[hunkBytes / FRAME_BYTES * SUBCODE_BYTES];
+
+        @Override public void close() {
+            inflater.end();
+        }
     }
 
     private ChdHunkDecoder(FileChannel channel, long fileSize, int[] compressors, int hunkBytes, int hunkCount,
@@ -322,16 +333,46 @@ public final class ChdHunkDecoder {
             readInto(hunks[0], out[0]);
             return;
         }
-        try {
-            IntStream.range(0, count).parallel().forEach(i -> {
+        // Throwing out of a parallel stream can return while siblings still own the caller's
+        // buffers and native inflaters. Let each worker finish before the owner can reuse or close.
+        IOException[] failures = new IOException[count];
+        IntStream.range(0, count).parallel().forEach(i -> {
+            try {
+                readInto(hunks[i], out[i]);
+            } catch (IOException failure) {
+                failures[i] = failure;
+            }
+        });
+
+        // Inspect the entire batch before deciding to retry. Earlier format errors must not
+        // hide an I/O failure (including cancellation) from another worker.
+        boolean failed = false;
+        for (IOException failure : failures) {
+            if (failure == null) continue;
+            if (!(failure instanceof ChdFormatException)) throw failure;
+            failed = true;
+        }
+        if (!failed) return;
+
+        // A transient fault can affect more than one distinct block. A hunk that failed twice
+        // in the original batch has already exhausted its second chance.
+        var failedHunks = new HashSet<Integer>();
+        for (int i = 0; i < count; i++) {
+            if (failures[i] != null && !failedHunks.add(hunks[i])) throw failures[i];
+        }
+        // Use the caller and fresh input/codec state, even if the pool has just one workspace.
+        // Keep successful siblings untouched and stop at the first failed recheck.
+        try (var isolated = new Workspace()) {
+            for (int i = 0; i < count; i++) {
+                if (failures[i] == null) continue;
                 try {
-                    readInto(hunks[i], out[i]);
-                } catch (IOException failure) {
-                    throw new UncheckedIOException(failure);
+                    read(hunks[i], isolated, out[i]);
+                } catch (IOException refused) {
+                    if (refused != failures[i]) refused.addSuppressed(failures[i]);
+                    throw refused;
                 }
-            });
-        } catch (UncheckedIOException failure) {
-            throw failure.getCause();
+                LOGGER.warning("CHD read succeeded on retry after " + failures[i].getMessage());
+            }
         }
     }
 
@@ -420,14 +461,34 @@ public final class ChdHunkDecoder {
                 }
                 ByteBuffer input = workspace.compressedInput((int) length);
                 readInto(channel, fileSize, offset, input);
-                decompress(workspace, compressor, input.array(), (int) length, out);
+                try {
+                    decompress(workspace, compressor, input.array(), (int) length, out);
+                } catch (ChdFormatException failure) {
+                    // The whole-file digest predates these positional reads. Identify the exact
+                    // compressed bytes the decoder saw, without logging the contents or path.
+                    LOGGER.warning("CHD input for hunk " + target + ", offset " + offset + ", " + length
+                            + " bytes, SHA-256 " + inputHash(input));
+                    throw new ChdFormatException("CHD hunk " + target + " (" + name(compressor) + "): "
+                            + failure.getMessage(), failure);
+                }
             } else {
                 throw new ChdFormatException("CHD map has invalid hunk type " + type);
             }
             if (Crc16.of(out, 0, hunkBytes) != crc) {
-                throw new ChdFormatException("CHD hunk " + target + " CRC mismatch");
+                String codec = type == NONE ? "uncompressed" : name(compressors[type]);
+                throw new ChdFormatException("CHD hunk " + target + " (" + codec + "): CRC mismatch");
             }
             return;
+        }
+    }
+
+    private static String inputHash(ByteBuffer input) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            digest.update(input.duplicate().flip());
+            return HexBytes.format(digest.digest());
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("JVM has no SHA-256", impossible);
         }
     }
 
@@ -474,7 +535,7 @@ public final class ChdHunkDecoder {
         synchronized (allWorkspaces) {
             closed = true;
             for (Workspace workspace : allWorkspaces) {
-                workspace.inflater.end();
+                workspace.close();
             }
             allWorkspaces.clear();
             workspaces.clear();

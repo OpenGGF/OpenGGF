@@ -116,4 +116,56 @@ public class TestSuperStateController {
             assertSame(ordinary, current.get(), "released ordinary art survives rewind and art refresh");
         }
     }
+
+    /** Three-partner report: a CPU Sonic or Knuckles copied the leader's jump, turned Super and drained the rings. */
+    @Test
+    public void onlyThePlayerCanStartASuperFormWhateverTheTrigger() {
+        for (boolean partner : new boolean[]{true, false}) {
+            for (int trigger = 0; trigger < 3; trigger++) {
+                var knuckles = new Knuckles("knuckles", (short) 100, (short) 100) {
+                    @Override public int getRingCount() { return 50; }
+                };
+                knuckles.setCpuControlled(partner);
+                knuckles.setAir(true);
+                knuckles.setJumping(true);
+                knuckles.setYSpeed((short) 0x28);
+                var controller = new EligibleController(knuckles, trigger == 1);
+                switch (trigger) {
+                    case 0 -> controller.checkTransformationBeforeMove();
+                    case 1 -> controller.activateFromAirAbility();
+                    default -> controller.activateFromMonitor();
+                }
+                assertEquals(!partner, controller.isSuper(), "partner=" + partner + " trigger=" + trigger);
+                assertEquals(!partner, knuckles.isSuperSonic());
+                if (partner) {
+                    assertTrue(controller.startTeamTransformation(), "Heroes mode still brings partners along");
+                    assertTrue(controller.isSuper());
+                }
+            }
+        }
+    }
+
+    private static final class EligibleController extends SuperStateController {
+        private final boolean airAbility;
+        EligibleController(AbstractPlayableSprite player, boolean airAbility) {
+            super(player);
+            this.airAbility = airAbility;
+        }
+        @Override protected boolean usesAutomaticJumpTrigger() { return !airAbility; }
+        @Override protected boolean usesExplicitAirAbilityTrigger() { return airAbility; }
+        @Override protected boolean hasTransformationEmeralds() { return true; }
+        @Override protected int getRingDrainInterval() { return 60; }
+        @Override protected int getMinRingsToTransform() { return 50; }
+        @Override protected com.openggf.game.PhysicsProfile getSuperProfile() {
+            return com.openggf.game.PhysicsProfile.SONIC_2_SUPER_SONIC;
+        }
+        @Override protected com.openggf.game.PhysicsProfile getNormalProfile() {
+            return com.openggf.game.PhysicsProfile.SONIC_2_SONIC;
+        }
+        @Override protected void onTransformationStarted() {}
+        @Override protected boolean updateTransformationAnimation() { return true; }
+        @Override protected void onSuperActivated() {}
+        @Override protected void updateSuperPalette() {}
+        @Override protected void onRevertStarted() {}
+    }
 }

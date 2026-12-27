@@ -11,7 +11,6 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
  * every frame it bends; it deletes itself when its hub's slot no longer holds a bridge hub. It has no collision and no
  * despawn check.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjBridgePiece extends QqzObject
         implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /**

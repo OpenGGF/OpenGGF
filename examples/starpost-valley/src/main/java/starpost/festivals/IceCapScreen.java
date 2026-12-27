@@ -1,5 +1,6 @@
 package starpost.festivals;
 
+import com.openggf.game.ActExit;
 import com.openggf.mods.scene.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +20,7 @@ final class IceCapScreen extends FestivalScreen {
                 shell.startActivity(play,choice==0?"lake":"snowboard",choice==0?CONTEST_SECONDS:0,this::result); }));
     }
     private void result(ActResult result) {
+        if (result.reason() != ActExit.COMPLETED && result.reason() != ActExit.TIME_UP) { leave(); return; }
         boolean fishing=result.state().get("activity.kind").equals("lake");
         int score=RealFestivalScreen.value(result,"points"),rings=RealFestivalScreen.value(result,"rings");
         int target=fishing?FishingContest.FROST_CATCH:Snowboard.FROST_RECORD;

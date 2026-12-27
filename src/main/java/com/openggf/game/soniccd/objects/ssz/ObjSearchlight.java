@@ -20,7 +20,6 @@ import java.util.List;
  * outside the present) instead of priority 1 and $A4AF (:26-37). The despawn check uses the placement X
  * ({@code oVar36}, :8-9, :25). {@code stage_frames} is the level frame counter.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjSearchlight extends SszObject implements ObjectVisualFacing.Source {
     /** One row of the sweep tables: mapping frame, duration, flip, signed X offset. */
     private record Step(int frame, int duration, int flip, int xOffset) { }

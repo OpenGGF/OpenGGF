@@ -1,20 +1,28 @@
 package com.openggf.integration.presence;
 
+import com.openggf.platform.HostWindow;
+import com.openggf.platform.PlatformRuntime;
+
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.CodeSource;
+import java.util.List;
+import java.util.function.Function;
 
 /** Keeps desktop presence out of automated tests and linked development checkouts. */
 public final class PresenceRunPolicy {
+    private static final List<String> AUTOMATION_MARKERS = List.of(
+            "CI", "AI_AGENT", "CLAUDECODE", "CODEX_CI", "CODEX_SESSION_ID", "CODEX_THREAD_ID");
+
     private PresenceRunPolicy() {
     }
 
     public static boolean allowsPublishing() {
         // JUnit is only on the test classpath, including IDE runs without Surefire.
         if (PresenceRunPolicy.class.getResource("/org/junit/jupiter/api/Test.class") != null
-                || System.getProperty("surefire.test.class.path") != null) {
+                || !allowsPublishing(System::getenv, System::getProperty, PlatformRuntime.window())) {
             return false;
         }
         if (isLinkedWorktree(Path.of("").toAbsolutePath())) {
@@ -33,6 +41,28 @@ public final class PresenceRunPolicy {
                 .map(Path::of)
                 .map(path -> !isLinkedWorktree(path))
                 .orElse(true);
+    }
+
+    static boolean allowsPublishing(Function<String, String> environment, Function<String, String> property,
+                                    HostWindow window) {
+        if (property.apply("surefire.test.class.path") != null || property.apply("openggf.headless.gl") != null
+                || isOff(environment.apply("OPENGGF_DISCORD_PRESENCE"))
+                || isOff(property.apply("openggf.discord.presence"))) {
+            return false;
+        }
+        for (String marker : AUTOMATION_MARKERS) {
+            String value = environment.apply(marker);
+            if (value != null && !value.isBlank() && !isOff(value)) {
+                return false;
+            }
+        }
+        return window != null && window.visibleOnDisplay();
+    }
+
+    private static boolean isOff(String value) {
+        if (value == null) return false;
+        String trimmed = value.strip();
+        return "off".equalsIgnoreCase(trimmed) || "false".equalsIgnoreCase(trimmed) || "0".equals(trimmed);
     }
 
     static boolean isLinkedWorktree(Path path) {

@@ -1185,9 +1185,24 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
 
     @Override
     public void setClearColor() {
+        if (state == State.SEGA_LOGO) {
+            // GM_Sega (sonic.asm:1821): VDP register $8700 selects palette 0, color 0
+            // (Pal_SegaBG white, fading to black in lockstep during FADING_OUT).
+            if (!dataLoader.isDataLoaded()) {
+                dataLoader.loadData();
+            }
+            Palette segaPal = dataLoader.resolveSegaLogoPaletteLine(0, segaLogoFadeMode(), segaLogoFadeTimer);
+            if (segaPal != null) {
+                com.openggf.level.PaletteDisplayColor.glClear(
+                        segaPal.getColor(0), com.openggf.game.GameServices.graphics());
+            } else {
+                glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+            }
+            return;
+        }
         // During intro text, background is black
         if (state == State.INTRO_TEXT_FADE_IN || state == State.INTRO_TEXT_HOLD ||
-                state == State.INTRO_TEXT_FADE_OUT || state == State.SEGA_LOGO) {
+                state == State.INTRO_TEXT_FADE_OUT) {
             glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
             return;
         }

@@ -169,7 +169,7 @@ public final class MmzLaser extends MmzObject implements ObjectVisualFacing.NonD
         MmzStageSignals signals = signals();
         boolean shrunk = signals != null && signals.shrunk();
         if (subtype == 0 ? shrunk : !shrunk) return;                  // loc_20B60A / loc_20B622
-        if (sprite.isDebugMode()) return;
+        if (com.openggf.game.LevelDebugPlacement.bypassesInteractions(sprite)) return;
         int reach = sprite.getXRadius() + 4;
         int dx = ((x - sprite.getCentreX()) + reach) & 0xFFFF;
         if ((dx & 0x8000) != 0 || dx >= reach * 2) return;

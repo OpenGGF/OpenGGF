@@ -108,6 +108,9 @@ public abstract class Relic implements CombatListener {
      */
     public boolean preventDeath(Combat c) { return false; }
 
+    /** Like preventDeath, but no combat is active during a room event. */
+    public boolean preventEventDeath(RunState run) { return false; }
+
     // ----- Combat-rule hooks (relics only) -----
 
     /** Block the player keeps when their turn starts (normally 0). */

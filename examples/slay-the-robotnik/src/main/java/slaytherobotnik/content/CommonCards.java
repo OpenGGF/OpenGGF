@@ -184,8 +184,10 @@ public final class CommonCards {
                 .text("Deal {D} damage. If this kills a non-minion enemy, gain {M} rings.")
                 .effect(p -> {
                     var target = p.target();
+                    // An on-play effect such as Super Tails can kill the target before our strike.
+                    if (target == null || !target.isActive()) return;
                     p.attack();
-                    if (target != null && target.isDead() && !target.isMinion()) {
+                    if (target.isDead() && !target.isMinion()) {
                         p.combat().gainRings(p.magic());
                     }
                 })

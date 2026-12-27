@@ -96,6 +96,13 @@ public class SwScrlHpz extends SwScrlS3kDefault {
     private boolean presentationFarFraming;
     private int presentationShake;
 
+    /** One framing everywhere, the hall's or the Master Emerald chamber's: another level has no seam between them. */
+    public static SwScrlHpz detachedPresentation(boolean hall) {
+        return new SwScrlHpz() {
+            @Override protected boolean isFarFraming() { return hall; }
+        };
+    }
+
     private static final int DEFAULT_BG_PERIOD_WIDTH = 512;
     private static final int MAX_BG_PERIOD_WIDTH = 8192;
     private int currentBgPeriodWidth = DEFAULT_BG_PERIOD_WIDTH;

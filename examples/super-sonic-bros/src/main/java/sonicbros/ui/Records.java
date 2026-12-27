@@ -19,9 +19,13 @@ public final class Records {
 
     public void max(String key, long value) { if (value > get(key)) values.put(key, value); }
 
+    private boolean writable = true;
+
     public void load(SceneStorage storage) {
+        writable = false;
         try {
             String text = storage.read(FILE).orElse(null);
+            writable = text != null || !storage.list().contains(FILE);
             if (text == null) return;
             for (String line : text.split("\n")) {
                 int eq = line.indexOf('=');
@@ -38,6 +42,7 @@ public final class Records {
     }
 
     public void save(SceneStorage storage) {
+        if (!writable) return;
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<String, Long> e : values.entrySet()) sb.append(e.getKey()).append('=').append(e.getValue()).append('\n');
         try {

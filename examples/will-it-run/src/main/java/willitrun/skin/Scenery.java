@@ -39,9 +39,9 @@ final class Scenery {
             return sky.tile(0, 0, sky.width(), HIGH);
         }
         if (name.startsWith("SW1") || name.startsWith("SW2")) return withSwitch(name, width, height);
-        if (name.endsWith("BLU") && name.startsWith("DOOR")) return key(width, "blue");
-        if (name.endsWith("RED") && name.startsWith("DOOR")) return key(width, "red");
-        if (name.endsWith("YEL") && name.startsWith("DOOR")) return key(width, "yellow");
+        if ((name.endsWith("BLU") || name.equals("DOORBLU2")) && name.startsWith("DOOR")) return key(width, "blue");
+        if ((name.endsWith("RED") || name.equals("DOORRED2")) && name.startsWith("DOOR")) return key(width, "red");
+        if ((name.endsWith("YEL") || name.equals("DOORYEL2")) && name.startsWith("DOOR")) return key(width, "yellow");
         if (starts(name, "STEP", "DOORSTOP", "DOORTRAK", "SUPPORT", "PLAT1", "METAL1")) return cut(zone.trim()).tile(0, 0, width, HIGH);
         if (starts(name, "BIGDOOR", "DOOR", "SPCDOOR", "EXITDOOR", "TEKBRON", "WOODMET", "WOODVERT")) return door(width, height);
         if (starts(name, "LITE")) return light(width);

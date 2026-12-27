@@ -419,7 +419,7 @@ public class ARZPlatformObjectInstance extends AbstractObjectInstance
 
     private boolean isAquaticRuin() {
         return services().currentLevel() != null
-                && isAquaticRuinZone(services().currentLevel().getZoneIndex());
+                && isAquaticRuinZone(com.openggf.level.AuthoredRules.homeZone(services().currentLevel()));
     }
 
     /**

@@ -9,7 +9,9 @@ rhythm rules and existing settings file format.
 ```java
 ActionMap actions = new ActionMap()
         .bind("jump", new PhysicalBinding('K', -1, SceneKeys.SPACE, 1),
-                      new PhysicalBinding('B', 0, 0, 1));
+                      new PhysicalBinding('B', 0, 0, 1))
+        .bind("move-right", new PhysicalBinding('K', -1, SceneKeys.RIGHT, 1),
+                            new PhysicalBinding('B', 0, 12, 1));
 ActionReducer reducer = new ActionReducer(actions);
 ```
 

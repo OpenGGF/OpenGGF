@@ -9,6 +9,7 @@ import com.openggf.game.soniccd.backupram.CdBackupRam;
 import com.openggf.game.soniccd.backupram.CdSaveVariables;
 import com.openggf.game.soniccd.program.CdProgramRequest.NotHosted;
 import com.openggf.game.soniccd.program.CdProgramRequest.SpecialStage;
+import com.openggf.game.soniccd.program.CdProgramRequest.SpecialStage.ReturnTo;
 import com.openggf.game.soniccd.special.CdSpecialStageEntry;
 import com.openggf.game.soniccd.special.CdSpecialStageResult;
 import com.openggf.game.soniccd.program.CdProgramRequest.Route;
@@ -179,7 +180,7 @@ public final class CdProgramFlow {
         route = Route.STAGE_SELECT;
         // StageSelect (IPX.asm:721-722): the special-stage row branches to the stage 1 demo, then rts to .GameLoop.
         if (row.command() == CdCommand.SPECSTAGE) {
-            return new SpecialStage(CdSpecialStageEntry.demo(0), "SpecStage1Demo", new Title());
+            return new SpecialStage(CdSpecialStageEntry.demo(0), "SpecStage1Demo", ReturnTo.TITLE);
         }
         var stage = row.stage();
         if (stage.isPresent()) return new Stage(stage.get(), Route.STAGE_SELECT);
@@ -260,7 +261,7 @@ public final class CdProgramFlow {
         if (result.specialStage()) {
             // .SpecialStage (IPX.asm:586-591): curSpecStage and timeStones go to the program;
             // specialStageEnded applies what it returns, then RunLevel goes on to the next act.
-            return new SpecialStage(CdSpecialStageEntry.normal(curSpecStage, timeStones), "RunLevel.SpecialStage", nextAct());
+            return new SpecialStage(CdSpecialStageEntry.normal(curSpecStage, timeStones), "RunLevel.SpecialStage", ReturnTo.NEXT_ACT);
         }
         return nextAct();
     }
@@ -284,7 +285,12 @@ public final class CdProgramFlow {
         if (step.nativeCaller().equals("SoundTest_SpecStg8") && result.ufosLeft() == 0) {
             return notHosted(CdNativeProgram.SS8CREDS, "SoundTest_SpecStg8");
         }
-        return step.then();
+        // RunLevel .SpecialStage sets goodFuture before RunBossLevel selects the file
+        // (scddisasm/src/CD Initial Program/IPX.asm:586-611).
+        return switch (step.then()) {
+            case NEXT_ACT -> nextAct();
+            case TITLE -> new Title();
+        };
     }
 
     /**
@@ -293,7 +299,7 @@ public final class CdProgramFlow {
      * are not hosted here and return to {@code .GameLoop}.
      */
     public CdProgramRequest soundTestExited(int exitCode) {
-        if (exitCode == 1) return new SpecialStage(CdSpecialStageEntry.secret(), "SoundTest_SpecStg8", new Title());
+        if (exitCode == 1) return new SpecialStage(CdSpecialStageEntry.secret(), "SoundTest_SpecStg8", ReturnTo.TITLE);
         // --- lane END: the hidden pictures (exits 2-6, IPX.asm:1083-1121) run, then .GameLoop.
         return switch (exitCode) {
             case 2 -> notHosted(CdNativeProgram.FUNISINF, "SoundTest_FunIsInf");
@@ -438,7 +444,7 @@ public final class CdProgramFlow {
         int id = demoId;
         demoId = demoId + 1 > DEMOS.length - 1 ? 0 : demoId + 1;
         if (DEMOS[id] == CdNativeProgram.SPECSTAGE) {
-            return new SpecialStage(CdSpecialStageEntry.demo(id == 2 ? 0 : 5), id == 2 ? "SpecStage1Demo" : "SpecStage6Demo", new Title());
+            return new SpecialStage(CdSpecialStageEntry.demo(id == 2 ? 0 : 5), id == 2 ? "SpecStage1Demo" : "SpecStage6Demo", ReturnTo.TITLE);
         }
         var demo = switch (DEMOS[id]) {
             case R11ADEMO -> com.openggf.game.soniccd.CdStageDemo.R11A;

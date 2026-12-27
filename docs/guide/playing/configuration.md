@@ -28,6 +28,7 @@ accessible, then restart before saving any changes.
 - [How do I play as Tails?](#how-do-i-play-as-tails)
 - [How do I enable cross-game features?](#how-do-i-enable-cross-game-features)
 - [How do I change controls?](#how-do-i-change-controls)
+- [How do I show which buttons I’m holding?](#how-do-i-show-which-buttons-im-holding)
 - [How do I enable the editor overlay?](#how-do-i-enable-the-editor-overlay)
 - [How do I enable live rewind?](#how-do-i-enable-live-rewind)
 - [How do I mute audio?](#how-do-i-mute-audio)
@@ -123,15 +124,21 @@ roms:
 
 ## How do I start on a specific zone?
 
-Enable the level select screen:
+For a direct launch, skip both title screens and choose a game that offers
+level select. This example uses Sonic 2.
 
 ```yaml
+startup:
+  masterTitleScreen: false
+  titleScreen: false
+roms:
+  default: "s2"
 debug:
   startup:
     levelSelectOnStartup: true
 ```
 
-This opens the game's level select menu instead of starting from the first zone.
+After initial setup, a normal launch opens level select. A startup scene can take priority.
 
 ## How do I play as Tails?
 
@@ -373,6 +380,17 @@ Controller input is controlled by `input.controller.enabled`,
 See [Controls](controls.md) for the full list of bindable actions and
 `CONFIGURATION.md` for current YAML key names.
 
+## How do I show which buttons I’m holding?
+
+Turn on **Settings > Display > HUD > Input visualiser** and save. A small
+controller at the bottom of the screen lights up the directions, A, B, C
+and Start while you hold them. It shows the Mega Drive buttons your keys,
+controller or touch controls map to. During a replay it shows the recorded
+buttons. In a two-player game it always shows player one.
+
+The setting is off by default. In `config.yaml`, set `display.inputVisualiser`
+to `true` to turn it on.
+
 ## How do I enable the editor overlay?
 
 ```yaml
@@ -549,9 +567,9 @@ This setting does not select a different ROM revision or establish complete PAL 
 
 ## How do I use different ROM filenames?
 
-Ordinary filenames need no configuration: the engine scans `roms.directory`
-(`"."` by default) and identifies images by size and header. Use explicit paths
-when you want to select particular images:
+The engine scans `.gen`, `.bin` and `.md` cartridge files directly inside
+`roms.directory` (`"."` by default). Set a per-game path to pick one file
+or to use a different extension.
 
 ```yaml
 roms:
@@ -574,7 +592,8 @@ debug:
     s3kSkipIntros: true
 ```
 
-This skips sequences like the AIZ biplane intro and boots straight into gameplay.
+This skips zone introductions such as the Angel Island biplane sequence.
+To start without the hub or game title, also [skip both title screens](#how-do-i-skip-the-title-screen).
 
 Sonic CD's Game Setup profile is saved under `launch.cd`: `crossGameSource`
 (`off`, `s1`, `s2`, `s3k`, `custom`), `donations`, `mainCharacter`, `sidekick`,

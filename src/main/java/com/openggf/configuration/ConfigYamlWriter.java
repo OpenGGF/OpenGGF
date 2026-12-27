@@ -82,7 +82,7 @@ public final class ConfigYamlWriter {
         if (m.path().equals("display.fps") && value instanceof Number) return value.toString();
         return switch (m.type()) {
             case BOOL -> String.valueOf(toBool(value));
-            case INT -> String.valueOf(toInt(value));
+            case INT -> formatInteger(value);
             case DOUBLE -> formatDouble(value);
             case KEY -> formatKey(value);
             case STRING, ENUM -> quote(value == null ? "" : value.toString());
@@ -99,31 +99,28 @@ public final class ConfigYamlWriter {
         return Boolean.parseBoolean(String.valueOf(v));
     }
 
-    private static long toInt(Object v) {
-        if (v instanceof Number n) {
-            return n.longValue();
-        }
+    private static String formatInteger(Object value) {
+        if (value instanceof Number n) return Long.toString(n.longValue());
+        String text = String.valueOf(value);
         try {
-            return Long.parseLong(String.valueOf(v).trim());
-        } catch (NumberFormatException e) {
-            return 0;
+            return Long.toString(Long.parseLong(text.trim()));
+        } catch (NumberFormatException invalid) {
+            // Keep the reader's fallback on reload. Writing zero would make it an explicit setting.
+            return quote(text);
         }
     }
 
-    private static String formatDouble(Object v) {
-        double d = (v instanceof Number n) ? n.doubleValue() : parseDoubleOrZero(v);
+    private static String formatDouble(Object value) {
+        double d;
+        try {
+            d = value instanceof Number n ? n.doubleValue() : Double.parseDouble(String.valueOf(value).trim());
+        } catch (NumberFormatException invalid) {
+            return quote(String.valueOf(value));
+        }
         if (d == Math.rint(d) && !Double.isInfinite(d)) {
             return (long) d + ".0";
         }
         return Double.toString(d);
-    }
-
-    private static double parseDoubleOrZero(Object v) {
-        try {
-            return Double.parseDouble(String.valueOf(v).trim());
-        } catch (NumberFormatException e) {
-            return 0.0;
-        }
     }
 
     /** Renders a KEY value as its GLFW key name (handles legacy integer codes). */

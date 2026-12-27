@@ -102,6 +102,12 @@ public record ModManifest(int formatVersion, String id, String name,
                 insertAfter, patternWindows, ModCompositionMetadata.EMPTY);
     }
 
+    /**
+     * A campaign without code is a set of levels played beside the stock game. What it replaces, it
+     * replaces in its own zones; other mods go on replacing stock music and art wherever it is used.
+     */
+    public boolean overridesOnlyItsOwnZones() { return campaign != null; }
+
     private static String requireDisplayText(String value, String field) {
         Objects.requireNonNull(value, field);
         if (value.isBlank() || value.length() > ModInputLimits.DEFAULT_MAX_STRING_CHARS) {

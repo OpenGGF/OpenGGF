@@ -152,6 +152,7 @@ public final class BattleScreen implements Screen {
     }
 
     private void pauseMenu() {
+        pausedBy = g.controls.menuOwner(pausedBy);
         if (g.controls.repeated(pausedBy, Pad.UP) || g.controls.repeated(pausedBy, Pad.DOWN)) {
             pauseCursor = 1 - pauseCursor;
             g.sfx(Game.SFX_MOVE);

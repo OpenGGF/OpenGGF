@@ -58,8 +58,15 @@ class TestServerBrowserView {
         @Override public void joinCode() { codes++; }
     }
 
+    private long nowMillis;
+
+    private void nextRefresh(ServerBrowserView view) {
+        nowMillis += 2000;
+        input.idle(view::update);
+    }
+
     private ServerBrowserView browser(Directory directory) {
-        return new ServerBrowserView(directory, "s2", actions, cues::add, () -> 0L);
+        return new ServerBrowserView(directory, "s2", actions, cues::add, () -> nowMillis);
     }
 
     private static ControlMessage.RoomSummary room(String id) {
@@ -76,6 +83,7 @@ class TestServerBrowserView {
         input.tapDown(view::update);
         input.tapDown(view::update);
         input.tapEnter(view::update);
+        nextRefresh(view);
         assertEquals(2, directory.requestedPages.size());
         assertTrue(actions.joined.isEmpty());
     }
@@ -132,6 +140,7 @@ class TestServerBrowserView {
         input.idle(view::update);
         input.tapDown(view::update);
         input.tapKey(view::update, SceneKeys.R);
+        nextRefresh(view);
         Thread transport = new Thread(() -> future.complete(new ControlMessage.RoomListResult(List.of(b, a), 0, 1)));
         transport.start();
         transport.join();
@@ -169,10 +178,12 @@ class TestServerBrowserView {
         ServerBrowserView view = browser(directory);
         input.idle(view::update);
         input.tapKey(view::update, SceneKeys.R);
+        nextRefresh(view);
         future.complete(new ControlMessage.RoomListResult(List.of(b), 0, 1));
         input.tapEnter(view::update);
         assertTrue(actions.joined.isEmpty());
         assertTrue(actions.created.isEmpty());
+        nextRefresh(view);
         assertEquals(3, directory.requestedPages.size());
     }
 
@@ -197,6 +208,7 @@ class TestServerBrowserView {
         input.tapDown(view::update); // Refresh
         input.tapEnter(view::update);
         assertEquals(List.of(MenuCue.CONFIRM, MenuCue.NAVIGATE, MenuCue.CONFIRM, MenuCue.NAVIGATE, MenuCue.NAVIGATE, MenuCue.CONFIRM), cues);
+        nextRefresh(view);
         refresh.completeExceptionally(new IllegalStateException("Offline"));
         assertEquals(MenuCue.CONFIRM, cues.getLast(), "A transport callback must not report feedback");
         input.idle(view::update);
@@ -412,5 +424,84 @@ class TestServerBrowserView {
                 view::detailsVisibleLines, view::detailsFirstLine);
         assertTrue(details.contains("Official Sonic 2 Classics Room") && details.contains("official room"), details);
         assertTrue(details.contains("Rounds start on their own"), details);
+    }
+
+    @Test
+    void fastPageChangeAndRefreshShareOneLaterRequest() {
+        Directory directory = new Directory(List.of(room("b")));
+        directory.scripted.add(CompletableFuture.completedFuture(
+                new ControlMessage.RoomListResult(List.of(room("a")), 0, 2)));
+        var now = new java.util.concurrent.atomic.AtomicLong(100);
+        ServerBrowserView view = new ServerBrowserView(directory, "s2", actions, cues::add, now::get);
+        input.idle(view::update);
+        now.set(200);
+        input.tapRight(view::update);
+        input.tapKey(view::update, SceneKeys.R);
+        assertEquals(List.of(0), directory.requestedPages);
+        now.set(2100);
+        input.idle(view::update);
+        assertEquals(List.of(0, 1), directory.requestedPages);
+        assertFalse(cues.contains(MenuCue.ERROR));
+    }
+
+    @Test
+    void disappearingLastPageFetchesTheRemainingRooms() {
+        Directory directory = new Directory(List.of(room("back")));
+        directory.scripted.add(CompletableFuture.completedFuture(
+                new ControlMessage.RoomListResult(List.of(room("a")), 0, 2)));
+        directory.scripted.add(CompletableFuture.completedFuture(
+                new ControlMessage.RoomListResult(List.of(), 1, 1)));
+        var now = new java.util.concurrent.atomic.AtomicLong(100);
+        ServerBrowserView view = new ServerBrowserView(directory, "s2", actions, cues::add, now::get);
+        input.idle(view::update);
+        input.tapRight(view::update);
+        now.set(2100);
+        input.idle(view::update);
+        input.idle(view::update);
+        now.set(4100);
+        input.idle(view::update);
+        input.idle(view::update);
+        assertEquals(0, directory.requestedPages.getLast());
+        RecordingSceneCanvas canvas = new RecordingSceneCanvas(320);
+        view.draw(canvas);
+        assertTrue(canvas.shows("1 of 1"), canvas.joined());
+    }
+
+    @Test
+    void failedJoinSurvivesAutomaticRecoveryFromADisappearingPage() {
+        Directory directory = new Directory(List.of(room("back")));
+        directory.scripted.add(CompletableFuture.completedFuture(
+                new ControlMessage.RoomListResult(List.of(room("a")), 0, 2)));
+        directory.scripted.add(CompletableFuture.completedFuture(
+                new ControlMessage.RoomListResult(List.of(room("last")), 1, 2)));
+        directory.scripted.add(CompletableFuture.completedFuture(
+                new ControlMessage.RoomListResult(List.of(), 1, 1)));
+        ServerBrowserView view = browser(directory);
+        input.idle(view::update);
+        input.tapRight(view::update);
+        nextRefresh(view);
+        input.idle(view::update);
+        input.tapEnter(view::update);
+        assertEquals(List.of(room("last")), actions.joined);
+        view.showStatus("Join failed");
+
+        for (int page : List.of(1, 0)) {
+            nextRefresh(view);
+            input.idle(view::update);
+            assertEquals(page, directory.requestedPages.getLast());
+            RecordingSceneCanvas canvas = new RecordingSceneCanvas(320);
+            view.draw(canvas);
+            assertTrue(canvas.shows("Join failed"), canvas.joined());
+        }
+    }
+
+    @Test
+    void downBeforeTheFirstReplyReachesCreate() {
+        Directory directory = new Directory(List.of());
+        directory.scripted.add(new CompletableFuture<>());
+        ServerBrowserView view = browser(directory);
+        input.tapDown(view::update);
+        input.tapEnter(view::update);
+        assertEquals(List.of("RELAY"), actions.created);
     }
 }

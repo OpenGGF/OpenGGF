@@ -2,7 +2,6 @@ package com.openggf.game.sonic2.events;
 
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
-import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.bosses.Sonic2MCZBossInstance;
@@ -16,15 +15,7 @@ import com.openggf.level.objects.ObjectSpawn;
  * Act 2: Boss arena - camera lock, art load, boss spawn
  */
 public class Sonic2MCZEvents extends Sonic2ZoneEvents {
-    private Sonic2MCZBossInstance mczBoss;
-
     public Sonic2MCZEvents() {
-    }
-
-    @Override
-    public void init(int act) {
-        super.init(act);
-        mczBoss = null;
     }
 
     @Override
@@ -81,10 +72,13 @@ public class Sonic2MCZEvents extends Sonic2ZoneEvents {
                 }
             }
             case 6 -> {
-                // Routine 3 (s2.asm LevEvents_MCZ2_Routine4): Boss fight area
-                // ROM: Play rumble SFX every $20 frames during screen shake
-                if (mczBoss != null && mczBoss.isScreenShaking()) {
-                    if ((frameCounter & 0x1F) == 0) {
+                // LevEvents_MCZ2_Routine4 (s2.asm:21495-21503) samples the
+                // screen shake state every 32 level frames.
+                if ((frameCounter & 0x1F) == 0) {
+                    // A seek recreates the dynamic boss while this event handler survives.
+                    var objects = levelManager().getObjectManager();
+                    if (objects != null && objects.activeObjectsOfType(Sonic2MCZBossInstance.class)
+                            .stream().anyMatch(Sonic2MCZBossInstance::isScreenShaking)) {
                         audio().playSfx(Sonic2Sfx.RUMBLING_2.id);
                     }
                 }
@@ -105,7 +99,6 @@ public class Sonic2MCZEvents extends Sonic2ZoneEvents {
     private void spawnMCZBoss() {
         ObjectSpawn bossSpawn = new ObjectSpawn(
                 0x21A0, 0x0560, Sonic2ObjectIds.MCZ_BOSS, 0, 0, false, 0);
-        mczBoss = new Sonic2MCZBossInstance(bossSpawn);
-        spawnObject(mczBoss);
+        spawnObject(new Sonic2MCZBossInstance(bossSpawn));
     }
 }

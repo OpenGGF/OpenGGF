@@ -65,6 +65,7 @@ final class DoomPicture {
             int post = Wad.i32(b, 8 + 4 * x);
             if (post < 8 + 4 * width || post >= b.length) return false;
             while (b[post] != -1) {
+                if (post + 1 >= b.length) return false;
                 post += Wad.u8(b, post + 1) + 4;
                 if (post >= b.length) return false;
             }

@@ -167,7 +167,7 @@ public final class LobbyInviteController implements AutoCloseable {
             case Idle ignored -> { }
         }
         if (session.invite() == null && !(pending instanceof Fetching) && view != null
-                && !manual()) view.hide();
+                && !manual()) view.hideDisclosureOnly();
     }
 
     private Scope scope() {

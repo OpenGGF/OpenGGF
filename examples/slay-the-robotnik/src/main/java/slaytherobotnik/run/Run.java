@@ -51,6 +51,7 @@ public final class Run {
     private ActMap map;
     private Room room;
     private DeckChoice deckChoice;
+    private java.util.Map<String, Long> startStreams;
     private Consumer<Run> saver;
     private String savePoint = SAVE_START;
     private boolean bossRewards;
@@ -98,6 +99,7 @@ public final class Run {
     void beginAct() {
         map = buildMap();
         prepareEncounters();
+        startStreams = null;
         savePoint = SAVE_START;
         autosave();
         enterStart();
@@ -111,7 +113,12 @@ public final class Run {
         return MapGenerator.generate(state.rngs().mapRng(state.act()));
     }
 
+    java.util.Map<String, Long> savedStreams() {
+        return SAVE_START.equals(savePoint) && startStreams != null ? startStreams : state.rngs().states();
+    }
+
     void enterStart() {
+        startStreams = state.rngs().states();
         room = new StartRoom(this, tornadoSpeech(), TornadoBonuses.forAct(this));
     }
 
@@ -472,6 +479,10 @@ public final class Run {
     }
 
     void eventFinished(EventRoom event) {
+        if (room == event && state.dead()) {
+            room = new GameOverRoom(null, null, score(false));
+            return;
+        }
         if (!event.pendingRewards().isEmpty() && room == event) {
             bossRewards = false;
             showRewards("Rewards", new ArrayList<>(event.pendingRewards()));

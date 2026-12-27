@@ -224,6 +224,31 @@ class TestDonatedSaveSession {
                 findings.stream().map(com.openggf.game.sonic2.dataselect.S2SaveFinding::code).toList());
     }
 
+    @Test
+    void missingZoneFallbackCannotOverwriteTheOriginalSlot() throws Exception {
+        var manager = new SaveManager(root);
+        for (var module : List.<com.openggf.game.GameModule>of(
+                new com.openggf.game.sonic2.Sonic2GameModule(),
+                new com.openggf.game.sonic3k.Sonic3kGameModule())) {
+            var profile = module.getDataSelectHostProfile();
+            var payload = baseS2Payload();
+            S2SavedZone.write(payload, ZoneKey.mod("disabled-owner", "zone"));
+            manager.writeSlot(profile.gameCode(), 1, payload);
+            var controller = new com.openggf.game.dataselect.DataSelectSessionController(profile);
+            controller.loadAvailableTeams(null);
+            controller.loadSlotSummaries(List.of(manager.readSlotSummary(profile.gameCode(), 1)));
+            controller.menuModel().setSelectedRow(1);
+            var action = controller.confirmSelection();
+            assertEquals(com.openggf.game.dataselect.DataSelectActionType.LOAD_SLOT, action.type());
+            assertEquals(0, action.zone());
+            var context = com.openggf.game.dataselect.NativeDataSelectLaunchFlow.saveContext(module, action, payload);
+            assertTrue(context.activeSlot().isEmpty());
+            context.requestSave(SaveReason.EXISTING_SLOT_LOAD, RuntimeSaveContext.forNewGame(context),
+                    module.getSaveSnapshotProvider(), manager);
+            assertEquals(payload, manager.readSlotSummary(profile.gameCode(), 1).payload());
+        }
+    }
+
     private static java.util.LinkedHashMap<String, Object> baseS2Payload() {
         java.util.LinkedHashMap<String, Object> payload = new java.util.LinkedHashMap<>();
         payload.put("act", 0);

@@ -15,7 +15,6 @@ import java.util.List;
  * subtype $FF, collision $B2, $8 wide and 8 tall, animation 1 of the parent's script, 16.16 speed
  * {@code -$20000} (negated when the shooter faces right). It ends in CheckObjectDespawn.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 final class ObjAmenboBullet extends TtzObject
         implements TouchResponseProvider, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** The 16.16 speed, sprite flip and parent sheet sub_20D8D8 copies in; restored as captured state. */

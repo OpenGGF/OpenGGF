@@ -17,7 +17,6 @@ import java.util.List;
  * The player's glass break makes one in a free slot ({@link com.openggf.game.soniccd.zones.ccz.CczPlayerProfile}); a rewind
  * restore rebuilds it from its spawn in that slot and the field restore puts its routine and frame back.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczGlassShatter extends CczObject implements ObjectVisualFacing.NonDirectional,
         com.openggf.level.objects.SpawnRewindRecreatable {
     public CczGlassShatter(ObjectSpawn spawn) {
@@ -59,7 +58,7 @@ public final class CczGlassShatter extends CczObject implements ObjectVisualFaci
         if (routine == 0) return;
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
-        String key = CczObjectArt.key(provider, CczObjectArt.GLASS_BREAK, tileWord, services().camera().getX());
+        String key = CczObjectArt.key(provider, CczObjectArt.GLASS_BREAK, tileWord);
         if (key != null) drawFrame(key, mapFrame, false, false);
     }
 }

@@ -113,10 +113,11 @@ public final class RecordingBlobStore {
 
     private static boolean contentsEqual(Path path, byte[] expected) throws IOException {
         try (InputStream input = Files.newInputStream(path)) {
+            byte[] buffer = new byte[8192];
             int offset = 0;
             while (offset < expected.length) {
-                int read = input.read(expected, offset, expected.length - offset);
-                if (read < 0) {
+                int read = input.read(buffer, 0, Math.min(buffer.length, expected.length - offset));
+                if (read < 0 || !java.util.Arrays.equals(buffer, 0, read, expected, offset, offset + read)) {
                     return false;
                 }
                 offset += read;

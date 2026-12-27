@@ -22,7 +22,10 @@ If your Sonic 2 ROM is not configured in `config.yaml` yet, add `--s2 /absolute/
 
 *(Using an unpacked **creator kit** without a source checkout? The minimal `tutorial/` checkpoint lives only in a source checkout. From your kit root, you can play the finished mod with `python3 tools/build_project.py examples/mica-and-talon --run --s2 /absolute/path/to/your/sonic2.gen`, or scaffold a fresh character starter of your own with `sh ./ggfmod init /absolute/path/my-character --id my-character --kind character --package example.mychar`.)*
 
-When the engine window opens, choose **Sonic 2**, open **Game Setup**, set **Players** to **MICA** alone, and press **Start**.
+If a game starts automatically, hold Escape to return to the game list.
+Choose **Sonic 2**, open **Game Setup → Team** and choose **MICA** on the
+first card. Select each follower and choose **Advanced → Remove**.
+Choose **Done**, save any changes and press **Start**.
 
 **How you know it worked.** The terminal prints `Validation passed` (with `0` findings) and `Built .../part-2-first-playable.jar`, and MICA walks, runs, jumps and rolls through Emerald Hill.
 
@@ -59,10 +62,15 @@ formatVersion: 1
 id: mica-and-talon-part2
 name: MICA tutorial part 2
 version: 0.1.0
+authors: [OpenGGF contributors]
+description: The first playable MICA example.
 engineApiRange: ">=0.8.0 <0.9.0"
 type: patch
 baseGame: any
 entrypoint: micaandtalon.MicaMod
+dependencies: []
+audioOverrides: {}
+artOverrides: {}
 ```
 
 Your mod `id` becomes the prefix of your character's unique key. This checkpoint registers `mica-and-talon-part2:mica`, so you can install it side by side with the finished example's `mica-and-talon:mica`.
@@ -106,11 +114,15 @@ subprocess.run([java, "-cp", classpath, "com.openggf.tools.modsdk.GgfModCli",
 The entry point loads `art/mica.ggfp` through the mod's bounded asset reader and registers the character with `ModContext`.
 
 ```java
-// MicaMod.java
-byte[] bytes = context.modAssets()
-        .readBounded("art/mica.ggfp", context.modAssets().limits().maxAssetBytes());
-var sheet = PlayableSheetMaterializer.read(bytes);
-context.registerCharacter("mica", MicaCharacter.definition(context.ownerModId(), sheet));
+// Inside MicaMod.register
+try {
+    byte[] bytes = context.modAssets()
+            .readBounded("art/mica.ggfp", context.modAssets().limits().maxAssetBytes());
+    var sheet = PlayableSheetMaterializer.read(bytes);
+    context.registerCharacter("mica", MicaCharacter.definition(context.ownerModId(), sheet));
+} catch (java.io.IOException failure) {
+    throw new IllegalStateException("Cannot load MICA's sheet", failure);
+}
 ```
 
 Registration runs inside a transaction. If loading or validation throws an exception, none of the mod's registrations take effect.
@@ -163,7 +175,7 @@ python3 -m unittest tools/modding/test_playable_art_assemble.py
 
 Edit part 2's source and rebuild with `--skip-engine`.
 
-- In `MicaCharacter.physicsSpec()`, swap `PhysicsProfile.SONIC_2_SONIC` for `PhysicsProfile.SONIC_2_TAILS` and rebuild. MICA immediately accelerates and jumps like Tails while keeping her own sprites.
+- In `MicaCharacter.physicsSpec()`, swap `PhysicsProfile.SONIC_2_SONIC` for `PhysicsProfile.SONIC_2_TAILS` and rebuild. MICA keeps her sprites. Her standing collision height drops from 38 to 30 pixels and her ledge balance changes. Both profiles use the same acceleration and jump speed.
 - In `art/sheet/frames.yaml`, change `walk-02`'s `hotspot` from `[17, 21]` to `[17, 17]` and rebuild. On that frame she dips four pixels into the grass, because OpenGGF places the frame's top-left corner at `centre - hotspot`. Put `[17, 21]` back when you are done.
 - Choose **Sonic 1** or **Sonic 3 & Knuckles** instead of Sonic 2 when the engine opens. Because `baseGame` is `any`, the exact same jar plays in all three games.
 

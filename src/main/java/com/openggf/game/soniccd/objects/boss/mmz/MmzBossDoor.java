@@ -14,9 +14,10 @@ import java.util.List;
  * boss.asm:344), clear {@code boss_door_flag} and slide apart 2 pixels a frame; at every 16-pixel column they
  * {@code PlaceBlock} block 0 over 12 rows from Y - $60, and despawn after 17 columns.
  *
- * <p>The transient foreground redraw is unhosted. {@code PlaceBlock} (r8/stage_draw_3c.asm:398-428,
- * r8/stage_draw_3d.asm:398-428) draws into VDP plane A and leaves layout and collision data intact.
- * Its visibility check skips off-screen blocks (r8/stage_draw_3c.asm:415-416).
+ * <p>{@code PlaceBlock} (r8/stage_draw_3c.asm:398-428, r8/stage_draw_3d.asm:398-428) draws into VDP plane A
+ * only and leaves layout and collision data intact; its visibility check skips off-screen blocks
+ * (r8/stage_draw_3c.asm:415-416). The engine keeps those blocks in {@code MmzStageSignals}, which the
+ * Sonic CD foreground descriptor override draws until the scroll would redraw them from the layout.
  */
 final class MmzBossDoor extends MmzBossPiece {
     static final int ID = 0x3D;
@@ -86,9 +87,31 @@ final class MmzBossDoor extends MmzBossPiece {
                 deleteObject();                                   // jmp DespawnObject
                 return;
             }
-            // PlaceBlock would redraw plane A here without changing layout or collision.
+            clearColumn(column);
         }
         x = (x + (left ? -2 : 2)) & 0xFFFF;
+    }
+
+    /**
+     * loc_20B7A0 (boss_door.asm:79-90): {@code PlaceBlock} block 0 at this column for 12 rows from Y - $60.
+     * {@code GetBlockDataAbsXY} skips a block whose layout chunk is empty and {@code CheckBlockVisible} one
+     * outside the drawn window (r8/stage_draw_3c.asm:327-357, 398-457); neither the layout nor collision
+     * changes.
+     */
+    private void clearColumn(int column) {
+        var signals = signals();
+        var level = cdLevel();
+        var camera = services().camera();
+        if (signals == null || level == null || camera == null) return;
+        var window = com.openggf.game.soniccd.zones.mmz.MmzStageSignals.PlaneWindow.of(camera);
+        var map = level.getMap();
+        for (int row = 0, blockY = (y - 0x60) & 0xFFFF; row < 12; row++, blockY = (blockY + 0x10) & 0xFFFF) {
+            int layoutX = (column >> 8) & 0x7F;
+            int layoutY = (blockY >> 8) & 7;
+            boolean chunk = layoutX < map.getWidth() && layoutY < map.getHeight()
+                    && map.getValue(0, layoutX, layoutY) != 0;
+            if (chunk && window.contains(column, blockY)) signals.clearPlaneBlock(column, blockY);
+        }
     }
 
     /** jmp CheckObjectDespawn after DrawObject (boss_door.asm:3-9). */

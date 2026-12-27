@@ -298,7 +298,6 @@ public final class Game {
         player.planet = -1;
         // Surface banners (a discovery, a warning) belong to the planet left behind.
         toasts.clear();
-        save();
         setMode(new SpaceMode(SpaceMode.ARRIVE_LAUNCH, from));
     }
 
@@ -343,8 +342,9 @@ public final class Game {
         Galaxy nextGalaxy = new Galaxy(candidate.galaxySeed, candidate.galaxyNumber);
         nextGalaxy.start(); // Restore the home system's tutorial generation flag.
         StarSystem savedSystem = nextGalaxy.system(candidate.systemId);
-        if (savedSystem == null || candidate.planet >= savedSystem.planetCount
-                || candidate.beaconPlanet >= savedSystem.planetCount) return null;
+        if (savedSystem == null || candidate.planet >= savedSystem.planetCount) return null;
+        // Earlier saves carried a local Starpost into the destination system.
+        if (candidate.beaconPlanet >= savedSystem.planetCount) candidate.clearBeacon();
         return new SavedExpedition(candidate, nextGalaxy);
     }
 
@@ -360,6 +360,8 @@ public final class Game {
         if (!saveEligible || player == null || galaxy == null) {
             return false;
         }
+        if (mode instanceof SurfaceMode surface) surface.saveSurfacePosition();
+        if (mode instanceof SpaceMode flight && player.planet == -1) flight.storePosition(player);
         try {
             if (!ctx.storage().write(SAVE_FILE, player.encode())) {
                 toast(VoiceLine.SAVE_FAILED, t("notice.save_failed"), 0xFFFF5050);

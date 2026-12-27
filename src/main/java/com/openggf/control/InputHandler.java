@@ -25,6 +25,8 @@ public class InputHandler {
 	boolean[] keys = new boolean[MAX_KEYS];
 	boolean[] previousKeys = new boolean[MAX_KEYS];
 	private int latchedPointerPresses;
+	/** Buttons that went down and up again before anything looked, as a tap on a touchpad does. */
+	private int tappedMouseButtons;
 	int touchSwipe;
 	private final java.util.BitSet touchMenuPresses = new java.util.BitSet(MAX_KEYS);
 	boolean[] mouseButtons = new boolean[MAX_MOUSE_BUTTONS];
@@ -36,6 +38,7 @@ public class InputHandler {
 	private final LongSupplier monotonicClock;
 	private final List<PhysicalInputEvent> pendingSceneEvents = new ArrayList<>();
 	private final Map<Integer, PhysicalGamepad> sceneGamepads = new LinkedHashMap<>();
+	private List<GamepadStateSource.DeviceState> lastTrackedSceneDevices;
 	private long sceneEventSequence;
 	private int droppedSceneEvents;
 	private LogicalInputSnapshot logicalSnapshot = LogicalInputSnapshot.neutral();
@@ -67,6 +70,7 @@ public class InputHandler {
 	private InputHandlerInternalAccess.InputPass handedOffPass;
 	private boolean mappingKeyboard;
     private final OrderedGameplayInput orderedGameplay = new OrderedGameplayInput();
+    private final OrderedGameplayInput.Sample reusableAdmissionSample = OrderedGameplayInput.newReusableSample();
     private List<Integer> gameplayPadOwners;
 
     private OrderedGameplayInput.Sample admittedPhysicalSample() {
@@ -101,6 +105,7 @@ public class InputHandler {
     }
 
     private void discardClaimedGameplayKeys() {
+        if (!textInput.hidesAnyKey() && !isKeyboardTextCaptured()) return;
         orderedGameplay.discard(control -> control < MAX_KEYS && hiddenByTextCapture(control), admittedPhysicalSample());
     }
 
@@ -288,8 +293,14 @@ public class InputHandler {
 	}
 
 	private void trackSceneGamepads(List<GamepadStateSource.DeviceState> devices, long timestamp) {
-		Map<Integer, PhysicalGamepad> current = new LinkedHashMap<>();
-		for (GamepadStateSource.DeviceState device : devices) {
+		if (devices == lastTrackedSceneDevices) return;
+		if (devices.isEmpty() && sceneGamepads.isEmpty()) {
+			lastTrackedSceneDevices = devices;
+			return;
+		}
+		Map<Integer, PhysicalGamepad> current = new LinkedHashMap<>(devices.size() * 2);
+		for (int i = 0, n = devices.size(); i < n; i++) {
+			GamepadStateSource.DeviceState device = devices.get(i);
 			PhysicalGamepad next = new PhysicalGamepad(device.joystickId(), device.name(), device.buttons(), device.axes());
 			PhysicalGamepad previous = sceneGamepads.get(next.deviceId());
 			// A newly connected held device establishes a baseline, not an attack.
@@ -303,6 +314,7 @@ public class InputHandler {
 		}
 		sceneGamepads.clear();
 		sceneGamepads.putAll(current);
+		lastTrackedSceneDevices = devices;
 	}
 
 	private void appendGamepadChanges(PhysicalGamepad previous, PhysicalGamepad next, long timestamp) {
@@ -340,6 +352,7 @@ public class InputHandler {
 			if (action == GLFW_PRESS || action == GLFW_REPEAT) {
 				mouseButtons[button] = true;
 			} else if (action == GLFW_RELEASE) {
+				if (mouseButtons[button] && !previousMouseButtons[button]) tappedMouseButtons |= 1 << button;
 				mouseButtons[button] = false;
 			}
 		}
@@ -642,6 +655,7 @@ public class InputHandler {
 			}
 		}
 		latchedPointerPresses = 0;
+		tappedMouseButtons = 0;
 		touchSwipe = 0;
 		touchMenuPresses.clear();
 		java.util.Arrays.fill(keys, false);
@@ -677,7 +691,7 @@ public class InputHandler {
 	public boolean isMouseButtonPressed(int button) {
 		if (exclusiveHeldInput != null) return false;
 		if (button >= 0 && button < MAX_MOUSE_BUTTONS) {
-			return (latchedPointerPresses & (1 << button)) != 0 || mouseButtons[button] && !previousMouseButtons[button];
+			return ((latchedPointerPresses | tappedMouseButtons) & (1 << button)) != 0 || mouseButtons[button] && !previousMouseButtons[button];
 		}
 		return false;
 	}
@@ -742,7 +756,7 @@ public class InputHandler {
         boolean rebound = false;
         if (firstSample) {
             var nextBindings = Objects.requireNonNull(inputBindingsSource.get(), "inputBindings");
-            if (!nextBindings.equals(inputBindings)) {
+            if (nextBindings != inputBindings && !nextBindings.equals(inputBindings)) {
                 rebound = true;
                 for (int key = 0; key < MAX_KEYS; key++) orderedGameplay.observe(key, keys[key]);
                 discardOrderedGameplayInput();
@@ -783,7 +797,7 @@ public class InputHandler {
 		}
 		discardClaimedGameplayKeys();
         if (inputPass != null && !inputPass.hostControls && (!inputPass.observationOnly || inputPass.previewGameplay)) {
-            if (inputPass.admission == null) inputPass.admission = orderedGameplay.sample();
+            if (inputPass.admission == null) inputPass.admission = orderedGameplay.sampleInto(reusableAdmissionSample);
             // Claims/publications stay live even after the host cached its pad sample.
             mappingKeyboard = true;
             try {
@@ -1026,6 +1040,7 @@ public class InputHandler {
 			}
 		}
 		latchedPointerPresses = 0;
+		tappedMouseButtons = 0;
 		touchSwipe = 0;
 		touchMenuPresses.clear();
 		textInput.endFrame();

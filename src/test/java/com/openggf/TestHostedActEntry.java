@@ -1,25 +1,36 @@
 package com.openggf;
 
+import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.OilSurfaceManager;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
+import com.openggf.graphics.GraphicsManager;
 import com.openggf.mods.run.RunArea;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunHost;
+import com.openggf.mods.run.RunInput;
 import com.openggf.mods.run.RunLevelStart;
 import com.openggf.mods.run.RunSpec;
 import com.openggf.mods.scene.ModScene;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
+import com.openggf.mods.scene.SceneKeys;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.timeattack.TimeAttackRuntime;
+import openggf.timeattack.mp.LobbyAreas;
+import openggf.timeattack.ui.ViewInput;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_START;
+import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
+import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 class TestHostedActEntry extends BossRushSceneFixture {
     private RunHandle handle;
@@ -36,6 +47,93 @@ class TestHostedActEntry extends BossRushSceneFixture {
             @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
             @Override public void update(SceneContext ctx) { }
         }, () -> ready);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"s1,false", "s2,false", "s3k,false", "s2,true"})
+    void lobbyMenuReadsKeysDuringTheTitleCard(String game, boolean leave) throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            try {
+                checkLobby(game, leave);
+            } finally {
+                close();
+                GraphicsManager.getInstance().cleanup();
+            }
+        }
+    }
+
+    private void checkLobby(String game, boolean leave) throws Exception {
+        boot(true, List.of(game));
+        var spec = LobbyAreas.runSpec(LobbyAreas.forGame(game), "sonic");
+        class Lobby implements ModScene {
+            int presses, confirms, updates, steps;
+            @Override public void enter(SceneContext ctx) {
+                handle = ctx.gameplay().launchBehind(spec, new RunHost() {
+                    @Override public void onLevelReady(RunLevelStart start) {
+                        ready = true;
+                        // Enter arrives during the launch tick, before the title card takes over.
+                        input.handleKeyEvent(SceneKeys.ENTER, GLFW_PRESS);
+                    }
+                    @Override public boolean admitStep(RunInput input) { steps++; return true; }
+                });
+                handle.holdControls(true);
+                handle.setLevelCovered(true);
+            }
+            @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
+            @Override public void update(SceneContext ctx) {
+                updates++;
+                var menu = ViewInput.of(ctx);
+                if (menu.down()) presses++;
+                if (menu.accept()) confirms++;
+                if (menu.back()) handle.leave();
+            }
+        }
+        var lobby = new Lobby();
+        launch(lobby, () -> ready);
+        assertEquals(GameMode.TITLE_CARD, loop.getCurrentGameMode());
+        int steps = lobby.steps;
+        tick();
+        assertFalse(loop.isPaused(), "Enter during loading");
+        input.handleKeyEvent(SceneKeys.ENTER, GLFW_RELEASE);
+        tick();
+        assertEquals(1, lobby.confirms, "one confirmation across the load boundary");
+
+        input.handleKeyEvent(SceneKeys.ENTER, GLFW_PRESS);
+        tick();
+        assertFalse(loop.isPaused(), "Enter during title card");
+        input.handleKeyEvent(SceneKeys.ENTER, GLFW_RELEASE);
+        tick();
+        assertEquals(2, lobby.confirms, "one keyboard confirmation");
+
+        pressPad(GLFW_GAMEPAD_BUTTON_START);
+        assertFalse(loop.isPaused(), "Start during title card");
+        assertEquals(3, lobby.confirms, "one gamepad confirmation");
+
+        int updates = lobby.updates;
+        input.handleKeyEvent(SceneKeys.DOWN, GLFW_PRESS);
+        tick();
+        input.handleKeyEvent(SceneKeys.DOWN, GLFW_RELEASE);
+        tick();
+        assertEquals(GameMode.TITLE_CARD, loop.getCurrentGameMode());
+        assertEquals(steps, lobby.steps, "reading menu input cannot admit an act step");
+        assertEquals(1, lobby.presses);
+        assertEquals(updates + 2, lobby.updates);
+        if (leave) {
+            input.handleKeyEvent(SceneKeys.ESCAPE, GLFW_PRESS);
+            tick();
+            input.handleKeyEvent(SceneKeys.ESCAPE, GLFW_RELEASE);
+            assertFalse(handle.isActive(), "the lobby can leave before the act starts");
+            advanceUntil(() -> loop.getCurrentGameMode() == GameMode.MOD_SCENE, 60, "return fade");
+            assertEquals(steps, lobby.steps);
+            return;
+        }
+        for (int i = 0; i < 300 && lobby.steps == steps; i++) {
+            int previous = lobby.updates;
+            tick();
+            assertEquals(previous + 1, lobby.updates, "one menu update through control release");
+        }
+        assertEquals(steps + 1, lobby.steps);
     }
 
     @ParameterizedTest

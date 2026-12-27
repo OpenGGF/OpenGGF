@@ -14,11 +14,11 @@ HERE = Path(__file__).resolve().parent
 
 def rebuild(game):
     source = json.loads((Path(__file__).resolve().parent / 'native-pose.json').read_text())['frames']
-    palette = json.loads((HERE.parent / 'palette.yaml').read_text())['colors']
     manifest = json.loads((Path(__file__).resolve().parent / 'continue.yaml').read_text())
+    palette = json.loads((HERE / manifest['palette']).read_text())['colors']
     surface = next(s for s in manifest['games'] if s['game'] == game)
     for frame in surface['frames']:
-        rows = source[frame['file']]['rows']
+        rows = source[Path(frame['file']).name]['rows']
         assert [len(rows[0]), len(rows)] == frame['dimensions']
         assert all(len(row) == len(rows[0]) for row in rows)
         im = Image.new('P', tuple(frame['dimensions']))

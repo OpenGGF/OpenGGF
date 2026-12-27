@@ -857,6 +857,8 @@ public final class RouteTapeWorkspace {
         undo.clear();
         redo.clear();
         result = null;
+        repair = null;
+        pathResult = null;
         cursor = 0;
         first = 0;
         mark = -1;
@@ -933,7 +935,7 @@ public final class RouteTapeWorkspace {
         unsaved = false;
         loaded = candidate;
         currentNativeFacts = candidate.manifest().nativeFacts();
-        goals = candidate.checks();
+        // Keep the live goals alongside the live tape. A save can finish after an undo.
     }
 
     private static Path stemOf(Path manifest) {
@@ -966,6 +968,8 @@ public final class RouteTapeWorkspace {
         undo.clear();
         redo.clear();
         result = null;
+        repair = null;
+        pathResult = null;
         cursor = 0;
         first = 0;
         mark = -1;

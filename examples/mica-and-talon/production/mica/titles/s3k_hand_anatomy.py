@@ -10,7 +10,7 @@ import argparse,json,math
 from collections import Counter
 from pathlib import Path
 from PIL import Image
-from s3k_hand_ownership import points_from_spans
+from s3k_hand_ownership import TITLE_ART, points_from_spans
 
 def scale2x(image):
     out=Image.new('P',(image.width*2,image.height*2));out.putpalette(image.getpalette())
@@ -49,4 +49,4 @@ def rebuild(root):
         frame.save(root/f's3k-sprite-{selector}.png',bits=4)
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--art',type=Path,default=Path(__file__).parent);args=parser.parse_args();rebuild(args.art)
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--art',type=Path,default=TITLE_ART);args=parser.parse_args();rebuild(args.art)

@@ -79,7 +79,7 @@ public final class SuspendedSettings {
         resume(config, new MasterTitleEntry.Stock(game), inLevel);
     }
 
-    /** Hosted games follow saved preferences; only cartridge entries have a Game Setup profile. */
+    /** Both cartridge and hosted entries use their saved Game Setup profile for live settings. */
     public void resume(SonicConfigurationService config, MasterTitleEntry game, boolean inLevel) {
         Objects.requireNonNull(config, "config");
         Objects.requireNonNull(game, "game");
@@ -109,10 +109,9 @@ public final class SuspendedSettings {
     private static Map<SonicConfiguration, Object> freshLaunchValues(SonicConfigurationService config,
                                                                      MasterTitleEntry game, boolean inLevel) {
         config.clearSessionOverrides();
-        if (game instanceof MasterTitleEntry.Stock stock) {
-            LaunchProfileStore store = new LaunchProfileStore(config);
-            new LaunchProfileApplier(config).apply(store.load(stock.game()), stock.game(), store);
-        }
+        var entry = MasterTitleScreen.GameEntry.fromGameId(game.gameId());
+        LaunchProfileStore store = new LaunchProfileStore(config);
+        new LaunchProfileApplier(config).apply(store.load(entry), entry, store);
         Map<SonicConfiguration, Object> fresh = new EnumMap<>(SonicConfiguration.class);
         for (SonicConfiguration key : SonicConfiguration.values()) {
             Object value = config.getConfigValue(key);

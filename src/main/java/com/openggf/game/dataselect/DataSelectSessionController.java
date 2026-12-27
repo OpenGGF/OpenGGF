@@ -131,7 +131,12 @@ public class DataSelectSessionController {
         if (selectionCount <= 0) {
             return;
         }
-        model.setClearRestartIndex(Math.floorMod(model.getClearRestartIndex() + delta, selectionCount));
+        // A trailing finish card is the initial selection only. Cycle playable entries.
+        int count = Math.min(selectionCount, currentClearRestartDestinations().size());
+        if (count == 0 || delta == 0) return;
+        int current = model.getClearRestartIndex();
+        if (current >= count && delta > 0) current = count - 1;
+        model.setClearRestartIndex(Math.floorMod(current + delta, count));
     }
 
     public void dismissDeleteMode() {

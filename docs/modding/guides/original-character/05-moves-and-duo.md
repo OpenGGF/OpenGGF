@@ -26,7 +26,14 @@ From an OpenGGF **source checkout** root, run this command.
 python3 examples/mica-and-talon/build.py --run
 ```
 
-Choose **Sonic 3 & Knuckles**, open **Game Setup**, set **Players** to **MICA & TALON** (or **TALON** alone to fly immediately) and start Angel Island. Jump near a badnik and tap Jump a second time in mid-air to watch MICA home in on it.
+If a game starts automatically, hold Escape to return to the game list.
+Choose **Sonic 3 & Knuckles**, open **Game Setup → Team** and choose **MICA**
+on the first card. Check that **TALON** follows her. Choose **Done**, save
+any changes and start Angel Island. Jump near a badnik and tap Jump again
+in mid-air to watch MICA home in on it.
+
+For solo flight, go back to **Team**. Put **TALON** first and remove each
+follower with **Advanced → Remove**. Save your changes and start again.
 
 ## Steps
 

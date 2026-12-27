@@ -19,7 +19,7 @@ public record EditorCampaign(List<String> projectPaths) {
         var distinct = new HashSet<String>();
         for (String path : projectPaths) {
             ModAssetRoot.requireNormalizedEntry(path);
-            if (!path.endsWith(".ogfproject") || path.length() > 512 || !distinct.add(path))
+            if (!path.toLowerCase(java.util.Locale.ROOT).endsWith(".ogfproject") || path.length() > 512 || !distinct.add(path))
                 throw new IllegalArgumentException("Campaign paths must be unique bounded relative .ogfproject files");
         }
     }

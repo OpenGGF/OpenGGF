@@ -14,6 +14,6 @@ public final class ActivityDeck extends AbstractObjectInstance implements ModRew
  public AbstractObjectInstance recreateForRewind(ObjectReconstructionContext c) { return new ActivityDeck(c.spawn()); }
  public void appendRenderCommands(List<GLCommand> commands) {
   var s=services().gameService(ActivitySession.class); if(s==null||!s.active()) return;
-  if(art==null) art=new ActivityPresentation(s); art.log(services(),s,spawn.x(),spawn.y()-4);
+  if(art==null) art=s.presentation(); art.log(services(),s,spawn.x(),spawn.y()-4);
  }
 }

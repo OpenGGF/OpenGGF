@@ -53,6 +53,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     private int publicationLead;
     private int installedAt;
     private boolean published;
+    private boolean arrived;
 
     static int left(int joinX, int width) { return joinX - width - MARGIN; }
 
@@ -304,8 +305,20 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     }
 
     boolean extendsGround(int x) {
-        return x < extensionEnd && x >= first * blockSize;
+        return !arenaOwnsRoom() && x < extensionEnd && x >= first * blockSize;
     }
+
+    /** The destination accepted the runner. Its own arena trigger can now return the room. */
+    void arrive() { arrived = true; }
+
+    /**
+     * An entrance can lie inside its own arena (Casino Night locks
+     * $2860-$28E0 around $2918). Once the destination's trigger has run,
+     * its native walls, floor and objects own that ground again, as on a
+     * cold start. The runway snapshot carries the trigger, so a rewind to
+     * before it restores the stitched ground.
+     */
+    boolean arenaOwnsRoom() { return arrived && !level.runway.awaitingArena(); }
 
     ChunkDesc ground(int x, int y) {
         if (!extendsGround(x) || (y & -CELL) != row) return null;

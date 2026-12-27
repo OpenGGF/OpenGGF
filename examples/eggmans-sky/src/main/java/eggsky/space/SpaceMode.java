@@ -128,7 +128,8 @@ public final class SpaceMode implements Mode {
     public void enter(Game g) {
         this.game = g;
         if (initialised) {
-            g.sound.music(combatMusic ? Sound.M_DDZ : Sound.M_DATA_SELECT);
+            boolean tornado = enemies.stream().anyMatch(e -> e.tornado && e.alive);
+            g.sound.music(!combatMusic ? Sound.M_DATA_SELECT : tornado ? Sound.M_BOSS : Sound.M_DDZ);
             return;
         }
         initialised = true;
@@ -223,6 +224,7 @@ public final class SpaceMode implements Mode {
             tornadoChase = 120;
         }
         g.lastWanted = 0;
+        if (arrive == ARRIVE_LAUNCH || arrive == ARRIVE_WARP) g.save();
     }
 
     private int planets() {
@@ -293,7 +295,10 @@ public final class SpaceMode implements Mode {
 
     @Override
     public void exit(Game g) {
-        Player p = g.player;
+        storePosition(g.player);
+    }
+
+    public void storePosition(Player p) {
         p.spaceX = (float) cam.x;
         p.spaceY = (float) cam.y;
         p.spaceZ = (float) cam.z;
@@ -512,14 +517,13 @@ public final class SpaceMode implements Mode {
             double dy = station.y - cam.y;
             double dz = station.z - cam.z;
             double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            cam.yaw += (Math.atan2(dx, dz) - cam.yaw) * 0.1;
+            cam.yaw += Math.IEEEremainder(Math.atan2(dx, dz) - cam.yaw, Math.PI * 2) * 0.1;
             cam.update();
             cam.x += dx / len * 14;
             cam.y += dy / len * 14;
             cam.z += dz / len * 14;
             if (transition > 50) {
                 transition = 0;
-                g.player.spaceX = (float) cam.x;
                 if (g.player.tutorial == 5) {
                     g.player.tutorial = 6;
                 }
@@ -535,6 +539,7 @@ public final class SpaceMode implements Mode {
         if (fireCooldown > 0) {
             fireCooldown--;
         }
+        double[] aim = aimAssist();
         if (in.beam && fireCooldown == 0 && !pulsing) {
             fireCooldown = 7;
             double side = (g.ticks / 7) % 2 == 0 ? 1 : -1;
@@ -542,7 +547,6 @@ public final class SpaceMode implements Mode {
             double oy = cam.right[1] * side * 14 - cam.up[1] * 10;
             double oz = cam.right[2] * side * 14 - cam.up[2] * 10;
             double sp = 70 + speed;
-            double[] aim = aimAssist();
             bolts.add(new double[] {cam.x + ox, cam.y + oy, cam.z + oz, aim[0] * sp, aim[1] * sp,
                     aim[2] * sp, 60, 0, 8 * (1 + 0.4 * p.level(Catalog.T_CANNON))});
             g.sound.sfx(Sound.LASER, 6);
@@ -605,8 +609,11 @@ public final class SpaceMode implements Mode {
     }
 
     /** The firing direction: forward, bent toward an enemy or rock close to the crosshair. */
+    private final double[] aimDirection = new double[3];
+
     private double[] aimAssist() {
-        double[] best = {cam.forward[0], cam.forward[1], cam.forward[2]};
+        double[] best = aimDirection;
+        System.arraycopy(cam.forward, 0, best, 0, 3);
         double bestDot = 0.975;
         for (Ship3D e : enemies) {
             double dx = e.x - cam.x;
@@ -625,7 +632,9 @@ public final class SpaceMode implements Mode {
                 double ly = dy + e.vy * t;
                 double lz = dz + e.vz * t;
                 double ll = Math.sqrt(lx * lx + ly * ly + lz * lz);
-                best = new double[] {lx / ll, ly / ll, lz / ll};
+                best[0] = lx / ll;
+                best[1] = ly / ll;
+                best[2] = lz / ll;
             }
         }
         lockedOn = bestDot > 0.975;

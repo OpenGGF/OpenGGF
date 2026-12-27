@@ -27,7 +27,7 @@ public record ModEligibility(String modId, Status status, List<Reason> reasons) 
         public Reason {
             Objects.requireNonNull(code, "code");
             Objects.requireNonNull(message, "message");
-            if (!code.matches("[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*") || message.isBlank()) {
+            if (!ModFinding.UPPER_SNAKE_CODE.matcher(code).matches() || message.isBlank()) {
                 throw new IllegalArgumentException("Eligibility reasons require a code and message");
             }
             relatedModIds = List.copyOf(Objects.requireNonNull(relatedModIds, "relatedModIds"));

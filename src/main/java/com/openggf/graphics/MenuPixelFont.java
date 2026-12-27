@@ -52,6 +52,9 @@ public final class MenuPixelFont extends PixelFont {
     private TextLanguage language;
     private boolean batching;
     private int activeTexture;
+    private Object replayKey;
+    private int replayX, replayY;
+    private long replayRevision;
     private float[] vertices = new float[TexturedQuadRenderer.COLORED_QUAD_FLOATS * 64];
     private int quads;
     private int clipLeft = Integer.MIN_VALUE;
@@ -264,21 +267,27 @@ public final class MenuPixelFont extends PixelFont {
                             : full ? MenuGlyphs.Face.BOLD : MenuGlyphs.Face.LIGHT;
                     int inkWidth = MenuGlyphs.inkWidthIndex(artwork, index);
                     if (inkWidth == 0) continue;
-                    int sourceX = (index % MenuGlyphs.COLUMNS) * cellWidth + MenuGlyphs.inkLeftIndex(artwork, index);
-                    int sourceY = (index / MenuGlyphs.COLUMNS) * cellHeight;
+                    int inkLeft = MenuGlyphs.inkLeftIndex(artwork, index);
                     int top = cellTop + glyph.y() * multiplier;
                     selectBatch(nativeTexture);
-                    ensureCapacity(quads + 1);
-                    TexturedQuadRenderer.writeColoredQuadVerticesAtOffset(vertices,
-                            quads * TexturedQuadRenderer.COLORED_QUAD_FLOATS,
-                            glyphX, 224 - top - cellHeight * multiplier,
-                            inkWidth * multiplier, cellHeight * multiplier,
-                            (float) sourceX / atlasWidth,
-                            1f - (float) (sourceY + cellHeight) / atlasHeight,
-                            (float) (sourceX + inkWidth) / atlasWidth,
-                            1f - (float) sourceY / atlasHeight,
-                            r, g, b, a);
-                    quads++;
+                    // A mark over a capital is drawn a letter cell higher, with the columns of its letter.
+                    int mark = MenuGlyphs.markIndex(index);
+                    for (int cell = index; cell >= 0; cell = cell == index ? mark : -1) {
+                        int sourceX = (cell % MenuGlyphs.COLUMNS) * cellWidth + inkLeft;
+                        int sourceY = (cell / MenuGlyphs.COLUMNS) * cellHeight;
+                        ensureCapacity(quads + 1);
+                        TexturedQuadRenderer.writeColoredQuadVerticesAtOffset(vertices,
+                                quads * TexturedQuadRenderer.COLORED_QUAD_FLOATS,
+                                glyphX, 224 - top - cellHeight * multiplier,
+                                inkWidth * multiplier, cellHeight * multiplier,
+                                (float) sourceX / atlasWidth,
+                                1f - (float) (sourceY + cellHeight) / atlasHeight,
+                                (float) (sourceX + inkWidth) / atlasWidth,
+                                1f - (float) sourceY / atlasHeight,
+                                r, g, b, a);
+                        quads++;
+                        top -= MenuGlyphs.HEIGHT * multiplier;
+                    }
                 }
                 case SYMBOL -> drawSymbol((char) glyph.glyph(), glyphX, cellTop + glyph.y() * multiplier,
                         cellWidth, cellHeight, multiplier, r, g, b, a);
@@ -341,6 +350,39 @@ public final class MenuPixelFont extends PixelFont {
                 int first=column++; while(column<5 && (bits & (1 << (4-column)))!=0) column++;
                 fillRect(left+first*scale,top+row*scale,(column-first)*scale,scale,r,g,b,a);
             }
+        }
+    }
+
+    /**
+     * Reuse an unchanged standalone batch while its vertices still occupy the VBO.
+     * Never replay a partial batch or a dynamic glyph page, whose slots may change.
+     */
+    public void drawReusableBatch(Object key, Runnable draw) {
+        drawReusableBatch(key, 0, 0, draw, (font, x, y, task) -> task.run());
+    }
+
+    @FunctionalInterface
+    public interface BatchDraw<T> {
+        void draw(MenuPixelFont font, int x, int y, T data);
+    }
+
+    /** Keep the position separate so a moving overlay can reuse an immutable key and a method reference. */
+    public <T> void drawReusableBatch(Object key, int x, int y, T data, BatchDraw<T> draw) {
+        if (menuRenderer == null || batching || quads != 0
+                || clipLeft != Integer.MIN_VALUE || clipRight != Integer.MAX_VALUE) {
+            draw.draw(this, x, y, data);
+            return;
+        }
+        if (x == replayX && y == replayY && key.equals(replayKey)
+                && menuRenderer.replayColored(replayRevision, compactTexture)) return;
+        replayKey = null;
+        long before = menuRenderer.coloredRevision();
+        draw.draw(this, x, y, data);
+        if (menuRenderer.coloredRevision() == before + 1) {
+            replayKey = key;
+            replayX = x;
+            replayY = y;
+            replayRevision = before + 1;
         }
     }
 
@@ -461,6 +503,7 @@ public final class MenuPixelFont extends PixelFont {
 
     @Override
     public void cleanup() {
+        replayKey = null;
         // Cleanup deliberately drops queued text; it must not draw while tearing down GL.
         batching = false;
         activeTexture = 0;

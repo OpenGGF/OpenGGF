@@ -1,6 +1,7 @@
 package com.openggf.mods;
 
 import com.openggf.io.ModInputLimits;
+import com.openggf.io.ModLimitExceededException;
 import com.openggf.platform.VorbisDecoder;
 import com.openggf.platform.VorbisDecoder.Info;
 import com.openggf.platform.VorbisDecoder.OpenResult;
@@ -32,9 +33,10 @@ public final class OggPcmDecoder {
                    int maxSeconds, String limitName) throws IOException {
         Objects.requireNonNull(encoded, "encoded");
         Objects.requireNonNull(limits, "limits");
-        if (encoded.length == 0 || encoded.length > limits.maxAssetBytes()) throw new IOException("OGG asset is empty or oversized");
+        if (encoded.length == 0) throw new IOException("OGG asset is empty");
+        if (encoded.length > limits.maxAssetBytes()) throw new ModLimitExceededException("OGG asset is oversized");
         if (Math.multiplyExact((long) encoded.length, 2L) > limits.maxAudioCacheBytes()) {
-            throw new IOException("OGG compressed heap/direct input exceeds working budget");
+            throw new ModLimitExceededException("OGG compressed heap/direct input exceeds working budget");
         }
         VorbisDecoder api = this.api != null ? this.api : VorbisDecoder.current();
         ByteBuffer directInput = null;
@@ -55,7 +57,7 @@ public final class OggPcmDecoder {
             long pcmBytes = Math.multiplyExact(sampleCount, Short.BYTES);
             PcmDecoder.validateMetadata(rate, channels, pcmBytes, encoded.length, limits,
                     maxPcmBytes, maxSeconds, limitName);
-            if (sampleCount > Integer.MAX_VALUE) throw new IOException("OGG sample count exceeds Java array limit");
+            if (sampleCount > Integer.MAX_VALUE) throw new ModLimitExceededException("OGG sample count exceeds Java array limit");
             probe.beforeNativePcmAllocation(pcmBytes);
             nativePcm = api.allocatePcm((int) sampleCount);
             int decodedFrames = 0;

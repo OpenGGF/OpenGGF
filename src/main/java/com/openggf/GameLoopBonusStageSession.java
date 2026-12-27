@@ -189,15 +189,13 @@ final class GameLoopBonusStageSession {
             host.level().consumeTitleCardRequest();
         } catch (IOException e) {
             com.openggf.level.DeferredLevelLoadException.rethrowCallbackAbort(e);
-            LOGGER.severe("Failed to load bonus stage zone: " + e.getMessage());
             provider.onExit();
             activeBonusStageProvider = null;
             if (gameplayMode != null) {
                 gameplayMode.setActiveBonusStageProvider(null);
                 gameplayMode.deregisterBonusStageAdapter();
             }
-            host.changeMode(GameMode.LEVEL);
-            return;
+            throw new java.io.UncheckedIOException("Bonus stage load failed", e);
         }
         GameMode oldMode = host.enterBonusTitleCardAfterLevelLoadBoundary();
 

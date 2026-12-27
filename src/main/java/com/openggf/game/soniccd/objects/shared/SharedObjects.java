@@ -29,7 +29,7 @@ public final class SharedObjects implements CdObjectRegistration {
         registrar.stageObject("wwzDoorId", "Door", (spawn, r) -> new ObjWwzDoor(spawn));
         registrar.stageObject("wwzPlatformId", "Platform", (spawn, r) -> new ObjWwzPlatform(spawn));
         // Wacky Workbench's Poh-Bee; Metallic Madness's is another routine under the same name.
-        registrar.stageObject("wwzPohBeeId", "Poh-Bee", (spawn, r) -> new ObjWwzPohBee(spawn));
+        registrar.stageBadnik("wwzPohBeeId", "Poh-Bee", (spawn, r) -> new ObjWwzPohBee(spawn));
         // Horizontal door, its splash and the tunnel splash: one body in every zone but Tidal Tempest.
         registrar.stageObject("hDoorId", "H door", (spawn, r) -> new ObjHDoor(spawn));
         registrar.stageObject("hDoorSplashId", "H door splash", (spawn, r) -> new ObjHDoorSplash(spawn));
@@ -43,7 +43,7 @@ public final class SharedObjects implements CdObjectRegistration {
         // Stardust Speedway's swing; Palmtree Panic's, Tidal Tempest's and Quartz Quadrant's are other routines.
         registrar.stageObject("swingId", "Swing", (spawn, r) -> new ObjSwing(spawn));
         // Stardust Speedway's Hotaru spawner; its fireflies and sparks are made by it. Metallic Madness's is another routine.
-        registrar.stageObject("hotaruId", "Hotaru", (spawn, r) -> new ObjHotaru(spawn));
+        registrar.stageBadnik("hotaruId", "Hotaru", (spawn, r) -> new ObjHotaru(spawn));
         // Tunnel path: Quartz Quadrant's and Wacky Workbench's are two routines under one name (Palmtree Panic's and
         // Metallic Madness's are others again).
         registrar.stageObject("qqzTunnelPathId", "Tunnel path", (spawn, r) -> new ObjQqzTunnelPath(spawn));
@@ -54,8 +54,8 @@ public final class SharedObjects implements CdObjectRegistration {
         // Metallic Madness's tube door; Wacky Workbench's is the wwzTubeDoorId routine above.
         registrar.stageObject("mmzTubeDoorId", "Tube door", (spawn, r) -> new ObjMmzTubeDoor(spawn));
         // Dango: Stardust Speedway's body (Metallic Madness assembles the same one).
-        registrar.stageObject("dangoId", "Dango", (spawn, r) -> new ObjDango(spawn));
-        registrar.stageObject("mmzDangoId", "Dango", (spawn, r) -> new ObjDango(spawn));
+        registrar.stageBadnik("dangoId", "Dango", (spawn, r) -> new ObjDango(spawn));
+        registrar.stageBadnik("mmzDangoId", "Dango", (spawn, r) -> new ObjDango(spawn));
         // Quartz Quadrant's platform; Wacky Workbench's is the wwzPlatformId routine above.
         registrar.stageObject("qqzPlatformId", "Platform", (spawn, r) -> new ObjQqzPlatform(spawn));
         // Wacky Workbench's seesaw; Metallic Madness's is another routine under the same name.

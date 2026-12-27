@@ -517,7 +517,7 @@ public final class SonicCards {
 
             @Override
             public void afterCardPlayed(Combat c, Card card) {
-                if (card.combo() > 0 || (card.isXCost() && card.color().equals(COLOR))) {
+                if (card.isCombo()) {
                     c.removePower(owner(), id());
                 }
             }

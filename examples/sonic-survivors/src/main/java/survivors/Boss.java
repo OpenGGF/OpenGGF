@@ -401,7 +401,7 @@ public final class Boss extends AbstractObjectInstance
     @Override public void onPlayerAttack(PlayableEntity entity, TouchResponseResult result) {
         if (!alive()) return;
         var run = services().gameService(RunState.class);
-        if (Enemy.idleSpin(entity) && entity instanceof AbstractPlayableSprite player) {
+        if (Enemy.idleSpin(entity) && entity instanceof AbstractPlayableSprite player && player.getInvincibleFrames() == 0 && !player.isSuperSonic()) {
             // A crouched spin-dash charge or a slow roll is not an attack: the boss hurts.
             Guard.takeHit(services(), player);
             return;

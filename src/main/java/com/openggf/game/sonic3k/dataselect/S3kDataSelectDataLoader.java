@@ -313,6 +313,9 @@ public final class S3kDataSelectDataLoader implements S3kDataSelectAssetSource {
         System.arraycopy(ram, cursor - SLOT_ICON_BYTES, ram, cursor, PORTRAIT_TRAILER_COPY_BYTES);
 
         Pattern[][] result = new Pattern[Sonic3kConstants.PAL_SAVE_ZONE_CARD_COUNT][];
+        if (ram.length < result.length * SLOT_ICON_BYTES) {
+            throw new IOException("Incomplete save screen portrait data (" + ram.length + " bytes)");
+        }
         for (int iconIndex = 0; iconIndex < result.length; iconIndex++) {
             int start = iconIndex * SLOT_ICON_BYTES;
             byte[] iconBytes = java.util.Arrays.copyOfRange(ram, start, start + SLOT_ICON_BYTES);

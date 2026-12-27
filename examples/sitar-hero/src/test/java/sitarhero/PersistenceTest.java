@@ -24,6 +24,59 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Portable regressions for the authored save and input boundary. */
 class PersistenceTest {
+    @Test void settingsDoNotRestartTheResultsTally() throws Exception {
+        var scene = new SitarScene();
+        scene.enter(context(new MemoryStorage()));
+        scene.screen = SitarScene.Screen.SETTINGS;
+        scene.screenTick = 2;
+        call(scene, "present", SitarScene.Screen.RESULTS, 0, false, 0, false);
+        scene.screen = SitarScene.Screen.RESULTS;
+        call(scene, "present", SitarScene.Screen.SETTINGS, 0, false, 0, true);
+        assertEquals(2, scene.screenTick);
+    }
+
+    @Test void bothPlayersRespectTheSameAutoplayRest() {
+        var scene = new SitarScene();
+        scene.enter(context(new MemoryStorage()));
+        var note = new sitarhero.model.ChartNote(48000, 48000, 1, false, -1, 0);
+        var chart = new sitarhero.model.Chart(List.of(note), 96000, 24000);
+        scene.session = new sitarhero.model.RhythmSession(chart, false, 48000);
+        scene.session2 = new sitarhero.model.RhythmSession(chart, false, 48000);
+        scene.prepared = (ScenePreparedMusic) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{ScenePreparedMusic.class}, (proxy, method, args) -> 48000);
+        assertTrue(scene.debugJump("rest:1:2"));
+        for (var player : List.of(scene.session, scene.session2)) {
+            scene.autoplay(player, 48000);
+            assertEquals(0, player.nextNote());
+        }
+    }
+
+    @Test void lastPixelOfWrappedDialogueAcceptsClicks() throws Exception {
+        var scene = new SitarScene();
+        int bottom = SitarScreens.STORY_TOP + scene.storyBoxHeight(134);
+        var ctor = SceneMouse.class.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        for (int y : new int[]{bottom - 1, bottom}) {
+            var mouse = (SceneMouse) ctor.newInstance(100, y, true, true, true, true,
+                    false, false, false, false, 0, true);
+            assertEquals(y < bottom, scene.overStory(mouse, 320));
+        }
+    }
+
+    @Test void guestRetryKeepsResumeAvailableUntilResults() throws Exception {
+        var scene = new SitarScene();
+        scene.enter(context(new MemoryStorage()));
+        var peer = (ScenePeer) Proxy.newProxyInstance(ScenePeer.class.getClassLoader(),
+                new Class<?>[] {ScenePeer.class}, (proxy, method, args) -> null);
+        scene.online = new sitarhero.net.OnlineMatch(peer, false, List.of("s3k"));
+        scene.screen = SitarScene.Screen.PAUSED;
+        call(scene, "retry");
+        assertEquals(SitarScene.Screen.PAUSED, scene.screen);
+        scene.screen = SitarScene.Screen.RESULTS;
+        call(scene, "retry");
+        assertEquals(SitarScene.Screen.LOBBY, scene.screen);
+    }
+
     @Test void sitarFutureFilesSurviveEntryExitAndSaveRequests() throws Exception {
         MemoryStorage storage = new MemoryStorage();
         storage.files.put("career.txt", "sitar-career=999\nclear=aiz1\n");

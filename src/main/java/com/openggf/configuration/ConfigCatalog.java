@@ -69,6 +69,8 @@ public final class ConfigCatalog {
         put(DISPLAY_HUD_TIME_HUNDREDTHS, of("display", "hudTimeHundredths", BOOL,
                 "Show hundredths of a second in the HUD's TIME (0:00.00), as Sonic CD does; "
                 + "the original three games show whole seconds"));
+        put(DISPLAY_INPUT_VISUALISER, of("display", "inputVisualiser", BOOL,
+                "Show the buttons player one holds on the Mega Drive controller during play"));
         put(DISPLAY_JAPANESE_GRAPHICS, of("display", "japaneseGraphics", BOOL,
                 "Use Japanese names and trademark variants in Sonic 2 and Sonic 3 & Knuckles"));
         put(DISPLAY_SPRITE_SCANLINE_LIMIT, of("display", "spriteScanlineLimit", BOOL,
@@ -96,10 +98,6 @@ public final class ConfigCatalog {
                 "Wide screens: EDGE runs objects to the screen edge; NATIVE keeps gameplay at the native "
                 + "320 pixels and draws the extra width with frozen not-yet-loaded objects",
                 Set.of("EDGE", "NATIVE")));
-        put(OBJECT_SLOT_CAPACITY, ofEnum("objects", "slotCapacity",
-                "Object slots: ROM uses the native table, EXTENDED admits overflow, "
-                + "AUTO enables overflow in widescreen EDGE or when required by a mutator",
-                Set.of("ROM", "EXTENDED", "AUTO")));
         put(WIDESCREEN_DORMANT_STYLE, ofEnum("display", "widescreenDormantStyle",
                 "How NATIVE draw mode shows not-yet-loaded objects in the extra width",
                 Set.of("GREYSCALE", "NORMAL", "HIDDEN")));
@@ -126,6 +124,11 @@ public final class ConfigCatalog {
         put(DISPLAY_INTERPOLATION, of("display", "interpolation", BOOL,
                 "Render-only motion interpolation above the region rate and at fractional Game Speed in levels; "
                 + "adds up to one tick of visual latency; recordings and screenshots stay exact"));
+
+        put(OBJECT_SLOT_CAPACITY, ofEnum("objects", "slotCapacity",
+                "Object slots: ROM uses the native table, EXTENDED admits overflow, "
+                + "AUTO enables overflow in widescreen EDGE or when required by a mutator",
+                Set.of("ROM", "EXTENDED", "AUTO")));
 
         // ui: presentation language never changes persisted keys or game text.
         put(UI_LANGUAGE, of("ui", "language", STRING,

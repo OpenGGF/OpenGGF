@@ -165,10 +165,18 @@ class TestCdStageControlRewind {
             assertFalse(flags.specialStage || flags.ctrlLocked || flags.scrollLock);
             var before = rewind.capture();
 
-            sonic.setCentreX((short) ring.x());
-            runner.stepIdleFrames(1);
-            assertTrue(flags.specialStage && flags.ctrlLocked && flags.scrollLock);
-            runner.stepIdleFrames(3);
+            var requests = new ArrayList<Integer>();
+            GameServices.audio().setRequestObserver((kind, id) -> requests.add(id));
+            try {
+                sonic.setCentreX((short) ring.x());
+                runner.stepIdleFrames(1);
+                assertTrue(flags.specialStage && flags.ctrlLocked && flags.scrollLock);
+                assertEquals(1L, requests.stream().filter(id -> id == 0xAF).count());
+                runner.stepIdleFrames(3);
+                assertEquals(1L, requests.stream().filter(id -> id == 0xAF).count());
+            } finally {
+                GameServices.audio().setRequestObserver(null);
+            }
             var during = rewind.capture();
             var expected = flashSlots(runner);
             assertTrue(expected.getFirst() >= 0, "the contact created a flash");

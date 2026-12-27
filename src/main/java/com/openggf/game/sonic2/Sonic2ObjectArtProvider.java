@@ -46,7 +46,7 @@ import java.util.logging.Logger;
  * This provider lazily initializes the art loader when first needed, obtaining the ROM
  * from RomManager.
  */
-public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutSource,
+public class Sonic2ObjectArtProvider implements ObjectArtProvider, com.openggf.game.LookSheetSource, HudSatLayoutSource,
         com.openggf.level.metadata.ObjectArtPreviewSource,
         com.openggf.game.presentation.RomSceneArtSource,
         com.openggf.game.internal.TeamSuperShieldArt,
@@ -626,10 +626,18 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         }
         sheets.put(key, sheet);
         PatternSpriteRenderer renderer = new PatternSpriteRenderer(sheet);
-        renderers.put(key, renderer);
-        rendererKeys.add(key);
-        sheetOrder.add(sheet);
-        rendererOrder.add(renderer);
+        PatternSpriteRenderer previous = renderers.put(key, renderer);
+        if (previous == null) {
+            rendererKeys.add(key);
+            sheetOrder.add(sheet);
+            rendererOrder.add(renderer);
+        } else {
+            // Same-zone reloads rebuild sheets from the new level tiles. Results has
+            // a renderer key but a separate atlas, so only use the regular upload order.
+            int index = rendererOrder.indexOf(previous);
+            sheetOrder.set(index, sheet);
+            rendererOrder.set(index, renderer);
+        }
     }
 
     @Override
@@ -1033,6 +1041,10 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         return artData;
     }
 
+    @Override public ObjectSpriteSheet loadLookSheet(String key) throws IOException {
+        return Sonic2PlcArtRegistry.lookSheet(key, artLoader);
+    }
+
     @Override public java.util.Map<String, ObjectSpriteSheet> editorPreviewSheets(Level level) {
         return level == null || artLoader == null ? java.util.Map.of()
                 : java.util.Map.of("platform", artLoader.loadGenericPlatformASheet(level, level.getZoneIndex()));
@@ -1065,7 +1077,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         }
 
         // Only register for HTZ
-        int zoneIndex = level.getZoneIndex();
+        int zoneIndex = com.openggf.level.AuthoredRules.homeZone(level);
         if (zoneIndex != Sonic2ZoneConstants.ROM_ZONE_HTZ) {
             return;
         }
@@ -1089,7 +1101,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
             return;
         }
 
-        int zoneIndex = level.getZoneIndex();
+        int zoneIndex = com.openggf.level.AuthoredRules.homeZone(level);
         if (zoneIndex != Sonic2ZoneConstants.ROM_ZONE_MTZ
                 && zoneIndex != 0x05) {
             return;

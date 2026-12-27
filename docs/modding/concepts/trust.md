@@ -7,8 +7,8 @@ Changing any byte changes the hash and requires a new grant.
 
 ## First-party bundled mods: a deliberate narrowing
 
-Each bundle has a build-pinned enable default: Time Attack starts enabled; MICA
-and TALON starts disabled. A saved player choice takes precedence.
+The desktop build enables the Time Attack and Boss Rush examples at first.
+The MICA and TALON example starts disabled. Your saved choices take precedence.
 
 Mods bundled with an OpenGGF build are the one exception to the explicit-grant rule.
 The build packages each first-party mod with `ggfmod package --warnings error` and

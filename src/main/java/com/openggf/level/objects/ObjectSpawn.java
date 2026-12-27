@@ -47,11 +47,12 @@ public record ObjectSpawn(
                 throw new IllegalArgumentException("Object key owner does not match spawn owner");
             }
         }
+        int divisor = authoredProperties instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.Creation ? 2 : 1;
         if (authoredProperties != null) {
             if (!authoredProperties.objectKey().equals(objectKey))
                 throw new IllegalArgumentException("Authored properties do not match the placement's object key");
-            if ((long) x + authoredProperties.width() > 0x10000L
-                    || (long) y + authoredProperties.height() > 0x1000L)
+            if ((long) x + authoredProperties.width() / divisor > 0x10000L
+                    || (long) y + authoredProperties.height() / divisor > 0x1000L)
                 throw new IllegalArgumentException("Authored gizmo region exceeds native world coordinates");
         }
     }

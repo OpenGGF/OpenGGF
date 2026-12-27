@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Purpose: verify native frame palette, alpha, geometry and handoff contracts.
-Inputs: art root containing frames.yaml, palette.yaml and recipe.json.
+Inputs: art root containing frames.yaml, palette.yaml and a local or production recipe.
 Origin: 2026-11-08 original-character mod W7; deliberately avoids Java/ROM builds.
 """
 import argparse
 import hashlib
 import json
+import tempfile
 from collections import Counter
 from pathlib import Path
 from PIL import Image
@@ -16,7 +17,10 @@ def verify(root):
     manifest=json.loads((root/'frames.yaml').read_text())
     palette=json.loads((root/'palette.yaml').read_text())['colors']
     expected=sum(palette,[])
-    core_path = root/'native-pose-core.json'
+    source = root
+    if not (root/'recipe.json').is_file() and root.name == 'sheet' and root.parent.parent.name == 'art':
+        source = root.parents[2]/'production'/root.parent.name
+    core_path = source/'native-pose-core.json'
     core = json.loads(core_path.read_text())['frames'] if core_path.exists() else {}
     assert all(v in LEVELS for c in palette for v in c)
     ids=set()
@@ -46,8 +50,7 @@ def verify(root):
             assert len(set(boundary))>1, (f['id'],'uniform sticker contour')
             assert boundary.count(1)<len(boundary)/2, (f['id'],'dominant ink contour')
         if 'source_asset' in provenance:
-            import hashlib
-            assert hashlib.sha256((root/provenance['source_asset']).read_bytes()).hexdigest()==provenance['source_sha256'], f['id']
+            assert hashlib.sha256((source/provenance['source_asset']).read_bytes()).hexdigest()==provenance['source_sha256'], f['id']
         if 'native_size' in provenance:
             geometry=provenance.get('geometry_reference',provenance['reference'])
             assert list(im.size)==geometry['size'], f['id']
@@ -70,11 +73,15 @@ def verify(root):
         test.putpixel((x,y),(0,0,0,255))
     keyed=remove_background(test,[255,255,255])
     assert keyed.getpixel((0,0))[3]==0 and keyed.getpixel((2,2))[3]==255
-    def hashes():
-        return {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (root/'frames').glob('*.png')}
-    before=hashes()
-    build(root/'recipe.json')
-    assert before==hashes(),'Recipe did not reproduce committed frames byte-for-byte'
+    def hashes(directory):
+        return {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (directory/'frames').glob('*.png')}
+    before = hashes(root)
+    with tempfile.TemporaryDirectory() as directory:
+        rebuilt = Path(directory)
+        build(source/'recipe.json', output=rebuilt)
+        after = hashes(rebuilt)
+        changed = sorted(name for name in before.keys() | after.keys() if before.get(name) != after.get(name))
+        assert not changed, f'Recipe did not reproduce committed frames byte-for-byte: {changed}'
     assert len(before)==len(ids),'Stale frame files'
     print('PASS: palette, binary alpha, ink outline, geometry, core coverage, key removal, deterministic rebuild')
     print(dict(sorted(counts.items())))

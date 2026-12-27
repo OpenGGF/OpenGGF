@@ -21,7 +21,6 @@ import java.util.List;
  * <p>A layout entry without a state ID reads the shared scratch state 0 (MoveWallObject_0_Routine0, objects/r4/move_wall.asm:29-38), which a
  * respawn-tracked entry model cannot hold; such an entry always takes the first-load path.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjMoveWall extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     /** MoveWallObject_0_Routine0: move.w #$3C,obj.var_2a; addq.b #2,obj.routine (MoveWallObject_0_Routine0, objects/r4/move_wall.asm:43-44). */
     private static final int WAIT_FRAMES = 0x3C;

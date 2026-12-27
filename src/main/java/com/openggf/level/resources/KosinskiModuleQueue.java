@@ -158,7 +158,7 @@ public final class KosinskiModuleQueue
     private long capturedRevision;
     private WeakReference<Level> capturedOwner;
     private int capturedPatternCount;
-    private Watch capturedPixels;
+    private TiledRange[] capturedTiles;
     private List<DmaWriteState> pendingRestoreBaseline;
     private List<DmaWriteState> pendingRestoreImage;
 
@@ -169,9 +169,13 @@ public final class KosinskiModuleQueue
 
     private void invalidatePatternImage() {
         dmaRevision++;
-        if (capturedPixels != null) capturedPixels.invalidate();
-        capturedPixels = null;
+        releaseCapturedTiles();
         capturedOwner = null;
+    }
+
+    private void releaseCapturedTiles() {
+        if (capturedTiles != null) for (TiledRange range : capturedTiles) range.release();
+        capturedTiles = null;
     }
 
     /**
@@ -477,48 +481,58 @@ public final class KosinskiModuleQueue
         // Never retain a replaced act or assume an arbitrary mod target is stable.
         PatternTarget tracked = dmaTarget instanceof PatternTarget target ? target : null;
         Level owner = tracked != null ? tracked.patternOwner() : null;
-        if (owner != null && capturedPixels != null && capturedPixels.isCurrent()
-                && capturedRevision == dmaRevision && capturedOwner.get() == owner
-                && capturedPatternCount == owner.getPatternCount()) {
-            return capturedPatternImage;
+        if (owner == null || capturedRevision != dmaRevision || capturedOwner == null
+                || capturedOwner.get() != owner || capturedPatternCount != owner.getPatternCount()) {
+            releaseCapturedTiles();
         }
-        if (capturedPixels != null) capturedPixels.invalidate();
-        Watch watch = owner != null ? new Watch() : null;
+        TiledRange[] tiles = capturedTiles;
+        // Published again only after every range succeeds, so a failed read
+        // cannot leave a half-updated image for the next capture to trust.
+        capturedTiles = null;
+        if (owner != null && tiles == null) {
+            tiles = new TiledRange[ranges.size()];
+            for (int i = 0; i < tiles.length; i++) tiles[i] = new TiledRange(ranges.get(i));
+        }
         List<DmaWriteState> previous = capturedPatternImage;
         ArrayList<DmaWriteState> changed = ranges.size() == previous.size()
                 ? null : new ArrayList<>(ranges.size());
         for (int i = 0; i < ranges.size(); i++) {
             DmaRange range = ranges.get(i);
-            int length = range.length();
-            byte[] current = watch == null
-                    ? dmaTarget.read(range.destination(), length)
-                    : tracked.read(range.destination(), length, watch);
-            if (current == null || current.length != length) {
-                throw new IllegalStateException("DMA target returned "
-                        + (current == null ? "null" : current.length + " bytes")
-                        + " for a " + length + "-byte snapshot read");
-            }
             DmaWriteState prior = i < previous.size() ? previous.get(i) : null;
-            if (prior == null || prior.destinationVramBytes() != range.destination()
-                    || !Arrays.equals(prior.data, current)) {
-                if (changed == null) {
-                    changed = new ArrayList<>(ranges.size());
-                    changed.addAll(previous.subList(0, i));
+            if (tiles == null || tiles[i].refresh(tracked)) {
+                byte[] current = tiles != null ? tiles[i].image
+                        : requireLength(dmaTarget.read(range.destination(), range.length()), range.length());
+                if (prior == null || prior.destinationVramBytes() != range.destination()
+                        || !Arrays.equals(prior.data, current)) {
+                    if (changed == null) {
+                        changed = new ArrayList<>(ranges.size());
+                        changed.addAll(previous.subList(0, i));
+                    }
+                    // The target may reuse its read buffer and the tiled image is
+                    // patched in place. The record takes the sole defensive copy,
+                    // and only for a changed range.
+                    prior = new DmaWriteState(range.destination(), current);
                 }
-                // The target may reuse its read buffer. The record takes the
-                // sole defensive copy, and only for a changed range.
-                prior = new DmaWriteState(range.destination(), current);
             }
             if (changed != null) changed.add(prior);
         }
         if (changed != null) capturedPatternImage = List.copyOf(changed);
-        capturedPixels = watch;
         if (owner != null) {
+            capturedTiles = tiles;
             if (capturedOwner == null || capturedOwner.get() != owner) capturedOwner = new WeakReference<>(owner);
             capturedPatternCount = owner.getPatternCount();
             capturedRevision = dmaRevision;
         }
         return capturedPatternImage;
+    }
+
+    private static byte[] requireLength(byte[] read, int length) {
+        if (read == null || read.length != length) {
+            throw new IllegalStateException("DMA target returned "
+                    + (read == null ? "null" : read.length + " bytes")
+                    + " for a " + length + "-byte snapshot read");
+        }
+        return read;
     }
 
     @Override
@@ -590,6 +604,46 @@ public final class KosinskiModuleQueue
     }
 
     private record DmaRange(int destination, int length) { }
+
+    /**
+     * Private working copy of one captured range. Animated art rewrites a few
+     * tiles of a range that can hold hundreds, so each block of tiles has its
+     * own watch and only the blocks written since the last capture are read.
+     * The image is patched in place and never leaves the queue uncopied.
+     */
+    private static final class TiledRange {
+        private static final int BLOCK_BYTES = 16 * 32;
+        private final int destination;
+        private final byte[] image;
+        private final Watch[] blocks;
+
+        TiledRange(DmaRange range) {
+            destination = range.destination();
+            image = new byte[range.length()];
+            blocks = new Watch[(image.length + BLOCK_BYTES - 1) / BLOCK_BYTES];
+        }
+
+        /** Returns whether any block had to be read again. */
+        boolean refresh(PatternTarget target) {
+            boolean read = false;
+            for (int block = 0; block < blocks.length; block++) {
+                if (blocks[block] != null && blocks[block].isCurrent()) continue;
+                int offset = block * BLOCK_BYTES;
+                int length = Math.min(BLOCK_BYTES, image.length - offset);
+                Watch watch = new Watch();
+                byte[] current = requireLength(target.read(destination + offset, length, watch), length);
+                System.arraycopy(current, 0, image, offset, length);
+                blocks[block] = watch;
+                read = true;
+            }
+            return read;
+        }
+
+        /** Frees the watch slots the patterns hold for this image. */
+        void release() {
+            for (Watch watch : blocks) if (watch != null) watch.invalidate();
+        }
+    }
 
     /**
      * Owns disjoint primitive byte runs. Adjacent runs stay separate on writes

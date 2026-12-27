@@ -173,7 +173,8 @@ public final class RuinsSession implements RewindSnapshottable<RuinsSession.Snap
         b.alive=false; take(index); puff(b.x,b.y);
         var section=RuinsSystem.section(game); section.popped++; section.freed++; game.free();
         game.xp(starpost.core.Skills.BOPPING,10); game.restoreBySpeed(RuinsRules.BOP_MOMENTUM);
-        if(RuinsRules.dropsScrap(game,rng)) drop("scrap",1,b.x,b.y);
+        int scrap=RuinsRules.scrapYield(game,rng);
+        if(scrap>0) drop("scrap",scrap,b.x,b.y);
         String part=starpost.museum.Finds.ruinsPart(b.kind,rng); if(part!=null) drop(part,1,b.x,b.y);
         String name=switch(chamber.band) {
             case RuinsRules.MARBLE -> rng.nextInt(2)==0?"ricky":"rocky";

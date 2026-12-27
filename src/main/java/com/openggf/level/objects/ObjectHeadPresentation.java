@@ -27,8 +27,11 @@ final class ObjectHeadPresentation {
     static long presentation(ObjectInstance owner, ObjectServices services) {
         if (services == null) return NATIVE;
         var source=WorldSessionPolicyAccess.getService(services.worldSession(),ObjectHeadScaleSource.class);
-        var player=services.spriteManager()==null?null:services.spriteManager().getMainPlayable();
-        int percent=source==null||owner.headPresentationRole()==ObjectHeadRole.NONE?100:source.percent(owner.headPresentationRole(),player==null?0:player.getRingCount());
+        int percent=100;
+        if(source!=null&&owner.headPresentationRole()!=ObjectHeadRole.NONE) {
+            var player=services.spriteManager()==null?null:services.spriteManager().getMainPlayable();
+            percent=source.percent(owner.headPresentationRole(),player==null?0:player.getRingCount());
+        }
         var metadata=owner.presentationMetadata();
         var role=role(metadata);
         var runtime=com.openggf.game.mutators.LivePresentationRuntime.from(services.worldSession());

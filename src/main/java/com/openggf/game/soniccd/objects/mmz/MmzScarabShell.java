@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.mmz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -14,7 +13,6 @@ import java.util.List;
  * the beetle moves to its own position every call, three frames after its own, drawn in front of the player (priority 3).
  * It is deleted when the beetle is gone.
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 final class MmzScarabShell extends MmzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** oVar2A: the beetle's slot, which the shell tests each turn (objects/r8/scarab.asm:476-477). */
     private int beetleSlot = -1;

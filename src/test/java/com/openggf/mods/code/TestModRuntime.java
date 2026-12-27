@@ -56,6 +56,7 @@ class TestModRuntime {
         }
     }
 
+    /** Not even with a signature from the official store. */
     @Test
     void playerWithoutAnIsolatedLoaderNeverLinksTrustedCode() throws Exception {
         ModDescriptor descriptor = descriptor("owner", List.of(), "example.owner.Entry");
@@ -66,7 +67,7 @@ class TestModRuntime {
                     return new ModValidationReport(List.of());
                 }, ModInputLimits.production(), () -> ModClassLoaderFactory.LocalCode.NONE, () -> null);
         try (ModRuntime runtime = player.create(new EffectiveModCatalog(List.of(descriptor)),
-                Set.of("owner"), com.openggf.mods.BundledModSource.EMPTY)) {
+                Set.of("owner"), com.openggf.mods.BundledModSource.EMPTY, signed -> true)) {
             assertTrue(runtime.owners().isEmpty());
             assertEquals(new ModRuntime.Rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,
                     ModClassLoaderFactory.ISOLATED_ONLY), runtime.rejectedOwners().get("owner"));
@@ -86,7 +87,7 @@ class TestModRuntime {
                 (ignored, snapshot) -> new ModValidationReport(List.of()), ModInputLimits.production(),
                 () -> ModClassLoaderFactory.LocalCode.BUILT_IN, () -> null);
         try (ModRuntime runtime = player.create(new EffectiveModCatalog(List.of(builtIn, external)),
-                Set.of("built-in", "external"), bundled)) {
+                Set.of("built-in", "external"), bundled, unsigned -> false)) {
             assertEquals(List.of("built-in"), runtime.owners());
             assertSame(ClassWriter.class, runtime.loadOwned("built-in", ClassWriter.class.getName()));
             assertThrows(ClassNotFoundException.class,
@@ -127,7 +128,7 @@ class TestModRuntime {
                 (ignored, snapshot) -> { throw new AssertionError("Workers never validate by host path"); },
                 ModInputLimits.production(), () -> ModClassLoaderFactory.LocalCode.ANY, () -> worker);
         try (ModRuntime runtime = factory.create(new EffectiveModCatalog(List.of(dependency, owner)),
-                Set.of("dependency", "owner"), com.openggf.mods.BundledModSource.EMPTY)) {
+                Set.of("dependency", "owner"), com.openggf.mods.BundledModSource.EMPTY, signed -> true)) {
             assertEquals(List.of("dependency[]", "owner[true]"), requests);
             assertEquals(List.of("dependency", "owner"), runtime.owners());
             Class<?> shared = runtime.loadOwned("dependency", "example.shared.Same");
@@ -158,7 +159,7 @@ class TestModRuntime {
                 (ignored, snapshot) -> new ModValidationReport(List.of()),
                 ModInputLimits.production(), () -> ModClassLoaderFactory.LocalCode.NONE, () -> worker);
         try (ModRuntime runtime = factory.create(new EffectiveModCatalog(List.of(refused, dependent)),
-                Set.of("refused", "dependent"), com.openggf.mods.BundledModSource.EMPTY)) {
+                Set.of("refused", "dependent"), com.openggf.mods.BundledModSource.EMPTY, signed -> true)) {
             assertTrue(runtime.owners().isEmpty());
             assertEquals(List.of("refused"), attempts);
             assertEquals(new ModRuntime.Rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,

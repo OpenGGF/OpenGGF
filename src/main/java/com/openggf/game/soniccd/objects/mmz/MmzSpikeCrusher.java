@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.mmz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
@@ -24,7 +23,6 @@ import java.util.List;
  * R82x clearing the centre part's {@code oVar34} on landing (trap_2.asm:336-342, trap_3.asm:315-321), a field nothing
  * else reads.
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzSpikeCrusher extends MmzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional,
         SpawnRewindRecreatable {
     /** byte_20CF22 (objects/r8/trap_2.asm:180-236): subtype to part style, R82x. Entries 0-5 (the Y table has six rows). */

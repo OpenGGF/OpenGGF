@@ -41,6 +41,21 @@ class TestEditorHistory {
     }
 
     @Test
+    void history_saysWhetherThereIsSomethingToRedo() {
+        EditorHistory history = new EditorHistory();
+        EditorCommand nothing = new EditorCommand() {
+            @Override public void apply() { }
+            @Override public void undo() { }
+        };
+        history.execute(nothing);
+        assertFalse(history.hasRedoEntries());
+        history.undo();
+        assertTrue(history.hasRedoEntries());
+        history.execute(nothing);
+        assertFalse(history.hasRedoEntries(), "A new edit takes the place of what was undone");
+    }
+
+    @Test
     void history_undoRetainsCommandWhenUndoThrows() {
         StringBuilder log = new StringBuilder();
         EditorHistory history = new EditorHistory();

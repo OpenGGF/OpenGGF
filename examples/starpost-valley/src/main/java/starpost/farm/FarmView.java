@@ -433,20 +433,24 @@ public final class FarmView {
     private void work(Game game, Plot plot, int row, int column) {
         Item held = game.inventory.selectedId() == null ? null : game.item(game.inventory.selectedId());
         if (game.farm.ripe(game.catalog, plot)) {
-            CropDef crop = game.farm.harvest(game.catalog, plot);
+            CropDef crop = game.catalog.crop(plot.crop);
             Item produce = game.item(crop.produce());
+            long before = game.rng.snapshot();
             int count = crop.yield();
             if (game.has("supergrower") && game.rng.nextInt(10) == 0) {
                 count *= 2;
-                shell.toast(shell.t("farm.double_harvest"));
             }
-            game.xp(starpost.core.Skills.FARMING, 1 + produce.price() / 10);
-            int leftover = game.inventory.add(produce, count);
-            if (leftover > 0) {
+            if (!game.inventory.fits(produce, count)) {
+                game.rng.restore(before);
                 shell.toast(shell.t("farm.no_room_for", java.util.Map.of(
                         "item", starpost.core.Msg.itemName(shell.messages(), produce))));
+                return;
             }
-            shell.pickup(produce, count - leftover);
+            game.farm.harvest(game.catalog, plot);
+            if (count > crop.yield()) shell.toast(shell.t("farm.double_harvest"));
+            game.xp(starpost.core.Skills.FARMING, 1 + produce.price() / 10);
+            game.inventory.add(produce, count);
+            shell.pickup(produce, count);
             shell.sfx(Sfx.GRAB);
             marked(row, column);
             return;
