@@ -46,7 +46,8 @@ under the matching area heading; see the
 - **Mutators** keep your existing preferences file if it cannot be read.
   Changes still work for the current session.
 - **Boss Rush** keeps the floor under you if you reach the Casino Night
-  capsule before Eggman leaves.
+  capsule before Eggman leaves. You can also Spin Dash and jump between
+  fights without getting stuck on an endless stretch of floor.
 - **Time Attack and Boss Rush** save new settings and custom routes separately
   if the original file is damaged or too large to read. Your next edit can
   replace a damaged recovery file without touching the original. Removing
