@@ -169,6 +169,23 @@ class TestPendingModStateEditor {
         assertTrue(disabled.trustsSha256(descriptor.sha256()));
     }
 
+    /** Every mod starts out listed as off, so an untouched one must not turn off what another window turned on. */
+    @Test
+    void anotherWindowsChoiceForAModNeverSavedBeforeIsKept() {
+        Path root = temp.toAbsolutePath().normalize();
+        var scanned = List.of(descriptor("one"), descriptor("two"));
+        var first = new ModStateStore(root);
+        var second = new ModStateStore(root);
+        var a = new PendingModStateEditor(first.load().state(), scanned, first);
+        var b = new PendingModStateEditor(second.load().state(), scanned, second);
+        a.enable("one");
+        assertInstanceOf(ModStateSaveResult.Saved.class, a.save());
+        b.enable("two");
+        assertInstanceOf(ModStateSaveResult.Saved.class, b.save());
+        assertEquals(java.util.Set.of("one", "two"), new ModStateStore(root).load().state().entries().stream()
+                .filter(ModState.Entry::enabled).map(ModState.Entry::id).collect(java.util.stream.Collectors.toSet()));
+    }
+
     @Test
     void discardRestoresLatestSuccessfulSaveAndRetainsRestartRequirement() {
         var editor = new PendingModStateEditor(ModState.EMPTY, List.of(descriptor("known")),

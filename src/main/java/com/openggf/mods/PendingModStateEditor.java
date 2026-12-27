@@ -205,7 +205,7 @@ public final class PendingModStateEditor {
 
     public synchronized ModStateSaveResult save() {
         requireWritable();
-        ModStateSaveResult result = store.save(persistable(pending));
+        ModStateSaveResult result = store.save(persistable(pending), persistable(saved));
         if (result instanceof ModStateSaveResult.Saved) saved = pending;
         return result;
     }

@@ -13,6 +13,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.CopyOption;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -77,11 +78,17 @@ public final class ModStateStore {
         return statePath;
     }
 
+    private static final int LOCK_ATTEMPTS = 100;
+    private static final long LOCK_RETRY_MILLIS = 20;
+
     private boolean unresolvedRead;
+    /** The file as this store last read or wrote it; null before the first of those. */
+    private ModState known;
 
     public synchronized LoadResult load() {
         LoadResult result = loadState(true);
         unresolvedRead = result.message().isPresent() && result.quarantinedPath().isEmpty();
+        known = unresolvedRead ? null : result.state();
         return result;
     }
 
@@ -116,8 +123,62 @@ public final class ModStateStore {
         InvalidMetadata(String message) { super(message); }
     }
 
-    public synchronized ModStateSaveResult save(ModState state) {
+    /** Saves the whole state, keeping what another game window changed since this store last read the file. */
+    public ModStateSaveResult save(ModState state) {
+        return save(state, null);
+    }
+
+    /**
+     * Saves the changes from {@code before} to {@code state}. {@code before} is what the player's
+     * edits started from, which may hold defaults that were never in the file. If another game
+     * window saved in the meantime, only those changes replace what it wrote.
+     */
+    public synchronized ModStateSaveResult save(ModState state, ModState before) {
         Objects.requireNonNull(state, "state");
+        synchronized (ModStateStore.class) {
+            try {
+                ensureWritableRoot();
+            } catch (IOException | SecurityException error) {
+                return new ModStateSaveResult.Failed(safeMessage(error));
+            }
+            try (FileChannel lock = lockFile()) {
+                return saveLocked(state, before);
+            } catch (IOException | SecurityException error) {
+                return new ModStateSaveResult.Failed(safeMessage(error));
+            }
+        }
+    }
+
+    /**
+     * The open lock file. It is held by one process at a time and stays on disk, as deleting it
+     * would let two windows lock different files. A disk without locks still gets the merge.
+     */
+    private FileChannel lockFile() throws IOException {
+        FileChannel channel = FileChannel.open(root.resolve(".modstate.lock"), StandardOpenOption.CREATE,
+                StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+        boolean opened = false;
+        try {
+            for (int attempt = 0; attempt < LOCK_ATTEMPTS && !opened; attempt++) {
+                if (attempt > 0) Thread.sleep(LOCK_RETRY_MILLIS);
+                try {
+                    opened = channel.tryLock() != null;
+                } catch (OverlappingFileLockException heldInThisProcess) {
+                    // Wait for it like any other holder.
+                } catch (IOException | UnsupportedOperationException noLocksHere) {
+                    opened = true;
+                }
+            }
+            if (!opened) throw new IOException(UiMessages.text("launch.ui.save_failed_try_again"));
+            return channel;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while waiting to save mod choices", interrupted);
+        } finally {
+            if (!opened) channel.close();
+        }
+    }
+
+    private ModStateSaveResult saveLocked(ModState state, ModState before) {
         if (unresolvedRead) {
             // The draft was built from EMPTY. Retry without moving any file.
             // Even a successful read needs a fresh editor if it reveals saved
@@ -125,6 +186,14 @@ public final class ModStateStore {
             LoadResult retry = loadState(false);
             if (retry.message().isPresent() || !retry.state().entries().isEmpty()) {
                 return new ModStateSaveResult.Failed(UiMessages.text("menu.mods.settings_unreadable"));
+            }
+        } else if (known != null) {
+            LoadResult current = loadState(false);
+            if (current.message().isPresent()) {
+                return new ModStateSaveResult.Failed(UiMessages.text("menu.mods.settings_unreadable"));
+            }
+            if (!current.state().equals(known) && !current.state().entries().isEmpty()) {
+                state = state.mergedOnto(current.state(), before == null ? known : before, known);
             }
         }
         RootIdentity identity = null;
@@ -135,7 +204,6 @@ public final class ModStateStore {
                 throw new IOException("Serialized mod state exceeds metadata byte limit");
             }
             parse(encoded);
-            ensureWritableRoot();
             identity = RootIdentity.capture(root);
             files.checkpoint(Boundary.AFTER_ROOT_CAPTURE, root);
             identity.verify();
@@ -154,6 +222,7 @@ public final class ModStateStore {
             identity.verify();
             validateOwnedStateFile(statePath, temporary.fileKey(), encoded, staging);
             unresolvedRead = false;
+            known = state;
             return new ModStateSaveResult.Saved();
         } catch (IOException | SecurityException error) {
             return new ModStateSaveResult.Failed(safeMessage(error));

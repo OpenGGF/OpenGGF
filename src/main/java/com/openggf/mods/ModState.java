@@ -77,6 +77,65 @@ public record ModState(int formatVersion, List<Entry> entries) {
         return new ModState(CURRENT_FORMAT_VERSION, reconciled);
     }
 
+    /**
+     * This state's changes applied to {@code current}, which another game window saved.
+     * {@code before} is what these changes started from. {@code known} is the file as it was then:
+     * it tells an entry the other window removed or added from one that was never saved.
+     */
+    ModState mergedOnto(ModState current, ModState before, ModState known) {
+        Map<String, Entry> theirs = byId(current);
+        Map<String, Entry> old = byId(before);
+        Map<String, Entry> file = byId(known);
+        Map<String, Entry> merged = new LinkedHashMap<>();
+        for (Entry mine : entries) {
+            Entry other = theirs.get(mine.id());
+            Entry was = old.get(mine.id());
+            if (other == null) {
+                if (!file.containsKey(mine.id()) || !sameChoice(mine, was)) merged.put(mine.id(), mine);
+                continue;
+            }
+            boolean enabled = was != null && mine.enabled() == was.enabled() ? other.enabled() : mine.enabled();
+            Entry grant = was != null && sameTrust(mine, was) ? other : mine;
+            merged.put(mine.id(), new Entry(mine.id(), enabled, 0, grant.trusted(), grant.trustedJarSha256()));
+        }
+        Map<String, Entry> mineById = byId(this);
+        for (Entry other : current.entries()) {
+            boolean removedHere = !mineById.containsKey(other.id()) && old.containsKey(other.id())
+                    && sameChoice(other, file.get(other.id()));
+            if (!removedHere) merged.putIfAbsent(other.id(), other);
+        }
+        boolean reordered = !commonOrder(this, old).equals(commonOrder(before, mineById));
+        Set<String> order = new LinkedHashSet<>();
+        for (ModState first : reordered ? List.of(this, current) : List.of(current, this)) {
+            first.entries().forEach(entry -> order.add(entry.id()));
+        }
+        order.retainAll(merged.keySet());
+        List<Entry> ordered = new ArrayList<>(order.size());
+        for (String id : order) {
+            Entry entry = merged.get(id);
+            ordered.add(new Entry(id, entry.enabled(), ordered.size(), entry.trusted(), entry.trustedJarSha256()));
+        }
+        return new ModState(CURRENT_FORMAT_VERSION, ordered);
+    }
+
+    private static Map<String, Entry> byId(ModState state) {
+        Map<String, Entry> entries = new LinkedHashMap<>();
+        state.entries().forEach(entry -> entries.put(entry.id(), entry));
+        return entries;
+    }
+
+    private static List<String> commonOrder(ModState state, Map<String, Entry> shared) {
+        return state.entries().stream().map(Entry::id).filter(shared::containsKey).toList();
+    }
+
+    private static boolean sameChoice(Entry one, Entry other) {
+        return other != null && one.enabled() == other.enabled() && sameTrust(one, other);
+    }
+
+    private static boolean sameTrust(Entry one, Entry other) {
+        return one.trusted() == other.trusted() && Objects.equals(one.trustedJarSha256(), other.trustedJarSha256());
+    }
+
     public Set<String> trustedCodeOwners(List<? extends ModCatalogEntry> scanned) {
         Map<String, ModDescriptor> descriptors = uniqueDescriptors(scanned);
         Set<String> trusted = new LinkedHashSet<>();
