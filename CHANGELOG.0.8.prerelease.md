@@ -63,6 +63,7 @@ under the matching area heading; see the
 - Discord Rich Presence now names the mod when you play its game, scene, mode or level. Character and graphics changes keep the original game name.
 - **Mystic Cave in Sonic 2** has swing traps that react at the left edge. Once triggered,
   they keep swinging and can hurt you on contact.
+- **Hill Top in Sonic 2** keeps falling fireballs active below the camera until they reach the floor or leave the level.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
