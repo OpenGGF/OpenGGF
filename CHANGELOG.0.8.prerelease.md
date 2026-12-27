@@ -86,6 +86,7 @@ under the matching area heading; see the
 - **Spring previews** show the idle pose for horizontal and diagonal Sonic 2 springs.
 - **Special Stage debug completion** now awards the required ring count for your Sonic 2 stage and team.
 - **Two-player pause controls** keep the slow-motion unlock when entering competition in Sonic 2.
+- **Hill Top debug view** marks both damaging lava surfaces in red.
 - **When OpenGGF closes after an error, the next launch says so.** On Windows,
   Linux and macOS, an error the crash page cannot show (running out of memory, a
   stack overflow, or a second error while the crash page is open) used to close
