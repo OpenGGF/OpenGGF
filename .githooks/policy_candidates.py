@@ -33,6 +33,12 @@ def small_blob(git, ref, path):
 
 
 def content_candidates(git, rows, ref, manifest):
+    # A textconv driver can introduce a home path that is absent from the blob.
+    # Only skip the per-path diffs when Git confirms no driver is configured.
+    if subprocess.run(['git', 'config', '--get-regexp', r'^diff\..*\.textconv$'],
+                      stdout=subprocess.DEVNULL).returncode != 1:
+        yield from rows
+        return
     # Prefix verification applies even to a final blob with no home paths.
     protected = Path(manifest).read_bytes()
     for path in rows:

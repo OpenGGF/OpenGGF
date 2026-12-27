@@ -259,6 +259,15 @@ class SnapshotPolicyTests(unittest.TestCase):
         head = self.commit('remove bad path')
         self.assert_policy(self.base, self.base, head, 'feature/paths', 'machine-local')
 
+    def test_batch_keeps_paths_introduced_by_git_text_conversion(self):
+        self.write('.gitattributes', 'doc/*.txt diff=fixture\n')
+        self.write('doc/example.txt', 'neutral\n')
+        self.base = self.commit('text conversion baseline')
+        self.git('config', 'diff.fixture.textconv', "sed 's|LOCAL|/ho" + "me/example/project|'")
+        self.ordinary_changes()
+        self.write('doc/example.txt', 'LOCAL\n')
+        self.assert_staged_policy('machine-local')
+
     def test_batch_never_exempts_symlinks_or_small_disallowed_payloads(self):
         self.ordinary_changes()
         link = self.repo / 'src/link.txt'
