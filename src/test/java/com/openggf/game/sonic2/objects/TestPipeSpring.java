@@ -4,8 +4,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import com.openggf.level.objects.*;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.game.PlayableEntity;
-import java.util.List;
 import static org.mockito.Mockito.*;
 
 class TestPipeSpring {
@@ -13,7 +11,6 @@ class TestPipeSpring {
         var services = mock(ObjectServices.class, RETURNS_DEEP_STUBS);
         var main = mock(AbstractPlayableSprite.class);
         var other = mock(AbstractPlayableSprite.class);
-        when(services.playerQuery().playersFor(any(ObjectPlayerParticipationPolicy.class))).thenReturn(List.of(main, other));
         var spring = new PipeExitSpringObjectInstance(new ObjectSpawn(160, 112, 0x7B, 0, 0, false, 0), "spring");
         spring.setServices(services);
         when(services.playerQuery().nativeP2OrNull()).thenReturn(other);
@@ -24,9 +21,17 @@ class TestPipeSpring {
         scripts.setAccessible(true);
         when(services.renderManager().getAnimations(anyString())).thenReturn(
                 (com.openggf.sprites.animation.SpriteAnimationSet) scripts.invoke(art));
+        var solids = services.solidExecution();
+        when(solids.resolveSolidNowAll()).thenReturn(
+                new com.openggf.game.solid.SolidCheckpointBatch(spring, java.util.Map.of()));
         spring.update(1, main);
         assertFalse(spring.isSolidFor(main));
         for (int i = 0; i < 6; i++) spring.update(i + 2, main);
         assertTrue(spring.isSolidFor(main));
+        // Only the initial idle tick may collide. The last tick displayed
+        // frame two after its collision pass had already been skipped.
+        verify(solids, times(1)).resolveSolidNowAll();
+        spring.update(8, main);
+        verify(solids, times(2)).resolveSolidNowAll();
     }
 }

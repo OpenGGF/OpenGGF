@@ -16,10 +16,9 @@ import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
-import com.openggf.level.objects.SolidContact;
-import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SpringBounceHelper;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -47,7 +46,7 @@ import java.util.List;
  * as the player passes underneath through the tube.
  */
 public class PipeExitSpringObjectInstance extends BoxObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // Obj7B is always upright and launches vertically; it has no horizontal facing.
 
     // Animation IDs matching Ani_obj7B in the disassembly
@@ -89,26 +88,6 @@ public class PipeExitSpringObjectInstance extends BoxObjectInstance
                 renderManager != null ? renderManager.getAnimations(Sonic2ObjectArtKeys.ANIM_PIPE_EXIT_SPRING) : null,
                 ANIM_IDLE,
                 mappingFrame);
-    }
-
-    @Override
-    public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        if (player == null) {
-            return;
-        }
-
-        // Prevent re-triggering while player is already springing
-        if (player.getSpringing()) {
-            return;
-        }
-
-        // ROM: Only trigger when player is standing on the spring
-        if (!contact.standing()) {
-            return;
-        }
-
-        applySpring(player);
     }
 
     /**
@@ -238,12 +217,30 @@ public class PipeExitSpringObjectInstance extends BoxObjectInstance
     }
 
     @Override
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
+    }
+
+    @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         ensureInitialized();
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         // loc_29648 (s2.asm:56526-56546) and loc_29686 (s2.asm:56548-56563)
         // both compare against the animation from before either player's request.
         int preceding = animationState.getAnimId();
+        // Obj7B_Main (s2.asm:56503-56524) tests the incoming mapping frame
+        // before either proximity request advances the animation.
+        if (mappingFrame != 1) {
+            var contacts = checkpointAll().perPlayer();
+            for (var entry : contacts.entrySet()) {
+                if (entry.getValue().standingNow() && entry.getKey() instanceof AbstractPlayableSprite rider
+                        && !rider.getSpringing()) {
+                    applySpring(rider);
+                    // loc_296C2 (s2.asm:56571-56574) clears prev_anim on launch.
+                    preceding = ANIM_IDLE;
+                }
+            }
+        }
         if (player != null && preceding != ANIM_RAISED && isPlayerInTubeBelow(player)) {
             animationState.setAnimId(ANIM_RAISED);
         }
