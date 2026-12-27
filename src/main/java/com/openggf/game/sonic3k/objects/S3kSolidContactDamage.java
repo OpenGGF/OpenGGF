@@ -25,7 +25,14 @@ final class S3kSolidContactDamage {
         if (ySpeed != 0) {
             player.move((short) 0, (short) -ySpeed);
         }
-        if (player.isCpuControlled()) {
+        hurtDirectly(services, player, sourceX, cause, vIntRunCount, player.isCpuControlled());
+    }
+
+    // HurtCharacter_Directly (sonic3k.asm:179905-179910) skips sub_24280's
+    // Y correction. The caller already resolved immunity and the native slot.
+    static void hurtDirectly(ObjectServices services, PlayableEntity player, int sourceX,
+                             DamageCause cause, int vIntRunCount, boolean sidekick) {
+        if (sidekick) {
             player.applyHurt(sourceX, cause);
             return;
         }

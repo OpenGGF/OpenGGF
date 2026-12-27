@@ -92,8 +92,8 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
     private static final int[][] PUFFS = {
             {-0x0C, 4}, {0x0C, 4}, {-8, -4}, {8, -4}, {0, -4}, {-4, 4}, {4, 4}};
 
-    /** ROM {@code routine(a0)}: 2 hovering, 4 falling, 6 settled, 8 attached. */
-    private int routine = 2;
+    /** ROM {@code routine(a0)}: 0 setup, 2 hovering, 4 falling, 6 settled, 8 attached. */
+    private int routine;
     /** ROM {@code $2E(a0)}. */
     private int timer = HOVER_FRAMES;
     /** ROM {@code $44(a0)} as an index, so the blob carries it: 1 = P1, 2 = P2, 0 = none. */
@@ -102,8 +102,8 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
     private int collisionProperty;
     /** ROM {@code status(a0)} bit 7: the puffs read it to start dispersing. */
     private boolean dispersing;
-    /** ROM {@code $38(a0)} bit 2: set only by the spindash escape. */
-    private boolean escapedBySpindash;
+    /** ROM {@code $38(a0)} bit 2: set by a spindash escape or a lethal drain. */
+    private boolean scatterPuffs;
     private boolean scatterFacingLeft;
     /** ROM {@code $3C(a0)} / {@code $3D(a0)} inside {@code Check_LRControllerShake}. */
     private int shakeReversalsLeft;
@@ -161,6 +161,8 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
         // sub_8FF8C may change routine, but the already-dispatched routine still runs
         // its tail: Obj_Wait decrements the new timer, or falling still moves/lands.
         switch (routine) {
+            // loc_8FDD8 (sonic3k.asm:196841-196849) only sets up the cloud and puffs.
+            case 0 -> routine = 2;
             case 2 -> {
                 consumeContact(playerEntity);
                 hover();
@@ -233,9 +235,7 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
             return;
         }
         if (escapedWithDash(player)) {
-            escapedBySpindash = true;
-            scatterFacingLeft = player.getDirection() == com.openggf.physics.Direction.LEFT;
-            expire();
+            scatter(player);
             return;
         }
         if (shakenOff(player)) {
@@ -246,6 +246,12 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
         motion.y = player.getCentreY() & 0xFFFF;
         applySlowDown(player);
         drainRing(player);
+    }
+
+    private void scatter(PlayableEntity player) {
+        scatterPuffs = true;
+        scatterFacingLeft = player.getDirection() == com.openggf.physics.Direction.LEFT;
+        expire();
     }
 
     private boolean escapedWithDash(PlayableEntity player) {
@@ -323,9 +329,16 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
             return;
         }
         if (rings - 1 < 0) {
-            // loc_88258: the cloud becomes the killer.
-            player.applyHurtOrDeath(getCentreX(), com.openggf.game.DamageCause.NORMAL, false);
-            expire();
+            // loc_88258 (sonic3k.asm:184606-184614) calls Kill_Character directly.
+            if (player instanceof AbstractPlayableSprite sprite) {
+                if (!sprite.getDead() && !com.openggf.game.LevelDebugPlacement.isActiveFor(sprite)) {
+                    sprite.applyForcedDeath(com.openggf.game.DamageCause.NORMAL);
+                }
+            } else {
+                player.applyHurtOrDeath(getCentreX(), com.openggf.game.DamageCause.NORMAL, false);
+            }
+            // Nonzero return also falls through loc_8FE82 (sonic3k.asm:196891-196897).
+            scatter(player);
             return;
         }
         services().levelGamestate().setRings(rings - 1);
@@ -349,8 +362,8 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
 
     /** {@code Go_Delete_Sprite}: the body watches {@code status} bit 7 to breathe another. */
     private void expire() {
+        // Go_Delete_Sprite (sonic3k.asm:179227-179231) schedules deletion for next dispatch.
         dispersing = true;
-        ObjectLifetimeOps.expireDynamic(this);
     }
 
     // ===== TouchResponseListener: sub_8FF8C =====
@@ -439,8 +452,8 @@ public final class ToxomisterCloudInstance extends AbstractObjectInstance
     }
 
     /** ROM {@code $38(a0)} bit 2. */
-    public boolean escapedBySpindash() {
-        return escapedBySpindash;
+    boolean shouldScatterPuffs() {
+        return scatterPuffs;
     }
 
     /** ROM {@code $3C(a0)}. */

@@ -69,7 +69,7 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
             case 4 -> {
                 PlayableEntity target=nearest(player);
                 if(target!=null && Math.abs((short)(target.getCentreX()-x))<0x60){
-                    flip=target.getCentreX()>=x;routine=6;timer=0x3E;callback=0x76B86;
+                    flip=targetIsRight(target);routine=6;timer=0x3E;callback=0x76B86;
                     spawnChild(() -> new SozMinibossChild(getSpawn(),this,SozMinibossChild.COVER,0));
                 }
             }
@@ -96,7 +96,7 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
                 if(--timer<0){routine=22;script=0x77482;callback=0x76DE6;xVel=0;yVel=0;}
                 else {
                     PlayableEntity target=nearest(player);
-                    if(target!=null && (target.getCentreX()>=x)!=flip){routine=20;script=0x77452;callback=0x76DA8;}
+                    if(target!=null && targetIsRight(target)!=flip){routine=20;script=0x77452;callback=0x76DA8;}
                 }
             }
             case 20 -> {
@@ -166,6 +166,8 @@ public final class SozMinibossInstance extends SozMinibossSprite implements Spaw
     }
     private static boolean allocated(AbstractObjectInstance child){return child!=null && !child.isDestroyed();}
     private void applyPoseOffset(){int dx=(byte)romByte(0x772E2+animCursor),dy=(byte)romByte(0x772E3+animCursor);x+=flip?-dx:dx;y+=dy;}
+    // Find_SonicTails (sonic3k.asm:178339-178361) leaves d0 zero for aligned centres.
+    private boolean targetIsRight(PlayableEntity target){return (short)(x-target.getCentreX())<0;}
     private PlayableEntity nearest(PlayableEntity leader){
         PlayableEntity second=services().playerQuery().nativeP2OrNull();
         if(leader==null)return second;if(second==null)return leader;
