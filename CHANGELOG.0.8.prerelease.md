@@ -188,6 +188,8 @@ under the matching area heading; see the
 - **Playable art verification** rebuilds frames in a temporary folder, so a
   mismatch leaves your PNGs and manifest intact. The MICA check reads its
   recipe from the production folder.
+- **Gameplay captures** and the mutator stage probe write audio in blocks.
+  This cuts file operations without changing the samples or their timing.
 - **Bundled mods** keep their own classes and resources when two project
   folders share a name.
 - **The PowerShell character sample** writes the runner image inside the

@@ -72,6 +72,26 @@ On macOS GLFW must own the first thread, which `exec:java` cannot give it: run t
 (the dependency classpath from `mvn dependency:build-classpath`).
 Use a task directory outside the repository for captures the user should keep.
 
+### Short capture runs
+
+For stills from one continuous input, boot once. For example, to inspect
+frames 40, 85 and 160, add these flags to the same capture command.
+
+```text
+--frames 161 --capture-from 40 --every 161 --stills 40,85,160 --no-video
+```
+
+The stride starts at frame 40 and puts the next regular picture beyond
+the end of the run. The other two requests still render. Check `state.csv`
+for early termination. For audio, keep every frame from zero at 60 fps.
+
+For a few short runs with different inputs known in advance, queue the
+driver once with `agent-run`. Run the captures in sequence, with a fresh JVM,
+preference root and output directory for each. Budget for the largest run
+and the total duration. A driver already inside a reservation can use
+`maven_queue.py --no-agent-run` to retain the worktree lock. Leave the
+queue between batches, or when the next input depends on inspecting a result.
+
 | Flag | Default | Meaning |
 | --- | --- | --- |
 | `--game s1\|s2\|s3k\|scd` | `s3k` | Use configuration or `--rom <path>` for cartridges. CD uses the disc properties above and rejects `--rom` and `--native-pcm`. |
