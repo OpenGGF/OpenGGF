@@ -7,9 +7,11 @@ import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
 import com.openggf.game.sonic3k.Sonic3kWaterDataProvider;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.objects.CutsceneKnucklesCnz2BInstance;
 import com.openggf.game.sonic3k.objects.MGZTriggerPlatformObjectInstance;
 import com.openggf.level.Palette;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -23,6 +25,56 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kEventLimits {
+    @Test
+    void cameraRectangleOnlyGatesEntryToTheSecondKnucklesScene() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(ZONE_CNZ, 1).build();
+        fixture.stepIdleFrames(2);
+        var camera = GameServices.camera();
+        var player = camera.getFocusedSprite();
+        camera.setFrozen(true);
+        camera.setY((short) 0x990);
+        camera.setX((short) 0x46E1);
+        player.setCentreX((short) 0x4760);
+        player.setCentreY((short) 0xA00);
+        fixture.stepIdleFrames(3);
+        var scenes = GameServices.level().getObjectManager().activeObjectsOfType(CutsceneKnucklesCnz2BInstance.class);
+        assertEquals(1, scenes.size());
+        var knuckles = scenes.getFirst();
+        try {
+            knuckles.update(1, player);
+            assertEquals(0, knuckles.getRoutine());
+            assertFalse(knuckles.isDestroyed());
+
+            camera.setX((short) 0x46E0);
+            knuckles.update(2, player);
+            assertTrue(player.isControlLocked());
+            assertEquals(2, knuckles.getRoutine());
+
+            // One pixel past the entry rectangle, still looking at the same encounter.
+            camera.setX((short) 0x46E1);
+            player.setCentreX((short) 0x4728);
+            player.setAir(true);
+            knuckles.update(3, player);
+            knuckles.update(4, player);
+            assertEquals(AbstractPlayableSprite.INPUT_RIGHT, player.getForcedInputMask());
+            player.setCentreX((short) 0x4760);
+            knuckles.update(5, player);
+            assertEquals(0, player.getForcedInputMask());
+            assertEquals(6, knuckles.getRoutine());
+            for (int tick = 6; tick < 512 && !knuckles.isDestroyed(); tick++) {
+                if (knuckles.getRoutine() == 0xE) camera.setY((short) (knuckles.getY() - 0x161));
+                knuckles.snapshotPreUpdatePosition();
+                knuckles.update(tick, player);
+            }
+            assertTrue(knuckles.isDestroyed(), "running scene releases the shaft walk");
+            assertFalse(player.isControlLocked());
+            assertEquals(0, player.getForcedInputMask());
+        } finally {
+            knuckles.releasePlayersForVisualDirection();
+            CutsceneKnucklesCnz2BInstance.clearActiveInstanceForTests();
+        }
+    }
+
     @Test
     void returningToTheWaterGateAfterRestoreRearmsTheShake() {
         var events = load(ZONE_AIZ, 1).getAizEvents();

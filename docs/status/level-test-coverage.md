@@ -14,7 +14,8 @@ covers changing player pictures, powered colours and scripted spins.
 [TestS3kEventLimits](../../src/test/java/com/openggf/game/sonic3k/events/TestS3kEventLimits.java)
 checks Angel Island's fire and battleship during death, both battleship art
 queues, water after restore and the Knuckles water gates. It also checks
-Carnival Night's second tunnel refresh and Marble Garden's retreat from the
+Carnival Night's second tunnel refresh, control returning after the Knuckles
+scene crosses its entry boundary and Marble Garden's retreat from the
 drill, left camera limit and both vertical platform speeds. The checks stage
 the event states. They do not establish how often a run reaches them.
 

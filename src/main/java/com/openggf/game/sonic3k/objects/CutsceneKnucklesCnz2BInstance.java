@@ -145,7 +145,10 @@ public class CutsceneKnucklesCnz2BInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        if (!passesNativeCameraRangeGate()) {
+        // Check_CameraInRange (sonic3k.asm:180524-180548) replaces the entry
+        // point with the continuation. Once loc_62528 locks input, leaving the
+        // rectangle must not suspend the routine that returns control.
+        if (phase == Phase.INIT && !passesNativeCameraRangeGate()) {
             return;
         }
         if (phase == Phase.INIT && isPlayerKnuckles()) {

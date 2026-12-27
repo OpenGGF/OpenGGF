@@ -79,7 +79,9 @@ under the matching area heading; see the
 - **Marble Garden** lets the camera rise again when you turn back at the
   second drill. The left edge stays locked during the terrain change and
   the stone head starts its platform moving on the same frame.
-  **Carnival Night** keeps the camera in the tunnel between acts.
+  **Carnival Night** keeps the camera in the tunnel between acts. The second
+  Knuckles scene in Act 2 gives control back even if the camera moves past
+  the point where the scene started.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
 - **When OpenGGF closes after an error, the next launch says so.** On Windows,
