@@ -1,3 +1,157 @@
+# OpenGGF 0.8.20261227
+
+27 December 2026. Fixes crashes and lost saves in 0.8, reduces the work each
+frame takes on Android, and corrects Sonic CD's goal posts, generators and good
+endings. Time Attack gameplay and Mod API 0.8.0 are unchanged, so players on
+all three 0.8 releases can race each other in the same rooms, and mods made
+for 0.8 need no changes.
+
+## Crashes and lost saves
+
+- **Sonic 2 with a borrowed game:** the first title screen demo and
+  **2 PLAYER VS** no longer crash when **Borrow from** is set. The demo starts by
+  itself, so waiting on the title screen was enough to crash 0.8. These
+  two-player acts now always use Sonic 2's own Sonic and Tails. Borrowing comes
+  back when you return to the title screen.
+- **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
+  longer closes the level.
+- **Sonic CD title screen:** holding A after the cloud cheat no longer crashes.
+- **Slay the Robotnik** no longer crashes when you land on the boss at the end
+  of an act. You can also return to the title after a victory or defeat.
+- **Level editor:** **Import art** works in every desktop download, and **Export
+  playable campaign** works in the JARs again. Choosing either one in a JAR used
+  to close the game.
+- **Sonic 3 & Knuckles saves:** choosing a save the game cannot read in Delete
+  mode now leaves it untouched. It used to be deleted without asking.
+- **Eggman's Sky** opens expeditions it used to refuse after a warp, saves your
+  current position, and leaves cargo that doesn't fit at the wreck. If **Save and
+  Quit** fails, the menu stays open so you can try again.
+- **Starfall Frontier** keeps saves made just as an enemy falls, and keeps its
+  backup when it can't read it.
+- **Boss Rush and Time Attack** no longer overwrite custom routes or settings
+  they can't read. Boss Rush keeps its save warning visible on the results screen.
+- **Mutator Lab and MICA and TALON** can save their settings on Windows. If a
+  save fails, you can still start, resume, restart or return to the games menu.
+- **When OpenGGF closes after an error, the next launch says so.** On Windows,
+  Linux and macOS, some errors used to close the game with no message and no
+  file. OpenGGF now tries to save a crash report in `crash-reports/` first. The
+  games menu names the report the next time you start. A crash inside a graphics
+  driver is not covered.
+- **When a mod fails, the games menu says so.** It names the mod that was turned
+  off and the crash report saved for it. This works on desktop and Android.
+
+## Android
+
+- **Sound after a stall:** the app skips sound that is still waiting after a
+  long pause in play, and drops old sound when another app takes over the
+  speaker.
+- **Short stalls:** with FPS and Display Pacing on Auto, the app can draw fewer
+  pictures for a moment so the game and sound catch up.
+- **Less work per frame:** sound is prepared on a second thread, and the sound
+  chips, terrain, touch controls, menus and settings take less processor or
+  graphics time. How much this helps depends on the phone. We have measured it on
+  one phone and on emulators.
+- **Performance (Fast FM)** is a new choice in the setup guide. It uses a 4:3
+  picture and turns off rewind and interpolation. The guide also says that
+  **Stock** needs more processor time, because it uses Accurate FM.
+- **Performance report:** open **Settings → Advanced → Performance report** and
+  play for 30 seconds where the game slows down. You can then share the text
+  file. Nothing is sent unless you share it.
+- **Main menu:** it is centred and fills the height between display cutouts and
+  gesture bars, with the wide layout on wide screens.
+- **Memory:** with rewind off, the app no longer reserves about 11 MiB for a
+  60-second sound history.
+- **Starting up:** the loading text stays still until the first picture appears.
+
+## Sonic 1 and Sonic 2
+
+- **SEGA screens in widescreen:** the white background fills the screen and
+  fades out with the logo. In Sonic 2, Sonic now dashes in and out at the real
+  edges of the screen.
+- **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon
+  on the results screen instead of Sonic's.
+
+## Sonic 3 & Knuckles
+
+- **Save select** keeps its normal colours when you open it again after going
+  back to the title screen.
+- **Angel Island intro:** the lives icon returns to its normal colours when
+  Sonic uses another game's sprites or moves. It used to stay gold.
+- **Competition menus and results in widescreen** keep their 4:3 shape in the
+  middle of the screen instead of stretching. The **Blue Spheres** menu and
+  results in **Extras** do too.
+
+## Sonic CD preview
+
+- **Goal posts and robot generators** are drawn in every zone and time period.
+  Most stages left them invisible or drew them from the wrong tiles. The same fix
+  restores missing spikes, floating blocks, springs, water door splashes and two
+  swings in Palmtree Panic act 2's past.
+- **Good futures:** winning the seventh Time Stone at the end of act 2 now takes
+  you to the good future boss. The results screen shows the whole message again,
+  including "FUTURE IN ZONE" and the number.
+- **Things you have changed stay changed:** a destroyed robot generator leaves
+  its wreck on screen, and broken monitors stay broken when you backtrack.
+- **Time travel:** passing a goal clears any time travel you had armed.
+- **Collision Chaos:** you can see Amy while she waits for you. She and Metal
+  Sonic turn as soon as you cross their path. Restarting the act after Metal
+  Sonic takes her no longer repeats the chase.
+- **Sounds:** checkpoints, the giant ring and exploding robot generators play the
+  sounds they were missing.
+- **Stardust Speedway act 3 in widescreen:** the background street lamps no
+  longer slide near the ends of the act.
+- **Colours:** Metallic Madness stops cycling its colours as the final boss scene
+  fades to white, and Tidal Tempest's geyser sets the water colours when it
+  appears.
+- **Disc errors:** OpenGGF tries a CHD block that fails to decode again before giving
+  up. If it still fails, the launch screen names the file, block and codec and
+  points to **Settings → Files**. 0.8.20261226 said **ROM NOT FOUND** even when it
+  had found the disc.
+
+## Boss Rush and Time Attack
+
+- **Boss Rush** never shows an act's Egg Capsule. After the Ice Cap, Mushroom
+  Hill and Sandopolis act 2 bosses it used to appear on the way to the next
+  fight and then vanish.
+- **Time Attack** can race your 0.7 act ghosts again. Beat your old time and the
+  original goes into an archive beside the new record. Damaged or newer ghosts
+  are kept there too, so you can carry on saving best times.
+- **Retry key:** Time Attack recovers your latest retry key from an older
+  installation. Back cancels choosing a new key, and leaving a solo run no longer
+  starts a retry.
+
+## Mods
+
+- **Slay the Robotnik:** you can leave a Starpost when your relics rule out every
+  action. Losing your last HP in an event uses a spare life or ends the run. Shop
+  discounts and several combat bonuses now do what their descriptions say.
+- **Starfall Frontier:** menu and toolbar clicks match what is on screen, and
+  treasure rooms no longer bury shrines.
+- **Opening the OpenGGF JAR as a mod** now explains that it is the game itself
+  and how to start it.
+- **Starting up:** mods that are switched off are checked when you open **Mods**
+  instead of at every launch.
+
+## Multiplayer
+
+- **Room browser and race display:** the browser handles quick page changes, and
+  distant runners and long lap lists stay visible.
+- **Official rooms** no longer accept a build with local changes, or one that
+  doesn't know which commit it was made from, as an official release. The
+  release downloads still race each other as before.
+- **For people who run a racing server:** the master repairs damaged recordings
+  on upload and retries if it can't save a verdict. One failed maintenance step
+  no longer stops the later ones. Malformed admin requests are refused. Update
+  the server to get these fixes.
+
+## Installation and tools
+
+- **Opening a JAR with an older Java version** tells you which version opened it
+  and links to Java 25. This works with Java 8 to 24. Windows used to say only
+  "A Java Exception has occurred."
+- **Mod guides:** a new lesson shows how to [make a one-button game in 30 minutes](docs/modding/quickstarts/sweet-spot.md).
+  Several examples in the other guides that didn't build are corrected.
+
 # OpenGGF 0.8.20261226
 
 26 December 2026. Fixes three crashes in 0.8.20261225, four Boss Rush fights
