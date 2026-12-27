@@ -309,6 +309,22 @@ public final class SetupGuideLibrary {
         return find(file, false, games, false);
     }
 
+    /** A disc can change while the scan completes or the player considers a replacement. */
+    static Findings recheckHosted(Findings found, List<Game> games) {
+        for (Game game : games) {
+            if (!game.hosted()) continue;
+            var choice = found.best(game.id()).filter(Finding::usable).orElse(null);
+            if (choice == null) continue;
+            var latest = inspect(choice.file(), List.of(game));
+            if (latest.stream().anyMatch(Finding::usable)) continue;
+            var checked = new ArrayList<>(found.findings());
+            checked.remove(choice);
+            checked.addAll(0, latest);
+            found = new Findings(checked, found.notice());
+        }
+        return found;
+    }
+
     static Findings find(Path selection, boolean folder, List<Game> games, boolean preferComposite) throws IOException {
         return findings(discover(selection, folder, preferComposite), folder, games);
     }
@@ -356,7 +372,6 @@ public final class SetupGuideLibrary {
         Map<SonicConfiguration, Object> writes = new LinkedHashMap<>();
         List<Game> added = new ArrayList<>();
         List<Conflict> conflicts = new ArrayList<>();
-        boolean anyAvailable = games.stream().anyMatch(current::available);
         Path folder = null;
         for (Game game : games) {
             Optional<Finding> found = findings.best(game.id()).filter(Finding::usable);
@@ -376,7 +391,8 @@ public final class SetupGuideLibrary {
             added.add(game);
             if (folder == null && !game.hosted()) folder = file.getParent();
         }
-        if (!anyAvailable && folder != null) writes.put(SonicConfiguration.ROMS_DIRECTORY, folder.toString());
+        if (folder != null && games.stream().noneMatch(current::available))
+            writes.put(SonicConfiguration.ROMS_DIRECTORY, folder.toString());
         return new Plan(writes, added, conflicts);
     }
 
@@ -392,10 +408,15 @@ public final class SetupGuideLibrary {
 
     /** A game's status for the guide's list, combining the live library with this visit's findings. */
     public static Status status(Game game, Current current, Findings findings, boolean upgrade) {
-        if (current.available(game)) return upgrade ? Status.KEPT : game.hosted() ? Status.FOUND : Status.READY;
+        return status(game, current.available(game), findings, upgrade);
+    }
+
+    static Status status(Game game, boolean available, Findings findings, boolean upgrade) {
+        if (available) return upgrade ? Status.KEPT : game.hosted() ? Status.FOUND : Status.READY;
         if (findings == null) return Status.MISSING;
         return findings.best(game.id()).map(f -> switch (f.kind()) {
-            case READY -> game.hosted() ? Status.FOUND : Status.READY;
+            // A successful scan can outlive the file. Only the current library can offer Play.
+            case READY -> Status.MISSING;
             case INCOMPLETE -> Status.INCOMPLETE;
             case OTHER_RELEASE -> Status.WRONG_RELEASE;
             case UNREADABLE -> Status.UNREADABLE;
