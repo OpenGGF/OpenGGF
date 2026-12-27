@@ -82,6 +82,8 @@ under the matching area heading; see the
   drawn in front of the fight. In widescreen the doors clear the whole visible
   arena.
 - Discord Rich Presence now names the mod when you play its game, scene, mode or level. Character and graphics changes keep the original game name.
+- **Star Light Zone** has its foreground girders back. In Sonic CD,
+  Quartz Quadrant 2 changes its background scroll at the right point.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and

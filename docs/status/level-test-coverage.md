@@ -1478,6 +1478,12 @@ results supersede the earlier unclosed-new-ring blocker, while fullaux, four
 native debris, broader SST/configuration/cold/BK2 and Root's composed validation
 remain open. Prior R1–R6 numbers retain their historical source/coverage limits.
 
+`TestS1Pylon` checks both edges of the Star Light 1 girder at two camera
+positions above and below Sonic. `TestQqzBackgroundSwap` checks the second
+Quartz Quadrant 2 scroll change in the Present, with the other three periods
+checked at initialisation. Both use a 320-pixel view. Wider views, map
+reloads and complete approaches remain open.
+
 The [Sonic 1 lost-ring checks](../architecture/validation/levels/s1-lost-ring-motion.md)
 cover all 44 recorded ordinary segments at 320 pixels. They distinguish
 the completed trajectories from interruptions, pickup sparks and other
