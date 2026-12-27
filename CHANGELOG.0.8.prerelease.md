@@ -6,10 +6,6 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- **Rewinding in Oil Ocean** restores how far each player has sunk, so you
-  have the same time left to jump out. After a rewind the camera follows
-  you out of the boss arena as it did on the first pass.
-
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
 
@@ -76,6 +72,11 @@ under the matching area heading; see the
 - **Sonic CD enemies and platforms:** outside Palmtree Panic they switch to a new
   area's art on a game step. With in-between frames on, one could show the wrong
   tiles for a moment as the camera crossed into the next area.
+- **Rewinding in Oil Ocean** restores how far each player has sunk, so you
+  have the same time left to jump out. After a rewind the camera follows
+  you out of the boss arena as it did on the first pass.
+- **Mystic Cave** stops the rumble when the drill stops shaking the screen,
+  even if you rewind during the descent.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
 - **When OpenGGF closes after an error, the next launch says so.** On Windows,
