@@ -27,7 +27,6 @@ import com.openggf.physics.ObjectTerrainUtils;
  * Level/Collision Check.asm:157-175). Shipped
  * {@code FixBugs = 0}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjYago extends TtzBadnik {
     private static final int FLOOR_CLEARANCE = 5;
     private static final int CRAWL_TIME = 0x500000;

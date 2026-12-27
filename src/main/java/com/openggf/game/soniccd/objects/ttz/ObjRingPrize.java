@@ -20,7 +20,6 @@ import java.util.List;
  * collected on touch ({@code oColType $47}: the touch advances the routine, {@code RingPrizeObject_0_Routine4} then runs
  * {@code CollectRing} and the sparkle animation). It deletes itself after $FF frames or below the bottom boundary.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjRingPrize extends TtzObject implements TouchResponseProvider, TouchResponseListener, ObjectVisualFacing.NonDirectional,
         SpawnRewindRecreatable {
     static final int TILE = 0xA7AE;

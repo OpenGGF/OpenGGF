@@ -10,7 +10,6 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
  * position, ID and priority minus one, frame {@code oSubtype}, size {@code $18}/{@code $10} (:80-99), and is
  * deleted when its body is no longer object $21.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjSasoriGun extends QqzObject implements SpawnRewindRecreatable {
     /** obj.var_2a: the body's slot ({@code move.w a0,obj.var_2a(a1)}, objects/r5/sasori.asm:71). */
     private int bodySlot;

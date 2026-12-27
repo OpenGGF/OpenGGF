@@ -43,6 +43,9 @@ under the matching area heading; see the
   water doors in the stages that lost them, the diagonal springs of Collision
   Chaos, Quartz Quadrant, Stardust Speedway and Metallic Madness, and two swings
   in Palmtree Panic act 2's past.
+- **Sonic CD enemies and platforms:** outside Palmtree Panic they switch to a new
+  area's art on a game step. With in-between frames on, one could show the wrong
+  tiles for a moment as the camera crossed into the next area.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
 - **When OpenGGF closes after an error, the next launch says so.** On Windows,
