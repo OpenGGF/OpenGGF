@@ -76,7 +76,7 @@ public class KnucklesRespawnStrategy implements SidekickRespawnStrategy {
             edgeX = cameraX - 32;
         } else {
             // Moving left — enter from right edge
-            edgeX = cameraX + 320 + 32;
+            edgeX = cameraX + (camera != null ? camera.getWidth() : com.openggf.configuration.SimulationViewport.NATIVE_WIDTH) + 32;
         }
 
         sidekick.setX((short) edgeX);

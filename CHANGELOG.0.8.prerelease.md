@@ -129,6 +129,14 @@ under the matching area heading; see the
 - **Level restarts** clear the smash bonus chain and reset the Wing
   Fortress fire colours. Turning Super again in the same Sonic 2 act
   keeps the countdown to the next ring loss.
+- **Companions** return in front of scenery and use the widescreen edge for
+  walk-ins and glides. Tails can release a passenger on landing without
+  losing flight. Holding jump or Start on the second controller recalls
+  him in Sonic 2 and Sonic 3 & Knuckles.
+
+- **Movement sounds** now play during competition, flight and recovery.
+  Knuckles jumps off walls silently. Super music starts with the transformation
+  effect, and Knuckles keeps his normal colours for two more palette updates.
 
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.

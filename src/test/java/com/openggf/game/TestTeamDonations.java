@@ -582,6 +582,27 @@ class TestTeamDonations {
 
     @Test
     @RequiresRom(SonicGame.SONIC_3K)
+    void nativeTransformationStartsMusicAndEffectBeforePaletteRelease() {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
+        var controller = fixture.sprite().getSuperStateController();
+        var audio = GameServices.audio();
+        var requests = new java.util.ArrayList<Integer>();
+        int music = com.openggf.game.sonic3k.audio.Sonic3kMusic.INVINCIBILITY.id;
+        int effect = Sonic3kSfx.SUPER_TRANSFORM.id;
+        try {
+            audio.setRequestObserver((kind, id) -> {
+                if (id == music || id == effect) requests.add(id);
+            });
+            controller.debugActivate();
+            assertEquals(com.openggf.sprites.playable.SuperState.TRANSFORMING, controller.getState());
+            assertEquals(List.of(music, effect), requests);
+        } finally {
+            audio.setRequestObserver(com.openggf.audio.AudioRequestObserver.NONE);
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
     void unavailableTransformationAudioDoesNotInterruptNativeSuperActivation() {
         var fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
         var controller = fixture.sprite().getSuperStateController();

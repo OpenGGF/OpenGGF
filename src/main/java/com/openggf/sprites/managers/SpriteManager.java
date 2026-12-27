@@ -820,24 +820,16 @@ public class SpriteManager implements PlayableSstDispatcher {
 		int p1Held = !suppressInput ? p1.heldMask() : 0;
 		int p1Pressed = !suppressInput ? p1.pressedMask() : 0;
 		int p1ActionPressedMask = !suppressInput ? p1.actionPressedMask() : 0;
-		// Controller 2 input (Tails CPU manual override / sidekick respawn).
-		// ROM convention:
-		//   Ctrl_2_held    = bits currently pressed THIS frame
-		//   Ctrl_2_logical = bits that just transitioned from up to down ("just-pressed")
-		// SidekickCpuController treats them differently: e.g. updateCatchUpFlight
-		// uses controller2Logical (edge-detect) to fire the early A/B/C/START
-		// trigger, while the manual-control timer uses controller2Held.
+		// TailsCPU_Spawning (s2.asm:39109-39112) and Tails_Catch_Up_Flying
+		// (sonic3k.asm:26514-26517) read held A/B/C/Start, even after the press edge.
 		int p2Held = 0;
-		int p2Logical = 0;
+		int p2Pressed = 0;
 		int p2ActionPressedMask = 0;
 		if (!suppressInput) {
 			PlayerInputState p2 = physicalControllerSample(handler.logical().player2());
-			p2Held = p2.heldMask();
-			p2Logical = p2.pressedMask();
+			p2Held = PlayableSpriteInternalAccess.controller2Mask(p2.heldMask(), p2.startHeld());
+			p2Pressed = PlayableSpriteInternalAccess.controller2Mask(p2.pressedMask(), p2.startPressed());
 			p2ActionPressedMask = p2.actionPressedMask();
-			if (p2.startPressed()) {
-				p2Logical |= 0x20;
-			}
 		}
 		boolean recordedDebugInput = liveDebugInputSuppressed && handler.hasLogicalOverride();
 		boolean allowLiveDebugInput = !liveDebugInputSuppressed;
@@ -892,7 +884,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 						frameCounter,
 						currentObjectDispatchOrdinal()),
 				new InitialPlayableInput(
-						p1Held, p1Pressed, p1ActionPressedMask, p2Held, p2Logical, p2ActionPressedMask, true),
+						p1Held, p1Pressed, p1ActionPressedMask, p2Held, p2Pressed, p2ActionPressedMask, true),
 				testButton,
 				speedUp,
 				slowDown,
@@ -1791,8 +1783,8 @@ public class SpriteManager implements PlayableSstDispatcher {
         int held;
         int pressed;
         if (actor != null) {
-            held = actor.heldMask();
-            pressed = actor.pressedMask();
+            held = PlayableSpriteInternalAccess.controller2Mask(actor.heldMask(), actor.startHeld());
+            pressed = PlayableSpriteInternalAccess.controller2Mask(actor.pressedMask(), actor.startPressed());
         } else if (secondController) {
             held = input.p2Held();
             pressed = input.p2Pressed();
@@ -2531,7 +2523,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 				if (main.isRightPressed()) mainCarryInput |= AbstractPlayableSprite.INPUT_RIGHT;
 				if (main.isJumpJustPressed()) mainCarryInput |= AbstractPlayableSprite.INPUT_JUMP;
 			}
-			playable.getTailsCarryController().updateAfterTailsCollision(mainCarryInput);
+			// loc_14534 (sonic3k.asm:27378-27387) consumes pickup delay
+			// only from flight. JumpHeight activation is still the jump pass.
+			var carry = playable.getTailsCarryController();
+			if (carry.isCarryingMainCharacter() || PlayableSpriteInternalAccess.isFlyingAfterIntroRelease(playable)
+					|| !(playable.getMovementManager() instanceof PlayableSpriteMovement movement)
+					|| movement.ranTailsFlightThisFrame()) {
+				carry.updateAfterTailsCollision(mainCarryInput);
+			}
 		}
 		// Obj01_Control calls Sonic_Display / Sonic_Super immediately after
 		// movement, before Sonic_RecordPos, Sonic_Water and Sonic_Animate

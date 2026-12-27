@@ -40,6 +40,31 @@ class TestTailsFlightController {
     }
 
     @Test
+    void landingPassengerLeavesManualCarrierFlyingWithPickupCooldown() {
+        var sonic = new com.openggf.sprites.playable.Sonic("sonic", (short) 100, (short) 128);
+        GameServices.sprites().clearAllSprites();
+        GameServices.sprites().addSprite(sonic, "sonic");
+        tails.setCpuControlled(true);
+        GameServices.sprites().addSprite(tails, "tails");
+        tails.setAir(true);
+        flight.activate();
+        sonic.setObjectControlled(true);
+        sonic.setAir(false);
+        var carry = tails.getTailsCarryController();
+        carry.restore(new com.openggf.sprites.playable.TailsCarryController.Snapshot(
+                (short) 0, (short) 0, true, false, 0,
+                com.openggf.sprites.playable.TailsCarryController.CarryContext.MANUAL));
+
+        carry.updateAfterTailsCollision(0);
+
+        assertTrue(flight.isActive());
+        assertEquals(240, tails.getDoubleJumpProperty() & 0xFF);
+        assertFalse(sonic.isObjectControlled());
+        assertEquals(-0x100, sonic.getYSpeed());
+        assertEquals(60, carry.capture().cooldown());
+    }
+
+    @Test
     void constructorRejectsNullSprite() {
         assertThrows(NullPointerException.class, () -> new TailsFlightController(null));
     }
@@ -135,6 +160,25 @@ class TestTailsFlightController {
 
         assertEquals(12, tails.getYRadius());
         assertEquals(100, tails.getCentreY());
+    }
+
+    @Test
+    void regrabCooldownCountsFlightPassesOnly() {
+        var carry = tails.getTailsCarryController();
+        carry.restore(new com.openggf.sprites.playable.TailsCarryController.Snapshot(
+                (short) 0, (short) 0, false, false, 18,
+                com.openggf.sprites.playable.TailsCarryController.CarryContext.NONE));
+        tails.setAir(true);
+        tails.setRolling(true);
+        tails.setJumping(true);
+        tails.setYSpeed((short) -0x180);
+        SpriteManager.tickPlayablePhysics(tails, false, false, false, false,
+                false, false, false, false, GameServices.level(), 1);
+        assertEquals(18, carry.capture().cooldown());
+        flight.activate();
+        SpriteManager.tickPlayablePhysics(tails, false, false, false, false,
+                false, false, false, false, GameServices.level(), 2);
+        assertEquals(17, carry.capture().cooldown());
     }
 
     @Test

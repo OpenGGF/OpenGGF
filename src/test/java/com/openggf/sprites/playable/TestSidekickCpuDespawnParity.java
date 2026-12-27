@@ -33,6 +33,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import java.util.Arrays;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -2309,6 +2310,40 @@ class TestSidekickCpuDespawnParity {
         assertEquals(AbstractPlayableSprite.INPUT_JUMP,
                 controller.getDiagnosticGeneratedPressedInput() & AbstractPlayableSprite.INPUT_JUMP,
                 "The movement guard must not rewrite the ROM-visible Ctrl_2_Press_Logical byte");
+    }
+
+    @ParameterizedTest
+    @MethodSource("tailsRespawnRules")
+    void heldPadTwoJumpRecallsTailsAndKeepsManualControlThroughFlyIn(GameRules rules) {
+        TestableSprite sonic = new TestableSprite("sonic");
+        sonic.useGameRules(rules);
+        sonic.setCentreX((short) 0x1200);
+        sonic.setCentreY((short) 0x320);
+        sonic.resetPositionAndStatTableHistory();
+        TestableSprite tails = new TestableSprite("tails_p2");
+        tails.useGameRules(rules);
+        tails.setCpuControlled(true);
+        tails.setRenderFlagOnScreen(true);
+        var cpu = new SidekickCpuController(tails, sonic);
+        cpu.despawn();
+        boolean s3k = rules == GameRules.SONIC_3K;
+        assertEquals(s3k ? SidekickCpuController.State.CATCH_UP_FLIGHT
+                : SidekickCpuController.State.SPAWNING, cpu.getState());
+        cpu.setController2Input(AbstractPlayableSprite.INPUT_JUMP, 0);
+        cpu.update(1);
+        assertEquals(s3k ? SidekickCpuController.State.FLIGHT_AUTO_RECOVERY
+                : SidekickCpuController.State.APPROACHING, cpu.getState());
+        assertEquals(0x260, tails.getCentreY());
+        cpu.setController2Input(0, 0);
+        for (int frame = 2; frame <= 194; frame++) cpu.update(frame);
+        assertEquals(SidekickCpuController.State.NORMAL, cpu.getState());
+        assertEquals(600, cpu.getDiagnosticControlCounter());
+        cpu.update(195);
+        assertEquals(599, cpu.getDiagnosticControlCounter());
+    }
+
+    static List<GameRules> tailsRespawnRules() {
+        return List.of(GameRules.SONIC_2, GameRules.SONIC_3K);
     }
 
     @Test

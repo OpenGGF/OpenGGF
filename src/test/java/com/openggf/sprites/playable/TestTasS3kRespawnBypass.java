@@ -1,5 +1,10 @@
 package com.openggf.sprites.playable;
 
+import com.openggf.control.InputActionMasks;
+import com.openggf.control.InputHandler;
+import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.debug.playback.RecordedInputSnapshots;
+import com.openggf.game.GameServices;
 import com.openggf.game.rules.GameRules;
 import com.openggf.tests.SingletonResetExtension;
 import com.openggf.tests.TestEnvironment;
@@ -40,7 +45,7 @@ class TestTasS3kRespawnBypass {
         controller.forceStateForTest(SidekickCpuController.State.CATCH_UP_FLIGHT, 0);
         // Engine input encoding: jump=$10, Start=$20 (native Ctrl_2 bits
         // A/B/C=$70 and Start=$80 are translated by the input owner).
-        controller.setController2Input(0, input);
+        controller.setController2Input(input, input);
 
         controller.update(levelFrame);
 
@@ -54,6 +59,31 @@ class TestTasS3kRespawnBypass {
         assertTrue(tails.isObjectControlled());
         assertTrue(tails.isObjectControlSuppressesMovement());
         assertFalse(tails.isObjectControlAllowsCpu(), "return writes object_control=$81");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false, false", "false, true", "true, false", "true, true"})
+    void recordedControllerTwoReachesCatchUpOnNewAndHeldInput(boolean start, boolean alreadyHeld) {
+        var leader = sprite("sonic", 0x1234, 0x0400);
+        leader.setObjectControlled(true);
+        leader.setObjectControlAllowsCpu(false);
+        var tails = sprite("tails_p2", 0x0200, 0x0500);
+        tails.setCpuControlled(true);
+        var controller = new SidekickCpuController(tails, leader);
+        var sprites = GameServices.sprites();
+        sprites.addSprite(tails, "tails");
+        controller.despawn();
+
+        int action = start ? 0 : InputActionMasks.ACTION_A;
+        int jump = start ? 0 : AbstractPlayableSprite.INPUT_JUMP;
+        var current = new Bk2FrameInput(1, 0, 0, false, jump, action, start, "P2");
+        var input = new InputHandler();
+        input.setLogicalOverride(RecordedInputSnapshots.fromBk2(current, alreadyHeld ? current : null));
+        sprites.update(input);
+
+        assertSame(SidekickCpuController.State.FLIGHT_AUTO_RECOVERY, controller.getState());
+        // Tails_CPU_Control (sonic3k.asm:26394-26398) excludes Start from manual control.
+        assertEquals(start ? 0 : 600, controller.getDiagnosticControlCounter());
     }
 
     @ParameterizedTest

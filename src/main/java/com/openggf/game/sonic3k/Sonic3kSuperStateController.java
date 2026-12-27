@@ -1120,9 +1120,21 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             playDoomsdaySfx();
             return;
         }
+        // Sonic_Transform (sonic3k.asm:23547-23550) requests both now.
+        // zFillSoundQueue (Sound/Z80 Sound Driver.asm:2628-2634) copies music before SFX.
+        // The presentation's ordinary music load stops active effects, so follow service order.
+        var source = CrossGameFeatureInternalAccess.movesFor(player);
+        if (source == null) {
+            com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
+            try {
+                GameServices.audio().playMusic(GameMusic.SUPER);
+            } catch (IllegalStateException | UncheckedIOException failure) {
+                LOGGER.fine("Could not play Super Sonic music: " + failure.getMessage());
+            }
+        }
         try {
             CrossGameFeatureInternalAccess.playTransformationSound(player,
-                    CrossGameFeatureInternalAccess.movesFor(player), Sonic3kSfx.SUPER_TRANSFORM.id);
+                    source, Sonic3kSfx.SUPER_TRANSFORM.id);
         } catch (IllegalStateException | UncheckedIOException failure) {
             LOGGER.fine("Could not play transformation SFX: " + failure.getMessage());
         }
@@ -1203,6 +1215,12 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                 return false;
             }
             paletteTimer = 1;
+            // SuperHyper_PalCycle (sonic3k.asm:4651-4661) releases control
+            // without applying Knuckles's first row. Its timer is still one.
+            if (player instanceof Knuckles) {
+                paletteFrame = 0;
+                return true;
+            }
             applyPaletteFrame(paletteFrame);
             advanceActivePaletteFrame();
             return true;
@@ -1216,17 +1234,15 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         paletteState = -1;
         // SuperHyper_PalCycle_FadeIn leaves Sonic's incremented cursor and
         // timer intact for the first active cycle (sonic3k.asm:4657-4672).
-        if (!usesSonicFormPresentation() && !doomsdayForm) {
+        if (player instanceof Tails && !doomsdayForm) {
             paletteTimer = activeCycleTimer;
         }
-        // Play invincibility music (S3K Super Sonic uses mus_Invincibility).
-        // loc_8160A does not call Sonic_Transform, so a Doomsday form keeps mus_DDZ.
-        if (!doomsdayForm) {
+        // Preserve the hosted donor's existing handoff and Doomsday's own music.
+        var source = CrossGameFeatureInternalAccess.movesFor(player);
+        if (!doomsdayForm && source != null) {
             com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
-            var source = CrossGameFeatureInternalAccess.movesFor(player);
             try {
-                if (source == null) GameServices.audio().playMusic(GameMusic.SUPER);
-                else GameServices.audio().playDonorMusic(source.getDonorGameId(), GameMusic.SUPER);
+                GameServices.audio().playDonorMusic(source.getDonorGameId(), GameMusic.SUPER);
             } catch (IllegalStateException | UncheckedIOException failure) {
                 LOGGER.fine("Could not play Super Sonic music: " + failure.getMessage());
             }

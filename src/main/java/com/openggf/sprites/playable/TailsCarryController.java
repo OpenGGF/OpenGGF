@@ -152,6 +152,13 @@ public final class TailsCarryController {
             return;
         }
         if (!main.getAir()) {
+            if (context == CarryContext.MANUAL) {
+                // Tails_Carry_Sonic, loc_1445A (sonic3k.asm:27308-27320).
+                main.setYSpeed((short) -0x0100);
+                main.setJumping(false);
+                release(0x3C);
+                return;
+            }
             carrier.getTailsFlightController().clear();
             main.setYSpeed((short) -0x0100);
             release(0);

@@ -82,7 +82,7 @@ public class SidekickCpuController {
     private final int swimAscendAnimId;
     private final int swimTiredAnimId;
     private final int duckAnimId;
-    private static final int INPUT_START = 0x20;
+    static final int INPUT_START = 0x20;
     private static final int DIRECTIONAL_INPUT_MASK = AbstractPlayableSprite.INPUT_UP
             | AbstractPlayableSprite.INPUT_DOWN
             | AbstractPlayableSprite.INPUT_LEFT
@@ -1434,7 +1434,8 @@ public class SidekickCpuController {
             }
             return;
         }
-        if ((controller2Logical & RESPAWN_BYPASS_MASK) != 0) {
+        int bypassInput = usesHeldRespawnInput() ? logicalController2Held() : controller2Logical;
+        if ((bypassInput & RESPAWN_BYPASS_MASK) != 0) {
             respawnToApproaching(target);
             return;
         }
@@ -1487,6 +1488,15 @@ public class SidekickCpuController {
                 && leaderController.approachFrameCount >= MULTI_SIDEKICK_RESPAWN_APPROACH_ANCHOR_FRAMES);
     }
 
+    // GameplayTeamBootstrap can also start an offscreen Tails in SPAWNING
+    // when ordinary despawns use CATCH_UP_FLIGHT. Both paths read held input.
+    // TailsCPU_Spawning (s2.asm:39109-39122) and Tails_Catch_Up_Flying
+    // (sonic3k.asm:26514-26527) leave the 600-frame control timer for
+    // NORMAL to check (sonic3k.asm:26710).
+    private boolean usesHeldRespawnInput() {
+        return respawnStrategy instanceof TailsRespawnStrategy;
+    }
+
     private void respawnToApproaching(AbstractPlayableSprite target) {
         boolean started = respawnStrategy.beginApproach(sidekick, target);
         if (!started) {
@@ -1494,7 +1504,7 @@ public class SidekickCpuController {
         }
         clearRespawnEntryAnimationState();
         state = State.APPROACHING;
-        controlCounter = 0;
+        if (!usesHeldRespawnInput()) controlCounter = 0;
         approachFrameCount = 0;
         despawnCounter = 0;
         normalFrameCount = 0;
@@ -1525,7 +1535,7 @@ public class SidekickCpuController {
 
     void returnApproachToSpawningAfterFlyingTimeout() {
         state = State.SPAWNING;
-        controlCounter = 0;
+        if (!usesHeldRespawnInput()) controlCounter = 0;
         approachFrameCount = 0;
         despawnCounter = 0;
         normalFrameCount = 0;
@@ -1596,7 +1606,7 @@ public class SidekickCpuController {
             sidekick.setHurt(false);
             sidekick.setAir(true);
             state = State.NORMAL;
-            controlCounter = 0;
+            if (!usesHeldRespawnInput()) controlCounter = 0;
             approachFrameCount = 0;
             normalFrameCount = 0;
             despawnCounter = Math.max(0, respawnStrategy.consumeApproachDespawnCarryFrames());
@@ -2524,7 +2534,7 @@ public class SidekickCpuController {
     /**
      * ROM {@code Tails_Catch_Up_Flying} (sonic3k.asm:26514). Entered when
      * {@code Tails_CPU_routine == 2}. Waits on either (a) the sidekick's Ctrl_2
-     * A/B/C/START press, or (b) a 64-frame gate firing while Sonic's
+     * A/B/C/START held, or (b) a 64-frame gate firing while Sonic's
      * object_control sign bit and prevent-respawn status bit are clear. On trigger, teleports Tails to
      * (Sonic.x, Sonic.y - 0xC0), sets routine = 4, and enters flight AI.
      */
@@ -2540,8 +2550,9 @@ public class SidekickCpuController {
         // move.w (Level_frame_counter).w,d0; andi.w #$3F,d0 (sonic3k.asm:26518-26519).
         int catchUpFrameCounter = frameCounter;
 
-        // Ctrl_2_logical A/B/C/START press → immediate trigger
-        if ((logicalController2Pressed() & (AbstractPlayableSprite.INPUT_JUMP | INPUT_START)) != 0) {
+        // Tails_Catch_Up_Flying (sonic3k.asm:26514-26517) reads the first
+        // byte of Ctrl_2_logical, the held mask (sonic3k.constants.asm:608-610).
+        if ((logicalController2Held() & RESPAWN_BYPASS_MASK) != 0) {
             trigger = true;
         } else {
             // Tails_Catch_Up_Flying (sonic3k.asm:26514-26528) checks bit 7
@@ -2577,6 +2588,7 @@ public class SidekickCpuController {
         int yOffset = com.openggf.physics.ReverseGravity.mirrorYDelta(
                 gameState != null && gameState.isReverseGravityActive(), -catchUpYOffset);
         sidekick.setCentreYPreserveSubpixel((short) (targetY + yOffset));
+        sidekick.setHighPriority(true); // loc_13B78 (sonic3k.asm:26539-26542)
         sidekick.setXSpeed((short) 0);
         sidekick.setYSpeed((short) 0);
         sidekick.setGSpeed((short) 0);
@@ -2718,6 +2730,11 @@ public class SidekickCpuController {
             // entry-time Fly byte (sonic3k.asm:26591-26595,27686-27757).
             int recoveryAnimation = resolveRecoveryFlightAnimation();
             publishRecoveryFlightAnimation(recoveryAnimation);
+            // loc_13C3A calls loc_148F4 (sonic3k.asm:27723-27732) with full fuel.
+            if (usesS3kCatchUpMarker() && !sidekick.isInWater()
+                    && ((romVisibleLevelFrameCounter() + 8) & 15) == 0) {
+                PlayerAbilityAudio.play(sidekick, com.openggf.audio.GameSound.TAILS_FLYING);
+            }
         }
 
         // 3. Target = Sonic's 16-frame-delayed position. ROM
