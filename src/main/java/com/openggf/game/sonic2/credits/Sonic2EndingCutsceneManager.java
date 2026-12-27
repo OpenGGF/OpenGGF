@@ -1219,7 +1219,7 @@ public class Sonic2EndingCutsceneManager {
 
             // Transition to camera pan.
             cameraPanStep = 0;
-            cameraPanFrameTimer = Sonic2CreditsData.CAMERA_PAN_FRAME_DELAY;
+            cameraPanFrameTimer = 0; // loc_A720 (s2.asm:13792-13798)
             tornadoSubState = TornadoSubState.CAMERA_PAN;
             LOGGER.fine("Entering CAMERA_PAN");
         }
@@ -1250,8 +1250,8 @@ public class Sonic2EndingCutsceneManager {
     // --- ObjCC Sub-state 8: Camera Pan ---
 
     private void updateCameraPan() {
-        cameraPanFrameTimer--;
-        if (cameraPanFrameTimer <= 0) {
+        if (standingFlag) return;
+        if (--cameraPanFrameTimer < 0) {
             cameraPanFrameTimer = Sonic2CreditsData.CAMERA_PAN_FRAME_DELAY;
 
             if (cameraPanStep < Sonic2CreditsData.CAMERA_PAN_STEPS) {
@@ -1259,13 +1259,12 @@ public class Sonic2EndingCutsceneManager {
                 horizScrollOffset += delta[0];
                 vscrollOffset += delta[1];
                 cameraPanStep++;
-            }
-
-            if (cameraPanStep >= Sonic2CreditsData.CAMERA_PAN_STEPS) {
+            } else {
                 standingFlag = true;
 
                 if (routine == Sonic2EndingArt.EndingRoutine.SUPER_SONIC) {
                     superFinalStep = 0;
+                    superDepartureTick = 0;
                     tornadoSubState = TornadoSubState.SUPER_FINAL;
                     LOGGER.fine("Entering SUPER_FINAL");
                 }
@@ -1277,6 +1276,9 @@ public class Sonic2EndingCutsceneManager {
     // --- ObjCC Sub-state $A: Super Sonic Final ---
 
     private void updateSuperFinal() {
+        // loc_A83E (s2.asm:13881-13896) adds three to the underflowed byte.
+        if (--superDepartureTick >= 0) return;
+        superDepartureTick += 3;
         if (superFinalStep < Sonic2CreditsData.SUPER_FINAL_PATH.length) {
             int[] pos = Sonic2CreditsData.SUPER_FINAL_PATH[superFinalStep];
             charOnTornadoX = pos[0];

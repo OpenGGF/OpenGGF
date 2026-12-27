@@ -67,4 +67,25 @@ class TestS2EndingTiming {
         update.invoke(scene);
         assertEquals((48 << 8) + 252, y.getInt(bird));
     }
+
+    @Test
+    void panAndFinalFlightUseUnderflowClocks() throws Exception {
+        set("routine", Sonic2EndingArt.EndingRoutine.SUPER_SONIC);
+        set("departureTimer", 1);
+        set("superDepartureTick", 2);
+        step("updateDeparture");
+        step("updateCameraPan");
+        assertEquals(-58, read("horizScrollOffset"));
+        assertEquals(136, read("vscrollOffset"));
+        var standing = scene.getClass().getDeclaredField("standingFlag");
+        standing.setAccessible(true);
+        for (int i = 2; i <= 21; i++) step("updateCameraPan");
+        assertEquals(false, standing.getBoolean(scene));
+        step("updateCameraPan");
+        assertEquals(true, standing.getBoolean(scene));
+        for (int i = 1; i <= 21; i++) step("updateSuperFinal");
+        assertEquals(0x31, read("charOnTornadoX"));
+        step("updateSuperFinal");
+        assertEquals(0x30, read("charOnTornadoX"));
+    }
 }
