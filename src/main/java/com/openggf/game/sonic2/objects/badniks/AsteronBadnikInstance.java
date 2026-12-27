@@ -282,9 +282,9 @@ public class AsteronBadnikInstance extends AbstractBadnikInstance implements Rew
     @Override
     protected void updateAnimation(int vIntRunCount) {
         if (state == State.MOVING) {
-            // Animation from Ani_objA4: dc.b 1, 0, 1, $FF
-            // Alternates frames 0 and 1 with delay of 1 (every 2 frames)
-            animFrame = ((vIntRunCount >> 1) & 1);
+            // loc_38A2C (s2.asm:76481-76487) first runs Ani_objA4 after moving.
+            int moves = MOVE_TIMER_INIT - moveTimer;
+            animFrame = moves == 0 ? 0 : ((moves - 1) >> 1) & 1;
         } else {
             animFrame = 0;
         }
