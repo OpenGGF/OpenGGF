@@ -1,0 +1,231 @@
+"""The life of a published list, with throwaway keys and a folder in place of the website."""
+
+import base64
+from datetime import timedelta
+import contextlib
+import hashlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+try:
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import load_der_private_key
+except ImportError as missing:
+    raise unittest.SkipTest("store.py needs python3-cryptography") from missing
+
+spec = importlib.util.spec_from_file_location("marketplace_store", Path(__file__).parent / "marketplace/store.py")
+store = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = store
+spec.loader.exec_module(store)
+
+
+class StoreTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.site, self.home, self.backup = self.root / "site", self.root / "home", self.root / "backup"
+        self.backup.mkdir()
+        self.test_key = Ed25519PrivateKey.generate()
+        self.moment = store.now()
+        self.used = []
+        for name, value in {"now": lambda: self.moment, "fetch": self.fetch}.items():
+            self.patch(store, name, value)
+        # systemd keeps the real keys encrypted and signs apart from this process.
+        self.patch(store.Store, "install_key", lambda me, role, der: store.write(me.home / "keys" / f"{role}.cred", der))
+        self.patch(store.Store, "sign", lambda me, role, messages: self.sign(me, role, messages))
+        self.patch(store.getpass, "getpass", lambda prompt: "a phrase for tests")
+        self.patch(store.time, "sleep", lambda seconds: None)
+        self.run_store("setup", "--url", "https://mods.example", "--directory", str(self.site), "--go")
+        self.run_store("keys", "--backup", str(self.backup), "--go")
+
+    def patch(self, owner, name, value):
+        patched = mock.patch.object(owner, name, value)
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def sign(self, owner, role, messages):
+        self.used.append(role)
+        key = load_der_private_key((owner.home / "keys" / f"{role}.cred").read_bytes(), None)
+        return [base64.b64encode(key.sign(message)).decode() for message in messages]
+
+    def fetch(self, settings, name, limit):
+        file = self.site / name
+        store.require(file.is_file(), f"{name}: 404")
+        return file.read_bytes()
+
+    def run_store(self, *arguments):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            store.main(["--home", str(self.home), *arguments])
+        return out.getvalue()
+
+    def refused(self, *arguments):
+        with self.assertRaises(store.Stop) as stopped:
+            self.run_store(*arguments)
+        return str(stopped.exception)
+
+    def build(self, **versions):
+        """What build.py leaves, signed with its own test key."""
+        output = Path(tempfile.mkdtemp(dir=self.root))
+        files, releases, official = {}, [], []
+        for name, version in versions.items():
+            package, cover = f"{name} {version}".encode(), name.encode()
+            digest, picture = hashlib.sha256(package).hexdigest(), hashlib.sha256(cover).hexdigest()
+            files |= {f"packages/{digest}.jar": package, f"previews/{picture}.png": cover}
+            releases.append({"id": name, "version": version.partition("+")[0], "sha256": digest, "size": len(package)})
+            details = {"id": name, "minimumEngine": "0.8.0", "unavailable": {}, "whatsNew": "",
+                       "requires": {"base": "1.0.0"} if name == "addon" else {},
+                       "cover": {"sha256": picture, "size": len(cover)}}
+            details["signature"] = self.sign_test(store.statement(releases[-1], details))
+            official.append(details)
+        files["catalogue.json"] = store.encode({"formatVersion": 3, "revision": 1, "expires": store.stamp(self.moment),
+                                               "releases": releases, "revokedSha256": [], "listings": [],
+                                               "official": official})
+        files["catalogue.sig"] = base64.b64decode(self.sign_test(files["catalogue.json"]))
+        for name, data in files.items():
+            store.write(output / "feed" / name, data)
+        key = store.public(self.test_key)
+        (output / "test-feed.args").write_text(
+            f"-Dopenggf.marketplace.codeKeys={key}\n-Dopenggf.marketplace.listKey={key}\n")
+        return output
+
+    def sign_test(self, message):
+        return base64.b64encode(self.test_key.sign(message)).decode()
+
+    def publish(self, **versions):
+        self.run_store("prepare", str(self.build(**versions)), "--go")
+        self.run_store("upload", "--go")
+
+    def live(self):
+        index = json.loads((self.site / "catalogue.json").read_bytes())
+        return index["revision"], {mod["id"]: mod["version"] for mod in index["releases"]}
+
+    def test_nothing_happens_without_go(self):
+        build = str(self.build(base="1.0.0"))
+        before = self.snapshot()
+        self.assertIn("Add --go", self.run_store("prepare", build))
+        self.assertEqual(before, self.snapshot())
+        self.run_store("prepare", build, "--go")
+        before = self.snapshot()
+        self.assertIn("Add --go", self.run_store("upload"))
+        self.run_store("discard")
+        self.assertEqual(before, self.snapshot())
+        self.run_store("upload", "--go")
+        before = self.snapshot()
+        self.run_store("withdraw", "base")
+        self.run_store("check")
+        self.assertEqual(before, self.snapshot())
+
+    def snapshot(self):
+        return {path: path.read_bytes() for folder in (self.home, self.site) for path in folder.rglob("*") if path.is_file()}
+
+    def test_the_new_signatures_are_ours_and_the_test_ones_are_gone(self):
+        self.publish(base="1.0.0", addon="1.0.0")
+        settings = json.loads((self.home / "store.json").read_bytes())
+        files = {path.relative_to(self.site).as_posix(): path.read_bytes() for path in self.site.rglob("*") if path.is_file()}
+        store.verify(files, settings["listKey"], settings["codeKeys"])
+        with self.assertRaises(store.Stop):
+            store.verify(files, settings["listKey"], settings["codeKeys"][1:])
+        self.assertNotIn(self.sign_test(store.statement(*self.pair(files))).encode(), files["catalogue.json"])
+        self.assertFalse((self.home / "keys/code-spare.cred").exists(), "the spare stays in the backup")
+
+    @staticmethod
+    def pair(files):
+        index = json.loads(files["catalogue.json"])
+        return index["releases"][0], index["official"][0]
+
+    def test_updates_keep_the_last_packages_and_refuse_what_players_could_not_use(self):
+        self.publish(base="1.9.0", addon="1.0.0")
+        self.assertIn("already published", self.refused("prepare", str(self.build(base="1.9.0+changed", addon="1.0.0"))))
+        self.assertIn("older", self.refused("prepare", str(self.build(base="1.8.0", addon="1.0.0"))))
+        self.assertIn("--drop addon", self.refused("prepare", str(self.build(base="1.10.0"))))
+        damaged = self.build(base="1.10.0", addon="1.0.0")
+        next((damaged / "feed/packages").iterdir()).write_bytes(b"other bytes")
+        self.assertIn("damaged", self.refused("prepare", str(damaged)))
+        old = store.sha256(b"base 1.9.0")
+        self.publish(base="1.10.0", addon="1.0.0")
+        self.assertEqual((2, {"base": "1.10.0", "addon": "1.0.0"}), self.live())
+        self.assertTrue((self.home / f"revisions/2/public/packages/{old}.jar").exists(), "downloads in progress can end")
+
+    def test_a_withdrawal_is_for_good_and_needs_only_the_list_key(self):
+        self.publish(base="1.0.0", addon="1.0.0", other="1.0.0")
+        self.publish(base="1.1.0", addon="1.0.0", other="1.1.0")
+        self.assertIn("addon needs base", self.refused("withdraw", "base"))
+        (self.home / "keys/code.cred").unlink()
+        self.run_store("withdraw", "other", "--go")
+        self.run_store("upload", "--go")
+        bad = store.sha256(b"other 1.1.0")
+        self.assertEqual((3, {"base": "1.1.0", "addon": "1.0.0"}), self.live())
+        self.assertFalse((self.home / f"revisions/3/public/packages/{bad}.jar").exists())
+        self.assertIn("was withdrawn", self.refused("prepare", str(self.build(base="1.1.0", addon="1.0.0", other="1.1.0"))))
+        self.run_store("rollback", "2", "--go")
+        self.run_store("upload", "--go")
+        self.assertEqual((4, {"base": "1.1.0", "addon": "1.0.0"}), self.live(), "a rollback can't bring it back")
+        self.run_store("rollback", "1", "--go")
+        self.run_store("upload", "--go")
+        self.assertEqual((5, {"base": "1.0.0", "addon": "1.0.0", "other": "1.0.0"}), self.live())
+        self.assertEqual([bad], json.loads((self.site / "catalogue.json").read_bytes())["revokedSha256"])
+
+    def test_renewal_waits_until_it_is_due_and_changes_only_the_date(self):
+        self.publish(base="1.0.0")
+        before = json.loads((self.site / "catalogue.json").read_bytes())
+        self.assertIn("Nothing to renew", self.run_store("renew", "--go"))
+        self.moment += timedelta(days=57)
+        self.used.clear()
+        self.run_store("renew")
+        self.assertEqual([], self.used, "a dry run signs nothing")
+        self.run_store("renew", "--go")
+        self.assertEqual({"list"}, set(self.used))
+        after = json.loads((self.site / "catalogue.json").read_bytes())
+        self.assertGreater(after["expires"], before["expires"])
+        self.assertEqual(before | {"revision": 2, "expires": after["expires"]}, after)
+
+    def test_a_failed_upload_is_repeated_not_replaced(self):
+        self.publish(base="1.0.0")
+        self.run_store("prepare", str(self.build(base="1.1.0")), "--go")
+        saved = (self.home / "revisions/2/public/catalogue.json").read_bytes()
+        with mock.patch.object(store.Directory, "upload", side_effect=store.Stop("no connection")):
+            self.refused("upload", "--go")
+        self.assertIn("waiting", self.refused("withdraw", "base", "--go"))
+        self.run_store("renew", "--go")  # The timer finishes it.
+        self.assertEqual(saved, (self.site / "catalogue.json").read_bytes())
+        self.run_store("check")
+
+    def test_an_upload_that_never_went_out_can_be_discarded(self):
+        self.publish(base="1.0.0")
+        self.run_store("prepare", str(self.build(base="1.1.0")), "--go")
+        with mock.patch.object(store.Directory, "upload", side_effect=store.Stop("no connection")):
+            self.refused("upload", "--go")
+        self.run_store("discard", "--go")
+        self.assertIn("Nothing is waiting", self.refused("upload", "--go"))
+
+    def test_changes_made_elsewhere_stop_everything(self):
+        self.publish(base="1.0.0")
+        self.run_store("prepare", str(self.build(base="1.1.0")), "--go")
+        live = self.site / "catalogue.json"
+        good = live.read_bytes()
+        live.write_bytes(good + b" ")
+        self.assertIn("is not what revision 1 holds", self.refused("upload", "--go"))
+        live.write_bytes(good)
+        saved = self.home / "revisions/2/public/404.html"
+        saved.write_bytes(b"changed")
+        self.assertIn("was changed", self.refused("upload", "--go"))
+
+    def test_the_backup_puts_the_spare_in_service(self):
+        self.publish(base="1.0.0")
+        (self.home / "keys/code.cred").unlink()
+        self.run_store("use-key", str(self.backup / "openggf-store-code-spare.pem"), "--go")
+        self.publish(base="1.1.0")
+        self.assertEqual((2, {"base": "1.1.0"}), self.live())
+        self.assertIn("new OpenGGF build", self.refused("keys", "--backup", str(self.backup), "--go"))
+
+
+if __name__ == "__main__":
+    unittest.main()

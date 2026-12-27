@@ -107,6 +107,22 @@ class TestMarketplaceBuild {
         assertEquals(java.util.Arrays.hashCode(key), java.util.Arrays.hashCode(Files.readAllBytes(temp.resolve("keys/test-code.pkcs8"))));
     }
 
+    @Test void checksAFeedSignedElsewhereWithItsPublicKeysAlone() throws Exception {
+        pack("", true);
+        Path feed = build("out", "{\"sample\":{\"kind\":\"GAME\"}}").resolve("feed");
+        String list = Files.readString(temp.resolve("keys/test-list.pub")), code = Files.readString(temp.resolve("keys/test-code.pub"));
+        Path checked = temp.resolve("checked");
+        MarketplaceBuild.verify(feed, new ObjectMapper().readTree("{}"), list, code, checked);
+        assertTrue(Files.readString(checked.resolve("review.md")).contains("Revision 1, expires "));
+        assertTrue(Files.exists(checked.resolve("downloads/sample-1.0.0.zip")));
+        try (var left = Files.list(checked)) { assertEquals(2, left.count(), "no settings for a test build"); }
+
+        // The list key alone must not be enough.
+        Path refused = temp.resolve("refused");
+        assertThrows(IOException.class, () -> MarketplaceBuild.verify(feed, new ObjectMapper().readTree("{}"), list, list, refused));
+        assertFalse(Files.exists(refused));
+    }
+
     @Test void listsWhatAModNeedsFromItsManifestAndWhatIsNewInExactlyThisVersion() throws Exception {
         pack("", true, "[{id: built-in, versionRange: \">=1.2.0\"}]");
         String mods = "{\"sample\":{\"kind\":\"GAME\",\"whatsNew\":{\"%s\":\"%s\"}}}";
