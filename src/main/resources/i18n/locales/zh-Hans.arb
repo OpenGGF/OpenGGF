@@ -33431,7 +33431,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.held_keep": "在此之前想继续玩，请使用你之前下载的 OpenGGF-universal-all-mods.jar。",
+  "menu.mods.missing.held_keep": "在此之前想继续玩，请使用你的旧版 OpenGGF-universal-all-mods.jar。",
   "@menu.mods.missing.held_keep": {
     "x-openggf": {
       "sourceHash": "84ff5806ea5966065d657fbb6dc848a9a315973bd1fbc88a9c145bd7eddf7f2d",

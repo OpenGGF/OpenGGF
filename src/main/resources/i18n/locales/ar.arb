@@ -33423,7 +33423,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.held_note": "ما زال العمل عليها جاريًا. سنعرضها عليك هنا عندما تصبح جاهزة. ستبقى اختياراتك وملفات الحفظ.",
+  "menu.mods.missing.held_note": "ما زال العمل عليها جاريًا. سنعرضها عليك هنا عندما تصبح جاهزة. ستبقى اختياراتك وملفات الحفظ كما هي.",
   "@menu.mods.missing.held_note": {
     "x-openggf": {
       "sourceHash": "7303b615fe31aa1bb8281154d5b868b89974a5881ac779712080ad0fa19f64b2",

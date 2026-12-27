@@ -33415,7 +33415,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.held": "Ainda não está no Marketplace: {names}",
+  "menu.mods.missing.held": "Ainda fora do Marketplace: {names}",
   "@menu.mods.missing.held": {
     "x-openggf": {
       "sourceHash": "0515196e6d48607c48562521aa9e01b64822480d1510b844d1938b294480c0ba",
