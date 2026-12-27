@@ -585,9 +585,9 @@ def main(argv=None):
     # Cancelling just the batch interpreter can leave Maven writing to target/
     # after the worktree slot goes back to the next caller.
     if __package__:
-        from .diagnostic_process import agent_lease, owned_process
+        from .diagnostic_process import agent_lease, owned_process, wait_for_owned_process
     else:
-        from diagnostic_process import agent_lease, owned_process
+        from diagnostic_process import agent_lease, owned_process, wait_for_owned_process
     with handle_termination(), worktree_build_slot(root) as fd:
         # An already admitted caller may run --no-agent-run. Keep its
         # execution lease live through the batch worker and Maven.
@@ -596,7 +596,7 @@ def main(argv=None):
             extra = (agent_lease(required=True),)
         try:
             with owned_process(wrapped, cwd=root, env=env, leases=(fd, *extra), grace=15) as proc:
-                return proc.wait()
+                return wait_for_owned_process(proc)
         except KeyboardInterrupt:
             return 130
 

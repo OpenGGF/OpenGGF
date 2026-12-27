@@ -69,6 +69,39 @@ def _nested_groups(pid):
     return groups
 
 
+def wait_for_owned_process(process):
+    """Collect exited workers adopted by the Linux subreaper while the leader runs."""
+    if sys.platform != 'linux' or signal.getsignal(signal.SIGCHLD) != signal.SIG_DFL:
+        return process.wait()
+
+    def reap_adopted(*_):
+        # A test may wait for its worker's descendants to disappear before it
+        # can finish. Waiting for Maven first would leave those exits as zombies.
+        try:
+            children = Path('/proc/thread-self/children').read_text().split()
+        except OSError:
+            return
+        adopted = set(map(int, children)) - {process.pid}
+        if not adopted:
+            return
+        groups = {process.pid, *_nested_groups(process.pid)}
+        for pid in adopted:
+            try:
+                if os.getpgid(pid) in groups:
+                    os.waitpid(pid, os.WNOHANG)
+            except (ChildProcessError, ProcessLookupError):
+                pass
+
+    # Leave the leader to Popen and unrelated child statuses to their owners.
+    # SIGCHLD wakes a blocking wait without polling during long suites.
+    previous = signal.signal(signal.SIGCHLD, reap_adopted)
+    try:
+        reap_adopted()
+        return process.wait()
+    finally:
+        signal.signal(signal.SIGCHLD, previous)
+
+
 def _reap_group(group):
     """Escalate only if a surviving process in the group is now our own adopted child."""
     while True:

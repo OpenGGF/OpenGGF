@@ -370,6 +370,46 @@ Path('seen').write_text(json.dumps([sys.argv[1:], os.getenv('MAVEN_OPTS'), os.ge
             self.assertEqual(compiler, (root / 'target/maven-queue-compile.log').read_text().strip())
 
     @unittest.skipUnless(sys.platform == 'linux', 'requires Linux child subreaping')
+    def test_maven_observes_adopted_worker_exit_before_the_suite_finishes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / '.git').mkdir()
+            # A route test stops its worker and the worker's descendant. It
+            # waits for the descendant to disappear before Maven can return.
+            launcher = root / 'mvn'
+            launcher.write_text(f'#!{sys.executable}\n' + """
+import os, sys, time
+from pathlib import Path
+if not os.fork():
+    pid = os.fork()
+    if not pid:
+        os._exit(0)
+    Path('worker.pid').write_text(str(pid))
+    os._exit(0)
+os.wait()
+worker = Path('/proc') / Path('worker.pid').read_text()
+end = time.monotonic() + 2
+while worker.exists() and time.monotonic() < end:
+    time.sleep(0.01)
+sys.exit(9 if worker.exists() else 17)
+""")
+            launcher.chmod(0o755)
+            # agent-run starts its payload in a second session.
+            scheduler = root / 'agent-run'
+            scheduler.write_text(f'#!{sys.executable}\nimport subprocess, sys\n'
+                                 'sys.exit(subprocess.call(sys.argv[sys.argv.index("--") + 1:], '
+                                 'start_new_session=True))\n')
+            scheduler.chmod(0o755)
+            env = {'PATH': temp + os.pathsep + os.environ['PATH'], 'CI': 'false'}
+            with patch.dict(os.environ, env), patch.object(maven_queue, 'repo_root', return_value=root):
+                for flags in (['--no-agent-run'], []):
+                    with self.subTest(flags=flags), subprocess.Popen(
+                            [sys.executable, '-c', 'raise SystemExit(37)']) as unrelated:
+                        status = maven_queue.main([*flags, '--no-roms', 'compile'])
+                        self.assertEqual(17, status)
+                        self.assertEqual(37, unrelated.wait())
+
+    @unittest.skipUnless(sys.platform == 'linux', 'requires Linux child subreaping')
     def test_cancelled_batch_reaps_compiler_before_unlocking(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
