@@ -76,6 +76,7 @@ under the matching area heading; see the
   normal bounce. Steam springs also let you recover from a hit on launch.
 - **Pipe springs in Sonic 2** rise for your partner and accept landings
   once the first raised frame ends.
+- **Oil Ocean launchers** accept an airborne partner unless they are flying or swimming.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
