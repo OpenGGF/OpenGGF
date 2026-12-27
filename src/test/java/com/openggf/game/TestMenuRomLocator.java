@@ -27,6 +27,32 @@ class TestMenuRomLocator {
     @TempDir Path directory;
 
     @Test
+    void missingHostedDiscOpensTheSameSystemPickerAndCancellationReturnsToTheCard() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var disc = MasterTitleEntry.Hosted.of(GameId.SCD);
+        var screen = new MasterTitleScreen(config, new com.openggf.game.launch.LaunchProfileStore(config), List.of(disc));
+        screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
+        screen.setHostedAvailabilityForTest(GameId.SCD, false, "Missing disc");
+        var host = mock(PlatformHost.class);
+        when(host.storage()).thenReturn(StorageLocations.rootedAt(directory));
+        when(host.capabilities()).thenReturn(com.openggf.platform.HostCapabilities.BASIC);
+        when(host.importsGameCopies()).thenReturn(true);
+        var callbacks = new ArrayList<Consumer<List<Path>>>();
+        when(host.pickGameFiles(eq(false), any())).thenAnswer(call -> callbacks.add(call.getArgument(1)));
+        PlatformRuntime.install(host);
+        try {
+            TestMasterTitleHub.press(screen, org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+            assertTrue(screen.isRomLocatorOpenForTest());
+            callbacks.removeFirst().accept(List.of());
+            screen.update(new InputHandler());
+            assertFalse(screen.isRomLocatorOpenForTest());
+            assertFalse(screen.isGameSelected());
+        } finally {
+            PlatformRuntime.clear();
+        }
+    }
+
+    @Test
     void systemPickerMatchesOnlyTheRequestedCartridgeAndIgnoresLateResults() throws IOException {
         var config = SonicConfigurationService.createStandalone(directory);
         var game = MasterTitleScreen.GameEntry.SONIC_1;

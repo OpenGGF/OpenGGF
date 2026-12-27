@@ -134,6 +134,10 @@ under the matching area heading; see the
 
 ## Android
 
+- **Add your games** now opens the Android file picker after you skip setup
+  and restart without a game. You can also choose a Sonic CD .chd from its
+  game card and import games from Settings → Files.
+
 ## Multiplayer
 
 - **Sitar Hero** gives both players the autoplay rests. The full dialogue
