@@ -116,23 +116,13 @@ public class MGZTriggerPlatformObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        boolean wasActivated = activated;
         if (!completed && Sonic3kLevelTriggerManager.testAny(triggerIndex)) {
             activated = true;
         }
 
-        // Both vertical speeds read the live byte in loc_3466E (sonic3k.asm:71034-71059).
-        // An earlier dash slot
-        // can have set it this pass, and a later dash slot's visible write
-        // survives from the prior pass.
-        // Tunnelbot_SetTriggerAndDelete (sonic3k.asm:184903-184906)
-        // publishes all bits before the later platform slots. loc_3466E
-        // consumes that live byte immediately for either vertical speed.
-        boolean activationVisibleThisPass = wasActivated
-                || (mode == Mode.HORIZONTAL_DELETE && activated)
-                || (activated && (Sonic3kLevelTriggerManager.testAll(triggerIndex)
-                        || hasMatchingDashTriggerSlot()));
-        if (!completed && activationVisibleThisPass) {
+        // loc_3466E (sonic3k.asm:71034-71059) moves on the same
+        // pass for any nonzero byte, regardless of which object wrote it.
+        if (!completed && activated) {
             advanceActiveMotion();
             // loc_3461E (sonic3k.asm:71011-71020) and
             // loc_346A2 (sonic3k.asm:71053-71059):
@@ -146,22 +136,6 @@ public class MGZTriggerPlatformObjectInstance extends AbstractObjectInstance
         }
 
         updateDynamicSpawn(currentX, currentY);
-    }
-
-    private boolean hasMatchingDashTriggerSlot() {
-        var svc = tryServices();
-        if (svc == null || svc.objectManager() == null || getSlotIndex() < 0) {
-            return false;
-        }
-        for (MGZDashTriggerObjectInstance trigger :
-                svc.objectManager().activeObjectsOfType(MGZDashTriggerObjectInstance.class)) {
-            if (trigger.triggerIndex() == triggerIndex
-                    && trigger.getSlotIndex() >= 0
-                    && trigger.getSlotIndex() != getSlotIndex()) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private void advanceActiveMotion() {

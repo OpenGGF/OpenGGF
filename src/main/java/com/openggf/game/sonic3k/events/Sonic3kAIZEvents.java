@@ -1655,8 +1655,9 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             }
         }
 
-        // Battleship auto-scroll loop
-        if (battleshipAutoScrollActiveAtEntry && !battleshipAutoScrollRanPrePhysics) {
+        // SpecialEvents (sonic3k.asm:104133-104138) skips the ship on death.
+        // The screen event still runs, so its fallback must respect that gate.
+        if (battleshipAutoScrollActiveAtEntry && !battleshipAutoScrollRanPrePhysics && !primaryAtDeath()) {
             updateBattleshipAutoScroll(false);
         }
         battleshipAutoScrollRanPrePhysics = false;
@@ -1926,7 +1927,9 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         if (camera().getX() < AIZ2_SONIC_RESIZE4_TRIGGER_X) {
             return;
         }
-        queueBattleshipKosArt(true);
+        if (!beginBattleshipLoad(true)) {
+            return;
+        }
         eventsFg5 = true; // Signal to background event
         // ROM: AIZ2BGE_Normal applies a one-time BG camera Y adjustment when eventsFg5 fires.
         // If Camera_Y_pos < $400: add $A8; otherwise: add -$198.
@@ -2066,7 +2069,9 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         if (camera().getX() < AIZ2_KNUX_RESIZE4_TRIGGER_X) {
             return;
         }
-        queueBattleshipKosArt(false);
+        if (!beginBattleshipLoad(false)) {
+            return;
+        }
         camera().setMinX((short) AIZ2_KNUX_RESIZE4_TRIGGER_X);
         camera().setMaxYTarget((short) AIZ2_KNUX_RESIZE4_TARGET_MAX_Y);
         eventsFg5 = true;
@@ -2186,6 +2191,18 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
                 && battleshipObjectArtHandle == null) {
             battleshipKosQueue = null;
         }
+    }
+
+    // AIZ2_SonicResize4 (sonic3k.asm:39145-39164) and AIZ2_KnuxResize4
+    // (sonic3k.asm:39254-39272) wait for KosM, then publish the palette
+    // on submission, before the terrain and tile jobs finish.
+    private boolean beginBattleshipLoad(boolean includeShipObjectArt) {
+        if (moduleKosQueue().modulesLeft()) {
+            return false;
+        }
+        queueBattleshipKosArt(includeShipObjectArt);
+        loadPaletteFromPalPointers(PAL_AIZ_BOSS_INDEX);
+        return true;
     }
 
     /**
@@ -2393,13 +2410,12 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
                 preparedTiles8x8,
                 Sonic3kConstants.AIZ2_8X8_BOMBERSHIP_DEST_BYTES,
                 false);
-        loadPaletteFromPalPointers(PAL_AIZ_BOSS_INDEX);
         levelManager().invalidateAllTilemaps();
         battleshipTerrainLoaded = true;
 
         LOG.info("AIZ2 battleship: loaded terrain overlays (16x16="
                 + preparedBlocks16x16.length + " bytes, 8x8=" + preparedTiles8x8.length
-                + " bytes) and boss palette");
+                + " bytes)");
     }
 
 
@@ -2617,9 +2633,12 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         // AIZ2_ScreenEvent (sonic3k.asm:104923-104927) consumes the prior
         // offset; loc_50260 (sonic3k.asm:105208-105216) prepares the next one.
         screenShakeAppliedOffsetY = screenShake.offset();
+        screenShake.setup(levelManager().getFrameCounter(), primaryAtDeath());
+    }
+
+    private boolean primaryAtDeath() {
         var primary = spriteManager().getMainPlayable();
-        screenShake.setup(levelManager().getFrameCounter(),
-                primary == null || NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(primary));
+        return primary == null || NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(primary);
     }
 
     public int getWaveOriginFrame() { return waveOriginFrame; }
@@ -2678,7 +2697,11 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
 
     private void advanceFireRise(boolean allowInitialLerp) {
         boolean fireRiseEnabled = true;
-        if (allowInitialLerp && fireRiseSpeed == 0) {
+        // AIZ1BGE_FireTransition (sonic3k.asm:104690-104712) skips the
+        // initial approach during death, but keeps waves and an existing rise.
+        if (allowInitialLerp && fireRiseSpeed == 0 && primaryAtDeath()) {
+            fireRiseEnabled = false;
+        } else if (allowInitialLerp && fireRiseSpeed == 0) {
             int delta = (FIRE_BG_TARGET - fireBgCopyFixed) >> FIRE_BG_LERP_SHIFT;
             fireBgCopyFixed += delta;
             fireRiseEnabled = Integer.compareUnsigned(delta, FIRE_BG_LERP_MIN_DELTA) < 0;
