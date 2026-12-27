@@ -9,6 +9,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.physics.TrigLookupTable;
 import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectManager;
@@ -191,7 +192,10 @@ public class AizDrawBridgeObjectInstance extends AbstractObjectInstance
 
     @Override
     public SolidObjectParams getSolidParams() {
-        return SolidObjectParams.of(HALF_WIDTH, HEIGHT, HEIGHT);
+        // AIZDrawBridge_Solid (sonic3k.asm:59670-59687) uses the tall
+        // box only at the two upright angles, even while the bridge turns.
+        return (angle & 0x7F) == 0x40 ? SolidObjectParams.of(0x13, 0x60, 0x61)
+                : SolidObjectParams.of(HALF_WIDTH, HEIGHT, HEIGHT);
     }
 
     @Override
@@ -245,7 +249,7 @@ public class AizDrawBridgeObjectInstance extends AbstractObjectInstance
     public boolean isSolidFor(PlayableEntity player) {
         // Keep the existing support owner until loc_2B45E ejects it. The
         // manual dispatch below stops calling SolidObjectFull2 during collapse.
-        return settled && !isDestroyed();
+        return !isDestroyed();
     }
 
     @Override
@@ -287,17 +291,13 @@ public class AizDrawBridgeObjectInstance extends AbstractObjectInstance
 
         if (dropStarted && !settled) {
             if (settledAngleReached) {
-                // Obj_AIZDrawBridge checks $38 for $80/0 before adding $34; the
-                // flat/full SolidObjectFull2 phase starts on the next routine
-                // entry after the angle reaches its target (sonic3k.asm:59631-59653, 59665-59683).
+                // AIZDrawBridge_Update (sonic3k.asm:59636-59658) tests
+                // the angle byte before the add, so the sound follows one tick later.
                 settled = true;
                 services().playSfx(Sonic3kSfx.FLIP_BRIDGE.id);
             } else {
-                angle += angleStep;
-                if ((angleStep > 0 && angle >= settledAngle) || (angleStep < 0 && angle <= settledAngle)) {
-                    angle = settledAngle;
-                    settledAngleReached = true;
-                }
+                angle = (angle + angleStep) & 0xFF;
+                settledAngleReached = angle == settledAngle;
                 updateBridgePieces();
             }
         }
@@ -340,12 +340,13 @@ public class AizDrawBridgeObjectInstance extends AbstractObjectInstance
     }
 
     private void updateBridgePieces() {
-        double radians = (angle * Math.PI * 2.0) / 256.0;
-        double stepX = Math.cos(radians) * SEGMENT_SPACING;
-        double stepY = Math.sin(radians) * SEGMENT_SPACING;
+        // AIZDrawBridge_UpdateSegments (sonic3k.asm:59725-59757) accumulates
+        // fixed-point steps and takes the signed integer part for each log.
+        int stepX = TrigLookupTable.cosHex(angle) * SEGMENT_SPACING;
+        int stepY = TrigLookupTable.sinHex(angle) * SEGMENT_SPACING;
         for (int i = 0; i < SEGMENT_COUNT; i++) {
-            pieceX[i] = pivotX + (int) Math.round(stepX * (i + 1));
-            pieceY[i] = pivotY + (int) Math.round(stepY * (i + 1));
+            pieceX[i] = pivotX + ((stepX * (i + 1)) >> 8);
+            pieceY[i] = pivotY + ((stepY * (i + 1)) >> 8);
         }
     }
 

@@ -1128,7 +1128,10 @@ public final class SszMechaSonicObjectInstance extends AbstractBossInstance
                 if ((timer = (short) (timer - 1)) >= 0) return;
                 finalDefeatStage = 3; flags |= 0x20; finalSoundTimer = 0; finalSoundCount = 4;
                 SszMechaScreenFlash.saveTarget(services());
-                finalFade = spawnFreeChild(SszMechaScreenFlash::finalWhiteFade);
+                // loc_7BC70 (sonic3k.asm:165054-165071) advances the wait even
+                // on failure, but writes the child reference only on success.
+                var fade = spawnFreeChild(SszMechaScreenFlash::finalWhiteFade);
+                finalFade = fade.isDestroyed() ? null : fade;
             }
             case 3 -> {
                 updateFinalDefeatSound();

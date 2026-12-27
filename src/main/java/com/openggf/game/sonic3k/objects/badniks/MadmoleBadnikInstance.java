@@ -663,14 +663,14 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
                 // advances the arm, THEN the wall-impact check runs on the moved
                 // arm.
                 carryCapturedPlayer();
-                move();
-                boolean releasedByWall = false;
-                if (capturedPlayer != null) {
-                    releasedByWall = releaseCapturedPlayerOnWallImpact();
+                // loc_8D7BE (sonic3k.asm:193397-193399) branches to
+                // loc_8D83E (sonic3k.asm:193447-193449) if control was cleared.
+                if (capturedPlayer == null) {
+                    checkDeleteAndReleaseCapturedPlayer();
+                    return;
                 }
-                if (!releasedByWall) {
-                    // ROM loc_8D80A: with no wall ahead, a downward-moving arm runs
-                    // ObjHitFloor_DoRoutine, whose $34(a0) hook is loc_8D846.
+                move();
+                if (!releaseCapturedPlayerOnWallImpact()) {
                     objHitFloorDoRoutine(this::runCarriedFloorImpact, vIntRunCount);
                 }
             } else {
@@ -783,11 +783,13 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
             }
         }
 
+        // sub_8D8E6 (sonic3k.asm:193526-193538) and sub_8D94A (sonic3k.asm:193564-193575)
+        // test Status_Invincible, also set in Super form without a timed power-up.
         private void applyPendingStraightLaunch() {
             AbstractPlayableSprite player = pendingCapturePlayer;
             pendingCapturePlayer = null;
             if (player == null || straightTouchConsumed || postCaptureDrift
-                    || player.getInvincibleFrames() != 0
+                    || player.isSuperSonic() || player.getInvincibleFrames() != 0
                     || player.isObjectControlled()) {
                 return;
             }
@@ -814,7 +816,8 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
             AbstractPlayableSprite candidate = pendingCapturePlayer;
             pendingCapturePlayer = null;
             if (candidate == null || capturedPlayer != null || postCaptureDrift
-                    || candidate.getInvincibleFrames() != 0 || candidate.isObjectControlled()) {
+                    || candidate.isSuperSonic() || candidate.getInvincibleFrames() != 0
+                    || candidate.isObjectControlled()) {
                 return;
             }
             captureArcingPlayer(candidate);
@@ -921,7 +924,8 @@ public final class MadmoleBadnikInstance extends AbstractS3kBadnikInstance
             TerrainCheckResult wall = xVelocity >= 0
                     ? ObjectTerrainUtils.checkRightWallDist(currentX + SIDE_CHILD_CAPTURE_WALL_SENSOR_OFFSET, currentY)
                     : ObjectTerrainUtils.checkLeftWallDist(currentX - SIDE_CHILD_CAPTURE_WALL_SENSOR_OFFSET, currentY);
-            if (!wall.hasCollision()) {
+            // loc_8D80A (sonic3k.asm:193424-193429) takes only negative distances.
+            if (wall.distance() >= 0) {
                 return false;
             }
 

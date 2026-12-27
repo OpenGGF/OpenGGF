@@ -34,7 +34,8 @@ import java.util.List;
  *
  * <p>Init clears {@code _unkEE9C} ({@code clr.w (_unkEE9C).w}), so the phase restarts at zero on
  * every entry to a region, however long the player was away. {@code $34(a0) = -$4000} is written
- * at init and never read anywhere in the routine; it is kept here only as the ROM field it is.
+ * at init. That word is the low half of the velocity read by
+ * loc_56ECE (sonic3k.asm:115614-115633), so the first step adds positive {@code $0000C000}.
  *
  * <p><b>The burn is asymmetric, and that is the shipped behaviour.</b> After
  * {@code SolidObjectTop}, {@code loc_56F3E} tests Player 1's standing bit and skips
@@ -51,8 +52,8 @@ public final class LrzDomeLavaPlatformObjectInstance extends AbstractObjectInsta
     public static final int SURFACE_BASE_Y = 0x0988;
     /** {@code move.b #$80,height_pixels(a0)}. */
     private static final int HEIGHT_PIXELS = 0x80;
-    /** {@code move.l #-$4000,$34(a0)}: written at init, never read. */
-    private static final int UNUSED_34 = -0x4000;
+    /** {@code move.w #-$4000,$34(a0)}: seeds the low word of the initial velocity. */
+    private static final int INITIAL_VELOCITY_WORD = -0x4000;
     /** {@code move.l #-$100,d2} / {@code neg.l d2}: the per-frame velocity step. */
     private static final int VELOCITY_STEP = 0x100;
     /** {@code move.l #$C000,d1} / {@code #-$C000,d1}: the velocity reloaded at each turn. */
@@ -64,8 +65,8 @@ public final class LrzDomeLavaPlatformObjectInstance extends AbstractObjectInsta
 
     /** ROM {@code $2E(a0)}, a signed long. */
     private int position;
-    /** ROM {@code $32(a0)}, a signed long. */
-    private int velocity;
+    /** ROM {@code $32(a0)} starts with a zero high word. */
+    private int velocity = INITIAL_VELOCITY_WORD & 0xFFFF;
     /** ROM {@code $36(a0)}: zero while the surface is falling, {@code $FF} while it rises. */
     private boolean rising;
 
@@ -190,9 +191,9 @@ public final class LrzDomeLavaPlatformObjectInstance extends AbstractObjectInsta
         return rising;
     }
 
-    /** ROM {@code $34(a0)}, written once and never read. */
+    /** Initial signed word written at {@code $34(a0)}. */
     public static int unusedField34() {
-        return UNUSED_34;
+        return INITIAL_VELOCITY_WORD;
     }
 
     public int getCentreX() {

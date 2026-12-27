@@ -11,6 +11,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PlatformBobHelper;
@@ -438,7 +439,7 @@ public class FloatingPlatformObjectInstance extends AbstractObjectInstance
      * Checks ceiling via ObjCheckCeilingDist — resets state on ceiling hit.
      * Checks player headroom via sub_F846 — crush kills if headroom is negative.
      */
-    private void applyRising(AbstractPlayableSprite player) {
+    private void applyRising(AbstractPlayableSprite primary) {
         if (!rising) {
             if (isPlayerRiding()) {
                 rising = true;
@@ -479,8 +480,18 @@ public class FloatingPlatformObjectInstance extends AbstractObjectInstance
             // Safe fallback if terrain check unavailable (test env)
         }
 
-        // Crush detection (sonic3k.asm:50536-50561): kill standing player if headroom < 0
-        if (player != null && isPlayerRiding()) {
+        // loc_25236 and loc_25256 (sonic3k.asm:50540-50564) test each
+        // standing bit before probing that rider's headroom.
+        if (primary == null || !isPlayerRiding()) {
+            return;
+        }
+        var objects = services().objectManager();
+        for (var participant : services().playerQuery().playersFor(
+                ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)) {
+            if (!(participant instanceof AbstractPlayableSprite player)
+                    || !objects.hasObjectStandingBit(player, this)) {
+                continue;
+            }
             try {
                 TerrainCheckResult headroom = ObjectTerrainUtils.checkCeilingDist(
                         player.getCentreX(), player.getCentreY(), player.getYRadius());

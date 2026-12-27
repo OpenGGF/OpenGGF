@@ -241,6 +241,10 @@ under the matching area heading; see the
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
 - Discord Rich Presence now names the mod when you play its game, scene, mode or level. Character and graphics changes keep the original game name.
+- **Sonic 3 & Knuckles** now checks which player is standing on a rising
+  platform or rolling onto a rock. Tails can board a Launch Base tube first
+  without sending it away, and the boss ship waits for a free object slot
+  before leaving. The Angel Island drawbridge turns through its full arc.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
