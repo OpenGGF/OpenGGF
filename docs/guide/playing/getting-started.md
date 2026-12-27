@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide covers [OpenGGF 0.8.20261227](../../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20261227.1](../../changelog/v0.8-release-summary.md).
 Earlier versions may have different menus.
 
 ```mermaid

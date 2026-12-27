@@ -8,7 +8,7 @@ use it to direct without menus or a desktop.
 This page is the command reference and the technical detail behind it. The
 [reference](stageplay-reference.md) documents the screenplay format, and the
 [directing guide](stageplay-directing.md) explains the ideas. The tools target
-**OpenGGF 0.8.20261227**.
+**OpenGGF 0.8.20261227.1**.
 
 - [Set up](#set-up)
 - [A typical session](#a-typical-session)

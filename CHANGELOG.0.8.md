@@ -1,3 +1,27 @@
+# OpenGGF 0.8.20261227.1
+
+27 December 2026. A small update that fixes crashes in the two-player games and
+two Android faults. Time Attack gameplay and Mod API 0.8.0 are unchanged, so
+players on all four 0.8 releases can race each other in the same rooms, and mods
+made for 0.8 need no changes.
+
+## Crashes
+
+- **Sonic 3 & Knuckles Competition** races start again from the game's own
+  **Competition** menu. The arenas also start in Time Attack and LAN races with
+  Native widescreen drawing.
+- **Sonic 2** and **Sonic 3 & Knuckles** no longer crash when you return to the
+  title after playing a competition stage. This includes using Back on Sonic 2's
+  2P level select after a game over.
+
+## Android
+
+- **Add your games** now opens the Android file picker after you skip setup
+  and restart without a game. You can also choose a Sonic CD .chd from its
+  game card and import games from Settings → Files.
+- **Mods** that fail while you play are switched off on Android 10 to 13, as
+  they are elsewhere. The error could close the app instead.
+
 # OpenGGF 0.8.20261227
 
 27 December 2026. Fixes crashes and lost saves in 0.8, reduces the work each
