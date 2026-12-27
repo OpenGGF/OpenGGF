@@ -10,29 +10,29 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 /**
- * Input and external race-event recording: one byte per executed step from spawn
- * (idle = 0). Bits 0-4 are the held input mask, bit 5 is Start and
- * bit 6 flips the press inferred from successive jump holds. A second button can
- * add a press during a hold, or a countdown can consume one before play. Swap payloads are
- * server commands, never comparison trace data. The canonical versioned bytes bind both.
+ * One held byte per executed step from spawn. Bits 0-4 are directions and jump,
+ * bit 5 is Start. Version 5 also stores the actual jump press in bit 6 and
+ * follows the held bytes with two direction press masks per byte, low nibble
+ * first. This leaves room for all 37,800 steps and 1,024 full swap events.
+ * The canonical versioned bytes bind both the inputs and the server commands.
  */
 public final class AttemptInputRecording {
+    private static final int GAMEPLAY = 0x1F;
     private static final int JUMP = 0x10;
-    private static final int JUMP_PRESS_OVERRIDE = 0x40;
+    private static final int JUMP_PRESSED = 0x40;
     public static final int START_HELD_BIT = 0x20;
     /** Ten minutes thirty seconds, including native countdown and completion steps. */
     public static final int MAX_FRAMES = 37_800;
     public static final int MAX_ENCODED_BYTES = MAX_FRAMES + 1024 * 64 + 8192;
 
     /**
-     * 5 adds JUMP_PRESS_OVERRIDE. Keep writing 4 until a run needs that bit.
+     * 5 stores presses explicitly. Use 4 whenever adjacent holds imply every press.
      * 4 adds the arena mode and lap total after the swap flag. Versions 2 and 3 (no arena options)
      * still decode, as {@link com.openggf.game.arena.ArenaOptions#DEFAULT}, and re-encode unchanged.
      */
     public static final int FORMAT_VERSION = 5;
     public static final int MAX_EVENTS = 1024;
     private int encodingVersion = 4;
-    private boolean jumpHeld;
     public record RecordedEvent(int step, com.openggf.game.arena.RaceEvent event) { }
     private final java.util.List<RecordedEvent> events = new java.util.ArrayList<>();
     public java.util.List<RecordedEvent> events() { return java.util.List.copyOf(events); }
@@ -47,42 +47,56 @@ public final class AttemptInputRecording {
     }
 
     private final AttemptStartDescriptor start;
-    private final ByteArrayOutputStream masks;
-    private byte[] maskSnapshot;
+    private byte[] held = new byte[256];
+    private byte[] pressed = new byte[256];
+    private int frames;
 
     public AttemptInputRecording(AttemptStartDescriptor start) {
-        this(start, new ByteArrayOutputStream());
+        this.start = start;
     }
 
-    private AttemptInputRecording(AttemptStartDescriptor start, ByteArrayOutputStream masks) {
-        this.start = start;
-        this.masks = masks;
+    private int inferredPress(int heldMask) {
+        int previous = frames == 0 ? 0 : held[frames - 1];
+        return heldMask & ~previous & GAMEPLAY;
     }
 
     public void appendFrame(int heldMask, boolean startHeld) {
-        appendFrame(heldMask, startHeld, (heldMask & JUMP) != 0 && !jumpHeld);
+        appendFrame(heldMask, startHeld, inferredPress(heldMask));
     }
 
-    void appendFrame(int heldMask, boolean startHeld, boolean jumpPressed) {
-        if (masks.size() >= MAX_FRAMES) throw new IllegalStateException("attempt frame cap");
-        boolean jump = (heldMask & JUMP) != 0;
-        boolean inferredPress = jump && !jumpHeld;
-        boolean override = jump && jumpPressed != inferredPress;
-        if (override) encodingVersion = FORMAT_VERSION;
-        masks.write((heldMask & 0x1F) | (startHeld ? START_HELD_BIT : 0)
-                | (override ? JUMP_PRESS_OVERRIDE : 0));
-        jumpHeld = jump;
-        maskSnapshot = null;
+    void appendFrame(int heldMask, boolean startHeld, int pressedMask) {
+        if (frames >= MAX_FRAMES) throw new IllegalStateException("attempt frame cap");
+        // Presses are independent. If a gameplay key doubles as a debug or frame-step
+        // binding, a pad shortcut can press it without a keyboard hold (TestHostedRaceInput).
+        if ((pressedMask & ~GAMEPLAY) != 0) throw new IllegalArgumentException("invalid press mask");
+        if (frames == held.length) {
+            held = java.util.Arrays.copyOf(held, Math.min(MAX_FRAMES, frames * 2));
+            pressed = java.util.Arrays.copyOf(pressed, held.length);
+        }
+        if (pressedMask != inferredPress(heldMask)) encodingVersion = FORMAT_VERSION;
+        held[frames] = (byte) ((heldMask & GAMEPLAY) | (startHeld ? START_HELD_BIT : 0));
+        pressed[frames] = (byte) pressedMask;
+        frames++;
     }
 
     public AttemptStartDescriptor start() { return start; }
-    public int frameCount() { return masks.size(); }
-    public int heldMaskAt(int frame) { return maskSnapshot()[frame] & 0x3F; }
+    public int frameCount() { return frames; }
+    public int heldMaskAt(int frame) { return held[java.util.Objects.checkIndex(frame, frames)]; }
+    public int pressedMaskAt(int frame) { return pressed[java.util.Objects.checkIndex(frame, frames)]; }
 
-    public boolean jumpPressedAt(int frame) {
-        byte[] data = maskSnapshot();
-        boolean inferredPress = (data[frame] & JUMP) != 0 && (frame == 0 || (data[frame - 1] & JUMP) == 0);
-        return inferredPress != ((data[frame] & JUMP_PRESS_OVERRIDE) != 0);
+    private void writeInputs(DataOutputStream out) throws IOException {
+        out.writeInt(frames);
+        if (encodingVersion < 5) {
+            out.write(held, 0, frames);
+            return;
+        }
+        for (int i = 0; i < frames; i++) {
+            out.writeByte(held[i] | ((pressed[i] & JUMP) != 0 ? JUMP_PRESSED : 0));
+        }
+        for (int i = 0; i < frames; i += 2) {
+            int next = i + 1 < frames ? pressed[i + 1] & 0x0F : 0;
+            out.writeByte((pressed[i] & 0x0F) | (next << 4));
+        }
     }
 
     public byte[] encode() {
@@ -105,13 +119,11 @@ public final class AttemptInputRecording {
             } else if (!start.arenaOptions().equals(com.openggf.game.arena.ArenaOptions.DEFAULT)) {
                 throw new IllegalStateException("version " + encodingVersion + " recordings have no arena options");
             }
-            byte[] data = maskSnapshot();
-            out.writeInt(data.length);
-            out.write(data);
+            writeInputs(out);
             if (encodingVersion == 2) out.writeByte(events.size());
             else out.writeShort(events.size());
             for (RecordedEvent e : events) {
-                if (e.step() >= data.length) throw new IllegalStateException("event has no recorded step");
+                if (e.step() >= frames) throw new IllegalStateException("event has no recorded step");
                 out.writeInt(e.step());
                 boolean apply = e.event() instanceof com.openggf.game.arena.RaceEvent.SwapApply;
                 out.writeByte(apply ? 1 : 2);
@@ -170,21 +182,26 @@ public final class AttemptInputRecording {
             byte[] data = new byte[length];
             in.readFully(data);
 
-            boolean hasOverride = false;
-            for (byte mask : data) {
-                boolean jump = (mask & JUMP) != 0;
-                boolean override = (mask & JUMP_PRESS_OVERRIDE) != 0;
-                if ((mask & 0x80) != 0 || (override && (version < 5 || !jump))) {
+            var recording = new AttemptInputRecording(start);
+            // Rebuild through the writer so a redundant v5 and nonzero nibble padding
+            // fail the canonical byte comparison below. Preserve legacy v2/v3 headers.
+            if (version < 5) recording.encodingVersion = version;
+            int directions = 0;
+            for (int i = 0; i < length; i++) {
+                int mask = data[i];
+                if ((mask & (version < 5 ? 0xC0 : 0x80)) != 0) {
                     throw new IOException("Attempt recording has invalid input mask");
                 }
-                hasOverride |= override;
+                boolean startHeld = (mask & START_HELD_BIT) != 0;
+                if (version < 5) {
+                    recording.appendFrame(mask, startHeld);
+                    continue;
+                }
+                if ((i & 1) == 0) directions = in.readUnsignedByte();
+                int presses = (directions & 0x0F) | ((mask & JUMP_PRESSED) != 0 ? JUMP : 0);
+                directions >>>= 4;
+                recording.appendFrame(mask, startHeld, presses);
             }
-            if (version == 5 && !hasOverride) throw new IOException("Redundant attempt recording version");
-            ByteArrayOutputStream masks = new ByteArrayOutputStream();
-            masks.write(data, 0, data.length);
-            AttemptInputRecording recording=new AttemptInputRecording(start,masks);
-            recording.encodingVersion = version;
-            recording.jumpHeld = length > 0 && (data[length - 1] & JUMP) != 0;
             int eventCount = version == 2 ? in.readUnsignedByte() : in.readUnsignedShort();
             if (eventCount > MAX_EVENTS) throw new IOException("Too many race events");
             for (int i = 0; i < eventCount; i++) {
@@ -220,14 +237,5 @@ public final class AttemptInputRecording {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    private byte[] maskSnapshot() {
-        byte[] current = maskSnapshot;
-        if (current == null) {
-            current = masks.toByteArray();
-            maskSnapshot = current;
-        }
-        return current;
     }
 }

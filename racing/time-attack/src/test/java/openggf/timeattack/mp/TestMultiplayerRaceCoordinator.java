@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_JUMP;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
 
@@ -356,10 +357,15 @@ class TestMultiplayerRaceCoordinator {
                     finish, -1, false, clock, RaceSignal.NONE, RaceEventResult.NONE));
         }
 
+        void pressLeftAndJump() {
+            keyboard.handleKeyEvent(GLFW_KEY_LEFT, GLFW_PRESS);
+            keyboard.handleKeyEvent(GLFW_KEY_SPACE, GLFW_PRESS);
+        }
+
         void assertHeldWithoutPress(int frame) {
             assertEquals(5, recording.encode()[0]);
-            assertEquals(INPUT_JUMP, recording.heldMaskAt(frame));
-            assertFalse(recording.jumpPressedAt(frame));
+            assertEquals(INPUT_JUMP | INPUT_LEFT, recording.heldMaskAt(frame));
+            assertEquals(0, recording.pressedMaskAt(frame));
         }
     }
 
@@ -376,7 +382,7 @@ class TestMultiplayerRaceCoordinator {
             run.runtime.onLevelReady(new RunLevelStart(run.runtime.runSpec(), "fp", false, 4096, 1024, true));
             run.play(false, false); // Fast restart has one recorded lead-in step.
         }
-        run.keyboard.handleKeyEvent(GLFW_KEY_SPACE, GLFW_PRESS);
+        run.pressLeftAndJump();
         for (int i = 0; i < TimeAttackRuntime.RESTART_COUNTDOWN_FRAMES; i++) {
             assertFalse(run.runtime.admitStep(new KeyboardFrame(sample(run.keyboard), false)));
         }
@@ -393,8 +399,8 @@ class TestMultiplayerRaceCoordinator {
         var run = new Capture(rig(root, room).runtime());
         levelReady(run.runtime);
         run.play(false, false);
-        run.keyboard.handleKeyEvent(GLFW_KEY_SPACE, GLFW_PRESS);
-        assertNotEquals(0, sample(run.keyboard).player1().actionPressedMask()); // Paused, no host step.
+        run.pressLeftAndJump();
+        assertEquals(INPUT_JUMP | INPUT_LEFT, sample(run.keyboard).player1().pressedMask());
         run.play(true, false);
         run.play(false, true);
         run.assertHeldWithoutPress(1);
@@ -408,7 +414,7 @@ class TestMultiplayerRaceCoordinator {
         run.runtime.onLevelReady(new RunLevelStart(run.runtime.runSpec(), "fp", false, 4096, 512,
                 LevelStartCause.LAUNCH, new TrackGeometry(1024, 0, 64, 1)));
         run.keyboard.handleKeyEvent(GLFW_KEY_ENTER, GLFW_PRESS);
-        run.keyboard.handleKeyEvent(GLFW_KEY_SPACE, GLFW_PRESS);
+        run.pressLeftAndJump();
         run.play(false, false);
         assertTrue(run.runtime.holdsPlayerInput());
         run.keyboard.handleKeyEvent(GLFW_KEY_ENTER, GLFW_RELEASE);
@@ -430,14 +436,15 @@ class TestMultiplayerRaceCoordinator {
                 com.openggf.mods.run.TrackKind.ACT, openggf.timeattack.CompetitionRoomSettings.Mode.COMPETITION,
                 com.openggf.game.arena.MonitorRule.OFF, false));
         levelReady(run.runtime);
-        if (pressAgain) run.keyboard.handleKeyEvent(GLFW_KEY_SPACE, GLFW_PRESS);
+        if (pressAgain) run.pressLeftAndJump();
         run.play(false, false);
         if (pressAgain) {
             run.keyboard.handleKeyEvent(GLFW_KEY_SPACE, GLFW_RELEASE);
+            run.keyboard.handleKeyEvent(GLFW_KEY_LEFT, GLFW_RELEASE);
             sample(run.keyboard);
-            run.keyboard.handleKeyEvent(GLFW_KEY_SPACE, GLFW_PRESS);
+            run.pressLeftAndJump();
         } else {
-            run.keyboard.handleKeyEvent(GLFW_KEY_SPACE, GLFW_PRESS);
+            run.pressLeftAndJump();
             sample(run.keyboard); // Press during the reload.
         }
         run.runtime.onLevelReady(new RunLevelStart(run.runtime.runSpec(), "fp", false, 4096, 512,
@@ -445,16 +452,16 @@ class TestMultiplayerRaceCoordinator {
         run.play(false, false);
         run.play(false, true);
         assertEquals(3, run.recording.frameCount());
-        assertEquals(INPUT_JUMP, run.recording.heldMaskAt(1));
+        assertEquals(INPUT_JUMP | INPUT_LEFT, run.recording.heldMaskAt(1));
         assertEquals(5, run.recording.encode()[0]);
-        assertEquals(pressAgain, run.recording.jumpPressedAt(1));
+        assertEquals(pressAgain ? INPUT_JUMP | INPUT_LEFT : 0, run.recording.pressedMaskAt(1));
     }
 
     @Test
     void jumpHeldIntoTheNextActDoesNotJumpAtSpawn(@TempDir Path root) {
         var run = new Capture(armedRuntime(root));
         levelReady(run.runtime);
-        run.keyboard.handleKeyEvent(GLFW_KEY_SPACE, GLFW_PRESS);
+        run.pressLeftAndJump();
         run.play(false, false);
         run.play(false, true);
         assertEquals(4, run.recording.encode()[0]);

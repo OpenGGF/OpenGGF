@@ -25,7 +25,9 @@ class TestAttemptInputRecording {
             // Re-encoding this decoded value would exceed writeUTF's unsigned-short limit.
             output.writeShort(40000);output.write(new byte[40000]);
             output.writeUTF("ACT");output.writeUTF("TIME_ATTACK");output.writeUTF("NORMAL");
-            output.writeUTF("FAST_FROM_START");output.writeBoolean(false);output.writeInt(0);output.writeByte(0);
+            output.writeUTF("FAST_FROM_START");output.writeBoolean(false);
+            output.writeUTF("MATCH_RACE");output.writeByte(5);
+            output.writeInt(1);output.writeByte(0x10);output.writeByte(0);output.writeShort(0);
         }
         assertTrue(bytes.size()<AttemptInputRecording.MAX_ENCODED_BYTES);
         assertThrows(java.io.IOException.class,()->AttemptInputRecording.decodeChecked(bytes.toByteArray()));
@@ -92,22 +94,24 @@ class TestAttemptInputRecording {
                 + "535441525400000a4d415443485f524143450500000007002818182810000000");
         var recording = new AttemptInputRecording(start());
         int[] masks = {0, 8, 24, 24, 8, 16, 0};
+        int[] presses = {0, 8, 16, 0, 0, 16, 0};
         for (int i = 0; i < masks.length; i++) {
-            recording.appendFrame(masks[i], masks[i] == 8, i == 2 || i == 5);
+            recording.appendFrame(masks[i], masks[i] == 8, presses[i]);
         }
         assertArrayEquals(original, recording.encode());
         var decoded = AttemptInputRecording.decodeChecked(original);
         assertArrayEquals(original, decoded.encode());
-        for (int i = 0; i < masks.length; i++) assertEquals(i == 2 || i == 5, decoded.jumpPressedAt(i));
+        for (int i = 0; i < masks.length; i++) assertEquals(presses[i], decoded.pressedMaskAt(i));
     }
 
     @Test
     void extraPressesNeedVersionFiveAndNeverEnterTheHeldMask() throws Exception {
         var held = new AttemptInputRecording(start());
         var overlap = new AttemptInputRecording(start());
-        for (int i = 0; i < 4; i++) {
+        int[] presses = {0x18, 0x10, 0, 0x10};
+        for (int press : presses) {
             held.appendFrame(0x18, true);
-            overlap.appendFrame(0x18, true, i != 2);
+            overlap.appendFrame(0x18, true, press);
         }
         assertEquals(4, held.encode()[0]);
         assertArrayEquals(held.encode(), AttemptInputRecording.decodeChecked(held.encode()).encode());
@@ -117,29 +121,48 @@ class TestAttemptInputRecording {
         assertArrayEquals(overlap.sha256(), decoded.sha256());
         for (int i = 0; i < 4; i++) {
             assertEquals(0x38, decoded.heldMaskAt(i));
-            assertEquals(i != 2, decoded.jumpPressedAt(i));
+            assertEquals(presses[i], decoded.pressedMaskAt(i));
         }
     }
 
     @Test
-    void overrideRequiresHeldJumpAndVersionFive() throws Exception {
+    void rejectsReservedBitsPaddingTruncationAndRedundantVersions() {
         var rec = new AttemptInputRecording(start());
-        rec.appendFrame(0x10, false);
-        rec.appendFrame(0x10, false, true);
-        byte[] bytes = rec.encode();
-        int second = bytes.length - 3; // followed by the two-byte event count
-        bytes[0] = 4;
-        assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(bytes));
-        bytes[0] = 5;
-        bytes[second] = 0x40;
-        assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(bytes));
-        bytes[second] = 0x50;
-        bytes[second - 1] = 0;
-        assertFalse(AttemptInputRecording.decodeChecked(bytes).jumpPressedAt(1));
-        bytes[second] = (byte) 0xD0;
-        assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(bytes));
-        bytes[second] = 0x10;
-        assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(bytes));
+        rec.appendFrame(0x10, false, 0);
+        byte[] valid = rec.encode();
+        int held = valid.length - 4; // held byte, direction nibble pair, event count
+        for (int invalid : new int[] {0x80, 0x50}) { // reserved bit, redundant v5
+            byte[] bytes = valid.clone();
+            bytes[held] = (byte) invalid;
+            assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(bytes));
+        }
+        byte[] padding = valid.clone();
+        padding[held + 1] = 0x10; // No next step for this nibble.
+        assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(padding));
+        var legacy = new AttemptInputRecording(start());
+        legacy.appendFrame(0, false);
+        byte[] v4 = legacy.encode();
+        v4[v4.length - 3] = 0x40;
+        assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(v4));
+        for (int i = 0; i < valid.length; i++) {
+            byte[] prefix = java.util.Arrays.copyOf(valid, i);
+            assertThrows(java.io.IOException.class, () -> AttemptInputRecording.decodeChecked(prefix));
+        }
+    }
+
+    @Test
+    void recordsEveryCombinationOfHeldButtonsAndPresses() throws Exception {
+        var rec = new AttemptInputRecording(start());
+        for (int held = 0; held < 32; held++) {
+            for (int presses = 0; presses < 32; presses++) {
+                rec.appendFrame(held, false, presses);
+            }
+        }
+        var decoded = AttemptInputRecording.decodeChecked(rec.encode());
+        for (int i = 0; i < 1024; i++) {
+            assertEquals(i / 32, decoded.heldMaskAt(i));
+            assertEquals(i % 32, decoded.pressedMaskAt(i));
+        }
     }
 
     @Test
@@ -176,8 +199,8 @@ class TestAttemptInputRecording {
         AttemptInputRecording rec = new AttemptInputRecording(start());
         rec.appendFrame(0x08, false);
         byte[] encoded = rec.encode();
-        // The frame-count int is the 4 bytes immediately before the single mask byte.
-        int lengthOffset = encoded.length - 1 - 1 - 4;
+        // The frame count precedes one held byte and the two-byte event count.
+        int lengthOffset = encoded.length - 2 - 1 - 4;
         encoded[lengthOffset] = (byte) 0x7F; // claim ~2 billion frames
         assertThrows(java.io.UncheckedIOException.class, () -> AttemptInputRecording.decode(encoded));
     }
