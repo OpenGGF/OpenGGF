@@ -47,6 +47,8 @@ class Fixture:
         (self.dis / 'obj' / '01 Thing.asm').write_text(numbered(12, {3: 'Thing_Main:'}))
         (self.dis / 'maps').mkdir()
         (self.dis / 'maps' / 'Thing.asm').write_text(numbered(4, {}))
+        (self.dis / 'folder.asm').mkdir()
+        (self.dis / 'folder.asm' / 'readme').write_text('tree entry\n')
         git(self.dis, 'add', '-A')
         git(self.dis, 'commit', '-qm', 'A')
         self.A = git(self.dis, 'rev-parse', 'HEAD')
@@ -236,6 +238,13 @@ class CheckAndRemapTest(unittest.TestCase):
                          [(item['line'], item['kind']) for item in report['findings']])
         self.assertEqual(1, report['counts']['generated'])
         self.assertEqual(1, report['counts']['ok'])
+
+    def test_tree_citation_does_not_suppress_the_next_file(self):
+        self.fx.write('docs/Assembly.md', 'docs/fakedisasm/folder.asm:99\ngame.asm:80\n')
+        code, report = self.statuses()
+        self.assertEqual(1, code)
+        self.assertEqual([(1, 'out-of-range'), (2, 'out-of-range')],
+                         [(item['line'], item['kind']) for item in report['findings']])
 
     def test_unresolved_address_label_is_not_judged_by_a_farther_label(self):
         self.fx.write('src/main/java/Far.java', '// Obj_A then loc_9999 (game.asm:12)\n')

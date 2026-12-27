@@ -93,11 +93,14 @@ def blob_reader(root, env=None):
             if header == os.fsencode(spec) + b' missing\n':
                 return None
             _, kind, size = header.split()
-            if kind != b'blob':
-                raise ValueError(f'Expected a blob for {spec}')
             content = proc.stdout.read(int(size))
             if proc.stdout.read(1) != b'\n':
                 raise ValueError(f'Truncated Git blob for {spec}')
+            if kind != b'blob':
+                # An explicit .asm path can name a tree. Preserve git show's
+                # rendering after draining the whole response for the next read.
+                shown = subprocess.run(['git', 'show', spec], cwd=root, env=env, capture_output=True)
+                return shown.stdout if not shown.returncode else None
             return content
 
         yield read
