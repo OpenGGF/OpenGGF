@@ -58,12 +58,41 @@ class TestModShelfScreen {
         assertEquals(CLOSE, screen.update(MenuInput.NEUTRAL, false, 0, 0, false, true));
     }
 
+    @Test void aBuiltInModShowsItselfUntilTheStoreHasANewerVersion() {
+        var row = new ModManagerScreen.RowView("kart", "Kart", "", true, true, false, List.of("BUNDLED"));
+        var local = new ModDiscoverScreen.Listing(0, TestDiscoverExampleLessons.manifest("kart", "Kart", "any"), row);
+        var newer = new Version("2.0", 1000, "d".repeat(64));
+        for (var offered : new Version[] {null, newer}) {
+            var entry = new Entry("kart", Source.OPENGGF, Kind.GAME, "Kart", "Race", List.of("OpenGGF"), "any", FIRST, List.of(),
+                    offered, VERSION, null, offered == null ? State.INSTALLED : State.UPDATE_AVAILABLE, true, "", List.of(), "", VERSION);
+            var snapshot = new Snapshot(List.of(entry), false, false);
+            try (var screen = new ModShelfScreen(List.of(local), snapshot, Set.of(), 1, null)) {
+                assertEquals(offered == null ? "Built in" : "Update", screen.selected().row(true, snapshot, Map.of()).state());
+                screen.update(MenuInput.NEUTRAL, false, 0, 1, false, false);
+                assertEquals("kart", screen.selected().id(), "one card");
+            }
+        }
+    }
+
     @Test void emptyStillAllowsInstalledAndBack() {
         var screen = screen();
         assertNull(screen.selected());
         assertEquals(NONE, screen.update(MenuInput.NEUTRAL, false, 0, 1, true, false));
         assertEquals(INSTALLED, screen.update(MenuInput.NEUTRAL, false, 1, 0, false, false));
         assertEquals(CLOSE, screen.update(MenuInput.NEUTRAL, false, 0, 0, false, true));
+    }
+
+    @Test void anUpdateThatCannotBeFetchedNowLeavesTheInstalledModLookingPlayable() {
+        var game = entry("other", State.UPDATE_AVAILABLE, FIRST);
+        for (var snapshot : List.of(new Snapshot(List.of(game), true, false), new Snapshot(List.of(game), false, true))) {
+            var item = new ModShelfScreen.Item(null, game);
+            assertEquals("Installed", item.row(false, snapshot, Map.of()).state());
+            assertEquals("On", item.row(true, snapshot, Map.of()).state());
+            assertEquals("Off", InstalledShelf.row(item, false, snapshot, Map.of()).state());
+            assertEquals("S3K ROM found", ModShelfScreen.header(snapshot, Map.of("s3k", true), 1, true).found());
+        }
+        var online = new Snapshot(List.of(game), false, false);
+        assertEquals("Update", new ModShelfScreen.Item(null, game).row(true, online, Map.of()).state());
     }
 
     @Test void offlineDoesNotHideInstalledOrClaimNewDownloadsArePossible() {

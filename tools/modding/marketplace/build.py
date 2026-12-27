@@ -10,13 +10,14 @@ says why it does not run there. The output folder holds
     feed/         the signed list, packages and covers, as a web server would offer them
     downloads/    one file per mod for players without a connection, for Import from file
     review.md     what is in the feed
-    test-feed.args    settings which point a build on this computer at the feed:
+    test-feed.args    settings which point a rehearsal build on this computer at the feed. Released
+                      builds ignore them. Make one with: mvn -Dopenggf.storeTest=true package
                       OpenGGF $(cat test-feed.args)
 
 Mods another mod needs come from its own manifest. To say what is new, give the mod in mods.json
 "whatsNew": {"1.1.0": "One plain line of up to 280 characters."}; every later version then needs its own.
 
-    python3 tools/modding/marketplace/build.py --verify SIGNED_FEED --list-key KEY --code-keys KEYS --output NEW_FOLDER
+    python3 tools/modding/marketplace/build.py --verify SIGNED_FEED --list-keys KEYS --code-keys KEYS --output NEW_FOLDER
 
 checks a feed which store.py signed: this checkout's own store installs every mod from it, and again
 from the files it makes in downloads/.
@@ -65,11 +66,11 @@ def main():
                         help="folder for the test keys; keep it to publish an update to the same test build")
     parser.add_argument("--revision", type=int, default=1, help="raise this for each new list")
     parser.add_argument("--verify", type=Path, metavar="SIGNED_FEED", help="check this feed instead of building one")
-    parser.add_argument("--list-key", help="with --verify: the public list key")
+    parser.add_argument("--list-keys", help="with --verify: the public list keys")
     parser.add_argument("--code-keys", help="with --verify: the public code keys, separated by commas")
     args = parser.parse_args()
-    if bool(args.verify) != bool(args.list_key and args.code_keys):
-        parser.error("--verify needs --list-key and --code-keys")
+    if bool(args.verify) != bool(args.list_keys and args.code_keys):
+        parser.error("--verify needs --list-keys and --code-keys")
     output = args.output.resolve()
     if output.exists():
         raise SystemExit(f"Choose a new folder: {output} exists.")
@@ -99,7 +100,7 @@ def main():
                             "com.openggf.tools.modsdk.MarketplaceBuild", *map(str, arguments), str(output)], check=True)
 
         if args.verify:
-            run("verify", args.verify.resolve(), merged, args.list_key, args.code_keys)
+            run("verify", args.verify.resolve(), merged, args.list_keys, args.code_keys)
             return
         package_engine(work)
         packages = work / "marketplace"

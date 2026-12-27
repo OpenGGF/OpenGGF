@@ -33,6 +33,20 @@ class TestModShelfBrowser {
                 local && state != State.WITHDRAWN, "");
     }
 
+    @Test void aBuiltInModOffersItsUpdateAndOnlyADownloadCanBeRemoved() {
+        for (Version inUse : List.of(OLD, NEW)) {
+            var shown = new Entry("kart", Source.OPENGGF, Kind.GAME, "Kart", "Race", List.of("OpenGGF"), "any",
+                    new Screenshot("d".repeat(64), 100, 104, 60), List.of(), inUse == OLD ? NEW : null, inUse, null,
+                    inUse == OLD ? State.UPDATE_AVAILABLE : State.INSTALLED, true, "", List.of(), "", OLD);
+            assertEquals(inUse == OLD, shown.usesBuiltIn());
+            open(new Snapshot(List.of(shown), false, false));
+            assertEquals(inUse == OLD, page.actions().contains(Action.UPDATE));
+            assertEquals(inUse == NEW, page.actions().contains(Action.REMOVE));
+        }
+        enter(page.actions().indexOf(Action.REMOVE));
+        assertTrue(page.lines().contains("Built in · v1.0"), page.lines().toString());
+    }
+
     private void open(Snapshot snapshot) {
         page = new ModShelfBrowser(store, snapshot, List.of(), Set.of(), 0, null);
         if (!snapshot.entries().isEmpty()) enter(0);
@@ -251,6 +265,16 @@ class TestModShelfBrowser {
         page.checkOnOpen();
         assertEquals(Result.NONE, finish());
         assertEquals(State.UPDATE_AVAILABLE, page.selected().entry().state());
+    }
+
+    @Test void theFirstListKeepsDiscoverOpenWhenItNamesABuiltInMod() throws Exception {
+        var kart = new Entry("kart", Source.OPENGGF, Kind.GAME, "Kart", "Race", List.of("OpenGGF"), "any",
+                new Screenshot("d".repeat(64), 100, 104, 60), List.of(), NEW, OLD, null,
+                State.UPDATE_AVAILABLE, true, "", List.of(), "", OLD);
+        when(store.refresh(any())).thenReturn(new Snapshot(List.of(kart), false, false));
+        page = new ModShelfBrowser(store, EMPTY, List.of(), Set.of(), 1, null);
+        page.checkOnOpen();
+        assertEquals(Result.NONE, finish());
     }
 
     @Test void openingRefreshRetiresWithdrawnModsEvenAfterLateBack() throws Exception {

@@ -93,7 +93,7 @@ class StoreTest(unittest.TestCase):
             store.write(output / "feed" / name, data)
         key = store.public(self.test_key)
         (output / "test-feed.args").write_text(
-            f"-Dopenggf.marketplace.codeKeys={key}\n-Dopenggf.marketplace.listKey={key}\n")
+            f"-Dopenggf.marketplace.codeKeys={key}\n-Dopenggf.marketplace.listKeys={key}\n")
         return output
 
     def sign_test(self, message):
@@ -119,7 +119,7 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
         self.run_store("upload", "--go")
         before = self.snapshot()
-        self.run_store("withdraw", "base")
+        self.run_store("withdraw", store.sha256(b"base 1.0.0"))
         self.run_store("check")
         self.assertEqual(before, self.snapshot())
 
@@ -130,9 +130,9 @@ class StoreTest(unittest.TestCase):
         self.publish(base="1.0.0", addon="1.0.0")
         settings = json.loads((self.home / "store.json").read_bytes())
         files = {path.relative_to(self.site).as_posix(): path.read_bytes() for path in self.site.rglob("*") if path.is_file()}
-        store.verify(files, settings["listKey"], settings["codeKeys"])
+        store.verify(files, settings["listKeys"], settings["codeKeys"])
         with self.assertRaises(store.Stop):
-            store.verify(files, settings["listKey"], settings["codeKeys"][1:])
+            store.verify(files, settings["listKeys"], settings["codeKeys"][1:])
         self.assertNotIn(self.sign_test(store.statement(*self.pair(files))).encode(), files["catalogue.json"])
         self.assertFalse((self.home / "keys/code-spare.cred").exists(), "the spare stays in the backup")
 
@@ -157,11 +157,14 @@ class StoreTest(unittest.TestCase):
     def test_a_withdrawal_is_for_good_and_needs_only_the_list_key(self):
         self.publish(base="1.0.0", addon="1.0.0", other="1.0.0")
         self.publish(base="1.1.0", addon="1.0.0", other="1.1.0")
-        self.assertIn("addon needs base", self.refused("withdraw", "base"))
+        self.assertIn("addon needs base", self.refused("withdraw", store.sha256(b"base 1.1.0")))
         (self.home / "keys/code.cred").unlink()
-        self.run_store("withdraw", "other", "--go")
-        self.run_store("upload", "--go")
         bad = store.sha256(b"other 1.1.0")
+        choices = self.refused("withdraw", "other", "--go")
+        self.assertIn(f"{bad}  other 1.1.0 (offered now)", choices, "an ID is never enough")
+        self.assertIn(f"{store.sha256(b'other 1.0.0')}  other 1.0.0", choices)
+        self.run_store("withdraw", bad, "--go")
+        self.run_store("upload", "--go")
         self.assertEqual((3, {"base": "1.1.0", "addon": "1.0.0"}), self.live())
         self.assertFalse((self.home / f"revisions/3/public/packages/{bad}.jar").exists())
         self.assertIn("was withdrawn", self.refused("prepare", str(self.build(base="1.1.0", addon="1.0.0", other="1.1.0"))))
@@ -172,6 +175,30 @@ class StoreTest(unittest.TestCase):
         self.run_store("upload", "--go")
         self.assertEqual((5, {"base": "1.0.0", "addon": "1.0.0", "other": "1.0.0"}), self.live())
         self.assertEqual([bad], json.loads((self.site / "catalogue.json").read_bytes())["revokedSha256"])
+
+    def test_an_older_file_can_be_withdrawn_while_the_new_one_stays(self):
+        self.publish(base="1.0.0")
+        self.publish(base="1.1.0")
+        self.publish(base="1.2.0")
+        old = store.sha256(b"base 1.0.0")
+        self.run_store("withdraw", old, "--go")
+        self.run_store("upload", "--go")
+        self.assertEqual((4, {"base": "1.2.0"}), self.live())
+        self.assertEqual([old], self.index()["revokedSha256"])
+        self.assertIn("already withdrawn", self.refused("withdraw", old))
+        self.assertIn("never published", self.refused("withdraw", "0" * 64))
+        self.publish(base="1.3.0")
+        self.assertEqual([old], self.index()["revokedSha256"], "later lists keep it")
+        self.assertIn("was withdrawn", self.refused("prepare", str(self.build(base="1.0.0"))))
+
+    def index(self):
+        return json.loads((self.site / "catalogue.json").read_bytes())
+
+    def test_time_attack_is_never_signed(self):
+        build = str(self.build(**{"time-attack": "2.0.0"}))
+        self.used.clear()
+        self.assertIn("only ever comes with the game", self.refused("prepare", build, "--go"))
+        self.assertEqual([], self.used)
 
     def test_renewal_waits_until_it_is_due_and_changes_only_the_date(self):
         self.publish(base="1.0.0")
@@ -187,24 +214,125 @@ class StoreTest(unittest.TestCase):
         self.assertGreater(after["expires"], before["expires"])
         self.assertEqual(before | {"revision": 2, "expires": after["expires"]}, after)
 
-    def test_a_failed_upload_is_repeated_not_replaced(self):
+    def fail_upload(self, *command, halfway=False):
+        def broken(me, files, marker):
+            if halfway:
+                store.write(self.site / "catalogue.json", files["catalogue.json"])
+            raise store.Stop("no connection")
+        with mock.patch.object(store.Directory, "upload", broken):
+            self.assertIn("no connection", self.refused(*command, "--go"))
+
+    def test_a_failed_upload_is_repeated_by_a_person_and_never_by_the_timer(self):
         self.publish(base="1.0.0")
         self.run_store("prepare", str(self.build(base="1.1.0")), "--go")
         saved = (self.home / "revisions/2/public/catalogue.json").read_bytes()
-        with mock.patch.object(store.Directory, "upload", side_effect=store.Stop("no connection")):
-            self.refused("upload", "--go")
-        self.assertIn("waiting", self.refused("withdraw", "base", "--go"))
-        self.run_store("renew", "--go")  # The timer finishes it.
+        for halfway in (False, True):
+            self.fail_upload("upload", halfway=halfway)
+            before = self.snapshot()
+            for days in (0, 57):
+                self.moment += timedelta(days=days)
+                self.assertIn("changes more than the date", self.refused("renew", "--go"))
+                self.moment -= timedelta(days=days)
+            self.assertEqual(before, self.snapshot())
+        self.assertIn("waiting", self.refused("withdraw", store.sha256(b"base 1.0.0"), "--go"))
+        self.run_store("upload", "--go")
         self.assertEqual(saved, (self.site / "catalogue.json").read_bytes())
         self.run_store("check")
 
-    def test_an_upload_that_never_went_out_can_be_discarded(self):
+    def test_the_timer_never_publishes_a_prepared_revision(self):
         self.publish(base="1.0.0")
         self.run_store("prepare", str(self.build(base="1.1.0")), "--go")
-        with mock.patch.object(store.Directory, "upload", side_effect=store.Stop("no connection")):
-            self.refused("upload", "--go")
+        self.assertIn("Nothing to renew", self.run_store("renew", "--go"))
+        self.moment += timedelta(days=57)
+        self.assertIn("changes more than the date", self.refused("renew", "--go"))
+        self.assertEqual((1, {"base": "1.0.0"}), self.live())
+
+    def test_the_timer_finishes_its_own_new_date(self):
+        self.publish(base="1.0.0")
+        self.moment += timedelta(days=57)
+        self.fail_upload("renew", halfway=True)
+        self.run_store("renew", "--go")
+        self.assertEqual((2, {"base": "1.0.0"}), self.live())
+        self.run_store("check")
+
+    def test_the_timer_signs_nothing_when_the_site_was_changed(self):
+        self.publish(base="1.0.0")
+        site = self.site / "catalogue.json"
+        good = site.read_bytes()
+        self.moment += timedelta(days=57)
+        self.used.clear()
+        site.write_bytes(good + b" ")
+        self.assertIn("Someone else changed the site", self.refused("renew", "--go"))
+        self.assertEqual(([], good + b" "), (self.used, site.read_bytes()))
+        site.write_bytes(good)
+        self.fail_upload("renew")
+        site.write_bytes(good + b" ")
+        for command in ("renew", "upload"):  # Not even to finish what it began.
+            self.assertIn("Someone else changed the site", self.refused(command, "--go"))
+        self.assertEqual(good + b" ", site.read_bytes())
+
+    def test_a_number_is_used_once(self):
+        self.publish(base="1.0.0")
+        self.run_store("prepare", str(self.build(base="1.1.0")), "--go")
         self.run_store("discard", "--go")
         self.assertIn("Nothing is waiting", self.refused("upload", "--go"))
+        self.run_store("prepare", str(self.build(base="1.1.0+fixed")), "--go")  # Nobody saw the first one.
+        self.fail_upload("upload")
+        self.run_store("discard", "--go")
+        self.assertIn("already published", self.refused("prepare", str(self.build(base="1.1.0+again"))))
+        self.publish(base="1.2.0")
+        self.assertEqual((4, {"base": "1.2.0"}), self.live())
+        self.assertIn("earlier revision: 1", self.refused("rollback", "3"))
+
+    def test_a_withdrawal_which_may_have_been_seen_is_not_given_up(self):
+        self.publish(base="1.0.0")
+        self.publish(base="1.1.0")
+        self.run_store("withdraw", store.sha256(b"base 1.0.0"), "--go")
+        self.fail_upload("upload")
+        self.assertIn("may have been seen", self.refused("discard", "--go"))
+        self.run_store("upload", "--go")
+
+    def test_the_first_list_never_replaces_another_one(self):
+        self.run_store("prepare", str(self.build(base="1.0.0")), "--go")
+        store.write(self.site / "catalogue.json", b"someone's")
+        self.assertIn("already serves a list", self.refused("upload", "--go"))
+        (self.site / "catalogue.json").unlink()
+        self.fail_upload("upload", halfway=True)
+        self.run_store("upload", "--go")
+
+    def test_nothing_private_goes_into_a_checkout(self):
+        checkout = self.root / "checkout"
+        (checkout / "backup").mkdir(parents=True)
+        (checkout / ".git").write_text("gitdir: elsewhere")
+        with self.assertRaises(store.Stop) as stopped, contextlib.redirect_stdout(io.StringIO()):
+            store.main(["--home", str(checkout / "store"), "setup", "--url", "https://mods.example", "--directory", "x"])
+        self.assertIn("Git checkout", str(stopped.exception))
+        self.assertIn("Git checkout", self.refused("spare", "list", "--backup", str(checkout / "backup"), "--go"))
+
+    def test_the_printed_settings_are_what_a_build_accepts(self):
+        from marketplace import settings
+        text = self.run_store("check", "--pins").partition("\n\n")[2]
+        self.assertTrue(settings.parse(text)["open"])
+
+    def test_changing_the_list_key_keeps_every_revision_and_withdrawal(self):
+        self.publish(base="1.0.0")
+        self.publish(base="1.1.0")
+        old = store.sha256(b"base 1.0.0")
+        self.run_store("withdraw", old, "--go")
+        self.run_store("upload", "--go")
+        self.run_store("use-key", str(self.backup / "openggf-store-list-spare.pem"), "--go")
+        more = self.root / "more"
+        more.mkdir()
+        before = json.loads((self.home / "store.json").read_bytes())["listKeys"]
+        self.run_store("spare", "list", "--backup", str(more), "--go")
+        now = json.loads((self.home / "store.json").read_bytes())["listKeys"]
+        self.assertEqual((before, 3), (now[:2], len(now)))
+        self.publish(base="1.2.0")
+        files = {path.relative_to(self.site).as_posix(): path.read_bytes() for path in self.site.rglob("*") if path.is_file()}
+        self.assertTrue(store.signed(before[1:], files["catalogue.json"], files["catalogue.sig"]))
+        self.assertFalse(store.signed(before[:1], files["catalogue.json"], files["catalogue.sig"]))
+        self.assertEqual([old], self.index()["revokedSha256"])
+        self.run_store("check")
 
     def test_changes_made_elsewhere_stop_everything(self):
         self.publish(base="1.0.0")
@@ -224,7 +352,7 @@ class StoreTest(unittest.TestCase):
         self.run_store("use-key", str(self.backup / "openggf-store-code-spare.pem"), "--go")
         self.publish(base="1.1.0")
         self.assertEqual((2, {"base": "1.1.0"}), self.live())
-        self.assertIn("new OpenGGF build", self.refused("keys", "--backup", str(self.backup), "--go"))
+        self.assertIn("use spare", self.refused("keys", "--backup", str(self.backup), "--go"))
 
 
 if __name__ == "__main__":

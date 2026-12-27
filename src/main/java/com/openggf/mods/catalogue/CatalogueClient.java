@@ -17,8 +17,10 @@ import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
 import com.openggf.mods.marketplace.ModShelf.Failure;
 import com.openggf.mods.marketplace.ModShelf.ShelfException;
 import com.openggf.mods.marketplace.ModShelf.Transfer;
+import com.openggf.mods.marketplace.ModShelf.Version;
 import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.image.PixelImage;
+import com.openggf.version.AppVersion;
 
 import java.io.FilterInputStream;
 import java.io.IOException;
@@ -59,8 +61,14 @@ public final class CatalogueClient {
     public static final String URL_PROPERTY = "openggf.catalogue.url";
     public static final String KEY_PROPERTY = "openggf.catalogue.key";
     public static final String DIRECTORY_PROPERTY = "openggf.catalogue.directory";
+    /**
+     * Mods which only ever come with the game. Rooms and verifiers compare the engine build, not the mod, so
+     * another Time Attack in the same build could change online results without anyone noticing.
+     */
+    public static final Set<String> GAME_ONLY = Set.of("time-attack");
     private static final String OFFICIAL = "openggf.marketplace.";
     private static final String WEBZONE = "/META-INF/openggf/webzone-catalogue.properties";
+    private static final String OFFICIAL_PINS = "/META-INF/openggf/marketplace.properties";
     private static final Logger LOG = Logger.getLogger(CatalogueClient.class.getName());
     private final Path state;
     private final CatalogueSource source;
@@ -71,6 +79,7 @@ public final class CatalogueClient {
     private final Set<String> reserved;
     private final boolean manual;
     private final CatalogueDevice device;
+    private final Map<String, Version> builtIn;
     private Map<Path, Stamp> claimedFiles;
     private Set<String> claimed;
 
@@ -129,36 +138,75 @@ public final class CatalogueClient {
         }
     }
 
+    /** Whether this build was made to rehearse the store. Every other build knows one store only. */
+    static boolean storeTest = AppVersion.engineBuild().storeTest();
+
     /**
-     * The store for OpenGGF's own signed mods. Released builds have no feed or keys for it, so this
-     * returns null unless a test supplies them.
+     * The store for OpenGGF's own signed mods, or null while this build's settings for it are empty.
+     * Any build can turn it off with an empty address. Only a build made for rehearsals, which says so in its
+     * version, reads other settings. They replace all of its own, so test keys never mix with a real feed.
      */
     public static CatalogueClient official(Path mods, Set<String> reserved, boolean manual) {
         Path state = mods.resolve(".official");
         var host = PlatformRuntime.host();
+        var feed = host == null ? null : host.marketplaceFeed();
+        if (feed != null) {
+            return new CatalogueClient(state, CatalogueSource.https(feed.url(), feed.redirectHosts()),
+                    new CatalogueVerifier(feed.list()::test, feed.code()::test, state), Clock.systemUTC(), reserved, manual);
+        }
+        if (!manual) return null;
         try {
-            var feed = host == null ? null : host.marketplaceFeed();
-            if (feed != null) {
-                return new CatalogueClient(state, CatalogueSource.https(feed.url(), feed.redirectHosts()),
-                        new CatalogueVerifier(feed.list()::test, feed.code()::test, state), Clock.systemUTC(), reserved, manual);
-            }
-            if (!manual) return null;
-            String url = System.getProperty(OFFICIAL + "url", ""), directory = System.getProperty(OFFICIAL + "directory", "");
-            String listKey = System.getProperty(OFFICIAL + "listKey", ""), codeKeys = System.getProperty(OFFICIAL + "codeKeys", "");
-            if (url.isEmpty() && directory.isEmpty() && listKey.isEmpty() && codeKeys.isEmpty()) return null;
-            if (url.isEmpty() == directory.isEmpty() || listKey.isEmpty() || codeKeys.isEmpty())
-                throw new IllegalArgumentException("Expected one official source, a list key and a code key");
-            String hosts = System.getProperty(OFFICIAL + "redirectHosts", "");
-            var source = url.isEmpty() ? CatalogueSource.directory(Path.of(directory))
-                    : CatalogueSource.https(url, hosts.isEmpty() ? Set.of() : Set.of(hosts.split(",")));
-            var code = new ArrayList<CatalogueVerifier.Key>();
-            for (String key : codeKeys.split(",")) code.add(CatalogueVerifier.ed25519(publicKey(key)));
-            return new CatalogueClient(state, source, new CatalogueVerifier(CatalogueVerifier.ed25519(publicKey(listKey)),
-                    CatalogueVerifier.anyOf(code), state), Clock.systemUTC(), reserved, true);
-        } catch (IllegalArgumentException | GeneralSecurityException invalid) {
+            return rehearsal(mods, reserved, officialSettings());
+        } catch (IllegalArgumentException | IOException invalid) {
             LOG.log(Level.WARNING, "Invalid official store configuration. Its mods stay off.", invalid);
             return null;
         }
+    }
+
+    /**
+     * A store with exactly these settings, for the tools which check a feed before it is published.
+     *
+     * @return null when they are all empty
+     */
+    public static CatalogueClient rehearsal(Path mods, Set<String> reserved, Properties settings) {
+        Path state = mods.resolve(".official");
+        String url = settings.getProperty("url", "").strip(), directory = settings.getProperty("directory", "").strip();
+        String listKeys = settings.getProperty("listKeys", "").strip(), codeKeys = settings.getProperty("codeKeys", "").strip();
+        if (url.isEmpty() && directory.isEmpty() && listKeys.isEmpty() && codeKeys.isEmpty()) return null;
+        if (url.isEmpty() == directory.isEmpty() || listKeys.isEmpty() || codeKeys.isEmpty())
+            throw new IllegalArgumentException("Expected one official source, a list key and a code key");
+        String hosts = settings.getProperty("redirectHosts", "").strip();
+        var source = url.isEmpty() ? CatalogueSource.directory(Path.of(directory))
+                : CatalogueSource.https(url, hosts.isEmpty() ? Set.of() : Set.of(hosts.split(",")));
+        return new CatalogueClient(state, source, new CatalogueVerifier(anyOf(listKeys), anyOf(codeKeys), state),
+                Clock.systemUTC(), reserved, true);
+    }
+
+    private static CatalogueVerifier.Key anyOf(String keys) {
+        var pinned = new ArrayList<CatalogueVerifier.Key>();
+        try {
+            for (String key : keys.split(",")) pinned.add(CatalogueVerifier.ed25519(publicKey(key)));
+        } catch (GeneralSecurityException invalid) {
+            throw new IllegalArgumentException("Invalid store key", invalid);
+        }
+        return CatalogueVerifier.anyOf(pinned);
+    }
+
+    private static Properties officialSettings() throws IOException {
+        var settings = new Properties();
+        for (String name : List.of("url", "directory", "listKeys", "codeKeys", "redirectHosts")) {
+            String value = System.getProperty(OFFICIAL + name);
+            if (value != null) settings.setProperty(name, value);
+        }
+        if (!storeTest) {
+            if (settings.equals(Map.of("url", ""))) return settings;
+            if (!settings.isEmpty()) LOG.warning("This build ignores openggf.marketplace settings other than an empty address");
+            settings.clear();
+        }
+        if (settings.isEmpty()) try (var stream = CatalogueClient.class.getResourceAsStream(OFFICIAL_PINS)) {
+            if (stream != null) settings.load(stream);
+        }
+        return settings;
     }
 
     private static PublicKey publicKey(String spki) throws GeneralSecurityException {
@@ -172,16 +220,35 @@ public final class CatalogueClient {
 
     CatalogueClient(Path state, CatalogueSource source, CatalogueVerifier verifier, Clock clock,
                     Set<String> reserved, boolean manual, CatalogueDevice device) {
+        this(state, source, verifier, clock, reserved, manual, device, Map.of());
+    }
+
+    private CatalogueClient(Path state, CatalogueSource source, CatalogueVerifier verifier, Clock clock,
+                            Set<String> reserved, boolean manual, CatalogueDevice device, Map<String, Version> builtIn) {
         this.device = device;
+        this.builtIn = Map.copyOf(builtIn);
         this.state = state;
         this.source = source;
         this.verifier = verifier;
-        this.store = new CatalogueStore(state, verifier, device);
+        this.store = new CatalogueStore(state, verifier, device, builtIn);
         this.cache = new PreviewCache(state);
         this.clock = clock;
-        this.reserved = Set.copyOf(reserved);
+        var refused = new HashSet<>(reserved);
+        if (verifier.official()) refused.addAll(GAME_ONLY);
+        this.reserved = Set.copyOf(refused);
         this.manual = manual;
     }
+
+    /**
+     * The same store in a game which carries these mods itself. A newer signed version may be downloaded
+     * over one of them, and the game's own copy is back when that version is removed or cannot be used.
+     */
+    public CatalogueClient withBuiltIn(Map<String, Version> mods) {
+        return new CatalogueClient(state, source, verifier, clock, reserved, manual, device, mods);
+    }
+
+    /** The version inside the game, or null. */
+    Version builtIn(String id) { return builtIn.get(id); }
 
     /** A manual copy of the very same bytes remains under the player's control. */
     public boolean owns(ModDescriptor descriptor) {
@@ -372,7 +439,7 @@ public final class CatalogueClient {
     /**
      * The name and lowest version of the first required mod which is neither installed nor on offer, or null.
      * A damaged, withdrawn or waiting copy does not count, nor does one whose own needs are not met.
-     * A built-in or hand-installed mod counts as installed: the next start compares its version.
+     * A hand-installed mod counts as installed: the next start compares its version.
      */
     String missing(Official details, ModCatalogue offers, Map<String, CatalogueStore.Checked> installed) throws IOException {
         return details == null ? null : missing(details, offers, installed, new HashSet<>(Set.of(details.id())));
@@ -384,6 +451,8 @@ public final class CatalogueClient {
             String id = needed.getKey();
             if (claimed().contains(id)) continue;
             var lowest = SemanticVersion.parse(needed.getValue());
+            var own = builtIn.get(id);
+            if (own != null && SemanticVersion.parse(own.number()).compareTo(lowest) >= 0) continue;
             var have = installed.get(id);
             Release offer = offers == null ? null : offers.release(id);
             String missing = (offer != null ? offer.name() : have != null ? have.release().name() : id) + " " + needed.getValue();
@@ -550,6 +619,8 @@ public final class CatalogueClient {
 
     boolean updates(Release next, Release current) { return store.updates(next, current); }
 
+    boolean beatsBuiltIn(Release release) { return store.beatsBuiltIn(release); }
+
     /** Installed copies with the result of this boot's checks. */
     List<CatalogueStore.Checked> check() throws IOException {
         CatalogueFiles.requireSafePath(state);
@@ -557,7 +628,7 @@ public final class CatalogueClient {
         return verifier.locked(() -> store.check(reserved));
     }
 
-    /** IDs which belong to a built-in mod or one the player added. Those are never replaced. */
+    /** IDs which belong to a mod the player added. Those are never replaced. */
     synchronized Set<String> claimed() throws IOException {
         if (!manual) return reserved;
         var files = new HashMap<Path, Stamp>();
@@ -581,6 +652,7 @@ public final class CatalogueClient {
         boolean repair = old != null && verifier.official() && old.current.equals(release);
         if (old == null ? expected != null : !old.current.equals(expected) || !repair && !store.updates(release, old.current))
             throw new ShelfException(Failure.CHANGED, "Not a new installation or update");
+        if (!store.beatsBuiltIn(release)) throw new ShelfException(Failure.CHANGED, "The built-in version is as new");
         checkRepository(release, installed);
     }
 
@@ -628,7 +700,7 @@ public final class CatalogueClient {
         verifier.locked(() -> {
             // A newly installed manual or bundled mod may have claimed the ID. Reclaim only
             // the catalogue's own files in that case, leaving the other owner's settings alone.
-            boolean shared = reserved.contains(expected.id())
+            boolean shared = reserved.contains(expected.id()) || builtIn.containsKey(expected.id())
                     || manualEntries().stream().anyMatch(file -> conflict(file, expected.id()));
             store.remove(expected, shared);
             return null;

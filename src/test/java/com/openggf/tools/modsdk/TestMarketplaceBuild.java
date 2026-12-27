@@ -39,7 +39,9 @@ class TestMarketplaceBuild {
 
     private void pack(String body, boolean android) throws IOException { pack(body, android, "[]"); }
 
-    private void pack(String body, boolean android, String needs) throws IOException {
+    private void pack(String body, boolean android, String needs) throws IOException { pack(body, android, needs, "sample"); }
+
+    private void pack(String body, boolean android, String needs, String id) throws IOException {
         Path source = Files.writeString(Files.createDirectories(temp.resolve("sample")).resolve("Mod.java"), """
                 package sample;
                 public final class Mod implements com.openggf.mods.code.GgfMod {
@@ -51,7 +53,7 @@ class TestMarketplaceBuild {
         Map<String, byte[]> files = new LinkedHashMap<>();
         files.put("META-INF/openggf-mod.yaml", """
                 formatVersion: 1
-                id: sample
+                id: %s
                 name: Sample
                 version: 1.0.0
                 authors: [OpenGGF]
@@ -63,7 +65,7 @@ class TestMarketplaceBuild {
                 dependencies: %s
                 audioOverrides: {}
                 artOverrides: {}
-                """.formatted(needs).getBytes(StandardCharsets.UTF_8));
+                """.formatted(id, needs).getBytes(StandardCharsets.UTF_8));
         files.put("sample/Mod.class", Files.readAllBytes(source.resolveSibling("Mod.class")));
         if (android) files.put(ModClassLoaderFactory.ANDROID_CODE, new byte[]{1});
         try (var jar = new JarOutputStream(Files.newOutputStream(packages.resolve("sample.jar")))) {
@@ -121,6 +123,11 @@ class TestMarketplaceBuild {
         Path refused = temp.resolve("refused");
         assertThrows(IOException.class, () -> MarketplaceBuild.verify(feed, new ObjectMapper().readTree("{}"), list, list, refused));
         assertFalse(Files.exists(refused));
+    }
+
+    @Test void neverPublishesTimeAttack() throws Exception {
+        pack("", true, "[]", "time-attack");
+        refused("Only ever comes with the game", "racing", "{\"time-attack\":{\"kind\":\"GAME\"}}");
     }
 
     @Test void listsWhatAModNeedsFromItsManifestAndWhatIsNewInExactlyThisVersion() throws Exception {

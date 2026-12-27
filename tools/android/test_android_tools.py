@@ -454,6 +454,7 @@ class PackagingTest(unittest.TestCase):
             mod_classes = work / "mod-classes"
             subprocess.run([jdk("javac"), "-cp", str(classes), "-d", str(mod_classes), str(mod)], check=True)
             subprocess.run([jdk("javac"), "--release", "17", "-cp", str(classes), "-d", str(helper),
+                            str(HERE / "AndroidCompat.java"),
                             str(HERE / "EngineCallerInspectionBootstrap.java")], check=True)
             merge(classes, [], work / "desktop.jar")
             output = work / "android.jar"

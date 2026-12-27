@@ -5,19 +5,21 @@ Every command only says what it would do until you add --go. docs/project/market
 has the order to run them in and how to check each one.
 
     setup      choose the site and create it
-    keys       make the list key, the code key and a spare code key
+    keys       make the list key, the code key and a spare of each
+    spare      make one more spare key, for the next build of the game to know
     use-key    put a key from the backup into service
     prepare    sign a folder made by build.py as the next revision
-    withdraw   take a mod's published version away from everyone, as the next revision
+    withdraw   take exact files, old or current, away from everyone, as the next revision
     rollback   list the mods of an earlier revision again, as the next revision
     upload     publish the next revision and compare what the site serves
     discard    forget a next revision which was not published
     check      compare the live site with the archive (changes nothing)
-    renew      give the list a new expiry date when it is due; the timer runs this
+    renew      give the live list a new expiry date when it is due; the timer runs this
 
 A revision is saved before it is published and never changed, so an interrupted upload can be
-repeated. Two keys sign: the code key, only in "prepare", vouches for a mod's exact file, and the
-list key says what is offered. Renewing, withdrawing and rolling back need only the list key.
+repeated. Its number is never used again. Two keys sign: the code key, only in "prepare", vouches for
+a mod's exact file, and the list key says what is offered. Renewing, withdrawing and rolling back need
+only the list key. Renewing never changes what is offered.
 """
 
 import argparse
@@ -52,6 +54,8 @@ TOKEN = Path.home() / ".config/openggf/cloudflare-pages-token"
 WRANGLER = Path.home() / ".local/share/openggf-webzone-deploy/tools/node_modules/wrangler"
 WRANGLER_VERSION = "4.171.0"
 INDEX, SIGNATURE = "catalogue.json", "catalogue.sig"
+# Online races compare this mod's results, so it only ever comes with the game. The game refuses it too.
+GAME_ONLY = {"time-attack"}
 LIFETIME, WINDOW = timedelta(days=84), timedelta(days=28)
 HEADERS = b"""/catalogue.*
   Cache-Control: no-store
@@ -107,6 +111,14 @@ def private(path):
     return path
 
 
+def outside(path):
+    """Keys, backups and revisions never go where a commit could pick them up."""
+    path = path.resolve()
+    marks = [folder / ".git" for folder in (path, *path.parents)]
+    require(not any(mark.is_file() or (mark / "HEAD").exists() for mark in marks), f"{path} is inside a Git checkout.")
+    return path
+
+
 def write(path, data):
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
@@ -135,13 +147,14 @@ def signed(keys, message, signature):
     return False
 
 
-def verify(files, list_key, code_keys):
+def verify(files, list_keys, code_keys):
     """The list, every mod's signature, and every file it names. Returns the list."""
     require(INDEX in files and SIGNATURE in files, "There is no signed list here.")
-    require(signed([list_key], files[INDEX], files[SIGNATURE]), "The list key did not sign this list.")
+    require(signed(list_keys, files[INDEX], files[SIGNATURE]), "No list key signed this list.")
     index = json.loads(files[INDEX])
     require(index["formatVersion"] == 3 and len(index["official"]) == len(index["releases"]), "Unexpected list format.")
     for release, official in zip(index["releases"], index["official"], strict=True):
+        require(release["id"] not in GAME_ONLY, f"{release['id']} only ever comes with the game.")
         require(official["id"] == release["id"] and signed(code_keys, statement(release, official),
                 base64.b64decode(official["signature"])), f"No code key signed {release['id']}.")
         for name, item in ((f"packages/{release['sha256']}.jar", release),
@@ -175,7 +188,7 @@ class Store:
     """One private folder: settings with the public keys, encrypted keys, and every revision."""
 
     def __init__(self, home):
-        self.home = home.absolute()
+        self.home = outside(home)
         require(self.home.is_dir(), f"Run setup first: {self.home} does not exist.")
         private(self.home)
         self.settings = json.loads((self.home / "store.json").read_bytes())
@@ -191,8 +204,9 @@ class Store:
 
     @property
     def pins(self):
-        require("listKey" in self.settings, "Run keys first.")
-        return self.settings["listKey"], self.settings["codeKeys"]
+        """The public list keys and code keys. Old ones stay, so that what they signed stays valid."""
+        require("listKeys" in self.settings, "Run keys first.")
+        return self.settings["listKeys"], self.settings["codeKeys"]
 
     def revisions(self):
         folder = self.home / "revisions"
@@ -204,8 +218,13 @@ class Store:
         return self.settings.get("live", 0)
 
     @property
+    def given_up(self):
+        """Discarded after an upload was tried. A player may have seen them, so they stay in the archive."""
+        return self.settings.get("givenUp", [])
+
+    @property
     def pending(self):
-        newer = [number for number in self.revisions() if number > self.live]
+        newer = [number for number in self.revisions() if number > self.live and number not in self.given_up]
         require(len(newer) < 2, "More than one unpublished revision is saved.")
         return newer[0] if newer else 0
 
@@ -251,8 +270,8 @@ class Store:
             env=session(), check=False)
         require(result.returncode == 0, f"Signing with the {role} key failed. Is this the account that made it?")
         public, *signatures = json.loads(result.stdout)
-        list_key, code_keys = self.pins
-        require(public == list_key if role == "list" else public in code_keys, f"The {role} key is not a pinned one.")
+        list_keys, code_keys = self.pins
+        require(public in (list_keys if role == "list" else code_keys), f"The {role} key is not a pinned one.")
         return signatures
 
 
@@ -339,13 +358,26 @@ def fetch(settings, name, limit):
         raise Stop(f"{settings['url']}{name}: {getattr(failure, 'reason', failure)}") from None
 
 
-def compare(settings, files, everything=True):
+def serves(settings, *allowed):
+    """Stops unless the site's list is one of these, byte for byte. Halfway through an upload it can be a mix."""
+    for name in (INDEX, SIGNATURE):
+        require(fetch(settings, name, max(len(files[name]) for files in allowed)) in [files[name] for files in allowed],
+                f"The site's {name} is not what revision {json.loads(allowed[0][INDEX])['revision']} holds. "
+                "Someone else changed the site: find out who before you do anything else.")
+
+
+def compare(settings, files):
     """What players download, byte for byte."""
     for name in sorted(files, key=lambda item: not item.startswith("catalogue")):
-        if name in ("_headers", "404.html") or not everything and name not in (INDEX, SIGNATURE):
+        if name in ("_headers", "404.html"):
             continue
         require(fetch(settings, name, len(files[name])) == files[name],
                 f"The site's {name} is not what revision {json.loads(files[INDEX])['revision']} holds.")
+
+
+def only_a_new_date(before, after):
+    """Whether two lists offer and withdraw exactly the same."""
+    return before | {"revision": after["revision"], "expires": after["expires"]} == after
 
 
 def mods(index):
@@ -369,7 +401,7 @@ def show(before, after):
 
 def stage(store, index, sources, go, code=False):
     """Signs a list as the next revision and saves it. Files come from the sources, by name."""
-    revision = max([0, *store.revisions()]) + 1
+    revision = max([store.settings.get("last", 0), *store.revisions()]) + 1
     live = store.read(store.live) if store.live else None
     index["revision"] = revision
     index["expires"] = stamp(now().replace(hour=0, minute=0, second=0, microsecond=0) + LIFETIME)
@@ -391,6 +423,7 @@ def stage(store, index, sources, go, code=False):
                if mod["sha256"] not in index["revokedSha256"]]
     for name in wanted:
         files[name] = next(source[name] for source in sources if name in source)
+    store.save(last=revision)
     store.add(revision, files)
     print(f"Saved revision {revision}. Nothing is live yet.")
 
@@ -402,7 +435,7 @@ def next_list(store):
 
 
 def setup(_, args):
-    require(not (args.home / "store.json").exists(), f"{args.home} is already set up.")
+    require(not (outside(args.home) / "store.json").exists(), f"{args.home} is already set up.")
     url = args.url.rstrip("/") + "/"
     require(url.startswith("https://"), "The game only reads https:// addresses.")
     require(bool(args.directory) != bool(args.project and args.account), "Give --project and --account, or --directory.")
@@ -430,48 +463,75 @@ def pkcs8(key):
     return key.private_bytes(Encoding.DER, PrivateFormat.PKCS8, NoEncryption())
 
 
-def keys(store, args):
-    backup = args.backup.absolute()
-    require("listKey" not in store.settings, "This store has its keys. New ones would need a new OpenGGF build.")
+def make(store, args, roles):
+    """New keys, written to the backup and read back. Nothing else holds them yet."""
+    backup = outside(args.backup)
     require(backup.is_dir() and not any(backup.iterdir()), f"{backup} must be an empty folder.")
     require(not backup.is_relative_to(store.home), "Keep the backup away from the store.")
     if os.stat(backup).st_dev == os.stat(store.home).st_dev:
         print("Note: the backup is on the same drive as the store. Use a removable one for the real keys.")
+    print(f"{'Making' if args.go else 'Would make'} {', '.join(roles)} in {backup}.")
     if not args.go:
-        print(f"Would put the list and code keys in service, and a backup of them and the spare in {backup}.")
-        return
+        return {}
     phrase = passphrase(True)
-    made = {role: Ed25519PrivateKey.generate() for role in ("list", "code", "code-spare")}
+    made = {role: Ed25519PrivateKey.generate() for role in roles}
     for role, key in made.items():
         file = backup / f"openggf-store-{role}.pem"
         write(file, key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, BestAvailableEncryption(phrase)))
         require(public(load_pem_private_key(file.read_bytes(), phrase)) == public(key), "The backup does not read back.")
-    pins = {"listKey": public(made["list"]), "codeKeys": [public(made["code"]), public(made["code-spare"])]}
+    return made
+
+
+def keys(store, args):
+    require("listKeys" not in store.settings, "This store has its keys. To add one, use spare.")
+    made = make(store, args, ("list", "list-spare", "code", "code-spare"))
+    if not made:
+        return
+    pins = {f"{role}Keys": [public(made[role]), public(made[f"{role}-spare"])] for role in ("list", "code")}
     store.settings.update(pins)
     for role in ("list", "code"):
         store.install_key(role, pkcs8(made[role]))
         store.sign(role, [b"OpenGGF store key test"])
     store.save(**pins)
     print("Both keys sign, and the backup reads back. Take the backup away from this computer: "
-          "the spare code key is only there.")
+          "the spare keys are only there.")
     show_pins(store)
 
 
+def spare(store, args):
+    known = dict(zip(("listKeys", "codeKeys"), store.pins))[f"{args.role}Keys"]
+    made = make(store, args, (f"{args.role}-spare",))
+    if made:
+        store.save(**{f"{args.role}Keys": [*known, public(made[f"{args.role}-spare"])]})
+        print("Ship these settings in the next build of the game. Builds before it do not know the new key, "
+              "so do not use it until players have moved on.")
+        show_pins(store)
+
+
 def show_pins(store):
-    list_key, code_keys = store.pins
+    list_keys, code_keys = store.pins
     print(f"For src/main/resources/META-INF/openggf/marketplace.properties:\n\nurl={store.settings['url']}\n"
-          f"listKey={list_key}\ncodeKeys={','.join(code_keys)}")
+          f"listKeys={','.join(list_keys)}\ncodeKeys={','.join(code_keys)}\nredirectHosts=")
 
 
 def use_key(store, args):
-    list_key, code_keys = store.pins
+    list_keys, code_keys = store.pins
     key = load_pem_private_key(args.file.read_bytes(), passphrase(False))
-    role = "list" if public(key) == list_key else "code" if public(key) in code_keys else None
+    role = "list" if public(key) in list_keys else "code" if public(key) in code_keys else None
     require(role, "No build of OpenGGF knows this key.")
     print(f"{'Putting' if args.go else 'Would put'} this in service as the {role} key.")
     if args.go:
         store.install_key(role, pkcs8(key))
         store.sign(role, [b"OpenGGF store key test"])
+
+
+def every_file(store):
+    """Each file ever listed: {mod: {version: digest}}."""
+    published = {}
+    for revision in store.revisions():
+        for name, mod in mods(store.read(revision)[1]).items():
+            published.setdefault(name, {})[mod["version"]] = mod["sha256"]
+    return published
 
 
 def prepare(store, args):
@@ -482,12 +542,9 @@ def prepare(store, args):
     built = {path.relative_to(feed).as_posix(): path.read_bytes() for path in feed.rglob("*") if path.is_file()}
     # build.py made these test keys, so this says that nothing changed since it checked the packages.
     settings = dict(re.findall(r"^-Dopenggf\.marketplace\.(\w+)=(.*)$", (args.build / "test-feed.args").read_text(), re.M))
-    index = verify(built, settings["listKey"], settings["codeKeys"].split(","))
+    index = verify(built, settings["listKeys"].split(","), settings["codeKeys"].split(","))
     index["revokedSha256"] = live[1]["revokedSha256"] if live else []
-    published = {}
-    for revision in store.revisions():
-        for name, mod in mods(store.read(revision)[1]).items():
-            published.setdefault(name, {})[mod["version"]] = mod["sha256"]
+    published = every_file(store)
     problems = []
     for name, mod in mods(index).items():
         before = published.get(name, {})
@@ -503,9 +560,9 @@ def prepare(store, args):
     require(not problems, "Not signed:\n  " + "\n  ".join(problems))
     stage(store, index, [built, live[0] if live else {}], args.go, code=True)
     if args.go:
-        list_key, code_keys = store.pins
+        list_keys, code_keys = store.pins
         print("Let the game check it, then run upload:\n\npython3 tools/modding/marketplace/build.py --verify "
-              f"{store.home / 'revisions' / str(store.pending) / 'public'} --list-key {list_key} "
+              f"{store.home / 'revisions' / str(store.pending) / 'public'} --list-keys {','.join(list_keys)} "
               f"--code-keys {','.join(code_keys)} --output NEW_FOLDER")
 
 
@@ -520,19 +577,25 @@ def without(index, unwanted):
 
 def withdraw(store, args):
     files, index = next_list(store)
-    offered = mods(index)
-    for name in args.mod:
-        require(name in offered, f"{name} is not offered. Offered: {', '.join(sorted(offered))}")
-    gone = [offered[name]["sha256"] for name in args.mod]
-    without(index, lambda release: release["sha256"] in gone)
-    index["revokedSha256"] += gone
+    listed = {release["sha256"] for release in index["releases"]}
+    known = {digest: f"{name} {version}" for name, versions in every_file(store).items()
+             for version, digest in versions.items()}
+    for digest in args.sha256:
+        choices = "".join(f"\n  {each}  {what}{' (offered now)' if each in listed else ''}" for each, what in known.items()
+                          if each not in index["revokedSha256"] and what.split()[0] == digest)
+        require(digest in known, f"Name the exact file by its SHA-256:{choices}" if choices
+                else f"{digest} was never published here.")
+        require(digest not in index["revokedSha256"], f"{known[digest]} is already withdrawn.")
+        print(f"Withdrawing {known[digest]}, {'offered now' if digest in listed else 'an older file'}.")
+    without(index, lambda release: release["sha256"] in args.sha256)
+    index["revokedSha256"] += sorted(set(args.sha256))
     stage(store, index, [files], args.go)
 
 
 def rollback(store, args):
     files, live = next_list(store)
-    require(args.revision in store.revisions() and args.revision < store.live,
-            f"Choose an earlier revision: {', '.join(str(each) for each in store.revisions())}")
+    earlier = [each for each in store.revisions() if each < store.live and each not in store.given_up]
+    require(args.revision in earlier, f"Choose an earlier revision: {', '.join(map(str, earlier))}")
     old, index = store.read(args.revision)
     # Newer versions stay with the players who have them, and a withdrawal is for good.
     index["revokedSha256"] = live["revokedSha256"]
@@ -541,15 +604,24 @@ def rollback(store, args):
 
 
 def discard(store, args):
-    require(store.pending, "Nothing is waiting.")
-    if store.settings.get("uploading"):
-        require(store.live, f"Revision {store.pending} may be live already: run upload again.")
-        compare(store.settings, store.read(store.live)[0], everything=False)
-    print(f"{'Discarding' if args.go else 'Would discard'} revision {store.pending}.")
+    revision = store.pending
+    require(revision, "Nothing is waiting.")
+    tried = store.settings.get("uploading") == revision
+    if tried:
+        require(store.live, f"Revision {revision} may be live already: run upload again.")
+        files, index = store.read(store.live)
+        serves(store.settings, files)
+        # A player who saw the withdrawal refuses every later list without it.
+        require(store.read(revision)[1]["revokedSha256"] == index["revokedSha256"],
+                f"Revision {revision} withdraws a file and may have been seen: run upload again.")
+    print(f"{'Discarding' if args.go else 'Would discard'} revision {revision}. Its number is not used again.")
     if args.go:
-        shutil.rmtree(store.home / "revisions" / str(store.pending))
         store.settings.pop("uploading", None)
-        store.save()
+        if tried:
+            store.save(givenUp=[*store.given_up, revision])
+        else:
+            store.save()
+            shutil.rmtree(store.home / "revisions" / str(revision))
 
 
 def publish(store, go):
@@ -557,10 +629,18 @@ def publish(store, go):
     require(revision, "Nothing is waiting.")
     files, index = store.read(revision)
     require(expiry(index) - now() > WINDOW, "This revision was signed too long ago. Discard it and make it again.")
-    show(store.read(store.live)[1] if store.live else None, index)
-    retry = store.settings.get("uploading") == revision
-    if store.live and not retry:
-        compare(store.settings, store.read(store.live)[0], everything=False)  # Someone else's upload is never replaced.
+    live = store.read(store.live) if store.live else None
+    show(live and live[1], index)
+    # What the site serves now is ours, or this very revision from an upload that broke off.
+    tried = [files] if store.settings.get("uploading") == revision else []
+    if live:
+        serves(store.settings, live[0], *tried)
+    else:
+        try:
+            served = fetch(store.settings, INDEX, len(files[INDEX]))
+        except Stop:
+            served = None  # A new site has no list yet.
+        require(served is None or tried and served == files[INDEX], "The site already serves a list from somewhere else.")
     if not go:
         print(f"Would publish revision {revision} to {store.settings['url']}. Add --go.")
         return
@@ -600,19 +680,23 @@ def check(store, args):
 
 
 def renew(store, args):
+    """The timer's command. It extends the date of exactly what is live, and stops at anything else."""
     require(store.live, "Nothing is published yet.")
     files, index = store.read(store.live)
     due = expiry(index) - WINDOW
     print(f"Revision {store.live} expires {index['expires']}. Renewal starts {stamp(due)}.")
-    if store.settings.get("uploading"):
+    waiting = store.pending
+    tried = waiting and store.settings.get("uploading") == waiting
+    if waiting and (tried or now() >= due):
+        require(only_a_new_date(index, store.read(waiting)[1]),
+                f"Revision {waiting} {'was sent but not confirmed' if tried else 'is waiting'}, and it changes more "
+                "than the date. A person must upload or discard it before renewal can go on.")
         publish(store, args.go)
         return
+    serves(store.settings, files)
     if now() < due:
-        compare(store.settings, files, everything=False)
         print("The live list matches the archive. Nothing to renew.")
         return
-    # A revision that someone prepared and left is theirs to publish. It has its own new expiry date.
-    require(not store.pending, f"Revision {store.pending} is waiting. Upload or discard it so that renewal can go on.")
     stage(store, index, [files], args.go)
     if args.go:
         publish(store, True)
@@ -634,9 +718,11 @@ def main(arguments=None):
     command(setup, "setup", ("--url", {"required": True}), ("--project", {}), ("--account", {}),
             ("--directory", {"type": Path, "help": "rehearse with a folder which a local server offers"}))
     command(keys, "keys", ("--backup", {"type": Path, "required": True, "help": "an empty folder on a removable drive"}))
+    command(spare, "spare", ("role", {"choices": ("list", "code")}),
+            ("--backup", {"type": Path, "required": True, "help": "an empty folder on a removable drive"}))
     command(use_key, "use-key", ("file", {"type": Path}))
     command(prepare, "prepare", ("build", {"type": Path}), ("--drop", {"action": "append", "default": []}))
-    command(withdraw, "withdraw", ("mod", {"nargs": "+"}))
+    command(withdraw, "withdraw", ("sha256", {"nargs": "+", "help": "a mod's ID lists its files"}))
     command(rollback, "rollback", ("revision", {"type": int}))
     command(discard, "discard")
     command(upload, "upload")

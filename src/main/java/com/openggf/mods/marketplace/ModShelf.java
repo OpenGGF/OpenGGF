@@ -66,7 +66,7 @@ public interface ModShelf {
         NEEDS_GAME,
         /** {@link Entry#needs()} is the name and lowest version of a required mod which is neither installed nor on offer. */
         NEEDS_MOD,
-        /** A manual or built-in mod already has this ID. */
+        /** A mod the player added already has this ID. */
         ID_CONFLICT
     }
 
@@ -91,24 +91,28 @@ public interface ModShelf {
      *
      * @param cover     the {@value #COVER_WIDTH} x {@value #COVER_HEIGHT} card picture, or null. OpenGGF mods always have one.
      * @param offered   the version to get, or null when there is none for this device
-     * @param installed the stored version, or null
+     * @param installed the version in use: a stored one, or {@code builtIn}. Otherwise null.
      * @param previous  the version rollback would restore, or null
      * @param playable  whether the installed version can run now. An update may be needed first.
      * @param needs     see {@link State}, otherwise empty
      * @param requires  the other mods this version needs. They are never installed on their own.
      * @param whatsNew  one line of plain text about the listed version, or empty. Show it as written.
+     * @param builtIn   the version inside the game, or null. It cannot be removed, and removing an update returns to it.
      */
     record Entry(String id, Source source, Kind kind, String name, String summary, List<String> authors,
                  String baseGame, Screenshot cover, List<Screenshot> screenshots, Version offered, Version installed,
                  Version previous, State state, boolean playable, String needs, List<Requirement> requires,
-                 String whatsNew) {
+                 String whatsNew, Version builtIn) {
         /** A mod which needs no others and has nothing new to say. */
         public Entry(String id, Source source, Kind kind, String name, String summary, List<String> authors,
                      String baseGame, Screenshot cover, List<Screenshot> screenshots, Version offered, Version installed,
                      Version previous, State state, boolean playable, String needs) {
             this(id, source, kind, name, summary, authors, baseGame, cover, screenshots, offered, installed, previous,
-                    state, playable, needs, List.of(), "");
+                    state, playable, needs, List.of(), "", null);
         }
+
+        /** Whether the game's own copy is in use, rather than a download. */
+        public boolean usesBuiltIn() { return builtIn != null && builtIn.equals(installed); }
 
         public Entry {
             Objects.requireNonNull(id, "id");

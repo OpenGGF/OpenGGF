@@ -302,7 +302,7 @@ public final class ModManagerScreen {
         Row row = rows.get(index);
         if (row.descriptor() == null) return null;
         var entry = downloads.get(row.identity());
-        if (entry != null && !isBundled(row.descriptor())) return new ModShelfScreen.Item(null, entry);
+        if (entry != null && (!isBundled(row.descriptor()) || ModShelfScreen.updatesBuiltIn(entry))) return new ModShelfScreen.Item(null, entry);
         return new ModShelfScreen.Item(new ModDiscoverScreen.Listing(index, row.descriptor().manifest(), toView(row)), null);
     }
 
@@ -1467,7 +1467,7 @@ public final class ModManagerScreen {
         }
         editor.setEnabled(id, !enabled);
         armedTrust = null;
-        statusMessage = UiMessages.text("menu.mods.toggled", java.util.Map.of("enabled", !enabled ? "yes" : "no", "id", id));
+        statusMessage = UiMessages.text("menu.mods.toggled", java.util.Map.of("enabled", !enabled ? "yes" : "no", "id", modName(id)));
         saveFailure = null;
         rebuildRows(id);
     }

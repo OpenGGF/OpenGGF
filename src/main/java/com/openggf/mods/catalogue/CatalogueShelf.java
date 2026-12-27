@@ -124,7 +124,8 @@ public final class CatalogueShelf implements ModShelf {
         run(() -> {
             var client = client(shown);
             Release installed = installed(client.shelf(false), shown);
-            if (installed == null) throw new ShelfException(Failure.CHANGED, "Not installed: " + shown.id());
+            if (installed == null || shown.usesBuiltIn())
+                throw new ShelfException(Failure.CHANGED, "Not installed: " + shown.id());
             client.remove(installed);
             return null;
         });
@@ -181,7 +182,8 @@ public final class CatalogueShelf implements ModShelf {
             var present = official == null ? new HashSet<String>() : new HashSet<>(official.claimed());
             if (official != null) for (Checked item : official.check()) present.add(item.release().id());
             return preferences.load().state().entries().stream()
-                    .filter(entry -> entry.enabled() && formerlyBundled.contains(entry.id()) && !present.contains(entry.id()))
+                    .filter(entry -> entry.enabled() && formerlyBundled.contains(entry.id()) && !present.contains(entry.id())
+                            && (official == null || official.builtIn(entry.id()) == null))
                     .map(entry -> entry.id()).toList();
         });
     }
@@ -199,6 +201,8 @@ public final class CatalogueShelf implements ModShelf {
     /** The installed copy the player was shown, or null when they were shown none. */
     private static Release installed(CatalogueClient.Shelf shelf, Entry shown) throws ShelfException {
         var installed = shelf.installed().get(shown.id());
+        // A stored copy which gave way to the built-in one is replaced by the next version.
+        if (shown.usesBuiltIn()) return installed == null ? null : installed.current();
         if (installed == null ? shown.installed() != null : shown.installed() == null
                 || !shown.installed().sha256().equals(installed.current().sha256()))
             throw new ShelfException(Failure.CHANGED, "Installed version changed for " + shown.id());
@@ -210,6 +214,7 @@ public final class CatalogueShelf implements ModShelf {
         Set<String> claimed = client.claimed();
         var ids = new ArrayList<String>();
         if (shelf.index() != null) shelf.index().releases().forEach(item -> ids.add(item.id()));
+        if (client == official) ids.removeAll(CatalogueClient.GAME_ONLY);
         for (String id : shelf.installed().keySet()) if (!ids.contains(id)) ids.add(id);
         var entries = new ArrayList<Entry>();
         for (String id : ids) {
@@ -232,6 +237,9 @@ public final class CatalogueShelf implements ModShelf {
             return null;
         }
         boolean playable = !claimed && checked != null && checked.entry() instanceof ModDescriptor;
+        Version own = client.builtIn(id);
+        boolean ownInUse = own != null && !claimed && !playable;
+        if (ownInUse && listed == null) return null; // The game describes its own copy.
         Version offered = null;
         State blocked = null;
         String needs = "";
@@ -255,6 +263,8 @@ public final class CatalogueShelf implements ModShelf {
         boolean game = shown.baseGame().equals("any") || ownsGame.test(shown.baseGame());
         State state;
         if (claimed) state = State.ID_CONFLICT;
+        else if (ownInUse) state = offered != null && client.beatsBuiltIn(listed) ? State.UPDATE_AVAILABLE
+                : game ? State.INSTALLED : State.NEEDS_GAME;
         else if (have == null) state = blocked != null ? blocked : game ? State.AVAILABLE : State.NEEDS_GAME;
         else if (offered != null && (client.updates(listed, have.current())
                 || code && !playable && listed.equals(have.current()))) state = State.UPDATE_AVAILABLE;
@@ -262,16 +272,18 @@ public final class CatalogueShelf implements ModShelf {
         else state = game ? State.INSTALLED : State.NEEDS_GAME;
         if (state == State.NEEDS_GAME) needs = shown.baseGame();
         else if (state != blocked) needs = "";
-        if (have != null && state != State.UPDATE_AVAILABLE) offered = null;
-        Release previous = have == null || have.previous() == null || shelf.withdrawn(have.previous()) ? null : have.previous();
+        if ((have != null || ownInUse) && state != State.UPDATE_AVAILABLE) offered = null;
+        Release previous = have == null || ownInUse || have.previous() == null || shelf.withdrawn(have.previous())
+                || !client.beatsBuiltIn(have.previous()) ? null : have.previous();
         List<Screenshot> pictures = shelf.index() == null ? List.of() : shelf.index().listings().stream()
                 .filter(item -> item.id().equals(id)).findFirst().map(ModCatalogue.Listing::screenshots).orElse(List.of());
         var requires = new ArrayList<Requirement>();
         if (code) details.requires().forEach((mod, version) -> requires.add(new Requirement(mod, version)));
         return new Entry(id, code ? Source.OPENGGF : Source.REVIEWED_DATA, Kind.valueOf(shown.kind().name()),
                 shown.name(), shown.description(), shown.authors(), shown.baseGame(), code ? details.cover() : null, pictures,
-                offered, have == null ? null : version(have.current()), previous == null ? null : version(previous),
-                state, playable && game, needs, requires, code ? details.whatsNew() : "");
+                offered, ownInUse ? own : have == null ? null : version(have.current()),
+                previous == null ? null : version(previous), state, (playable || ownInUse) && game, needs, requires,
+                code ? details.whatsNew() : "", own);
     }
 
     private static Version version(Release release) {

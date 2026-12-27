@@ -46,6 +46,7 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.zip.ZipEntry;
@@ -98,7 +99,7 @@ final class MarketplaceBuild {
     }
 
     /** Installs every mod from an already signed feed, as a player would, and makes the files for Import. */
-    static void verify(Path feed, JsonNode settings, String listKey, String codeKeys, Path output) throws Exception {
+    static void verify(Path feed, JsonNode settings, String listKeys, String codeKeys, Path output) throws Exception {
         if (real(output).startsWith(real(feed))) throw new IOException("Keep the output apart from the feed");
         var list = ModCatalogue.mapper().readValue(Files.readAllBytes(feed.resolve(CatalogueVerifier.INDEX)), ModCatalogue.class);
         var items = list.releases().stream().map(release -> new Item(release, list.official(release), null)).toList();
@@ -107,7 +108,7 @@ final class MarketplaceBuild {
         try {
             Path downloads = Files.createDirectory(output.resolve("downloads"));
             for (Item item : items) download(feed, item, downloads);
-            rehearse(feed, downloads, items, builtIn(settings), listKey, codeKeys, output);
+            rehearse(feed, downloads, items, builtIn(settings), listKeys, codeKeys, output);
             Files.delete(output.resolve("test-feed.args")); // Only for feeds signed with test keys.
             report(items, "Revision " + list.revision() + ", expires " + list.expires() + ".", output.resolve("review.md"));
             passed = true;
@@ -219,6 +220,8 @@ final class MarketplaceBuild {
             Release unlisted = CataloguePack.inspectOfficial(assets, Kind.GAME);
             JsonNode listed = expected.get(unlisted.id());
             if (listed == null) throw new IOException("Not listed in mods.json");
+            if (CatalogueClient.GAME_ONLY.contains(unlisted.id()))
+                throw new IOException("Only ever comes with the game, because it decides online results");
             Release release = CataloguePack.inspectOfficial(assets, Kind.valueOf(listed.required("kind").asText()));
             var unavailable = new HashMap<String, String>();
             listed.path("unavailable").properties().forEach(reason -> unavailable.put(reason.getKey(), reason.getValue().asText()));
@@ -289,17 +292,16 @@ final class MarketplaceBuild {
     }
 
     /** Installs everything as a player would, once from the feed and once from the files alone. */
-    private static void rehearse(Path feed, Path downloads, List<Item> items, Set<String> builtIn, String listKey,
+    private static void rehearse(Path feed, Path downloads, List<Item> items, Set<String> builtIn, String listKeys,
                                  String codeKeys, Path output) throws Exception {
-        var settings = Map.of("openggf.marketplace.directory", feed.toString(),
-                "openggf.marketplace.listKey", listKey, "openggf.marketplace.codeKeys", codeKeys);
-        // Java and the native build both take these as they stand.
-        Files.write(output.resolve("test-feed.args"), settings.entrySet().stream().sorted(Map.Entry.comparingByKey())
-                .map(setting -> "-D" + setting.getKey() + "=" + setting.getValue()).toList());
+        var settings = new Properties();
+        settings.putAll(Map.of("directory", feed.toString(), "listKeys", listKeys, "codeKeys", codeKeys));
+        // Java and the native build both take these as they stand, if they were built with -Dopenggf.storeTest=true.
+        Files.write(output.resolve("test-feed.args"), settings.entrySet().stream()
+                .map(setting -> "-Dopenggf.marketplace." + setting.getKey() + "=" + setting.getValue()).sorted().toList());
         Path scratch = Files.createTempDirectory(output, ".rehearsal-");
-        settings.forEach(System::setProperty);
         try {
-            ModShelf online = shelf(scratch.resolve("online"), builtIn), offline = shelf(scratch.resolve("files"), builtIn);
+            ModShelf online = shelf(scratch.resolve("online"), builtIn, settings), offline = shelf(scratch.resolve("files"), builtIn, settings);
             var offered = online.refresh(new Transfer());
             for (Item item : items) {
                 String id = item.release().id();
@@ -315,14 +317,13 @@ final class MarketplaceBuild {
                         throw new IOException("Did not install: " + entry(now, item.release().id()));
             }
         } finally {
-            settings.keySet().forEach(System::clearProperty);
             delete(scratch);
         }
     }
 
-    private static ModShelf shelf(Path mods, Set<String> builtIn) throws IOException {
+    private static ModShelf shelf(Path mods, Set<String> builtIn, Properties settings) throws IOException {
         Files.createDirectories(mods);
-        var official = CatalogueClient.official(mods, builtIn, true);
+        var official = CatalogueClient.rehearsal(mods, builtIn, settings);
         if (official == null) throw new IOException("The store refused the test feed");
         return new CatalogueShelf(official, null, mods, game -> true, Set.of());
     }
