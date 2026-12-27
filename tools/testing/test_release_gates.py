@@ -126,12 +126,15 @@ class PublishChecks(unittest.TestCase):
     def test_a_rehearsal_or_another_checkout_is_never_released(self):
         self.packages()
         self.files()
+        self.write_packages(IDENTITY.replace(b'f' * 9, b'f' * 11))
+        self.files()
         good = (self.root / 'src/main/resources' / release_artifacts.SETTINGS).read_bytes()
         for identity, settings in ((IDENTITY.replace(b'storeTest=false', b'storeTest=true'), good),
                                    (IDENTITY.replace(b'0.8.123', b'0.8.123-store-test'), good),
                                    (IDENTITY.replace(b'app.storeTest=false\n', b''), good),
                                    (IDENTITY.replace(b'dirty=false', b'dirty=true'), good),
                                    (IDENTITY.replace(b'f' * 9, b'a' * 9), good),
+                                   (IDENTITY.replace(b'f' * 9, b'f' * 8), good),
                                    (IDENTITY, good.replace(b'url=', b'url=https://other.example/'))):
             for package in [folder.name.removeprefix('openggf-') for folder in (self.root / 'artifacts').iterdir()
                             if folder.name != 'openggf-offline-mods']:

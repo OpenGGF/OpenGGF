@@ -79,8 +79,10 @@ def check_identity(path, version, commit, settings):
     """A build made to rehearse the store, or with another store's keys, never reaches players."""
     data = program(path)
     said = {line.decode() for line in re.findall(rb'\bapp\.\w+=[ -~]*', data)}
-    if said != {f'app.version={version}', f'app.baseVersion={version}', f'app.commit={commit[:9]}', 'app.dirty=false',
-                'app.storeTest=false'}:
+    # Git writes nine digits of the commit, or more where nine would be ambiguous.
+    built = {f'app.commit={commit[:length]}' for length in range(9, len(commit) + 1)}
+    if len(said & built) != 1 or said - built != {f'app.version={version}', f'app.baseVersion={version}',
+                                                  'app.dirty=false', 'app.storeTest=false'}:
         raise ValueError(f'{path}: not a build of {version} at {commit} for players: {sorted(said)}')
     text = settings.replace(b'\r\n', b'\n')
     if text not in data and text.replace(b'\n', b'\r\n') not in data:
