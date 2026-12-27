@@ -95,7 +95,7 @@ class TestMarketplaceBoot {
         assertEquals(List.of(new ModState.Entry(ID, true, 0)), new ModStateStore(mods).load().state().entries(),
                 "trust comes from the signature at each start and is never saved");
 
-        feed.close(); // Playing needs the keys in the build, not the feed.
+        feed.turnOff(); // Playing needs the keys in the build, not the feed.
         try (var unsigned = boot()) {
             assertNull(unsigned.shelf());
             assertTrue(unsigned.processCatalog().effective().orderedEnabled().isEmpty(), "no key, no code");
@@ -503,7 +503,7 @@ class TestMarketplaceBoot {
             assertNothingNewer(after);
         }
         try (var boot = boot(game)) { assertRuns(boot, "1.0.0"); }
-        feed.close();
+        feed.turnOff();
         try (var boot = boot(game)) { assertRuns(boot, "1.0.0"); }
     }
 

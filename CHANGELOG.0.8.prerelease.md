@@ -131,12 +131,26 @@ under the matching area heading; see the
 
 ## Mods
 
+- **The OpenGGF Marketplace** is open. **Mods → Discover** shows our mods with
+  covers and screenshots, and gets, updates and removes them on Windows,
+  macOS, Linux, Java and Android. Every mod there is made and signed by us,
+  and the game checks it before it runs.
+  - Time Attack, Boss Rush and MICA & TALON still come with every download.
+    Our other mods are now separate, on Android too, so there is no
+    `OpenGGF-universal-all-mods.jar` any more.
+  - **To get back the mods you had switched on,** update, open **Mods** and
+    choose **Get all**. Your choices, their order and your saves are kept.
+  - **No connection?** Download `OpenGGF-mods.zip` from the release page on
+    another device and pick it with **Import**. It has every mod in one file.
+  - **Second Strike** and **Post Two Ambush** aren't in the Marketplace yet
+    because they aren't finished. Discover will offer each one when it is
+    ready. Until then you can play them in your older
+    `OpenGGF-universal-all-mods.jar`. On Android they go away with this
+    update, so wait with updating if you are in the middle of one.
 - **Tractor Factor** keeps the tractor on the finish sign until the screen
   fades to black. The fuel gauge now fades back in with the level after a
   crash. Other mods that run an act get the same fades for custom player
   sprites, signposts and HUDs.
-- **Second Strike** uses the requested ROM, character and partner when
-  creating a launch profile.
 - **The Typing of the Hedgehog** no longer lets a wrong pillar answer block
   the next attack. Word highlights, rescue scores, menu clicks and the
   custom dictionary path now match what you type, earn or select.

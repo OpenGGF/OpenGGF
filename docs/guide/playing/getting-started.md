@@ -103,6 +103,8 @@ For desktop, choose one of the two options below. Native packages need no Java i
    your settings and `saves/` folder. Open **Mods** and choose **Get all** to download
    the mods you had switched on. Without a connection, choose **Import** there and pick
    `OpenGGF-mods.zip` from the same release page. It has every mod in one file.
+   Second Strike and Post Two Ambush aren't finished, so they aren't there yet. Keep
+   the old JAR to play them.
 
    If the release has no macOS package, use the universal JAR on Apple Silicon too.
 2. Extract the native package to a writable folder. For a universal JAR, run it

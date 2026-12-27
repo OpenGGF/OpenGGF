@@ -22,7 +22,7 @@ import java.util.Set;
 
 /** An official feed in a folder, signed with keys made for one test, for boots which read it as a player's would. */
 public final class SignedFeed implements AutoCloseable {
-    private static final List<String> SETTINGS = List.of("directory", "listKeys", "codeKeys");
+    private static final List<String> SETTINGS = List.of("url", "directory", "listKeys", "codeKeys");
     private final Path directory;
     private final KeyPair list, code;
     private int revision;
@@ -101,6 +101,12 @@ public final class SignedFeed implements AutoCloseable {
 
     /** Mods which this build can't offer yet, until the feed is closed. */
     public void holdBack(String... ids) { FormerlyBundled.heldBack = Set.of(ids); }
+
+    /** What a build without a marketplace does, whatever the checked-in settings are. */
+    public void turnOff() {
+        close();
+        System.setProperty("openggf.marketplace.url", "");
+    }
 
     @Override public void close() {
         CatalogueClient.marketTest = false;
