@@ -516,7 +516,7 @@ public class HudRenderManager {
                 : hungerIndicator());
 
         boolean cacheEligible = !tagReadouts && !bonusStageHudLayout && !debugMode
-                && !characterLifeIcon && lifeIconPaletteLine == null
+                && !characterLifeIcon && lifeIconPaletteLine == null && !recoloured()
                 && levelGamestate instanceof com.openggf.game.LevelGamestate
                 && hunger.phase() == com.openggf.game.mutators.RingHungerRuntime.Phase.OFF;
 
@@ -533,8 +533,7 @@ public class HudRenderManager {
                         | (timerWarning(levelGamestate) ? 2 : 0)
                         | (levelGamestate.getElapsedSeconds() == 0 ? 4 : 0)
                         | (hundredths ? 8 : 0)
-                        | (hostLives >= 0 ? 16 : 0)
-                        | lookLines() << 5;
+                        | (hostLives >= 0 ? 16 : 0);
                 long timeKey;
                 long longClock = longClock();
                 if (longClock >= FRAMES_PER_TEN_MINUTES) {
@@ -1118,7 +1117,7 @@ public class HudRenderManager {
         int camY = camera.getYWithShake();
         boolean satActive = graphicsManager.isSpriteSatCollectionActive();
         boolean groupedFragments = satActive && collectingSatFragments;
-        if (!characterLifeIcon && lifeIconPaletteLine == null && (recordingTileCache || groupedFragments)) {
+        if (!characterLifeIcon && lifeIconPaletteLine == null && !recoloured() && (recordingTileCache || groupedFragments)) {
             int baseX = originX + hudOrigin + camX;
             int baseY = originY + camY;
             if (satActive && satAccess == null) {
@@ -1227,11 +1226,10 @@ public class HudRenderManager {
 
     private int lookLine(int line) { return levelLookLine == null ? line : levelLookLine.applyAsInt(line); }
 
-    /** The line each of the four shared lines shows as, for the tile cache: a level's recolour can change. */
-    private int lookLines() {
-        int lines = 0;
-        for (int line = 0; line < 4; line++) lines = lines << 5 | lookLine(line) & 31;
-        return lines;
+    /** A recoloured line has no number in the four shared ones, so neither the tile cache nor a grouped piece can name it. */
+    private boolean recoloured() {
+        for (int line = 0; levelLookLine != null && line < 4; line++) if (lookLine(line) != line) return true;
+        return false;
     }
 
     private PatternDesc livesNumberDesc() {

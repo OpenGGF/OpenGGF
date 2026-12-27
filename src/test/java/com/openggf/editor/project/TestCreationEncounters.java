@@ -386,9 +386,7 @@ class TestCreationEncounters {
                     () -> new S3kResultsScreenObjectInstance(PlayerCharacter.SONIC_ALONE, 0)));
             for (int frame = 0; frame < 1500 && manager.getLevelGamestate() == state; frame++) step(1);
             assertNotSame(state, manager.getLevelGamestate());
-            assertLimit(90);
-            manager.advanceToNextLevel();
-            assertEquals(1, manager.getCurrentAct());
+            assertEquals(1, manager.getCurrentAct(), "The results go on to the next level of the creator's own");
             assertLimit(45);
         }, first, second);
     }
