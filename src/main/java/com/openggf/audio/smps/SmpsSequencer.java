@@ -1528,7 +1528,7 @@ public class SmpsSequencer implements CoordFlagContext {
             return;
         }
         if (config.isTempoOnFirstTick()) {
-            if (tempoWeight != 0) {
+            if (tempoWeight != 0 || config.getTempoMode() == SmpsSequencerConfig.TempoMode.TIMEOUT) {
                 processTempoFrame();
             } else {
                 // Tempo-0 songs (e.g. S3K Title Screen) need an unconditional
@@ -1672,7 +1672,7 @@ public class SmpsSequencer implements CoordFlagContext {
     }
 
     private boolean ticksEveryFrameWithZeroTempo() {
-        return config.getTempoMode() == SmpsSequencerConfig.TempoMode.OVERFLOW;
+        return config.getTempoMode() != SmpsSequencerConfig.TempoMode.OVERFLOW2;
     }
 
     private void tick() {
@@ -2118,8 +2118,10 @@ public class SmpsSequencer implements CoordFlagContext {
             // always runs; S1 has no skip frame. SFX and special tracks are never
             // held (they live in their own sequencers, sfxMode == true there).
             if (!sfxMode) {
-                tempoAccumulator--;
-                if (tempoAccumulator <= 0) {
+                // UpdateMusic (s1.sounddriver.asm:174-176) decrements a byte.
+                // A zero shoe tempo wraps to $FF and waits 256 frames before reload.
+                tempoAccumulator = (tempoAccumulator - 1) & 0xFF;
+                if (tempoAccumulator == 0) {
                     tempoAccumulator = tempoWeight;
                     for (Track t : tracks) {
                         t.duration++;

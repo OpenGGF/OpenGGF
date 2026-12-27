@@ -37,7 +37,7 @@ public final class Sonic1SmpsSequencerConfig {
 
     /**
      * Speed-up tempos map: music ID to sped-up main tempo byte.
-     * The eight SpeedUpIndex entries plus the act-clear lookup past the table.
+     * The eight SpeedUpIndex entries plus the remaining songs' MusicIndex lookups.
      */
     public static final Map<Integer, Integer> SPEED_UP_TEMPOS;
 
@@ -54,10 +54,21 @@ public final class Sonic1SmpsSequencerConfig {
         tempos.put(Sonic1Music.SBZ.id, 0x08);
         tempos.put(Sonic1Music.INVINCIBILITY.id, 0xFF);
         tempos.put(Sonic1Music.EXTRA_LIFE.id, 0x05);
-        // Sound_PlayBGM (s1.sounddriver.asm:795-797) indexes straight past
-        // SpeedUpIndex for $8E. Offset $0D reads byte 1 of ptr_mus82 (:101),
-        // the $07 bank shared by the retail S1 music data.
+        // Sound_PlayBGM (s1.sounddriver.asm:793-800) uses a byte index
+        // for every song. After SpeedUpIndex (:74-82), IDs $89-$93 read
+        // MusicIndex (:99-102) as tempo bytes. The first three pointers
+        // are $000745DC, $00074D44 and $00075194 in both World revisions.
+        tempos.put(Sonic1Music.SPECIAL_STAGE.id, 0x00);
+        tempos.put(Sonic1Music.TITLE.id, 0x07);
+        tempos.put(Sonic1Music.ENDING.id, 0x45);
+        tempos.put(Sonic1Music.BOSS.id, 0xDC);
+        tempos.put(Sonic1Music.FZ.id, 0x00);
         tempos.put(Sonic1Music.GOT_THROUGH.id, 0x07);
+        tempos.put(Sonic1Music.GAME_OVER.id, 0x4D);
+        tempos.put(Sonic1Music.CONTINUE.id, 0x44);
+        tempos.put(Sonic1Music.CREDITS.id, 0x00);
+        tempos.put(Sonic1Music.DROWNING.id, 0x07);
+        tempos.put(Sonic1Music.CHAOS_EMERALD.id, 0x51);
         SPEED_UP_TEMPOS = Collections.unmodifiableMap(tempos);
 
         // Sonic 1 coord flag differences: ED is 1 byte (0 params), EE is 1 byte (0 params)

@@ -29,8 +29,8 @@ public final class CdSoundRequests {
 
     private static final int PAUSE_CDDA = CdSubCpuAudio.commandId("SCMD_PAUSECDA");
     private static final int UNPAUSE_CDDA = CdSubCpuAudio.commandId("SCMD_UNPAUSECDA");
-    static final int PAUSE_PCM = CdSubCpuAudio.commandId("SCMD_PAUSEPCM");
-    static final int UNPAUSE_PCM = CdSubCpuAudio.commandId("SCMD_UNPAUSEPCM");
+    private static final int PAUSE_PCM = CdSubCpuAudio.commandId("SCMD_PAUSEPCM");
+    private static final int UNPAUSE_PCM = CdSubCpuAudio.commandId("SCMD_UNPAUSEPCM");
 
     private CdSoundRequests() { }
 
