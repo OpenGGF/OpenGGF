@@ -3973,6 +3973,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         return runPolicySource.get();
     }
 
+    /** Where the current act's results lead: the one source for the advance and for the save before it. */
+    ZoneProgressionPlan.ProgressionResult nextLevel() {
+        return zoneProgressionPlan.next(activeProgressionTopology(), currentZone, currentAct);
+    }
+
     /**
      * Advance to the next level in progression order.
      * Unlike nextAct() which wraps, this advances to next zone when acts are
@@ -3988,13 +3993,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     public void advanceToNextLevel() throws IOException {
         if (transitions.requestHostReturnIf(runPolicySource.get())) return;
-        ZoneProgressionPlan.ZoneTopology topology = activeProgressionTopology();
-        ZoneProgressionPlan.ProgressionResult next = zoneProgressionPlan.next(
-                topology, currentZone, currentAct);
+        ZoneProgressionPlan.ProgressionResult next = nextLevel();
         if (next == ZoneProgressionPlan.Credits.INSTANCE) {
             // Preserve an out-of-range sentinel rather than wrapping to zone
             // zero, including when a terminal stock zone precedes appended mods.
-            writeCurrentZone(topology.zoneCount());
+            writeCurrentZone(activeProgressionTopology().zoneCount());
             writeCurrentAct(0);
             requestCreditsTransition();
             return;
@@ -4020,8 +4023,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void advanceZoneActOnly() {
-        ZoneProgressionPlan.ProgressionResult next = zoneProgressionPlan.next(
-                activeProgressionTopology(), currentZone, currentAct);
+        ZoneProgressionPlan.ProgressionResult next = nextLevel();
         if (next == ZoneProgressionPlan.Credits.INSTANCE) {
             writeCurrentAct(0);
             writeCurrentZone(0);

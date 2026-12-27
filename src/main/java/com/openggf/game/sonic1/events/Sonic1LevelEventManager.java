@@ -406,6 +406,8 @@ public class Sonic1LevelEventManager extends AbstractLevelEventManager implement
                 // Transition to SBZ3 (our engine: zone SBZ, act 2)
                 sbz3TransitionRequested = true;
                 Sonic1ZoneEvents.lockPlayersForTransition(progressionOwner);
+                com.openggf.game.save.SessionSaveRequests.requestLevelExitSave(
+                        Sonic1ZoneConstants.ZONE_SBZ, 2);
                 levelManager().requestZoneAndAct(
                         Sonic1ZoneConstants.ZONE_SBZ, 2);
                 return true;
