@@ -125,7 +125,7 @@ public class Sonic1SwingingPlatformObjectInstance extends AbstractObjectInstance
         if (initialized) return;
         initialized = true;
 
-        int zoneIndex = services().romZoneId();
+        int zoneIndex = com.openggf.level.AuthoredRules.homeZone(services());
         int subtype = spawn.subtype() & 0xFF;
         boolean isGiantBall = (subtype & 0x10) != 0;
 

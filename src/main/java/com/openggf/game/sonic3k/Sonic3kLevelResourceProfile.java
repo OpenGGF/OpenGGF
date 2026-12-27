@@ -22,7 +22,8 @@ public record Sonic3kLevelResourceProfile(
     }
 
     public Sonic3kLevelResourceProfile {
-        if (romZone < 0 || romAct < 0 || romAct > 1 || objectZoneSet == null || eventKind == null
+        // Only the game's own zones end after two acts; a creator's zone holds as many as it likes.
+        if (romZone < 0 || romAct < 0 || romAct > 1 && romZone < Sonic3kZoneIds.TOTAL_ZONE_COUNT || objectZoneSet == null || eventKind == null
                 || customResources == null) {
             throw new IllegalArgumentException("invalid S3K level resource profile");
         }

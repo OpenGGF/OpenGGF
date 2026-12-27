@@ -21,7 +21,7 @@ public final class WwzBossObjects implements CdBossFragment {
 
     @Override
     public void register(Registrar registrar) {
-        registrar.object(WwzBossEggman.ID, "Wacky Workbench boss", (spawn, r) -> new WwzBossEggman(spawn));
+        registrar.boss(WwzBossEggman.ID, "Wacky Workbench boss", (spawn, r) -> new WwzBossEggman(spawn));
         registrar.object(WwzConductor.ID, "Boss conductor", (spawn, r) -> new WwzConductor(spawn));
         registrar.object(CAPSULE_ID, "Flower capsule", (spawn, r) -> new CdCapsule(spawn));
     }

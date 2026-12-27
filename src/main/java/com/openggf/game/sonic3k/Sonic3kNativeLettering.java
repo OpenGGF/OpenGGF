@@ -28,8 +28,8 @@ import java.util.Map;
  * Map_HUD's pieces select palette line 1 ({@code $20} attribute, "Map - HUD.asm"); the title
  * card's select line 0, the player's line ({@code Pal_SonicTails}).
  */
-final class Sonic3kNativeLettering implements NativeLetteringSource {
-    static final Sonic3kNativeLettering INSTANCE = new Sonic3kNativeLettering();
+public final class Sonic3kNativeLettering implements NativeLetteringSource {
+    public static final Sonic3kNativeLettering INSTANCE = new Sonic3kNativeLettering();
     private static final String MENU_CHARS = "0123456789*@:.ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     /** Ring tiles that precede the HUD letters in ArtNem_RingHUDText. */
     private static final int RING_TILES = 14;

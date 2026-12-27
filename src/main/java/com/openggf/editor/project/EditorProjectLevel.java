@@ -111,14 +111,17 @@ public final class EditorProjectLevel extends AbstractLevel implements RingObjec
                         Map.of("chunks", omittedNativeChunks, "blocks", omittedNativeBlocks));
     }
 
+    /** Room for ground a creator paints: a hill of eight cells takes about 40 tiles, 20 chunks and 4 blocks. */
+    private static final int SPARE_PATTERNS = 768, SPARE_CHUNKS = 256, SPARE_BLOCKS = 48;
+
     static EditorProjectLevel withSpareSlots(EditorProjectLevel source) {
-        int chunkCount = source.chunkCount < 1024 ? Math.min(1024, source.chunkCount + 64) : source.chunkCount;
-        int blockCount = Math.min(256, source.blockCount + 16);
+        int chunkCount = source.chunkCount < 1024 ? Math.min(1024, source.chunkCount + SPARE_CHUNKS) : source.chunkCount;
+        int blockCount = Math.min(256, source.blockCount + SPARE_BLOCKS);
         EditorProjectState base = EditorProjectState.capture(source);
         // Native libraries can contain additional sprite-only art beyond the terrain
         // descriptor's 11-bit address space. Retain it; only append authoring slots
         // when there is still addressable capacity, and never overwrite stock art.
-        int patternCount = base.patterns().length < 2048 ? Math.min(2048, base.patterns().length + 256) : base.patterns().length;
+        int patternCount = base.patterns().length < 2048 ? Math.min(2048, base.patterns().length + SPARE_PATTERNS) : base.patterns().length;
         byte[][] patterns = Arrays.copyOf(base.patterns(), patternCount);
         for (int i = base.patterns().length; i < patterns.length; i++) patterns[i] = new byte[64];
         int[][] chunks = Arrays.copyOf(base.chunks(), chunkCount);
@@ -145,6 +148,7 @@ public final class EditorProjectLevel extends AbstractLevel implements RingObjec
         EditorProjectState base = EditorProjectState.capture(library);
         byte[] resized = resizeMap(base.map(), base.layers(), new LayoutSize(base.width(), base.height()),
                 new LayoutSize(width, height), (byte) emptyBlock);
+        if (base.layers() > 1) continueBackground(base.map(), base.layers(), new LayoutSize(base.width(), base.height()), resized, new LayoutSize(width, height));
         int pixelWidth = width * source.getBlockPixelSize(), pixelHeight = height * source.getBlockPixelSize();
         Set<Integer> removedObjects = new HashSet<>(), removedRings = new HashSet<>();
         if (shrinking && allowCrop) {
@@ -165,6 +169,24 @@ public final class EditorProjectLevel extends AbstractLevel implements RingObjec
     }
 
     record LayoutSize(int width, int height) { }
+
+    /** New places behind the level go on with the pattern of the background instead of showing nothing. */
+    private static void continueBackground(byte[] source, int layers, LayoutSize from, byte[] target, LayoutSize to) {
+        int across = 1, down = 1;
+        while (across < from.width() && !repeats(source, layers, from, across, 0)) across++;
+        while (down < from.height() && !repeats(source, layers, from, 0, down)) down++;
+        for (int y = 0; y < to.height(); y++) for (int x = 0; x < to.width(); x++) {
+            if (x < from.width() && y < from.height()) continue;
+            int sx = x < from.width() ? x : x % across, sy = y < from.height() ? y : y % down;
+            target[(y * layers + 1) * to.width() + x] = source[(sy * layers + 1) * from.width() + sx];
+        }
+    }
+
+    private static boolean repeats(byte[] map, int layers, LayoutSize size, int right, int down) {
+        for (int y = down; y < size.height(); y++) for (int x = right; x < size.width(); x++)
+            if (map[(y * layers + 1) * size.width() + x] != map[((y - down) * layers + 1) * size.width() + x - right]) return false;
+        return true;
+    }
 
     /** Copy the overlapping top-left rectangle of each plane at its new row stride. */
     static byte[] resizeMap(byte[] source, int layers, LayoutSize from, LayoutSize to, byte emptyBlock) {

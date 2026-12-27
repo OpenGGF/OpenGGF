@@ -134,7 +134,7 @@ startup:
 
 # ── Mods ──
 mods:
-  skipModZoneTitleCards: true   # Skip unsupported S2 title cards for additive mod zones
+  skipModZoneTitleCards: true   # Skip the S2 title card of mod zones whose acts have no name of their own
 
 # ── Rewind (live) ──
 rewind:

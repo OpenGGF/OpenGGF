@@ -210,7 +210,7 @@ public class Sonic1EggPrisonButtonObjectInstance extends AbstractObjectInstance
     @Override
     public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        if (!triggered && contact.standing() && player.getYSpeed() >= 0) {
+        if (!triggered && contact.standing() && player.getYSpeed() >= 0 && com.openggf.level.AuthoredRules.tryGoal(tryServices())) {
             triggered = true;
             currentY = baseY + DEPRESS_DISTANCE;
 

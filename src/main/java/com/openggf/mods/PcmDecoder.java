@@ -2,6 +2,7 @@ package com.openggf.mods;
 
 import com.openggf.codec.wav.WavPcmDecoder;
 import com.openggf.io.ModInputLimits;
+import com.openggf.io.ModLimitExceededException;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -74,14 +75,15 @@ public class PcmDecoder {
         if (channels < limits.minAudioChannels() || channels > limits.maxAudioChannels()) {
             throw new IOException("Audio channels are outside configured limits");
         }
-        if (pcmBytes <= 0 || pcmBytes > maxPcmBytes) throw new IOException("Decoded PCM exceeds " + limitName + " limit");
+        if (pcmBytes <= 0) throw new IOException("Decoded PCM is empty");
+        if (pcmBytes > maxPcmBytes) throw new ModLimitExceededException("Decoded PCM exceeds " + limitName + " limit");
         long frames = pcmBytes / (channels * (long) Short.BYTES);
         if (frames > Math.multiplyExact((long) rate, maxSeconds)) {
-            throw new IOException("Decoded audio exceeds " + limitName + " duration limit");
+            throw new ModLimitExceededException("Decoded audio exceeds " + limitName + " duration limit");
         }
         long javaPcmBytes = pcmBytes;
         long encodedHeapAndDirect = Math.multiplyExact(encodedBytes, 2L);
         long peak = Math.addExact(encodedHeapAndDirect, Math.addExact(pcmBytes, javaPcmBytes));
-        if (peak > limits.maxAudioCacheBytes()) throw new IOException("Audio decode peak exceeds cache budget");
+        if (peak > limits.maxAudioCacheBytes()) throw new ModLimitExceededException("Audio decode peak exceeds cache budget");
     }
 }

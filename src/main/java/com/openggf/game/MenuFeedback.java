@@ -4,7 +4,8 @@ import java.util.Objects;
 
 /** Scoped host feedback: child menus remain ROM-independent and creator APIs stay unchanged. */
 public final class MenuFeedback {
-    public enum Cue { NAVIGATE, CONFIRM, CANCEL, ERROR }
+    /** From least to most telling: when one action causes several, {@code EditorSounds} plays the last. */
+    public enum Cue { NAVIGATE, CONFIRM, CANCEL, UNDO, PLACE, START, ERROR }
     @FunctionalInterface
     public interface Sink { void play(Cue cue); }
     private static final ThreadLocal<Sink> CURRENT = new ThreadLocal<>();

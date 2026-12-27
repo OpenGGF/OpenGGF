@@ -20,7 +20,7 @@ public final class QqzBossObjects implements CdBossFragment {
 
     @Override
     public void register(Registrar registrar) {
-        registrar.object(QqzBossTop.ID, "Quartz Quadrant boss", (spawn, r) -> new QqzBossTop(spawn));
+        registrar.boss(QqzBossTop.ID, "Quartz Quadrant boss", (spawn, r) -> new QqzBossTop(spawn));
         registrar.object(QqzSpikeWall.ID, "Boss spike wall", (spawn, r) -> new QqzSpikeWall(spawn));
         registrar.object(CAPSULE_ID, "Flower capsule", (spawn, r) -> new CdCapsule(spawn));
     }

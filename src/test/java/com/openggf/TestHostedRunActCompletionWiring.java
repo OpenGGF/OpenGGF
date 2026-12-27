@@ -2,6 +2,8 @@ package com.openggf;
 
 import com.openggf.control.InputHandler;
 import com.openggf.debug.playback.PlaybackDebugManager;
+import com.openggf.game.GameMode;
+import com.openggf.game.GameOverExit;
 import com.openggf.game.GameServices;
 import com.openggf.game.RespawnState;
 import com.openggf.game.session.GameplayModeContext;
@@ -33,6 +35,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -112,6 +115,20 @@ class TestHostedRunActCompletionWiring {
         assertEquals(List.of(RunEndReason.ACT_COMPLETED), returned);
         assertFalse(loop.hostedRuns.isActive());
         assertNoReloadRequested(level);
+    }
+
+    /** A test play in the editor would otherwise end at the title of the stock game. */
+    @Test
+    void gameOverReturnsToTheHost() throws Exception {
+        LevelManager level = installLevel(new Sonic2GameModule());
+        when(level.consumeGameOverExitRequest()).thenReturn(GameOverExit.TITLE_SCREEN, (GameOverExit) null);
+        when(level.isLevelInactiveForTransition()).thenReturn(true); // The mocked level is never stepped.
+        GameLoop loop = begin(level, false);
+
+        for (int frame = 0; frame < 60 && loop.hostedRuns.isActive(); frame++) loop.step();
+
+        assertEquals(List.of(RunEndReason.ABORTED), returned);
+        assertNotEquals(GameMode.TITLE_SCREEN, loop.getCurrentGameMode());
     }
 
     @Test

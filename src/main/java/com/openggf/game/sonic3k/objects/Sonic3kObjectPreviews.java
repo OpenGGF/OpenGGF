@@ -24,6 +24,7 @@ final class Sonic3kObjectPreviews {
         }
 
         if (id == Sonic3kObjectIds.AIZLRZ_ROCK) return ObjectPreview.frame("aiz1_rock", (spawn.subtype() >> 4) & 7);
+        if (id == Sonic3kObjectIds.CATERKILLER_JR) return caterkiller();
         String key = switch (id) {
             case Sonic3kObjectIds.MONITOR -> "monitor";
             case Sonic3kObjectIds.SPRING -> "s3k_spring_vertical";
@@ -41,8 +42,8 @@ final class Sonic3kObjectPreviews {
             case Sonic3kObjectIds.AIZ_SPIKED_LOG -> "aiz_spiked_log";
             case Sonic3kObjectIds.BLOOMINATOR -> "aiz_bloominator";
             case Sonic3kObjectIds.RHINOBOT -> "aiz_rhinobot";
+            case Sonic3kObjectIds.BLASTOID -> "hcz_blastoid";
             case Sonic3kObjectIds.MONKEY_DUDE -> "aiz_monkey_dude";
-            case Sonic3kObjectIds.CATERKILLER_JR -> "aiz_caterkiller_jr";
             case Sonic3kObjectIds.BUTTON -> "button";
             case Sonic3kObjectIds.CORK_FLOOR -> "cork_floor_aiz1";
             case Sonic3kObjectIds.FLOATING_PLATFORM -> "floating_platform_aiz1";
@@ -51,5 +52,17 @@ final class Sonic3kObjectPreviews {
             default -> null;
         };
         return key == null ? ObjectPreview.empty() : ObjectPreview.frame(key, 0);
+    }
+
+    /** The head and its train as they crawl to the left; the last two pieces are drawn with Monkey Dude's art. */
+    private static ObjectPreview caterkiller() {
+        return new ObjectPreview(java.util.List.of(
+                new ObjectPreview.Part("aiz_monkey_dude", 3, 64, 0, false, false),
+                new ObjectPreview.Part("aiz_monkey_dude", 3, 56, 0, false, false),
+                new ObjectPreview.Part("aiz_caterkiller_jr", 2, 48, 0, false, false),
+                new ObjectPreview.Part("aiz_caterkiller_jr", 1, 36, 0, false, false),
+                new ObjectPreview.Part("aiz_caterkiller_jr", 1, 24, 0, false, false),
+                new ObjectPreview.Part("aiz_caterkiller_jr", 1, 12, 0, false, false),
+                new ObjectPreview.Part("aiz_caterkiller_jr", 0, 0, 0, false, false)));
     }
 }

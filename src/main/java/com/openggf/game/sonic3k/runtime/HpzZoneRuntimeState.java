@@ -23,9 +23,9 @@ public final class HpzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
     private static final int CAPTURE_BYTES =
             S3kScreenShake.captureBytes() + Integer.BYTES + 6 * Short.BYTES + 8;
     /** {@code AnPal_HPZ}: {@code Palette_cycle_counter0} steps by 4 and wraps at {@code $28}. */
-    private static final int PALETTE_CYCLE_STEP = 4;
-    private static final int PALETTE_CYCLE_WRAP = 0x28;
-    private static final int PALETTE_CYCLE_PERIOD = 7;
+    public static final int PALETTE_CYCLE_STEP = 4;
+    public static final int PALETTE_CYCLE_WRAP = 0x28;
+    public static final int PALETTE_CYCLE_PERIOD = 7;
 
     private final int zoneIndex;
     private final int actIndex;

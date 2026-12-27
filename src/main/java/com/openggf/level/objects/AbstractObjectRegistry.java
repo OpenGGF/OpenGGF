@@ -23,7 +23,8 @@ public abstract class AbstractObjectRegistry implements ObjectRegistry, HostObje
     @Override public java.util.List<String> browsableObjectKeys() { return com.openggf.level.objects.authored.AuthoredGizmos.KEYS; }
     @Override public boolean ownsHostObject(ObjectSpawn spawn, ObjectInstance instance) {
         return spawn != null && hasHostObjectKey(spawn.objectKey())
-                && instance instanceof com.openggf.level.objects.authored.AuthoredGizmoInstance
+                && (instance instanceof com.openggf.level.objects.authored.AuthoredGizmoInstance
+                    || instance instanceof com.openggf.level.objects.creation.CreationInstance)
                 && instance.getClass().getClassLoader() == AbstractObjectRegistry.class.getClassLoader()
                 && spawn.equals(instance.getSpawn());
     }
@@ -44,7 +45,7 @@ public abstract class AbstractObjectRegistry implements ObjectRegistry, HostObje
     @Override
     public ObjectInstance create(ObjectSpawn spawn) {
         if (com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(spawn.objectKey()))
-            return com.openggf.level.objects.authored.AuthoredGizmos.create(spawn);
+            return com.openggf.level.objects.authored.AuthoredGizmos.instantiate(spawn);
         if (spawn.objectKey() != null) throw new IllegalArgumentException("Unknown host object: " + spawn.objectKey());
         ensureLoaded();
         int id = spawn.objectId();

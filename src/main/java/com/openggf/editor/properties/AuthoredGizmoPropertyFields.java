@@ -31,6 +31,7 @@ public final class AuthoredGizmoPropertyFields {
         var fields = new ArrayList<Field>();
         fields.add(integer("width", UiMessages.text("editor.authored_gizmo_property_fields.region_width_mno3ay"), 1, 65535)); fields.add(integer("height", UiMessages.text("editor.authored_gizmo_property_fields.region_height_1jxxrqr"), 1, 4096));
         switch (properties) {
+            case AuthoredObjectProperties.Creation ignored -> { return List.of(); }
             case AuthoredObjectProperties.CameraZone p -> {
                 fields.add(integer("minX", UiMessages.text("editor.authored_gizmo_property_fields.camera_minimum_x_1tjagmj"), 0, 65535)); fields.add(integer("maxX", UiMessages.text("editor.authored_gizmo_property_fields.camera_maximum_x_1grdkcd"), 0, 65535));
                 fields.add(integer("minY", UiMessages.text("editor.authored_gizmo_property_fields.camera_minimum_y_1tjagmk"), 0, 4095)); fields.add(integer("maxY", UiMessages.text("editor.authored_gizmo_property_fields.camera_maximum_y_1grdkce"), 0, 4095));
@@ -59,6 +60,7 @@ public final class AuthoredGizmoPropertyFields {
         if (key.equals("width")) return properties.width();
         if (key.equals("height")) return properties.height();
         return switch (properties) {
+            case AuthoredObjectProperties.Creation ignored -> unknown(key);
             case AuthoredObjectProperties.CameraZone p -> switch (key) {
                 case "minX" -> p.minX(); case "maxX" -> p.maxX(); case "minY" -> p.minY(); case "maxY" -> p.maxY();
                 case "releaseCondition" -> p.releaseCondition().name(); case "releaseAt" -> p.releaseAt(); default -> unknown(key);
@@ -92,6 +94,7 @@ public final class AuthoredGizmoPropertyFields {
         int width = key.equals("width") ? (Integer) value : properties.width();
         int height = key.equals("height") ? (Integer) value : properties.height();
         return switch (properties) {
+            case AuthoredObjectProperties.Creation ignored -> throw new IllegalArgumentException(key);
             case AuthoredObjectProperties.CameraZone p -> new AuthoredObjectProperties.CameraZone(width, height,
                     key.equals("minX") ? (Integer) value : p.minX(), key.equals("maxX") ? (Integer) value : p.maxX(),
                     key.equals("minY") ? (Integer) value : p.minY(), key.equals("maxY") ? (Integer) value : p.maxY(),

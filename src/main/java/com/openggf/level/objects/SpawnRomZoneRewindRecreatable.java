@@ -26,6 +26,6 @@ public interface SpawnRomZoneRewindRecreatable extends RewindRecreatable {
 
     private static int romZoneId(RewindRecreateContext ctx) {
         ObjectServices objectServices = ctx.objectServices();
-        return objectServices != null ? objectServices.romZoneId() : -1;
+        return objectServices != null ? com.openggf.level.AuthoredRules.homeZone(objectServices) : -1;
     }
 }

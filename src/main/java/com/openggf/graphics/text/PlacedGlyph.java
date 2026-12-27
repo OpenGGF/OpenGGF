@@ -31,6 +31,7 @@ public final class PlacedGlyph {
         this.cluster = cluster;
     }
 
+    HostFace face() { return face; }
     public Kind kind() { return kind; }
     public int glyph() { return glyph; }
     public int x() { return x; }

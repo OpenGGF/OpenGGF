@@ -19,6 +19,9 @@ final class HostUiSfx {
             "UI_NAVIGATE", tone("UI_NAVIGATE", new Note(760, 45)),
             "UI_CONFIRM", tone("UI_CONFIRM", new Note(660, 55), new Note(990, 75)),
             "UI_CANCEL", tone("UI_CANCEL", new Note(520, 65)),
+            "UI_UNDO", tone("UI_UNDO", new Note(700, 40), new Note(525, 60)),
+            "UI_PLACE", tone("UI_PLACE", new Note(392, 40), new Note(588, 50)),
+            "UI_START", tone("UI_START", new Note(588, 55), new Note(784, 55), new Note(1175, 100)),
             "UI_ERROR", tone("UI_ERROR", new Note(440, 75), new Note(290, 95)));
 
     private HostUiSfx() {

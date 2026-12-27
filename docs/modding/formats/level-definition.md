@@ -97,8 +97,9 @@ The S3K host owns all of line 0 for the selected character and reserves the actu
 palette cells used by the lives HUD under `host:s3k-hud`; creator claims cannot
 replace either. The bridge submits only those used HUD cells, so every other line
 1-3 cell remains available to sparse creator claims. HUD cells use the host's lives
-palette override when present and otherwise use the character palette. This
-ownership composition is also applied after editor resume and rewind restore.
+palette override when present and otherwise use the character palette. Terrain may
+use the HUD's own cells on line 1 without a claim, and shows the game's colours
+there. This ownership composition is also applied after editor resume and rewind restore.
 
 The host runtime profile defaults to flat scroll with no inherited stock-zone
 animation channels, PLC loads, features or events. Unsupported nonempty host
@@ -146,8 +147,8 @@ applying edits. Directory/ZIP level exports have no such contract and cannot
 represent these projects. Internal CD replay now reloads through the native game
 owner and applies the saved authored state, retaining source loop/layout semantics
 and object secondary bytes by placement ID. New object IDs use second subtype
-zero and the current period mask. Layout resizing is explicitly refused by replay.
-Creator-facing playtest integration remains under development.
+zero and the current period mask. A layout can have any size the stage's own memory
+holds: up to 64 columns, and as many rows as its collision map covers (16 at most).
 
 ## Editor palette authoring
 
@@ -167,7 +168,8 @@ Both baked versions accept optional `settings` (omitting it gives the default):
 "settings": {
   "background": {"zone": 0, "act": 0},
   "waterHeight": 512,
-  "team": {"main": "sonic", "sidekicks": ["tails"]}
+  "team": {"main": "sonic", "sidekicks": ["tails"]},
+  "rules": {"TIME": 300, "FINISH_RINGS": 50}
 }
 ```
 
@@ -178,6 +180,29 @@ water palette provider. `team` uses persisted character keys with sidekicks in
 follow order. Unavailable characters and unsupported required sidekick teams
 fail validation. At launch, the team must fit the host scene's available
 character art space. Teams above 32 sidekicks may slow the game down.
+`rules` is an object of whole numbers; a rule that is missing or 0 leaves the game as it is:
+
+| Rule | Values |
+| --- | --- |
+| `TIME` | Seconds on the clock, 1 to 600; -1 for no time limit |
+| `START_RINGS`, `FINISH_RINGS`, `FINISH_ENEMIES` | 0 to 999 |
+| `WEATHER` | 0 clear, 1 rain, 2 snow, 3 leaves, 4 embers, 5 fog |
+| `INTENSITY` | How strong the weather is, 0 to 2 |
+| `WIND` | -1 to the left, 1 to the right |
+| `DARKNESS`, `LOW_GRAVITY` | 0 or 1 |
+| `SPIN_DASH`, `SHIELD_MOVES`, `FLIGHT`, `GLIDE`, `SUPER` | 1 off, 2 on; 2 needs a game that has it |
+
+An optional `source` names the stock stage the level's tiles come from:
+
+```json
+"source": {"zone": 0, "act": 0, "movingTiles": true, "steadyColors": [44]}
+```
+
+`zone` is the number the game's own level data has for the zone, and `act` counts from
+0. The host loads the pictures of that stage's objects, and they behave as they do
+there. With `movingTiles`, the stage's tile animations and
+colour cycles run too. `steadyColors` lists the colours to leave out of those cycles, each as
+palette line × 16 + colour (0 to 63).
 Unknown members, coercions and unsupported sources fail. Default settings preserve flat/dry,
 unrestricted launches. Explicit runtime factories cannot also own scroll/water
 when these settings supply those services.
@@ -187,14 +212,36 @@ A keyed host gizmo additionally carries `authoredProperties`, with a `kind` of
 fields from `AuthoredObjectProperties`. Common `width`/`height` describe a world
 region. Camera bounds/release conditions, stock/owned music, warp link/twoWay and
 Stageplay resource/trigger/blocking/once/consume values are typed and validated.
+A sprite of the level's own has the kind `creation` and the key `openggf:creation`, with
+`width`, `height` and `creationId`, the id of a sprite in `creations` (see below).
 A property kind must match its `openggf:` object key. Numeric placements cannot
 carry authored properties. Warp links require exactly two distinct stable
 placements with matching two-way mode; Stageplay resources must be normalized
 relative `.stageplay` paths. Non-blocking playback currently fails explicitly.
 
+## Own sprites and looks
+
+Both baked versions accept two more optional root fields, written only when they hold something:
+
+- `creations` is the level's own sprites: `{"palettes": [...], "creations": [...]}`. A palette
+  has a `name` and 16 Genesis `colors`. A sprite has an `id`, a `name`, a `width` and `height`
+  from 8 to 128 in steps of 8, a `palette` (0 to 3 for a line of the level, 4 and up for
+  `palettes`), `frames`, `animations`, a `hitbox` and a `behaviour`. Each frame is base64 with
+  two pixels per byte, high nibble first.
+- `looks` is other pictures for characters and objects the game already has, by art key such as
+  `playable:sonic`. An entry has optional `colors` and a list of `poses`. A pose names the
+  `frame`, its `x`, `y`, `width` and `height`, the `hash` of the game's own picture, and
+  `changes`: base64 with three bytes per pixel that differs. The game's own pixels are never
+  written.
+
+[Sprite Studio](../../guide/creating/sprite-studio.md) writes both. An exported level is the
+easiest way to see a complete example.
+
 The current `.ogfproject` payload metadata retains `settings` plus `campaign`, an
 ordered array of relative `.ogfproject` paths. Its assets state retains reserved
 imported pattern slots, and keyed object states retain nullable typed properties.
-These are direct changes to the unpublished format, without migration/version
+Beside `creations` and `looks`, the payload has `media` (the project's own music and the
+files it uses) and `shelf` (saved stamps, favourites, recently used things and locked
+placements). These are direct changes to the unpublished format, without migration/version
 branches. Project checksums cover all fields. Baked art contains the installed
 native patterns, rather than source PNG/YAML paths.

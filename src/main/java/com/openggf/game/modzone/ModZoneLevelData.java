@@ -62,6 +62,27 @@ public final class ModZoneLevelData {
                             List<ModPaletteClaim> paletteClaims, List<ObjectSpawn> objects,
                             List<RingSpawn> rings, int patternCount, int chunkCount,
                             int blockCount, ModLevelSettings settings) {
+        this(formatVersion, zoneIndex, blockGridSide, width, height, minX, maxX, minY, maxY, patterns, chunks, blocks, foregroundMap, backgroundMap, solidHeights, solidWidths, solidAngles, primaryCollision, secondaryCollision, paletteLines, hostMetadata, paletteClaims, objects, rings, patternCount, chunkCount, blockCount, settings, com.openggf.level.objects.creation.CreationLibrary.EMPTY, com.openggf.level.objects.creation.LookSet.EMPTY);
+    }
+
+    private final com.openggf.level.objects.creation.LookSet looks;
+    com.openggf.level.objects.creation.LookSet looks() { return looks; }
+    private final com.openggf.level.objects.creation.CreationLibrary creations;
+    com.openggf.level.objects.creation.CreationLibrary creations() { return creations; }
+
+    ModZoneLevelData(int formatVersion, int zoneIndex, int blockGridSide,
+                            int width, int height, int minX, int maxX, int minY, int maxY,
+                            byte[] patterns, byte[] chunks, byte[] blocks,
+                            byte[] foregroundMap, byte[] backgroundMap,
+                            byte[] solidHeights, byte[] solidWidths, byte[] solidAngles,
+                            int[] primaryCollision, int[] secondaryCollision,
+                            byte[][] paletteLines, Optional<ModZoneHostMetadata> hostMetadata,
+                            List<ModPaletteClaim> paletteClaims, List<ObjectSpawn> objects,
+                            List<RingSpawn> rings, int patternCount, int chunkCount,
+                            int blockCount, ModLevelSettings settings,
+                       com.openggf.level.objects.creation.CreationLibrary creations, com.openggf.level.objects.creation.LookSet looks) {
+        this.creations = java.util.Objects.requireNonNull(creations);
+        this.looks = java.util.Objects.requireNonNull(looks);
         this.settings = java.util.Objects.requireNonNull(settings, "settings");
         this.formatVersion = formatVersion;
         this.zoneIndex = zoneIndex;

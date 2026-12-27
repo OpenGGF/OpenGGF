@@ -264,21 +264,27 @@ public final class MenuPixelFont extends PixelFont {
                             : full ? MenuGlyphs.Face.BOLD : MenuGlyphs.Face.LIGHT;
                     int inkWidth = MenuGlyphs.inkWidthIndex(artwork, index);
                     if (inkWidth == 0) continue;
-                    int sourceX = (index % MenuGlyphs.COLUMNS) * cellWidth + MenuGlyphs.inkLeftIndex(artwork, index);
-                    int sourceY = (index / MenuGlyphs.COLUMNS) * cellHeight;
+                    int inkLeft = MenuGlyphs.inkLeftIndex(artwork, index);
                     int top = cellTop + glyph.y() * multiplier;
                     selectBatch(nativeTexture);
-                    ensureCapacity(quads + 1);
-                    TexturedQuadRenderer.writeColoredQuadVerticesAtOffset(vertices,
-                            quads * TexturedQuadRenderer.COLORED_QUAD_FLOATS,
-                            glyphX, 224 - top - cellHeight * multiplier,
-                            inkWidth * multiplier, cellHeight * multiplier,
-                            (float) sourceX / atlasWidth,
-                            1f - (float) (sourceY + cellHeight) / atlasHeight,
-                            (float) (sourceX + inkWidth) / atlasWidth,
-                            1f - (float) sourceY / atlasHeight,
-                            r, g, b, a);
-                    quads++;
+                    // A mark over a capital is drawn a letter cell higher, with the columns of its letter.
+                    int mark = MenuGlyphs.markIndex(index);
+                    for (int cell = index; cell >= 0; cell = cell == index ? mark : -1) {
+                        int sourceX = (cell % MenuGlyphs.COLUMNS) * cellWidth + inkLeft;
+                        int sourceY = (cell / MenuGlyphs.COLUMNS) * cellHeight;
+                        ensureCapacity(quads + 1);
+                        TexturedQuadRenderer.writeColoredQuadVerticesAtOffset(vertices,
+                                quads * TexturedQuadRenderer.COLORED_QUAD_FLOATS,
+                                glyphX, 224 - top - cellHeight * multiplier,
+                                inkWidth * multiplier, cellHeight * multiplier,
+                                (float) sourceX / atlasWidth,
+                                1f - (float) (sourceY + cellHeight) / atlasHeight,
+                                (float) (sourceX + inkWidth) / atlasWidth,
+                                1f - (float) sourceY / atlasHeight,
+                                r, g, b, a);
+                        quads++;
+                        top -= MenuGlyphs.HEIGHT * multiplier;
+                    }
                 }
                 case SYMBOL -> drawSymbol((char) glyph.glyph(), glyphX, cellTop + glyph.y() * multiplier,
                         cellWidth, cellHeight, multiplier, r, g, b, a);

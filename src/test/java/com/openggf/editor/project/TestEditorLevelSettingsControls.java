@@ -57,9 +57,21 @@ class TestEditorLevelSettingsControls {
         host.workspace.openProject(TestEditorLevelSettingsIO.document(ModLevelSettings.DEFAULT));
         var workspace = host.workspace;
         assertEquals(List.of("Background", "Liquid", "Water height", "Allowed team"),
-                workspace.settingsRows().stream().map(EditorProjectWorkspace.SettingRow::label).toList());
+                workspace.settingsRows().stream().limit(4).map(EditorProjectWorkspace.SettingRow::label).toList());
         assertEquals(List.of("Flat", "Off", "Disabled", "Any team"),
-                workspace.settingsRows().stream().map(EditorProjectWorkspace.SettingRow::value).toList());
+                workspace.settingsRows().stream().limit(4).map(EditorProjectWorkspace.SettingRow::value).toList());
+        workspace.stepSetting(4,-1);
+        assertEquals("Off",workspace.settingsRows().get(4).value());
+        workspace.stepSetting(4,1);
+        workspace.stepSetting(8,1);
+        workspace.stepSetting(10,1);
+        assertEquals("Rain",workspace.settingsRows().get(8).value());
+        assertEquals("Right",workspace.settingsRows().get(10).value());
+        workspace.stepSetting(8,-1);
+        assertEquals("Off",workspace.settingsRows().get(10).value());
+        host.controller.undo();
+        assertEquals("Right",workspace.settingsRows().get(10).value());
+        host.controller.redo();
         workspace.stepSetting(0, 1);
         assertEquals(workspace.backgroundOptions().getFirst().source(), workspace.document().metadata().settings().background());
         assertEquals(workspace.backgroundOptions().getFirst().label(), workspace.settingsRows().getFirst().value());
@@ -83,6 +95,31 @@ class TestEditorLevelSettingsControls {
         assertEquals(List.of(CharacterKey.TAILS), workspace.document().metadata().settings().team().sidekicks());
         host.controller.undo();
         assertEquals("Sonic", workspace.settingsRows().get(3).value());
+    }
+
+    @Test
+    void aStageWithMovingTilesHasASettingForThem() {
+        var host = new Host(new Sonic2GameModule());
+        // Emerald Hill cycles the colours of its water.
+        var stage = new ModLevelSettings.SourceStage(0, 0, true);
+        var document = TestEditorLevelSettingsIO.document(ModLevelSettings.DEFAULT.withSource(stage));
+        host.workspace.openProject(document);
+        int last = host.workspace.settingsRows().size() - 1;
+        assertEquals(new EditorProjectWorkspace.SettingRow("Moving tiles", "On"), host.workspace.settingsRows().get(last));
+        assertTrue(host.workspace.colorMoves(1, 3));
+        assertFalse(host.workspace.colorMoves(1, 5));
+        host.workspace.stepSetting(last, 1);
+        assertEquals("Off", host.workspace.settingsRows().get(last).value());
+        assertEquals(stage.withMovingTiles(false), document.metadata().settings().source());
+        assertFalse(host.workspace.colorMoves(1, 3));
+        host.workspace.stepSetting(last, -1);
+        assertEquals("On", host.workspace.settingsRows().get(last).value());
+        host.controller.undo();
+        assertEquals("Off", host.workspace.settingsRows().get(last).value());
+
+        var other = new Host(new Sonic2GameModule());
+        other.workspace.openProject(TestEditorLevelSettingsIO.document(ModLevelSettings.DEFAULT));
+        assertEquals(last, other.workspace.settingsRows().size(), "a level of no stage has nothing to switch");
     }
 
     @Test
@@ -183,9 +220,9 @@ class TestEditorLevelSettingsControls {
         assertDoesNotThrow(() -> EditorProjectRuntimeModule.prepare(module, document, 64, 64));
     }
 
-    private static final class Host implements EditorProjectWorkspace.Host {
+    private final class Host implements EditorProjectWorkspace.Host {
         final LevelEditorController controller = new LevelEditorController();
-        final EditorProjectWorkspace workspace = new EditorProjectWorkspace(this);
+        final EditorProjectWorkspace workspace = new EditorProjectWorkspace(this, directory.resolve("projects"));
         final GameModule module;
         int executed, metadataChanges;
         boolean failMetadataRefresh;

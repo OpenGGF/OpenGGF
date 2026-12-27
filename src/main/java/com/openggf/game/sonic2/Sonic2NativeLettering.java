@@ -25,8 +25,8 @@ import java.util.Map;
  * pair order the HUD mappings use (S C O R . I N G T . M E).</li>
  * </ul>
  */
-final class Sonic2NativeLettering implements NativeLetteringSource {
-    static final Sonic2NativeLettering INSTANCE = new Sonic2NativeLettering();
+public final class Sonic2NativeLettering implements NativeLetteringSource {
+    public static final Sonic2NativeLettering INSTANCE = new Sonic2NativeLettering();
     private static final String MENU_CHARS = "0123456789*@:.ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     private static final String HUD_LABEL_PAIRS = "SCOR\0INGT\0ME";
 

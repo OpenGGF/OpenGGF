@@ -293,6 +293,12 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
     /** The stage payload whose art is loaded. */
     public CdStagePayload payload() { return loaded; }
 
+    /** The decoded stage this art belongs to, also while an editor shows a copy of it; null for the common art alone. */
+    public CdLevel stage() {
+        CdLevel level = loaded == null ? null : levels.get();
+        return level != null && level.payload() == loaded ? level : null;
+    }
+
     /** VRAM after the level-start cues; sheets for later cues are built from {@code vram().copy()}. */
     public CdStageVram vram() { return vram; }
 

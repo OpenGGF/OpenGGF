@@ -604,6 +604,7 @@ public class ObjectManager {
         nativeObjectIndex.clear();
         markActiveObjectCachesDirty();
         bucketsDirty = true;
+        progress = CreationProgress.EMPTY;
         frameCounter = 0;
         population.restoreIdentitySequence(0);
         // A full SST reset also retires both collision buffers. They cannot
@@ -2312,6 +2313,8 @@ public class ObjectManager {
         nativeObjectIndex.prepare(population.placed.values(), population.dynamic, objectCallbacks);
         return nativeObjectIndex;
     }
+
+    CreationProgress progress = CreationProgress.EMPTY;
 
     @EngineOnly
     public int getFrameCounter() {
@@ -4496,7 +4499,7 @@ public class ObjectManager {
                                 : ObjectManagerSnapshot.TouchResponseOverlapState.empty(),
                         population.nextIdentityOrdinal(),
                         collisionResponseList.captureRewindState(population.identities::get),
-                        sineCosineInputFraction, actors.occupancy().overflowBits(), pendingAnimationSteps);
+                        sineCosineInputFraction, actors.occupancy().overflowBits(), pendingAnimationSteps, progress);
             }
 
             @Override
@@ -4508,6 +4511,7 @@ public class ObjectManager {
     }
 
     private void restoreObjectSnapshot(ObjectManagerSnapshot s) {
+        progress = s.progress();
         initialDispatch.retireState();
         rewind.clearPendingPlayerBindings();
         sineCosineInputFraction = s.sineCosineInputFraction();

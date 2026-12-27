@@ -16,6 +16,11 @@ public final class AuthoredObjectPropertiesJson {
         try {
             String kind = text(node, "kind");
             return switch (kind) {
+                case "creation" -> {
+                    only(node, Set.of("kind", "width", "height", "creationId"));
+                    yield new AuthoredObjectProperties.Creation(integer(node, "width"), integer(node, "height"),
+                            text(node, "creationId"));
+                }
                 case "camera-zone" -> {
                     only(node, Set.of("kind", "width", "height", "minX", "maxX", "minY", "maxY", "releaseCondition", "releaseAt"));
                     yield new AuthoredObjectProperties.CameraZone(integer(node, "width"), integer(node, "height"),
@@ -50,6 +55,7 @@ public final class AuthoredObjectPropertiesJson {
         node.put("kind", properties.objectKey().substring("openggf:".length()));
         node.put("width", properties.width()).put("height", properties.height());
         switch (properties) {
+            case AuthoredObjectProperties.Creation p -> node.put("creationId", p.creationId());
             case AuthoredObjectProperties.CameraZone p -> node.put("minX", p.minX()).put("maxX", p.maxX())
                     .put("minY", p.minY()).put("maxY", p.maxY()).put("releaseCondition", p.releaseCondition().name())
                     .put("releaseAt", p.releaseAt());

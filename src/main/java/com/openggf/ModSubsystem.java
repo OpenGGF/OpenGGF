@@ -383,6 +383,19 @@ public final class ModSubsystem implements AutoCloseable {
     /** Catalog source paths of mods bundled with this engine build, for presentation. */
     public synchronized Set<Path> bundledSourcePaths() { return bundledSource().sourcePaths(); }
 
+    /** Whether the mod {@code id} is switched on and brings levels that stand beside the stock game. */
+    synchronized boolean bringsOwnLevels(String id) {
+        return id != null && processCatalog.effective().orderedEnabled().stream().map(ModDescriptor::manifest)
+                .anyMatch(mod -> mod.id().equals(id) && mod.overridesOnlyItsOwnZones());
+    }
+
+    /** The first mod that is switched on with levels of its own for the game {@code code}. */
+    synchronized java.util.Optional<String> ownLevelsFor(String code) {
+        return processCatalog.effective().orderedEnabled().stream().map(ModDescriptor::manifest)
+                .filter(mod -> mod.overridesOnlyItsOwnZones() && mod.baseGame().equals(code))
+                .map(com.openggf.mods.ModManifest::id).findFirst();
+    }
+
     public synchronized SessionExternalContentView sessionView() { return sessionView; }
 
     public synchronized PatternWindowState patternWindowStateForSession() {

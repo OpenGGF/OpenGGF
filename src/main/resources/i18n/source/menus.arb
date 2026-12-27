@@ -404,6 +404,26 @@
   "@menu.isolated.data_only": {
     "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
   },
+  "menu.isolated.starting_level": "Starting the level...",
+  "@menu.isolated.starting_level": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.leave_level": "Leave the level",
+  "@menu.isolated.leave_level": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.remove_level": "Remove this level from your mods?",
+  "@menu.isolated.remove_level": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.level_refused": "This level can't be started. Ask for a fresh copy.",
+  "@menu.isolated.level_refused": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
+  "menu.isolated.level_stopped": "The level stopped because of a problem.",
+  "@menu.isolated.level_stopped": {
+    "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
+  },
   "menu.soniccd.stage8.cleared": "Special Stage 8 cleared",
   "@menu.soniccd.stage8.cleared": {
     "description": "Heading on the acknowledgement after clearing the secret Special Stage 8 in Sonic CD."

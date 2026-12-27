@@ -145,6 +145,7 @@ public class Sonic2ObjectProfile implements GameObjectProfile {
         m.put(Sonic2ObjectArtKeys.OOZ_LAUNCHER_VERT, Set.of(0x3D));
         m.put(Sonic2ObjectArtKeys.OOZ_LAUNCHER_HORIZ, Set.of(0x3D));
         m.put(Sonic2ObjectArtKeys.OOZ_COLLAPSING_PLATFORM, Set.of(0x1F));
+        m.put(Sonic2ObjectArtKeys.OOZ_SWINGING_PLATFORM, Set.of(0x15));
         m.put(Sonic2ObjectArtKeys.OOZ_SLIDING_SPIKE, Set.of(0x43));
         m.put(Sonic2ObjectArtKeys.OOZ_PRESSURE_SPRING, Set.of(0x45));
         m.put(Sonic2ObjectArtKeys.OCTUS, Set.of(0x4A));

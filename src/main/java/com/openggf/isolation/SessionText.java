@@ -110,7 +110,13 @@ enum SessionText {
     TYPE_ALLOW("menu.isolated.type_allow"),
     STOP_TYPING("menu.isolated.stop_typing"),
     TYPE_ACTIVE("menu.isolated.type_active"),
-    DATA_ONLY("menu.isolated.data_only");
+    DATA_ONLY("menu.isolated.data_only"),
+    STARTING_LEVEL("menu.isolated.starting_level"),
+    LEAVE_LEVEL("menu.isolated.leave_level"),
+    REMOVE_LEVEL("menu.isolated.remove_level"),
+    LEVEL_REFUSED("menu.isolated.level_refused"),
+    LEVEL_STOPPED("menu.isolated.level_stopped"),
+    NO_LEVELS("share.import.no_isolation");
 
     private final String key;
     SessionText(String key) { this.key = key; }

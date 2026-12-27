@@ -37,6 +37,9 @@ If you open Stageplay from an editor project with unsaved changes, Stageplay
 copies the level into a new project folder (`projects/stageplay-…`) and the
 scene uses that copy. Your project and its save state are left alone.
 
+If OpenGGF closes before you save a scene, Stageplay offers your unsaved scenes the next
+time you open it. Opening one never changes your saved file until you save.
+
 To make a scene shorter, first delete any keys and cues beyond the new end.
 
 While Stageplay is open, the engine window grows to at least 1280×720 if the
@@ -166,7 +169,7 @@ step. While you play that shot, the line stays visible and a white cross follows
 the character so you can compare.
 
 Input rows show in the key and cue list as **Inputs** for their actor. **Edit
-input rows** opens them in the route tape timeline ([Edit route tapes](level-editor.md#edit-route-tapes)):
+input rows** opens them in the route tape timeline ([Edit route tapes](level-editor-reference.md#edit-route-tapes)):
 toggle buttons on P1's tracks, insert or delete rows, then **Apply to scene** to
 bring them back as one undo step, or go back without changes. Playing the scene
 is the check for edited rows. Commands cannot drive the same actor while its rows

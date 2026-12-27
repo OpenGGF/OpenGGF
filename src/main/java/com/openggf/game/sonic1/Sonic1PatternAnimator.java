@@ -82,6 +82,14 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
         }
     }
 
+    /** The tiles AnimateLevelGfx redraws in {@code zoneIndex}, read from the same scripts that draw them. */
+    static BitSet movingTiles(RomByteReader reader, int zoneIndex) {
+        BitSet tiles = new BitSet();
+        for (AnimHandler handler : createHandlers(reader, zoneIndex, OscillationManager::sonic1InitialByte))
+            handler.registerDestinations(tiles);
+        return tiles;
+    }
+
     @Override
     public void update() {
         // AnimateLevelGfx (_inc/AnimateLevelGfx.asm:6-8) returns with f_pause set.

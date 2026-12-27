@@ -17,7 +17,7 @@ class TestHostUiSfx {
 
     @Test
     void cuesEaseToSilenceAtTheirEndsAndBetweenNotesWithMixingHeadroom() {
-        for (String cue : new String[]{"UI_NAVIGATE", "UI_CONFIRM", "UI_CANCEL", "UI_ERROR"}) {
+        for (String cue : new String[]{"UI_NAVIGATE", "UI_CONFIRM", "UI_CANCEL", "UI_UNDO", "UI_PLACE", "UI_START", "UI_ERROR"}) {
             DecodedPcm pcm = HostUiSfx.forCue(cue);
             short[] samples = pcm.copySamples();
             assertEquals(0, samples[0], cue);

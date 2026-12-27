@@ -1371,8 +1371,11 @@ public final class LevelRenderer {
         var parameters = java.util.Objects.requireNonNull(scroll.backgroundBuildParameters(),
                 "Native scroll has no captured background build policy");
         var nativeTilemaps = lm.tilemapManager;
+        boolean kept = nativeTilemaps != null && lm.authoringView && keepAuthoringTilemaps(nativeTilemaps);
+        boolean published = kept && authoringTilemapsPublished;
         try {
-            cinematicBackground = nativeTilemaps == null ? null : nativeTilemaps.cinematicBackgroundCopy();
+            cinematicBackground = nativeTilemaps == null ? null
+                    : kept ? authoringTilemaps : nativeTilemaps.cinematicBackgroundCopy();
             if (cinematicBackground != null) {
                 cinematicBackground.setCinematicBackgroundParameters(parameters);
                 cinematicBackground.setForegroundRingCamera(scroll.registers().cameraX(), lm.camera.getWidth());
@@ -1380,16 +1383,47 @@ public final class LevelRenderer {
             }
             var gpu = lm.graphicsManager.getTilemapGpuRenderer();
             Runnable privateDraw = () -> {
-                if (cinematicBackground != null) cinematicBackground.publishCinematicBackgroundBaseline();
+                if (cinematicBackground != null && !published) cinematicBackground.publishCinematicBackgroundBaseline();
                 draw.run();
             };
             if (gpu == null) privateDraw.run();
             else com.openggf.graphics.TilemapGpuRendererInternalAccess.withCinematicBackground(
-                    gpu, cinematicBackgroundGpu, privateDraw);
+                    gpu, kept ? authoringTilemapsGpu : cinematicBackgroundGpu, privateDraw);
+            authoringTilemapsPublished = kept;
+        } catch (RuntimeException | Error failure) {
+            authoringTilemapsPublished = false;
+            throw failure;
         } finally {
             lm.tilemapManager = nativeTilemaps;
             cinematicBackground = null;
         }
+    }
+
+    // The editor draws the same level again and again: its private images and their textures stay
+    // until an edit, instead of being copied and uploaded for every picture.
+    private LevelTilemapManager authoringTilemaps, authoringTilemapsSource;
+    private int authoringTilemapsChange;
+    private boolean authoringTilemapsPublished;
+    private final com.openggf.graphics.CinematicBackgroundResidency authoringTilemapsGpu =
+            new com.openggf.graphics.CinematicBackgroundResidency(true);
+
+    /** Leaves {@link #authoringTilemaps} matching the native images, or returns false where they cannot be kept. */
+    private boolean keepAuthoringTilemaps(LevelTilemapManager nativeTilemaps) {
+        // An edit redraws only the changed cells of the native image; copy the finished result.
+        if (nativeTilemaps.isForegroundTilemapDirty()) lm.ensureForegroundTilemapData();
+        if (!nativeTilemaps.cinematicCopyStaysValid()) {
+            authoringTilemaps = authoringTilemapsSource = null;
+            return false;
+        }
+        if (authoringTilemaps == null || authoringTilemapsSource != nativeTilemaps
+                || authoringTilemapsChange != nativeTilemaps.sourceChanges()) {
+            authoringTilemaps = nativeTilemaps.cinematicBackgroundCopy();
+            authoringTilemapsSource = nativeTilemaps;
+            authoringTilemapsChange = nativeTilemaps.sourceChanges();
+            authoringTilemapsPublished = false;
+            authoringTilemapsGpu.forget();
+        }
+        return true;
     }
 
     void withCinematicTile(int left, int top, int width, int height, Runnable draw) {
@@ -1660,7 +1694,9 @@ public final class LevelRenderer {
         if (lm != null && lm.graphicsManager != null && lm.graphicsManager.isGlInitialized()) {
             scenePresentationPass.cleanup();
             cinematicBackgroundGpu.close();
+            authoringTilemapsGpu.close();
         }
+        authoringTilemaps = authoringTilemapsSource = null;
         boundsMask.reset();
         currentScrollPresentation = null;
         frameCommandPool.cancelOutstanding();

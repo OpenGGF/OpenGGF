@@ -41,6 +41,8 @@ public final class StageplayWorkspace {
     public interface Host {
         StageplayDocument initialDocument();
         default Path initialAssetRoot() { return com.openggf.platform.PlatformRuntime.storage().projects().toAbsolutePath().normalize(); }
+        /** Where copies of unsaved scenes are kept; null keeps none. */
+        default Path recoveryFolder() { return null; }
         default void finishPendingEdits() { }
         default void refreshResources() { }
         /** The edited scene's props and holds, sent before each preview, playback or ground query. */
@@ -192,6 +194,84 @@ public final class StageplayWorkspace {
     private int zoomHeldDirection;
     private int zoomHeldTicks;
 
+    /** The copy kept of the scene that is open, and the moment it is of; none until there is something to lose. */
+    private SceneRecovery recovery;
+    private String recoveryId;
+    private com.openggf.stageplay.StageplayScene kept;
+    private long keptAt;
+    /** The file a scene that was brought back came from; saving suggests it. */
+    private Path origin;
+    static final long RECOVERY_INTERVAL = 120_000;
+
+    private SceneRecovery recovery() {
+        if (recovery == null && host.recoveryFolder() != null) recovery = new SceneRecovery(host.recoveryFolder());
+        return recovery;
+    }
+
+    /** Keeps a copy of unsaved work, at once when it begins and every two minutes while it goes on. */
+    void keepCopy(long now) {
+        if (!initialized || recovery() == null) return;
+        if (!controller.dirty()) { forgetCopy(); return; }
+        if (recording() || controller.scene().equals(kept) || kept != null && now - keptAt < RECOVERY_INTERVAL) return;
+        writeCopy(controller.scene(), now);
+    }
+
+    private java.util.concurrent.Future<Boolean> writeCopy(com.openggf.stageplay.StageplayScene scene, long now) {
+        if (recoveryId == null) recoveryId = java.util.UUID.randomUUID().toString();
+        kept = scene;
+        keptAt = now;
+        return recovery().write(new SceneRecovery.Copy(recoveryId, scene.document().name(), assetRoot, path != null ? path : origin, now), scene);
+    }
+
+    /** The scene was saved, or its changes were let go on purpose. */
+    private void forgetCopy() {
+        if (recoveryId != null) recovery().delete(recoveryId);
+        recoveryId = null;
+        kept = null;
+    }
+
+    /** Another scene is open; a copy of the one before it stays when it was not let go. */
+    private void anotherScene(Path from) {
+        recoveryId = null;
+        kept = null;
+        origin = from;
+    }
+
+    /** Keeps a copy of unsaved work right now, a take that is being recorded included. Returns false when there is some and it could not be kept. */
+    public boolean rescue() {
+        if (!initialized || !recording() && !controller.dirty()) return true;
+        if (recovery() == null) return false;
+        var document = recordingDocument();
+        return SceneRecovery.await(writeCopy(new com.openggf.stageplay.StageplayScene(document, controller.staging().reconciledWith(document)),
+                System.currentTimeMillis()));
+    }
+
+    /** Offers the scenes that were not saved when the program last ended. */
+    private void offerCopies() {
+        var copies = recovery() == null ? List.<SceneRecovery.Copy>of() : recovery().list();
+        if (copies.isEmpty()) return;
+        var actions = new ArrayList<EditorProjectMenu.Action>();
+        long now = System.currentTimeMillis();
+        for (var copy : copies) actions.add(new EditorProjectMenu.Action(copy.name(),
+                com.openggf.editor.welcome.ProjectHubIndex.formatRelativeTime(copy.savedAtMillis(), now), () -> io(() -> bringBack(copy))));
+        actions.add(new EditorProjectMenu.Action(UiMessages.text("editor.stageplay.recovery.new"), UiMessages.text("editor.stageplay.recovery.new_note"), () -> { }));
+        actions.add(new EditorProjectMenu.Action(UiMessages.text("editor.stageplay.recovery.delete"), UiMessages.text("editor.stageplay.recovery.delete_note"),
+                () -> copies.forEach(copy -> recovery().delete(copy.id()))));
+        menu.showActions(UiMessages.text("editor.stageplay.recovery.title"), actions);
+        menu.setSubtitle(UiMessages.text("editor.stageplay.recovery.subtitle"));
+    }
+
+    private void bringBack(SceneRecovery.Copy copy) throws IOException {
+        var scene = recovery().read(copy);
+        cancelRoute(); appliedOverlay=null; stop(); controller.replace(scene); controller.markUnsaved();
+        path = null; assetRoot = copy.assetRoot();
+        cameraDraft = null; cameraMode = false;
+        host.refreshResources(); invalidatePreview();
+        anotherScene(copy.origin());
+        recoveryId = copy.id(); kept = scene; keptAt = copy.savedAtMillis();
+        status = UiMessages.text("editor.stageplay.recovery.opened");
+    }
+
     public StageplayWorkspace(Host host) {
         this.host = Objects.requireNonNull(host);
         controller = new StageplayController(StageplayDocument.empty("s2", 0, 0, 0, 0, 320, 224));
@@ -281,6 +361,7 @@ public final class StageplayWorkspace {
     }
 
     public void activate() {
+        boolean first = !initialized;
         try {
             host.finishPendingEdits();
             if (!initialized) newDocument();
@@ -291,6 +372,7 @@ public final class StageplayWorkspace {
             menu.showActions(UiMessages.text("editor.stageplay_workspace.cannot_open_stageplay_367ck9"), List.of(action(UiMessages.text("editor.stageplay_workspace.keep_editing_1jzrdi5"), () -> { })));
             report(failure);
         }
+        if (first && active) offerCopies();
     }
 
     /** Workspace changes preserve the scene and unsaved history. */
@@ -360,6 +442,7 @@ public final class StageplayWorkspace {
 
     /** Called once per editor presentation tick, after the active frontend's queued commands. */
     public boolean tick(InputHandler input) {
+        keepCopy(System.currentTimeMillis());
         if (!active && !menu.isOpen()) return false;
         try { pollRoute(); }
         catch(RuntimeException failure) { cancelRoute(); report(failure); }
@@ -713,13 +796,14 @@ public final class StageplayWorkspace {
         host.refreshResources();
         invalidatePreview();
         assetRoot = host.initialAssetRoot().toAbsolutePath().normalize(); path = null; initialized = true;
+        anotherScene(null);
         status = UiMessages.text("editor.stageplay_workspace.new_scene_add_a_cast_member_then_set_keys_at_timeline_f_1fk06rc");
     }
 
     private void beforeReplace(Runnable next) {
         if (!controller.dirty()) { next.run(); return; }
         menu.showActions(UiMessages.text("editor.stageplay_workspace.unsaved_stageplay_scene_19h0vnw"), List.of(
-                action(UiMessages.text("editor.stageplay_workspace.save_and_continue_1cnrwxf"), () -> save(next)), new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_workspace.discard_scene_changes_15osvm5"), UiMessages.text("editor.menu.stageplay_workspace.unsaved_scene_edits_are_lost"), next),
+                action(UiMessages.text("editor.stageplay_workspace.save_and_continue_1cnrwxf"), () -> save(next)), new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_workspace.discard_scene_changes_15osvm5"), UiMessages.text("editor.menu.stageplay_workspace.unsaved_scene_edits_are_lost"), () -> { forgetCopy(); next.run(); }),
                 action(UiMessages.text("editor.stageplay_workspace.keep_editing_1jzrdi5"), () -> { })));
     }
 
@@ -728,6 +812,13 @@ public final class StageplayWorkspace {
 
     private void openForm() {
         menu.showForm(EditorProjectMenu.PresentationKind.OPEN_SCENE, UiMessages.text("editor.stageplay_workspace.open_stageplay_z1fduk"), List.of(file("path", UiMessages.text("editor.stageplay_workspace.scene_1bgajw"), "projects/")), UiMessages.text("editor.stageplay_workspace.open_1gtii"), values -> io(() -> open(Path.of(values.get("path")))));
+        choose(com.openggf.editor.FileDialogs.Kind.OPEN, UiMessages.text("editor.desktop.files.scenes"), "stageplay");
+    }
+
+    /** These forms ask for one file and nothing else. */
+    private void choose(com.openggf.editor.FileDialogs.Kind kind, String files, String ending) {
+        menu.setFileChoice("path", kind, files, ending);
+        menu.chooseNow("path");
     }
 
     public void open(Path source) throws IOException {
@@ -735,6 +826,7 @@ public final class StageplayWorkspace {
         var candidate = StageplayStore.readScene(absolute);
         // Parse first. Missing ROMs still permit repairing the document in either editor.
         cancelRoute(); appliedOverlay=null; stop(); controller.replace(candidate); path = absolute; assetRoot = absolute.getParent();
+        anotherScene(null);
         cameraDraft = null; cameraMode = false;
         host.refreshResources();
         invalidatePreview();
@@ -745,6 +837,7 @@ public final class StageplayWorkspace {
         menu.showForm(EditorProjectMenu.PresentationKind.IMPORT_SCREENPLAY, UiMessages.text("editor.stageplay_workspace.import_screenplay_zvmokb"), List.of(file("path", UiMessages.text("editor.stageplay_workspace.screenplay_json_1y3whfs"), assetRoot.toString())),
                 UiMessages.text("editor.stageplay_workspace.import_10a9v45"), values -> io(() -> importScreenplay(Path.of(values.get("path")))));
         menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.read_a_shot_local_screenplay_as_a_new_unsaved_scene_exi_jv65rv"));
+        choose(com.openggf.editor.FileDialogs.Kind.OPEN, UiMessages.text("editor.desktop.files.screenplays"), "json");
     }
 
     /** Parse completely before stopping playback, releasing a live lease or replacing authoring state. */
@@ -762,6 +855,7 @@ public final class StageplayWorkspace {
         beforeReplace(() -> {
             cancelRoute(); appliedOverlay=null; controller.replace(candidate); controller.markUnsaved();
             path = null; assetRoot = absolute.getParent();
+            anotherScene(null);
             cameraDraft = null; cameraMode = false;
             host.refreshResources(); invalidatePreview();
             initialized = true; active = true;
@@ -774,6 +868,7 @@ public final class StageplayWorkspace {
         menu.showForm(EditorProjectMenu.PresentationKind.EXPORT_SCREENPLAY, UiMessages.text("editor.stageplay_workspace.export_screenplay_1ukin3g"), List.of(file("path", UiMessages.text("editor.stageplay_workspace.new_screenplay_json_93aevc"), suggested.toString())),
                 UiMessages.text("editor.stageplay_workspace.export_yk542c"), values -> io(() -> exportScreenplay(Path.of(values.get("path")))));
         menu.setSubtitle(UiMessages.text("editor.stageplay_workspace.writes_a_new_screenplay_without_replacing_files_or_chan_1g4d73z"));
+        choose(com.openggf.editor.FileDialogs.Kind.SAVE, UiMessages.text("editor.desktop.files.screenplays"), "json");
     }
 
     /** Export the current authored preview without moving its assets or marking the scene saved. */
@@ -800,16 +895,18 @@ public final class StageplayWorkspace {
     }
 
     private void saveAs(Runnable next) {
-        String suggested = path == null ? assetRoot.resolve(slug(controller.document().name()) + ".stageplay").toString() : path.toString();
+        String suggested = path != null ? path.toString() : origin != null ? origin.toString()
+                : assetRoot.resolve(slug(controller.document().name()) + ".stageplay").toString();
         menu.showForm(EditorProjectMenu.PresentationKind.SAVE_SCENE, UiMessages.text("editor.stageplay_workspace.save_stageplay_mzd5jj"), List.of(file("path", UiMessages.text("editor.stageplay_workspace.scene_file_1uepcc0"), suggested)), UiMessages.text("editor.stageplay_workspace.save_1j2ql"), values -> {
             Path target = Path.of(values.get("path")).toAbsolutePath().normalize();
             if (!target.getFileName().toString().endsWith(".stageplay")) target = target.resolveSibling(target.getFileName() + ".stageplay");
             Path destination = target;
             Runnable write = () -> io(() -> { saveTo(destination); if (next != null) next.run(); });
-            if (Files.exists(target) && !target.equals(path)) menu.showActions(UiMessages.text("editor.stageplay_workspace.replace_existing_scene_f4v4d8"), List.of(
+            if (Files.exists(target) && !target.equals(path) && !menu.mayReplace(target)) menu.showActions(UiMessages.text("editor.stageplay_workspace.replace_existing_scene_f4v4d8"), List.of(
                     new EditorProjectMenu.Action(UiMessages.text("editor.stageplay_workspace.replace_10l95tb", Map.of("value0", target.getFileName().toString())), UiMessages.text("editor.menu.stageplay_workspace.overwrites_the_existing_file"), write), action(UiMessages.text("editor.stageplay_workspace.cancel_x9d2fu"), () -> { })));
             else write.run();
         });
+        choose(com.openggf.editor.FileDialogs.Kind.SAVE, UiMessages.text("editor.desktop.files.scenes"), "stageplay");
     }
 
     public void saveTo(Path destination) throws IOException {
@@ -823,7 +920,7 @@ public final class StageplayWorkspace {
         StageplayStore.write(target, new com.openggf.stageplay.StageplayScene(candidate,
                 controller.staging().reconciledWith(candidate)));
         // Rebasing is a document edit, preserving existing undo history and meaningful dirty state.
-        controller.edit(ignored -> candidate); controller.markSaved();
+        controller.edit(ignored -> candidate); controller.markSaved(); forgetCopy(); origin = null;
         path = target; assetRoot = target.getParent(); status = UiMessages.text("editor.stageplay_workspace.saved_1lyob3w", Map.of("value0", String.valueOf(target)));
     }
 
@@ -1991,11 +2088,14 @@ public final class StageplayWorkspace {
     }
 
     private void exportForm() {
-        save(() -> menu.showForm(UiMessages.text("editor.stageplay_workspace.export_stageplay_film_16sk7mm"),List.of(file("out",UiMessages.text("editor.stageplay_workspace.new_mkv_file_zhuldw"),assetRoot.resolve(slug(controller.document().name())+".mkv").toString())),UiMessages.text("editor.stageplay_workspace.export_yk542c"),v->io(()->{
+        save(() -> { menu.showForm(UiMessages.text("editor.stageplay_workspace.export_stageplay_film_16sk7mm"),List.of(file("out",UiMessages.text("editor.stageplay_workspace.new_mkv_file_zhuldw"),assetRoot.resolve(slug(controller.document().name())+".mkv").toString())),UiMessages.text("editor.stageplay_workspace.export_yk542c"),v->io(()->{
             host.validate(controller.document(),assetRoot);
             host.useStaging(controller.staging()); host.export(controller.document(),path,Path.of(v.get("out")).toAbsolutePath().normalize());
             status=UiMessages.text("editor.stageplay_workspace.film_export_started_in_a_separate_process_see_the_expor_t4an3i");
-        })));
+        }));
+            menu.setFileChoice("out", com.openggf.editor.FileDialogs.Kind.SAVE, "", "mkv");
+            menu.chooseNow("out");
+        });
     }
 
     /**

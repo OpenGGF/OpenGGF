@@ -90,7 +90,7 @@ public class EggPrisonButtonObjectInstance extends AbstractObjectInstance
         currentY = baseY;
         if (standing) {
             currentY = baseY + BUTTON_DEPRESS_DISTANCE;
-            if (!triggered) {
+            if (!triggered && com.openggf.level.AuthoredRules.tryGoal(tryServices())) {
                 triggered = true;
                 if (parent != null) {
                     parent.onButtonTriggered();

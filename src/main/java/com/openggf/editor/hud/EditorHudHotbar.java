@@ -33,6 +33,12 @@ final class EditorHudHotbar {
         selected.clear();
     }
 
+    /** Empties the slots of things that are no longer there. */
+    void retain(EditorHud.LibraryKind kind, java.util.function.IntPredicate there) {
+        int[] bar = slots.get(kind);
+        if (bar != null) for (int i = 0; i < bar.length; i++) if (bar[i] >= 0 && !there.test(bar[i])) bar[i] = -1;
+    }
+
     int[] slots(EditorHud.LibraryKind kind) {
         int[] bar = slots.get(kind);
         if (bar == null) {

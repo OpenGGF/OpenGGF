@@ -262,7 +262,7 @@ public class MTZPlatformObjectInstance extends AbstractObjectInstance
         //   otherwise (MTZ): Obj65_Obj6A_Obj6B_MapUnc_26EC8 + ArtKos_LevelArt line 3
         // This is per-object zone routing at the owning object boundary, mirroring the
         // ROM's own Current_Zone branch — not a zone carve-out in shared engine code.
-        if (services().currentZone() == Sonic2ZoneConstants.ROM_ZONE_CPZ) {
+        if (com.openggf.level.AuthoredRules.homeZone(services()) == Sonic2ZoneConstants.ROM_ZONE_CPZ) {
             // CPZ stair-block: dedicated Nemesis sheet (single 32x32 block = sheet frame 2).
             PatternSpriteRenderer renderer =
                     renderManager.getRenderer(Sonic2ObjectArtKeys.CPZ_STAIR_BLOCK);

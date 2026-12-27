@@ -13,7 +13,10 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
+import com.openggf.game.titlecard.OwnTitleArt;
+import com.openggf.game.titlecard.OwnTitleCard;
 import com.openggf.game.titlecard.TitleCardMappings;
+import com.openggf.game.sonic3k.Sonic3kNativeLettering;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
@@ -198,6 +201,11 @@ public class Sonic3kTitleCardManager
     }
 
     // Art data
+    private final OwnTitleCard ownCard = new OwnTitleCard(new OwnTitleCard.Look(
+            new OwnTitleArt.Style(3, 256, 32, false, 20, 2, 1, 0, 15),
+            new OwnTitleArt.Style(4, 64, 0, true, 28, 4, 1, 15, 0), 2), Sonic3kNativeLettering.INSTANCE);
+    /** Where a creator's own letters are cached: after the card's VRAM image. */
+    private static final int OWN_PATTERN_BASE = PatternAtlasRange.MENU_AND_DATA_SELECT.base() + VRAM_ARRAY_SIZE;
     private Pattern[] combinedPatterns;
     /** Immutable combinedPatterns reference shared with the most recent capture/restore when unmodified. */
     private Pattern[] sharedCombinedPatternsSnapshot;
@@ -1085,13 +1093,17 @@ public class Sonic3kTitleCardManager
                         RuntimeArtAdmissionOwnerKind.TITLE_OWNER);
         this.runtimeArtAdmissionLeaseId = admissionLease.id();
 
-        // Load art if needed
-        if (!artLoaded || lastLoadedZone != zoneIndex || lastLoadedAct != actIndex) {
+        ownCard.begin();
+        OwnTitleCard own = ownCard.of(zoneIndex, actIndex);
+
+        // Load art if needed. Another creator's act can have the same zone and act but another number.
+        if (own != null || !artLoaded || lastLoadedZone != zoneIndex || lastLoadedAct != actIndex) {
             loadAllArt(zoneIndex, actIndex);
         }
 
         // Set up elements
-        actNumberVisible = !Sonic3kTitleCardMappings.isSingleActZone(zoneIndex, actIndex);
+        actNumberVisible = own != null ? own.number() > 0
+                : !Sonic3kTitleCardMappings.isSingleActZone(zoneIndex, actIndex);
         int zoneFrame = Sonic3kTitleCardMappings.getZoneFrame(zoneIndex, actIndex);
 
         elemFrame[ELEM_BANNER] = Sonic3kTitleCardMappings.FRAME_BANNER;
@@ -1437,6 +1449,11 @@ public class Sonic3kTitleCardManager
             ));
         }
 
+        OwnTitleCard own = shown.bonusMode() ? null : ownCard.of(currentZone, currentAct);
+        if (own != null) {
+            own.cache(gm, OWN_PATTERN_BASE);
+        }
+
         gm.beginPatternBatch();
 
         if (shown.bonusMode()) {
@@ -1456,6 +1473,7 @@ public class Sonic3kTitleCardManager
 
     @Override
     public void reset() {
+        ownCard.reset();
         state = Sonic3kTitleCardState.COMPLETE;
         stateTimer = 0;
         phaseCounter = 0;
@@ -1865,7 +1883,9 @@ public class Sonic3kTitleCardManager
                     Sonic3kConstants.VRAM_TITLE_CARD_ZONE_TEXT - VRAM_BASE);
 
             // 3. Load act number art → VRAM $53D (index $3D)
-            int actArtAddr = Sonic3kTitleCardMappings.actNumberArt(zoneIndex, actIndex);
+            OwnTitleCard own = ownCard.of(zoneIndex, actIndex);
+            int actArtAddr = own != null ? Sonic3kTitleCardMappings.actNumberArt(0, own.number() > 1 ? 1 : 0)
+                    : Sonic3kTitleCardMappings.actNumberArt(zoneIndex, actIndex);
             queueKosmArt(rom, actArtAddr,
                     Sonic3kConstants.VRAM_TITLE_CARD_ACT_NUM - VRAM_BASE);
 
@@ -1997,6 +2017,7 @@ public class Sonic3kTitleCardManager
         } finally {
             gm.endPatternAtlasBatch();
         }
+        ownCard.reload();
         artCached = true;
     }
 
@@ -2024,11 +2045,22 @@ public class Sonic3kTitleCardManager
         int centerX = shown.x()[elemIdx] + xOffset();
         int centerY = shown.y()[elemIdx];
 
+        OwnTitleCard own = shown.bonusMode() ? null : ownCard.of(currentZone, currentAct);
+        if (own != null && elemIdx == ELEM_ZONE_NAME) {
+            own.drawName(gm, OWN_PATTERN_BASE, centerX, centerY);
+            return;
+        }
+        int pieceCount = pieces.length;
+        // The stock digits stand in the four columns from 11 pixels left of the element.
+        if (own != null && elemIdx == ELEM_ACT_NUM && own.drawNumber(gm, OWN_PATTERN_BASE, centerX + 5, centerY)) {
+            pieceCount = 1; // The word ACT comes first in the mapping, before the digit.
+        }
+
         // Render back-to-front: VDP sprites earlier in the mapping have higher
         // priority (appear in front). Drawing in reverse ensures the highest-priority
         // pieces (e.g. game name text on the banner) end up on top of lower-priority
         // pieces (e.g. the red fill blocks).
-        for (int i = pieces.length - 1; i >= 0; i--) {
+        for (int i = pieceCount - 1; i >= 0; i--) {
             TitleCardSpriteRenderer.renderSpritePiece(
                     gm, pieces[i], centerX, centerY,
                     VRAM_BASE, PATTERN_BASE, VRAM_ARRAY_SIZE);

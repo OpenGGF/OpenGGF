@@ -1,0 +1,348 @@
+# What the Sonic CD objects look like in the editor. Recorded by CdObjectPictureSurvey, which places the player beside every
+# object of the 70 stage files and notes what it draws first; objects that wait unseen use their own art's first frame.
+# The first row that fits wins. zones: the game's round digits; periods: A present, B past, C good future, D bad future; * is any.
+# layer: bits of the placement's second subtype that must be set. art: a sheet the stage's object art registers, without the
+# tile word and camera section some of them end in; the word follows a colon where the object picks it itself.
+# palette: the line drawn with where it is not the sheet's own.
+name	zones	periods	subtypes	layer	art	frame	x	y	flip	palette
+3D plant	1	*	*	*	cd.ppz.plant	0	64	0	-	-
+3D ramp	1	*	*	*	cd.ppz.ramp	0	0	0	-	-
+Amenbo	4	*	01	*	cd.ttz.amenbo2	0	0	0	-	-
+Amenbo	4	*	*	*	cd.ttz.amenbo1	0	0	0	-	-
+Amy Rose	1	*	*	*	cd.ppz.amy	0	0	0	-	-
+Amy Rose	3	*	*	*	cd.ccz.amy	0	0	0	-	-
+Amy Rose	7	*	*	*	cd.boss.ssz.amy	0	0	0	-	-
+Animal	3	*	00	*	cd.ccz.animalflying	0	0	0	-	-
+Animal	3	*	*	*	cd.ccz.animalground	0	0	0	-	-
+Animal	4	*	00	*	cd.ttz.animal1	0	0	0	-	-
+Animal	4	*	*	*	cd.ttz.animal2	0	0	0	-	-
+Animal	6	*	00	*	cd.wwz.animal.flying	0	0	0	-	-
+Animal	6	*	*	*	cd.wwz.animal.ground	0	0	0	-	-
+Animal	7	*	01	*	cd.ssz.animal.ground	0	0	0	-	-
+Animal	*	*	00	*	cd.animal.flying	0	0	0	-	-
+Animal	*	*	*	*	cd.animal.ground	0	0	0	-	-
+Anton	1	*	*	*	cd.ppz.anton	0	0	0	-	-
+Bata-pyon	6	*	01	*	cd.wwz.bata2	0	0	0	-	-
+Bata-pyon	6	*	*	*	cd.wwz.bata	0	0	0	-	-
+Big door	4	*	*	*	cd.ttz.bigdoor	0	0	0	-	-
+Big ring	*	*	*	*	cd.bigRing	0	0	0	-	-
+Bigbom	8	*	*	*	cd.mmz.bigbom	0	0	0	-	-
+Block	3	*	*	*	cd.ccz.block	0	0	0	-	-
+Block	4	*	01	*	shared.block	1	0	0	-	-
+Block	4	*	02	*	shared.block	2	0	0	-	-
+Block	4	*	03	*	shared.block	3	0	0	-	-
+Block	4	*	04	*	shared.block	4	0	0	-	-
+Block	4	*	05	*	shared.block	5	0	0	-	-
+Block	4	*	06	*	shared.block	6	0	0	-	-
+Block	4	*	*	*	shared.block	0	0	0	-	-
+Block	7	*	01	*	shared.block	1	0	0	-	-
+Block	7	*	02	*	shared.block	2	0	0	-	-
+Block	7	*	03	*	shared.block	3	0	0	-	-
+Block	7	*	04	*	shared.block	4	0	0	-	-
+Block	7	*	05	*	shared.block	5	0	0	-	-
+Block	7	*	*	*	shared.block	0	0	0	-	-
+Booster	7	*	*	*	cd.ssz.launch	2	0	0	-	-
+Boss conductor	6	*	01	*	cd.boss.wwz.conductor1	1	0	0	-	-
+Boss conductor	6	*	80	*	cd.boss.wwz.conductor2	0	0	0	-	-
+Boss conductor	6	*	81	*	cd.boss.wwz.conductor2	1	0	0	-	-
+Boss conductor	6	*	*	*	cd.boss.wwz.conductor1	0	0	0	-	-
+Boss door	4	*	*	*	cd.boss.ttz.door	0	0	0	-	-
+Boss door	8	*	*	*	cd.boss.mmz.bossdoor	0	0	0	h	-
+Boss spike wall	5	*	*	*	cd.boss.qqz.spikeWall	0	0	0	-	-
+Boulder	1	*	*	*	cd.ppz.boulder	0	0	0	-	-
+Bouncing platform	6	*	*	*	cd.wwz.bounce	0	0	0	-	-
+Break pole	4	*	*	*	cd.ttz.breakpole	0	0	0	-	-
+Breakable wall	1	*	02	*	cd.ppz.wall	2	0	0	-	-
+Breakable wall	1	*	03	*	cd.ppz.wall	3	0	0	-	-
+Breakable wall	1	*	04	*	cd.ppz.wall	4	0	0	-	-
+Breakable wall	1	*	05	*	cd.ppz.wall	5	0	0	-	-
+Breakable wall	1	*	06	*	cd.ppz.wall	6	0	0	-	-
+Breakable wall	1	*	07	*	cd.ppz.wall	7	0	0	-	-
+Breakable wall	1	*	*	*	cd.ppz.wall	1	0	0	-	-
+Bridge	5	*	*	*	cd.qqz.bridge	1	0	0	-	-
+Bubble spawner	4	*	*	*	cd.ttz.bubble	19	0	0	-	-
+Bumper	3	*	*	*	cd.ccz.bumper	0	0	0	-	-
+Bumper platform	3	*	*	*	cd.ccz.bumperplatform	0	0	0	-	-
+Buzzsaw	8	*	01	*	cd.mmz.buzzsaw	0	0	0	h	-
+Buzzsaw	8	*	02	*	cd.mmz.buzzsaw	0	0	0	v	-
+Buzzsaw	8	*	03	*	cd.mmz.buzzsaw	0	0	0	hv	-
+Buzzsaw	8	*	81	*	cd.mmz.buzzsaw	16	0	0	h	-
+Buzzsaw	8	*	82	*	cd.mmz.buzzsaw	16	0	0	v	-
+Buzzsaw	8	*	*	*	cd.mmz.buzzsaw	0	0	0	-	-
+Checkpoint	1345678	*	*	*	cd.checkpoint	0	0	0	-	-
+Circle platform	5	*	*	*	cd.qqz.circleplatform	0	0	0	-	-
+Circle spike ball	4	*	*	*	cd.ttz.circlespike	0	0	0	-	-
+Collapse floor	4	*	08	*	cd.ttz.collapsefloor	7	0	0	-	-
+Collapse floor	4	*	*	*	cd.ttz.collapsefloor	3	0	0	-	-
+Collapse floor	5	*	04	*	shared.collapsefloor	3	0	0	-	-
+Collapse floor	5	*	05	*	shared.collapsefloor	4	0	0	-	-
+Collapse floor	5	*	06	*	shared.collapsefloor	5	0	0	-	-
+Collapse floor	5	*	08	*	shared.collapsefloor	7	0	0	-	-
+Collapse floor	5	*	*	*	shared.collapsefloor	1	0	0	-	-
+Collapse floor	8	*	03	*	cd.mmz.collapseFloor	2	0	0	-	-
+Collapse floor	8	*	04	*	cd.mmz.collapseFloor	3	0	0	-	-
+Collapse floor	8	*	05	*	cd.mmz.collapseFloor	4	0	0	-	-
+Collapse floor	8	*	08	*	cd.mmz.collapseFloor	7	0	0	-	-
+Collapse floor	8	*	FF	*	cd.mmz.collapseFloor	0	0	0	-	-
+Collapse floor	8	*	*	*	cd.mmz.collapseFloor	1	0	0	-	-
+Collapsing platform	1	*	00	*	cd.ppz.collapse1	0	0	0	-	-
+Collapsing platform	1	*	10	*	cd.ppz.collapse1	0	0	0	h	-
+Collapsing platform	1	*	11	*	cd.ppz.collapse1	1	0	0	h	-
+Collapsing platform	1	*	C1,E1	*	cd.ppz.collapse2	1	0	0	-	-
+Collapsing platform	1	*	C2	*	cd.ppz.collapse2	2	0	0	-	-
+Collapsing platform	1	*	C5	*	cd.ppz.collapse2	5	0	0	-	-
+Collapsing platform	1	*	*	*	cd.ppz.collapse2	0	0	0	-	-
+Collision Chaos boss	3	*	*	*	cd.boss.ccz.machine	0	0	-48	-	-
+Collision Chaos boss entry barrier	3	*	*	*	cd.boss.ccz.entry	0	0	0	-	-
+Conveyor switch	5	*	*	*	cd.qqz.conveyorswitch	0	0	0	-	-
+Crush blocks	4	*	*	*	cd.ttz.crush	0	0	0	-	-
+Crusher	6	*	*	*	shared.wwzcrusher	0	0	0	-	-
+Crusher	8	*	05,45	*	shared.crusher	1	0	0	-	-
+Crusher	8	*	*	*	shared.crusher	0	0	0	-	-
+Dango	7	B	01	*	cd.ssz.dango2:23e9	0	0	0	-	-
+Dango	7	ACD	01	*	cd.ssz.dango2:245d	0	0	0	-	-
+Dango	7	B	*	*	cd.ssz.dango1:23e9	0	0	0	-	-
+Dango	7	ACD	*	*	cd.ssz.dango1:245d	0	0	0	-	-
+Dango	8	*	01	*	cd.mmz.dango2	0	0	0	-	-
+Dango	8	*	*	*	cd.mmz.dango1	0	0	0	-	-
+Door	3	*	*	*	cd.ccz.door	0	0	0	-	-
+Door	4	*	38,40	*	cd.ttz.door	0	0	0	-	-
+Door	4	*	*	*	cd.ttz.door	2	0	0	-	-
+Door	6	*	*	*	shared.wwzdoor	0	0	0	-	-
+Door	8	*	02	*	cd.mmz.door3	0	0	0	-	-
+Door	8	*	*	*	cd.mmz.door2	0	0	0	-	-
+Drain	3	*	*	*	cd.ccz.drainswitch	0	0	0	-	-
+Drum platform	3	*	00	*	cd.ccz.drumplatform	0	0	0	-	-
+Drum platform	3	*	02	*	cd.ccz.drumplatform	2	0	0	-	-
+Drum platform	3	*	03	*	cd.ccz.drumplatform	3	0	0	-	-
+Drum platform	3	*	04	*	cd.ccz.drumplatform	4	0	0	-	-
+Drum platform	3	*	05	*	cd.ccz.drumplatform	5	0	0	-	-
+Drum platform	3	*	06	*	cd.ccz.drumplatform	6	0	0	-	-
+Drum platform	3	*	07	*	cd.ccz.drumplatform	7	0	0	-	-
+Drum platform	3	*	09	*	cd.ccz.drumplatform	9	0	0	-	-
+Drum platform	3	*	*	*	cd.ccz.drumplatform	10	0	0	-	-
+Eggman statue	6	*	*	*	cd.wwz.statue	0	0	0	-	-
+Electric beams	6	*	*	*	cd.wwz.beams	0	0	0	-	-
+Elevator	4	*	*	*	cd.ttz.elevator	0	0	0	-	-
+Fall spikes	4	*	*	*	cd.ttz.fallspikes	0	0	0	-	-
+Falling block	5	*	*	*	shared.fallingblock	0	0	0	-	-
+Fan	4	AB	00	*	cd.ttz.fanab1	0	0	0	-	-
+Fan	4	CD	00	*	cd.ttz.fancd1	0	0	0	-	-
+Fan	4	*	80	*	cd.ttz.fancd1	1	0	0	-	-
+Fan	4	*	82	*	cd.ttz.fan2	1	0	0	-	-
+Fan	4	CD	83	*	cd.ttz.fan2	1	0	0	hv	-
+Fan	4	*	*	*	cd.ttz.fan2	0	0	0	hv	-
+Fire shooter	3	*	*	*	cd.ccz.fireshoot	0	0	0	-	-
+Flipper	3	*	*	*	cd.ccz.flipper	0	0	0	-	-
+Floating block	1	A	00	*	cd.floatBlock	0	0	0	-	-
+Floating block	1	*	*	*	cd.floatBlock	5	0	0	-	-
+Flower capsule	*	*	*	*	cd.boss.capsule	0	0	0	-	-
+Freezer	6	*	*	*	cd.wwz.freezer	0	0	0	-	-
+Ga	3	*	FF	*	cd.ccz.ga2	3	0	0	-	-
+Ga	3	*	*	*	cd.ccz.ga1	3	0	0	-	-
+Geyser	4	*	*	*	cd.ttz.geyser	1	0	0	-	-
+Goal post	1345678	*	*	*	cd.goalPost	5	0	0	-	-
+H door	1	*	*	*	shared.hdoor	0	0	0	-	-
+HV platform	8	*	*	*	cd.mmz.hvPlatform	0	0	0	-	-
+Hidden block	3	*	04,05	*	cd.ccz.hiddenblock	1	0	-16	-	-
+Hidden block	3	*	*	*	cd.ccz.hiddenblock	0	0	16	-	-
+Horizontal move block	4	*	01	*	cd.ttz.hmove1	1	0	0	-	-
+Horizontal move block	4	*	02	*	cd.ttz.hmove2	0	0	0	-	-
+Horizontal move block	4	*	03	*	cd.ttz.hmove3	0	0	0	-	-
+Horizontal move block	4	*	05	*	cd.ttz.hmove5	0	0	0	-	-
+Horizontal move block	4	*	06	*	cd.ttz.hmove6	0	0	0	-	-
+Horizontal move block	4	*	*	*	cd.ttz.hmove1	0	0	0	-	-
+Hotaru	7	*	01	*	shared.hotaru2	0	0	0	-	-
+Hotaru	7	*	*	*	shared.hotaru1	0	0	0	-	-
+Hotaru	8	*	*	*	cd.boss.mmz.hotaru	0	0	0	-	-
+Intro spikes	3	*	02	*	cd.ccz.introspikes	9	0	0	-	-
+Intro spikes	3	*	03	*	cd.ccz.introspikes	14	0	0	-	-
+Intro spikes	3	*	*	*	cd.ccz.introspikes	0	0	0	-	-
+Jump spike ball	7	*	01	*	cd.ssz.spikelaunch	1	0	0	-	-
+Jump spike ball	7	*	02	*	cd.ssz.spikelaunch	2	0	0	-	-
+Jump spike ball	7	*	03	*	cd.ssz.spikelaunch	3	0	0	-	-
+Jump spike ball	7	*	*	*	cd.ssz.spikelaunch	0	0	0	-	-
+Kabasira	7	*	*	*	cd.ssz.kabasira	4	0	64	-	-
+KamaKama	3	*	01	*	cd.ccz.kamakama1	5	0	0	-	-
+KamaKama	3	*	FF	*	cd.ccz.kamakama2	0	0	0	-	-
+KamaKama	3	*	*	*	cd.ccz.kamakama1	0	0	0	-	-
+Kanabun	7	*	01	*	cd.ssz.kanabun2	6	0	0	-	-
+Kanabun	7	*	*	*	cd.ssz.kanabun1	6	0	0	-	-
+Kemusi	5	*	*	*	cd.qqz.kemusi	1	0	0	-	-
+Kumo Kumo	5	*	01	*	cd.qqz.kumo2	1	0	0	-	-
+Kumo Kumo	5	*	*	*	cd.qqz.kumo1	1	0	0	-	-
+Lamp	7	*	*	*	cd.ssz.lamp	0	0	0	-	-
+Large break wall	5	*	*	*	cd.qqz.largebreakwall	0	0	0	-	-
+Laser / bumper	8	*	*	*	cd.mmz.bumper	0	0	0	-	-
+Laser / bumper	8	*	*	*	cd.mmz.laser1	1	0	0	-	-
+Launcher	6	*	*	*	cd.wwz.launcher	0	0	0	-	-
+Log shadow	1	*	01	*	cd.ppz.logshadow	1	0	0	-	-
+Log shadow	1	*	*	*	cd.ppz.logshadow	0	0	0	-	-
+Mace	4	*	*	*	cd.ttz.mace	0	0	0	-	-
+Mecha-Bu	8	*	*	*	cd.mmz.mechaBu	0	0	0	-	-
+Metal platform	3	*	*	*	cd.ccz.metalplatform	0	0	0	-	-
+Minomusi	6	*	01	*	cd.wwz.mino2	9	0	0	-	-
+Minomusi	6	*	*	*	cd.wwz.mino	9	0	0	-	-
+Monitor	*	*	00	*	cd.monitor	0	0	0	-	-
+Monitor	*	*	01	*	cd.monitor	1	0	0	-	-
+Monitor	*	*	02	*	cd.monitor	2	0	0	-	-
+Monitor	*	*	03	*	cd.monitor	3	0	0	-	-
+Monitor	*	*	04	*	cd.monitor	4	0	0	-	-
+Monitor	*	*	05	*	cd.monitor	5	0	0	-	-
+Monitor	*	*	06	*	cd.monitor	6	0	0	-	-
+Monitor	*	*	07	*	cd.monitor	7	0	0	-	-
+Monitor	*	*	08	*	cd.monitor	10	0	0	-	-
+Monitor	*	*	09	*	cd.monitor	12	0	0	-	-
+Mosqui	1	*	FF	*	cd.ppz.mosqui2	0	0	0	-	-
+Mosqui	1	*	*	*	cd.ppz.mosqui1	0	0	0	-	-
+Move wall	4	*	*	*	cd.ttz.movewall	0	0	0	-	-
+Moving spring	1	*	*	*	shared.movingspring	0	0	0	-	-
+Moving spring	8	*	*	*	cd.mmz.moveSpring	0	0	0	-	-
+Noro Noro	5	*	00	*	cd.qqz.noro1	2	0	0	-	-
+Noro Noro	5	*	*	*	cd.qqz.noro2	0	0	0	-	-
+Palmtree Panic boss	1	*	*	*	cd.boss.ppz.eggman	2	66	16	-	-
+Pata-Bata	1	*	FF	*	cd.ppz.patabata2	0	0	0	-	-
+Pata-Bata	1	*	*	*	cd.ppz.patabata1	0	0	0	-	-
+Path swap	7	*	*	*	cd.ssz.pathswap	0	0	0	-	-
+Piston	6	*	*	*	cd.wwz.piston	0	0	-16	-	-
+Platform	1	*	40	*	cd.ppz.platform	0	0	0	-	-
+Platform	1	*	*	*	cd.ppz.platform	1	0	0	-	-
+Platform	5	*	00,02,03,05,06	*	shared.qqzplatform	0	0	0	-	-
+Platform	5	*	01,04	*	shared.qqzplatform	1	0	0	-	-
+Platform	5	*	09,0B,0D,89	*	shared.qqzplatform	3	0	0	-	-
+Platform	5	*	11,13,16,17,18,96	*	shared.qqzplatform	4	0	0	-	-
+Platform	5	*	12	*	shared.qqzplatform	5	0	0	-	-
+Platform	5	*	*	*	shared.qqzplatform	2	0	0	-	-
+Platform	6	*	*	*	shared.wwzplatform	0	0	0	-	-
+Platform chain	4	*	*	*	cd.ttz.platformchain	0	0	0	-	-
+Pocket	3	*	*	*	cd.ccz.pocket1	0	0	0	-	-
+Poh-Bee	6	*	01	*	shared.wwzpohbee2	0	0	0	-	-
+Poh-Bee	6	*	*	*	shared.wwzpohbee1	0	0	0	-	-
+Poh-Bee	8	*	01	*	cd.mmz.pohBee2	0	0	0	h	-
+Poh-Bee	8	*	*	*	cd.mmz.pohBee1	0	0	0	h	-
+Pressure elevator	4	*	*	*	cd.ttz.pressure	0	0	0	-	-
+Prize switch	4	*	*	*	cd.ttz.prizeswitch	0	0	0	-	-
+Projector	134567	*	*	*	cd.projector	0	0	0	-	-
+Propeller	8	*	*	*	cd.mmz.propellerBase	0	0	0	-	-
+Quartz Quadrant boss	5	*	*	*	cd.boss.qqz.top	0	0	0	-	-
+Race gate block	7	*	00	*	cd.boss.ssz.block	0	0	0	-	-
+Race gate block	7	*	01	*	cd.boss.ssz.block	1	0	0	-	-
+Race gate block	7	*	02	*	cd.boss.ssz.block	2	0	0	-	-
+Race gate block	7	*	03	*	cd.boss.ssz.block	3	0	0	-	-
+Race gate block	7	*	04	*	cd.boss.ssz.block	4	0	0	-	-
+Race spikes	7	*	*	*	cd.boss.ssz.spikes	0	0	0	-	-
+Revolve door	8	*	*	*	cd.mmz.revolveDoor	0	0	0	-	-
+Ring	*	*	*	*	ring	0	0	0	-	-
+Robot generator	1	B	00	*	cd.ppz.generator	3	0	-16	-	-
+Robot generator	1	*	*	*	cd.ppz.generator	2	0	0	-	-
+Robot generator	345678	B	00	*	cd.robotGenerator	3	0	-16	-	-
+Robot generator	345678	*	*	*	cd.robotGenerator	2	0	0	-	-
+Rotate block	4	*	01	*	cd.ttz.rotateblock	1	0	0	-	-
+Rotate block	4	*	02	*	cd.ttz.rotateblock	2	0	0	-	-
+Rotate block	4	*	03	*	cd.ttz.rotateblock	3	0	0	-	-
+Rotate block	4	*	*	*	cd.ttz.rotateblock	0	0	0	-	-
+Sasori	5	*	01	*	cd.qqz.sasori2	0	0	0	-	-
+Sasori	5	*	*	*	cd.qqz.sasori1	0	0	0	-	-
+Scarab	8	*	*	*	cd.mmz.scarab	0	0	0	-	-
+Scenery	1	*	01	*	cd.ppz.scenery	1	0	0	-	-
+Scenery	1	*	02	*	cd.ppz.scenery	2	0	0	-	-
+Scenery	1	*	*	*	cd.ppz.scenery	0	0	0	-	-
+Searchlight	7	A	05	*	cd.ssz.searchlight:24af	1	0	-32	-	-
+Searchlight	7	BCD	05	8	cd.ssz.searchlight:44af	1	0	-32	-	-
+Searchlight	7	BCD	05	*	cd.ssz.searchlight:24af	1	0	-32	-	-
+Searchlight	7	A	06	*	cd.ssz.searchlight:24af	2	0	-32	-	-
+Searchlight	7	BCD	06	8	cd.ssz.searchlight:44af	2	0	-32	-	-
+Searchlight	7	BCD	06	*	cd.ssz.searchlight:24af	2	0	-32	-	-
+Searchlight	7	A	07	*	cd.ssz.searchlight:24af	1	0	-32	h	-
+Searchlight	7	BCD	07	8	cd.ssz.searchlight:44af	1	0	-32	h	-
+Searchlight	7	BCD	07	*	cd.ssz.searchlight:24af	1	0	-32	h	-
+Searchlight	7	A	08	*	cd.ssz.searchlight:24af	2	0	-32	h	-
+Searchlight	7	BCD	08	8	cd.ssz.searchlight:44af	2	0	-32	h	-
+Searchlight	7	BCD	08	*	cd.ssz.searchlight:24af	2	0	-32	h	-
+Searchlight	7	A	*	*	cd.ssz.searchlight:24af	0	0	-32	-	-
+Searchlight	7	BCD	*	8	cd.ssz.searchlight:44af	0	0	-32	-	-
+Searchlight	7	BCD	*	*	cd.ssz.searchlight:24af	0	0	-32	-	-
+Seesaw	6	*	*	*	shared.wwzseesaw	0	0	0	-	-
+Seesaw	8	*	*	*	shared.mmzseesaw	0	0	0	-	-
+Semi	6	*	01	*	cd.wwz.semi2	0	0	0	-	-
+Semi	6	*	*	*	cd.wwz.semi	0	0	0	-	-
+Shooter	4	*	01	*	cd.ttz.shooter	0	0	0	h	-
+Shooter	4	*	*	*	cd.ttz.shooter	0	0	0	-	-
+Signpost	1345678	*	*	*	cd.signpost	0	0	0	-	-
+Sine platform	5	*	*	*	cd.qqz.sineplatform	0	0	0	-	-
+Snake blocks	6	*	*	*	cd.wwz.snake	0	0	0	-	-
+Sonic hole	1	*	*	*	cd.ppz.hole	0	0	0	-	-
+Spike ball	7	*	*	*	shared.spikeball	0	0	0	-	-
+Spike chain	3	*	*	*	cd.ccz.spikechainpivot	0	0	0	-	-
+Spike chain	6	*	*	*	shared.spikechain	0	0	0	-	-
+Spike crusher	8	*	*	*	cd.mmz.spikeCrusher	1	-52	0	-	-
+Spike wall	8	*	*	*	cd.mmz.spikeWall	0	0	0	h	-
+Spikes	1	*	*	*	cd.spikes	0	0	0	-	-
+Spikes	3	*	01	*	cd.ccz.spikes	1	0	0	-	-
+Spikes	3	*	04	*	cd.ccz.spikes	0	0	16	-	-
+Spikes	3	*	05	*	cd.ccz.spikes	1	0	-16	-	-
+Spikes	3	*	06	*	cd.ccz.spikes	2	-16	0	-	-
+Spikes	3	*	07	*	cd.ccz.spikes	3	16	0	-	-
+Spikes	3	*	*	*	cd.ccz.spikes	0	0	0	-	-
+Spikes	4	*	01	*	cd.ttz.spikes	1	0	0	-	-
+Spikes	4	*	*	*	cd.ttz.spikes	0	0	16	-	-
+Spikes	5	*	01	*	shared.qqzspikes	1	0	0	-	-
+Spikes	5	*	02	*	shared.qqzspikes	2	0	0	-	-
+Spikes	5	*	03	*	shared.qqzspikes	3	0	0	-	-
+Spikes	5	*	04	*	shared.qqzspikes	0	0	16	-	-
+Spikes	5	*	*	*	shared.qqzspikes	0	0	0	-	-
+Spikes	8	*	FD	*	cd.mmz.trapSpikes:33928	0	0	0	-	-
+Spikes	8	*	00,01	*	cd.mmz.trapBlock	0	0	0	-	-
+Spikes	8	*	F8	*	cd.mmz.layerPlatform	0	0	0	-	-
+Spikes	8	*	FE	*	cd.mmz.trapSpikes	1	0	0	-	-
+Spikes	8	*	*	*	cd.mmz.trapSpikes	0	0	0	-	-
+Spin platform	8	*	*	*	cd.mmz.spinPlatform	0	0	0	-	-
+Spinning disc	1	*	*	*	cd.ppz.disc	0	0	0	-	-
+Spinning platform	6	*	*	*	cd.wwz.spin	0	0	0	-	-
+Spring	*	*	00,01	*	cd.spring.up	0	0	0	-	0
+Spring	*	*	02	*	cd.spring.up	0	0	0	-	1
+Spring	*	*	08	*	cd.spring.diagonal	0	0	0	-	0
+Spring	*	*	0A	*	cd.spring.diagonal	0	0	0	-	1
+Spring	*	*	06	*	cd.spring.side	0	0	0	-	1
+Spring	*	*	*	*	cd.spring.side	0	0	0	-	0
+Spring launcher	7	*	*	*	cd.ssz.launch	1	0	0	-	-
+Springboard	1	*	00	*	cd.ppz.springboard	3	0	0	h	-
+Springboard	1	*	*	*	cd.ppz.springboard	3	0	0	-	-
+Stalactite	5	AC	*	*	cd.qqz.stalactite:342	0	0	0	-	-
+Stalactite	5	BD	*	*	cd.qqz.stalactite:4342	0	0	0	-	-
+Stardust Speedway boss	7	*	*	*	cd.boss.ssz.eggman	0	0	11	-	-
+Stationary spike ball	4	*	*	*	cd.ttz.stationaryspikeball	0	0	0	-	-
+Swing	1	*	*	*	cd.ppz.swing	0	0	0	-	-
+Swing	4	*	*	*	cd.ttz.swing	0	0	0	-	-
+Swing	5	*	*	*	cd.qqz.swing	0	0	0	-	-
+Swing	7	*	*	*	shared.swing	0	0	0	-	-
+Switch	4	*	*	*	cd.ttz.switch	0	0	0	-	-
+Switch	68	*	*	*	shared.switch	0	0	0	-	-
+Switch elevator	4	*	*	*	cd.ttz.switchelevator	1	16	0	-	-
+Taga-Taga	1	*	FF	*	cd.ppz.tagataga2	6	0	0	-	-
+Taga-Taga	1	*	*	*	cd.ppz.tagataga1	6	0	0	-	-
+Taga-Taga	4	*	01	*	cd.ttz.taga2	0	0	0	h	-
+Taga-Taga	4	*	*	*	cd.ttz.taga1	0	0	0	-	-
+Tamabboh	1	*	FF	*	cd.ppz.tamabboh2	0	0	0	-	-
+Tamabboh	1	*	*	*	cd.ppz.tamabboh1	0	0	0	-	-
+Tentou	3	*	FF	*	cd.ccz.tentou2	0	0	0	-	-
+Tentou	3	*	*	*	cd.ccz.tentou1	0	0	0	-	-
+Tidal Tempest boss	4	*	*	*	cd.boss.ttz.eggman	0	0	0	-	-
+Tidal Tempest chase Egg Mobile	4	*	*	*	cd.boss.ttz.chaseMobile	0	0	0	h	-
+Tonbo	4	*	01	*	cd.ttz.tonbo2	0	0	0	-	-
+Tonbo	4	*	*	*	cd.ttz.tonbo1	0	0	0	-	-
+Tube door	6	*	01	*	shared.wwztubedoor	0	0	0	h	-
+Tube door	6	*	*	*	shared.wwztubedoor	0	0	0	-	-
+Tube door	8	*	*	*	shared.mmztubedoor	0	0	0	-	-
+Twin move block	4	*	*	*	cd.ttz.twinmove	0	0	0	-	-
+Twin walker	8	*	*	*	cd.mmz.twinWalker	0	0	0	-	-
+Vanish platform	8	*	*	*	cd.mmz.vanishPlatform	0	0	0	-	-
+Vertical move block	4	*	03	*	cd.ttz.vmove2	0	0	0	-	-
+Vertical move block	4	*	04	*	cd.ttz.vmove3	0	0	0	-	-
+Vertical move block	4	*	0A	*	cd.ttz.vmove7	0	0	0	-	-
+Vertical move block	4	*	*	*	cd.ttz.vmove1	0	0	0	-	-
+Vertical tunnel door	1	*	*	*	cd.ppz.tunnelDoor	0	0	0	-	-
+Wacky Workbench boss	6	*	*	*	cd.boss.wwz.eggman	0	0	0	-	-
+Wood block	4	*	*	*	cd.ttz.woodblock	0	0	0	-	-
+Yago	4	*	01	*	cd.ttz.yago2	0	0	0	-	-
+Yago	4	*	*	*	cd.ttz.yago1	0	0	0	-	-

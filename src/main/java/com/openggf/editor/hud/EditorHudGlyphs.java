@@ -25,6 +25,33 @@ final class EditorHudGlyphs {
     static final Mask BUMPER = new Mask(20, 16, 23, 11);
     static final Mask ARROW_LEFT = new Mask(44, 16, 5, 9);
     static final Mask ARROW_RIGHT = new Mask(50, 16, 5, 9);
+    /** An eye crossed out, for what is hidden, and a padlock for what is locked. */
+    static final Mask HIDDEN = new Mask(56, 16, 13, 11);
+    static final Mask LOCKED = new Mask(70, 16, 9, 11);
+    private static final String[] HIDDEN_ROWS = {
+            ".X...........",
+            "..X.XXXXX....",
+            "..XX.....XX..",
+            ".X.X......XX.",
+            "X...X.XX....X",
+            "X....X.XX...X",
+            "X...XXX.X...X",
+            ".X...XXX.X.X.",
+            "..XX......X..",
+            "....XXXXX..X.",
+            "............X"};
+    private static final String[] LOCKED_ROWS = {
+            "..XXXXX..",
+            ".XX...XX.",
+            ".X.....X.",
+            ".X.....X.",
+            "XXXXXXXXX",
+            "XXXXXXXXX",
+            "XXXX.XXXX",
+            "XXXX.XXXX",
+            "XXXXXXXXX",
+            "XXXXXXXXX",
+            "........."};
 
     private EditorHudGlyphs() { }
 
@@ -72,7 +99,13 @@ final class EditorHudGlyphs {
                 set(rgba, ARROW_RIGHT, x, y);
             }
         }
+        rows(rgba, HIDDEN, HIDDEN_ROWS);
+        rows(rgba, LOCKED, LOCKED_ROWS);
         return rgba;
+    }
+
+    private static void rows(byte[] rgba, Mask mask, String[] rows) {
+        for (int y = 0; y < rows.length; y++) for (int x = 0; x < rows[y].length(); x++) if (rows[y].charAt(x) == 'X') set(rgba, mask, x, y);
     }
 
     private static void disc(byte[] rgba, Mask mask, int ringWidth) {

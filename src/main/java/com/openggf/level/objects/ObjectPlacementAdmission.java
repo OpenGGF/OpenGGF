@@ -23,7 +23,7 @@ final class ObjectPlacementAdmission {
                 && !placement.isDormant(spawn);
     }
     boolean allows(ObjectSpawn spawn) {
-        if (spawn != null && (com.openggf.level.objects.authored.AuthoredGizmos.handlesKey(spawn.objectKey())
+        if (spawn != null && (com.openggf.level.objects.authored.AuthoredGizmos.region(spawn.objectKey())
                 || services != null && com.openggf.level.LevelFrameRuntimeAccess.excludesRunwayPlacement(
                         services.levelManager(), spawn.x()))) return false;
         if (classifier == null || spawn == null || spawn.ownerModId() != null) return true;

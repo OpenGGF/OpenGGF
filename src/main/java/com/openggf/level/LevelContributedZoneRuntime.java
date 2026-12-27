@@ -3,6 +3,7 @@ package com.openggf.level;
 import com.openggf.game.GameServices;
 import com.openggf.game.WaterDataProvider;
 import com.openggf.game.ZoneKey;
+import com.openggf.game.animation.AnimatedTileChannel;
 import com.openggf.game.animation.ChannelContext;
 import com.openggf.game.modzone.ModZoneRuntimeContext;
 import com.openggf.game.modzone.ModZoneRuntimeContribution;
@@ -20,6 +21,8 @@ final class LevelContributedZoneRuntime {
     private final LevelManager levelManager;
     private final WorldSession worldSession;
     private ModZoneRuntimeServices services;
+    /** The stage's own animator put its channels on the graph and keeps updating it. */
+    private boolean stageOwnsGraph;
 
     LevelContributedZoneRuntime(LevelManager levelManager, WorldSession worldSession) {
         this.levelManager = levelManager;
@@ -30,7 +33,10 @@ final class LevelContributedZoneRuntime {
         var zoneRuntime = GameServices.zoneRuntimeRegistryOrNull();
         var animatedTiles = GameServices.animatedTileChannelGraphOrNull();
         if (zoneRuntime != null) zoneRuntime.clear();
-        if (animatedTiles != null) animatedTiles.clear();
+        List<AnimatedTileChannel> stageChannels = animatedTiles == null || !levelManager.activeModZoneRuntimeProfile.animatedTiles()
+                ? List.of() : animatedTiles.channels();
+        stageOwnsGraph = !stageChannels.isEmpty();
+        if (animatedTiles != null && !stageOwnsGraph) animatedTiles.clear();
         var settings = contribution.levelData().settings();
         var builtIn = settings.background() == null && settings.waterHeight() == null ? null
                 : levelManager.gameModule.getModLevelSettingsProvider().create(settings,
@@ -49,8 +55,13 @@ final class LevelContributedZoneRuntime {
         if (services != null) {
             var runtime = services;
             if (zoneRuntime != null && runtime.state() != null) zoneRuntime.install(runtime.state());
-            if (animatedTiles != null) animatedTiles.install(runtime.animatedTiles());
-            levelManager.animatedPaletteManager = runtime.paletteAnimation();
+            if (animatedTiles != null && !(stageOwnsGraph && runtime.animatedTiles().isEmpty())) {
+                var channels = new ArrayList<>(stageChannels);
+                channels.addAll(runtime.animatedTiles());
+                animatedTiles.install(channels);
+            }
+            if (runtime.paletteAnimation() != null || !levelManager.activeModZoneRuntimeProfile.animatedTiles())
+                levelManager.animatedPaletteManager = runtime.paletteAnimation();
             var effects = GameServices.specialRenderEffectRegistryOrNull();
             if (effects != null) runtime.renderEffects().forEach(effects::register);
             var modes = GameServices.advancedRenderModeControllerOrNull();
@@ -61,6 +72,7 @@ final class LevelContributedZoneRuntime {
 
     void clear() {
         services = null;
+        stageOwnsGraph = false;
         if (levelManager.parallaxManager != null) {
             levelManager.parallaxManager.installContributedHandler(-1, null);
         }
@@ -68,7 +80,7 @@ final class LevelContributedZoneRuntime {
     }
 
     void updateAnimatedTiles() {
-        if (services == null) return;
+        if (services == null || stageOwnsGraph) return;
         var graph = GameServices.animatedTileChannelGraphOrNull();
         if (graph != null) graph.update(new ChannelContext(graph, null, levelManager.level,
                 services.state(), levelManager.currentZone, levelManager.currentAct,
@@ -94,7 +106,8 @@ final class LevelContributedZoneRuntime {
             if (adapters.putIfAbsent(key, adapter) != null)
                 throw new IllegalArgumentException("Authored settings and explicit runtime both provide rewind adapter " + key);
         });
-        return new ModZoneRuntimeServices(singleOwner(settings.features(), explicit.features(), "features"),
+        // The settings only say how the background plane repeats; a mod's own features say it themselves.
+        return new ModZoneRuntimeServices(explicit.features() != null ? explicit.features() : settings.features(),
                 singleOwner(settings.water(), explicit.water(), "water"),
                 singleOwner(settings.scroll(), explicit.scroll(), "scroll"),
                 singleOwner(settings.state(), explicit.state(), "state"), animations,

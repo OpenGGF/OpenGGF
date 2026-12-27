@@ -167,7 +167,10 @@ record EditorProjectState(int zoneIndex, int blockGridSide, byte[][] patterns, i
                     0, width * side * 16 - 1, 0, height * side * 16 - 1)
                 : new EditorProjectState(source.getZoneIndex(), side, patterns, chunks, blocks, solids, palettes,
                     source.getMap().getLayerCount(), source.getMap().getWidth(), source.getMap().getHeight(), source.getMap().getData().clone(),
-                    objects, rings, List.copyOf(backing), source.getMinX(), source.getMaxX(), source.getMinY(), source.getMaxY());
+                    objects, rings, List.copyOf(backing), source.getMinX(),
+                    // Some stock levels let the camera reach past their last block, such as Angel Island act 1.
+                    Math.min(source.getMaxX(), source.getMap().getWidth() * side * 16 - 1), source.getMinY(),
+                    Math.min(source.getMaxY(), source.getMap().getHeight() * side * 16 - 1));
         state.validate();
         return new BlankCapture(state, omittedChunks, omittedBlocks);
     }

@@ -285,11 +285,11 @@ public final class TransportHud {
                 from[2] + (to[2] - from[2]) * t};
     }
 
-    private static DebugColor color(float[] rgb) {
+    static DebugColor color(float[] rgb) {
         return new DebugColor(Math.round(rgb[0] * 255), Math.round(rgb[1] * 255), Math.round(rgb[2] * 255));
     }
 
-    private static void rect(GraphicsManager graphics, int x, int y, int width, int height, float[] rgb, int alpha) {
+    static void rect(GraphicsManager graphics, int x, int y, int width, int height, float[] rgb, int alpha) {
         graphics.registerCommand(GLCommand.screenSpaceRect(graphics, 224, x, y, width, height,
                 alpha << 24 | Math.round(rgb[0] * 255) << 16 | Math.round(rgb[1] * 255) << 8 | Math.round(rgb[2] * 255)));
     }

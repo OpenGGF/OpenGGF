@@ -1,0 +1,1083 @@
+{
+  "@@locale": "en",
+  "editor.welcome.hub.title": "Project hub",
+  "@editor.welcome.hub.title": {
+    "description": "Page title of the editor's Project Hub front page showing recent projects and quick actions"
+  },
+  "editor.welcome.hub.empty_title": "Start your first level",
+  "@editor.welcome.hub.empty_title": {
+    "description": "Welcoming headline shown on the Project Hub when the creator has no saved projects yet"
+  },
+  "editor.welcome.hub.empty_body": "Pick a starting point and start building.",
+  "@editor.welcome.hub.empty_body": {
+    "description": "Friendly subheading inviting a first-time creator to click any starter template card directly on the empty hub"
+  },
+  "editor.welcome.hub.continue_heading": "Continue where you left off",
+  "@editor.welcome.hub.continue_heading": {
+    "description": "Heading above the featured most-recent project card on the Project Hub"
+  },
+  "editor.welcome.hub.recent_heading": "Your projects",
+  "@editor.welcome.hub.recent_heading": {
+    "description": "Heading above the grid of recent saved project cards on the Project Hub"
+  },
+  "editor.welcome.hub.action_continue": "Continue",
+  "@editor.welcome.hub.action_continue": {
+    "description": "Primary action button on the Project Hub that reopens the most recently edited project"
+  },
+  "editor.welcome.hub.action_new": "New project",
+  "@editor.welcome.hub.action_new": {
+    "description": "Action button on the Project Hub that opens the new project starter screen"
+  },
+  "editor.welcome.hub.action_open": "Open file",
+  "@editor.welcome.hub.action_open": {
+    "description": "Action button on the Project Hub that opens an existing .ogfproject file by path"
+  },
+  "editor.welcome.hub.action_trash": "Trash",
+  "@editor.welcome.hub.action_trash": {
+    "description": "Action button on the Project Hub that opens recoverable projects in Trash"
+  },
+  "editor.welcome.hub.action_trash_count": "Trash ({count, number})",
+  "@editor.welcome.hub.action_trash_count": {
+    "description": "Action button showing how many projects are currently recoverable in Trash",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editor.welcome.hub.card_open": "Open project",
+  "@editor.welcome.hub.card_open": {
+    "description": "Project card action that opens the selected project in the level editor"
+  },
+  "editor.welcome.hub.card_open_note": "Carry on building this level",
+  "@editor.welcome.hub.card_open_note": {
+    "description": "Consequence note under the Open project card action"
+  },
+  "editor.welcome.hub.card_rename": "Rename",
+  "@editor.welcome.hub.card_rename": {
+    "description": "Project card action that changes the project's name"
+  },
+  "editor.welcome.hub.card_rename_note": "Give this level a new name",
+  "@editor.welcome.hub.card_rename_note": {
+    "description": "Consequence note under the Rename card action"
+  },
+  "editor.welcome.hub.card_duplicate": "Duplicate",
+  "@editor.welcome.hub.card_duplicate": {
+    "description": "Project card action that makes an editable copy of the project"
+  },
+  "editor.welcome.hub.card_duplicate_note": "Make a separate copy to try new ideas",
+  "@editor.welcome.hub.card_duplicate_note": {
+    "description": "Consequence note under the Duplicate card action"
+  },
+  "editor.welcome.hub.copy_name": "{name} Copy",
+  "@editor.welcome.hub.copy_name": {
+    "description": "Default display name when duplicating an existing project",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Emerald Sprint"
+      }
+    }
+  },
+  "editor.welcome.hub.card_versions": "Saved versions",
+  "@editor.welcome.hub.card_versions": {
+    "description": "Project card action that lists recent backup versions of the project"
+  },
+  "editor.welcome.hub.card_versions_note": "See older saves of this level and go back to one",
+  "@editor.welcome.hub.card_versions_note": {
+    "description": "Consequence note under Saved versions"
+  },
+  "editor.welcome.hub.card_show_folder": "Show in folder",
+  "@editor.welcome.hub.card_show_folder": {
+    "description": "Project card action that opens the project's folder in the system file manager"
+  },
+  "editor.welcome.hub.card_show_folder_note": "See the file on your computer",
+  "@editor.welcome.hub.card_show_folder_note": {
+    "description": "Consequence note under Show in folder"
+  },
+  "editor.welcome.hub.card_delete": "Move to Trash",
+  "@editor.welcome.hub.card_delete": {
+    "description": "Project card action that moves the project to recoverable Trash"
+  },
+  "editor.welcome.hub.card_delete_note": "Moves it to Trash so you can bring it back later",
+  "@editor.welcome.hub.card_delete_note": {
+    "description": "Consequence note under Move to Trash"
+  },
+  "editor.welcome.hub.delete_confirm_title": "Move to Trash?",
+  "@editor.welcome.hub.delete_confirm_title": {
+    "description": "Confirmation heading before moving a project file to recoverable Trash"
+  },
+  "editor.welcome.hub.delete_confirm_subtitle": "{name} can still be restored from Trash.",
+  "@editor.welcome.hub.delete_confirm_subtitle": {
+    "description": "Confirmation message naming the project being moved to recoverable Trash",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Sunny Runway"
+      }
+    }
+  },
+  "editor.welcome.hub.delete_confirm": "Move to Trash",
+  "@editor.welcome.hub.delete_confirm": {
+    "description": "Confirm button on the Move to Trash dialog"
+  },
+  "editor.welcome.hub.delete_keep": "Keep project",
+  "@editor.welcome.hub.delete_keep": {
+    "description": "Cancel button on the Move to Trash or discard-recovery dialog"
+  },
+  "editor.welcome.hub.deleted_open_notice": "Moved to Trash. The level you have open isn't saved any more. Press Save to keep it.",
+  "@editor.welcome.hub.deleted_open_notice": {
+    "description": "Status message shown after moving the currently open project file to Trash"
+  },
+  "editor.welcome.hub.unreachable_badge": "Not reachable",
+  "@editor.welcome.hub.unreachable_badge": {
+    "description": "Short label on a Project Hub card when the project file cannot currently be reached, such as on an unplugged drive"
+  },
+  "editor.welcome.hub.unreachable_subtitle": "This file can't be reached right now. Plug its drive back in, or open an older saved version.",
+  "@editor.welcome.hub.unreachable_subtitle": {
+    "description": "Explanation shown when opening options for an unreachable project card"
+  },
+  "editor.welcome.hub.unreachable_retry": "Try again",
+  "@editor.welcome.hub.unreachable_retry": {
+    "description": "Action to check again whether a previously unreachable project file is back"
+  },
+  "editor.welcome.hub.unreachable_forget": "Take it off the list",
+  "@editor.welcome.hub.unreachable_forget": {
+    "description": "Action to remove an unreachable project entry from the Project Hub list without deleting any file"
+  },
+  "editor.welcome.hub.unreachable_forget_note": "Nothing on the drive is deleted",
+  "@editor.welcome.hub.unreachable_forget_note": {
+    "description": "Consequence note under Remove from hub list"
+  },
+  "editor.welcome.hub.rename_title": "Rename project",
+  "@editor.welcome.hub.rename_title": {
+    "description": "Form title when renaming a saved project from the hub"
+  },
+  "editor.welcome.hub.rename_apply": "Rename",
+  "@editor.welcome.hub.rename_apply": {
+    "description": "Submit button on the Rename project form"
+  },
+  "editor.welcome.hub.trash_title": "Trash",
+  "@editor.welcome.hub.trash_title": {
+    "description": "Title of the recoverable Trash screen listing moved-to-Trash projects"
+  },
+  "editor.welcome.hub.trash_subtitle": "Pick a project to bring it back from Trash.",
+  "@editor.welcome.hub.trash_subtitle": {
+    "description": "Subtitle explaining how to restore a project from Trash"
+  },
+  "editor.welcome.hub.trash_restore": "Restore",
+  "@editor.welcome.hub.trash_restore": {
+    "description": "Action label to restore a project from Trash"
+  },
+  "editor.welcome.hub.trash_restore_note": "Restore (moved to Trash {when})",
+  "@editor.welcome.hub.trash_restore_note": {
+    "description": "Row subtitle in Trash showing when the project was moved to Trash",
+    "placeholders": {
+      "when": {
+        "type": "String",
+        "example": "5 minutes ago"
+      }
+    }
+  },
+  "editor.welcome.hub.trash_empty": "Trash is empty.",
+  "@editor.welcome.hub.trash_empty": {
+    "description": "Status message when the trash folder is empty"
+  },
+  "editor.welcome.hub.versions_title": "Saved versions",
+  "@editor.welcome.hub.versions_title": {
+    "description": "Title of the screen listing previous saved versions of a project"
+  },
+  "editor.welcome.hub.versions_subtitle": "Open an older copy. The file you have now stays as it is.",
+  "@editor.welcome.hub.versions_subtitle": {
+    "description": "Subtitle on the Saved versions screen"
+  },
+  "editor.welcome.hub.versions_empty": "No earlier saved versions yet.",
+  "@editor.welcome.hub.versions_empty": {
+    "description": "Message when a project has no prior backup copies yet"
+  },
+  "editor.welcome.hub.hint_actions": "OPTIONS",
+  "@editor.welcome.hub.hint_actions": {
+    "description": "Footer key-cap hint label on the Project Hub that opens card options"
+  },
+  "editor.welcome.hub.hint_page": "PAGE",
+  "@editor.welcome.hub.hint_page": {
+    "description": "Footer key-cap hint label on the Project Hub for paging through many projects"
+  },
+  "editor.welcome.hub.badge_recovery": "RECOVERY",
+  "@editor.welcome.hub.badge_recovery": {
+    "description": "Short uppercase pill badge shown on a crash-recovery banner in the Project Hub"
+  },
+  "editor.welcome.hub.recovery_heading": "{count, plural, one {Unsaved work found} other {Unsaved work found in # levels}}",
+  "@editor.welcome.hub.recovery_heading": {
+    "description": "Section heading above unrestored crash-recovery cards on the Project Hub",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editor.welcome.hub.recovery_title": "Restore unsaved work",
+  "@editor.welcome.hub.recovery_title": {
+    "description": "Headline on the crash-recovery banner offering to reopen autosaved edits"
+  },
+  "editor.welcome.hub.recovery_meta": "{name} - {when}",
+  "@editor.welcome.hub.recovery_meta": {
+    "description": "Project name and relative autosave timestamp shown in the recovery banner",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Emerald Run"
+      },
+      "when": {
+        "type": "String",
+        "example": "2 minutes ago"
+      }
+    }
+  },
+  "editor.welcome.hub.recovery_restore": "Restore",
+  "@editor.welcome.hub.recovery_restore": {
+    "description": "Action button to restore an autosaved project after a crash"
+  },
+  "editor.welcome.hub.recovery_discard": "Discard",
+  "@editor.welcome.hub.recovery_discard": {
+    "description": "Action button to discard an unneeded crash-recovery snapshot"
+  },
+  "editor.welcome.hub.recovery_discard_title": "Throw this unsaved work away?",
+  "@editor.welcome.hub.recovery_discard_title": {
+    "description": "Confirmation title before discarding a crash-recovery snapshot"
+  },
+  "editor.welcome.hub.recovery_discard_note": "Only this unsaved work is deleted. Your saved level stays safe.",
+  "@editor.welcome.hub.recovery_discard_note": {
+    "description": "Consequence note under Discard recovery"
+  },
+  "editor.welcome.save.recovered_title": "Save the unsaved work",
+  "@editor.welcome.save.recovered_title": {
+    "description": "Dialog title when saving a project reopened from crash recovery or an earlier saved version"
+  },
+  "editor.welcome.save.recovered_subtitle": "Replace {file}, or keep both?",
+  "@editor.welcome.save.recovered_subtitle": {
+    "description": "Subtitle naming the original file when saving a recovered or older version",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "emerald-run.ogfproject"
+      }
+    }
+  },
+  "editor.welcome.save.overwrite_original": "Replace the file",
+  "@editor.welcome.save.overwrite_original": {
+    "description": "Choice to save a recovered project back over its original file (keeping a version backup first)"
+  },
+  "editor.welcome.save.overwrite_original_note": "The old {file} stays under Saved versions.",
+  "@editor.welcome.save.overwrite_original_note": {
+    "description": "Consequence note under Save over the original",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "emerald-run.ogfproject"
+      }
+    }
+  },
+  "editor.welcome.save.save_new": "Save as a new level",
+  "@editor.welcome.save.save_new": {
+    "description": "Choice to save a recovered project to a brand-new file so the original stays unchanged"
+  },
+  "editor.welcome.save.save_new_note": "You choose a new name. The old file stays as it is.",
+  "@editor.welcome.save.save_new_note": {
+    "description": "Consequence note under Save as a new level"
+  },
+  "editor.welcome.versions.initial": "First saved copy",
+  "@editor.welcome.versions.initial": {
+    "description": "Change summary on the earliest saved version in Saved versions"
+  },
+  "editor.welcome.versions.minor_edits": "Settings or small edits",
+  "@editor.welcome.versions.minor_edits": {
+    "description": "Change summary on a saved version when only metadata or palette tweaks changed"
+  },
+  "editor.welcome.versions.blocks": "{count, plural, one {# block} other {# blocks}}",
+  "@editor.welcome.versions.blocks": {
+    "description": "Pluralized block change count shown on a Saved versions card",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "editor.welcome.versions.objects": "{count, plural, one {# object} other {# objects}}",
+  "@editor.welcome.versions.objects": {
+    "description": "Pluralized object change count shown on a Saved versions card",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "editor.welcome.versions.rings": "{count, plural, one {# ring} other {# rings}}",
+  "@editor.welcome.versions.rings": {
+    "description": "Pluralized ring change count shown on a Saved versions card",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "8"
+      }
+    }
+  },
+  "editor.welcome.versions.sprites": "{count, plural, one {# custom sprite} other {# custom sprites}}",
+  "@editor.welcome.versions.sprites": {
+    "description": "Pluralized custom sprite change count shown on a Saved versions card",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "editor.welcome.versions.separator": ", ",
+  "@editor.welcome.versions.separator": {
+    "description": "List separator joining block/object/ring/sprite counts on a Saved versions card"
+  },
+  "editor.welcome.time.just_now": "just now",
+  "@editor.welcome.time.just_now": {
+    "description": "Relative timestamp for a project edited less than one minute ago"
+  },
+  "editor.welcome.time.minutes_ago": "{count, plural, one {# minute ago} other {# minutes ago}}",
+  "@editor.welcome.time.minutes_ago": {
+    "description": "Pluralized relative timestamp in minutes for a recently edited project or saved version",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "10"
+      }
+    }
+  },
+  "editor.welcome.time.hours_ago": "{count, plural, one {# hour ago} other {# hours ago}}",
+  "@editor.welcome.time.hours_ago": {
+    "description": "Pluralized relative timestamp in hours for a recently edited project or saved version",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "editor.welcome.time.days_ago": "{count, plural, one {# day ago} other {# days ago}}",
+  "@editor.welcome.time.days_ago": {
+    "description": "Pluralized relative timestamp in days for a saved project or version",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "editor.welcome.time.weeks_ago": "{count, plural, one {# week ago} other {# weeks ago}}",
+  "@editor.welcome.time.weeks_ago": {
+    "description": "Pluralized relative timestamp in weeks for an older saved project or version",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editor.welcome.new.title": "New project",
+  "@editor.welcome.new.title": {
+    "description": "Page title of the visual starting-point picker for a new project"
+  },
+  "editor.welcome.new.subtitle": "Choose a game and a starting point, and give your level a name.",
+  "@editor.welcome.new.subtitle": {
+    "description": "Subtitle on the new project screen"
+  },
+  "editor.welcome.new.field_game": "Game",
+  "@editor.welcome.new.field_game": {
+    "description": "Label for the host game selector on the new project screen"
+  },
+  "editor.welcome.new.field_template": "Starting point",
+  "@editor.welcome.new.field_template": {
+    "description": "Label for the starting point cards on the new project screen"
+  },
+  "editor.welcome.new.field_name": "Name",
+  "@editor.welcome.new.field_name": {
+    "description": "Label for the editable project name bar on the new project screen"
+  },
+  "editor.welcome.new.field_zone": "Zone",
+  "@editor.welcome.new.field_zone": {
+    "description": "Label before the name of the zone a new level looks like, on the new project screen"
+  },
+  "editor.welcome.new.choose_zone": "Choose a zone",
+  "@editor.welcome.new.choose_zone": {
+    "description": "Title of the list of zones a new level can look like"
+  },
+  "editor.welcome.new.hint_zones": "ALL ZONES",
+  "@editor.welcome.new.hint_zones": {
+    "description": "Footer key-cap hint label on New project: opens the list of all zones"
+  },
+  "editor.welcome.new.submit": "Start building",
+  "@editor.welcome.new.submit": {
+    "description": "Primary launch button on the new project screen"
+  },
+  "editor.welcome.new.hint_rename": "RENAME",
+  "@editor.welcome.new.hint_rename": {
+    "description": "Footer key-cap hint label on New project for editing the prefilled name"
+  },
+  "editor.welcome.new.hint_game": "GAME",
+  "@editor.welcome.new.hint_game": {
+    "description": "Footer key-cap hint label on New project or empty hub for switching the host game"
+  },
+  "editor.welcome.template.flat_ground": "Flat ground",
+  "@editor.welcome.template.flat_ground": {
+    "description": "Starting template name: flat playable runway from start to goal"
+  },
+  "editor.welcome.template.flat_ground_note": "Easy flat ground with rings and a goal.",
+  "@editor.welcome.template.flat_ground_note": {
+    "description": "Short description of the Flat ground starting template"
+  },
+  "editor.welcome.template.hills": "Hills",
+  "@editor.welcome.template.hills": {
+    "description": "Starting template name: rolling hills playable course"
+  },
+  "editor.welcome.template.hills_note": "Rolling hills and slopes, ready to run.",
+  "@editor.welcome.template.hills_note": {
+    "description": "Short description of the Hills starting template"
+  },
+  "editor.welcome.template.sky_platforms": "Sky platforms",
+  "@editor.welcome.template.sky_platforms": {
+    "description": "Starting template name: floating platforms course"
+  },
+  "editor.welcome.template.sky_platforms_note": "Floating islands to jump across, with rings and a goal.",
+  "@editor.welcome.template.sky_platforms_note": {
+    "description": "Short description of the Sky platforms starting template"
+  },
+  "editor.welcome.template.loop_run": "Loop run",
+  "@editor.welcome.template.loop_run": {
+    "description": "Starting template name: fast runway with a loop"
+  },
+  "editor.welcome.template.loop_run_note": "A fast run-up into a loop, and a goal.",
+  "@editor.welcome.template.loop_run_note": {
+    "description": "Short description of the Loop run starting template"
+  },
+  "editor.welcome.template.empty": "Empty",
+  "@editor.welcome.template.empty": {
+    "description": "Starting template name: blank canvas with no terrain"
+  },
+  "editor.welcome.template.empty_note": "Nothing but sky. Build anything you like.",
+  "@editor.welcome.template.empty_note": {
+    "description": "Short description of the Empty starting template"
+  },
+  "editor.welcome.template.stock_copy": "Copy a level from the game",
+  "@editor.welcome.template.stock_copy": {
+    "description": "Starting template name: clone an existing stage from the game"
+  },
+  "editor.welcome.template.stock_copy_note": "Pick an act from the game and make it your own.",
+  "@editor.welcome.template.stock_copy_note": {
+    "description": "Short description of the Copy a level from the game starting template"
+  },
+  "editor.welcome.template.steps_note": "This zone has no slopes, so the hills are steps to hop up.",
+  "@editor.welcome.template.steps_note": {
+    "description": "What the Hills starting point is in a zone without slopes"
+  },
+  "editor.welcome.template.hills_no_loop_note": "This zone has no loop to use, so you get hills.",
+  "@editor.welcome.template.hills_no_loop_note": {
+    "description": "What the Loop run starting point is in a zone without a loop that works in other levels"
+  },
+  "editor.welcome.template.steps_no_loop_note": "This zone has no loop or slopes, so you get steps to hop up.",
+  "@editor.welcome.template.steps_no_loop_note": {
+    "description": "What the Loop run starting point is in a zone with neither a loop nor slopes"
+  },
+  "editor.welcome.template.trimmed_copy_note": "Your own copy of this act. Objects that only work in the game stay behind.",
+  "@editor.welcome.template.trimmed_copy_note": {
+    "description": "Copy a level from the game, for an act with objects that need the original stage"
+  },
+  "editor.welcome.template.no_copy_note": "This act can't be copied. You get flat ground that looks like it.",
+  "@editor.welcome.template.no_copy_note": {
+    "description": "Copy a level from the game, for an act that only works in its own game"
+  },
+  "editor.welcome.template.impossible_note": "This can't be made in this zone. Pick another zone.",
+  "@editor.welcome.template.impossible_note": {
+    "description": "A starting point that does not work in the chosen zone"
+  },
+  "editor.welcome.template.s1_loop_note": "Loop run isn't available for Sonic 1.",
+  "@editor.welcome.template.s1_loop_note": {
+    "description": "Separate info note shown below Sonic 1's template cards explaining why Loop run is omitted without replacing any template's description"
+  },
+  "editor.welcome.default_name.flat_ground": "Sunny Runway",
+  "@editor.welcome.default_name.flat_ground": {
+    "description": "Prefilled friendly project name for the Flat ground template"
+  },
+  "editor.welcome.default_name.hills": "Rolling Hills",
+  "@editor.welcome.default_name.hills": {
+    "description": "Prefilled friendly project name for the Hills template"
+  },
+  "editor.welcome.default_name.sky_platforms": "Sky Islands",
+  "@editor.welcome.default_name.sky_platforms": {
+    "description": "Prefilled friendly project name for the Sky platforms template"
+  },
+  "editor.welcome.default_name.loop_run": "Loop Dash",
+  "@editor.welcome.default_name.loop_run": {
+    "description": "Prefilled friendly project name for the Loop run template"
+  },
+  "editor.welcome.default_name.empty": "New Level",
+  "@editor.welcome.default_name.empty": {
+    "description": "Prefilled friendly project name for the Empty template"
+  },
+  "editor.welcome.default_name.stock_copy": "Remix Stage",
+  "@editor.welcome.default_name.stock_copy": {
+    "description": "Prefilled friendly project name for the Copy of a stock act template"
+  },
+  "editor.welcome.autosave.done": "Backup saved",
+  "@editor.welcome.autosave.done": {
+    "description": "Brief status message after an off-thread recovery autosave finishes"
+  },
+  "editor.welcome.autosave.failed": "No backup could be saved just now. Save your level yourself to keep it safe.",
+  "@editor.welcome.autosave.failed": {
+    "description": "Friendly status alert shown when periodic autosave fails to write to disk"
+  },
+  "editor.welcome.recovery.prompt_title": "Unsaved work found",
+  "@editor.welcome.recovery.prompt_title": {
+    "description": "Prompt title when opening a project that still has an unrestored crash recovery copy"
+  },
+  "editor.welcome.recovery.prompt_subtitle": "{name} has unsaved work from {when}.",
+  "@editor.welcome.recovery.prompt_subtitle": {
+    "description": "Prompt subtitle telling the creator when the recovery copy was saved",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Emerald Sprint"
+      },
+      "when": {
+        "type": "String",
+        "example": "3 minutes ago"
+      }
+    }
+  },
+  "editor.welcome.recovery.prompt_restore": "Open the unsaved work",
+  "@editor.welcome.recovery.prompt_restore": {
+    "description": "Primary choice to restore the crash-recovery copy instead of the older saved file"
+  },
+  "editor.welcome.recovery.prompt_restore_note": "Carry on where you were {when}",
+  "@editor.welcome.recovery.prompt_restore_note": {
+    "description": "Consequence note under Open recovered work",
+    "placeholders": {
+      "when": {
+        "type": "String",
+        "example": "3 minutes ago"
+      }
+    }
+  },
+  "editor.welcome.recovery.prompt_open_saved": "Open the saved file",
+  "@editor.welcome.recovery.prompt_open_saved": {
+    "description": "Secondary choice to open the saved project file while leaving the recovery copy safe"
+  },
+  "editor.welcome.recovery.prompt_open_saved_note": "The unsaved work stays in the project hub",
+  "@editor.welcome.recovery.prompt_open_saved_note": {
+    "description": "Consequence note under Open saved file instead"
+  },
+  "editor.welcome.autosave.restored": "Your unsaved work is back. Save it when you are ready.",
+  "@editor.welcome.autosave.restored": {
+    "description": "Status message shown after reopening a crash-recovery or older version snapshot"
+  },
+  "editor.welcome.tour.badge": "TOUR {step}/{total}",
+  "@editor.welcome.tour.badge": {
+    "description": "Short uppercase pill on the Guided Tour card showing current step and total steps",
+    "placeholders": {
+      "step": {
+        "type": "String",
+        "example": "1"
+      },
+      "total": {
+        "type": "String",
+        "example": "8"
+      }
+    }
+  },
+  "editor.welcome.tour.back": "Back",
+  "@editor.welcome.tour.back": {
+    "description": "Button on the Guided Tour card that returns to the previous step"
+  },
+  "editor.welcome.tour.skip": "Skip",
+  "@editor.welcome.tour.skip": {
+    "description": "Button on the Guided Tour card that skips the current step"
+  },
+  "editor.welcome.tour.hide": "Pause tour",
+  "@editor.welcome.tour.hide": {
+    "description": "Button on the Guided Tour card that pauses and hides the tour without losing progress"
+  },
+  "editor.welcome.tour.menu_replay": "Restart guided tour",
+  "@editor.welcome.tour.menu_replay": {
+    "description": "Editor menu command that restarts the Guided Tour from step 1"
+  },
+  "editor.welcome.tour.menu_resume": "Resume guided tour",
+  "@editor.welcome.tour.menu_resume": {
+    "description": "Editor menu command that resumes a paused Guided Tour"
+  },
+  "editor.welcome.tour.menu_pause": "Pause guided tour",
+  "@editor.welcome.tour.menu_pause": {
+    "description": "Editor menu command that pauses the currently active Guided Tour"
+  },
+  "editor.welcome.tour.menu_skip": "Guided tour: Next step",
+  "@editor.welcome.tour.menu_skip": {
+    "description": "Editor menu command allowing keyboard and controller users to skip the current tour step"
+  },
+  "editor.welcome.tour.menu_back": "Guided tour: Previous step",
+  "@editor.welcome.tour.menu_back": {
+    "description": "Editor menu command allowing keyboard and controller users to go back one tour step"
+  },
+  "editor.welcome.tour.completed": "That's the tour! Now build something great.",
+  "@editor.welcome.tour.completed": {
+    "description": "Celebratory toast shown when the creator finishes the final Guided Tour step"
+  },
+  "editor.welcome.tour.step_move_title": "Move the view",
+  "@editor.welcome.tour.step_move_title": {
+    "description": "Guided tour step 1 title"
+  },
+  "editor.welcome.tour.step_move_kb": "Move around with the arrow keys, or drag with the middle mouse button.",
+  "@editor.welcome.tour.step_move_kb": {
+    "description": "Guided tour step 1 instruction for keyboard and mouse"
+  },
+  "editor.welcome.tour.step_move_pad": "Move around with the left stick or the D-pad.",
+  "@editor.welcome.tour.step_move_pad": {
+    "description": "Guided tour step 1 instruction for a gamepad"
+  },
+  "editor.welcome.tour.step_paint_title": "Paint ground",
+  "@editor.welcome.tour.step_paint_title": {
+    "description": "Guided tour step 2 title"
+  },
+  "editor.welcome.tour.step_paint_kb": "Click in the level, or press Space, to paint a block.",
+  "@editor.welcome.tour.step_paint_kb": {
+    "description": "Guided tour step 2 instruction for keyboard and mouse"
+  },
+  "editor.welcome.tour.step_paint_pad": "Press {confirm} to paint a block.",
+  "@editor.welcome.tour.step_paint_pad": {
+    "description": "Guided tour step 2 instruction for a gamepad",
+    "placeholders": {
+      "confirm": {
+        "type": "String",
+        "example": "A"
+      }
+    }
+  },
+  "editor.welcome.tour.step_enemy_title": "Place an enemy",
+  "@editor.welcome.tour.step_enemy_title": {
+    "description": "Guided tour step 3 title"
+  },
+  "editor.welcome.tour.step_enemy_kb": "Press O for objects, pick an enemy with Tab, then click to place it.",
+  "@editor.welcome.tour.step_enemy_kb": {
+    "description": "Guided tour step 3 instruction for keyboard and mouse"
+  },
+  "editor.welcome.tour.step_enemy_pad": "Open the library, pick an enemy, then press {confirm} to place it.",
+  "@editor.welcome.tour.step_enemy_pad": {
+    "description": "Guided tour step 3 instruction for a gamepad",
+    "placeholders": {
+      "confirm": {
+        "type": "String",
+        "example": "A"
+      }
+    }
+  },
+  "editor.welcome.tour.step_sprite_title": "Draw a sprite",
+  "@editor.welcome.tour.step_sprite_title": {
+    "description": "Guided tour step 4 title"
+  },
+  "editor.welcome.tour.step_sprite_kb": "Press F1, open the Sprite Studio and draw something of your own.",
+  "@editor.welcome.tour.step_sprite_kb": {
+    "description": "Guided tour step 4 instruction for keyboard and mouse"
+  },
+  "editor.welcome.tour.step_sprite_pad": "Press {menu}, open the Sprite Studio and draw something of your own.",
+  "@editor.welcome.tour.step_sprite_pad": {
+    "description": "Guided tour step 4 instruction for a gamepad",
+    "placeholders": {
+      "menu": {
+        "type": "String",
+        "example": "Start"
+      }
+    }
+  },
+  "editor.welcome.tour.step_play_title": "Play your level",
+  "@editor.welcome.tour.step_play_title": {
+    "description": "Guided tour step 5 title"
+  },
+  "editor.welcome.tour.step_play_kb": "Press F5 to play from the start, or Shift+Tab to play from here.",
+  "@editor.welcome.tour.step_play_kb": {
+    "description": "Guided tour step 5 instruction for keyboard and mouse"
+  },
+  "editor.welcome.tour.step_play_pad": "Press {menu} and choose a playtest.",
+  "@editor.welcome.tour.step_play_pad": {
+    "description": "Guided tour step 5 instruction for a gamepad",
+    "placeholders": {
+      "menu": {
+        "type": "String",
+        "example": "Start"
+      }
+    }
+  },
+  "editor.welcome.tour.step_return_title": "Come back",
+  "@editor.welcome.tour.step_return_title": {
+    "description": "Guided tour step 6 title"
+  },
+  "editor.welcome.tour.step_return_kb": "Press Shift+Tab while you play to go back to building.",
+  "@editor.welcome.tour.step_return_kb": {
+    "description": "Guided tour step 6 instruction for keyboard and mouse"
+  },
+  "editor.welcome.tour.step_return_pad": "Reach the goal, or pause and go back to the editor.",
+  "@editor.welcome.tour.step_return_pad": {
+    "description": "Guided tour step 6 instruction for a gamepad"
+  },
+  "editor.welcome.tour.step_save_title": "Save your level",
+  "@editor.welcome.tour.step_save_title": {
+    "description": "Guided tour step 7 title"
+  },
+  "editor.welcome.tour.step_save_kb": "Press Ctrl+S to save your level.",
+  "@editor.welcome.tour.step_save_kb": {
+    "description": "Guided tour step 7 instruction for keyboard and mouse"
+  },
+  "editor.welcome.tour.step_save_pad": "Press {menu} and choose Save.",
+  "@editor.welcome.tour.step_save_pad": {
+    "description": "Guided tour step 7 instruction for a gamepad",
+    "placeholders": {
+      "menu": {
+        "type": "String",
+        "example": "Start"
+      }
+    }
+  },
+  "editor.welcome.tour.step_share_title": "Share your level",
+  "@editor.welcome.tour.step_share_title": {
+    "description": "Guided tour step 8 title"
+  },
+  "editor.welcome.tour.step_share_kb": "Press F1 and choose Share level.",
+  "@editor.welcome.tour.step_share_kb": {
+    "description": "Guided tour step 8 instruction for keyboard and mouse"
+  },
+  "editor.welcome.tour.step_share_pad": "Press {menu} and choose Share level.",
+  "@editor.welcome.tour.step_share_pad": {
+    "description": "Guided tour step 8 instruction for a gamepad",
+    "placeholders": {
+      "menu": {
+        "type": "String",
+        "example": "Start"
+      }
+    }
+  },
+  "editor.welcome.celebration.badge": "FIRST CLEAR!",
+  "@editor.welcome.celebration.badge": {
+    "description": "Short uppercase celebration badge shown the first time a creator beats a template level during playtest"
+  },
+  "editor.welcome.celebration.title": "You beat your first level!",
+  "@editor.welcome.celebration.title": {
+    "description": "Warm celebration headline shown when returning to the editor after beating a starter template for the first time"
+  },
+  "editor.welcome.celebration.body": "What comes next? Try some hills, an enemy or a sprite of your own.",
+  "@editor.welcome.celebration.body": {
+    "description": "Encouraging next-step note on the first-clear celebration banner"
+  },
+  "editor.welcome.trail.toggle_on": "Show where you ran: On",
+  "@editor.welcome.trail.toggle_on": {
+    "description": "Editor menu label when the last playtest path overlay is enabled"
+  },
+  "editor.welcome.trail.toggle_off": "Show where you ran: Off",
+  "@editor.welcome.trail.toggle_off": {
+    "description": "Editor menu label when the last playtest path overlay is disabled"
+  },
+  "editor.welcome.trail.clear": "Clear the line you ran",
+  "@editor.welcome.trail.clear": {
+    "description": "Editor menu command that clears the recorded playtest trail"
+  },
+  "editor.welcome.check.title": "Level check",
+  "@editor.welcome.check.title": {
+    "description": "Page title of the friendly level readiness check"
+  },
+  "editor.welcome.check.menu_label": "Level check",
+  "@editor.welcome.check.menu_label": {
+    "description": "Editor menu command that opens the friendly level check"
+  },
+  "editor.welcome.check.ready_title": "Ready to share",
+  "@editor.welcome.check.ready_title": {
+    "description": "Success headline when the level check finds no issues"
+  },
+  "editor.welcome.check.ready_body": "The start, ground, goal, music and pictures are all fine.",
+  "@editor.welcome.check.ready_body": {
+    "description": "Friendly summary shown when the level check passes with no findings"
+  },
+  "editor.welcome.check.ready_with_warnings": "{count, plural, one {Ready to share, with # tip} other {Ready to share, with # tips}}",
+  "@editor.welcome.check.ready_with_warnings": {
+    "description": "Subtitle when there are no blockers but there are optional warnings to review",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "editor.welcome.check.fix_needed": "{count, plural, one {# thing to fix before sharing} other {# things to fix before sharing}}",
+  "@editor.welcome.check.fix_needed": {
+    "description": "Subtitle when the level check found items that should be fixed",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editor.welcome.check.jump_hint": "Pick one to go straight to the spot.",
+  "@editor.welcome.check.jump_hint": {
+    "description": "Instruction line on the level check screen explaining that picking an item jumps to and flashes its location"
+  },
+  "editor.welcome.check.take_me_there": "Take me there",
+  "@editor.welcome.check.take_me_there": {
+    "description": "Button and prompt label on a located Level Check finding that jumps the editor to that spot"
+  },
+  "editor.welcome.check.jump_action": "TAKE ME THERE",
+  "@editor.welcome.check.jump_action": {
+    "description": "Uppercase footer key-cap label in Level check that jumps the editor camera to the selected issue"
+  },
+  "editor.welcome.check.start_out_of_bounds_title": "Start is outside the level",
+  "@editor.welcome.check.start_out_of_bounds_title": {
+    "description": "Level check finding title when the start point is outside the camera bounds"
+  },
+  "editor.welcome.check.start_out_of_bounds_guide": "Move the start back inside the level in Level properties.",
+  "@editor.welcome.check.start_out_of_bounds_guide": {
+    "description": "Level check guidance for start position outside bounds"
+  },
+  "editor.welcome.check.start_in_solid_title": "Start is stuck inside a wall",
+  "@editor.welcome.check.start_in_solid_title": {
+    "description": "Level check finding title when the start point is stuck inside solid blocks"
+  },
+  "editor.welcome.check.start_in_solid_guide": "Clear the blocks around the start so the player has room.",
+  "@editor.welcome.check.start_in_solid_guide": {
+    "description": "Level check guidance for start position overlapping solid terrain"
+  },
+  "editor.welcome.check.no_ground_title": "Nothing under the start",
+  "@editor.welcome.check.no_ground_title": {
+    "description": "Level check finding title when there is no solid floor below the player start"
+  },
+  "editor.welcome.check.no_ground_guide": "Paint some ground under the start so the player can land.",
+  "@editor.welcome.check.no_ground_guide": {
+    "description": "Level check guidance for missing ground under the start"
+  },
+  "editor.welcome.check.no_goal_title": "No goal yet",
+  "@editor.welcome.check.no_goal_title": {
+    "description": "Level check finding title when the level has no signpost or authored goal"
+  },
+  "editor.welcome.check.no_goal_guide": "Place a goal signpost near the end of your level.",
+  "@editor.welcome.check.no_goal_guide": {
+    "description": "Level check guidance for a missing level goal"
+  },
+  "editor.welcome.check.goal_out_of_bounds_title": "Goal is outside the level",
+  "@editor.welcome.check.goal_out_of_bounds_title": {
+    "description": "Level check finding title when a goal placement is outside map limits"
+  },
+  "editor.welcome.check.goal_out_of_bounds_guide": "Move the goal back inside the level with ground under it.",
+  "@editor.welcome.check.goal_out_of_bounds_guide": {
+    "description": "Level check guidance for a goal outside map limits"
+  },
+  "editor.welcome.check.goal_in_solid_title": "Goal is stuck inside blocks",
+  "@editor.welcome.check.goal_in_solid_title": {
+    "description": "Level check finding title when the goal overlaps solid tiles"
+  },
+  "editor.welcome.check.goal_in_solid_guide": "Clear the blocks around the goal so players can reach it.",
+  "@editor.welcome.check.goal_in_solid_guide": {
+    "description": "Level check guidance for a goal buried in solid terrain"
+  },
+  "editor.welcome.check.goal_unreachable_title": "The goal can't be reached from the start",
+  "@editor.welcome.check.goal_unreachable_title": {
+    "description": "Level check finding title when terrain blocks all paths between start and goal"
+  },
+  "editor.welcome.check.goal_unreachable_guide": "Look for a wall in the way or a jump that is too wide.",
+  "@editor.welcome.check.goal_unreachable_guide": {
+    "description": "Level check guidance when the goal cannot be reached from the start"
+  },
+  "editor.welcome.check.needs_stage_title": "{label} only works in its own stage",
+  "@editor.welcome.check.needs_stage_title": {
+    "description": "Level check finding title when a placed object of the game needs the original stage around it and can't be shared in a creator's level",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "Lava Tag"
+      }
+    }
+  },
+  "editor.welcome.check.needs_stage_guide": "Remove it to play and share your level.",
+  "@editor.welcome.check.needs_stage_guide": {
+    "description": "Level check guidance for an object that needs the original stage of the game around it"
+  },
+  "editor.welcome.check.needs_place_title": "{label} only works where the game has it",
+  "@editor.welcome.check.needs_place_title": {
+    "description": "Level check finding title when a placed object of the game, such as a tunnel, follows a way that is fixed in the original stage, and is not at one of its original places",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "Automatic Tunnel"
+      }
+    }
+  },
+  "editor.welcome.check.needs_place_guide": "Move it back or remove it.",
+  "@editor.welcome.check.needs_place_guide": {
+    "description": "Level check guidance for an object that only works at its original place in the stage"
+  },
+  "editor.welcome.check.missing_art_title": "Missing picture for {label}",
+  "@editor.welcome.check.missing_art_title": {
+    "description": "Level check finding title when a placed object has no art in this level",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "Object 0x55"
+      }
+    }
+  },
+  "editor.welcome.check.missing_art_guide": "Swap this object or remove it. Players would not see it.",
+  "@editor.welcome.check.missing_art_guide": {
+    "description": "Level check guidance for an object with missing art"
+  },
+  "editor.welcome.check.unavailable_key_title": "Missing object ({key})",
+  "@editor.welcome.check.unavailable_key_title": {
+    "description": "Level check finding title when a keyed object dependency is missing",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "mod:spring"
+      }
+    }
+  },
+  "editor.welcome.check.unavailable_key_guide": "Turn on its mod or remove this object before playing.",
+  "@editor.welcome.check.unavailable_key_guide": {
+    "description": "Level check guidance for an unavailable keyed object"
+  },
+  "editor.welcome.check.incomplete_warp_title": "Warp {link} has nowhere to go",
+  "@editor.welcome.check.incomplete_warp_title": {
+    "description": "Level check finding title when a warp gizmo does not have a matching pair",
+    "placeholders": {
+      "link": {
+        "type": "String",
+        "example": "warp-1"
+      }
+    }
+  },
+  "editor.welcome.check.incomplete_warp_guide": "Place a second warp for the exit, or remove this one.",
+  "@editor.welcome.check.incomplete_warp_guide": {
+    "description": "Level check guidance for an unpaired warp gizmo"
+  },
+  "editor.welcome.check.rings": "Rings",
+  "@editor.welcome.check.rings": {
+    "description": "The rings a player collects, as one of the things a level check finding names"
+  },
+  "editor.welcome.check.stock_colors_title": "Your colours also change: {things}",
+  "@editor.welcome.check.stock_colors_title": {
+    "description": "Level check finding title. The creator changed a palette colour that things of the original game are drawn with too, so these look different in this level",
+    "placeholders": {
+      "things": {
+        "type": "String",
+        "example": "Rings, Spring, Monitor"
+      }
+    }
+  },
+  "editor.welcome.check.stock_colors_more_title": "Your colours also change: {things} and {count} more",
+  "@editor.welcome.check.stock_colors_more_title": {
+    "description": "As editor.welcome.check.stock_colors_title, when more things change than are named",
+    "placeholders": {
+      "things": {
+        "type": "String",
+        "example": "Rings, Spring, Monitor"
+      },
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editor.welcome.check.stock_colors_guide": "They share a colour that you changed. Change it back, or keep it if you like how they look now.",
+  "@editor.welcome.check.stock_colors_guide": {
+    "description": "Level check guidance for things of the original game whose colours the creator changed. Nothing is broken, so keeping the new colour is fine"
+  },
+  "editor.welcome.check.score_colors_title": "{name} can change colour in play",
+  "@editor.welcome.check.score_colors_title": {
+    "description": "Level check finding title for a Sonic 3 & Knuckles level. {name} is a custom sprite drawn with colours the game also uses for its score",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Snail"
+      }
+    }
+  },
+  "editor.welcome.check.score_colors_guide": "It shares some colours with the score, and every colour set is in use. Let two sprites use the same set to free one.",
+  "@editor.welcome.check.score_colors_guide": {
+    "description": "Level check guidance for a sprite drawn with the score's colours. Usually such a sprite gets a colour set of its own by itself, but a project has at most eight"
+  },
+  "editor.welcome.check.jumped_status": "Here it is: {issue}",
+  "@editor.welcome.check.jumped_status": {
+    "description": "Status message shown after jumping the editor view to a level check finding",
+    "placeholders": {
+      "issue": {
+        "type": "String",
+        "example": "No goal yet"
+      }
+    }
+  },
+  "editor.welcome.error.name_blank": "Give your level a name first.",
+  "@editor.welcome.error.name_blank": {
+    "description": "Friendly validation message when a creator leaves the project name empty"
+  },
+  "editor.welcome.error.open_failed": "This level can't be opened. Check that the file is still there.",
+  "@editor.welcome.error.open_failed": {
+    "description": "Friendly error shown when opening a project file fails"
+  },
+  "editor.welcome.error.save_failed": "This level can't be saved. Check that there is free space, or save it somewhere else.",
+  "@editor.welcome.error.save_failed": {
+    "description": "Friendly error shown when saving a project file fails"
+  },
+  "editor.welcome.error.create_failed": "A new level can't be made from this game. Check that its ROM is set up.",
+  "@editor.welcome.error.create_failed": {
+    "description": "Friendly error shown when creating a starter template project fails"
+  },
+  "editor.welcome.error.restore_failed": "This older copy can't be opened. The file may be damaged or gone.",
+  "@editor.welcome.error.restore_failed": {
+    "description": "Friendly error shown when restoring crash recovery or an earlier saved version fails"
+  },
+  "editor.welcome.error.trash_failed": "That didn't work. The file may be in use.",
+  "@editor.welcome.error.trash_failed": {
+    "description": "Friendly error shown when moving a project to or from Deleted projects fails"
+  },
+  "editor.welcome.error.rename_failed": "That didn't work. The file may be in use.",
+  "@editor.welcome.error.rename_failed": {
+    "description": "Friendly error shown when renaming or duplicating a project fails"
+  },
+  "editor.welcome.stock_copy.fresh_title": "Start a fresh level in this style?",
+  "@editor.welcome.stock_copy.fresh_title": {
+    "description": "Confirmation heading shown before replacing an uncopyable stock act (such as a Sonic 1 loop act) with a fresh flat starter level in the same zone's style"
+  },
+  "editor.welcome.stock_copy.fresh_subtitle": "{stage} has loops that can't be copied as-is.",
+  "@editor.welcome.stock_copy.fresh_subtitle": {
+    "description": "Short plain-language explanation shown at the top of the confirmation screen before replacing an uncopyable stock act with a fresh flat starter level",
+    "placeholders": {
+      "stage": {
+        "type": "String",
+        "example": "Green Hill Zone 1"
+      }
+    }
+  },
+  "editor.welcome.stock_copy.fresh_confirm": "Start fresh in this style",
+  "@editor.welcome.stock_copy.fresh_confirm": {
+    "description": "Primary action button accepting a fresh flat starter level in the chosen act's visual style"
+  },
+  "editor.welcome.stock_copy.fresh_confirm_note": "New flat level using {stage}'s look and music",
+  "@editor.welcome.stock_copy.fresh_confirm_note": {
+    "description": "Consequence note under Start fresh in this style",
+    "placeholders": {
+      "stage": {
+        "type": "String",
+        "example": "Green Hill Zone 1"
+      }
+    }
+  },
+  "editor.welcome.stock_copy.fresh_choose_other": "Pick a different act",
+  "@editor.welcome.stock_copy.fresh_choose_other": {
+    "description": "Secondary action button going back to choose another act from the game"
+  },
+  "editor.welcome.stock_copy.fresh_choose_other_note": "Go back without creating a level yet",
+  "@editor.welcome.stock_copy.fresh_choose_other_note": {
+    "description": "Consequence note under Pick a different act"
+  }
+}

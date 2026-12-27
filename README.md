@@ -79,7 +79,7 @@ things the original developers never had to plan for.
 - Widescreen modes, as well as the original 4:3 picture.
 - Features borrowed between games.
 - Video capture, and recording and playback of your button presses.
-- A level editor for all three games.
+- A level editor for all three games, with a [pixel editor](docs/guide/creating/sprite-studio.md) for your own sprites.
 - Stageplay, for making short films and cutscenes.
 - Mods, from music packs to completely new games.
 - Time Attack, with ghosts of your best runs and online racing.
@@ -300,7 +300,7 @@ goal is finishing and testing the three original games. See the
 
 | Release | Status | Main themes |
 |---|---|---|
-| 0.9 | In development | Running mods in their own restricted process, available to developers as a [separate player](docs/modding/isolated-sessions.md). See the [0.9 changelog](CHANGELOG.0.9.prerelease.md). |
+| 0.9 | In development | Making levels of your own: a new level editor with a built-in pixel editor, sprites that do things without code, and levels you can send to a friend as one file. All of it in 20 languages. For developers, a [separate player](docs/modding/isolated-sessions.md) that runs mods in their own restricted process. See the [0.9 changelog](CHANGELOG.0.9.prerelease.md). |
 | [0.8.20261226](docs/changelog/v0.8-release-summary.md) | Latest release | Fixes for three crashes in 0.8: starting with two partners, going Super in some mods, and clearing Blue Spheres as Sonic. Four Sonic 2 bosses in Boss Rush no longer vanish or crash, and modified Sonic 2 ROMs start again. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.8.20261225](docs/changelog/v0.8-release-summary.md) | Released | [Sonic CD preview](docs/guide/playing/game-status.md#sonic-cd-development-preview) from your own USA disc image, the [experimental Android app](android/README.md), improved rewind, Competition racing, translated menus and mods, support for signed data pack catalogues, and the first published Mod API with a downloadable Creator Kit. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.7.20261105](docs/changelog/v0.7-release-summary.md) | Released | Most of Sonic 3 & Knuckles playable as Sonic, Tails and Knuckles through to the native endings, as a beta still being tested route by route. Knuckles in Sonic 2, a new start screen, widescreen, smoother frame pacing, the level editor for all three games, Stageplay, a rewind budget and Time Attack with online racing. Mods are included as a preview; the mod interface is published in 0.8. See the [0.7 changelog](CHANGELOG.0.7.md). |

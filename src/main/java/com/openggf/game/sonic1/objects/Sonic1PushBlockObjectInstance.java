@@ -220,7 +220,7 @@ public class Sonic1PushBlockObjectInstance extends AbstractObjectInstance
         if (initialized) return;
         initialized = true;
 
-        this.zoneIndex = services().romZoneId();
+        this.zoneIndex = com.openggf.level.AuthoredRules.homeZone(services());
         this.actIndex = services().currentAct();
         this.isLZ = (zoneIndex == Sonic1Constants.ZONE_LZ);
         this.isMZ = (zoneIndex == Sonic1Constants.ZONE_MZ);

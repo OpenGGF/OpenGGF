@@ -15,6 +15,8 @@ final class EditorHudTheme {
     static final int TEXT_FAINT = 0x5E6B95;
     static final int ACCENT = 0x4C9AFF;
     static final int ACCENT_DARK = 0x234C8F;
+    /** The accent under the pointer. */
+    static final int ACCENT_LIT = 0x73B2FF;
     static final int GOLD = 0xFFC845;
     static final int GOOD = 0x5BD68A;
     static final int WARN = 0xFF6B6B;

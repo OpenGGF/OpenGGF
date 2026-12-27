@@ -1,5 +1,6 @@
 package com.openggf.isolation;
 
+import com.openggf.ContentImportService;
 import com.openggf.data.PhysicalImage;
 import com.openggf.data.RomFingerprint;
 import com.openggf.data.RomIdentity;
@@ -7,6 +8,7 @@ import com.openggf.data.RomIdentityTable;
 import com.openggf.data.RomImageCatalogue;
 import com.openggf.io.ModAssetSnapshot;
 import com.openggf.io.ModInputLimits;
+import com.openggf.io.ModLimitExceededException;
 import com.openggf.io.SnapshotModAssetRoot;
 import com.openggf.mods.DefaultModRepositoryScanner;
 import com.openggf.mods.ModDescriptor;
@@ -18,6 +20,7 @@ import com.openggf.mods.code.IsolatedModLoader;
 import com.openggf.platform.HexBytes;
 
 import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -37,6 +40,31 @@ record WorkerPayload(boolean hub, SessionSettings settings, List<ModDescriptor> 
         int size = bounded(input.readInt(), 1, (int) ModCatalogue.MAX_PACKAGE_BYTES);
         var pack = receive(input, files, modsRoot.resolve("check.jar"), size, true);
         pack.retainedSource().close();
+    }
+
+    /** Says what a package is, with the same checks as an import in the author's own build. Runs no code of it. */
+    static void readLevel(DataInputStream input, DataOutputStream output, Path modsRoot, boolean files) throws IOException {
+        int size = bounded(input.readInt(), 1, SessionPlan.MAX_PACKAGE_BYTES);
+        SharedLevelCard card = null;
+        SessionWire.LevelAnswer answer;
+        try {
+            var mod = receive(input, files, modsRoot.resolve("level.jar"), size, false);
+            try (var source = mod.retainedSource()) {
+                var read = mod.containsCode() ? null : ContentImportService.readPackage(
+                        mod.jarPath(), mod.manifest(), source, ModInputLimits.production());
+                if (read != null && read.sharedLevel()
+                        && SessionPlan.GAMES.stream().anyMatch(game -> game.name().equalsIgnoreCase(mod.manifest().baseGame())))
+                    card = read.card();
+            }
+            answer = card == null ? SessionWire.LevelAnswer.OTHER_PACKAGE : SessionWire.LevelAnswer.LEVEL;
+        } catch (IOException refused) {
+            answer = refused instanceof ModLimitExceededException || refused.getCause() instanceof ModLimitExceededException
+                    ? SessionWire.LevelAnswer.TOO_BIG
+                    : refused instanceof ContentImportService.ImportException || refused.getCause() instanceof ModManifestException
+                    ? SessionWire.LevelAnswer.INVALID : SessionWire.LevelAnswer.DAMAGED;
+        }
+        output.writeByte(answer.ordinal());
+        if (card != null) card.write(output);
     }
 
     static WorkerPayload read(DataInputStream input, Path modsRoot, boolean files) throws IOException {

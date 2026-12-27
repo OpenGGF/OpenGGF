@@ -66,29 +66,47 @@ public class TilemapGpuRenderer {
         foregroundData = null; foregroundWidthTiles = 0; foregroundHeightTiles = 0; foregroundDirty = false;
         foregroundWindow = null; foregroundVerticalScrollSplit = null; uploadedWindowDescriptors = null;
         PatternLookupBuffer savedLookupTexture = patternLookup;
-        patternLookup = cinematicPatternLookup;
+        patternLookup = residency.lookup == null ? cinematicPatternLookup : residency.lookup;
         byte[] savedLookup = lookupData;
         int savedLookupSize = lookupSize;
         boolean savedLookupDirty = lookupDirty;
         boolean savedClipHorizontal = clipHorizontal;
         lookupData = null; lookupSize = 0; lookupDirty = false;
         cinematicBackgroundActive = true;
-        restoreBackgroundResidency(new BackgroundResidencyState(residency.texture, null, null, null, 0, 0, false, false, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, 0, -1, 0));
-        try { draw.run(); }
+        if (residency.keptForeground == null) {
+            restoreBackgroundResidency(new BackgroundResidencyState(residency.texture, null, null, null, 0, 0, false, false, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, 0, -1, 0));
+        } else {
+            restoreBackgroundResidency(residency.keptBackground);
+            restoreForegroundResidency(residency.keptForeground);
+            lookupData = residency.keptLookup; lookupSize = residency.keptLookupSize; lookupDirty = residency.keptLookupDirty;
+        }
+        boolean drawn = false;
+        try { draw.run(); drawn = true; }
         finally {
+            if (drawn && residency.lookup != null) {
+                residency.keptBackground = captureBackgroundResidency();
+                residency.keptForeground = new ForegroundResidencyState(foregroundTexture, foregroundWindowTexture,
+                        foregroundData, foregroundWidthTiles, foregroundHeightTiles, foregroundDirty,
+                        foregroundWindow, foregroundVerticalScrollSplit, uploadedWindowDescriptors);
+                residency.keptLookup = lookupData; residency.keptLookupSize = lookupSize; residency.keptLookupDirty = lookupDirty;
+            } else residency.forget();
             restoreBackgroundResidency(saved);
-            foregroundTexture = savedForeground.texture();
-            foregroundWindowTexture = savedForeground.windowTexture();
-            foregroundData = savedForeground.data();
-            foregroundWidthTiles = savedForeground.width(); foregroundHeightTiles = savedForeground.height();
-            foregroundDirty = savedForeground.dirty(); foregroundWindow = savedForeground.window();
-            foregroundVerticalScrollSplit = savedForeground.split(); uploadedWindowDescriptors = savedForeground.uploadedWindow();
+            restoreForegroundResidency(savedForeground);
             foregroundCoverage = savedCoverage;
             clipHorizontal = savedClipHorizontal;
             patternLookup = savedLookupTexture;
             lookupData = savedLookup; lookupSize = savedLookupSize; lookupDirty = savedLookupDirty;
             cinematicBackgroundActive = false;
         }
+    }
+
+    private void restoreForegroundResidency(ForegroundResidencyState state) {
+        foregroundTexture = state.texture();
+        foregroundWindowTexture = state.windowTexture();
+        foregroundData = state.data();
+        foregroundWidthTiles = state.width(); foregroundHeightTiles = state.height();
+        foregroundDirty = state.dirty(); foregroundWindow = state.window();
+        foregroundVerticalScrollSplit = state.split(); uploadedWindowDescriptors = state.uploadedWindow();
     }
 
     private BackgroundResidencyState captureBackgroundResidency() {

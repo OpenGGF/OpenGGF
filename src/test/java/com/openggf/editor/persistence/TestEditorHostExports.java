@@ -150,6 +150,8 @@ class TestEditorHostExports {
             var services=new StubObjectServices() {
                 @Override public ObjectManager objectManager() { return objects[0]; }
                 @Override public LevelManager levelManager() { return manager; }
+                private final LevelGamestate clock=new LevelGamestate();
+                @Override public LevelState levelGamestate() { return clock; }
                 @Override public Level currentLevel() { return loaded; }
                 @Override public int romZoneId() { return 64; }
                 @Override public com.openggf.camera.Camera camera() { return camera; }
@@ -179,6 +181,19 @@ class TestEditorHostExports {
             var registry=module.createObjectRegistry();
             var goal=ObjectConstructionContext.construct(services,()->registry.create(loaded.getObjects().getFirst()));
             objects[0].addDynamicObject(goal);
+            var rules=com.openggf.game.modzone.ModLevelSettings.DEFAULT.withRule(
+                    com.openggf.game.modzone.ModLevelSettings.Rule.FINISH_RINGS,10);
+            com.openggf.level.AuthoredRules.install((com.openggf.level.AbstractLevel)loaded,rules);
+            for(int i=0;i<16;i++) goal.update(i,player);
+            assertFalse(services.levelGamestate().isTimerPaused());
+            assertEquals(1,objects[0].getActiveObjects().size());
+            assertTrue(com.openggf.level.objects.CreationProgress.get(objects[0]).warningUntil()>0);
+            com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player,0);
+            goal.update(16,player);
+            services.levelGamestate().setRings(10);
+            com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player,32);
+            goal.update(17,player);
+            services.levelGamestate().setRings(0);
             boolean sawResults=false;
             for(int frame=0;frame<3000 && !returned[0];frame++) {
                 if(!manager.isLevelInactiveForTransition())
@@ -321,14 +336,101 @@ class TestEditorHostExports {
         var exporter=new FullLevelExporter(new ModLevelExportStagingValidator());
         ModZoneLevelData data=exporter.prepareHostData(MutableLevel.snapshot(fixture),request(GameId.S3K,temp.resolve("valid")));
         assertEquals(List.of(new ModPaletteClaim(2,0,0),new ModPaletteClaim(2,1,0)),data.paletteClaims());
+        // Rings and other stock things are drawn with colours no ground uses. The labels' own colour 12 stays out.
+        for(int[] c:new int[][]{{1,2,0x0EE},{1,12,0xEEE},{3,9,0x4E0},{0,5,0xE00}}) fixture.getPalette(c[0]).getColor(c[1]).fromSegaFormat(c[2]);
+        data=exporter.prepareHostData(MutableLevel.snapshot(fixture),request(GameId.S3K,temp.resolve("stock")));
+        assertEquals(List.of(new ModPaletteClaim(1,2,0x0EE),new ModPaletteClaim(2,0,0),new ModPaletteClaim(2,1,0),
+                new ModPaletteClaim(3,9,0x4E0)),data.paletteClaims());
         fixture.getChunk(0).setPatternDesc(0,0,new PatternDesc(0));
         assertTrue(assertThrows(IllegalArgumentException.class,()->exporter.export(MutableLevel.snapshot(fixture),
                 request(GameId.S3K,temp.resolve("character")))).getMessage().contains("line 0"));
         assertFalse(Files.exists(temp.resolve("character")));
         fixture.getChunk(0).setPatternDesc(0,0,new PatternDesc(0x2000));
-        assertThrows(ModZoneRegistrationException.class,()->exporter.export(MutableLevel.snapshot(fixture),
-                request(GameId.S3K,temp.resolve("hud"))));
-        assertFalse(Files.exists(temp.resolve("hud")));
+        // Ground may show the score's colours, as Hydrocity does, but nobody claims them.
+        data=exporter.prepareHostData(MutableLevel.snapshot(fixture),request(GameId.S3K,temp.resolve("hud")));
+        assertTrue(data.paletteClaims().stream().noneMatch(claim->claim.line()==1 && claim.color()!=2),data.paletteClaims().toString());
+    }
+
+    @Test void s3kSpritesInTheScoresColoursTakeTheirOwnCopyAlong() throws Exception {
+        var fixture=new Fixture(GameId.S3K);
+        for(int[] c:new int[][]{{1,3,0x0EE},{1,5,0x4E0},{1,12,0xEEE}}) fixture.getPalette(c[0]).getColor(c[1]).fromSegaFormat(c[2]);
+        var level=MutableLevel.snapshot(fixture);
+        byte[] pixels=new byte[64]; pixels[0]=3; pixels[1]=5; pixels[2]=12;
+        var hazard=new com.openggf.level.objects.creation.CreationBehaviour.Hazard();
+        var blank=com.openggf.level.objects.creation.CreationDefinition.blank("bug","Bug",8,8,1,hazard);
+        var bug=new com.openggf.level.objects.creation.CreationDefinition("bug","Bug",8,8,1,
+                List.of(new com.openggf.level.objects.creation.CreationDefinition.Frame(pixels)),blank.animations(),blank.hitbox(),hazard);
+        var plain=com.openggf.level.objects.creation.CreationDefinition.blank("plain","Plain",8,8,1,hazard);
+        com.openggf.level.LevelCreations.install(level,com.openggf.level.objects.creation.CreationLibrary.EMPTY.with(List.of(plain,bug)));
+        var exporter=new FullLevelExporter(new ModLevelExportStagingValidator());
+        var data=exporter.prepareHostData(level,request(GameId.S3K,temp.resolve("sprites")));
+        var played=com.openggf.game.modzone.ModZoneCreations.library(data);
+        assertEquals(plain,played.find("plain"),"other sprites stay in the level's line");
+        assertEquals(bug.frames(),played.find("bug").frames());
+        int[] colors=played.palettes().get(played.find("bug").palette()-4).colors();
+        assertArrayEquals(new int[]{0x0EE,0x4E0,0xEEE},new int[]{colors[3],colors[5],colors[12]});
+        assertTrue(data.paletteClaims().stream().noneMatch(claim->claim.line()==1&&claim.color()!=3));
+        assertTrue(FullLevelExporter.inScoreColors(level,GameId.S3K).isEmpty());
+        exporter.export(level,request(GameId.S3K,temp.resolve("sprites")));
+        assertEquals(bug,com.openggf.level.LevelCreations.library(level).find("bug"),"the project keeps what was drawn");
+
+        // With all eight sets in use the level still plays; the check names the sprite.
+        var sets=new java.util.ArrayList<com.openggf.level.objects.creation.CreationPalette>();
+        var many=new java.util.ArrayList<>(List.of(bug));
+        for(int i=0;i<8;i++) {
+            int[] words=new int[16]; words[1]=i<<1;
+            sets.add(new com.openggf.level.objects.creation.CreationPalette("Set "+i,words));
+            many.add(com.openggf.level.objects.creation.CreationDefinition.blank("other-"+i,"Other",8,8,4+i,hazard));
+        }
+        com.openggf.level.LevelCreations.install(level,new com.openggf.level.objects.creation.CreationLibrary(sets,many));
+        data=exporter.prepareHostData(level,request(GameId.S3K,temp.resolve("full")));
+        assertEquals(bug,com.openggf.game.modzone.ModZoneCreations.library(data).find("bug"));
+        assertEquals(List.of(bug),FullLevelExporter.inScoreColors(level,GameId.S3K));
+    }
+
+    @Test void spritesInColoursTheStageCyclesTakeTheirOwnCopyAlong() throws Exception {
+        // Emerald Hill cycles colours 3, 4, 14 and 15 of the second line for its water.
+        var fixture=new Fixture(GameId.S2);
+        for(int[] c:new int[][]{{1,3,0x0EE},{1,5,0x4E0},{1,14,0xEEE}}) fixture.getPalette(c[0]).getColor(c[1]).fromSegaFormat(c[2]);
+        var level=MutableLevel.snapshot(fixture);
+        var hazard=new com.openggf.level.objects.creation.CreationBehaviour.Hazard();
+        var blank=com.openggf.level.objects.creation.CreationDefinition.blank("drop","Drop",8,8,1,hazard);
+        byte[] wet=new byte[64], dry=new byte[64]; wet[0]=3; wet[1]=5; dry[0]=5;
+        var drop=new com.openggf.level.objects.creation.CreationDefinition("drop","Drop",8,8,1,
+                List.of(new com.openggf.level.objects.creation.CreationDefinition.Frame(wet)),blank.animations(),blank.hitbox(),hazard);
+        var stone=new com.openggf.level.objects.creation.CreationDefinition("stone","Stone",8,8,1,
+                List.of(new com.openggf.level.objects.creation.CreationDefinition.Frame(dry)),blank.animations(),blank.hitbox(),hazard);
+        var both=com.openggf.level.objects.creation.CreationLibrary.EMPTY.with(List.of(stone,drop));
+        com.openggf.level.LevelCreations.install(level,both);
+        var exporter=new FullLevelExporter(new ModLevelExportStagingValidator());
+        var stage=new com.openggf.game.modzone.ModLevelSettings.SourceStage(0,0,true);
+        var data=exporter.prepareHostData(level,moving(stage));
+        var played=com.openggf.game.modzone.ModZoneCreations.library(data);
+        assertEquals(stone,played.find("stone"),"a sprite in still colours stays in the level's line");
+        int[] colors=played.palettes().get(played.find("drop").palette()-4).colors();
+        assertArrayEquals(new int[]{0x0EE,0x4E0,0xEEE},new int[]{colors[3],colors[5],colors[14]});
+        assertEquals(drop,com.openggf.level.LevelCreations.library(level).find("drop"),"the project keeps what was drawn");
+
+        // A colour that stands still, or a stage that does, needs no copy.
+        for(var still:List.of(stage.withMovingTiles(false),stage.withSteadyColors(List.of(16+3))))
+            assertEquals(both,com.openggf.game.modzone.ModZoneCreations.library(exporter.prepareHostData(level,moving(still))));
+
+        // With all eight sets in use the sprite's own colours are the ones that have to stand still.
+        assertArrayEquals(new int[4],FullLevelExporter.spriteColorsWithoutRoom(level,GameId.S2,com.openggf.editor.project.SourceStages.cycledColors(GameId.S2,stage)));
+        var sets=new java.util.ArrayList<com.openggf.level.objects.creation.CreationPalette>();
+        var many=new java.util.ArrayList<>(List.of(drop));
+        for(int i=0;i<8;i++) {
+            int[] words=new int[16]; words[1]=i<<1;
+            sets.add(new com.openggf.level.objects.creation.CreationPalette("Set "+i,words));
+            many.add(com.openggf.level.objects.creation.CreationDefinition.blank("other-"+i,"Other",8,8,4+i,hazard));
+        }
+        com.openggf.level.LevelCreations.install(level,new com.openggf.level.objects.creation.CreationLibrary(sets,many));
+        assertArrayEquals(new int[]{0,1<<3,0,0},FullLevelExporter.spriteColorsWithoutRoom(level,GameId.S2,com.openggf.editor.project.SourceStages.cycledColors(GameId.S2,stage)));
+    }
+
+    private FullLevelExporter.ExportRequest moving(com.openggf.game.modzone.ModLevelSettings.SourceStage stage) {
+        return new FullLevelExporter.ExportRequest(temp.resolve("moving"),"Authored",64,1024,32,64,new FullLevelExporter.ExportMusic.Stock(1),
+                GameId.S2,null,com.openggf.game.modzone.ModLevelSettings.DEFAULT.withSource(stage));
     }
 
     @Test void s1RejectsLoopCollisionRemapsAndStockBossesWithoutPublishing() {

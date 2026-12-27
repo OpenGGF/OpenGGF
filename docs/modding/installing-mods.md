@@ -89,6 +89,17 @@ trace and time-attack modes can exclude external mods.
   the later applicable one wins. Changing the order can't fix a missing or
   incompatible dependency.
 
+## Play a level that a friend made
+
+Drop the file on the title window, or choose it under **Import content**. For a [shared level](../guide/creating/level-editor.md#share-your-level)
+the page shows its cover, name and author. **Play now** starts the level at once, with its
+own game and no save, and adds it to Mods. **Add to my mods** keeps it for later. In Mods,
+choose the level and **Play**. A newer version of the same level replaces the older one.
+If the ROM of its game is missing, the page names the game and the folder to put the file in.
+
+A shared level holds no code, so there is nothing to trust first. **Edit a copy** opens the
+project inside the file in the editor.
+
 ## Compatibility evidence
 
 Details and Notices distinguish three levels for the active mod configuration:

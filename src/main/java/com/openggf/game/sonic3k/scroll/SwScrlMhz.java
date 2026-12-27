@@ -25,8 +25,17 @@ public class SwScrlMhz extends AbstractZoneScrollHandler
 
     private final ScrollEffectComposer composer;
 
+    private boolean detachedPresentation;
+
     public SwScrlMhz() {
         this(224);
+    }
+
+    /** Moves as it does while no event of the act runs, whatever game is open meanwhile. */
+    public static SwScrlMhz detachedPresentation() {
+        var scroll = new SwScrlMhz();
+        scroll.detachedPresentation = true;
+        return scroll;
     }
 
     private SwScrlMhz(int lines) {
@@ -137,7 +146,7 @@ public class SwScrlMhz extends AbstractZoneScrollHandler
     }
 
     private MhzZoneRuntimeState currentRuntimeState() {
-        if (!GameServices.hasRuntime()) {
+        if (detachedPresentation || !GameServices.hasRuntime()) {
             return null;
         }
         return S3kRuntimeStates.currentMhz(GameServices.zoneRuntimeRegistry()).orElse(null);

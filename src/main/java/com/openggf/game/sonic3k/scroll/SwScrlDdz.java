@@ -50,6 +50,30 @@ public class SwScrlDdz extends SwScrlS3kDefault implements com.openggf.level.scr
     private short foregroundVscroll;
     private boolean presentationNative;
     private int presentationBackgroundScroll;
+    private boolean detachedPresentation;
+
+    /**
+     * The stars behind a level the player walks through. The act counts how far its camera has flown;
+     * here that is the camera itself.
+     */
+    public static SwScrlDdz detachedPresentation() {
+        var scroll = new SwScrlDdz();
+        scroll.detachedPresentation = true;
+        return scroll;
+    }
+
+    private void composeStars(int[] horizScrollBuf, int cameraX, int cameraY) {
+        resetScrollTracking();
+        composer.reset();
+        short bgY = (short) (((short) cameraY) >> 1);
+        composer.setVscrollFactorBG(bgY);
+        buildSpeedTable(hScrollTable, cameraX);
+        DeformationPlan.applyTableBands(composer, bgY, negWord(cameraX), hScrollTable, DDZ_BG_DEFORM, 0, NEGATE_WORD);
+        composer.copyPackedScrollWordsTo(horizScrollBuf);
+        vscrollFactorBG = bgY;
+        minScrollOffset = composer.getMinScrollOffset();
+        maxScrollOffset = composer.getMaxScrollOffset();
+    }
 
     @Override
     public void update(int[] horizScrollBuf, int cameraX, int cameraY, int frameCounter, int actId) {
@@ -63,6 +87,10 @@ public class SwScrlDdz extends SwScrlS3kDefault implements com.openggf.level.scr
 
     private void fillScrollOutput(int[] horizScrollBuf, int cameraX, int cameraY,
                                   int frameCounter, int actId, boolean rebuild) {
+        if (detachedPresentation) {
+            composeStars(horizScrollBuf, cameraX, cameraY);
+            return;
+        }
         DdzZoneRuntimeState ddz = GameServices.hasRuntime()
                 ? S3kRuntimeStates.currentDdz(GameServices.zoneRuntimeRegistry()).orElse(null)
                 : null;

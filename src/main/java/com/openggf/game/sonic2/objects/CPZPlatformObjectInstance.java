@@ -125,18 +125,20 @@ public class CPZPlatformObjectInstance extends AbstractObjectInstance
         // Only the WFZ art word sets bit 15: make_art_tile(ArtTile_ArtNem_WfzFloatingPlatform,1,1)
         // (docs/s2disasm/s2.asm:47969); the CPZ/OOZ words at s2.asm:47961/47965 leave it clear.
         var services = tryServices();
-        return services != null && services.currentZone() == Sonic2ZoneConstants.ROM_ZONE_WFZ;
+        return services != null && com.openggf.level.AuthoredRules.homeZone(services) == Sonic2ZoneConstants.ROM_ZONE_WFZ;
     }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        PatternSpriteRenderer renderer = getRenderer(artKeyForRomZone(services().currentZone()));
+        String artKey = artKeyForRomZone(com.openggf.level.AuthoredRules.homeZone(services()));
+        PatternSpriteRenderer renderer = getRenderer(artKey);
         if (renderer == null) return;
 
         boolean hFlip = xFlip;
         boolean vFlip = false;
 
-        renderer.drawFrameIndex(mappingFrame, x, y, hFlip, vFlip);
+        // Wing Fortress only has tiles for the last size, the one its own layout uses; a creator may place any.
+        renderer.drawFrameIndex(artKey.equals(Sonic2ObjectArtKeys.WFZ_PLATFORM) ? 3 : mappingFrame, x, y, hFlip, vFlip);
     }
 
     public static String artKeyForRomZone(int romZone) {

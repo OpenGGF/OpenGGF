@@ -65,6 +65,8 @@ public class TestProductionSingletonClosureGuard {
     // single crypto call is exempt without exempting a whole file.
     private static final Set<String> NON_SINGLETON_GET_INSTANCE_OWNERS = Set.of(
             "java.lang.StackWalker",
+            // Joins names in the order and with the words of a language.
+            "com.ibm.icu.text.ListFormatter",
             "java.security.MessageDigest",
             "java.security.KeyFactory",
             "java.security.KeyPairGenerator",

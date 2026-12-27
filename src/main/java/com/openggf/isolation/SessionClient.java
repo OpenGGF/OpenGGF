@@ -220,6 +220,10 @@ public final class SessionClient implements AutoCloseable {
                 picture.read(in, sequence++);
                 if (!active()) return;
                 deadline = System.nanoTime() + frameBudget;
+                if (picture.controls == SessionWire.Controls.OVER) {
+                    finish();
+                    continue;
+                }
                 publish(picture);
                 state.compareAndSet(State.STARTING, State.PLAYING);
                 if (device != null) {

@@ -62,7 +62,8 @@ public record ObjectManagerSnapshot(
         CollisionResponseState collisionResponseState,
         int sineCosineInputFraction,
         long[] overflowUsedSlotsBits,
-        Map<Integer, Integer> pendingAnimationSteps
+        Map<Integer, Integer> pendingAnimationSteps,
+        com.openggf.level.objects.CreationProgress progress
 ) {
     public ObjectManagerSnapshot {
         sineCosineInputFraction &= 0xFFFF;
@@ -95,7 +96,7 @@ public record ObjectManagerSnapshot(
         this(usedSlotsBits, slots, frameCounter, vblaCounter, currentExecSlot, peakSlotCount,
                 bucketsDirty, childSpawns, dynamicObjects, placement, solidContactRiding,
                 solidContactState, planeSwitchers, touchResponseOverlap, dynamicObjectIdCounter,
-                collisionResponseState, sineCosineInputFraction, null, Map.of());
+                collisionResponseState, sineCosineInputFraction, null, Map.of(), com.openggf.level.objects.CreationProgress.EMPTY);
     }
 
     /** Compatibility for snapshots predating the fractional arithmetic input. */

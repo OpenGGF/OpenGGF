@@ -49,6 +49,16 @@ public final class SessionWorker {
             out.flush();
             return;
         }
+        if (request == SessionWire.READ_LEVEL) {
+            VorbisDecoder.install(platform.vorbisDecoder());
+            try {
+                WorkerPayload.readLevel(in, out, storage.mods(), files);
+            } finally {
+                VorbisDecoder.clear();
+            }
+            out.flush();
+            return;
+        }
         if (request == SessionWire.CHECK_MARKET) {
             if (!(platform instanceof com.openggf.mods.code.IsolatedModLoader loader))
                 throw new IOException("No platform bytecode loader");

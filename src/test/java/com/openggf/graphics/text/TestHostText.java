@@ -12,6 +12,7 @@ import java.awt.Font;
 import java.awt.font.FontRenderContext;
 import java.awt.font.GlyphVector;
 import java.io.InputStream;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -53,6 +54,21 @@ class TestHostText {
     }
 
     @Test
+    void anotherWindowBringsItsOwnFontsAndSize() {
+        TextLanguage arabic = TextLanguage.of("ar");
+        HostText once = HostText.withFonts("fonts/window-fonts.json", 1);
+        HostText twice = HostText.withFonts("fonts/window-fonts.json", 2);
+        ShapedLine small = once.shape("حفظ المستوى", TextFace.COMPACT, arabic);
+        ShapedLine large = twice.shape("حفظ المستوى", TextFace.COMPACT, arabic);
+        assertTrue(small.complete() && large.complete());
+        assertEquals(2, large.width() / (double) small.width(), .15, "The scale multiplies the manifest's pixel sizes");
+        ShapedLine latin = once.shape("OpenGGF", TextFace.COMPACT, EN);
+        assertTrue(latin.glyphs().stream().noneMatch(glyph -> glyph.kind() == PlacedGlyph.Kind.NATIVE),
+                "A manifest without a native face never falls back to the menu's pixel lettering");
+        assertThrows(java.io.UncheckedIOException.class, () -> HostText.withFonts("fonts/absent.json", 1));
+    }
+
+    @Test
     void europeanAndCyrillicTextStaysInTheAuthoredMenuLettering() {
         Map<String, String> samples = Map.of(
                 "es", "Configuración ¿Guardar? ¡Sí! Año",
@@ -76,9 +92,16 @@ class TestHostText {
                 assertEquals(expected, line.width(), tag + " native advances must match shaped placement");
                 for (PlacedGlyph glyph : line.glyphs())
                     assertEquals(MenuGlyphs.advanceIndex(artwork, glyph.glyph()), glyph.advance());
-                assertEquals(0, line.above(), tag + " accents fit the native cell");
+                boolean tall = sample.codePoints().anyMatch(cp -> Character.isUpperCase(cp)
+                        && Normalizer.normalize(Character.toString(cp), Normalizer.Form.NFD).length() > 1);
+                assertEquals(!tall ? 0 : artwork == MenuGlyphs.Face.BOLD ? 1 : 2, line.above(),
+                        tag + " only a mark over a capital leaves the native cell");
             }
         });
+        for (String pair : new String[] {"ÜU", "ÉE", "ŚS", "ŹZ", "ÂA", "ÑN", "ÇC", "ЁЕ", "ЙИ"})
+            assertArrayEquals(java.util.Arrays.copyOf(MenuGlyphs.rows(MenuGlyphs.index(pair.charAt(1))), 7),
+                    java.util.Arrays.copyOf(MenuGlyphs.rows(MenuGlyphs.index(pair.charAt(0))), 7),
+                    pair + ": a capital is as tall with a mark as without");
         ShapedLine decomposed = TEXT.shape("é", TextFace.COMPACT, EN);
         assertEquals(TEXT.shape("é", TextFace.COMPACT, EN).glyphs().getFirst().glyph(),
                 decomposed.glyphs().getFirst().glyph(), "Decomposed input normalizes to the same native letter");

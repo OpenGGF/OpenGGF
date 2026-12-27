@@ -106,7 +106,7 @@ public final class S3kUprightEggCapsuleButton extends AbstractObjectInstance
         // loc_8672A (sonic3k.asm:181809-181825) signals once and then
         // keeps the same full solid at the same Y under the recessed frame.
         var contacts = checkpointAll();
-        if (!pressed && hasStandingContact(contacts)) {
+        if (!pressed && hasStandingContact(contacts) && com.openggf.level.AuthoredRules.tryGoal(tryServices())) {
             pressed = true;
             parent.signalButtonPressed();
         }

@@ -207,7 +207,7 @@ public class MovingVineObjectInstance extends AbstractObjectInstance implements 
     private ZoneVariant determineZoneVariant() {
         ObjectServices svc = tryServices();
         if (svc != null && svc.currentLevel() != null) {
-            int zoneId = svc.currentLevel().getZoneIndex();
+            int zoneId = com.openggf.level.AuthoredRules.homeZone(svc.currentLevel());
             if (zoneId == Sonic2ZoneConstants.ROM_ZONE_WFZ) {
                 return ZoneVariant.WFZ;
             }

@@ -27,7 +27,7 @@ public final class CommonObjects implements CdObjectRegistration {
         // --- common2 ---
         // These routines' IDs come from each stage's ObjectIndex (catalogue *Id columns): some zones
         // place them elsewhere (the robot generator) or use their IDs for other objects.
-        registrar.stageObject("testBadnikId", "Test badnik", (spawn, registry) -> new CdTestBadnik(spawn));
+        registrar.stageBadnik("testBadnikId", "Test badnik", (spawn, registry) -> new CdTestBadnik(spawn));
         registrar.stageObject("floatBlockId", "Floating block", (spawn, registry) -> new CdFloatBlock(spawn));
         registrar.stageObject("checkpointId", "Checkpoint", (spawn, registry) -> new CdCheckpoint(spawn));
         registrar.stageObject("bigRingId", "Big ring", (spawn, registry) -> new CdBigRing(spawn));

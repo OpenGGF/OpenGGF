@@ -78,7 +78,8 @@ class TestNativeObjectFacingGuard {
         inventory.registry(FixtureRegistry.class);
         inventory.scan();
         assertEquals(Set.of(DeclaredProbe.class.getName(), UndeclaredProbe.class.getName(),
-                com.openggf.level.objects.authored.AuthoredGizmoInstance.class.getName()), inventory.allocations.keySet());
+                com.openggf.level.objects.authored.AuthoredGizmoInstance.class.getName(),
+                com.openggf.level.objects.creation.CreationInstance.class.getName()), inventory.allocations.keySet());
         var missing = inventory.missingOwners();
         assertEquals(1, missing.size());
         assertTrue(missing.getFirst().startsWith(UndeclaredProbe.class.getName() + " <- "));

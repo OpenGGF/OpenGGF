@@ -60,7 +60,7 @@ public class BossExplosionObjectInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         if (!initialized) {
-            services().playSfx(sfxId);
+            if (sfxId >= 0) services().playSfx(sfxId);
             initialized = true;
             return;
         }

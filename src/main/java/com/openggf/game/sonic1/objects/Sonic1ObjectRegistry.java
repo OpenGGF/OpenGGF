@@ -106,6 +106,10 @@ public class Sonic1ObjectRegistry extends AbstractObjectRegistry implements com.
         return ringSpawnMapping;
     }
 
+    private int homeZone() {
+        return currentLevel() == null ? currentRomZoneId() : com.openggf.level.AuthoredRules.homeZone(currentLevel());
+    }
+
     @Override
     public void reportCoverage(List<ObjectSpawn> spawns) {
         // ObjectManager calls this during level setup, before materializing placements.
@@ -189,7 +193,7 @@ public class Sonic1ObjectRegistry extends AbstractObjectRegistry implements com.
                 (spawn, registry) -> new Sonic1BumperObjectInstance(spawn));
         factories.put(Sonic1ObjectIds.FLOATING_BLOCK,
                 (spawn, registry) -> new Sonic1FloatingBlockObjectInstance(spawn,
-                        currentRomZoneId()));
+                        homeZone()));
         factories.put(Sonic1ObjectIds.HARPOON,
                 (spawn, registry) -> new Sonic1HarpoonObjectInstance(spawn));
         factories.put(Sonic1ObjectIds.SPIKED_POLE_HELIX,
@@ -231,12 +235,12 @@ public class Sonic1ObjectRegistry extends AbstractObjectRegistry implements com.
                 (spawn, registry) -> new Sonic1HiddenBonusObjectInstance(spawn));
         factories.put(Sonic1ObjectIds.COLLAPSING_FLOOR,
                 (spawn, registry) -> new Sonic1CollapsingFloorObjectInstance(
-                        spawn, currentRomZoneId()));
+                        spawn, homeZone()));
         factories.put(Sonic1ObjectIds.MOVING_BLOCK,
-                (spawn, registry) -> new Sonic1MovingBlockObjectInstance(spawn));
+                (spawn, registry) -> new Sonic1MovingBlockObjectInstance(spawn, homeZone()));
         factories.put(Sonic1ObjectIds.SPIKED_BALL_CHAIN,
                 (spawn, registry) -> new Sonic1SpikedBallChainObjectInstance(spawn,
-                        currentRomZoneId()));
+                        homeZone()));
         factories.put(Sonic1ObjectIds.BIG_SPIKED_BALL,
                 (spawn, registry) -> new Sonic1BigSpikedBallObjectInstance(spawn));
         factories.put(Sonic1ObjectIds.SLZ_ELEVATOR,
@@ -287,7 +291,7 @@ public class Sonic1ObjectRegistry extends AbstractObjectRegistry implements com.
                 (spawn, registry) -> new Sonic1BallHogBadnikInstance(spawn));
         factories.put(Sonic1ObjectIds.SBZ_STOMPER_DOOR,
                 (spawn, registry) -> new Sonic1StomperDoorObjectInstance(spawn,
-                        currentRomZoneId()));
+                        homeZone()));
         factories.put(Sonic1ObjectIds.JUNCTION,
                 (spawn, registry) -> new Sonic1JunctionObjectInstance(spawn));
         factories.put(Sonic1ObjectIds.RUNNING_DISC,

@@ -1,0 +1,1850 @@
+{
+  "@@locale": "en",
+  "editor.host.sprite_studio_workspace": "Sprite Studio",
+  "@editor.host.sprite_studio_workspace": {
+    "description": "Level editor command that opens the pixel editor for custom sprites"
+  },
+  "editor.sprite_studio.title": "Sprite Studio",
+  "@editor.sprite_studio.title": {
+    "description": "Title of the pixel editor for custom sprites"
+  },
+  "editor.sprite_studio.needs_project": "Your sprites live inside a project. Make one from this level and start drawing.",
+  "@editor.sprite_studio.needs_project": {
+    "description": "Page shown when the Sprite Studio is opened while no project is open; a button below makes one"
+  },
+  "editor.sprite_studio.make_project": "Make a project",
+  "@editor.sprite_studio.make_project": {
+    "description": "Button that makes a project from the level on screen"
+  },
+  "editor.sprite_studio.leave": "Back to the level",
+  "@editor.sprite_studio.leave": {
+    "description": "Leaves the Sprite Studio and returns to the level editor"
+  },
+  "editor.sprite_studio.back": "Back",
+  "@editor.sprite_studio.back": {
+    "description": "Goes back one page in the Sprite Studio"
+  },
+  "editor.sprite_studio.menu": "Everything you can do",
+  "@editor.sprite_studio.menu": {
+    "description": "Title of the sheet that lists every Sprite Studio command"
+  },
+  "editor.sprite_studio.gallery": "Your sprites",
+  "@editor.sprite_studio.gallery": {
+    "description": "Title of the page that shows all of the project's custom sprites"
+  },
+  "editor.sprite_studio.draw": "Draw",
+  "@editor.sprite_studio.draw": {
+    "description": "Button that opens the chosen sprite in the pixel editor"
+  },
+  "editor.sprite_studio.facts": "{width} x {height} pixels, {count, plural, one {# frame} other {# frames}}",
+  "@editor.sprite_studio.facts": {
+    "description": "Size and number of pictures of the chosen sprite",
+    "placeholders": {
+      "width": {
+        "type": "String",
+        "example": "32"
+      },
+      "height": {
+        "type": "String",
+        "example": "24"
+      },
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.new_ready": "Start with one of these and make it yours.",
+  "@editor.sprite_studio.new_ready": {
+    "description": "Line above the ready-made sprites a creator can start from"
+  },
+  "editor.sprite_studio.new_blank": "Or start fresh. What will it be?",
+  "@editor.sprite_studio.new_blank": {
+    "description": "Line above the kinds of empty sprite a creator can start"
+  },
+  "editor.sprite_studio.new_ready_short": "Ready-made",
+  "@editor.sprite_studio.new_ready_short": {
+    "description": "Tab with ready-made sprites to start from, on small screens"
+  },
+  "editor.sprite_studio.new_blank_short": "Blank",
+  "@editor.sprite_studio.new_blank_short": {
+    "description": "Tab for starting an empty sprite, on small screens"
+  },
+  "editor.sprite_studio.start_drawing": "Start drawing",
+  "@editor.sprite_studio.start_drawing": {
+    "description": "Button that makes the empty sprite and opens it"
+  },
+  "editor.sprite_studio.width": "Width",
+  "@editor.sprite_studio.width": {
+    "description": "Width of the sprite in pixels"
+  },
+  "editor.sprite_studio.height": "Height",
+  "@editor.sprite_studio.height": {
+    "description": "Height of the sprite in pixels"
+  },
+  "editor.sprite_studio.resize": "Change size",
+  "@editor.sprite_studio.resize": {
+    "description": "Button that changes the size of the sprite's canvas"
+  },
+  "editor.sprite_studio.copy_name": "{name} copy",
+  "@editor.sprite_studio.copy_name": {
+    "description": "Name given to a duplicated sprite; {name} is the original's name",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
+  },
+  "editor.sprite_studio.own_palette": "{name} colours",
+  "@editor.sprite_studio.own_palette": {
+    "description": "Name given to a sprite's own set of colours; {name} is the sprite's name",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
+  },
+  "editor.sprite_studio.needs_text": "Type something first",
+  "@editor.sprite_studio.needs_text": {
+    "description": "Shown when a name or message is left empty"
+  },
+  "editor.sprite_studio.frame_number": "Frame {number}",
+  "@editor.sprite_studio.frame_number": {
+    "description": "Tooltip of a picture in the filmstrip",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "2"
+      }
+    }
+  },
+  "editor.sprite_studio.step_number": "Step {number}",
+  "@editor.sprite_studio.step_number": {
+    "description": "Tooltip of a step in an animation",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "2"
+      }
+    }
+  },
+  "editor.sprite_studio.choose_palette": "Choose colours",
+  "@editor.sprite_studio.choose_palette": {
+    "description": "Opens the list of colour sets a sprite can use"
+  },
+  "editor.sprite_studio.rename_palette": "Name these colours",
+  "@editor.sprite_studio.rename_palette": {
+    "description": "Renames the sprite's own set of colours"
+  },
+  "editor.sprite_studio.separate_palette": "Give it its own colours",
+  "@editor.sprite_studio.separate_palette": {
+    "description": "Gives the sprite its own copy of its colours, so changing them affects no other sprite"
+  },
+  "editor.sprite_studio.keep_close": "Keep colours close",
+  "@editor.sprite_studio.keep_close": {
+    "description": "Switch: when changing colour sets, each pixel moves to the most similar new colour instead of keeping its number"
+  },
+  "editor.sprite_studio.level_line": "Level colours {number}",
+  "@editor.sprite_studio.level_line": {
+    "description": "One of the four colour sets the level itself uses",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "2"
+      }
+    }
+  },
+  "editor.sprite_studio.palettes.ready": "Ready-made",
+  "@editor.sprite_studio.palettes.ready": {
+    "description": "Heading above ready-made colour sets"
+  },
+  "editor.sprite_studio.palettes.project": "In this project",
+  "@editor.sprite_studio.palettes.project": {
+    "description": "Heading above the project's own colour sets"
+  },
+  "editor.sprite_studio.palettes.level": "From the level",
+  "@editor.sprite_studio.palettes.level": {
+    "description": "Heading above the level's own colour sets"
+  },
+  "editor.sprite_studio.fit_hitbox": "Fit to picture",
+  "@editor.sprite_studio.fit_hitbox": {
+    "description": "Shrinks the touch area to what is drawn"
+  },
+  "editor.sprite_studio.edit_hitbox": "Set the touch area",
+  "@editor.sprite_studio.edit_hitbox": {
+    "description": "Opens the tool for the area that touches the player"
+  },
+  "editor.sprite_studio.animation_add": "Give it its own",
+  "@editor.sprite_studio.animation_add": {
+    "description": "Gives the chosen moment, such as moving, its own animation"
+  },
+  "editor.sprite_studio.animation_remove": "Use the resting one",
+  "@editor.sprite_studio.animation_remove": {
+    "description": "Removes the chosen moment's own animation, so the resting animation shows instead"
+  },
+  "editor.sprite_studio.step_time": "Shows for",
+  "@editor.sprite_studio.step_time": {
+    "description": "How long the chosen animation step stays on screen"
+  },
+  "editor.sprite_studio.step_even": "Same for every step",
+  "@editor.sprite_studio.step_even": {
+    "description": "Gives every step of the animation the same time as the chosen one"
+  },
+  "editor.sprite_studio.step_add": "Add the open frame as a step",
+  "@editor.sprite_studio.step_add": {
+    "description": "Adds the frame on the canvas to the end of the animation"
+  },
+  "editor.sprite_studio.step_remove": "Remove this step",
+  "@editor.sprite_studio.step_remove": {
+    "description": "Removes the chosen step from the animation; the picture stays"
+  },
+  "editor.sprite_studio.step_earlier": "Move this step earlier",
+  "@editor.sprite_studio.step_earlier": {
+    "description": "Moves the chosen step towards the start of the animation"
+  },
+  "editor.sprite_studio.step_later": "Move this step later",
+  "@editor.sprite_studio.step_later": {
+    "description": "Moves the chosen step towards the end of the animation"
+  },
+  "editor.sprite_studio.color.clear": "Clear",
+  "@editor.sprite_studio.color.clear": {
+    "description": "The see-through colour, number 0"
+  },
+  "editor.sprite_studio.color.number": "Colour {number}",
+  "@editor.sprite_studio.color.number": {
+    "description": "Tooltip of a colour in the sprite's colour set",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "2"
+      }
+    }
+  },
+  "editor.sprite_studio.color.copy": "Copy this colour to another place",
+  "@editor.sprite_studio.color.copy": {
+    "description": "Copies the chosen colour over another one that is picked next"
+  },
+  "editor.sprite_studio.color.swap": "Swap two colours",
+  "@editor.sprite_studio.color.swap": {
+    "description": "Exchanges the chosen colour with another one that is picked next; pictures stay the same"
+  },
+  "editor.sprite_studio.color.ramp": "Blend up to another colour",
+  "@editor.sprite_studio.color.ramp": {
+    "description": "Fills the colours between the chosen one and another with even steps"
+  },
+  "editor.sprite_studio.channel.red": "Red",
+  "@editor.sprite_studio.channel.red": {
+    "description": "Red part of a colour"
+  },
+  "editor.sprite_studio.channel.green": "Green",
+  "@editor.sprite_studio.channel.green": {
+    "description": "Green part of a colour"
+  },
+  "editor.sprite_studio.channel.blue": "Blue",
+  "@editor.sprite_studio.channel.blue": {
+    "description": "Blue part of a colour"
+  },
+  "editor.sprite_studio.tab.draw": "Draw",
+  "@editor.sprite_studio.tab.draw": {
+    "description": "Tab of the pixel editor: drawing"
+  },
+  "editor.sprite_studio.tab.animate": "Animate",
+  "@editor.sprite_studio.tab.animate": {
+    "description": "Tab of the pixel editor: animations"
+  },
+  "editor.sprite_studio.tab.colors": "Colours",
+  "@editor.sprite_studio.tab.colors": {
+    "description": "Tab of the pixel editor: changing colours"
+  },
+  "editor.sprite_studio.tab.behaviour": "Behaviour",
+  "@editor.sprite_studio.tab.behaviour": {
+    "description": "Tab of the pixel editor: what the sprite does in the level"
+  },
+  "editor.sprite_studio.group.tools": "Tools",
+  "@editor.sprite_studio.group.tools": {
+    "description": "Heading in the Sprite Studio menu"
+  },
+  "editor.sprite_studio.group.picture": "Picture",
+  "@editor.sprite_studio.group.picture": {
+    "description": "Heading in the Sprite Studio menu: commands that change the picture"
+  },
+  "editor.sprite_studio.group.frames": "Frames",
+  "@editor.sprite_studio.group.frames": {
+    "description": "Heading in the Sprite Studio menu: commands for animation pictures"
+  },
+  "editor.sprite_studio.group.sprite": "Sprite",
+  "@editor.sprite_studio.group.sprite": {
+    "description": "Heading in the Sprite Studio menu: commands for the whole sprite"
+  },
+  "editor.sprite_studio.group.view": "View",
+  "@editor.sprite_studio.group.view": {
+    "description": "Heading in the Sprite Studio menu: zoom, grid and tabs"
+  },
+  "editor.sprite_studio.tool.pencil": "Pencil",
+  "@editor.sprite_studio.tool.pencil": {
+    "description": "Pixel editor tool: draws"
+  },
+  "editor.sprite_studio.tool.eraser": "Eraser",
+  "@editor.sprite_studio.tool.eraser": {
+    "description": "Pixel editor tool: makes pixels clear"
+  },
+  "editor.sprite_studio.tool.fill": "Fill",
+  "@editor.sprite_studio.tool.fill": {
+    "description": "Pixel editor tool: fills an area with one colour"
+  },
+  "editor.sprite_studio.tool.line": "Line",
+  "@editor.sprite_studio.tool.line": {
+    "description": "Pixel editor tool: draws a straight line"
+  },
+  "editor.sprite_studio.tool.rectangle": "Rectangle",
+  "@editor.sprite_studio.tool.rectangle": {
+    "description": "Pixel editor tool: draws a rectangle"
+  },
+  "editor.sprite_studio.tool.ellipse": "Ellipse",
+  "@editor.sprite_studio.tool.ellipse": {
+    "description": "Pixel editor tool: draws a circle or oval"
+  },
+  "editor.sprite_studio.tool.select": "Select",
+  "@editor.sprite_studio.tool.select": {
+    "description": "Pixel editor tool: marks an area to move or copy"
+  },
+  "editor.sprite_studio.tool.move": "Move",
+  "@editor.sprite_studio.tool.move": {
+    "description": "Pixel editor tool: moves the picture or the marked area"
+  },
+  "editor.sprite_studio.tool.pick": "Pick a colour",
+  "@editor.sprite_studio.tool.pick": {
+    "description": "Pixel editor tool: takes the colour of the pixel under the pointer"
+  },
+  "editor.sprite_studio.tool.replace": "Change one colour",
+  "@editor.sprite_studio.tool.replace": {
+    "description": "Pixel editor tool: turns every pixel of one colour into the chosen colour"
+  },
+  "editor.sprite_studio.tool.hitbox": "Touch area",
+  "@editor.sprite_studio.tool.hitbox": {
+    "description": "Pixel editor tool: sets the area that touches the player"
+  },
+  "editor.sprite_studio.command.brush_less": "Smaller brush",
+  "@editor.sprite_studio.command.brush_less": {
+    "description": "Makes the drawing brush smaller"
+  },
+  "editor.sprite_studio.command.brush_more": "Bigger brush",
+  "@editor.sprite_studio.command.brush_more": {
+    "description": "Makes the drawing brush bigger"
+  },
+  "editor.sprite_studio.command.filled": "Solid shapes",
+  "@editor.sprite_studio.command.filled": {
+    "description": "Switch: rectangles and ellipses are filled in"
+  },
+  "editor.sprite_studio.command.mirror_h": "Mirror left and right",
+  "@editor.sprite_studio.command.mirror_h": {
+    "description": "Switch: everything drawn also appears mirrored on the other side"
+  },
+  "editor.sprite_studio.command.mirror_v": "Mirror top and bottom",
+  "@editor.sprite_studio.command.mirror_v": {
+    "description": "Switch: everything drawn also appears mirrored above or below"
+  },
+  "editor.sprite_studio.command.color_previous": "Previous colour",
+  "@editor.sprite_studio.command.color_previous": {
+    "description": "Chooses the colour before this one"
+  },
+  "editor.sprite_studio.command.color_next": "Next colour",
+  "@editor.sprite_studio.command.color_next": {
+    "description": "Chooses the colour after this one"
+  },
+  "editor.sprite_studio.command.undo": "Undo",
+  "@editor.sprite_studio.command.undo": {
+    "description": "Takes back the last change"
+  },
+  "editor.sprite_studio.command.redo": "Redo",
+  "@editor.sprite_studio.command.redo": {
+    "description": "Brings back a change that was undone"
+  },
+  "editor.sprite_studio.command.cut": "Cut",
+  "@editor.sprite_studio.command.cut": {
+    "description": "Copies the marked pixels and clears them"
+  },
+  "editor.sprite_studio.command.copy": "Copy",
+  "@editor.sprite_studio.command.copy": {
+    "description": "Copies the marked pixels or the whole picture"
+  },
+  "editor.sprite_studio.command.paste": "Paste",
+  "@editor.sprite_studio.command.paste": {
+    "description": "Puts down what was copied"
+  },
+  "editor.sprite_studio.command.select_all": "Select everything",
+  "@editor.sprite_studio.command.select_all": {
+    "description": "Marks the whole picture"
+  },
+  "editor.sprite_studio.command.deselect": "Select nothing",
+  "@editor.sprite_studio.command.deselect": {
+    "description": "Removes the mark from the picture"
+  },
+  "editor.sprite_studio.command.clear": "Clear",
+  "@editor.sprite_studio.command.clear": {
+    "description": "Clears the marked pixels or the whole picture"
+  },
+  "editor.sprite_studio.command.flip_h": "Flip sideways",
+  "@editor.sprite_studio.command.flip_h": {
+    "description": "Mirrors the marked pixels or the picture left to right"
+  },
+  "editor.sprite_studio.command.flip_v": "Flip upside down",
+  "@editor.sprite_studio.command.flip_v": {
+    "description": "Mirrors the marked pixels or the picture top to bottom"
+  },
+  "editor.sprite_studio.command.rotate": "Turn a quarter",
+  "@editor.sprite_studio.command.rotate": {
+    "description": "Turns the marked pixels or the picture 90 degrees clockwise"
+  },
+  "editor.sprite_studio.command.frame_previous": "Previous frame",
+  "@editor.sprite_studio.command.frame_previous": {
+    "description": "Opens the picture before this one in the filmstrip"
+  },
+  "editor.sprite_studio.command.frame_next": "Next frame",
+  "@editor.sprite_studio.command.frame_next": {
+    "description": "Opens the picture after this one in the filmstrip"
+  },
+  "editor.sprite_studio.command.frame_add": "New frame",
+  "@editor.sprite_studio.command.frame_add": {
+    "description": "Adds an empty picture to the animation"
+  },
+  "editor.sprite_studio.command.frame_duplicate": "Copy this frame",
+  "@editor.sprite_studio.command.frame_duplicate": {
+    "description": "Adds a copy of the open picture, ready to change a little"
+  },
+  "editor.sprite_studio.command.frame_earlier": "Move frame earlier",
+  "@editor.sprite_studio.command.frame_earlier": {
+    "description": "Moves the open picture towards the start of the filmstrip"
+  },
+  "editor.sprite_studio.command.frame_later": "Move frame later",
+  "@editor.sprite_studio.command.frame_later": {
+    "description": "Moves the open picture towards the end of the filmstrip"
+  },
+  "editor.sprite_studio.command.frame_delete": "Delete this frame",
+  "@editor.sprite_studio.command.frame_delete": {
+    "description": "Deletes the open picture"
+  },
+  "editor.sprite_studio.command.play": "Play or pause",
+  "@editor.sprite_studio.command.play": {
+    "description": "Plays or pauses the animation in the preview"
+  },
+  "editor.sprite_studio.command.onion": "See the frames around it",
+  "@editor.sprite_studio.command.onion": {
+    "description": "Switch: the pictures before and after show faintly behind the canvas, also called onion skin"
+  },
+  "editor.sprite_studio.command.place": "Place in level",
+  "@editor.sprite_studio.command.place": {
+    "description": "Leaves the Sprite Studio with this sprite ready to put into the level"
+  },
+  "editor.sprite_studio.command.rename": "Rename",
+  "@editor.sprite_studio.command.rename": {
+    "description": "Changes the sprite's name"
+  },
+  "editor.sprite_studio.command.size": "Canvas size",
+  "@editor.sprite_studio.command.size": {
+    "description": "Opens the sheet that changes the sprite's size"
+  },
+  "editor.sprite_studio.command.duplicate": "Duplicate",
+  "@editor.sprite_studio.command.duplicate": {
+    "description": "Makes a copy of this sprite"
+  },
+  "editor.sprite_studio.command.delete": "Delete",
+  "@editor.sprite_studio.command.delete": {
+    "description": "Deletes this sprite; undo brings it back"
+  },
+  "editor.sprite_studio.command.new": "New sprite",
+  "@editor.sprite_studio.command.new": {
+    "description": "Starts another custom sprite"
+  },
+  "editor.sprite_studio.command.gallery": "All your sprites",
+  "@editor.sprite_studio.command.gallery": {
+    "description": "Opens the page with all custom sprites"
+  },
+  "editor.sprite_studio.command.zoom_in": "Closer",
+  "@editor.sprite_studio.command.zoom_in": {
+    "description": "Makes the canvas bigger on screen"
+  },
+  "editor.sprite_studio.command.zoom_out": "Further away",
+  "@editor.sprite_studio.command.zoom_out": {
+    "description": "Makes the canvas smaller on screen"
+  },
+  "editor.sprite_studio.command.fit": "See the whole picture",
+  "@editor.sprite_studio.command.fit": {
+    "description": "Zooms so that the whole canvas fits"
+  },
+  "editor.sprite_studio.command.grid": "Pixel grid",
+  "@editor.sprite_studio.command.grid": {
+    "description": "Switch: thin lines between the pixels"
+  },
+  "editor.sprite_studio.command.help": "Keys and buttons",
+  "@editor.sprite_studio.command.help": {
+    "description": "Title of the page that lists the shortcuts for mouse, keyboard and controller"
+  },
+  "editor.sprite_studio.hint.floating": "Drag it into place, then press Enter",
+  "@editor.sprite_studio.hint.floating": {
+    "description": "Shown while copied or cut pixels hang above the picture"
+  },
+  "editor.sprite_studio.hint.hitbox": "Drag a box around the part that touches the player.",
+  "@editor.sprite_studio.hint.hitbox": {
+    "description": "Help for the touch area tool"
+  },
+  "editor.sprite_studio.hint.clear_color": "This one is see-through. Pick another colour to change it.",
+  "@editor.sprite_studio.hint.clear_color": {
+    "description": "Shown when the transparent colour is chosen in the Colours tab"
+  },
+  "editor.sprite_studio.hint.copy": "Now pick the colour to replace.",
+  "@editor.sprite_studio.hint.copy": {
+    "description": "Shown after choosing to copy a colour"
+  },
+  "editor.sprite_studio.hint.swap": "Now pick the colour to swap with.",
+  "@editor.sprite_studio.hint.swap": {
+    "description": "Shown after choosing to swap two colours"
+  },
+  "editor.sprite_studio.hint.ramp": "Now pick the colour to blend up to.",
+  "@editor.sprite_studio.hint.ramp": {
+    "description": "Shown after choosing to blend between two colours"
+  },
+  "editor.sprite_studio.hint.level_palette": "These colours belong to the level. Change one and this sprite gets its own set.",
+  "@editor.sprite_studio.hint.level_palette": {
+    "description": "Shown in the Colours tab while the sprite uses the level's own colours"
+  },
+  "editor.sprite_studio.hint.shared_palette": "{count, plural, one {# other sprite uses} other {# other sprites use}} these colours too.",
+  "@editor.sprite_studio.hint.shared_palette": {
+    "description": "Warns that changing these colours also changes other sprites",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.hint.no_animation": "It shows the resting animation here.",
+  "@editor.sprite_studio.hint.no_animation": {
+    "description": "Shown when the chosen moment has no animation of its own"
+  },
+  "editor.sprite_studio.hint.anchor": "Which side stays put?",
+  "@editor.sprite_studio.hint.anchor": {
+    "description": "Above nine squares that choose which edge of the picture stays in place when the canvas changes size"
+  },
+  "editor.sprite_studio.prompt.choose": "Choose",
+  "@editor.sprite_studio.prompt.choose": {
+    "description": "Button prompt: activates the highlighted item"
+  },
+  "editor.sprite_studio.prompt.help": "All keys",
+  "@editor.sprite_studio.prompt.help": {
+    "description": "Button prompt: opens the page of shortcuts"
+  },
+  "editor.sprite_studio.prompt.tabs": "Tabs",
+  "@editor.sprite_studio.prompt.tabs": {
+    "description": "Button prompt: switches between Draw, Animate, Colours and Behaviour"
+  },
+  "editor.sprite_studio.prompt.canvas": "Canvas",
+  "@editor.sprite_studio.prompt.canvas": {
+    "description": "Button prompt: goes back to drawing on the picture"
+  },
+  "editor.sprite_studio.prompt.put_down": "Put it down",
+  "@editor.sprite_studio.prompt.put_down": {
+    "description": "What Enter does while a cut out or pasted piece hangs above the picture"
+  },
+  "editor.sprite_studio.prompt.tools": "Tools",
+  "@editor.sprite_studio.prompt.tools": {
+    "description": "Button prompt: opens the wheel of drawing tools"
+  },
+  "editor.sprite_studio.prompt.color": "Colour",
+  "@editor.sprite_studio.prompt.color": {
+    "description": "Button prompt: changes the drawing colour"
+  },
+  "editor.sprite_studio.prompt.panel": "Panel",
+  "@editor.sprite_studio.prompt.panel": {
+    "description": "Button prompt: moves to the colours and buttons beside the picture"
+  },
+  "editor.sprite_studio.help.mouse": "Mouse",
+  "@editor.sprite_studio.help.mouse": {
+    "description": "Heading on the shortcuts page"
+  },
+  "editor.sprite_studio.help.keys": "Keyboard",
+  "@editor.sprite_studio.help.keys": {
+    "description": "Heading on the shortcuts page"
+  },
+  "editor.sprite_studio.help.tools": "Tools",
+  "@editor.sprite_studio.help.tools": {
+    "description": "Heading on the shortcuts page above the keys of the drawing tools"
+  },
+  "editor.sprite_studio.help.pad": "Controller",
+  "@editor.sprite_studio.help.pad": {
+    "description": "Heading on the shortcuts page"
+  },
+  "editor.sprite_studio.help.left": "Left",
+  "@editor.sprite_studio.help.left": {
+    "description": "Key cap: the left mouse button"
+  },
+  "editor.sprite_studio.help.right": "Right click",
+  "@editor.sprite_studio.help.right": {
+    "description": "Key cap: the right mouse button"
+  },
+  "editor.sprite_studio.help.wheel": "Wheel",
+  "@editor.sprite_studio.help.wheel": {
+    "description": "Key cap: the mouse wheel"
+  },
+  "editor.sprite_studio.help.middle": "Middle",
+  "@editor.sprite_studio.help.middle": {
+    "description": "Key cap: the middle mouse button"
+  },
+  "editor.sprite_studio.help.arrows": "Arrows",
+  "@editor.sprite_studio.help.arrows": {
+    "description": "Key cap: the four arrow keys"
+  },
+  "editor.sprite_studio.help.draw": "Use the tool",
+  "@editor.sprite_studio.help.draw": {
+    "description": "What the left mouse button and Enter do on the canvas"
+  },
+  "editor.sprite_studio.help.erase": "Erase, or pick a colour",
+  "@editor.sprite_studio.help.erase": {
+    "description": "What the right mouse button does: it erases with drawing tools and picks a colour with the others"
+  },
+  "editor.sprite_studio.help.zoom": "Zoom",
+  "@editor.sprite_studio.help.zoom": {
+    "description": "What the mouse wheel does on the canvas"
+  },
+  "editor.sprite_studio.help.pan": "Slide the picture, also Space and drag",
+  "@editor.sprite_studio.help.pan": {
+    "description": "What the middle mouse button does; holding Space while dragging does the same"
+  },
+  "editor.sprite_studio.help.pick": "Click to pick a colour",
+  "@editor.sprite_studio.help.pick": {
+    "description": "What clicking while holding Alt does"
+  },
+  "editor.sprite_studio.help.straight": "Straight lines, even shapes, fill everywhere",
+  "@editor.sprite_studio.help.straight": {
+    "description": "What holding Shift does with the line, shape and fill tools"
+  },
+  "editor.sprite_studio.help.brush": "Brush size",
+  "@editor.sprite_studio.help.brush": {
+    "description": "What the square bracket keys do"
+  },
+  "editor.sprite_studio.help.mirror": "Mirror as you draw",
+  "@editor.sprite_studio.help.mirror": {
+    "description": "What the X and Y keys do"
+  },
+  "editor.sprite_studio.help.color": "Previous and next colour",
+  "@editor.sprite_studio.help.color": {
+    "description": "What the colour buttons do"
+  },
+  "editor.sprite_studio.help.frame": "Previous and next frame",
+  "@editor.sprite_studio.help.frame": {
+    "description": "What the comma and full stop keys do"
+  },
+  "editor.sprite_studio.help.cursor": "Move the cursor",
+  "@editor.sprite_studio.help.cursor": {
+    "description": "What the arrow keys or the d-pad do on the canvas"
+  },
+  "editor.sprite_studio.help.panel": "Between picture and panel",
+  "@editor.sprite_studio.help.panel": {
+    "description": "What the Tab key or pressing the left stick does"
+  },
+  "editor.sprite_studio.help.back": "One step back",
+  "@editor.sprite_studio.help.back": {
+    "description": "What Escape or the back button does"
+  },
+  "editor.sprite_studio.help.hold_draw": "Use the tool, hold to draw",
+  "@editor.sprite_studio.help.hold_draw": {
+    "description": "What the main controller button does on the canvas"
+  },
+  "editor.sprite_studio.help.wheel_tools": "Tool wheel",
+  "@editor.sprite_studio.help.wheel_tools": {
+    "description": "Controller button that opens the wheel of tools"
+  },
+  "editor.sprite_studio.help.menu": "Everything you can do",
+  "@editor.sprite_studio.help.menu": {
+    "description": "Controller button that opens the full command menu"
+  },
+  "editor.sprite_studio.toast.copied": "Copied",
+  "@editor.sprite_studio.toast.copied": {
+    "description": "Shown for a moment after copying pixels"
+  },
+  "editor.sprite_studio.toast.frame_deleted": "Frame deleted. Undo brings it back.",
+  "@editor.sprite_studio.toast.frame_deleted": {
+    "description": "Shown for a moment after deleting a picture"
+  },
+  "editor.sprite_studio.toast.duplicated": "Here is your copy",
+  "@editor.sprite_studio.toast.duplicated": {
+    "description": "Shown for a moment after duplicating a sprite"
+  },
+  "editor.sprite_studio.toast.deleted": "{name} is gone. Undo brings it back.",
+  "@editor.sprite_studio.toast.deleted": {
+    "description": "Shown for a moment after deleting a sprite; {name} is its name",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
+  },
+  "editor.sprite_studio.toast.started": "It is yours now. Change anything you like!",
+  "@editor.sprite_studio.toast.started": {
+    "description": "Shown for a moment after starting from a ready-made sprite"
+  },
+  "editor.sprite_studio.toast.no_picture": "Open Draw or Animate to change the picture.",
+  "@editor.sprite_studio.toast.no_picture": {
+    "description": "Shown after pressing a drawing or frame key on the Behaviour tab, which does not show the picture; Draw and Animate are names of tabs"
+  },
+  "editor.sprite_studio.toast.shares_colors": "Every colour set is in use, so this sprite shares one with others.",
+  "@editor.sprite_studio.toast.shares_colors": {
+    "description": "Shown after making a new sprite when the project already has the most colour sets allowed"
+  },
+  "editor.sprite_studio.toast.closest_colors": "Some colours are missing here, so the closest ones took their place.",
+  "@editor.sprite_studio.toast.closest_colors": {
+    "description": "Shown after pasting or importing a picture into a place that has other colours"
+  },
+  "editor.sprite_studio.toast.only_drawn": "Only what you drew yourself was copied. The game's own art stays where it is.",
+  "@editor.sprite_studio.toast.only_drawn": {
+    "description": "Shown after pasting a piece of a redrawn game character or object somewhere else, when part of it was the game's own picture"
+  },
+  "editor.sprite_studio.refusal.game_art": "The game's own art can't be copied to other places. What you draw on it can.",
+  "@editor.sprite_studio.refusal.game_art": {
+    "description": "Shown when pasting a piece of a game character or object somewhere else and nothing of it was drawn by the creator"
+  },
+  "editor.sprite_studio.refusal.frames_full": "That is every frame a sprite can hold.",
+  "@editor.sprite_studio.refusal.frames_full": {
+    "description": "Shown when a sprite already has the most pictures allowed"
+  },
+  "editor.sprite_studio.refusal.last_frame": "A sprite needs at least one frame.",
+  "@editor.sprite_studio.refusal.last_frame": {
+    "description": "Shown when trying to delete a sprite's only picture"
+  },
+  "editor.sprite_studio.refusal.sprites_full": "This project is full of sprites. Delete one to make room.",
+  "@editor.sprite_studio.refusal.sprites_full": {
+    "description": "Shown when a project already has the most custom sprites allowed"
+  },
+  "editor.sprite_studio.refusal.pixels_full": "There is no room for more pixels. Use fewer frames or smaller sprites.",
+  "@editor.sprite_studio.refusal.pixels_full": {
+    "description": "Shown when the project's custom sprites use all the picture memory allowed"
+  },
+  "editor.sprite_studio.refusal.palettes_full": "Every colour set is in use. Share one between sprites.",
+  "@editor.sprite_studio.refusal.palettes_full": {
+    "description": "Shown when a project already has the most colour sets allowed"
+  },
+  "editor.sprite_studio.refusal.nothing_copied": "Copy something first.",
+  "@editor.sprite_studio.refusal.nothing_copied": {
+    "description": "Shown when pasting before anything was copied"
+  },
+  "editor.sprite_studio.refusal.steps_full": "This animation is as long as it can be.",
+  "@editor.sprite_studio.refusal.steps_full": {
+    "description": "Shown when an animation already has the most steps allowed"
+  },
+  "editor.sprite_studio.refusal.last_step": "An animation needs at least one step.",
+  "@editor.sprite_studio.refusal.last_step": {
+    "description": "Shown when trying to remove the only step of an animation"
+  },
+  "editor.sprite_studio.kind.enemy": "Enemy",
+  "@editor.sprite_studio.kind.enemy": {
+    "description": "Kind of new sprite: hurts the player and can be defeated; also the new sprite's first name"
+  },
+  "editor.sprite_studio.kind.block": "Block",
+  "@editor.sprite_studio.kind.block": {
+    "description": "Kind of new sprite: solid on every side; also the new sprite's first name"
+  },
+  "editor.sprite_studio.kind.platform": "Platform",
+  "@editor.sprite_studio.kind.platform": {
+    "description": "Kind of new sprite: carries the player along; also the new sprite's first name"
+  },
+  "editor.sprite_studio.kind.spring": "Spring",
+  "@editor.sprite_studio.kind.spring": {
+    "description": "Kind of new sprite: bounces the player; also the new sprite's first name"
+  },
+  "editor.sprite_studio.kind.pickup": "Pickup",
+  "@editor.sprite_studio.kind.pickup": {
+    "description": "Kind of new sprite: something to collect; also the new sprite's first name"
+  },
+  "editor.sprite_studio.kind.talker": "Someone who talks",
+  "@editor.sprite_studio.kind.talker": {
+    "description": "Kind of new sprite: a character with a message; also the new sprite's first name"
+  },
+  "editor.sprite_studio.kind.scenery": "Scenery",
+  "@editor.sprite_studio.kind.scenery": {
+    "description": "Kind of new sprite: only decoration; also the new sprite's first name"
+  },
+  "editor.sprite_studio.kind.hazard": "Hazard",
+  "@editor.sprite_studio.kind.hazard": {
+    "description": "Kind of new sprite: hurts on touch and cannot be defeated; also the new sprite's first name"
+  },
+  "editor.sprite_studio.starter.snail": "Dawdle",
+  "@editor.sprite_studio.starter.snail": {
+    "description": "Name of a ready-made slow snail; a friendly made-up name"
+  },
+  "editor.sprite_studio.starter.cloud": "Grumble",
+  "@editor.sprite_studio.starter.cloud": {
+    "description": "Name of a ready-made grumpy cloud; a friendly made-up name"
+  },
+  "editor.sprite_studio.starter.frog": "Boingo",
+  "@editor.sprite_studio.starter.frog": {
+    "description": "Name of a ready-made frog that bounces the player; a friendly made-up name"
+  },
+  "editor.sprite_studio.starter.jelly": "Wobble",
+  "@editor.sprite_studio.starter.jelly": {
+    "description": "Name of a ready-made hopping jelly; a friendly made-up name"
+  },
+  "editor.sprite_studio.starter.ember": "Cinder",
+  "@editor.sprite_studio.starter.ember": {
+    "description": "Name of a ready-made flame that chases the player; a friendly made-up name"
+  },
+  "editor.sprite_studio.starter.crate": "Old crate",
+  "@editor.sprite_studio.starter.crate": {
+    "description": "Name of a ready-made wooden crate"
+  },
+  "editor.sprite_studio.starter.cracked": "Cracked ledge",
+  "@editor.sprite_studio.starter.cracked": {
+    "description": "Name of a ready-made platform that falls"
+  },
+  "editor.sprite_studio.starter.lift": "Whirly lift",
+  "@editor.sprite_studio.starter.lift": {
+    "description": "Name of a ready-made platform carried by a propeller"
+  },
+  "editor.sprite_studio.starter.robot": "Bolt",
+  "@editor.sprite_studio.starter.robot": {
+    "description": "Name of a ready-made friendly robot that talks; a friendly made-up name"
+  },
+  "editor.sprite_studio.starter.robot_message": "Hello! I have been waiting for someone fast.",
+  "@editor.sprite_studio.starter.robot_message": {
+    "description": "What the ready-made robot says to the player"
+  },
+  "editor.sprite_studio.starter.gem": "Sky gem",
+  "@editor.sprite_studio.starter.gem": {
+    "description": "Name of a ready-made gem to collect"
+  },
+  "editor.sprite_studio.starter.thornbloom": "Thornbloom",
+  "@editor.sprite_studio.starter.thornbloom": {
+    "description": "Name of a ready-made spiky flower that hurts"
+  },
+  "editor.sprite_studio.starter.lantern": "Glow lantern",
+  "@editor.sprite_studio.starter.lantern": {
+    "description": "Name of a ready-made lantern for decoration"
+  },
+  "editor.sprite_studio.starter.flag": "Race flag",
+  "@editor.sprite_studio.starter.flag": {
+    "description": "Name of a ready-made chequered flag for decoration"
+  },
+  "editor.sprite_studio.talker_start": "Hello there!",
+  "@editor.sprite_studio.talker_start": {
+    "description": "First message of a new character who talks"
+  },
+  "editor.sprite_studio.behaviour.walk": "Walks around",
+  "@editor.sprite_studio.behaviour.walk": {
+    "description": "What a sprite does: an enemy that walks back and forth"
+  },
+  "editor.sprite_studio.behaviour.hop": "Hops around",
+  "@editor.sprite_studio.behaviour.hop": {
+    "description": "What a sprite does: an enemy that hops back and forth"
+  },
+  "editor.sprite_studio.behaviour.fly": "Flies around",
+  "@editor.sprite_studio.behaviour.fly": {
+    "description": "What a sprite does: an enemy that flies back and forth"
+  },
+  "editor.sprite_studio.behaviour.chase": "Chases you",
+  "@editor.sprite_studio.behaviour.chase": {
+    "description": "What a sprite does: an enemy that follows the player"
+  },
+  "editor.sprite_studio.behaviour.hazard": "Hurts to touch",
+  "@editor.sprite_studio.behaviour.hazard": {
+    "description": "What a sprite does: hurts and cannot be defeated"
+  },
+  "editor.sprite_studio.behaviour.spring": "Bounces you",
+  "@editor.sprite_studio.behaviour.spring": {
+    "description": "What a sprite does: throws the player into the air"
+  },
+  "editor.sprite_studio.behaviour.solid": "You stand on it",
+  "@editor.sprite_studio.behaviour.solid": {
+    "description": "What a sprite does: a solid block"
+  },
+  "editor.sprite_studio.behaviour.lift": "Carries you along",
+  "@editor.sprite_studio.behaviour.lift": {
+    "description": "What a sprite does: a moving platform"
+  },
+  "editor.sprite_studio.behaviour.crumble": "Falls when you land",
+  "@editor.sprite_studio.behaviour.crumble": {
+    "description": "What a sprite does: a platform that drops after the player stands on it"
+  },
+  "editor.sprite_studio.behaviour.pickup": "You collect it",
+  "@editor.sprite_studio.behaviour.pickup": {
+    "description": "What a sprite does: disappears and gives a reward"
+  },
+  "editor.sprite_studio.behaviour.talker": "Talks to you",
+  "@editor.sprite_studio.behaviour.talker": {
+    "description": "What a sprite does: shows a message when the player comes close"
+  },
+  "editor.sprite_studio.behaviour.scenery": "Just looks nice",
+  "@editor.sprite_studio.behaviour.scenery": {
+    "description": "What a sprite does: decoration without any effect"
+  },
+  "editor.sprite_studio.setting.in_front": "In front of the player",
+  "@editor.sprite_studio.setting.in_front": {
+    "description": "Switch: the decoration is drawn over the player"
+  },
+  "editor.sprite_studio.setting.jump_through": "Jump up through it",
+  "@editor.sprite_studio.setting.jump_through": {
+    "description": "Switch: the player can pass from below and land on top"
+  },
+  "editor.sprite_studio.setting.travel_x": "Moves sideways",
+  "@editor.sprite_studio.setting.travel_x": {
+    "description": "How far a platform travels left or right"
+  },
+  "editor.sprite_studio.setting.travel_y": "Moves up or down",
+  "@editor.sprite_studio.setting.travel_y": {
+    "description": "How far a platform travels up or down"
+  },
+  "editor.sprite_studio.setting.round_trip": "There and back",
+  "@editor.sprite_studio.setting.round_trip": {
+    "description": "How long a platform needs for one round trip"
+  },
+  "editor.sprite_studio.setting.stands_still": "Stands still",
+  "@editor.sprite_studio.setting.stands_still": {
+    "description": "Switch: the enemy does not move"
+  },
+  "editor.sprite_studio.setting.speed": "Speed",
+  "@editor.sprite_studio.setting.speed": {
+    "description": "How fast an enemy moves, as a small number"
+  },
+  "editor.sprite_studio.setting.sight": "Sees you from",
+  "@editor.sprite_studio.setting.sight": {
+    "description": "How close the player must be before an enemy gives chase"
+  },
+  "editor.sprite_studio.setting.range": "Goes as far as",
+  "@editor.sprite_studio.setting.range": {
+    "description": "How far an enemy travels from where it starts"
+  },
+  "editor.sprite_studio.setting.turns": "Turns round at edges",
+  "@editor.sprite_studio.setting.turns": {
+    "description": "Switch: the enemy does not walk off a ledge"
+  },
+  "editor.sprite_studio.setting.hits": "Hits to beat it",
+  "@editor.sprite_studio.setting.hits": {
+    "description": "How many hits defeat an enemy"
+  },
+  "editor.sprite_studio.setting.direction": "Bounces you",
+  "@editor.sprite_studio.setting.direction": {
+    "description": "Which way a spring throws the player"
+  },
+  "editor.sprite_studio.setting.power": "Power",
+  "@editor.sprite_studio.setting.power": {
+    "description": "How strongly a spring throws the player, as a small number"
+  },
+  "editor.sprite_studio.setting.gives": "Gives you",
+  "@editor.sprite_studio.setting.gives": {
+    "description": "What collecting this gives the player"
+  },
+  "editor.sprite_studio.setting.rings": "How many",
+  "@editor.sprite_studio.setting.rings": {
+    "description": "How many rings the player gets"
+  },
+  "editor.sprite_studio.setting.says": "What it says",
+  "@editor.sprite_studio.setting.says": {
+    "description": "The message of a character who talks"
+  },
+  "editor.sprite_studio.setting.press_up": "Waits for you to press up",
+  "@editor.sprite_studio.setting.press_up": {
+    "description": "Switch: the message shows only when the player presses up"
+  },
+  "editor.sprite_studio.value.none": "Not at all",
+  "@editor.sprite_studio.value.none": {
+    "description": "A platform does not travel in this direction"
+  },
+  "editor.sprite_studio.value.yes": "Yes",
+  "@editor.sprite_studio.value.yes": {
+    "description": "A switch is on"
+  },
+  "editor.sprite_studio.value.no": "No",
+  "@editor.sprite_studio.value.no": {
+    "description": "A switch is off"
+  },
+  "editor.sprite_studio.value.px": "{count} px",
+  "@editor.sprite_studio.value.px": {
+    "description": "A length in pixels",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.value.px_left": "{count} px left",
+  "@editor.sprite_studio.value.px_left": {
+    "description": "A platform travels this many pixels to the left",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.value.px_right": "{count} px right",
+  "@editor.sprite_studio.value.px_right": {
+    "description": "A platform travels this many pixels to the right",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.value.px_up": "{count} px up",
+  "@editor.sprite_studio.value.px_up": {
+    "description": "A platform travels this many pixels up",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.value.px_down": "{count} px down",
+  "@editor.sprite_studio.value.px_down": {
+    "description": "A platform travels this many pixels down",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.value.seconds": "{count, number,0.##} s",
+  "@editor.sprite_studio.value.seconds": {
+    "description": "A time in seconds",
+    "placeholders": {
+      "count": {
+        "type": "double",
+        "example": "0.25"
+      }
+    }
+  },
+  "editor.sprite_studio.value.hundredths": "{seconds, number,0.00}",
+  "@editor.sprite_studio.value.hundredths": {
+    "description": "A time in seconds with two decimals, for a small space where the unit does not fit",
+    "placeholders": {
+      "seconds": {
+        "type": "double",
+        "example": "0.25"
+      }
+    }
+  },
+  "editor.sprite_studio.direction.up": "Up",
+  "@editor.sprite_studio.direction.up": {
+    "description": "A spring throws the player up"
+  },
+  "editor.sprite_studio.direction.up_left": "Up and left",
+  "@editor.sprite_studio.direction.up_left": {
+    "description": "A spring throws the player up and left"
+  },
+  "editor.sprite_studio.direction.up_right": "Up and right",
+  "@editor.sprite_studio.direction.up_right": {
+    "description": "A spring throws the player up and right"
+  },
+  "editor.sprite_studio.direction.left": "Left",
+  "@editor.sprite_studio.direction.left": {
+    "description": "A spring throws the player left"
+  },
+  "editor.sprite_studio.direction.right": "Right",
+  "@editor.sprite_studio.direction.right": {
+    "description": "A spring throws the player right"
+  },
+  "editor.sprite_studio.direction.down": "Down",
+  "@editor.sprite_studio.direction.down": {
+    "description": "A spring throws the player down"
+  },
+  "editor.sprite_studio.reward.rings": "Rings",
+  "@editor.sprite_studio.reward.rings": {
+    "description": "Collecting the sprite gives rings"
+  },
+  "editor.sprite_studio.reward.shield": "A shield",
+  "@editor.sprite_studio.reward.shield": {
+    "description": "Collecting the sprite gives a shield"
+  },
+  "editor.sprite_studio.reward.invincibility": "Invincibility",
+  "@editor.sprite_studio.reward.invincibility": {
+    "description": "Collecting the sprite makes the player invincible for a while"
+  },
+  "editor.sprite_studio.reward.speed_shoes": "Speed shoes",
+  "@editor.sprite_studio.reward.speed_shoes": {
+    "description": "Collecting the sprite makes the player faster for a while"
+  },
+  "editor.sprite_studio.reward.extra_life": "An extra life",
+  "@editor.sprite_studio.reward.extra_life": {
+    "description": "Collecting the sprite gives a life"
+  },
+  "editor.sprite_studio.role.idle": "Resting",
+  "@editor.sprite_studio.role.idle": {
+    "description": "Animation that plays while the sprite does nothing special"
+  },
+  "editor.sprite_studio.role.move": "Moving",
+  "@editor.sprite_studio.role.move": {
+    "description": "Animation that plays while the sprite moves"
+  },
+  "editor.sprite_studio.role.action": "In action",
+  "@editor.sprite_studio.role.action": {
+    "description": "Animation that plays when the sprite does its thing, such as bouncing or talking"
+  },
+  "editor.sprite_studio.role.hurt": "Getting hit",
+  "@editor.sprite_studio.role.hurt": {
+    "description": "Animation that plays when an enemy that needs several hits is struck"
+  },
+  "editor.sprite_studio.role.defeat": "Beaten",
+  "@editor.sprite_studio.role.defeat": {
+    "description": "Animation that plays when the player beats the enemy"
+  },
+  "editor.sprite_studio.loop.loop": "Over and over",
+  "@editor.sprite_studio.loop.loop": {
+    "description": "An animation that starts again at the end"
+  },
+  "editor.sprite_studio.loop.ping_pong": "Back and forth",
+  "@editor.sprite_studio.loop.ping_pong": {
+    "description": "An animation that plays forwards and then backwards"
+  },
+  "editor.sprite_studio.loop.once": "Just once",
+  "@editor.sprite_studio.loop.once": {
+    "description": "An animation that plays one time and stops on its last step"
+  },
+  "editor.sprite_studio.preset.toybox": "Toy box",
+  "@editor.sprite_studio.preset.toybox": {
+    "description": "Name of a ready-made colour set: bright toy colours"
+  },
+  "editor.sprite_studio.preset.meadow": "Meadow",
+  "@editor.sprite_studio.preset.meadow": {
+    "description": "Name of a ready-made colour set: greens and flowers"
+  },
+  "editor.sprite_studio.preset.candy": "Candy",
+  "@editor.sprite_studio.preset.candy": {
+    "description": "Name of a ready-made colour set: pinks and sweets"
+  },
+  "editor.sprite_studio.preset.ember": "Ember",
+  "@editor.sprite_studio.preset.ember": {
+    "description": "Name of a ready-made colour set: reds and oranges"
+  },
+  "editor.sprite_studio.preset.ocean": "Ocean",
+  "@editor.sprite_studio.preset.ocean": {
+    "description": "Name of a ready-made colour set: blues and sand"
+  },
+  "editor.sprite_studio.preset.night": "Night",
+  "@editor.sprite_studio.preset.night": {
+    "description": "Name of a ready-made colour set: dark blues and violets"
+  },
+  "editor.sprite_studio.preset.metal": "Metal",
+  "@editor.sprite_studio.preset.metal": {
+    "description": "Name of a ready-made colour set: greys and steel"
+  },
+  "editor.sprite_studio.preset.pastel": "Pastel",
+  "@editor.sprite_studio.preset.pastel": {
+    "description": "Name of a ready-made colour set: soft light colours"
+  },
+  "editor.sprite_studio.command.import": "Import picture or sprite",
+  "@editor.sprite_studio.command.import": {
+    "description": "Opens a PNG picture or a shared sprite file to use in the project"
+  },
+  "editor.sprite_studio.command.save_picture": "Save picture",
+  "@editor.sprite_studio.command.save_picture": {
+    "description": "Saves the open picture as a PNG file"
+  },
+  "editor.sprite_studio.command.save_sheet": "Save sheet",
+  "@editor.sprite_studio.command.save_sheet": {
+    "description": "Saves all of the sprite's pictures side by side in one PNG file"
+  },
+  "editor.sprite_studio.command.share": "Share this sprite",
+  "@editor.sprite_studio.command.share": {
+    "description": "Saves the sprite as one file that others can add to their projects"
+  },
+  "editor.sprite_studio.command.save_project": "Save project",
+  "@editor.sprite_studio.command.save_project": {
+    "description": "Saves the whole project, not just the sprite"
+  },
+  "editor.sprite_studio.import.title": "Add to your sprites",
+  "@editor.sprite_studio.import.title": {
+    "description": "Title of the page that shows an imported picture or shared sprites before they are added"
+  },
+  "editor.sprite_studio.import.choose": "Choose a PNG picture or a shared sprite",
+  "@editor.sprite_studio.import.choose": {
+    "description": "Line below the title of the file list"
+  },
+  "editor.sprite_studio.import.unusable": "That file cannot become a sprite. Try a smaller PNG picture.",
+  "@editor.sprite_studio.import.unusable": {
+    "description": "Shown when an imported file is damaged, far too big or not a picture"
+  },
+  "editor.sprite_studio.import.found": "{count, plural, one {# sprite} other {# sprites}}",
+  "@editor.sprite_studio.import.found": {
+    "description": "How many sprites a shared file holds",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.import.author": "Made by {name}",
+  "@editor.sprite_studio.import.author": {
+    "description": "Who made a shared sprite",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
+  },
+  "editor.sprite_studio.import.clear": "Clear the background",
+  "@editor.sprite_studio.import.clear": {
+    "description": "Switch: the plain colour around the figure in an imported picture becomes see-through"
+  },
+  "editor.sprite_studio.import.sheet": "Several frames in one picture",
+  "@editor.sprite_studio.import.sheet": {
+    "description": "Switch: separate figures in an imported picture become animation pictures"
+  },
+  "editor.sprite_studio.import.dots": "Dots for in-between shades",
+  "@editor.sprite_studio.import.dots": {
+    "description": "Switch: shades that the fifteen colours lack are drawn as a pattern of dots"
+  },
+  "editor.sprite_studio.import.size": "Size",
+  "@editor.sprite_studio.import.size": {
+    "description": "Size the imported picture gets"
+  },
+  "editor.sprite_studio.import.pixels": "{width} x {height}",
+  "@editor.sprite_studio.import.pixels": {
+    "description": "Size of an imported picture in pixels",
+    "placeholders": {
+      "width": {
+        "type": "String",
+        "example": "32"
+      },
+      "height": {
+        "type": "String",
+        "example": "24"
+      }
+    }
+  },
+  "editor.sprite_studio.import.add": "Add as a new sprite",
+  "@editor.sprite_studio.import.add": {
+    "description": "Button that adds the imported picture to the project"
+  },
+  "editor.sprite_studio.import.add_all": "Add to this project",
+  "@editor.sprite_studio.import.add_all": {
+    "description": "Button that adds shared sprites to the project"
+  },
+  "editor.sprite_studio.import.into": "Put it into {name}",
+  "@editor.sprite_studio.import.into": {
+    "description": "Button that puts the imported picture into the open sprite; {name} is that sprite's name",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
+  },
+  "editor.sprite_studio.save.taken": "There is already a file with this name. Try another one.",
+  "@editor.sprite_studio.save.taken": {
+    "description": "Shown when saving a picture would replace an existing file"
+  },
+  "editor.sprite_studio.save.failed": "It cannot be saved there. Try another folder.",
+  "@editor.sprite_studio.save.failed": {
+    "description": "Shown when a picture cannot be written to the chosen place"
+  },
+  "editor.sprite_studio.delete.title": "Delete {name}?",
+  "@editor.sprite_studio.delete.title": {
+    "description": "Question before deleting a sprite; {name} is its name",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
+  },
+  "editor.sprite_studio.delete.locked": "That includes locked ones.",
+  "@editor.sprite_studio.delete.locked": {
+    "description": "Follows the question whether copies of a sprite that stand in the level are deleted with it, when some of those copies are locked in place"
+  },
+  "editor.sprite_studio.delete.placed": "{count, plural, one {{name} is in this level. Delete that one too?} other {{name} is in this level # times. Delete those too?}}",
+  "@editor.sprite_studio.delete.placed": {
+    "description": "Asked before deleting a sprite that still stands in the level; {name} is its name",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      },
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
+  },
+  "editor.sprite_studio.delete.yes": "Delete all",
+  "@editor.sprite_studio.delete.yes": {
+    "description": "Answer that deletes the sprite and every copy of it in the level"
+  },
+  "editor.sprite_studio.delete.no": "Keep it",
+  "@editor.sprite_studio.delete.no": {
+    "description": "Answer that deletes nothing"
+  },
+  "editor.sprite_studio.shared.title": "Change these colours?",
+  "@editor.sprite_studio.shared.title": {
+    "description": "Question before changing colours that several sprites use"
+  },
+  "editor.sprite_studio.shared.text": "{count, plural, one {# other sprite uses these colours too. Which should change?} other {# other sprites use these colours too. Which should change?}}",
+  "@editor.sprite_studio.shared.text": {
+    "description": "Asked before changing colours that several sprites use; the answers are \"Only this sprite\" and \"All of them\"",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editor.sprite_studio.shared.full": "{count, plural, one {# other sprite uses these colours too and would change with this one. Every colour set is in use, so this sprite cannot have its own.} other {# other sprites use these colours too and would change with this one. Every colour set is in use, so this sprite cannot have its own.}}",
+  "@editor.sprite_studio.shared.full": {
+    "description": "Asked before changing colours that several sprites use, when there is no room for another set; the answers are \"Leave them\" and \"All of them\"",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editor.sprite_studio.shared.only": "Only this sprite",
+  "@editor.sprite_studio.shared.only": {
+    "description": "Answer that gives the open sprite its own colours and changes only those"
+  },
+  "editor.sprite_studio.shared.all": "All of them",
+  "@editor.sprite_studio.shared.all": {
+    "description": "Answer that changes the colours for every sprite that uses them"
+  },
+  "editor.sprite_studio.shared.leave": "Leave them",
+  "@editor.sprite_studio.shared.leave": {
+    "description": "Answer that changes no colours"
+  },
+  "editor.sprite_studio.toast.project": "Your project is ready. Pick your first sprite!",
+  "@editor.sprite_studio.toast.project": {
+    "description": "Shown after a project was made from the level on screen"
+  },
+  "editor.sprite_studio.toast.fresh_project": "This level can't be copied, so here is a fresh one in its style. Pick your first sprite!",
+  "@editor.sprite_studio.toast.fresh_project": {
+    "description": "Shown when the level on screen could not become a project, for example because of its loops; a simple level with the same scenery was made instead"
+  },
+  "editor.sprite_studio.toast.imported": "There it is! Now choose what it does under Behaviour.",
+  "@editor.sprite_studio.toast.imported": {
+    "description": "Shown after an imported picture became a new sprite; Behaviour is the name of a tab"
+  },
+  "editor.sprite_studio.toast.sprites": "{count, plural, one {# sprite added} other {# sprites added}}",
+  "@editor.sprite_studio.toast.sprites": {
+    "description": "Shown after adding sprites from a shared file",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.toast.saved": "Saved as {file} in the {folder} folder",
+  "@editor.sprite_studio.toast.saved": {
+    "description": "Shown after saving a picture; {file} is the file's name and {folder} the folder's",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "dawdle.png"
+      },
+      "folder": {
+        "type": "String",
+        "example": "shared"
+      }
+    }
+  },
+  "editor.sprite_studio.refusal.not_possible": "This picture cannot take that change, so it stays as it was.",
+  "@editor.sprite_studio.refusal.not_possible": {
+    "description": "Shown when an edit does not fit what is being drawn; nothing has changed"
+  },
+  "editor.sprite_studio.toast.trimmed_project": "Your project is ready. Some things that only work in the original level were left out. Pick your first sprite!",
+  "@editor.sprite_studio.toast.trimmed_project": {
+    "description": "Shown after the level on screen became a project, when some of the game's own objects had to be left out because they only work in the original level"
+  },
+  "editor.sprite_studio.command.looks": "Redraw a character or object",
+  "@editor.sprite_studio.command.looks": {
+    "description": "Opens the list of the game's own characters and objects, whose pictures a creator can redraw"
+  },
+  "editor.sprite_studio.command.restore": "Put the original back",
+  "@editor.sprite_studio.command.restore": {
+    "description": "Replaces the open picture of a redrawn character or object with the game's own"
+  },
+  "editor.sprite_studio.command.restore_all": "Put everything back",
+  "@editor.sprite_studio.command.restore_all": {
+    "description": "Replaces every redrawn picture of a character or object with the game's own"
+  },
+  "editor.sprite_studio.look.heading": "{name}: {pose}",
+  "@editor.sprite_studio.look.heading": {
+    "description": "Heading over the canvas; {name} is a character such as Sonic and {pose} what it does in these pictures, such as Walking",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      },
+      "pose": {
+        "type": "String",
+        "example": "Walking"
+      }
+    }
+  },
+  "editor.sprite_studio.look.show": "Hold to see the original",
+  "@editor.sprite_studio.look.show": {
+    "description": "Button that shows the game's own picture for as long as it is held down"
+  },
+  "editor.sprite_studio.look.colors": "All the pictures share these colours. The level keeps its own.",
+  "@editor.sprite_studio.look.colors": {
+    "description": "Shown in the Colours tab while redrawing a character or object of the game"
+  },
+  "editor.sprite_studio.look.level_colors": "Use the level's colours",
+  "@editor.sprite_studio.look.level_colors": {
+    "description": "Button that gives a redrawn character the level's own colours again"
+  },
+  "editor.sprite_studio.look.facts": "You change how it looks. What it does stays the same.",
+  "@editor.sprite_studio.look.facts": {
+    "description": "Shown beside a character or object of the game whose pictures can be redrawn"
+  },
+  "editor.sprite_studio.look.others": "Other characters and objects",
+  "@editor.sprite_studio.look.others": {
+    "description": "Button that goes back to the list of things whose pictures can be redrawn"
+  },
+  "editor.sprite_studio.looks.title": "Characters and objects",
+  "@editor.sprite_studio.looks.title": {
+    "description": "Title of the page with the game's own characters and objects, whose pictures can be redrawn"
+  },
+  "editor.sprite_studio.looks.intro": "Pick something and give it your own look. It only changes in this project.",
+  "@editor.sprite_studio.looks.intro": {
+    "description": "Line above the game's own characters and objects"
+  },
+  "editor.sprite_studio.looks.none": "There is nothing here to change in this level.",
+  "@editor.sprite_studio.looks.none": {
+    "description": "Shown when no character or object of the level can be redrawn"
+  },
+  "editor.sprite_studio.looks.characters": "Characters",
+  "@editor.sprite_studio.looks.characters": {
+    "description": "Heading above the playable characters"
+  },
+  "editor.sprite_studio.looks.objects": "Objects and enemies",
+  "@editor.sprite_studio.looks.objects": {
+    "description": "Heading above the game's own objects and enemies"
+  },
+  "editor.sprite_studio.toast.restored": "The original is back. Undo brings yours back.",
+  "@editor.sprite_studio.toast.restored": {
+    "description": "Shown after a redrawn picture was replaced with the game's own"
+  },
+  "editor.sprite_studio.refusal.pose_full": "There is no room for that much picture in this pose, so it stays as it was.",
+  "@editor.sprite_studio.refusal.pose_full": {
+    "description": "Shown when a redrawn pose would need more picture than the game can show; nothing has changed"
+  },
+  "editor.sprite_studio.ground.title": "Paint the ground",
+  "@editor.sprite_studio.ground.title": {
+    "description": "Title of the page where a creator repaints the level's own ground, and the command that opens it"
+  },
+  "editor.sprite_studio.ground.picture": "Picture",
+  "@editor.sprite_studio.ground.picture": {
+    "description": "Tab of the ground page: how the ground looks"
+  },
+  "editor.sprite_studio.ground.shape": "Shape",
+  "@editor.sprite_studio.ground.shape": {
+    "description": "Tab of the ground page: where the ground is solid and how it slopes"
+  },
+  "editor.sprite_studio.ground.project": "Project",
+  "@editor.sprite_studio.ground.project": {
+    "description": "Heading in the ground page's menu, above saving"
+  },
+  "editor.sprite_studio.ground.needs_project": "You paint in a project of your own. Make one from this level and go on right here.",
+  "@editor.sprite_studio.ground.needs_project": {
+    "description": "Page shown when the ground page is opened while no project is open; a button below makes one"
+  },
+  "editor.sprite_studio.ground.ready": "Your project is ready. Paint away!",
+  "@editor.sprite_studio.ground.ready": {
+    "description": "Shown after a project was made so that the ground can be painted"
+  },
+  "editor.sprite_studio.ground.fresh": "This level can't be copied, so here is a fresh one in its style. Paint away!",
+  "@editor.sprite_studio.ground.fresh": {
+    "description": "Shown when the level on screen could not become a project; a simple level with the same scenery was made instead"
+  },
+  "editor.sprite_studio.ground.not_here": "The ground of this level can't be painted yet.",
+  "@editor.sprite_studio.ground.not_here": {
+    "description": "Shown when the ground page cannot be used, such as in a Sonic CD level"
+  },
+  "editor.sprite_studio.ground.not_placed": "This block is not in the level yet. Place it first, then paint it.",
+  "@editor.sprite_studio.ground.not_placed": {
+    "description": "Shown when a creator asks to paint a block that stands nowhere in the level"
+  },
+  "editor.sprite_studio.ground.tile_places": "{count, plural, one {This tile is in # place} other {This tile is in # places}}",
+  "@editor.sprite_studio.ground.tile_places": {
+    "description": "How often the small square under the pointer is used in the level",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.ground.piece_places": "{count, plural, one {This piece is in # place} other {This piece is in # places}}",
+  "@editor.sprite_studio.ground.piece_places": {
+    "description": "How often the piece of ground under the pointer is used in the level",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "editor.sprite_studio.ground.nothing": "Nothing here yet",
+  "@editor.sprite_studio.ground.nothing": {
+    "description": "Shown instead of how often a piece is used when the pointer is over an empty place"
+  },
+  "editor.sprite_studio.ground.here": "Change it only here",
+  "@editor.sprite_studio.ground.here": {
+    "description": "Choice: painting changes just this place in the level"
+  },
+  "editor.sprite_studio.ground.everywhere": "Change it everywhere",
+  "@editor.sprite_studio.ground.everywhere": {
+    "description": "Choice: painting changes every place that looks the same"
+  },
+  "editor.sprite_studio.ground.change_all": "Here or everywhere",
+  "@editor.sprite_studio.ground.change_all": {
+    "description": "Command that switches between changing one place and every place that looks the same"
+  },
+  "editor.sprite_studio.ground.room": "Room for new pieces",
+  "@editor.sprite_studio.ground.room": {
+    "description": "Label above a bar that shows how many more new pieces the level can hold"
+  },
+  "editor.sprite_studio.ground.own_colors": "This tile has its own colours, so you get the closest one.",
+  "@editor.sprite_studio.ground.own_colors": {
+    "description": "Shown when the chosen colour is not one of the sixteen the tile under the pointer is drawn with"
+  },
+  "editor.sprite_studio.ground.blue": "Blue is solid. You can jump up through gold.",
+  "@editor.sprite_studio.ground.blue": {
+    "description": "Help above the shape settings; the canvas shows the ground in these two colours"
+  },
+  "editor.sprite_studio.ground.slope": "Steepness",
+  "@editor.sprite_studio.ground.slope": {
+    "description": "Setting: how steep the chosen piece of ground is, in degrees"
+  },
+  "editor.sprite_studio.ground.automatic": "Work it out for me",
+  "@editor.sprite_studio.ground.automatic": {
+    "description": "Button that sets the slope from the shape again"
+  },
+  "editor.sprite_studio.ground.passable": "Jump up through it",
+  "@editor.sprite_studio.ground.passable": {
+    "description": "Switch: the player passes through this ground from below and lands on top"
+  },
+  "editor.sprite_studio.ground.draws": "Draw the ground too",
+  "@editor.sprite_studio.ground.draws": {
+    "description": "Switch: the picture follows when the shape of the ground changes"
+  },
+  "editor.sprite_studio.ground.track": "Track",
+  "@editor.sprite_studio.ground.track": {
+    "description": "Setting: which of the two layers of solid ground is changed; loops use both to let the player pass in front and behind"
+  },
+  "editor.sprite_studio.ground.track.both": "Both",
+  "@editor.sprite_studio.ground.track.both": {
+    "description": "Choice for the track setting"
+  },
+  "editor.sprite_studio.ground.track.first": "First",
+  "@editor.sprite_studio.ground.track.first": {
+    "description": "Choice for the track setting"
+  },
+  "editor.sprite_studio.ground.track.second": "Second",
+  "@editor.sprite_studio.ground.track.second": {
+    "description": "Choice for the track setting"
+  },
+  "editor.sprite_studio.ground.track.hint": "Loops need two tracks. Everything else uses both.",
+  "@editor.sprite_studio.ground.track.hint": {
+    "description": "Shown while only one track is being changed"
+  },
+  "editor.sprite_studio.ground.line": "Pull the ground up or down",
+  "@editor.sprite_studio.ground.line": {
+    "description": "Tool: drag the surface of the ground by hand"
+  },
+  "editor.sprite_studio.ground.follow": "Take the shape from the picture",
+  "@editor.sprite_studio.ground.follow": {
+    "description": "Tool: what is drawn becomes solid"
+  },
+  "editor.sprite_studio.ground.remove": "Make it not solid",
+  "@editor.sprite_studio.ground.remove": {
+    "description": "Tool: the player falls through where it is used"
+  },
+  "editor.sprite_studio.ground.across": "Flip pieces sideways",
+  "@editor.sprite_studio.ground.across": {
+    "description": "Switch: ready pieces of ground face the other way"
+  },
+  "editor.sprite_studio.ground.down": "Flip pieces upside down",
+  "@editor.sprite_studio.ground.down": {
+    "description": "Switch: ready pieces of ground hang from above"
+  },
+  "editor.sprite_studio.ground.ball": "Roll a ball over it",
+  "@editor.sprite_studio.ground.ball": {
+    "description": "Switch: a small ball rolls over the ground to show whether the shape is smooth"
+  },
+  "editor.sprite_studio.ground.guide": "Show where it is solid",
+  "@editor.sprite_studio.ground.guide": {
+    "description": "Switch: draws the edge of the solid ground over the picture"
+  },
+  "editor.sprite_studio.ground.pieces": "Ready pieces",
+  "@editor.sprite_studio.ground.pieces": {
+    "description": "What the number keys and the top controller button choose in the shape view"
+  },
+  "editor.sprite_studio.ground.next_piece": "Next piece",
+  "@editor.sprite_studio.ground.next_piece": {
+    "description": "Button prompt: goes to the next ready piece of ground"
+  },
+  "editor.sprite_studio.ground.piece.flat": "Flat",
+  "@editor.sprite_studio.ground.piece.flat": {
+    "description": "Ready piece of ground"
+  },
+  "editor.sprite_studio.ground.piece.gentle": "Gentle slope",
+  "@editor.sprite_studio.ground.piece.gentle": {
+    "description": "Ready piece of ground"
+  },
+  "editor.sprite_studio.ground.piece.steep": "Steep slope",
+  "@editor.sprite_studio.ground.piece.steep": {
+    "description": "Ready piece of ground"
+  },
+  "editor.sprite_studio.ground.piece.hill": "Hill",
+  "@editor.sprite_studio.ground.piece.hill": {
+    "description": "Ready piece of ground"
+  },
+  "editor.sprite_studio.ground.piece.half_pipe": "Half pipe",
+  "@editor.sprite_studio.ground.piece.half_pipe": {
+    "description": "Ready piece of ground: a valley shaped like half a pipe"
+  },
+  "editor.sprite_studio.ground.piece.ceiling": "Ceiling",
+  "@editor.sprite_studio.ground.piece.ceiling": {
+    "description": "Ready piece of ground that hangs from above"
+  },
+  "editor.sprite_studio.ground.refusal.full": "This level has no room for another new piece. Use one it already has, or change it everywhere.",
+  "@editor.sprite_studio.ground.refusal.full": {
+    "description": "Shown when painting one place would need more new pieces than a level can hold; nothing has changed"
+  },
+  "editor.sprite_studio.ground.refusal.shapes": "This level has no room for another new shape. The ready pieces need the least.",
+  "@editor.sprite_studio.ground.refusal.shapes": {
+    "description": "Shown when a hand-made shape does not fit any more; nothing has changed"
+  },
+  "editor.sprite_studio.ground.refusal.colors": "The game needs the colours of this tile, so it stays as it was.",
+  "@editor.sprite_studio.ground.refusal.colors": {
+    "description": "Shown when a tile is drawn in colours a creator may not use; nothing has changed"
+  },
+  "editor.sprite_studio.ground.moving.here": "This tile moves in play. Where you paint it, it stands still.",
+  "@editor.sprite_studio.ground.moving.here": {
+    "description": "Side panel of the ground painter while the pointer is on a tile that the game keeps redrawing, such as a waterfall or a flower, and edits change one place only. Replaces the line that says in how many places the tile is"
+  },
+  "editor.sprite_studio.ground.moving.everywhere": "This tile moves in play. You can paint it in one place, but not everywhere.",
+  "@editor.sprite_studio.ground.moving.everywhere": {
+    "description": "Side panel of the ground painter while the pointer is on a tile that the game keeps redrawing, such as a waterfall or a flower, and edits would change every place"
+  },
+  "editor.sprite_studio.ground.refusal.moving": "This tile moves in play, so it can't be changed everywhere. Change it only here, or turn off Moving tiles in the level settings.",
+  "@editor.sprite_studio.ground.refusal.moving": {
+    "description": "Shown when a creator paints a tile that the game keeps redrawing while edits change every place; the tile stays as it was. 'Moving tiles' is the name of a level setting (editor.level_settings.moving_tiles)"
+  },
+  "editor.sprite_studio.ground.refusal.nothing_there": "You can't paint on this spot.",
+  "@editor.sprite_studio.ground.refusal.nothing_there": {
+    "description": "Shown when a place in the level has no piece to paint on"
+  },
+  "editor.sprite_studio.ground.refusal.nothing_marked": "Mark an area with the Select tool first.",
+  "@editor.sprite_studio.ground.refusal.nothing_marked": {
+    "description": "Shown when copying, cutting or clearing part of the level before any part was marked; Select is the name of a tool"
+  },
+  "editor.sprite_studio.behaviour.switch": "Works as a switch",
+  "@editor.sprite_studio.behaviour.switch": {
+    "description": "What a sprite does: pressing it turns coloured blocks on or off"
+  },
+  "editor.sprite_studio.behaviour.maker": "Sends out sprites",
+  "@editor.sprite_studio.behaviour.maker": {
+    "description": "What a sprite does: sends out copies of another sprite again and again, such as a cannon or a cloud"
+  },
+  "editor.sprite_studio.behaviours.enemies": "Enemies and dangers",
+  "@editor.sprite_studio.behaviours.enemies": {
+    "description": "Heading over the choices for what a sprite does: things that hurt the player"
+  },
+  "editor.sprite_studio.behaviours.blocks": "Blocks and gadgets",
+  "@editor.sprite_studio.behaviours.blocks": {
+    "description": "Heading over the choices for what a sprite does: things to stand on, bounce on or press"
+  },
+  "editor.sprite_studio.behaviours.others": "Finds, friends and more",
+  "@editor.sprite_studio.behaviours.others": {
+    "description": "Heading over the choices for what a sprite does: things to collect, characters who talk, decorations and the like"
+  },
+  "editor.sprite_studio.setting.throws": "What it throws",
+  "@editor.sprite_studio.setting.throws": {
+    "description": "Which other sprite an enemy throws"
+  },
+  "editor.sprite_studio.setting.sends": "What it sends out",
+  "@editor.sprite_studio.setting.sends": {
+    "description": "Which other sprite this one sends out"
+  },
+  "editor.sprite_studio.setting.appears": "What appears",
+  "@editor.sprite_studio.setting.appears": {
+    "description": "Which other sprite appears after the enemy is beaten, the item collected or the talk over"
+  },
+  "editor.sprite_studio.hint.partner": "Choose the sprite with the arrows.",
+  "@editor.sprite_studio.hint.partner": {
+    "description": "Shown while no other sprite has been chosen to be sent out or to appear"
+  },
+  "editor.sprite_studio.hint.no_partner": "Make another sprite first. Then you can choose it here.",
+  "@editor.sprite_studio.hint.no_partner": {
+    "description": "Shown when the project has no other sprite that could be sent out or appear"
+  },
+  "editor.sprite_studio.more_settings": "More settings",
+  "@editor.sprite_studio.more_settings": {
+    "description": "Button that shows the rarer settings of what a sprite does"
+  },
+  "editor.sprite_studio.fewer_settings": "Fewer settings",
+  "@editor.sprite_studio.fewer_settings": {
+    "description": "Button that hides the rarer settings of what a sprite does"
+  },
+  "editor.sprite_studio.no_room_to_return": "There is no room to bring {name} back. Delete a sprite you no longer need, then try again.",
+  "@editor.sprite_studio.no_room_to_return": {
+    "description": "Shown when undo in the level cannot return a deleted sprite because the project is full; {name} is the sprite",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editor.sprite_studio.delete.used": "{count, plural, one {{names} uses {name} and will go on without it.} other {{names} use {name} and will go on without it.}}",
+  "@editor.sprite_studio.delete.used": {
+    "description": "Part of the question before deleting a sprite that others throw or send out; {name} is the sprite to delete, {names} a ready-made list of those that use it, and {count} how many there are",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      },
+      "names": {
+        "type": "String",
+        "example": "Grumble, Puff"
+      },
+      "name": {
+        "type": "String",
+        "example": "Dawdle"
+      }
+    }
+  },
+  "editor.sprite_studio.delete.more": "{count, plural, one {# more} other {# more}}",
+  "@editor.sprite_studio.delete.more": {
+    "description": "The end of a list of sprite names that is too long to show whole, as in \"Snail, Frog, Cannon and 2 more\"",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "editor.sprite_studio.sound.usual": "The usual sound",
+  "@editor.sprite_studio.sound.usual": {
+    "description": "A choice in a list of sounds for a drawn sprite: whatever a sprite like this sounds like when nothing is chosen"
+  },
+  "editor.sprite_studio.sound.none": "No sound",
+  "@editor.sprite_studio.sound.none": {
+    "description": "A choice in a list of sounds for a drawn sprite: it stays silent"
+  },
+  "editor.sprite_studio.sound.jump": "Jump",
+  "@editor.sprite_studio.sound.jump": {
+    "description": "Name of a sound in a list: the character's jump"
+  },
+  "editor.sprite_studio.sound.spring": "Boing",
+  "@editor.sprite_studio.sound.spring": {
+    "description": "Name of a sound in a list: a metal spring that bounces the player. A playful sound word is best"
+  },
+  "editor.sprite_studio.sound.bumper": "Bumper",
+  "@editor.sprite_studio.sound.bumper": {
+    "description": "Name of a sound in a list: a round pinball bumper"
+  },
+  "editor.sprite_studio.sound.hit": "Clonk",
+  "@editor.sprite_studio.sound.hit": {
+    "description": "Name of a sound in a list: the dull metal knock of hitting a boss. A playful sound word is best"
+  },
+  "editor.sprite_studio.sound.whoosh": "Whoosh",
+  "@editor.sprite_studio.sound.whoosh": {
+    "description": "Name of a sound in a list: something shooting off fast. A playful sound word is best"
+  },
+  "editor.sprite_studio.sound.fire": "Fire",
+  "@editor.sprite_studio.sound.fire": {
+    "description": "Name of a sound in a list: a burst of flame"
+  },
+  "editor.sprite_studio.sound.bubble": "Bubble",
+  "@editor.sprite_studio.sound.bubble": {
+    "description": "Name of a sound in a list: breathing in an air bubble under water"
+  },
+  "editor.sprite_studio.sound.splash": "Splash",
+  "@editor.sprite_studio.sound.splash": {
+    "description": "Name of a sound in a list: falling into water"
+  },
+  "editor.sprite_studio.sound.click": "Click",
+  "@editor.sprite_studio.sound.click": {
+    "description": "Name of a sound in a list: a very short click, as of a button"
+  },
+  "editor.sprite_studio.sound.chime": "Chime",
+  "@editor.sprite_studio.sound.chime": {
+    "description": "Name of a sound in a list: the bright ping of a checkpoint"
+  },
+  "editor.sprite_studio.sound.ring": "Ring",
+  "@editor.sprite_studio.sound.ring": {
+    "description": "Name of a sound in a list: collecting one of the game's golden rings"
+  },
+  "editor.sprite_studio.sound.cash": "Cash till",
+  "@editor.sprite_studio.sound.cash": {
+    "description": "Name of a sound in a list: an old cash register"
+  },
+  "editor.sprite_studio.sound.magic": "Magic",
+  "@editor.sprite_studio.sound.magic": {
+    "description": "Name of a sound in a list: the shimmer of jumping into a giant ring"
+  },
+  "editor.sprite_studio.sound.pop": "Pop",
+  "@editor.sprite_studio.sound.pop": {
+    "description": "Name of a sound in a list: the short pop of a beaten enemy. A playful sound word is best"
+  },
+  "editor.sprite_studio.sound.crumble": "Crumbling",
+  "@editor.sprite_studio.sound.crumble": {
+    "description": "Name of a sound in a list: rock breaking up and falling"
+  },
+  "editor.sprite_studio.sound.boom": "Boom",
+  "@editor.sprite_studio.sound.boom": {
+    "description": "Name of a sound in a list: an explosion. A playful sound word is best"
+  },
+  "editor.sprite_studio.sound.when_throwing": "Sound when it throws",
+  "@editor.sprite_studio.sound.when_throwing": {
+    "description": "Setting of a drawn enemy: the sound it makes each time it throws something. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_hopping": "Sound when it hops",
+  "@editor.sprite_studio.sound.when_hopping": {
+    "description": "Setting of a drawn enemy that hops: the sound of each hop. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_bouncing": "Sound when it bounces you",
+  "@editor.sprite_studio.sound.when_bouncing": {
+    "description": "Setting of a drawn spring: the sound as it throws the player into the air. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_falling": "Sound when it falls",
+  "@editor.sprite_studio.sound.when_falling": {
+    "description": "Setting of a drawn platform that drops soon after the player lands on it. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_collected": "Sound when you collect it",
+  "@editor.sprite_studio.sound.when_collected": {
+    "description": "Setting of a drawn item: the sound as the player picks it up. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_talking": "Sound when it talks",
+  "@editor.sprite_studio.sound.when_talking": {
+    "description": "Setting of a drawn character: the sound as its speech bubble opens. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_pressed": "Sound when you press it",
+  "@editor.sprite_studio.sound.when_pressed": {
+    "description": "Setting of a drawn switch: the sound as the player presses it. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_sending": "Sound when it sends one out",
+  "@editor.sprite_studio.sound.when_sending": {
+    "description": "Setting of a drawn sprite that sends out copies of another sprite: the sound each time one comes out. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.when_beaten": "Sound when you beat it",
+  "@editor.sprite_studio.sound.when_beaten": {
+    "description": "Setting of a drawn enemy: the sound as the player defeats it. The value beside it is the name of a sound"
+  },
+  "editor.sprite_studio.sound.hint": "Press a sound to hear it.",
+  "@editor.sprite_studio.sound.hint": {
+    "description": "Line over a list of sounds; pressing one plays it without choosing it yet"
+  },
+  "editor.sprite_studio.sound.take": "Use this sound",
+  "@editor.sprite_studio.sound.take": {
+    "description": "Button under a list of sounds: the sprite gets the sound that was heard last"
+  }
+}

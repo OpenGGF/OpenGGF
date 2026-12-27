@@ -301,7 +301,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
 
     @Override
     public ObjectRegistry createObjectRegistry() {
-        if (objectRegistry == null) objectRegistry = new SonicCdObjectRegistry();
+        if (objectRegistry == null) objectRegistry = new SonicCdObjectRegistry(objectArt);
         return objectRegistry;
     }
 

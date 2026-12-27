@@ -330,7 +330,9 @@ There are 1–256 unique IDs and normalized baked-definition paths. Every next l
 must name the following entry and the last must be null. Unknown fields, mixed
 hosts and different required teams are errors. Normal mod scanning validates the
 assets and registers the existing multi-act contribution in the owner's transaction;
-no code trust or generated Java is needed. Completion ends at credits. Built-in
+no code trust or generated Java is needed. **Play** in **Mods** starts at the first
+level, writes no save slot and shows the title after the last one.
+New Game stays the stock game. Built-in
 host gizmos and bounded Stageplay dependencies are included; external creator
 object/track dependencies still require a separately authored package.
 
@@ -342,7 +344,7 @@ file through the content importer and saving it again preserves the reference;
 reopening/playtesting still requires the matching USA disc. The reference contains no media path or payload. Saved authoring snapshots can
 contain ROM-derived pixels; their original redistribution rights still apply. Zone, act and period selection creates a native stage copy.
 
-Use [Export native project](../guide/creating/level-editor.md#sonic-cd-native-projects)
+Use [Export native project](../guide/creating/level-editor-reference.md#sonic-cd-native-projects)
 to share source-backed edits in a folder or ZIP. The recipient opens the package in
 the content importer and supplies the matching disc. Packages carry `native-project.json`
 and load as editor projects. Separately authored CD zones use the flat mod level

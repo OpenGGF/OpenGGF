@@ -83,6 +83,19 @@ public class SwScrlGumball extends AbstractZoneScrollHandler
     private short vscrollFactorFG;
 
     private final ScrollEffectComposer composer = new ScrollEffectComposer();
+    private boolean detachedPresentation;
+
+    /** Moves as it does without its machine, whatever game is open meanwhile. */
+    public static SwScrlGumball detachedPresentation() {
+        var scroll = new SwScrlGumball();
+        scroll.detachedPresentation = true;
+        return scroll;
+    }
+
+    private GumballMachineObjectInstance machine() {
+        LevelManager level = detachedPresentation ? null : GameServices.levelOrNull();
+        return level == null ? null : GumballMachineObjectInstance.current(level.getObjectManager());
+    }
 
     @Override
     public void update(int[] horizScrollBuf,
@@ -111,10 +124,7 @@ public class SwScrlGumball extends AbstractZoneScrollHandler
         // ROM Gumball_SetUpVScroll: compute machine-tracked strip Y value.
         // d1 = cameraY + $C8 - machineY_saved.  (Use the drifted currentY so
         // the body tiles follow the machine as it sinks when gumballs drop.)
-        LevelManager level = GameServices.levelOrNull();
-        GumballMachineObjectInstance machine = level == null
-                ? null
-                : GumballMachineObjectInstance.current(level.getObjectManager());
+        GumballMachineObjectInstance machine = machine();
         if (machine == null) {
             // Fall back to flat FG VScroll when no machine is present.
             fgColumnsActive = false;
@@ -162,11 +172,7 @@ public class SwScrlGumball extends AbstractZoneScrollHandler
     @Override
     public com.openggf.level.scroll.ScrollProjectionPhase captureProjection(
             com.openggf.level.scroll.ScrollProjectionContext context) {
-        LevelManager level = GameServices.levelOrNull();
-        GumballMachineObjectInstance machine =
-                level == null
-                        ? null
-                        : GumballMachineObjectInstance.current(level.getObjectManager());
+        GumballMachineObjectInstance machine = machine();
         Integer machineY = machine == null ? null : machine.getCurrentY();
         return view -> {
             int[] words = new int[view.height()];

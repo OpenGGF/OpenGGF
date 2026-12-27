@@ -6,11 +6,15 @@ import com.openggf.game.GameServices;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteWrite;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.difficulty.SandopolisChallengeRecipe;
 import com.openggf.game.sonic3k.bonusstage.slots.S3kSlotBonusStageRuntime;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.game.sonic3k.runtime.FbzZoneRuntimeState;
+import com.openggf.game.sonic3k.runtime.HpzZoneRuntimeState;
+import com.openggf.game.sonic3k.scroll.SwScrlIcz;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.AuthoredRules;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
 import com.openggf.level.WaterSystem;
@@ -38,6 +42,8 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
     private final PaletteOwnershipRegistry paletteRegistry;
     private final boolean localPaletteRegistry;
     private final Palette[] explicitUnderwaterPalettes;
+    /** A level that somebody made from this act: none of the act's events run there, and its colours are in their ordinary state. */
+    private final boolean madeLevel;
     private final List<PaletteCycle> cycles;
     /** Largest fire-branch counters+$02 ($36) plus the 6 bytes the normal branch reads. */
     private static final int AIZ1_SECONDARY_ROM_READ_BYTES = 0x36 + 6;
@@ -75,6 +81,7 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
         this.paletteRegistry = paletteRegistry != null ? paletteRegistry : new PaletteOwnershipRegistry();
         this.localPaletteRegistry = paletteRegistry == null;
         this.explicitUnderwaterPalettes = explicitUnderwaterPalettes;
+        this.madeLevel = AuthoredRules.settings(level).source() != null;
         this.cycles = loadCycles(reader, zoneIndex, actIndex);
     }
 
@@ -128,10 +135,38 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
             return explicitUnderwaterPalettes;
         }
         WaterSystem water = GameServices.waterOrNull();
+        if (madeLevel) {
+            // Its water has the colours of Hydrocity Act 1, whatever stage the level is made from.
+            var manager = GameServices.levelOrNull();
+            return water == null || manager == null || zoneIndex != Sonic3kZoneIds.ZONE_HCZ ? null
+                    : water.getUnderwaterPalette(manager.getFeatureZoneId(), manager.getFeatureActId());
+        }
         if (water != null) {
             return water.getUnderwaterPalette(zoneIndex, actIndex);
         }
         return null;
+    }
+
+    /** One mask of colour numbers for each palette line that the cycles of {@link #loadCycles} write in a level made from an act. */
+    static int[] cycledColors(int zone, int act) {
+        return switch (zone) {
+            case Sonic3kZoneIds.ZONE_AIZ -> act == 0 ? new int[] {0, 0, 0x7800, 0x7000} : new int[] {0, 0, 0x4110, 0xF802};
+            case Sonic3kZoneIds.ZONE_HCZ -> act == 0 ? new int[] {0, 0, 0x0078, 0} : new int[4];
+            case Sonic3kZoneIds.ZONE_CNZ -> new int[] {0, 0, 0x0F80, 0x0E00};
+            case Sonic3kZoneIds.ZONE_ICZ -> new int[] {0, 0, 0xF000, 0xF000};
+            case Sonic3kZoneIds.ZONE_LBZ -> new int[] {0, 0, 0x0700, 0};
+            case Sonic3kZoneIds.ZONE_SOZ -> new int[] {0, 0, 0xF000, 0};
+            case Sonic3kZoneIds.ZONE_LRZ -> act == 0 ? new int[] {0, 0, 0x081E, 0x0006} : new int[] {0, 0, 0x001E, 0x7806};
+            case Sonic3kZoneIds.ZONE_DEZ -> new int[] {0, 0, 0x7F00, act == 0 ? 0xF000 : 0};
+            case Sonic3kZoneIds.ZONE_BPZ -> new int[] {0, 0, 0xE000, 0x001C};
+            case Sonic3kZoneIds.ZONE_CGZ -> new int[] {0, 0, 0x003C, 0};
+            case Sonic3kZoneIds.ZONE_EMZ -> new int[] {0, 0, 0x4000, 0x0600};
+            case Sonic3kZoneIds.ZONE_GLOWING_SPHERE -> new int[] {0, 0, 0xFFFE, 0x7F00};
+            case Sonic3kZoneIds.ZONE_SLOT_MACHINE -> new int[] {0, 0, 0x7C00, 0x4000};
+            case Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ -> act == 0 ? new int[] {0, 0, 0x001E, 0} : new int[] {0, 0, 0, 0x0006};
+            case Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA -> act == 1 ? new int[] {0, 0, 0, 0x0006} : new int[4];
+            default -> new int[4];
+        };
     }
 
     private List<PaletteCycle> loadCycles(RomByteReader reader, int zoneIndex, int actIndex) {
@@ -168,7 +203,8 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
                 break;
 
             case 0x08: // AnPal_SOZ1 / AnPal_SOZ2 shared light and sand counters.
-                if (actIndex == 0) {
+                // Without the light that goes out over time, the sand of both acts runs through the same colours.
+                if (actIndex == 0 || madeLevel) {
                     list.add(new Soz1Cycle(reader.slice(Sonic3kConstants.ANPAL_SOZ1_ADDR,
                             Sonic3kConstants.ANPAL_SOZ1_SIZE)));
                 } else {
@@ -217,7 +253,7 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
                     byte[] hpzData = safeSlice(reader, Sonic3kConstants.ANPAL_HPZ_ADDR,
                             Sonic3kConstants.ANPAL_HPZ_SIZE);
                     if (hpzData.length >= Sonic3kConstants.ANPAL_HPZ_SIZE) {
-                        list.add(new HpzCycle(hpzData));
+                        list.add(new HpzCycle(hpzData, madeLevel));
                     }
                 }
                 break;
@@ -247,7 +283,7 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
                     AIZ1_SECONDARY_ROM_READ_BYTES);
             list.add(new Aiz1Cycle(anPalRam, waterfallData,
                     secondaryRomRead.length == AIZ1_SECONDARY_ROM_READ_BYTES ? secondaryRomRead : secondaryData,
-                    introData1, introData2));
+                    introData1, introData2, madeLevel));
         }
     }
 
@@ -258,14 +294,16 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
         byte[] torchPreData = safeSlice(reader, Sonic3kConstants.ANPAL_AIZ2_4_ADDR, Sonic3kConstants.ANPAL_AIZ2_4_SIZE);
         byte[] torchPostData = safeSlice(reader, Sonic3kConstants.ANPAL_AIZ2_5_ADDR, Sonic3kConstants.ANPAL_AIZ2_5_SIZE);
 
+        // What AnPal_AIZ2 does at its beginning and past the bombing belongs to the places of the act.
+        boolean placed = !madeLevel || Sonic3kPatternAnimator.startsAtFirstTree(level);
         if (waterData.length >= Sonic3kConstants.ANPAL_AIZ2_1_SIZE
                 && tricklePreData.length >= Sonic3kConstants.ANPAL_AIZ2_2_SIZE
                 && tricklePostData.length >= Sonic3kConstants.ANPAL_AIZ2_3_SIZE) {
-            list.add(new Aiz2WaterCycle(anPalRam, waterData, tricklePreData, tricklePostData));
+            list.add(new Aiz2WaterCycle(anPalRam, waterData, tricklePreData, tricklePostData, placed));
         }
         if (torchPreData.length >= Sonic3kConstants.ANPAL_AIZ2_4_SIZE
                 && torchPostData.length >= Sonic3kConstants.ANPAL_AIZ2_5_SIZE) {
-            list.add(new Aiz2TorchCycle(anPalRam, torchPreData, torchPostData));
+            list.add(new Aiz2TorchCycle(anPalRam, torchPreData, torchPostData, placed));
         }
     }
 
@@ -276,7 +314,7 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
         }
         byte[] waterData = safeSlice(reader, Sonic3kConstants.ANPAL_HCZ1_ADDR, Sonic3kConstants.ANPAL_HCZ1_SIZE);
         if (waterData.length >= Sonic3kConstants.ANPAL_HCZ1_SIZE) {
-            list.add(new HczCycle(waterData));
+            list.add(new HczCycle(waterData, madeLevel));
         }
     }
 
@@ -306,7 +344,7 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
                 && data2.length >= Sonic3kConstants.ANPAL_ICZ_2_SIZE
                 && data3.length >= Sonic3kConstants.ANPAL_ICZ_3_SIZE
                 && data4.length >= Sonic3kConstants.ANPAL_ICZ_4_SIZE) {
-            list.add(new IczCycle(data1, data2, data3, data4));
+            list.add(new IczCycle(data1, data2, data3, data4, madeLevel ? actIndex : -1));
         }
     }
 
@@ -553,8 +591,9 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
         private boolean introFlagDecided;
 
         Aiz1Cycle(Sonic3kGlobalAnimationState ram, byte[] waterfallData, byte[] secondaryData,
-                  byte[] introData1, byte[] introData2) {
+                  byte[] introData1, byte[] introData2, boolean afterIntro) {
             this.ram = ram;
+            introFlag = !afterIntro;
             this.waterfallData = waterfallData;
             this.secondaryData = secondaryData;
             this.introData1 = introData1;
@@ -691,6 +730,8 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
         private final byte[] waterData;       // 32 bytes: 4 frames × 8 bytes
         private final byte[] tricklePreData;  // 48 bytes: 8 frames × 6 bytes
         private final byte[] tricklePostData; // 48 bytes: 8 frames × 6 bytes
+        /** Whether the level still has the places that the camera rules are about. */
+        private final boolean placed;
         // Palette_cycle_counter1 / counter0 / counters+$02, inherited from AnPal_AIZ1
         // across the seamless act reload (the bank is cleared only at Level loc_60DE).
         private final Sonic3kGlobalAnimationState ram;
@@ -698,8 +739,9 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
         private boolean dirty3;
 
         Aiz2WaterCycle(Sonic3kGlobalAnimationState ram, byte[] waterData, byte[] tricklePreData,
-                       byte[] tricklePostData) {
+                       byte[] tricklePostData, boolean placed) {
             this.ram = ram;
+            this.placed = placed;
             this.waterData = waterData;
             this.tricklePreData = tricklePreData;
             this.tricklePostData = tricklePostData;
@@ -710,7 +752,7 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
             GraphicsManager gm = GameServices.graphics();
             // AnPal_AIZ2: subq.w #1,(Palette_cycle_counter1) / bpl.s / reload 5 (sonic3k.asm:3296-3298)
             if (ram.expirePaletteCycleCounter1(5)) {
-                int cameraX = GameServices.camera().getX() & 0xFFFF;
+                int cameraX = placed ? GameServices.camera().getX() & 0xFFFF : 0x1C0;
 
                 // Cycle A: water → palette 3, colors 12-15
                 int d0 = ram.paletteCycleCounter0() & 0x18;
@@ -785,12 +827,14 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
     private static class Aiz2TorchCycle extends PaletteCycle {
         private final byte[] torchPreData;   // 52 bytes: 26 frames × 2 bytes
         private final byte[] torchPostData;  // 52 bytes: 26 frames × 2 bytes
+        private final boolean placed;
         // Palette_cycle_counters+$08 (timer) / +$04 (counter) in the shared AnPal bank.
         private final Sonic3kGlobalAnimationState ram;
         private boolean dirty;
 
-        Aiz2TorchCycle(Sonic3kGlobalAnimationState ram, byte[] torchPreData, byte[] torchPostData) {
+        Aiz2TorchCycle(Sonic3kGlobalAnimationState ram, byte[] torchPreData, byte[] torchPostData, boolean placed) {
             this.ram = ram;
+            this.placed = placed;
             this.torchPreData = torchPreData;
             this.torchPostData = torchPostData;
         }
@@ -800,7 +844,7 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
             GraphicsManager gm = GameServices.graphics();
             // loc_22F6: subq.w #1,(Palette_cycle_counters+$08) / bpl.s / reload 1 (sonic3k.asm:3327-3329)
             if (ram.expirePaletteCycleWord(8, 1)) {
-                int cameraX = GameServices.camera().getX() & 0xFFFF;
+                int cameraX = placed ? GameServices.camera().getX() & 0xFFFF : 0x1C0;
 
                 int d0 = ram.paletteCycleWord(4);
                 int counter = (d0 + 2) & 0xFFFF;
@@ -850,8 +894,10 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
         // Routine 0 = watch for cave entry, routine 2 = watch for exit, routine 4 = idle
         private int resizeRoutine;
 
-        HczCycle(byte[] waterData) {
+        HczCycle(byte[] waterData, boolean madeLevel) {
             this.waterData = waterData;
+            // The light of the first cave belongs to its place in the act.
+            if (madeLevel) resizeRoutine = 4;
         }
 
         @Override
@@ -1068,8 +1114,11 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
 
         private boolean dirty2;
         private boolean dirty3;
+        /** The act that a level is made from; -1 in the act itself, whose events know whether the player is indoors. */
+        private final int madeFromAct;
 
-        IczCycle(byte[] data1, byte[] data2, byte[] data3, byte[] data4) {
+        IczCycle(byte[] data1, byte[] data2, byte[] data3, byte[] data4, int madeFromAct) {
+            this.madeFromAct = madeFromAct;
             this.data1 = data1;
             this.data2 = data2;
             this.data3 = data3;
@@ -1180,6 +1229,10 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
         }
 
         private boolean isIndoorPaletteCyclingActive() {
+            if (madeFromAct >= 0) {
+                var camera = GameServices.camera();
+                return SwScrlIcz.showsCaves(madeFromAct, camera.getX(), camera.getY());
+            }
             try {
                 return S3kRuntimeStates.currentIcz(GameServices.zoneRuntimeRegistry())
                         .map(state -> state.isIndoorPaletteCyclingActive())
@@ -1846,9 +1899,22 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
     // because Obj_HPZMasterEmerald and the HPZ teleporter write them.
     private static class HpzCycle extends PaletteCycle {
         private final byte[] hpzData; // AnPal_PalHPZ: 10 frames x 4 bytes
+        /** In a level made from the act nothing else writes the counters, so they live here. */
+        private final boolean alone;
+        private int timer;
+        private int counter;
 
-        HpzCycle(byte[] hpzData) {
+        HpzCycle(byte[] hpzData, boolean alone) {
             this.hpzData = hpzData;
+            this.alone = alone;
+        }
+
+        private int tickAlone() {
+            if (--timer >= 0) return -1;
+            timer = HpzZoneRuntimeState.PALETTE_CYCLE_PERIOD;
+            int offset = counter;
+            counter = (counter + HpzZoneRuntimeState.PALETTE_CYCLE_STEP) % HpzZoneRuntimeState.PALETTE_CYCLE_WRAP;
+            return offset;
         }
 
         @Override
@@ -1857,10 +1923,10 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
                 return;
             }
             var state = S3kRuntimeStates.currentHpz(GameServices.zoneRuntimeRegistry()).orElse(null);
-            if (state == null) {
+            if (state == null && !alone) {
                 return;
             }
-            int offset = state.tickPaletteCycle();
+            int offset = state == null ? tickAlone() : state.tickPaletteCycle();
             if (offset < 0) {
                 return;
             }

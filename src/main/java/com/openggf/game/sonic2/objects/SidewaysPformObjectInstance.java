@@ -155,7 +155,7 @@ public class SidewaysPformObjectInstance extends AbstractObjectInstance
             return;
         }
         initialized = true;
-        this.isMcz = services().currentLevel() != null && services().romZoneId() == Sonic2Constants.ZONE_MYSTIC_CAVE;
+        this.isMcz = services().currentLevel() != null && com.openggf.level.AuthoredRules.homeZone(services()) == Sonic2Constants.ZONE_MYSTIC_CAVE;
         init();
     }
 

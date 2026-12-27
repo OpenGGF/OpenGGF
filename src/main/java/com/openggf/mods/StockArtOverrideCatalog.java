@@ -233,6 +233,7 @@ public final class StockArtOverrideCatalog {
             "ooz_launcher_vert",
             "ooz_pressure_spring",
             "ooz_sliding_spike",
+            "ooz_swinging_platform",
             "pipe_exit_spring",
             "rexon",
             "seesaw",

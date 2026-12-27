@@ -1,6 +1,7 @@
 package com.openggf.editor.project;
 
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.MusicReference;
 import com.openggf.game.ZoneKey;
@@ -15,7 +16,9 @@ import com.openggf.level.MutableLevel;
 import com.openggf.mods.code.ModLevelExportStagingValidator;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
@@ -39,6 +42,12 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
 
     public static EditorProjectRuntimeModule prepare(GameModule base, EditorProjectDocument document,
                                                      int spawnX, int spawnY) throws IOException {
+        return prepare(base, document, spawnX, spawnY, false);
+    }
+
+    public static EditorProjectRuntimeModule prepare(GameModule base, EditorProjectDocument document,
+                                                     int spawnX, int spawnY,
+                                                     boolean useFallbackStockMusic) throws IOException {
         Objects.requireNonNull(base); Objects.requireNonNull(document);
         if (document.nativeSource() != null) {
             if (base.getGameId() != document.metadata().gameId()) throw new IOException("Project game does not match the active host");
@@ -68,10 +77,23 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
         var resources = document.level().getObjects().stream().map(com.openggf.level.objects.ObjectSpawn::authoredProperties)
                 .filter(properties -> properties instanceof com.openggf.level.objects.authored.AuthoredObjectProperties.StageplayTrigger)
                 .map(properties -> ((com.openggf.level.objects.authored.AuthoredObjectProperties.StageplayTrigger)properties).resource()).distinct().toList();
-        if (!resources.isEmpty() && document.path() == null) throw new IOException("Save the project to resolve Stageplay resources");
-        var scenes = resources.isEmpty() ? null : com.openggf.mods.code.AuthoredStageplayServices.prepareForEditor(
-                document.path().getParent(), metadata.gameId().code(), resources);
-        return new EditorProjectRuntimeModule(base, metadata, data, spawnX, spawnY, scenes);
+        if (!resources.isEmpty() && document.assetDirectory() == null) throw new IOException("Save the project to resolve Stageplay resources");
+        var scenes = resources.isEmpty() ? null : prepareScenes(document.assetDirectory(), metadata.gameId(), resources);
+        return new EditorProjectRuntimeModule(base, metadata, data, spawnX, spawnY, scenes, useFallbackStockMusic);
+    }
+
+    /** Reads the scenes from a copy of just their own files; the project's folder may hold anything else. */
+    private static com.openggf.mods.code.AuthoredStageplayServices.Prepared prepareScenes(Path folder, GameId game, List<String> scenes)
+            throws IOException {
+        Path copy = Files.createTempDirectory("openggf-scenes-").toRealPath();
+        try {
+            EditorCampaignResources.copy(folder, copy, scenes);
+            return com.openggf.mods.code.AuthoredStageplayServices.prepareForEditor(copy, game.code(), scenes);
+        } finally {
+            try (var files = Files.walk(copy)) {
+                for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(file);
+            }
+        }
     }
 
     public static FullLevelExporter.ExportRequest request(EditorProjectDocument document, Path output,
@@ -80,7 +102,7 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
             throw new IllegalArgumentException("Native-source projects cannot use flat level-directory export; retain the .ogfproject source contract");
         var m = document.metadata();
         return new FullLevelExporter.ExportRequest(output, m.name(), DATA_ZONE_INDEX, LEVEL_INDEX,
-                startX, startY, m.music(), m.gameId(), m.objectZoneSet(), m.settings());
+                startX, startY, m.music(), m.gameId(), m.objectZoneSet(), document.playSettings());
     }
 
     private EditorProjectRuntimeModule(GameModule base, EditorProjectDocument document, int x, int y) throws IOException {
@@ -95,17 +117,25 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
 
     private EditorProjectRuntimeModule(GameModule base, EditorProjectMetadata metadata,
                                        ModZoneLevelData data, int startX, int startY,
-                                       com.openggf.mods.code.AuthoredStageplayServices.Prepared scenes) {
+                                       com.openggf.mods.code.AuthoredStageplayServices.Prepared scenes,
+                                       boolean useFallbackStockMusic) {
         super(base, "editor-project");
         this.data = data;
         this.scenes = scenes;
-        var descriptor = new ProjectAct(LEVEL_INDEX, startX, startY);
+        var descriptor = new ProjectAct(LEVEL_INDEX, startX, startY, metadata.name());
         var contribution = new ModZoneRuntimeContribution(OWNER, "project", data,
                 base.getModZoneAdapter().runtimeProfile(OWNER, data));
-        MusicReference music = metadata.music() instanceof FullLevelExporter.ExportMusic.Stock stock
-                ? MusicReference.stock(stock.id())
-                : MusicReference.namespaced(((FullLevelExporter.ExportMusic.Track) metadata.music()).owner(),
-                        ((FullLevelExporter.ExportMusic.Track) metadata.music()).localName());
+        MusicReference music;
+        if (metadata.music() instanceof FullLevelExporter.ExportMusic.Stock stock) {
+            music = MusicReference.stock(stock.id());
+        } else if (useFallbackStockMusic) {
+            int srcZone = Math.clamp(metadata.sourceZone(), 0, base.getZoneRegistry().getZoneCount() - 1);
+            int srcAct = Math.clamp(metadata.sourceAct(), 0, base.getZoneRegistry().getActCount(srcZone) - 1);
+            music = base.getZoneRegistry().getMusicReference(srcZone, srcAct);
+        } else {
+            var track = (FullLevelExporter.ExportMusic.Track) metadata.music();
+            music = MusicReference.namespaced(track.owner(), track.localName());
+        }
         zones = new ZoneRegistry() {
             @Override public int getZoneCount() { return 1; }
             @Override public int getActCount(int zone) { check(zone, 0); return 1; }
@@ -178,8 +208,14 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
         if (nativeSource != null) {
             int expected = nativeTarget.levelIndex();
             if (index != expected) throw new IOException("A native project playtest owns only its source stage");
-            return base().getGameService(com.openggf.game.internal.NativeProjectHost.class)
+            var loaded = base().getGameService(com.openggf.game.internal.NativeProjectHost.class)
                     .load(nativeSource, nativeSnapshot, nativeStartX, nativeStartY);
+            if (loaded instanceof com.openggf.level.AbstractLevel level) {
+                com.openggf.level.AuthoredRules.install(level,nativeMetadata.settings());
+                com.openggf.level.LevelCreations.installLooks(level, com.openggf.level.LevelCreations.looks(nativeSnapshot));
+                com.openggf.level.LevelCreations.install(level, com.openggf.level.LevelCreations.library(nativeSnapshot));
+            }
+            return loaded;
         }
         if (index != LEVEL_INDEX) throw new IOException("An editor playtest cannot load a stock campaign level");
         return base().getModZoneAdapter().load(OWNER, data);
@@ -187,5 +223,6 @@ public final class EditorProjectRuntimeModule extends DelegatingGameModule {
     @Override public int getRemappedFeatureZone(int zone, int act, int levelZone) { return nativeSource == null ? DATA_ZONE_INDEX : super.getRemappedFeatureZone(zone, act, levelZone); }
     @Override public int getRemappedFeatureAct(int zone, int act, int levelZone) { return nativeSource == null ? 0 : super.getRemappedFeatureAct(zone, act, levelZone); }
     @Override public int getRomAct(int zone, int act, int levelZone) { return nativeSource == null ? 0 : super.getRomAct(zone, act, levelZone); }
-    private record ProjectAct(int levelIndex, int startX, int startY) implements LevelDescriptor { }
+    private record ProjectAct(int levelIndex, int startX, int startY, String actName)
+            implements LevelDescriptor, com.openggf.game.internal.NamedAct { }
 }

@@ -194,7 +194,7 @@ public class Sonic1SignpostObjectInstance extends AbstractObjectInstance
         if (dx < 0 || dx >= ACTIVATION_X_RANGE) {
             return;
         }
-        activateSignpost();
+        if (com.openggf.level.AuthoredRules.tryGoal(tryServices())) activateSignpost();
     }
 
     private void activateSignpost() {

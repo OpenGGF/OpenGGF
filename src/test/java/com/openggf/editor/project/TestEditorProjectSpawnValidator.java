@@ -1,6 +1,7 @@
 package com.openggf.editor.project;
 
 import com.openggf.game.GameId;
+import com.openggf.game.session.EditorCursorState;
 import com.openggf.level.Level;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,6 +23,24 @@ class TestEditorProjectSpawnValidator {
                 () -> EditorProjectSpawnValidator.validate(level, 8, 8));
         assertTrue(failure.getMessage().contains("solid terrain"));
         assertDoesNotThrow(() -> EditorProjectSpawnValidator.validate(level, 64, 64));
+    }
+
+    @Test
+    void aPlaytestFromACursorInTheGroundStartsStraightAboveIt() {
+        Level level = level(GameId.S2, 0x3001);
+        level.getBlock(0).setChunkDesc(0, 0, new com.openggf.level.ChunkDesc(0));
+        level.getBlock(0).setChunkDesc(0, 3, new com.openggf.level.ChunkDesc(0x3001));
+        Arrays.fill(level.getSolidTile(1).heights, (byte) 16);
+        var free = new EditorCursorState(8, 20);
+        assertEquals(free, EditorProjectSpawnValidator.clearOfGround(level, free));
+        var start = EditorProjectSpawnValidator.clearOfGround(level, new EditorCursorState(8, 56));
+        assertEquals(new EditorCursorState(8, 31), start, "feet on the solid row that begins at 48");
+        assertDoesNotThrow(() -> EditorProjectSpawnValidator.validate(level, start.x(), start.y()));
+        level.getBlock(0).setChunkDesc(0, 0, new com.openggf.level.ChunkDesc(0x3001));
+        level.getBlock(0).setChunkDesc(0, 1, new com.openggf.level.ChunkDesc(0x3001));
+        level.getBlock(0).setChunkDesc(0, 2, new com.openggf.level.ChunkDesc(0x3001));
+        assertEquals(new EditorCursorState(8, 80), EditorProjectSpawnValidator.clearOfGround(level, new EditorCursorState(8, 56)),
+                "solid all the way up: the first room below");
     }
 
     @Test
@@ -71,7 +90,8 @@ class TestEditorProjectSpawnValidator {
     void nativeCameraOriginBoundsDoNotRestrictValidNativePlayerStarts() {
         Level nativeLevel = org.mockito.Mockito.spy(level(GameId.S1, 0));
         org.mockito.Mockito.doReturn(32).when(nativeLevel).getMaxY();
-        assertThrows(IllegalArgumentException.class, () -> EditorProjectSpawnValidator.validate(nativeLevel, 64, 64));
+        assertDoesNotThrow(() -> EditorProjectSpawnValidator.validate(nativeLevel, 64, 64), "the camera at 32 shows the player at 64");
+        assertThrows(IllegalArgumentException.class, () -> EditorProjectSpawnValidator.validate(nativeLevel, 64, 32 + 224));
         assertDoesNotThrow(() -> EditorProjectSpawnValidator.validateNative(nativeLevel, 64, 64));
         int width = nativeLevel.getMap().getWidth() * nativeLevel.getBlockPixelSize();
         var failure = assertThrows(IllegalArgumentException.class,

@@ -370,6 +370,7 @@ public abstract class SuperStateController {
     protected boolean isTransformationEnabled() { return true; }
 
     private boolean transformationSupported() {
+        if (com.openggf.level.AuthoredRules.disabled(player,com.openggf.game.modzone.ModLevelSettings.Rule.SUPER)) return false;
         if (!isTransformationEnabled()) return false;
         com.openggf.game.CharacterKey key = player.boundCharacterKey;
         if (key == null) return false;

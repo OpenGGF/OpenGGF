@@ -73,6 +73,15 @@ public final class HostText {
         return Holder.SHARED;
     }
 
+    /**
+     * Host text in another window's own fonts and sizes, such as the desktop editor's. The manifest
+     * has the shape of {@code fonts/host-fonts.json}; without a "native" face no pixel lettering is
+     * used. {@code scale} multiplies the pixel sizes of its OpenType faces.
+     */
+    public static HostText withFonts(String manifestResource, double scale) {
+        return new HostText(FontRegistry.read(Objects.requireNonNull(manifestResource, "manifestResource"), scale));
+    }
+
     private static <K, V> Map<K, V> lru() {
         return new LinkedHashMap<>(256, .75f, true) {
             @Override
@@ -119,6 +128,8 @@ public final class HostText {
 
     /** Lines of a block, split at CR, LF or CRLF; empty lines are kept. */
     public static List<String> lines(String text) {
+        // Nearly every label is one line, measured and drawn each frame.
+        if (text.indexOf('\n') < 0 && text.indexOf('\r') < 0) return List.of(text);
         return List.of(text.split("\\r\\n|\\r|\\n", -1));
     }
 
@@ -254,7 +265,7 @@ public final class HostText {
         boolean defaultRtl = com.ibm.icu.util.ULocale.forLocale(language.locale()).isRightToLeft();
         if (text.isEmpty())
             return new ShapedLine(text, List.of(), 0, metrics, new VisualCarets.Builder().build(text, 0), List.of(), defaultRtl);
-        if (printableAscii(text) && (!defaultRtl || text.chars().anyMatch(Character::isLetter)))
+        if (registry.nativeLettering() && printableAscii(text) && (!defaultRtl || text.chars().anyMatch(Character::isLetter)))
             return shapeAscii(text, nativeFace, metrics);
 
         List<PlacedGlyph> glyphs = new ArrayList<>();
@@ -282,6 +293,10 @@ public final class HostText {
                 if (segment.face() != null) metrics = metrics.include(segment.face().ascent(), segment.face().descent());
             }
         }
+        int overhang = 0;
+        for (PlacedGlyph glyph : glyphs)
+            if (glyph.face() == nativeFace && glyph.kind() != PlacedGlyph.Kind.SYMBOL) overhang = Math.max(overhang, nativeFace.overhang(glyph.glyph()));
+        metrics = metrics.include(nativeFace.ascent() + overhang, nativeFace.descent());
         int width = (int) Math.round(pen / 64.0);
         return new ShapedLine(text, glyphs, width, metrics, carets.build(text, width), missing,
                 !bidi.baseIsLeftToRight());

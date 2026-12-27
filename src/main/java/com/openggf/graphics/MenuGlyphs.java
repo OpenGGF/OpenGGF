@@ -12,9 +12,9 @@ package com.openggf.graphics;
  *
  * <p>Beyond printable ASCII, the same grid carries authored Cyrillic and Latin
  * letters plus accented Latin composed from a base letter and two-row marks:
- * lowercase marks use the empty rows above the x-height, while capitals take a
- * five-row form so their mark still fits the eight-pixel cell (the classic 5x7
- * LCD treatment). Marks below use row seven. A letter with two marks above, or
+ * lowercase marks use the empty rows above the x-height, while capitals keep
+ * their full height and carry the mark in the two rows {@link #above} the cell,
+ * drawn from a shared mark cell. Marks below use row seven. A letter with two marks above, or
  * a mark over an ascender, is not native; {@code HostText} falls back to a
  * bundled font for it rather than drawing a substitute. Host text reads the inventory
  * through the public lookups; atlas construction stays with {@link MenuPixelFont}.
@@ -34,10 +34,13 @@ public final class MenuGlyphs {
     private static final int[] FULL_COLUMN_POSITIONS = {0, 1, 3, 5, 6};
     private static final byte[][] ROWS = new byte[95][];
     private static final java.util.Map<Integer, byte[]> AUTHORED = new java.util.HashMap<>();
-    /** Five-row capitals that make room for a mark above; derived unless authored here. */
-    private static final java.util.Map<Integer, byte[]> SHORT_CAPITALS = new java.util.HashMap<>();
+    /** Rows of a mark over a capital, which stand above the cell. */
+    public static final int ABOVE = 2;
     private static final int[] EXTENDED;
     private static final byte[][] EXTENDED_ROWS;
+    /** The different marks over capitals, and which of them each extended letter carries (or -1). */
+    private static final byte[][] MARKS;
+    private static final byte[] EXTENDED_MARK;
 
     static final int LIGHT_SPACE_ADVANCE = 3;
     static final int BOLD_SPACE_ADVANCE = 4;
@@ -267,10 +270,6 @@ public final class MenuGlyphs {
         authored(0x044E, "000012151D1512");   // ю
         authored(0x044F, "00000F110F0509");   // я
         authored(0x0454, "00000E101C100E");   // є
-        // Capitals whose duplicate-row reduction would lose their shape.
-        shortCapital('K', "1112141A11");
-        shortCapital('R', "1E111E1211");
-        shortCapital('Z', "1F0204081F");
         EXTENDED = java.util.stream.IntStream.concat(
                         java.util.stream.IntStream.rangeClosed(0x00A0, 0x024F),
                         java.util.stream.IntStream.concat(
@@ -279,10 +278,24 @@ public final class MenuGlyphs {
                 .filter(codePoint -> index(codePoint, false) < 0 && resolve(codePoint) != null)
                 .toArray();
         EXTENDED_ROWS = new byte[EXTENDED.length][];
-        for (int i = 0; i < EXTENDED.length; i++) EXTENDED_ROWS[i] = resolve(EXTENDED[i]);
+        EXTENDED_MARK = new byte[EXTENDED.length];
+        var marks = new java.util.ArrayList<byte[]>();
+        for (int i = 0; i < EXTENDED.length; i++) {
+            byte[] rows = resolve(EXTENDED[i]);
+            EXTENDED_ROWS[i] = java.util.Arrays.copyOfRange(rows, rows.length - HEIGHT, rows.length);
+            EXTENDED_MARK[i] = -1;
+            if (rows.length == HEIGHT) continue;
+            byte[] mark = java.util.Arrays.copyOf(rows, ABOVE);
+            int known = 0;
+            while (known < marks.size() && !java.util.Arrays.equals(marks.get(known), mark)) known++;
+            if (known == marks.size()) marks.add(mark);
+            EXTENDED_MARK[i] = (byte) known;
+        }
+        MARKS = marks.toArray(byte[][]::new);
     }
 
-    static final int GLYPH_COUNT = FIRST_EXTENDED_INDEX + EXTENDED.length;
+    private static final int FIRST_MARK_INDEX = FIRST_EXTENDED_INDEX + EXTENDED.length;
+    static final int GLYPH_COUNT = FIRST_MARK_INDEX + MARKS.length;
     static final int ATLAS_ROWS = (GLYPH_COUNT + COLUMNS - 1) / COLUMNS;
     static final int ATLAS_WIDTH = COLUMNS * ADVANCE;
     static final int ATLAS_HEIGHT = ATLAS_ROWS * HEIGHT;
@@ -305,13 +318,6 @@ public final class MenuGlyphs {
 
     private static void alias(int codePoint, char ascii) {
         AUTHORED.put(codePoint, ROWS[ascii - 32]);
-    }
-
-    private static void shortCapital(int codePoint, String hexadecimalRows) {
-        if (hexadecimalRows.length() != 10) throw new IllegalArgumentException("Five capital rows required");
-        byte[] rows = new byte[5];
-        for (int i = 0; i < 5; i++) rows[i] = (byte) Integer.parseInt(hexadecimalRows.substring(i * 2, i * 2 + 2), 16);
-        SHORT_CAPITALS.put(codePoint, rows);
     }
 
     private static byte[] parse(String hexadecimalRows) {
@@ -349,8 +355,7 @@ public final class MenuGlyphs {
     public static int inkLeftIndex(Face face, int index) {
         if (face == Face.FIXED) return 0;
         if (index < 95) return face == Face.BOLD ? BOLD_LEFT[index] : LIGHT_LEFT[index];
-        int ink = 0;
-        for (byte row : proportionalRows(index)) ink |= row;
+        int ink = ink(index);
         if (ink == 0) return 0;
         int left = Integer.numberOfLeadingZeros(ink) - 27;
         return face == Face.BOLD ? FULL_COLUMN_POSITIONS[left] : left;
@@ -361,12 +366,19 @@ public final class MenuGlyphs {
         if (index == 0) return 0;
         if (face == Face.FIXED) return ADVANCE;
         if (index < 95) return face == Face.BOLD ? BOLD_WIDTH[index] : LIGHT_WIDTH[index];
-        int ink = 0;
-        for (byte row : proportionalRows(index)) ink |= row;
+        int ink = ink(index);
         if (ink == 0) return 0;
         int left = Integer.numberOfLeadingZeros(ink) - 27;
         int right = 4 - Integer.numberOfTrailingZeros(ink);
         return face == Face.BOLD ? FULL_COLUMN_POSITIONS[right] + 2 - FULL_COLUMN_POSITIONS[left] : right - left + 1;
+    }
+
+    /** The columns a glyph uses, with the mark above it. */
+    private static int ink(int index) {
+        int ink = 0;
+        for (byte row : proportionalRows(index)) ink |= row;
+        for (byte row : above(index)) ink |= row;
+        return ink;
     }
 
     static char normalized(char character) {
@@ -470,7 +482,26 @@ public final class MenuGlyphs {
     /** Eight source rows for an atlas cell; the solid cell and unknown cells have none. */
     public static byte[] rows(int index) {
         if (index < 0 || index >= GLYPH_COUNT || index == SOLID_INDEX) return new byte[HEIGHT];
-        return (index < ROWS.length ? ROWS[index] : EXTENDED_ROWS[index - FIRST_EXTENDED_INDEX]).clone();
+        if (index < FIRST_MARK_INDEX) return (index < ROWS.length ? ROWS[index] : EXTENDED_ROWS[index - FIRST_EXTENDED_INDEX]).clone();
+        // A mark's own cell holds it in the last capital rows, so that one cell higher is above the letter.
+        byte[] rows = new byte[HEIGHT];
+        System.arraycopy(MARKS[index - FIRST_MARK_INDEX], 0, rows, HEIGHT - ABOVE, ABOVE);
+        return rows;
+    }
+
+    /** The {@link #ABOVE} rows a glyph draws above its cell, which only a capital with a mark has; otherwise none. */
+    public static byte[] above(int index) {
+        int mark = markIndex(index);
+        return mark < 0 ? NOTHING : MARKS[mark - FIRST_MARK_INDEX].clone();
+    }
+
+    private static final byte[] NOTHING = new byte[0];
+
+    /** The atlas cell of the mark that belongs one cell above this glyph, or -1. */
+    static int markIndex(int index) {
+        if (index < FIRST_EXTENDED_INDEX || index >= FIRST_MARK_INDEX) return -1;
+        int mark = EXTENDED_MARK[index - FIRST_EXTENDED_INDEX];
+        return mark < 0 ? -1 : FIRST_MARK_INDEX + mark;
     }
 
     /** Proportional artwork of a native atlas cell. */
@@ -494,7 +525,8 @@ public final class MenuGlyphs {
 
     /**
      * Composes one base letter with at most one mark above and one mark below,
-     * or returns null when the result would not be faithful on this grid.
+     * or returns null when the result would not be faithful on this grid. A capital
+     * with a mark above has {@link #ABOVE} more rows, which come first.
      */
     public static byte[] compose(String decomposed) {
         int base = decomposed.codePointAt(0);
@@ -512,18 +544,19 @@ public final class MenuGlyphs {
             } else return null;
         }
         if (above == 0 && below == 0) return null;
-        byte[] baseRows = baseRows(base, above != 0);
-        if (baseRows == null) return null;
-        byte[] rows = baseRows.clone();
-        if (above != 0) {
-            if (rows[0] != 0 || rows[1] != 0) return null;
-            byte[] mark = markAbove(above);
-            rows[0] = mark[0];
-            rows[1] = mark[1];
-        }
+        byte[] rows = baseRows(base, above != 0);
+        if (rows == null) return null;
+        boolean tall = above != 0 && (rows[0] != 0 || rows[1] != 0);
+        // An ascender lowercase letter has no room for a mark in a line of small letters.
+        if (tall && !Character.isUpperCase(base)) return null;
+        int top = tall ? ABOVE : 0;
+        byte[] letter = rows;
+        rows = new byte[top + HEIGHT];
+        System.arraycopy(letter, 0, rows, top, HEIGHT);
+        if (above != 0) System.arraycopy(markAbove(above), 0, rows, 0, ABOVE);
         if (below != 0) {
-            if (rows[7] != 0) return null;
-            rows[7] = (byte) markBelow(below);
+            if (rows[top + 7] != 0) return null;
+            rows[top + 7] = (byte) markBelow(below);
         }
         return rows;
     }
@@ -534,42 +567,10 @@ public final class MenuGlyphs {
             if (base == 'i' || base == 0x0456) base = 0x0131;
             else if (base == 'j' || base == 0x0458) base = 0x0237;
         }
-        byte[] rows = base >= 32 && base <= 126 ? ROWS[base - 32] : AUTHORED.get(base);
-        if (rows == null || !markAbove || rows[0] == 0 && rows[1] == 0) return rows;
-        // Only capitals shorten for a mark; an ascender lowercase letter keeps its form.
-        return Character.isUpperCase(base) ? shortCapital(base, rows) : null;
+        return base >= 32 && base <= 126 ? ROWS[base - 32] : AUTHORED.get(base);
     }
 
-    /** A capital reduced to rows two through six, keeping its first and last rows. */
-    private static byte[] shortCapital(int base, byte[] rows) {
-        if (rows[7] != 0) return null;
-        byte[] authored = SHORT_CAPITALS.get(base);
-        if (authored == null) {
-            for (int letter = 'A'; letter <= 'Z' && authored == null; letter++) {
-                if (ROWS[letter - 32] == rows) authored = SHORT_CAPITALS.get(letter);
-            }
-        }
-        java.util.List<Byte> kept = new java.util.ArrayList<>();
-        if (authored != null) {
-            for (byte row : authored) kept.add(row);
-        } else {
-            for (int i = 0; i < 7; i++) kept.add(rows[i]);
-            while (kept.size() > 5) {
-                int remove = -1;
-                for (int i = 1; i < kept.size(); i++) {
-                    if (!kept.get(i).equals(kept.get(i - 1))) continue;
-                    if (remove < 0 || Math.abs(i - 3) < Math.abs(remove - 3)) remove = i;
-                }
-                if (remove < 0) return null;
-                kept.remove(remove);
-            }
-        }
-        byte[] shortened = new byte[HEIGHT];
-        for (int i = 0; i < 5; i++) shortened[i + 2] = kept.get(i);
-        return shortened;
-    }
-
-    /** Two rows above the x-height for the combining marks this grid draws faithfully. */
+    /** Two rows above the x-height or a capital for the combining marks this grid draws faithfully. */
     private static byte[] markAbove(int mark) {
         return switch (mark) {
             case 0x0300 -> new byte[] {0x08, 0x04}; // grave
@@ -610,8 +611,11 @@ public final class MenuGlyphs {
     }
 
     public static int fullRow(byte[] rows, int y) {
-        if (y == 0 || y == FULL_HEIGHT - 1) return 0;
-        int source = rows[y - 1];
+        return y == 0 || y == FULL_HEIGHT - 1 ? 0 : fullMask(rows[y - 1]);
+    }
+
+    /** One authored row in the bold weight. */
+    public static int fullMask(int source) {
         int expanded = 0;
         for (int x = 0; x < FULL_COLUMN_POSITIONS.length; x++) {
             if ((source & (1 << (4 - x))) != 0)

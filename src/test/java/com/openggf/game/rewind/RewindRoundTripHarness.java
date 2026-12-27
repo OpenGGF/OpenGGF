@@ -1619,6 +1619,11 @@ public final class RewindRoundTripHarness {
             StubObjectServices stub) {
 
         // Authored regions require their typed immutable placement, not an anonymous native byte.
+        if (cls == com.openggf.level.objects.creation.CreationInstance.class) {
+            var properties = new AuthoredObjectProperties.Creation(16, 16, "sprite");
+            var spawn = new ObjectSpawn(256, 256, 0, 0, 0, false, 256, 0, "openggf", properties.objectKey(), properties);
+            return ObjectConstructionContext.construct(stub, () -> new com.openggf.level.objects.creation.CreationInstance(spawn));
+        }
         if (cls == AuthoredGizmoInstance.class) {
             var properties = new AuthoredObjectProperties.MusicZone(32, 32, MusicReference.stock(1), true);
             var spawn = new ObjectSpawn(0x100, 0x100, 0, 0, 0, false, 0, 0,

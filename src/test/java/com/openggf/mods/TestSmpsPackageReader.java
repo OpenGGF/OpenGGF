@@ -173,7 +173,7 @@ class TestSmpsPackageReader {
         try (var session = preparer.prepare(effective, registry, ModSfxRegistry.EMPTY, 48_000, "s3k", null);
              var music = PreparedModMusic.build(effective, registry, session, 48_000)) {
             assertTrue(session.failedOwners().isEmpty());
-            assertEquals("first", music.resolveSmpsOverride("s3k", 1).key().modId());
+            assertEquals("first", music.resolveSmpsOverride("s3k", 1, null).key().modId());
             assertEquals("SMPS_PACKAGE_DISABLED", findings.findingsFor("later").getFirst().code());
         }
     }
@@ -193,7 +193,7 @@ class TestSmpsPackageReader {
         try (var session = preparer.prepare(effective, registry, ModSfxRegistry.EMPTY, 48_000, "s3k", null);
              var music = PreparedModMusic.build(effective, registry, session, 48_000)) {
             assertTrue(session.failedOwners().isEmpty());
-            assertNull(music.resolveSmpsOverride("s3k", 1));
+            assertNull(music.resolveSmpsOverride("s3k", 1, null));
             var finding = findings.findingsFor("patch").getFirst();
             assertEquals("SMPS_PACKAGE_DISABLED", finding.code());
             assertTrue(finding.message().contains("s3k song 42"), finding::message);

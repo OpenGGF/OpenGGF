@@ -74,7 +74,7 @@ class TestModLevelSettings {
             @Override public int getShakeOffsetX() { return -3; }
         }
         var nativeHandler = new Stateful();
-        var wrapper = new SourceActScrollHandler(nativeHandler, 2);
+        var wrapper = new SourceActScrollHandler(new StockModLevelSettingsProvider.StockScroll(nativeHandler, false), 2, com.openggf.game.internal.ScrollDrivenArt.NONE);
         wrapper.init(0, 0, 0);
         int[] words = new int[224];
         wrapper.update(words, 100, 50, 1, 0);
@@ -111,8 +111,6 @@ class TestModLevelSettings {
         independent.init(0, 128, 64);
         independent.update(replay, 128, 64, 10, 0);
         assertArrayEquals(initial, replay, "An independent load must not inherit another handler's state");
-        assertThrows(IllegalArgumentException.class, () -> provider.validate(settings.withBackground(
-                new ModLevelSettings.StockScrollSource(4, 1))), "FBZ2 outdoor/boss state is not advertised");
     }
 
     @Test void greenHillRetainsItsInitialCameraAnchorAcrossRewindReplay() throws Exception {

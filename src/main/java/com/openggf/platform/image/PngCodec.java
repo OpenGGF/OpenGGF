@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.zip.CRC32;
 import java.util.zip.DataFormatException;
@@ -20,9 +22,8 @@ import java.util.zip.Inflater;
  * small set of row filters, all of which {@link Inflater} and {@link Deflater}
  * already cover.
  *
- * <p>Scope is what creator art actually uses: non-interlaced, 8-bit greyscale,
- * greyscale+alpha, RGB, RGBA, and palette. Anything else is rejected by name
- * rather than silently mis-decoded.
+ * <p>Reads every colour type, depth and interlacing of the PNG standard. Sixteen-bit
+ * samples keep their upper eight bits. Writes 8-bit, non-interlaced images.
  */
 public final class PngCodec {
 
@@ -83,7 +84,7 @@ public final class PngCodec {
 
     public static IndexedImage decodeIndexed(byte[] encoded, int maxDimension) throws IOException {
         Header header = readHeader(encoded);
-        if (header.colorType != 3) throw new IOException("Presentation PNG must be indexed");
+        if (header.colorType != 3 || header.interlaced) throw new IOException("Presentation PNG must be indexed, without interlacing");
         if (header.width > maxDimension || header.height > maxDimension)
             throw new IOException("Presentation PNG exceeds dimension budget");
         byte[] palette = null;
@@ -169,8 +170,26 @@ public final class PngCodec {
         return out.toByteArray();
     }
 
-    private record Header(int width, int height, int bitDepth, int colorType, int channels) {
+    private record Header(int width, int height, int bitDepth, int colorType, int channels, boolean interlaced) {
+        int stride(int pixels) { return Math.toIntExact(((long) pixels * channels * bitDepth + 7) / 8); }
+
+        /** The parts that follow each other in the data: one, or the up to seven of an interlaced image. */
+        List<Pass> passes() {
+            if (!interlaced) return List.of(new Pass(0, 0, 1, 1, width, height));
+            var passes = new ArrayList<Pass>();
+            for (int[] step : INTERLACE) {
+                int across = (width - step[0] + step[2] - 1) / step[2], down = (height - step[1] + step[3] - 1) / step[3];
+                if (across > 0 && down > 0) passes.add(new Pass(step[0], step[1], step[2], step[3], across, down));
+            }
+            return passes;
+        }
     }
+
+    /** Where a part begins, how far apart its pixels stand, and how many it has. */
+    private record Pass(int left, int top, int across, int down, int width, int height) { }
+
+    /** Left, top, and the steps across and down of the seven Adam7 passes. */
+    private static final int[][] INTERLACE = {{0, 0, 8, 8}, {4, 0, 8, 8}, {0, 4, 4, 8}, {2, 0, 4, 4}, {0, 2, 2, 4}, {1, 0, 2, 2}, {0, 1, 1, 2}};
 
     private static Header readHeader(byte[] encoded) throws IOException {
         Objects.requireNonNull(encoded, "encoded");
@@ -194,11 +213,14 @@ public final class PngCodec {
         if (width <= 0 || height <= 0) {
             throw new IOException("PNG has non-positive extents");
         }
-        if (bitDepth != 8 && !(colorType == 3 && (bitDepth == 1 || bitDepth == 2 || bitDepth == 4))) {
-            throw new IOException("Only 8-bit PNGs are supported, got bit depth " + bitDepth);
-        }
-        if (interlace != 0) {
-            throw new IOException("Interlaced PNGs are not supported");
+        boolean depth = switch (bitDepth) {
+            case 1, 2, 4 -> colorType == 0 || colorType == 3;
+            case 8 -> true;
+            case 16 -> colorType != 3;
+            default -> false;
+        };
+        if (!depth || interlace > 1) {
+            throw new IOException("Not a PNG bit depth or interlacing: " + bitDepth + ", " + interlace);
         }
         int channels = switch (colorType) {
             case 0 -> 1;
@@ -208,12 +230,12 @@ public final class PngCodec {
             case 6 -> 4;
             default -> throw new IOException("Unsupported PNG colour type " + colorType);
         };
-        return new Header(width, height, bitDepth, colorType, channels);
+        return new Header(width, height, bitDepth, colorType, channels, interlace == 1);
     }
 
     private static byte[] inflate(byte[] compressed, Header header) throws IOException {
-        int stride = (header.width * header.channels * header.bitDepth + 7) / 8;
-        int expected = Math.multiplyExact(header.height, stride + 1);
+        int expected = 0;
+        for (Pass pass : header.passes()) expected = Math.addExact(expected, Math.multiplyExact(pass.height, header.stride(pass.width) + 1));
         byte[] raw = new byte[expected];
         Inflater inflater = new Inflater();
         try {
@@ -241,40 +263,35 @@ public final class PngCodec {
 
     private static PixelImage unfilter(byte[] raw, Header header, byte[] palette, byte[] paletteAlpha)
             throws IOException {
-        int channels = header.channels;
-        int stride = (header.width * channels * header.bitDepth + 7) / 8;
-        byte[] previous = new byte[stride];
-        byte[] current = new byte[stride];
         int[] argb = new int[Math.multiplyExact(header.width, header.height)];
-
         int at = 0;
-        for (int y = 0; y < header.height; y++) {
-            int filter = raw[at++] & 0xFF;
-            System.arraycopy(raw, at, current, 0, stride);
-            at += stride;
-            applyFilter(filter, current, previous, channels);
-            for (int x = 0; x < header.width; x++) {
-                argb[y * header.width + x] =
-                        header.colorType == 3 && header.bitDepth < 8
-                        ? toArgb(new byte[]{(byte)((current[x * header.bitDepth / 8] >>>
-                            (8 - header.bitDepth - x * header.bitDepth % 8)) & ((1 << header.bitDepth) - 1))},
-                            0, 3, palette, paletteAlpha)
-                        : toArgb(current, x * channels, header.colorType, palette, paletteAlpha);
+        for (Pass pass : header.passes()) {
+            byte[] previous = new byte[header.stride(pass.width)];
+            byte[] current = new byte[previous.length];
+            for (int y = 0; y < pass.height; y++) {
+                int filter = raw[at++] & 0xFF;
+                System.arraycopy(raw, at, current, 0, current.length);
+                at += current.length;
+                applyFilter(filter, current, previous, Math.max(1, header.channels * header.bitDepth / 8));
+                int row = (pass.top + y * pass.down) * header.width + pass.left;
+                for (int x = 0; x < pass.width; x++) {
+                    argb[row + x * pass.across] = toArgb(current, x * header.channels, header, palette, paletteAlpha);
+                }
+                byte[] swap = previous;
+                previous = current;
+                current = swap;
             }
-            byte[] swap = previous;
-            previous = current;
-            current = swap;
         }
         return new PixelImage(header.width, header.height, argb);
     }
 
-    private static void applyFilter(int filter, byte[] row, byte[] previous, int channels)
+    private static void applyFilter(int filter, byte[] row, byte[] previous, int pixel)
             throws IOException {
         switch (filter) {
             case 0 -> { }
             case 1 -> {
-                for (int index = channels; index < row.length; index++) {
-                    row[index] += row[index - channels];
+                for (int index = pixel; index < row.length; index++) {
+                    row[index] += row[index - pixel];
                 }
             }
             case 2 -> {
@@ -284,15 +301,15 @@ public final class PngCodec {
             }
             case 3 -> {
                 for (int index = 0; index < row.length; index++) {
-                    int left = index >= channels ? row[index - channels] & 0xFF : 0;
+                    int left = index >= pixel ? row[index - pixel] & 0xFF : 0;
                     row[index] += (byte) (((left + (previous[index] & 0xFF)) / 2) & 0xFF);
                 }
             }
             case 4 -> {
                 for (int index = 0; index < row.length; index++) {
-                    int left = index >= channels ? row[index - channels] & 0xFF : 0;
+                    int left = index >= pixel ? row[index - pixel] & 0xFF : 0;
                     int up = previous[index] & 0xFF;
-                    int upLeft = index >= channels ? previous[index - channels] & 0xFF : 0;
+                    int upLeft = index >= pixel ? previous[index - pixel] & 0xFF : 0;
                     row[index] += (byte) paeth(left, up, upLeft);
                 }
             }
@@ -311,44 +328,54 @@ public final class PngCodec {
         return distUp <= distUpLeft ? up : upLeft;
     }
 
-    private static int toArgb(byte[] row, int offset, int colorType, byte[] palette, byte[] paletteAlpha)
+    /** The pixel whose first sample is the one with this number in the row. */
+    private static int toArgb(byte[] row, int first, Header header, byte[] palette, byte[] paletteAlpha)
             throws IOException {
-        return switch (colorType) {
+        int depth = header.bitDepth, sample = sample(row, first, depth), value = eightBits(sample, depth);
+        return switch (header.colorType) {
             case 0 -> {
-                int grey = row[offset] & 0xFF;
-                int alpha = paletteAlpha != null && paletteAlpha.length == 2
-                        && grey == (paletteAlpha[1] & 0xFF) ? 0 : 0xFF000000;
-                yield alpha | (grey << 16) | (grey << 8) | grey;
+                boolean clear = paletteAlpha != null && paletteAlpha.length == 2 && sample == key(paletteAlpha, 0, depth);
+                yield (clear ? 0 : 0xFF000000) | (value << 16) | (value << 8) | value;
             }
             case 2 -> {
-                int red = row[offset] & 0xFF, green = row[offset + 1] & 0xFF, blue = row[offset + 2] & 0xFF;
-                int alpha = paletteAlpha != null && paletteAlpha.length == 6
-                        && red == (paletteAlpha[1] & 0xFF)
-                        && green == (paletteAlpha[3] & 0xFF)
-                        && blue == (paletteAlpha[5] & 0xFF) ? 0 : 0xFF000000;
-                yield alpha | (red << 16) | (green << 8) | blue;
+                int green = sample(row, first + 1, depth), blue = sample(row, first + 2, depth);
+                boolean clear = paletteAlpha != null && paletteAlpha.length == 6 && sample == key(paletteAlpha, 0, depth)
+                        && green == key(paletteAlpha, 1, depth) && blue == key(paletteAlpha, 2, depth);
+                yield (clear ? 0 : 0xFF000000) | (value << 16) | (eightBits(green, depth) << 8) | eightBits(blue, depth);
             }
             case 3 -> {
-                int index = row[offset] & 0xFF;
-                if (palette == null || index * 3 + 2 >= palette.length) {
+                if (palette == null || sample * 3 + 2 >= palette.length) {
                     throw new IOException("PNG palette index is outside PLTE");
                 }
-                int alpha = paletteAlpha != null && index < paletteAlpha.length
-                        ? paletteAlpha[index] & 0xFF : 0xFF;
+                int alpha = paletteAlpha != null && sample < paletteAlpha.length
+                        ? paletteAlpha[sample] & 0xFF : 0xFF;
                 yield (alpha << 24)
-                        | ((palette[index * 3] & 0xFF) << 16)
-                        | ((palette[index * 3 + 1] & 0xFF) << 8)
-                        | (palette[index * 3 + 2] & 0xFF);
+                        | ((palette[sample * 3] & 0xFF) << 16)
+                        | ((palette[sample * 3 + 1] & 0xFF) << 8)
+                        | (palette[sample * 3 + 2] & 0xFF);
             }
-            case 4 -> {
-                int grey = row[offset] & 0xFF;
-                yield ((row[offset + 1] & 0xFF) << 24) | (grey << 16) | (grey << 8) | grey;
-            }
-            default -> ((row[offset + 3] & 0xFF) << 24)
-                    | ((row[offset] & 0xFF) << 16)
-                    | ((row[offset + 1] & 0xFF) << 8)
-                    | (row[offset + 2] & 0xFF);
+            case 4 -> (eightBits(sample(row, first + 1, depth), depth) << 24) | (value << 16) | (value << 8) | value;
+            default -> (eightBits(sample(row, first + 3, depth), depth) << 24)
+                    | (value << 16)
+                    | (eightBits(sample(row, first + 1, depth), depth) << 8)
+                    | eightBits(sample(row, first + 2, depth), depth);
         };
+    }
+
+    private static int sample(byte[] row, int number, int depth) {
+        if (depth == 8) return row[number] & 0xFF;
+        if (depth == 16) return (row[number * 2] & 0xFF) << 8 | row[number * 2 + 1] & 0xFF;
+        int bit = number * depth;
+        return (row[bit / 8] >>> (8 - depth - bit % 8)) & ((1 << depth) - 1);
+    }
+
+    private static int eightBits(int sample, int depth) {
+        return depth == 8 ? sample : depth == 16 ? sample >>> 8 : sample * 255 / ((1 << depth) - 1);
+    }
+
+    /** One sample of the colour that a tRNS chunk makes clear. Only the bits of the image's own depth count. */
+    private static int key(byte[] clear, int number, int depth) {
+        return sample(clear, number, 16) & ((1 << depth) - 1);
     }
 
     private static byte[] deflate(byte[] raw) {

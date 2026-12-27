@@ -11,6 +11,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.platform.HexBytes;
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.editor.stamp.ProjectShelf;
+import com.openggf.editor.stamp.ProjectShelfJson;
 import com.openggf.game.GameId;
 import com.openggf.game.modzone.ModObjectZoneSet;
 import java.io.IOException;
@@ -18,7 +20,6 @@ import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -34,7 +35,7 @@ public final class EditorProjectStore {
     private final AtomicPublisher publisher;
 
     public EditorProjectStore() {
-        this((temporary, target) -> Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING));
+        this(AtomicFiles::replace);
     }
 
     EditorProjectStore(AtomicPublisher publisher) {
@@ -52,15 +53,77 @@ public final class EditorProjectStore {
                 DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES, DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     }
 
-    public void save(Path file, EditorProjectDocument document) throws IOException {
-        Path target = projectPath(file);
+    /** Everything a project file holds, captured so a background thread can write or draw it. */
+    public record Snapshot(
+            EditorProjectMetadata metadata,
+            /* The stage it was made from as it is played, with the colours that stay as they are; null for none. */
+            com.openggf.game.modzone.ModLevelSettings.SourceStage stage,
+            EditorProjectLevel level,
+            EditorProjectAssets assets,
+            com.openggf.game.internal.NativeProjectSource nativeSource,
+            EditorProjectMedia media,
+            com.openggf.level.objects.creation.CreationLibrary creations,
+            com.openggf.level.objects.creation.LookSet looks,
+            ProjectShelf shelf,
+            Path originalPath
+    ) {
+        public Snapshot {
+            Objects.requireNonNull(metadata, "metadata");
+            Objects.requireNonNull(level, "level");
+            Objects.requireNonNull(assets, "assets");
+            Objects.requireNonNull(media, "media");
+            Objects.requireNonNull(creations, "creations");
+            Objects.requireNonNull(looks, "looks");
+            Objects.requireNonNull(shelf, "shelf");
+        }
+    }
+
+    /** Captures an immutable snapshot on the calling thread without altering the document's save state. */
+    public static Snapshot captureSnapshot(EditorProjectDocument document) {
         Objects.requireNonNull(document, "document");
-        EditorProjectMetadata metadata = document.metadata();
-        EditorProjectLevel level = document.snapshot();
-        Payload payload = new Payload(MetadataState.capture(metadata), EditorProjectState.capture(level), document.assets(), document.nativeSource());
+        return new Snapshot(document.metadata(), document.playSettings().source(), document.snapshot(), document.assets(),
+                document.nativeSource(), document.media(), document.creations(), document.looks(), document.shelf(), document.originPath());
+    }
+
+    /** Encodes a complete bounded project envelope without writing to disk. */
+    public byte[] encode(EditorProjectDocument document) throws IOException {
+        return encode(captureSnapshot(document));
+    }
+
+    private byte[] encode(Snapshot snapshot) throws IOException {
+        com.openggf.level.objects.authored.AuthoredGizmos.validateSprites(snapshot.level().getObjects(), snapshot.creations());
+        // The colours that stay as they are go along: a project that is shared from its file has nothing to compare its own with.
+        var stage = snapshot.stage();
+        var metadata = stage == null || !stage.movingTiles() ? snapshot.metadata()
+                : snapshot.metadata().withSettings(snapshot.metadata().settings().withSource(stage));
+        Payload payload = new Payload(MetadataState.capture(metadata), EditorProjectState.capture(snapshot.level()),
+                snapshot.assets(), snapshot.nativeSource(),
+                snapshot.media().isEmpty() ? null : EditorProjectMedia.toJson(snapshot.media()),
+                snapshot.creations().isEmpty() ? null
+                        : com.openggf.level.objects.creation.CreationLibraryJson.toJson(snapshot.creations()),
+                snapshot.looks().entries().isEmpty() ? null : com.openggf.level.objects.creation.LookJson.write(snapshot.looks()),
+                snapshot.shelf().equals(ProjectShelf.EMPTY) ? null : ProjectShelfJson.toJson(snapshot.shelf()));
         byte[] payloadBytes = mapper.writeValueAsBytes(payload);
         byte[] bytes = mapper.writeValueAsBytes(new Envelope(FORMAT, VERSION, payload, checksum(payloadBytes)));
         if (bytes.length > MAX_BYTES) throw new IOException("Project exceeds the 64 MiB storage limit");
+        return bytes;
+    }
+
+    /** Writes an immutable snapshot to {@code file} atomically without touching any document savepoint. */
+    public void saveSnapshot(Path file, Snapshot snapshot) throws IOException {
+        Path target = projectPath(file);
+        writeAtomic(target, Objects.requireNonNull(snapshot, "snapshot"));
+    }
+
+    public void save(Path file, EditorProjectDocument document) throws IOException {
+        Path target = projectPath(file);
+        Snapshot snapshot = captureSnapshot(document);
+        writeAtomic(target, snapshot);
+        document.markSaved(target, snapshot.metadata(), snapshot.level());
+    }
+
+    private void writeAtomic(Path target, Snapshot snapshot) throws IOException {
+        byte[] bytes = encode(snapshot);
         Path parent = target.getParent();
         Files.createDirectories(parent);
         Path temporary = Files.createTempFile(parent, "." + target.getFileName() + "-", ".tmp");
@@ -73,10 +136,26 @@ public final class EditorProjectStore {
             // Read back the actual staged bytes, not only the in-memory snapshot.
             decode(readBounded(temporary));
             publisher.publish(temporary, target);
-            document.markSaved(target, metadata, level);
         } finally {
             Files.deleteIfExists(temporary);
         }
+    }
+
+    /** Opens a project file as an unsaved working document (used when restoring recovery or an old version). */
+    public EditorProjectDocument openAsUnsaved(Path file) throws IOException {
+        return openAsUnsaved(file, null);
+    }
+
+    /**
+     * Opens a recovery or backup project file as an unsaved working document while remembering
+     * {@code originalProjectFile} so project-relative custom music/art stay reachable and Save can
+     * offer overwriting the original or saving a new copy.
+     */
+    public EditorProjectDocument openAsUnsaved(Path file, Path originalProjectFile) throws IOException {
+        Path source = projectPath(file);
+        EditorProjectDocument doc = decode(readBounded(source));
+        if (originalProjectFile != null) doc.setOriginPath(originalProjectFile);
+        return doc;
     }
 
     public EditorProjectDocument open(Path file) throws IOException {
@@ -104,11 +183,17 @@ public final class EditorProjectStore {
                 throw new IOException("Project checksum does not match its complete payload");
             }
             EditorProjectAssets.validateJson(rawPayload.get("assets"));
-            // Version-one flat projects predate the optional native source field.
+            // Version-one flat projects predate the optional native source and media fields.
             var decodedPayload = rawPayload.deepCopy();
             if (!decodedPayload.has("nativeSource")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("nativeSource");
+            if (!decodedPayload.has("looks")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("looks");
+            if (!decodedPayload.has("creations")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("creations");
+            if (!decodedPayload.has("media")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("media");
+            // Stamps and favourites, absent until there are any.
+            if (!decodedPayload.has("shelf")) ((com.fasterxml.jackson.databind.node.ObjectNode) decodedPayload).putNull("shelf");
             Payload payload = mapper.treeToValue(decodedPayload, Payload.class);
             payload.level().validate();
+            EditorProjectMedia media = EditorProjectMedia.parse(payload.media());
             EditorProjectMetadata metadata = payload.metadata().metadata();
             EditorProjectLevel level = new EditorProjectLevel(payload.level(), null);
             if (metadata.minX() != level.getMinX() || metadata.maxX() != level.getMaxX()
@@ -116,7 +201,12 @@ public final class EditorProjectStore {
                 throw new IOException("Project metadata and level bounds disagree");
             }
             var document = EditorProjectDocument.restore(metadata, level, payload.nativeSource());
+            if (rawPayload.has("looks")) document.setLooks(com.openggf.level.objects.creation.LookJson.parse(rawPayload.get("looks")));
+            if (rawPayload.has("creations")) document.setCreations(com.openggf.level.objects.creation.CreationLibraryJson.parse(rawPayload.get("creations")));
+            com.openggf.level.objects.authored.AuthoredGizmos.validateSprites(level.getObjects(), document.creations());
             document.restoreAssets(payload.assets());
+            document.setMedia(media);
+            if (payload.shelf() != null && !payload.shelf().isNull()) document.setShelf(ProjectShelfJson.parse(payload.shelf()));
             document.requireObjectPreviewLibrary();
             return document;
         } catch (IllegalArgumentException | NullPointerException error) {
@@ -152,7 +242,10 @@ public final class EditorProjectStore {
 
     record Envelope(String format, int version, Payload payload, String checksum) {}
     record Payload(MetadataState metadata, EditorProjectState level, EditorProjectAssets assets,
-            com.openggf.game.internal.NativeProjectSource nativeSource) {}
+            com.openggf.game.internal.NativeProjectSource nativeSource, JsonNode media,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) JsonNode creations,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) JsonNode looks,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) JsonNode shelf) {}
     record MetadataState(String gameCode, String name, int sourceZone, int sourceAct, String sourceFingerprint,
             int startX, int startY, int minX, int maxX, int minY, int maxY, MusicState music, String objectZoneSet, JsonNode settings, java.util.List<String> campaign) {
         static MetadataState capture(EditorProjectMetadata value) {

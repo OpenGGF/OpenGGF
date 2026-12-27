@@ -90,6 +90,13 @@ class TestEditorInteractionSafety {
         assertTrue(changed.getVFlip());assertEquals(1,changed.getPaletteIndex());assertTrue(changed.getPriority());
         c.undo();c.undo();c.undo();c.undo();assertEquals(0,Byte.toUnsignedInt(level.getMap().getValue(0,0,0)));
     }
+    @Test void aPaletteLineIsChosenInOneStep(){
+        MutableLevel level=level();LevelEditorController c=new LevelEditorController();c.attachLevel(level);c.selectBlock(0);c.selectChunk(0);
+        c.descend();c.descend();c.setPatternPalette(3);
+        int ch=level.getBlock(Byte.toUnsignedInt(level.getMap().getValue(0,0,0))).getChunkDesc(0,0).getChunkIndex();
+        assertEquals(3,level.getChunk(ch).getPatternDesc(0,0).getPaletteIndex());
+        c.undo();assertEquals(0,Byte.toUnsignedInt(level.getMap().getValue(0,0,0)));
+    }
     @Test void tolerantSpawnPickAndPropertiesKeepNativeEnvelopeAndBrush(){
         MutableLevel level=level();LevelEditorController c=new LevelEditorController();c.attachLevel(level);
         c.configureSpawnEditing(new com.openggf.level.objects.ObjectRegistry(){

@@ -619,19 +619,16 @@ public final class Sonic3kCollapsingPlatformObjectInstance extends AbstractObjec
     // Uses inherited getRenderManager() from AbstractObjectInstance
 
     private ZoneConfig resolveConfig() {
-        try {
-            int zone = services().romZoneId();
-            int act = services().currentAct();
-            if (zone == Sonic3kZoneIds.ZONE_AIZ) {
-                return act == 0 ? AIZ1_CONFIG : AIZ2_CONFIG;
-            }
-            if (zone == Sonic3kZoneIds.ZONE_ICZ) {
-                return ICZ_CONFIG;
-            }
-            LOG.warning("CollapsingPlatform: unknown zone 0x" + Integer.toHexString(zone) + ", defaulting to AIZ1 config");
-        } catch (Exception e) {
-            LOG.fine("Could not resolve zone config: " + e.getMessage());
+        if (tryServices() == null) return AIZ1_CONFIG;
+        int zone = com.openggf.level.AuthoredRules.homeZone(services());
+        int act = com.openggf.level.AuthoredRules.homeAct(services());
+        if (zone == Sonic3kZoneIds.ZONE_AIZ) {
+            return act == 0 ? AIZ1_CONFIG : AIZ2_CONFIG;
         }
+        if (zone == Sonic3kZoneIds.ZONE_ICZ) {
+            return ICZ_CONFIG;
+        }
+        LOG.warning("CollapsingPlatform: unknown zone 0x" + Integer.toHexString(zone) + ", defaulting to AIZ1 config");
         return AIZ1_CONFIG; // fallback
     }
 

@@ -46,6 +46,9 @@ final class EditorTileAtlas implements AutoCloseable {
     private int patternPaletteLine = -1;
     private int framesUntilCheck;
 
+    /** Changes with the tiles' pixels or colours. */
+    long artVersion() { return artHash; }
+
     /**
      * Brings the textures up to date with the level. Requires a current GL context. A composition
      * edit redraws only the chunks and blocks it touched; new art, palettes or a different level

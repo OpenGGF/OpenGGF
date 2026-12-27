@@ -24,7 +24,7 @@ public final class CczBossObjects implements CdBossFragment {
     @Override
     public void register(Registrar registrar) {
         registrar.object(CczBossEntryBarrier.ID, "Collision Chaos boss entry barrier", (spawn, r) -> new CczBossEntryBarrier(spawn));
-        registrar.object(CczBossMachine.ID, "Collision Chaos boss", (spawn, r) -> new CczBossMachine(spawn));
+        registrar.boss(CczBossMachine.ID, "Collision Chaos boss", (spawn, r) -> new CczBossMachine(spawn));
         registrar.object(CAPSULE_ID, "Flower capsule", (spawn, r) -> new CdCapsule(spawn));
     }
 

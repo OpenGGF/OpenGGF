@@ -898,20 +898,7 @@ public final class AudioPresentationProducer {
             }
             preparedSession = smpsSession.prepareRestore(
                     snapshot.smpsSession(), snapshot.smpsLogical(),
-                    new SmpsDriverSession.DacDependencyResolver() {
-                        @Override
-                        public com.openggf.audio.smps.DacData resolve(
-                                com.openggf.audio.rewind.SmpsSourceDescriptor source) {
-                            return resolver.resolveDac(source);
-                        }
-
-                        @Override
-                        public com.openggf.audio.smps.SmpsLoadReadiness
-                                resolveReadiness(
-                                com.openggf.audio.rewind.SmpsSourceDescriptor source) {
-                            return resolver.resolveSmpsLoadReadiness(source);
-                        }
-                    });
+                    resolver.smpsDependencies());
         }
         AudioVoiceRegistry.PreparedSnapshotRestore preparedRegistry =
                 registry.prepareSnapshotRestore(snapshot, resolver);

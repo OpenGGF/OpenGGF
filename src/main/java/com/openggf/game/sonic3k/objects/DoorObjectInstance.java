@@ -129,6 +129,11 @@ public class DoorObjectInstance extends AbstractObjectInstance
     }
 
     private VerticalDoorVariant resolveVerticalVariant(int subtype) {
+        var services = tryServices();
+        var source = services == null ? null : com.openggf.level.AuthoredRules.settings(services.currentLevel()).source();
+        // A creator may place any of the three; a level made from a stage only has the art of that stage's own.
+        if (source != null) subtype = source.zone() == com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_CNZ ? 1
+                : source.zone() == com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_DEZ ? 2 : 0;
         return switch (subtype) {
             case 1 -> new VerticalDoorVariant(Sonic3kObjectArtKeys.DOOR_VERTICAL_CNZ, 8);
             case 2 -> new VerticalDoorVariant(Sonic3kObjectArtKeys.DOOR_VERTICAL_DEZ, 0x10);

@@ -23,7 +23,15 @@ public final class IndexedPaletteUsage {
     public record Input(int width, int height, int blockGridSide, int blockCount,
                         int chunkCount, int patternCount,
                         Supplier<byte[]> foregroundMap, Supplier<Optional<byte[]>> backgroundMap,
-                        Supplier<List<ModPaletteClaim>> paletteClaims) {}
+                        Supplier<List<ModPaletteClaim>> paletteClaims, HostColors host) {
+        public Input(int width, int height, int blockGridSide, int blockCount, int chunkCount, int patternCount,
+                     Supplier<byte[]> foregroundMap, Supplier<Optional<byte[]>> backgroundMap, Supplier<List<ModPaletteClaim>> paletteClaims) {
+            this(width, height, blockGridSide, blockCount, chunkCount, patternCount, foregroundMap, backgroundMap, paletteClaims, (line, color) -> false);
+        }
+    }
+
+    /** Colours that are always there because the game shows something of its own in them. */
+    public interface HostColors { boolean shown(int line, int color); }
 
     public static void validate(Input level, byte[] patterns, byte[] chunks, byte[] blocks,
                                 Function<String, ? extends RuntimeException> invalid) {
@@ -70,6 +78,8 @@ public final class IndexedPaletteUsage {
         for (ModPaletteClaim claim : level.paletteClaims().get()) {
             claims.add(new Cell(claim.line(), claim.color()));
         }
+        for (int line = 1; line < 4; line++) for (int color = 1; color < 16; color++)
+            if (level.host().shown(line, color)) claims.add(new Cell(line, color));
 
         boolean usesBackdrop = false;
         for (PatternUse use : uses) {

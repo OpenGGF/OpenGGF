@@ -1,6 +1,7 @@
 package com.openggf.game;
 
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.InputHandler;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -12,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.lwjgl.glfw.GLFW.*;
 
 /** The hub opens the guide once per run, keeps the old onboarding for session-less hubs, and lists it in Extras. */
 class TestMasterTitleSetupGuide {
@@ -98,5 +100,24 @@ class TestMasterTitleSetupGuide {
         hub.openExtrasRowForTest(1);
         assertNotNull(hub.setupGuideForTest(), "Extras opens the guide whatever its saved state");
         assertTrue(hub.setupGuideForTest().offersKeep(), "a re-entry offers Keep my settings");
+    }
+
+    /** A drop is forgotten in the first frame that neither takes it nor keeps it, so there must be none. */
+    @Test void fileDroppedOnTheSetupGuideIsKeptUntilTheTitleTakesIt() {
+        var screen = hub(SonicConfigurationService.createStandalone(dir), new SetupGuideSession(false), true);
+        screen.openStartupChildForTest();
+        assertNotNull(screen.setupGuideForTest());
+        var input = new InputHandler();
+        screen.update(input);
+        for (int key : new int[]{GLFW_KEY_ESCAPE, GLFW_KEY_DOWN, GLFW_KEY_ENTER}) {
+            for (int action : new int[]{GLFW_PRESS, GLFW_RELEASE}) {
+                input.handleKeyEvent(key, action);
+                if (action == GLFW_RELEASE) input.update();
+                screen.update(input);
+                assertTrue(TitleContentImportAccess.acceptsDrop(screen) || TitleContentImportAccess.acceptsDropLater(screen));
+            }
+        }
+        assertNull(screen.setupGuideForTest(), "The guide was skipped");
+        assertTrue(TitleContentImportAccess.acceptsDrop(screen));
     }
 }

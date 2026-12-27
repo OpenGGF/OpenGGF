@@ -9,12 +9,13 @@ import java.nio.ByteBuffer;
 
 /**
  * Single request in flight. The player allocates picture storage once. No worker-chosen
- * dimensions, message types, object graphs, paths, text or compression formats.
+ * dimensions, message types, object graphs, paths, text or compression formats while playing.
+ * {@link SharedLevelCard} is the one exception, with its own limits.
  */
 final class SessionWire {
     private SessionWire() { }
 
-    static final int MAGIC = 0x47474608;
+    static final int MAGIC = 0x47474609;
     static final int PACK_CHECKED = 0x50414301;
     private static final int MAX_LISTING_BYTES = 64 * 1024;
     static final int HELLO = 0x48454c01;
@@ -27,6 +28,7 @@ final class SessionWire {
     static final int START_GAME = 6;
     static final int CHECK_PACK = 7;
     static final int CHECK_MARKET = 8;
+    static final int READ_LEVEL = 9;
     static final int WIDTH = 320;
     static final int HEIGHT = 224;
     static final int VIDEO_BYTES = WIDTH * HEIGHT * 4;
@@ -125,9 +127,21 @@ final class SessionWire {
         out.flush();
     }
 
-    /** Layout hint only. All three choices retain the player-owned Pause control. */
+    /** The answer to {@link #READ_LEVEL}. A {@link SharedLevelCard} follows LEVEL, nothing the others. */
+    enum LevelAnswer {
+        LEVEL, OTHER_PACKAGE, DAMAGED, INVALID, TOO_BIG;
+        private static final LevelAnswer[] VALUES = values();
+        static LevelAnswer read(DataInputStream in) throws IOException {
+            return VALUES[bounded(in.readUnsignedByte(), 0, VALUES.length - 1)];
+        }
+    }
+
+    /**
+     * Layout hint only. All three layouts retain the player-owned Pause control. OVER says that the
+     * shared level was left or finished, so that the player can close the game.
+     */
     enum Controls {
-        BUTTONS, MENU, BUTTONS_WITH_REWIND;
+        BUTTONS, MENU, BUTTONS_WITH_REWIND, OVER;
         private static final Controls[] VALUES = values();
         static Controls read(DataInputStream in) throws IOException {
             return VALUES[bounded(in.readUnsignedByte(), 0, VALUES.length - 1)];

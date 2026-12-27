@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "about": "A window with its own fonts: no native pixel lettering, for TestHostText.",
+  "faces": [
+    { "id": "arabic", "format": "opentype", "scripts": ["ARABIC"], "preferredFor": ["ar"],
+      "roles": {
+        "COMPACT": { "resource": "fonts/NotoSansArabicUI-Regular.ttf", "pixels": 14 },
+        "LABEL": { "resource": "fonts/NotoSansArabicUI-Bold.ttf", "pixels": 12 } } },
+    { "id": "unifont", "format": "hex", "resource": "fonts/unifont-18.0.01.hex.gz", "ascent": 14, "descent": 2, "overlayMarks": true }
+  ]
+}

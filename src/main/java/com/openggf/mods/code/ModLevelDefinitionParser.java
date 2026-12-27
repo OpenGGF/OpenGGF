@@ -34,10 +34,10 @@ import java.util.Set;
 public final class ModLevelDefinitionParser {
     private static final Set<String> ROOT_V1 = Set.of("formatVersion", "zoneName", "zoneIndex",
             "levelIndex", "blockGridSide", "width", "height", "bounds", "start", "music",
-            "assets", "objects", "rings", "settings");
+            "assets", "objects", "rings", "settings", "creations", "looks");
     private static final Set<String> ROOT_V2 = Set.of("formatVersion", "zoneName", "zoneIndex",
             "levelIndex", "blockGridSide", "width", "height", "bounds", "start", "music",
-            "assets", "hostMetadata", "paletteClaims", "objects", "rings", "settings");
+            "assets", "hostMetadata", "paletteClaims", "objects", "rings", "settings", "creations", "looks");
     private static final Set<String> BOUNDS = Set.of("minX", "maxX", "minY", "maxY");
     private static final Set<String> START = Set.of("x", "y");
     private static final Set<String> MUSIC = Set.of("stockId", "trackKey");
@@ -127,7 +127,9 @@ public final class ModLevelDefinitionParser {
                 heights.payload(), widths.payload(), angles.payload(), primary.indices(),
                 secondary.indices(), palettes, patterns.count(), chunks.count(), blocks.count(),
                 heights.count(), hostMetadata, paletteClaims,
-                com.openggf.game.modzone.ModLevelSettingsJson.parse(metadata.get("settings")));
+                com.openggf.game.modzone.ModLevelSettingsJson.parse(metadata.get("settings")),
+                metadata.has("creations") ? com.openggf.level.objects.creation.CreationLibraryJson.parse(metadata.get("creations")) : com.openggf.level.objects.creation.CreationLibrary.EMPTY,
+                metadata.has("looks") ? com.openggf.level.objects.creation.LookJson.parse(metadata.get("looks")) : com.openggf.level.objects.creation.LookSet.EMPTY);
     }
 
     /** Validates generated editor metadata through the same production JSON bounds as disk imports. */
@@ -178,7 +180,8 @@ public final class ModLevelDefinitionParser {
         object(node, "start"); only(node, START, "start");
         int x = ranged(required(node, "x"), 0, 0xFFFF, "start.x");
         int y = ranged(required(node, "y"), Short.MIN_VALUE, Short.MAX_VALUE, "start.y");
-        if (x < bounds.minX() || x > bounds.maxX() || y < bounds.minY() || y > bounds.maxY()) {
+        // The bounds are the camera's: the player may start anywhere in the last picture, as in several of the games' stages.
+        if (x < bounds.minX() || x >= bounds.maxX() + 320 || y < bounds.minY() || y >= bounds.maxY() + 224) {
             fail("start must lie within bounds");
         }
         return new ModLevelDefinition.Start(x, y);

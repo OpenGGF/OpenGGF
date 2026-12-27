@@ -9,6 +9,11 @@ public final class HudPaletteBridgeAccess {
         hud.setCharacterLifeIcon(enabled);
     }
 
+    /** Lets the lives row follow a level that recolours the main character. */
+    public static void setLevelLookLine(HudRenderManager hud, java.util.function.IntUnaryOperator line) {
+        hud.setLevelLookLine(line);
+    }
+
     public static void installLivesNumbers(HudRenderManager hud,
                                            com.openggf.game.internal.HudLivesNumberProvider provider) {
         if (provider != null) hud.installLivesNumbers(provider);

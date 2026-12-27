@@ -193,6 +193,10 @@ public final class ModRuntime implements AutoCloseable {
                 currentFailures.put(owner, failure);
             }
         }
+        for (RegisteredPatch registration : registrations) {
+            if (registration.patch() instanceof ModBackedGamePatch backing)
+                backing.scopeArt(descriptors.get(((PatchOwner.Mod) registration.owner()).modId()).manifest());
+        }
         Map<String, String> rejectedClaims = new java.util.TreeMap<>();
         currentPlans.forEach((owner, plan) -> {
             Set<String> published = ModContributionReport.contributions(plan, descriptors.get(owner));

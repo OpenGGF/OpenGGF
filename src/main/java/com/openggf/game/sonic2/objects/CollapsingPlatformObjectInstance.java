@@ -344,7 +344,7 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
 
     private void initZoneConfig() {
         final int zoneIndex = (services().currentLevel() != null)
-                ? services().currentLevel().getZoneIndex()
+                ? com.openggf.level.AuthoredRules.homeZone(services().currentLevel())
                 : -1;
 
         config = switch (zoneIndex) {

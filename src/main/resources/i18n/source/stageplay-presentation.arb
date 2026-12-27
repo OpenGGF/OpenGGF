@@ -497,5 +497,33 @@
   "editor.stageplay_route.summary.stale_input": "Scene or assets changed; plan again.",
   "@editor.stageplay_route.summary.stale_input": {
     "description": "Stageplay route planner summary line: the scene, ROM or project changed while planning, so the result is out of date."
+  },
+  "editor.stageplay.recovery.title": "Scenes you didn't save",
+  "@editor.stageplay.recovery.title": {
+    "description": "Title of the list shown when Stageplay opens after the program ended with unsaved scenes. Each row is one scene that can be opened again"
+  },
+  "editor.stageplay.recovery.subtitle": "Choose one to go on with it.",
+  "@editor.stageplay.recovery.subtitle": {
+    "description": "Line under the title \"Scenes you didn't save\""
+  },
+  "editor.stageplay.recovery.new": "Start a new scene",
+  "@editor.stageplay.recovery.new": {
+    "description": "Choice under the unsaved scenes: begin with an empty scene instead"
+  },
+  "editor.stageplay.recovery.new_note": "The copies are kept for next time.",
+  "@editor.stageplay.recovery.new_note": {
+    "description": "Small line under \"Start a new scene\". The copies are the unsaved scenes in the list"
+  },
+  "editor.stageplay.recovery.delete": "Delete these copies",
+  "@editor.stageplay.recovery.delete": {
+    "description": "Choice under the unsaved scenes: throw all of them away"
+  },
+  "editor.stageplay.recovery.delete_note": "Scenes you saved stay as they are.",
+  "@editor.stageplay.recovery.delete_note": {
+    "description": "Small line under \"Delete these copies\""
+  },
+  "editor.stageplay.recovery.opened": "Your scene is back. Save it to keep it.",
+  "@editor.stageplay.recovery.opened": {
+    "description": "Status line after an unsaved scene was opened again"
   }
 }

@@ -280,10 +280,17 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         if (!S3kCustomZonePaletteBridge.supports(level)) {
             return null;
         }
+        var claims = ((Sonic3kLevel) com.openggf.level.LevelOrigin.original(level)).customZonePaletteClaims();
+        var stage = com.openggf.level.AuthoredRules.settings(level).source();
+        if (stage != null && stage.movingTiles()) {
+            // The bridge claims its colours anew each frame, which would undo a cycle between two of its steps.
+            int[] cycled = Sonic3kPaletteCycler.cycledColors(stage.zone(), stage.act());
+            claims = claims.stream().filter(claim -> (cycled[claim.line()] >> claim.color() & 1) == 0
+                    || stage.steadyColors().contains(claim.line() * 16 + claim.color())).toList();
+        }
         return new S3kCustomZonePaletteBridge(
                 contribution.ownerModId(), contribution.ownerModId() + ":" + contribution.localKey(),
-                level.getPalette(0), ((Sonic3kLevel) com.openggf.level.LevelOrigin.original(level))
-                        .customZonePaletteClaims(),
+                level.getPalette(0), claims,
                 objectArtProvider.getHudFlashPaletteLine(), objectArtProvider.getHudStaticArt(),
                 objectArtProvider.getHudLivesNumbers(), objectArtProvider::getHudLivesPaletteOverride);
     }
@@ -672,6 +679,12 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (type == com.openggf.game.internal.ReadyMadePieces.class) return type.cast(Sonic3kReadyMadePieces.INSTANCE);
+        if (type == com.openggf.game.internal.StockActs.class) return type.cast(Sonic3kStockActs.INSTANCE);
+        if (type == com.openggf.level.objects.creation.CreationSounds.class)
+            return type.cast(com.openggf.game.sonic3k.audio.Sonic3kCreationSounds.SOUNDS);
+        if (type == com.openggf.level.objects.DestructionEffects.DestructionConfig.class)
+            return type.cast(com.openggf.game.sonic3k.objects.badniks.Sonic3kBadnikConfig.destruction());
         if (type == com.openggf.game.PlayableSkinDomain.class) {
             return type.cast(new com.openggf.game.PlayableSkinDomain(
                     java.util.Map.of("sonic", 251, "tails", 251, "knuckles", 251)));

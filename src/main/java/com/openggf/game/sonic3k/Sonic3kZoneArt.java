@@ -8,13 +8,11 @@ import com.openggf.game.sonic3k.scroll.S3kBackdropBands;
 import com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardArt;
 import com.openggf.level.Map;
 import com.openggf.level.Pattern;
-import com.openggf.level.animation.AniPlcParser;
 import com.openggf.level.animation.AniPlcScriptState;
 import com.openggf.level.render.LevelFloorScanner;
 import com.openggf.level.render.PlaneRasterizer;
 import com.openggf.level.render.ZonePictureSource;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntFunction;
 
@@ -458,14 +456,7 @@ public final class Sonic3kZoneArt implements ZonePictureSource {
      * the zone's direct-DMA strips. The level and any live atlas are left alone.
      */
     private Pattern[] presentationTiles(Sonic3kLevel level, Profile profile) {
-        List<AniPlcScriptState> scripts = new ArrayList<>();
-        int aniPlc = Sonic3kPatternAnimator.resolveAniPlcAddr(profile.zone(), profile.act());
-        if (aniPlc >= 0) {
-            scripts.addAll(AniPlcParser.parseScripts(reader, aniPlc));
-        }
-        if (profile.zone() == Sonic3kZoneIds.ZONE_LBZ && profile.act() == 0) {
-            scripts.addAll(AniPlcParser.parseScripts(reader, Sonic3kConstants.ANIPLC_LBZ_SPEC_ADDR));
-        }
+        List<AniPlcScriptState> scripts = Sonic3kPatternAnimator.scriptsOf(reader, profile.zone(), profile.act());
         int count = Math.max(VRAM_TILES, level.getPatternCount());
         Pattern[] patterns = new Pattern[count];
         for (int i = 0; i < count; i++) {
