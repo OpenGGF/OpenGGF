@@ -14,6 +14,12 @@ covers changing player pictures, powered colours and scripted spins.
 A [fast restart after the forest catches fire](../architecture/validation/levels/s3k-aiz1-sonic.md#hosted-restart-after-the-fire)
 must return a hosted run to the Angel Island Act 1 entrance.
 
+The [Sonic 1 camera return checks](../../src/test/java/com/openggf/game/sonic1/objects/TestSonic1ObjectRetirement.java)
+revisit a Spring Yard 1 bumper after nine payouts and both the Labyrinth 1
+vertical door and Labyrinth 3 sliding door after opening and closing.
+They drive switches and contacts directly. Natural backtracking and
+other door placements remain open.
+
 The [December five-game replay sweep](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
 counts each installed recording once. The [disc matrix](../architecture/validation/levels/scd-stages.md)
 includes the two standalone stage recordings and the run checks.

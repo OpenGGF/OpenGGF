@@ -103,6 +103,9 @@ under the matching area heading; see the
 - **Sonic 3 & Knuckles Blue Spheres in widescreen:** clipped the scrolling
   starfield background to the centred 320-pixel stage window, removing the
   8-pixel blue strip along the right edge.
+- **Sonic 1** remembers how many times a Spring Yard bumper has paid
+  out when you scroll away and come back. Fully opened Labyrinth doors
+  also stay open when you return.
 - **Casino Night in Sonic 2** stops awarding points after ten hits on the
   same round bumper, even if you scroll away and come back. Bumpers and
   bonus blocks flash twice when hit.

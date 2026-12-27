@@ -8,6 +8,7 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ObjectServices;
@@ -39,7 +40,7 @@ import java.util.Map;
  * </ul>
  * <p>
  * Bounces Sonic radially away from the bumper center when contacted.
- * Awards 10 points per hit, up to 10 hits per bumper (tracked via respawn state).
+ * Awards 10 points per hit, up to 10 hits per tracked bumper (tracked via respawn state).
  * <p>
  * <b>Art:</b> Nem_Bumper at ArtTile_SYZ_Bumper ($380), palette 0.
  * 3 mapping frames: idle, compressed hit, expanded hit.
@@ -125,7 +126,6 @@ public class Sonic1BumperObjectInstance extends AbstractObjectInstance
     /** Extension-only contacts, consumed after the native main-player slot. */
     private Map<PlayableEntity, Integer> extraPendingTouchCentreX = new LinkedHashMap<>();
     private Map<PlayableEntity, Integer> extraPendingTouchCentreY = new LinkedHashMap<>();
-    private int hitCount = 0;
 
     public Sonic1BumperObjectInstance(ObjectSpawn spawn) {
         super(spawn, "Bumper");
@@ -271,7 +271,7 @@ public class Sonic1BumperObjectInstance extends AbstractObjectInstance
     }
 
     /**
-     * Award 10 points per hit, up to 10 hits per bumper.
+     * Award 10 points per hit, up to 10 hits per tracked bumper.
      * <p>
      * ROM tracks hits via v_objstate table:
      * <pre>
@@ -281,21 +281,22 @@ public class Sonic1BumperObjectInstance extends AbstractObjectInstance
      * moveq  #1,d0
      * jsr    (AddPoints).l     ; add 10 to score
      * </pre>
-     * The engine doesn't expose the respawn state byte directly,
-     * so we use a local hit counter as equivalent behavior.
+     * Bump_Hit (_incObj/47 SYZ Bumper.asm:54-63) skips the count for untracked
+     * bumpers. Their placement reads zero and discards the write.
      */
     private void awardPoints() {
-        if (hitCount >= MAX_HIT_COUNT) {
+        ObjectServices svc = services();
+        ObjectManager objectManager = svc.objectManager();
+        int count = ObjectManagerInternalAccess.readSpawnLowBits(objectManager, spawn);
+        if (count >= MAX_HIT_COUNT) {
             return;
         }
-        hitCount++;
+        ObjectManagerInternalAccess.writeSpawnLowBits(objectManager, spawn, 0x7F, count + 1);
 
         // ROM: moveq #1,d0 / jsr (AddPoints).l — adds 10 points
-        services().gameState().addScore(POINTS_PER_HIT);
+        svc.gameState().addScore(POINTS_PER_HIT);
 
         // Spawn points popup (id_Points = 0x29)
-        final ObjectServices svc = tryServices();
-        ObjectManager objectManager = svc != null ? svc.objectManager() : null;
         if (objectManager != null) {
             spawnFreeChild(() -> {
                 ObjectSpawn pointsSpawn = new ObjectSpawn(
