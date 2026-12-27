@@ -1,5 +1,7 @@
 package com.openggf.mods.ui;
 
+import com.openggf.mods.ModManifest;
+import com.openggf.i18n.UiMessages;
 import com.openggf.game.MenuStyle;
 import com.openggf.graphics.PixelFont;
 import com.openggf.mods.marketplace.ModShelf;
@@ -23,12 +25,13 @@ import static com.openggf.mods.ui.ModManagerScreen.over;
 
 /** One visit to Discover. The manager owns Apply, the file chooser and rebuilding its draft after changes. */
 final class ModShelfBrowser implements AutoCloseable {
-    enum Result { NONE, CACHED, CLOSE, INSTALLED, RELOAD, IMPORT, LOCATE, BUILT_IN }
+    enum Result { NONE, CACHED, CLOSE, INSTALLED, RELOAD, IMPORT, LOCATE, BUILT_IN, TOGGLE, REPORT, DISCOVER }
     enum Action {
         CURRENT("menu.mods.catalogue.loading"), GET("menu.mods.discover.get"), UPDATE("menu.mods.catalogue.update"),
         REMOVE("menu.mods.catalogue.remove"), ROLLBACK("menu.mods.catalogue.rollback"),
         SCREENSHOTS("menu.mods.catalogue.preview"), REFRESH("menu.mods.catalogue.refresh"),
-        IMPORT("hub.ui.import_content"), INSTALLED("menu.mods.discover.manage"),
+        IMPORT("hub.ui.import_content"), TURN_ON("menu.mods.discover.turn_on"), TURN_OFF("menu.mods.discover.turn_off"),
+        INFO("menu.details.more"), LESSON("menu.mods.ui.details"), REPORT("menu.mods.ui.mod_details_caps"),
         LOCATE("hub.ui.locate_rom"), CANCEL("menu.mods.catalogue.cancel"), BACK("menu.mods.ui.back");
 
         final String key;
@@ -46,6 +49,22 @@ final class ModShelfBrowser implements AutoCloseable {
     private boolean checking;
     private ModShelfScreen list;
     private Entry detail;
+    private boolean fromInstalled, info, localDetail;
+    private Map<String, ModManifest> manifests = Map.of();
+
+    void manifests(Map<String, ModManifest> values) { manifests = values; }
+
+    void installedDetails() {
+        fromInstalled = true;
+        localDetail = selected().local() != null;
+        detail = selected().entry();
+    }
+
+    private boolean showingDetails() { return detail != null || localDetail; }
+
+    private Action toggle() {
+        return enabled.contains(selected().id()) ? Action.TURN_OFF : Action.TURN_ON;
+    }
     private Action confirmation;
     private ShelfException error;
     private int choice, offset, shot;
@@ -75,11 +94,13 @@ final class ModShelfBrowser implements AutoCloseable {
         snapshot = next;
         list = new ModShelfScreen(builtIns, next, enabled, installedCount, lastId);
         detail = null;
+        localDetail = false;
         more = false;
         reset();
     }
 
     private void reset() {
+        info = false;
         confirmation = null;
         error = null;
         image = null;
@@ -89,7 +110,7 @@ final class ModShelfBrowser implements AutoCloseable {
     ModShelfScreen.Item selected() { return list.selected(); }
     Snapshot snapshot() { return snapshot; }
     Object feedbackState() {
-        return List.of(selected() == null ? "" : selected().id(), more, detail != null, error != null,
+        return List.of(selected() == null ? "" : selected().id(), more, showingDetails(), info, error != null,
                 confirmation != null, choice, offset, shot, busy(), image != null);
     }
     void importFailed() {
@@ -98,12 +119,23 @@ final class ModShelfBrowser implements AutoCloseable {
     }
     boolean busy() { return task != null; }
     PixelImage screenshot() { return image; }
-    private boolean browsing() { return !more && detail == null && error == null && selected() != null && (!busy() || checking); }
-    PixelImage cover() { return browsing() || detail != null && image == null ? list.cover(store) : null; }
+    private boolean browsing() { return !more && !showingDetails() && error == null && selected() != null && (!busy() || checking); }
+    PixelImage cover() { return browsing() || showingDetails() && image == null ? list.cover(store, fromInstalled) : null; }
 
     List<Action> actions() {
         if (busy()) return transfer == null || cancelling ? List.of() : List.of(Action.CANCEL);
         if (confirmation != null) return List.of(Action.CANCEL, confirmation);
+        if (error != null && showingDetails()) return List.of(Action.BACK);
+        if (info) {
+            var extra = new ArrayList<Action>();
+            if (localDetail && !fromInstalled) extra.add(Action.LESSON);
+            if (fromInstalled && manifests.containsKey(selected().id())) extra.add(Action.REPORT);
+            if (detail != null && !detail.screenshots().isEmpty() && detail.state() != State.WITHDRAWN)
+                extra.add(Action.SCREENSHOTS);
+            extra.add(Action.BACK);
+            return extra;
+        }
+        if (localDetail) return List.of(toggle(), Action.INFO, Action.BACK);
         if (error != null || detail == null) return List.of(Action.REFRESH, Action.IMPORT, Action.BACK);
         var actions = new ArrayList<Action>();
         if (!snapshot.offline() && !snapshot.expired()) {
@@ -111,15 +143,13 @@ final class ModShelfBrowser implements AutoCloseable {
             if (detail.state() == State.UPDATE_AVAILABLE) actions.add(Action.UPDATE);
         }
         if (detail.state() == State.NEEDS_GAME) actions.add(Action.LOCATE);
-        if (detail.playable() && detail.state() != State.WITHDRAWN) actions.add(Action.INSTALLED);
-        if (!detail.screenshots().isEmpty() && detail.state() != State.WITHDRAWN) actions.add(Action.SCREENSHOTS);
+        if (actions.isEmpty() && detail.playable() && detail.state() != State.WITHDRAWN) actions.add(toggle());
         if (detail.installed() != null && detail.state() != State.ID_CONFLICT) {
             if (detail.previous() != null && detail.state() != State.WITHDRAWN && !snapshot.expired())
                 actions.add(Action.ROLLBACK);
             actions.add(Action.REMOVE);
         }
-        actions.add(Action.REFRESH);
-        actions.add(Action.IMPORT);
+        actions.add(Action.INFO);
         actions.add(Action.BACK);
         return actions;
     }
@@ -224,8 +254,9 @@ final class ModShelfBrowser implements AutoCloseable {
     }
 
     private Result back() {
-        if (image != null || confirmation != null || error != null) reset();
-        else if (detail != null) { detail = null; reset(); }
+        if (info || image != null || confirmation != null || error != null) reset();
+        else if (fromInstalled) return Result.CLOSE;
+        else if (showingDetails()) { detail = null; localDetail = false; reset(); }
         else if (more) { more = false; reset(); }
         else return Result.CLOSE;
         return Result.NONE;
@@ -262,8 +293,9 @@ final class ModShelfBrowser implements AutoCloseable {
             return Result.NONE;
         }
         if (back) return back();
+        var target = DiscoverShelfView.target(input, installedCount);
         if (browsing()) {
-            if (options || click && over(x, y, 205, 1, 112, 26)) {
+            if (options || target == DiscoverShelfView.Target.MORE) {
                 more = true;
                 list.close();
                 return Result.NONE;
@@ -273,12 +305,28 @@ final class ModShelfBrowser implements AutoCloseable {
                 case INSTALLED -> Result.INSTALLED;
                 case NONE -> Result.NONE;
                 case DETAILS -> {
-                    if (selected().local() != null) yield Result.BUILT_IN;
+                    localDetail = selected().local() != null;
                     detail = selected().entry();
                     reset();
                     yield Result.NONE;
                 }
             };
+        }
+        if (image == null && error == null && confirmation == null
+                && (target == DiscoverShelfView.Target.DISCOVER || target == DiscoverShelfView.Target.INSTALLED)) {
+            if (fromInstalled) return target == DiscoverShelfView.Target.INSTALLED ? Result.CLOSE : Result.DISCOVER;
+            if (target == DiscoverShelfView.Target.INSTALLED) return Result.INSTALLED;
+            localDetail = false;
+            more = false;
+            detail = null;
+            reset();
+            return Result.NONE;
+        }
+        if (showingDetails() && error == null && confirmation == null && image == null &&
+                (options || target == DiscoverShelfView.Target.MORE)) {
+            info = !info;
+            choice = offset = 0;
+            return Result.NONE;
         }
         if (input.horizontalSwipe() != 0) dx = -input.horizontalSwipe();
         if (image != null) {
@@ -294,10 +342,9 @@ final class ModShelfBrowser implements AutoCloseable {
         offset = Math.clamp(offset + dy, 0, Math.max(0, lines().size() - visible()));
         List<Action> actions = actions();
         choice = Math.floorMod(choice + dx, actions.size());
-        int count = Math.min(3, actions.size());
-        int first = Math.clamp(choice - 1, 0, actions.size() - count);
+        int count = actions.size();
         for (int i = 0; click && i < count; i++) {
-            if (hit(x, y, i, count)) { choice = first + i; accept = true; }
+            if (hit(x, y, i, count)) { choice = i; accept = true; }
         }
         if (!accept) return Result.NONE;
         Action action = actions.get(choice);
@@ -305,7 +352,10 @@ final class ModShelfBrowser implements AutoCloseable {
             case BACK, CANCEL -> { return back(); }
             case LOCATE -> { return Result.LOCATE; }
             case IMPORT -> { return Result.IMPORT; }
-            case INSTALLED -> { return Result.INSTALLED; }
+            case TURN_ON, TURN_OFF -> { return Result.TOGGLE; }
+            case LESSON -> { info = false; choice = offset = 0; return Result.BUILT_IN; }
+            case REPORT -> { return Result.REPORT; }
+            case INFO -> { info = true; choice = offset = 0; }
             case SCREENSHOTS -> { shot = 0; start(action, null); }
             case REFRESH, GET -> start(action, null);
             case UPDATE, ROLLBACK, REMOVE -> {
@@ -318,15 +368,23 @@ final class ModShelfBrowser implements AutoCloseable {
 
     private static int pitch() { return Math.max(11, compactLineHeight() + 1); }
     private static int actionY() { return FOOTER_Y - Math.max(26, pitch() + 11); }
-    private int panelY() { return detail == null ? 35 : 109; }
+    private int panelY() { return !showingDetails() ? 35 : 109; }
     private int visible() { return Math.max(1, (actionY() - panelY() - 18) / pitch()); }
+    private static int buttonX(int i, int count) { return 8 + 308 * i / count; }
+    private static int buttonWidth(int i, int count) { return buttonX(i + 1, count) - buttonX(i, count) - 4; }
+
     private static boolean hit(int x, int y, int i, int count) {
-        return over(x, y, 8 + i * (304 / count), actionY(), 304 / count - 4, FOOTER_Y - actionY() - 7);
+        return over(x, y, buttonX(i, count), actionY(), buttonWidth(i, count), FOOTER_Y - actionY() - 7);
     }
 
-    private static String release(Version version) {
-        return text("menu.mods.catalogue.release", Map.of("version", version.number(),
-                "size", ModCatalogueScreen.size(version.bytes())));
+    private static String release(Version version) { return release(null, version); }
+
+    private static String release(Version previous, Version version) {
+        String number = previous == null ? version.number() : previous.number() + " → v" + version.number();
+        var format = java.text.NumberFormat.getNumberInstance(UiMessages.locale());
+        format.setMaximumFractionDigits(1);
+        String amount = version.bytes() < 100_000 ? "<" + format.format(0.1) : format.format(version.bytes() / 1_000_000.0);
+        return text("menu.mods.catalogue.release", Map.of("version", number, "size", amount + " MB"));
     }
 
     private String failure() {
@@ -341,6 +399,18 @@ final class ModShelfBrowser implements AutoCloseable {
             case BUSY -> text("menu.mods.catalogue.inUse");
             case STORAGE, CHANGED, CANCELLED -> text("menu.mods.catalogue.retry");
         };
+    }
+
+    private static void requirements(List<String> lines, String game, ModManifest manifest) {
+        if (game != null && !"any".equals(game)) {
+            String name = switch (game) {
+                case "s1", "s2", "s3k", "scd" -> text("settings.value." + game);
+                default -> game;
+            };
+            lines.add(text("menu.mods.catalogue.needs", Map.of("game", name)));
+        }
+        if (manifest != null) for (var dependency : manifest.dependencies())
+            lines.add(text("menu.mods.catalogue.needs", Map.of("game", dependency.id() + " " + dependency.versionRange())));
     }
 
     List<String> lines() {
@@ -365,16 +435,25 @@ final class ModShelfBrowser implements AutoCloseable {
         } else if (confirmation != null) {
             paragraphs.add(confirmation.caption());
             if (confirmation == Action.REMOVE) paragraphs.add(text("menu.mods.discover.keep"));
-            else paragraphs.add(release(detail.installed()) + " → " +
-                    release(confirmation == Action.UPDATE ? detail.offered() : detail.previous()));
+            else paragraphs.add(release(detail.installed(),
+                    confirmation == Action.UPDATE ? detail.offered() : detail.previous()));
+        } else if (info) {
+            paragraphs.add(text("menu.mods.catalogue.packageId", Map.of("id", selected().id())));
+        } else if (localDetail) {
+            var manifest = selected().local().manifest();
+            paragraphs.add("v" + manifest.version());
+            requirements(paragraphs, manifest.baseGame(), manifest);
+            paragraphs.add(manifest.description());
         } else if (detail == null) {
             paragraphs.add(text(snapshot.offline() ? "menu.mods.catalogue.noFeed" :
                     snapshot.expired() ? "menu.mods.catalogue.old" : more ? "menu.mods.merge.actions" : "menu.mods.discover.empty"));
         } else {
-            if (detail.offered() != null && !detail.offered().equals(detail.installed())) paragraphs.add(release(detail.offered()));
-            if (detail.installed() != null) paragraphs.add(text("menu.mods.catalogue.installed") + " · " + release(detail.installed()));
+            if (detail.state() == State.UPDATE_AVAILABLE)
+                paragraphs.add(release(detail.installed(), detail.offered()));
+            else if (detail.installed() != null) paragraphs.add(release(detail.installed()));
+            else if (detail.offered() != null) paragraphs.add(release(detail.offered()));
             String game = detail.state() == State.NEEDS_GAME ? detail.needs() : detail.baseGame();
-            if (!"any".equals(game)) paragraphs.add(text("menu.mods.catalogue.needs", Map.of("game", gameBadgeText(game))));
+            requirements(paragraphs, game, manifests.get(detail.id()));
             if (detail.state() == State.WITHDRAWN) paragraphs.add(text("menu.mods.catalogue.withdrawnNote"));
             else if (detail.state() == State.ID_CONFLICT) paragraphs.add(text("menu.mods.catalogue.blocked"));
             else if (detail.state() == State.NEEDS_MOD) paragraphs.add(text("menu.mods.missing_dependency", Map.of("id", detail.needs())));
@@ -382,7 +461,7 @@ final class ModShelfBrowser implements AutoCloseable {
             else if (detail.state() == State.WAITING_FOR_UPDATE) paragraphs.add(text("menu.mods.discover.waiting"));
             if (snapshot.expired()) paragraphs.add(text("menu.mods.catalogue.old"));
             else if (snapshot.offline()) paragraphs.add(text("menu.mods.catalogue.offline"));
-            paragraphs.add(text("menu.mods.catalogue.packageId", Map.of("id", detail.id())));
+            paragraphs.add(detail.summary());
         }
         return paragraphs.stream().flatMap(p -> MenuStyle.wrap(p, 284, COMPACT).stream()).toList();
     }
@@ -390,7 +469,8 @@ final class ModShelfBrowser implements AutoCloseable {
     void render(PixelFont font, boolean touch, MenuInput input, Map<String, Boolean> games, int ticks) {
         if (browsing()) { list.render(font, touch, input, games, ticks); return; }
         String title = image == null ? text("menu.mods.discover.title") : detail.name();
-        page(font, 320, MenuStyle.pageText(title, 296, 1, ticks), null, null);
+        if (image == null) DiscoverShelfView.header(font, ModShelfScreen.header(snapshot, games, installedCount), fromInstalled, ticks);
+        else page(font, 320, MenuStyle.pageText(title, 296, 1, ticks), null, null);
         boolean scrollable = false;
         if (image != null) {
             String caption = text("menu.mods.catalogue.images", Map.of("number", shot + 1,
@@ -400,7 +480,7 @@ final class ModShelfBrowser implements AutoCloseable {
             List<String> lines = lines();
             scrollable = lines.size() > visible();
             offset = Math.min(offset, Math.max(0, lines.size() - visible()));
-            if (detail != null) list.feature(font, games, ticks);
+            if (showingDetails()) list.feature(font, games, ticks);
             int top = panelY(), height = actionY() - top - 8;
             fill(font, 8, top, 304, height, NAVY);
             outline(font, 8, top, 304, height, EDGE, 1, 1);
@@ -413,13 +493,12 @@ final class ModShelfBrowser implements AutoCloseable {
                 if (width > 0) fill(font, 16, actionY() - 22, width, 6, CYAN);
             }
             List<Action> actions = actions();
-            int count = Math.min(3, actions.size());
-            int first = Math.clamp(choice - 1, 0, actions.size() - count);
+            int count = actions.size();
             for (int i = 0; i < count; i++) {
-                int width = 304 / count - 4;
-                String caption = MenuStyle.pageText(actions.get(first + i).caption(), width - 10, COMPACT, ticks);
-                button(font, 8 + i * (304 / count), actionY(), width, FOOTER_Y - actionY() - 7,
-                        caption, first + i == choice, false, ticks);
+                int width = buttonWidth(i, count);
+                String caption = MenuStyle.pageText(actions.get(i).caption(), width - 10, COMPACT, ticks);
+                button(font, buttonX(i, count), actionY(), width, FOOTER_Y - actionY() - 7,
+                        caption, i == choice, false, ticks);
             }
         }
         var hints = new ArrayList<Hint>();
