@@ -49,10 +49,10 @@ under the matching area heading; see the
   and reacts to yellow spheres under manual control.
 - **Glowing Spheres** magnets wait the full 30 frames before grabbing
   you again. Triangle bumpers give you back your midair move.
-- **Pausing a game** now hides its overlays on the main menu. Chaos Mode
-  banners no longer cover the menu buttons.
 - **Saving long recordings** uses less memory. Stopping a recording could
   previously run the game out of memory while it built the BK2 file.
+- **Pausing a game** now hides its overlays on the main menu. Chaos Mode
+  banners no longer cover the menu buttons.
 - **Japanese recording and playback details** can wrap after a Latin name even
   when there is no space before the next word.
 - **Fullscreen startup** now shows the game window with exclusive fullscreen
