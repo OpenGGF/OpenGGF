@@ -197,7 +197,7 @@ the ones that needed it last time.
   local/private. Hosted builds and automatic master publication retain their
   existing graph; the manual ROM job stays opt-in.
 - After the required release checks, run
-  `python3 tools/testing/maven_queue.py -Dmse=off -DskipTests clean package`
+  `python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true clean package`
   in each promoted branch's own worktree and confirm `AppVersion` reports the new
   version. Cleaning prevents stale filtered `version.properties`; skipping tests
   avoids repeating unchanged validation during packaging.

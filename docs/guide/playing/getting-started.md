@@ -129,7 +129,7 @@ terminal:
 git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 tools/testing/install-hooks.sh
-python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package
+python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true package
 ```
 
 The last command packages without running tests. For development validation,

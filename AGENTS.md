@@ -52,7 +52,7 @@ python3 tools/testing/maven_queue.py --suite all --forks 2 --no-roms
 python3 tools/testing/maven_queue.py --suite trace
 python3 tools/testing/maven_queue.py --suite segment s1/ghz1_completerun
 python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing
-python3 tools/testing/maven_queue.py -Dmse=off package -DskipTests
+python3 tools/testing/maven_queue.py -Dmse=off package -Dmaven.test.skip=true
 ```
 
 - Maven output belongs in this worktree's `target/`. Never share or copy build trees.
