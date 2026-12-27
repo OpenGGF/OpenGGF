@@ -268,7 +268,7 @@ cover simulation, audio synthesis and heap usage.
 
 ### Performance report
 
-Open Settings → Advanced → Performance report and choose Start report.
+On the main menu, open Advanced → Performance report and choose Start report.
 Play for 30 seconds where the game slows down. Pausing stops the timer.
 When the ready message appears, pause to share the text file or return to
 Performance report later. The pause shortcut lasts until you choose a share

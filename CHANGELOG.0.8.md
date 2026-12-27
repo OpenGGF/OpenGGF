@@ -76,8 +76,8 @@ for 0.8 need no changes.
 - **Performance (Fast FM)** is a new choice in the setup guide. It uses a 4:3
   picture and turns off rewind and interpolation. The guide also says that
   **Stock** needs more processor time, because it uses Accurate FM.
-- **Performance report:** open **Settings → Advanced → Performance report** and
-  play for 30 seconds where the game slows down. The report describes your device
+- **Performance report:** on the main menu, open **Advanced → Performance report**
+  and play for 30 seconds where the game slows down. The report describes your device
   and how fast the game ran. It is a text file that stays on your phone unless you
   choose to share it.
 - **Main menu:** it is centred and fills the height between display cutouts and
