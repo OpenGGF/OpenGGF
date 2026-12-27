@@ -26,6 +26,8 @@ under the matching area heading; see the
 - **Time Attack** can race your 0.7 act ghosts again. Beat your old time and
   the original goes into an archive beside the new record. Damaged or newer
   ghosts are also kept there so you can carry on saving best times.
+- **Sonic CD** uses less memory when loading scenery and objects after time
+  travel or at the start of an act.
 - **Sonic CD** now shows Amy waiting in Collision Chaos. She and Metal Sonic
   turn as soon as you cross their path. Restarting the act after Metal
   Sonic takes her no longer repeats the chase. The scenery stops cycling colours
