@@ -48,6 +48,11 @@ public class TestDebugOverlayManagerReset {
         DebugOverlayManager manager = DebugOverlayManager.getInstance();
         manager.resetState();
 
+        var rows = manager.buildShortcutLines();
+        int count = rows.size();
+        rows.add(0, "Overlay Off");
+        assertEquals(count, manager.buildShortcutLines().size());
+
         String initialOverlayLine = manager.buildShortcutLines().get(DebugOverlayToggle.OVERLAY.ordinal());
         String repeatedOverlayLine = manager.buildShortcutLines().get(DebugOverlayToggle.OVERLAY.ordinal());
 

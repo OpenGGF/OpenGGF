@@ -6,6 +6,23 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Display settings** survive a restart when you also change the object
+  slot limit. The debug shortcuts panel no longer grows every frame.
+
+- **Read errors** when loading a bonus stage or credits demo now reach the
+  error screen instead of leaving the game stuck in a fade.
+
+- **Recording** skips invalid PATH entries when looking for FFmpeg at
+  startup. If the encoder stops taking frames during live recording,
+  the game stops recording instead of waiting indefinitely.
+- **Pausing on Android** waits for competition and Sonic CD saves even
+  if you have not opened a campaign slot yet.
+- **Leaving a bonus stage** during its title card no longer carries the
+  pending bonus into the next game. Switching to a solo custom character
+  also clears followers left over from the previous team.
+- **Saves and custom campaigns** keep your original slot if its zone is
+  unavailable. Campaigns can save past the third act, start from Data Select
+  in Sonic 1 and advance after results in Sonic 3 & Knuckles.
 - **Time Attack** can race your 0.7 act ghosts again. Beat your old time and
   the original goes into an archive beside the new record. Damaged or newer
   ghosts are also kept there so you can carry on saving best times.
@@ -94,6 +111,9 @@ under the matching area heading; see the
   when your relics rule out every action. Losing your last HP in an event now
   uses a spare life or ends the run. Shop discounts and combat bonuses apply
   when their descriptions say they do.
+- **Mod preferences** survive a temporary read error. If OpenGGF cannot
+  safely save your changes, the Mods page tells you to check access to
+  `modstate.json` and restart the game.
 - **Slay the Robotnik** keeps your Tornado offers and skipped rewards when you continue. The victory prompt works as soon as it appears.
 - **A mod that fails during play now says so.** When a mod's code fails and the
   game turns the mod off, a crash report is saved in `crash-reports/` with the
@@ -147,6 +167,9 @@ under the matching area heading; see the
   "A Java Exception has occurred."
 
 ## Modding and tools
+
+- **Route editing** keeps a stopped repair with its own route. Finishing
+  a save no longer overwrites goals you changed while it was running.
 
 - **Hello Scene** lets the runner come to a stop when you click at the edge of the screen.
 - **Act Practice** keeps your ghost across retries and clears it when you switch games.

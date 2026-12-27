@@ -80,6 +80,25 @@ class TestLaunchProfilePatchAvailability {
     }
 
     @Test
+    void soloCreatorReplacingSonicCannotLaunchWithThePreviousFollowers() {
+        var config = configWithS2Main("owner-a:modchar");
+        var service = new ModuleResolutionService(List.of(), PatchEnablement.ALL_ENABLED,
+                new LogicalRomResolver(() -> null), config);
+        var key = CharacterKey.mod("owner-a", "modchar");
+        var context = service.newContext(List.of(new RegisteredPatch(new PatchOwner.Mod("owner-a"),
+                "owner-a:character", characterPatch("s2", key, "Solo Runner"), 0)), Map.of());
+        var store = new LaunchProfileStore(config, service, context);
+        var chosen = store.load(SONIC_2).withSidekicks("tails,sonic");
+        store.save(SONIC_2, chosen);
+        assertEquals(List.of(key.persisted()), store.load(SONIC_2).teamCodes());
+        new LaunchProfileApplier(config).apply(chosen, SONIC_2, store);
+        var request = GameplayLaunchRequest.fromConfig(config, "s2");
+        assertEquals(key.persisted(), request.mainCharacter());
+        assertTrue(request.sidekicks().isEmpty());
+        assertEquals(List.of("sonic", "tails"), store.sanitize(LaunchProfile.stockFor(SONIC_2), SONIC_2).teamCodes());
+    }
+
+    @Test
     void namespacedCharactersWithSameLocalNameUseTheirRegistryDisplayNames() {
         SonicConfigurationService config = configWithS2Main("owner-a:modchar");
         ModuleResolutionService service = new ModuleResolutionService(

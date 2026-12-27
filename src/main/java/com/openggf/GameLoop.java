@@ -2538,6 +2538,10 @@ public class GameLoop {
     /** Gameplay teardown shared by the master-title return and a hosted run's scene return. */
     void tearDownGameplayForReturn() {
         escapeToMasterTitleController.reset();
+        // A parked visit can resume. A discarded one must never release into the next game.
+        titleCardLifecycle.destination(PostTitleCardDestination.LEVEL);
+        bonusSession.retireForSessionReset();
+        endingSession.retireForSessionReset();
         levelIterationAdmission.reset();
         userRecordingSessionLauncher.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
         userRecordingSessionLauncher.endPlaybackSession();

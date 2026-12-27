@@ -21,14 +21,18 @@ public final class S1SaveSnapshotProvider implements SaveSnapshotProvider {
         int lives = context.lives();
         List<Integer> chaosEmeralds = context.chaosEmeralds();
         boolean clear = context.isClear();
-        payload.put("zone", zone);
+        if (context.zoneKey() instanceof com.openggf.game.ZoneKey.Mod mod) {
+            payload.put("savedZone", Map.of("mod", Map.of("owner", mod.ownerModId(), "local", mod.localName())));
+        } else {
+            payload.put("zone", zone);
+        }
         payload.put("act", act);
         payload.put("mainCharacter", context.selectedTeam().mainCharacter());
         payload.put("sidekicks", context.selectedTeam().sidekicks());
         payload.put("lives", lives);
         payload.put("chaosEmeralds", chaosEmeralds);
         payload.put("clear", clear);
-        payload.put("progressCode", zone + 1);
+        payload.put("progressCode", payload.containsKey("savedZone") ? 1 : zone + 1);
         payload.put("clearState", clear ? 1 : 0);
         return payload;
     }

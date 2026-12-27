@@ -85,4 +85,13 @@ class TestConfigYamlWriter {
 
         assertTrue(new ConfigYamlWriter().write(config).contains("toggleKey: SHIFT+O"));
     }
+
+    @Test
+    void displaySurvivesInterveningSlotOverride() throws Exception {
+        var yaml = new ConfigYamlWriter().write(Map.of("DISPLAY_ASPECT", "WIDE_16_9",
+                "OBJECT_SLOT_CAPACITY", "ROM", "DISPLAY_INTERPOLATION", true));
+        var map = new YAMLMapper().readValue(yaml, Map.class);
+        assertEquals("WIDE_16_9", ((Map<?, ?>) map.get("display")).get("aspect"));
+        assertEquals(1, yaml.lines().filter("display:"::equals).count());
+    }
 }

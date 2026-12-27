@@ -208,7 +208,13 @@ public final class NativeDataSelectLaunchFlow {
     public static SaveSessionContext saveContext(GameModule module, DataSelectAction action,
                                                  Map<String, Object> payload) {
         SelectedTeam team = payload == null ? action.team() : teamFromPayload(payload, action.team());
-        SaveSessionContext context = action.slot() > 0
+        // A missing mod zone resolves to a stock start. Keep that fallback playable
+        // without letting the launch commit or later autosaves replace the mod slot.
+        boolean fallback = action.type() == DataSelectActionType.LOAD_SLOT && payload != null
+                && payload.get("savedZone") instanceof Map<?, ?> tagged
+                && tagged.containsKey("mod")
+                && module.getZoneRegistry().zoneKey(action.zone()) instanceof ZoneKey.Stock;
+        SaveSessionContext context = action.slot() > 0 && !fallback
                 ? SaveSessionContext.forSlot(module.getGameCode(), action.slot(), team, action.zone(), action.act())
                 : SaveSessionContext.noSave(module.getGameCode(), team, action.zone(), action.act());
         if (payload != null && Boolean.TRUE.equals(payload.get("clear"))) context.markClear();

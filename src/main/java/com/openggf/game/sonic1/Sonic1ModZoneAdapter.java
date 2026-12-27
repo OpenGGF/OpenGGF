@@ -10,7 +10,21 @@ import java.io.IOException;
 import java.util.*;
 
 /** Bounded flat Sonic 1 authoring host. Stock zone scripts and loop flags are not inherited. */
-public final class Sonic1ModZoneAdapter implements ModZoneAdapter {
+public final class Sonic1ModZoneAdapter implements ModZoneAdapter, ModZoneDataSelectDecorator {
+    @Override public com.openggf.game.dataselect.DataSelectHostProfile decorateHostProfile(
+            com.openggf.game.dataselect.DataSelectHostProfile inherited,
+            java.util.function.Supplier<com.openggf.game.ZoneRegistry> zones,
+            java.util.function.BiConsumer<String, com.openggf.game.dataselect.ModZoneSaveFinding> findings) {
+        return new com.openggf.game.sonic1.dataselect.S1DataSelectProfile(zones);
+    }
+
+    @Override public com.openggf.game.dataselect.DataSelectPresentationProvider decoratePresentationProvider(
+            com.openggf.game.dataselect.DataSelectPresentationProvider inherited,
+            com.openggf.game.dataselect.DataSelectHostProfile profile) {
+        return com.openggf.game.dataselect.CrossGameDataSelectPresentations.donated(
+                com.openggf.game.dataselect.CrossGameDataSelectPresentations.DONOR_S3K, profile);
+    }
+
     private final Sonic1GameModule module;
     public Sonic1ModZoneAdapter(Sonic1GameModule module) {
         this.module = Objects.requireNonNull(module);
