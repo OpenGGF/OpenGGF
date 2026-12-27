@@ -61,6 +61,11 @@ public final class CatalogueClient {
     public static final String URL_PROPERTY = "openggf.catalogue.url";
     public static final String KEY_PROPERTY = "openggf.catalogue.key";
     public static final String DIRECTORY_PROPERTY = "openggf.catalogue.directory";
+    /**
+     * Mods which only ever come with the game. Rooms and verifiers compare the engine build, not the mod, so
+     * another Time Attack in the same build could change online results without anyone noticing.
+     */
+    public static final Set<String> GAME_ONLY = Set.of("time-attack");
     private static final String OFFICIAL = "openggf.marketplace.";
     private static final String WEBZONE = "/META-INF/openggf/webzone-catalogue.properties";
     private static final String OFFICIAL_PINS = "/META-INF/openggf/marketplace.properties";
@@ -228,7 +233,9 @@ public final class CatalogueClient {
         this.store = new CatalogueStore(state, verifier, device, builtIn);
         this.cache = new PreviewCache(state);
         this.clock = clock;
-        this.reserved = Set.copyOf(reserved);
+        var refused = new HashSet<>(reserved);
+        if (verifier.official()) refused.addAll(GAME_ONLY);
+        this.reserved = Set.copyOf(refused);
         this.manual = manual;
     }
 

@@ -187,6 +187,8 @@ final class MarketplaceBuild {
             Release unlisted = CataloguePack.inspectOfficial(assets, Kind.GAME);
             JsonNode listed = expected.get(unlisted.id());
             if (listed == null) throw new IOException("Not listed in mods.json");
+            if (CatalogueClient.GAME_ONLY.contains(unlisted.id()))
+                throw new IOException("Only ever comes with the game, because it decides online results");
             Release release = CataloguePack.inspectOfficial(assets, Kind.valueOf(listed.required("kind").asText()));
             var unavailable = new HashMap<String, String>();
             listed.path("unavailable").properties().forEach(reason -> unavailable.put(reason.getKey(), reason.getValue().asText()));

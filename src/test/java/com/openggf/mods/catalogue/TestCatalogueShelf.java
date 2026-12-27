@@ -522,6 +522,15 @@ class TestCatalogueShelf {
         fails(Failure.WITHDRAWN, () -> shelf.importFile(download(first), new Transfer()));
     }
 
+    @Test void timeAttackNeverComesFromTheStoreOrAFile() throws Exception {
+        Package racing = pack("time-attack", 9, "s3k", Kind.GAME, "");
+        publish(1, racing, List.of());
+        assertTrue(shelf.refresh(new Transfer()).entries().isEmpty());
+        fails(Failure.NOT_SUPPORTED, () -> shelf.importFile(download(racing), new Transfer()));
+        assertThrows(ShelfException.class, () -> client(now, BUILD, "java", Set.of(), this::open).install(racing.release(), null));
+        assertTrue(shelf.launchable().isEmpty());
+    }
+
     @Test void importsAnExpiredDownloadWithoutAConnectionAndRefusesAnyChangeToIt() throws Exception {
         Path file = download(first);
         byte[] good = Files.readAllBytes(file);
