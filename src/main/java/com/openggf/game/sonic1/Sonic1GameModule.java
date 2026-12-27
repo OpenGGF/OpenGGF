@@ -515,6 +515,10 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         }
         if (type == com.openggf.game.internal.StoredOrderObjectLayout.class)
             return type.cast(com.openggf.game.internal.StoredOrderObjectLayout.ROM);
+        if (type == com.openggf.level.objects.ObjectManagerInternalAccess.GroundedSquash.class) {
+            // Solid_Squash (sub SolidObject.asm:305-313) has no horizontal escape.
+            return type.cast(com.openggf.level.objects.ObjectManagerInternalAccess.GroundedSquash.KILL_TO_EDGE);
+        }
         if (type == com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class) {
             // ExecuteObjects (_inc/ExecuteObjects.asm:10-15,38-55) samples obRoutine
             // before slot 0. From the pass after a fatal hit, only the first 32

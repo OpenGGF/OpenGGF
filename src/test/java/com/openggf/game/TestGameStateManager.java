@@ -289,4 +289,13 @@ public class TestGameStateManager {
         assertEquals(4, gsm.getCurrentSpecialStageIndex(),
                 "Next S3K super special stage should advance after the selected uncollected stage");
     }
+
+    @Test
+    void levelResetClearsPaletteAndChain() {
+        gsm.setWfzFireToggle(true);
+        gsm.setItemBonus(4);
+        gsm.resetForLevel();
+        assertFalse(gsm.isWfzFireToggle());
+        assertEquals(0, gsm.getItemBonus());
+    }
 }

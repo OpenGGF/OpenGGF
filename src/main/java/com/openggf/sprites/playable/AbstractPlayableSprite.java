@@ -3265,8 +3265,11 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public boolean applyHurtOrDeath(int sourceX, DamageCause cause, boolean hadRings) {
-                // TimeOver / TimeOver2 (s2.asm:88117-88131) call KillCharacter directly, bypassing Touch_ChkHurt.
-                if (nativeSecondaryInvincibility() != null && cause == DamageCause.TIME_OVER) {
+                // After HUD admission all four games kill directly, bypassing touch protection.
+                // TimeOver (_inc/HUD Update.asm:103-111), loc_40E84 (s2.asm:87952-87958),
+                // UpdateHUD_TimeOver (sonic3k.asm:17782-17796) and CD UpdateHUD
+                // (Level/_Objects/HUD and Points/Main.asm:341-353).
+                if (cause == DamageCause.TIME_OVER) {
                         return !debugMode && applyDeath(cause);
                 }
                 return applyHurtOrDeath(sourceX, cause, hadRings, false);
@@ -3432,10 +3435,10 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         private GameSound resolveDamageSound(DamageCause cause) {
                 return switch (cause) {
                         case SPIKE -> GameSound.HURT_SPIKE;
-                        case DROWN, TIME_OVER -> GameSound.DROWN; // Time over usually uses Drown or specific logic,
-                                                                  // checking s2 asm... usually it's just game over
-                                                                  // music. but for damage sound?
-                        case PIT -> GameSound.HURT;
+                        case DROWN -> GameSound.DROWN;
+                        // Time Over uses the ordinary death cue. KillSonic with FixBugs=0
+                        // (_incObj/Sonic ReactToItem.asm:488-496) only distinguishes spikes.
+                        // The fixed branch adds harpoons, which cannot be the timer source.
                         default -> GameSound.HURT;
                 };
         }

@@ -120,6 +120,16 @@ under the matching area heading; see the
   press its switch. The Star Light seesaw ball hurts you where it appears.
   The Marble 1 stomper leaves room for the block on top and keeps its
   falling speed if you briefly step on the switch.
+- **Time Over** now ends the attempt even with a shield or invincibility
+  and plays the ordinary death sound. In Sonic 1, a grounded player
+  caught under the edge of a crushing block can no longer slide out.
+  Green Hill edge walls still stop a jump without crushing the player.
+- **Flight and gliding** in Sonic 3 & Knuckles can deflect a projectile
+  on contact without a shield. Landing sideways releases the hurt pose.
+- **Level restarts** clear the smash bonus chain and reset the Wing
+  Fortress fire colours. Turning Super again in the same Sonic 2 act
+  keeps the countdown to the next ring loss.
+
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
 
