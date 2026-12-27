@@ -137,6 +137,8 @@ under the matching area heading; see the
 - **Add your games** now opens the Android file picker after you skip setup
   and restart without a game. You can also choose a Sonic CD .chd from its
   game card and import games from Settings → Files.
+- **Mods** that fail while you play are switched off on Android 10 to 13, as
+  they are elsewhere. The error could close the app instead.
 
 ## Multiplayer
 
