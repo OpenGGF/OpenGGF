@@ -210,13 +210,12 @@ public final class HubScene implements ModScene, DebuggableScene {
     public String screen() { return screen.name(); }
 
     static Profile readProfile(com.openggf.mods.scene.SceneStorage storage) {
-        var stored = storage.read(Profile.FILE);
-        return Profile.load(stored.orElse(null), stored.isEmpty() && storage.list().contains(Profile.FILE));
+        return Profile.load(storage::read, storage::list);
     }
 
     void save() {
         if (ctx == null) return;
-        if (!profile.save(text -> ctx.storage().write(Profile.FILE, text))) {
+        if (!profile.save(ctx.storage()::write)) {
             toast(msg("toast.save_failed"), Gfx.RED);
         } else if (pendingResult) {
             retireResult();

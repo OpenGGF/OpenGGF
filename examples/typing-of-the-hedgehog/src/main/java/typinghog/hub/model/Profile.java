@@ -7,9 +7,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.BiPredicate;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import typinghog.save.LaunchIntent;
 
 /**
@@ -91,17 +95,29 @@ public final class Profile {
     private int bestPerfectCombo;
     private final Map<String, String> unknown = new LinkedHashMap<>();
 
-    private boolean writable = true;
+    private String saveFile = FILE;
 
-    /** A listed profile that failed to read must survive every autosave in this session. */
-    public static Profile load(String text, boolean listed) {
-        Profile p = decode(text);
-        p.writable = text != null || !listed;
-        return p;
+    /** Keep the selected destination for the whole visit, including retries.
+     * A listed but unreadable profile may still contain recoverable scores. */
+    public static Profile load(Function<String, Optional<String>> read, Supplier<List<String>> list) {
+        var primary = read.apply(FILE);
+        if (primary.isPresent()) return decode(primary.get());
+        var files = Set.copyOf(list.get());
+        if (!files.contains(FILE)) return decode(null);
+
+        // Skip a damaged recovery file too. The first unused name ends the search.
+        for (int n = 1; ; n++) {
+            String file = "profile-recovered-" + n + ".txt";
+            var stored = read.apply(file);
+            if (stored.isEmpty() && files.contains(file)) continue;
+            var profile = decode(stored.orElse(null));
+            profile.saveFile = file;
+            return profile;
+        }
     }
 
-    public boolean save(java.util.function.Predicate<String> write) {
-        return writable && write.test(encode());
+    public boolean save(BiPredicate<String, String> write) {
+        return write.test(saveFile, encode());
     }
 
     // ---- codec ------------------------------------------------------------------------------

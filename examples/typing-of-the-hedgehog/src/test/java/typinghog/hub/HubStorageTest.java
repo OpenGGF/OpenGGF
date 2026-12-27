@@ -20,6 +20,7 @@ class HubStorageTest {
     private final Map<String, String> files = new java.util.HashMap<>();
     private String reject = "";
     private boolean launched;
+    private boolean acceptLaunch;
     private final SceneStorage storage = (SceneStorage) Proxy.newProxyInstance(getClass().getClassLoader(),
             new Class<?>[]{SceneStorage.class}, (proxy, call, args) -> switch (call.getName()) {
                 case "read" -> args[0].equals(Profile.FILE) && reject.equals("read")
@@ -50,7 +51,7 @@ class HubStorageTest {
                         new Class<?>[]{call.getReturnType()}, (ignored, method, params) ->
                                 method.getName().equals("availableGames") ? List.of("s1") : null);
                 case "input" -> com.openggf.control.LogicalInputSnapshot.neutral();
-                case "startStockAct", "relaunch" -> { launched = true; yield false; }
+                case "startStockAct", "relaunch" -> { launched = true; yield acceptLaunch; }
                 default -> throw new AssertionError(call);
             });
     private static void set(Object owner, String name, Object value) throws Exception {
@@ -78,6 +79,30 @@ class HubStorageTest {
         hub.profile.keyboardConfirmed(true);
         hub.save();
         assertEquals("unreadable", files.get(Profile.FILE));
+    }
+
+    @Test void unreadableProfileWithWaitingScoreAllowsAnotherActAfterRestart() throws Exception {
+        files.put(Profile.FILE, "unreadable");
+        reject = "read";
+        acceptLaunch = true;
+        var result = new typinghog.save.ActResult(LaunchIntent.Mode.STORY, "s1", 0, 0, true, 5000, 40.0,
+                0.95, 12, 30, 1, 2, 9, "B", 1000, false, "a:100,b:100", "q:10");
+        var intent = Handoff.intent(result.mode(), "s1", 0, 0, Profile.decode(null), 1, 123L);
+        files.put(Handoff.LAUNCHED, intent.encode());
+
+        for (int visit = 1; visit <= 2; visit++) {
+            files.put(typinghog.save.ActResult.FILE, result.encode());
+            var hub = hub();
+            hub.enter(context);
+            assertTrue(hub.play(LaunchIntent.Mode.STORY, "s1", 0, 0, 1));
+            assertFalse(files.containsKey(typinghog.save.ActResult.FILE));
+            assertEquals("unreadable", files.get(Profile.FILE));
+            var saved = HubScene.readProfile(storage);
+            assertEquals(visit, saved.actsPlayed());
+            var records = saved.records(Profile.actTable("s1", 0, 0, intent.difficulty()));
+            assertEquals(visit, records.size());
+            assertEquals(result.score(), records.getFirst().score());
+        }
     }
 
     @Test void failedProfileWriteKeepsResultAndDifficultyUntilRetry() throws Exception {
