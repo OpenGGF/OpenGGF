@@ -243,4 +243,60 @@ class CombatLayoutTest {
     private static <T> T proxy(Class<T> type, InvocationHandler handler) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, handler));
     }
+
+    @Test
+    void victoryAcceptsTheFirstVisibleDismissPrompt() throws Exception {
+        var scene = fixture();
+        scene.shell.attach(Run.start(scene.shell.catalog, "knuckles", 7));
+        var end = new EndView(scene.shell, null, null, 0, true);
+        RunScreen screen = new RunScreen();
+        for (int i = 0; i < 60; i++) {
+            end.update(scene.shell, screen);
+            end.draw(scene.shell, screen, scene.canvas);
+        }
+        scene.shell.in.accept = true;
+        end.update(scene.shell, screen);
+        assertTrue(scene.shell.transitioning());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void attackingStartsAtRestAndReachesFullExtensionHalfwayThrough() throws Exception {
+        var scene = fixture();
+        Shell shell = scene.shell;
+        shell.attach(Run.start(shell.catalog, "sonic", 7));
+        shell.run.enterFight("aiz:flame_craft");
+        CombatRoom room = (CombatRoom) shell.run.room();
+        CombatView view = new CombatView(shell, room);
+        RunScreen screen = new RunScreen();
+        screen.enter(shell);
+        for (int tick = 0; tick < 180; tick++) view.update(shell, screen);
+        var lunges = (Map<Creature, Integer>) field("lunge").get(view);
+        var shadows = new java.util.ArrayList<Integer>();
+        SceneCanvas canvas = proxy(SceneCanvas.class, (p, method, args) -> {
+            if (method.getName().equals("fill") && args[2].equals(28) && args[3].equals(3)
+                    && args[4].equals(0x50000000)) shadows.add((int) args[0]);
+            return method.invoke(scene.canvas, args);
+        });
+        for (int ticks : new int[]{0, 10, 5}) {
+            lunges.put(room.combat().player(), ticks);
+            view.draw(shell, screen, canvas);
+        }
+        assertEquals(3, shadows.size());
+        assertEquals(shadows.getFirst(), shadows.get(1));
+        assertEquals(shadows.getFirst() + 36, shadows.getLast());
+    }
+
+    @Test
+    void invalidDebugEncounterLeavesTheCurrentRunAttached() throws Exception {
+        var scene = fixture();
+        var original = Run.start(scene.shell.catalog, "sonic", 7);
+        scene.shell.attach(original);
+        var host = new SlayScene(null, null, null, null);
+        var field = SlayScene.class.getDeclaredField("shell");
+        field.setAccessible(true);
+        field.set(host, scene.shell);
+        assertFalse(host.debugJump("sonic:7:fight:nope"));
+        assertSame(original, host.shell().run);
+    }
 }

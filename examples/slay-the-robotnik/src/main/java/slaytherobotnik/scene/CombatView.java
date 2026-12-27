@@ -1174,7 +1174,7 @@ final class CombatView implements RunScreen.RoomView {
         var player = combat.player();
         String id = shell.run.state().character().id();
         int lungeTicks = lunge.getOrDefault(player, 0);
-        float lungeOffset = lungeTicks > 0 ? (float) Math.sin((14 - lungeTicks) / 14f * Math.PI) * 36 : 0;
+        float lungeOffset = lungeTicks > 0 ? (float) Math.sin((10 - lungeTicks) / 10f * Math.PI) * 36 : 0;
         int anim;
         long animTicks = shell.ticks;
         if (stat(player).hp <= 0) {

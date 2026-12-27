@@ -76,6 +76,7 @@ under the matching area heading; see the
   when your relics rule out every action. Losing your last HP in an event now
   uses a spare life or ends the run. Shop discounts and combat bonuses apply
   when their descriptions say they do.
+- **Slay the Robotnik** keeps your Tornado offers and skipped rewards when you continue. The victory prompt works as soon as it appears.
 - **A mod that fails during play now says so.** When a mod's code fails and the
   game turns the mod off, a crash report is saved in `crash-reports/` with the
   mod's name, version, the game and zone, and where the mod's code failed. The
