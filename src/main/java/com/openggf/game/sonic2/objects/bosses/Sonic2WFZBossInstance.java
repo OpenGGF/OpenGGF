@@ -9,6 +9,7 @@ import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.boss.BossExplosionObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
@@ -1114,6 +1115,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
 
         private boolean startSignaled;
         private boolean started;
+        private boolean releasingExplosions;
         private boolean defeatSignaled;
         private int spawnTimer;
         private int platformCount;
@@ -1161,13 +1163,25 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             }
 
             if (defeatSignaled) {
-                // Spawn explosion then delete
-                setDestroyed(true);
+                // ObjC5_PlatformReleaserDestroyP (s2.asm:81796-81808) sets the
+                // platform signal and displays once before entering the burst loop.
+                if (!releasingExplosions) {
+                    releasingExplosions = true;
+                } else if (parent == null || parent.isDestroyed()) {
+                    setDestroyed(true);
+                } else if ((vIntRunCount & 7) == 0 && services().objectManager().hasFreeDynamicSlot()) {
+                    // Boss_LoadExplosion (s2.asm:61534-61554) draws one random word
+                    // only after a successful allocation.
+                    int random = services().rng().nextWord();
+                    var boss = (Sonic2WFZBossInstance) parent;
+                    spawnFreeChild(() -> new BossExplosionObjectInstance(
+                            currentX + ((random & 0xFF) >> 2) - 32,
+                            currentY + ((random >> 8 & 0xFF) >> 2) - 32,
+                            boss.getBossExplosionObjectId(), boss.getBossExplosionSfxId()));
+                }
                 return;
             }
 
-            // ObjC5_PlatformReleaserSetDown (s2.asm:81748-81752) arms
-            // the timer and returns. The first decrement is the next pass.
             if (!started && startSignaled) {
                 started = true;
                 moveDownTimer = MOVE_DOWN_TIMER;
@@ -1320,12 +1334,18 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
                 return;
             }
 
-            // Destroy platform and hurt child when boss is defeated
-            if (parent != null && parent.getState().defeated) {
+            // ObjC5_PlatformExplode (s2.asm:81880-81894) replaces the platform
+            // in place. It needs no free slot, even if the hurt child is absent.
+            if (parent instanceof Sonic2WFZBossInstance boss && boss.getState().defeated
+                    && (boss.platformReleaser == null || boss.platformReleaser.releasingExplosions)) {
                 if (hurtChild != null) {
                     hurtChild.setDestroyed(true);
                 }
-                setDestroyed(true);
+                int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+                ObjectLifetimeOps.destroyLatched(this);
+                ObjectLifetimeOps.addReplacementAtTransferredSlot(services().objectManager(),
+                        new BossExplosionObjectInstance(currentX, currentY,
+                                boss.getBossExplosionObjectId(), boss.getBossExplosionSfxId()), slot);
                 return;
             }
             routineEntryX = currentX;
