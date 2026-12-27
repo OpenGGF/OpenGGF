@@ -419,14 +419,14 @@ public class RexonHeadObjectInstance extends AbstractObjectInstance
     }
 
     private void updateDeathDrop() {
+        // Obj97_DeathDrop (s2.asm:74569-74575) calls ObjectMoveAndFall.
         // Apply gravity
-        yVelocity += 0x38;
-
         // Apply velocity
         int xPos32 = (currentX << 8) | (xSubpixel & 0xFF);
         int yPos32 = (currentY << 8) | (ySubpixel & 0xFF);
         xPos32 += xVelocity;
         yPos32 += yVelocity;
+        yVelocity += 0x38;
         currentX = xPos32 >> 8;
         currentY = yPos32 >> 8;
         xSubpixel = xPos32 & 0xFF;

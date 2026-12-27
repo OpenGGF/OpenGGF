@@ -200,14 +200,16 @@ public class SlicerPincerInstance extends AbstractObjectInstance
             return;
         }
 
-        // ObjectMoveAndFall: apply gravity then move
-        yVelocity += GRAVITY;
+        // ObjA2_Main2 (s2.asm:76130-76136) moves before adding gravity.
         objectMove();
+        yVelocity += GRAVITY;
     }
 
     private void startFalling() {
         phase = Phase.FALLING;
         timer = FALL_TIMER;
+        // loc_3851A (s2.asm:76126-76134) falls through to the first move.
+        updateFalling();
     }
 
     /**
