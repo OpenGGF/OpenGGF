@@ -25,6 +25,7 @@ import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.SolidRoutineProfile;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.render.SpriteMappingFrame;
@@ -70,7 +71,8 @@ import java.util.logging.Logger;
  * </ul>
  */
 public class SwingingPlatformObjectInstance extends AbstractObjectInstance
-        implements Sonic2NativeDisplaySource, SolidObjectProvider, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements TouchResponseProvider, Sonic2NativeDisplaySource, SolidObjectProvider,
+        SolidObjectListener, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // Obj15 owns platforms, anchors and chains; swing/flight phase does not face a body.
 
     private static final Logger LOGGER = Logger.getLogger(SwingingPlatformObjectInstance.class.getName());
@@ -143,7 +145,9 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
     private SwingingPlatformDisplayChild displayChild;
 
     // Trap mode state
+    private boolean trapTriggered;
     private int trapCooldown;
+
     private int trapRotationAccum;
     private boolean trapRotatingClockwise;
     private int trapAngle;  // 16-bit angle word
@@ -489,17 +493,20 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
         if (player != null && !LevelDebugPlacement.blocksObjectInteractions(tryServices())) {
             int playerX = player.getCentreX();
             int dx = playerX - baseX;
-            if (Math.abs(dx) < 0x20) {
+            if (dx >= -0x20 && dx < 0x20) {
                 playerNearby = true;
             }
         }
 
-        if (playerNearby || trapRotationAccum != 0) {
+        // loc_FF6E (s2.asm:22679-22724) latches the first approach.
+        // Each stroke integrates angular velocity until the 60-tick pause.
+        trapTriggered |= playerNearby;
+        if (trapTriggered) {
             // Continue or start rotation
             if (trapRotatingClockwise) {
                 // Rotating clockwise (angle increasing)
                 trapRotationAccum += TRAP_ROTATION_STEP;
-                trapAngle = (trapAngle + TRAP_ROTATION_STEP) & 0xFFFF;
+                trapAngle = (trapAngle + trapRotationAccum) & 0xFFFF;
 
                 if (trapRotationAccum >= TRAP_ROTATION_MAX) {
                     // Reached max - reset to top and start cooldown
@@ -511,7 +518,7 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
             } else {
                 // Rotating counter-clockwise (angle decreasing)
                 trapRotationAccum -= TRAP_ROTATION_STEP;
-                trapAngle = (trapAngle - TRAP_ROTATION_STEP) & 0xFFFF;
+                trapAngle = (trapAngle + trapRotationAccum) & 0xFFFF;
 
                 if (trapRotationAccum <= -TRAP_ROTATION_MAX) {
                     // Reached min - set to bottom and flip direction
@@ -710,6 +717,17 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
     @Override
     public int getPriorityBucket() {
         return RenderPriority.clamp(3);  // Priority 3 from disassembly
+    }
+
+    @Override
+    public int getCollisionFlags() {
+        // Obj15_Init (s2.asm:22547-22556) arms only the trap subtype.
+        return !isDestroyed() && behaviorMode == BehaviorMode.TRAP ? 0xA7 : 0;
+    }
+
+    @Override
+    public int getCollisionProperty() {
+        return 0;
     }
 
     @Override
