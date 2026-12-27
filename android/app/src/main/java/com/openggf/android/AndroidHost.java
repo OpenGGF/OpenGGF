@@ -44,6 +44,9 @@ final class AndroidHost implements PlatformHost, com.openggf.platform.Performanc
     }
     @Override public void shareReport() { session.withActivity(ReportProvider::share); }
 
+    private final ProfileInstall speedSetup;
+    @Override public ProfileInstall speedSetup() { return speedSetup; }
+
     private final AndroidSession session;
     private final Application application;
     private AndroidDiagnostics diagnostics;
@@ -80,6 +83,7 @@ final class AndroidHost implements PlatformHost, com.openggf.platform.Performanc
         storage = StorageLocations.rootedAt(files);
         touchSettings = application.getSharedPreferences("touch", 0);
         touchPreferences = readTouchPreferences();
+        speedSetup = new ProfileInstall(application, session);
     }
 
     private TouchPreferences readTouchPreferences() {

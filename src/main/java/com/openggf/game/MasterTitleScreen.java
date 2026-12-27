@@ -272,6 +272,10 @@ public class MasterTitleScreen {
     private float[] currentProjection;
     private boolean toolsOpen;
     private ReportPage reportPage;
+    /** The one-time speed step, opened by itself on the first start or from Advanced. */
+    private SpeedSetupPage speedPage;
+    private java.util.function.Supplier<com.openggf.platform.SpeedSetup> speedSetup =
+            com.openggf.platform.SpeedSetup::offered;
     private Runnable editorProjectsOpenHandler;
     Runnable contentImportOpenHandler;
 
@@ -470,7 +474,7 @@ public class MasterTitleScreen {
         pointer = readPointer(inputHandler);
         frameCounter++;
         if (hubMusic != null) hubMusic.update(getSelectedGameId(), settingsScreen != null || helpOpen || toolsOpen
-                || romLocator != null || onboarding != null || setupGuide != null || licences != null || quitPrompt || endPrompt || supportNotice != null
+                || romLocator != null || onboarding != null || speedPage != null || setupGuide != null || licences != null || quitPrompt || endPrompt || supportNotice != null
                 || state != State.ACTIVE);
         finishHostedPreviews();
         advancePreviewAnimationFrame();
@@ -554,6 +558,7 @@ public class MasterTitleScreen {
             childInputPending = false;
         }
         if (catalogLoad != null) { updateCatalogLoad(); return; }
+        if (speedPage != null) { updateSpeedPage(); return; }
         if (setupGuide != null) { updateSetupGuide(inputHandler); return; }
         if (licences != null) {
             if (licences.update(inputHandler)) { licences = null; childInputPending = true; }
@@ -840,6 +845,13 @@ public class MasterTitleScreen {
      * opened, so one run never opens two such pages on its own). Hubs without a session keep the old rule.
      */
     private void openStartupChild() {
+        var speed = hasSuspendedGame() ? null : speedSetup.get();
+        if (speed != null && speed.askNow()) {
+            // The guide or Add your games follows once this is answered.
+            speedPage = new SpeedSetupPage(speed);
+            childInputPending = true;
+            return;
+        }
         // A hub that holds a paused game was opened from play (a direct boot, then the hub): never set up over it.
         if (setupGuideSession != null && !hasSuspendedGame() && setupGuideSession.claimAutomaticOpen(configService))
             openSetupGuide(false);
@@ -850,6 +862,9 @@ public class MasterTitleScreen {
     }
 
     void openStartupChildForTest() { openStartupChild(); }
+    void setSpeedSetupForTest(com.openggf.platform.SpeedSetup setup) { speedSetup = () -> setup; }
+    SpeedSetupPage speedPageForTest() { return speedPage; }
+    List<String> toolLabelsForTest() { return toolActions().stream().map(ToolAction::label).toList(); }
     MenuSetupGuide setupGuideForTest() { return setupGuide; }
     boolean onboardingOpenForTest() { return onboarding != null; }
     List<String> extrasRowsForTest() { return extrasRows(); }
@@ -1336,6 +1351,35 @@ public class MasterTitleScreen {
         childInputPending = true;
     }
 
+    private void updateSpeedPage() {
+        boolean done = false;
+        if (navigation.back() || backClicked()) {
+            done = speedPage.back();
+            playCancelSound();
+        } else {
+            if (navigation.up()) speedPage.move(-1);
+            if (navigation.down()) speedPage.move(1);
+            boolean choose = navigation.accept();
+            int width = speedPage.rowWidth(viewportWidth);
+            for (int i = 0; pointer != null && i < speedPage.rows(); i++) {
+                if (pointer.over((viewportWidth - width) / 2, speedPage.top() + i * SpeedSetupPage.ROW, width,
+                        SpeedSetupPage.BUTTON) && (pointer.moved() || pointer.click())) {
+                    speedPage.select(i);
+                    choose |= pointer.click();
+                }
+            }
+            if (choose) {
+                done = speedPage.choose();
+                playConfirmSound();
+            }
+        }
+        if (!done) return;
+        speedPage = null;
+        childInputPending = true;
+        // Opened from Advanced, the page returns there.
+        if (!toolsOpen) openStartupChild();
+    }
+
     private void updateTools() {
         if (reportPage != null) {
             if (navigation.back() || backClicked()) {
@@ -1407,6 +1451,14 @@ public class MasterTitleScreen {
         actions.add(new ToolAction(UiMessages.text("hub.ui.controls_help"), UiMessages.text(
                 InputHandlerInternalAccess.touchPresentation(menuInput) ? "touch.help.summary" : "hub.ui.how_the_menus_and_shortcuts_work"),
                 MenuChrome.Icon.INFO, () -> helpOpen = true));
+        var speed = speedSetup.get();
+        // This closes the app, so a paused game is ended first.
+        if (speed != null) actions.add(endingSuspendedFirst(new ToolAction(UiMessages.text("speed.title"),
+                UiMessages.text("speed.note"), MenuChrome.Icon.PLAY, () -> {
+                    toolsOpen = true;
+                    speedPage = new SpeedSetupPage(speed);
+                    childInputPending = true;
+                })));
         var host = com.openggf.platform.PerformanceReport.host();
         if (host != null) actions.add(new ToolAction(UiMessages.text("performance.title"),
                 UiMessages.text("performance.note"), MenuChrome.Icon.INFO, () -> {
@@ -1689,6 +1741,12 @@ public class MasterTitleScreen {
             MenuStyle.label(font, UiMessages.text("hub.loading", java.util.Map.of("dots", ".".repeat((frameCounter / 20) % 4))), 14, 84, viewportWidth - 28, 1, 1, 1);
             MenuChrome.footer(font, viewportWidth, UiMessages.text("hub.ui.reading_files_caps"), List.of(MenuChrome.hint(MenuChrome.backKey(menuInput), UiMessages.text("hub.ui.cancel_caps"))),
                     MenuChrome.controller(menuInput), frameCounter);
+            return;
+        }
+        if (speedPage != null) {
+            font.beginMegaBatch();
+            speedPage.draw(font, viewportWidth, frameCounter, menuInput);
+            font.endMegaBatch();
             return;
         }
         if (setupGuide != null) { setupGuide.render(font, viewportWidth); return; }
@@ -3535,6 +3593,7 @@ public class MasterTitleScreen {
         settingsScreen = null;
         toolsOpen = false;
         reportPage = null;
+        speedPage = null;
         helpOpen = false;
         modManagerScreen = null;
         state = State.INACTIVE;
@@ -3552,12 +3611,12 @@ public class MasterTitleScreen {
                 || supportNotice != null
                 || settingsScreen != null || launchConfigPanel != null || modManagerScreen != null
                 || playbackBrowser != null || standaloneActionOpen || extrasOpen
-                || toolsOpen || helpOpen || romLocator != null || onboarding != null || setupGuide != null || licences != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
+                || toolsOpen || helpOpen || romLocator != null || onboarding != null || speedPage != null || setupGuide != null || licences != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
     }
 
     boolean acceptsContentDrop() {
         return state == State.ACTIVE && !quitPrompt && supportNotice == null && !childInputPending
-                && romLocator == null && onboarding == null && setupGuide == null && licences == null && settingsScreen == null && launchConfigPanel == null && modManagerScreen == null
+                && romLocator == null && onboarding == null && speedPage == null && setupGuide == null && licences == null && settingsScreen == null && launchConfigPanel == null && modManagerScreen == null
                 && playbackBrowser == null && catalogLoad == null;
     }
 

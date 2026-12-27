@@ -19,6 +19,11 @@ under the matching area heading; see the
 - **The startup notice** waits five seconds only once a day. After your
   first visit, tick **Don't show again** and continue to skip it on future
   launches. You can turn it back on in Settings.
+- **Android** prepares the games' code while it installs OpenGGF, so slower
+  phones and tablets run them faster from the first minute. Android 15 and
+  later do this by themselves. On Android 10 to 14, OpenGGF offers to install
+  itself again once. If you choose **Not now**, you can find it later under
+  **Advanced → Speed up this device**.
 - **Angel Island's plane intro** draws the level correctly when you play as
   MICA, as MICA and TALON, or as another mod character who plays like Sonic.
   Their sprites used to replace the scenery with garbled tiles.
