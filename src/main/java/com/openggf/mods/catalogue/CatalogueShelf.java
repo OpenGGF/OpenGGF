@@ -35,7 +35,8 @@ public final class CatalogueShelf implements ModShelf {
     private final CatalogueClient data;
     private final Predicate<String> ownsGame;
     private final ModStateStore preferences;
-    private volatile boolean online;
+    /** The lists which answered the last refresh. */
+    private volatile Set<CatalogueClient> online = Set.of();
 
     /**
      * @param official         null when this build has no official feed
@@ -52,23 +53,31 @@ public final class CatalogueShelf implements ModShelf {
     @Override public Snapshot current() throws ShelfException {
         return run(() -> {
             var entries = new LinkedHashMap<String, Entry>();
+            var feeds = new java.util.EnumMap<Source, Feed>(Source.class);
             boolean listed = false, expired = true;
             for (var client : clients()) {
-                var shelf = client.shelf(!online);
+                var shelf = client.shelf(!online.contains(client));
+                feeds.put(client == official ? Source.OPENGGF : Source.REVIEWED_DATA,
+                        new Feed(shelf.offline(), shelf.index() != null && shelf.expired()));
                 listed |= shelf.index() != null;
                 expired &= shelf.expired();
                 for (Entry entry : entries(client, shelf)) entries.putIfAbsent(entry.id(), entry);
             }
-            return new Snapshot(List.copyOf(entries.values()), !online, listed && expired, missing(entries));
+            return new Snapshot(List.copyOf(entries.values()), online.isEmpty(), listed && expired, missing(entries), feeds);
         });
     }
 
-    /** The same question at start-up, from what was read already. */
-    public static boolean missesBundled(ModState choices, List<? extends ModCatalogEntry> scanned) {
+    /**
+     * The same question at start-up, from what is on this device. It leaves out mods which the saved list cannot
+     * give this player, so that nothing points them to an empty offer.
+     */
+    public boolean missesBundled(ModState choices, List<? extends ModCatalogEntry> scanned) {
+        if (official == null) return false;
         var present = scanned.stream().filter(ModDescriptor.class::isInstance)
                 .map(entry -> ((ModDescriptor) entry).manifest().id()).collect(java.util.stream.Collectors.toSet());
-        return choices.entries().stream().anyMatch(choice -> choice.enabled() && !present.contains(choice.id())
-                && FormerlyBundled.NAMES.containsKey(choice.id()));
+        var missed = choices.entries().stream().filter(choice -> choice.enabled() && !present.contains(choice.id())
+                && FormerlyBundled.NAMES.containsKey(choice.id())).map(ModState.Entry::id).toList();
+        return !missed.isEmpty() && official.mayOffer(missed);
     }
 
     private List<Missing> missing(Map<String, Entry> entries) throws IOException {
@@ -82,29 +91,32 @@ public final class CatalogueShelf implements ModShelf {
                 .map(choice -> new Missing(choice.id(), FormerlyBundled.NAMES.get(choice.id()))).toList();
     }
 
-    @Override public Snapshot installAll(List<Entry> shown, Transfer transfer) throws ShelfException {
+    @Override public Batch installAll(List<Entry> shown, Transfer transfer) throws ShelfException {
         long total = shown.stream().mapToLong(entry -> entry.offered().bytes()).sum(), done = 0;
-        ShelfException first = null;
-        boolean any = false;
+        var failed = new LinkedHashMap<Entry, ShelfException>();
+        ShelfException stopped = null;
         for (Entry entry : shown) {
+            if (stopped != null) {
+                failed.put(entry, stopped);
+                continue;
+            }
             try {
                 transfer.advance(done, total);
                 install(entry, transfer.step(done, total));
-                any = true;
             } catch (ShelfException failure) {
-                if (first == null) first = failure;
+                failed.put(entry, failure);
                 LOG.log(Level.INFO, "Did not get " + entry.id() + ": " + failure.failure(), failure);
                 if (Set.of(Failure.CANCELLED, Failure.OFFLINE, Failure.NOT_ENOUGH_SPACE, Failure.LIST_EXPIRED)
-                        .contains(failure.failure())) break;
+                        .contains(failure.failure())) stopped = failure;
             }
             done += entry.offered().bytes();
         }
-        if (!any && first != null) throw first;
-        return current();
+        if (!failed.isEmpty() && failed.size() == shown.size()) throw failed.values().iterator().next();
+        return new Batch(current(), failed);
     }
 
-    @Override public Snapshot forgetMissing() throws ShelfException {
-        var ids = current().missing().stream().map(Missing::id).toList();
+    @Override public Snapshot forgetMissing(List<Missing> shown) throws ShelfException {
+        var ids = current().missing().stream().filter(shown::contains).map(Missing::id).toList();
         run(() -> {
             var saved = preferences.load();
             if (saved.message().isPresent()) throw new IOException("Cannot read mod preferences");
@@ -130,16 +142,16 @@ public final class CatalogueShelf implements ModShelf {
                 }
             }
             transfer.commit();
-            boolean accepted = false;
+            var accepted = new HashSet<CatalogueClient>();
             for (var list : lists.entrySet()) {
                 try {
                     list.getKey().accept(list.getValue());
-                    accepted = true;
+                    accepted.add(list.getKey());
                 } catch (IOException refused) {
                     LOG.log(Level.WARNING, "Refused a downloaded catalogue, keeping the signed copy", refused);
                 }
             }
-            online = accepted;
+            online = Set.copyOf(accepted);
             return null;
         });
         return current();
@@ -255,6 +267,7 @@ public final class CatalogueShelf implements ModShelf {
         Set<String> claimed = client.claimed();
         var ids = new ArrayList<String>();
         if (shelf.index() != null) shelf.index().releases().forEach(item -> ids.add(item.id()));
+        if (client == official) ids.removeAll(CatalogueClient.GAME_ONLY);
         for (String id : shelf.installed().keySet()) if (!ids.contains(id)) ids.add(id);
         var entries = new ArrayList<Entry>();
         for (String id : ids) {

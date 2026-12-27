@@ -7,6 +7,7 @@ import com.openggf.platform.image.PixelImage;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -26,14 +27,17 @@ public interface ModShelf {
     /** Installs or updates to exactly the {@link Entry#offered()} version the player was shown. New mods start off. */
     Snapshot install(Entry shown, Transfer transfer) throws ShelfException;
 
-    /**
-     * Installs each mod it can, one after another. Fails only when it got none of them:
-     * otherwise {@link Snapshot#missing()} still names what a problem or Cancel left out.
-     */
-    Snapshot installAll(List<Entry> shown, Transfer transfer) throws ShelfException;
+    /** Installs each mod it can, one after another. Fails only when it got none of them. */
+    Batch installAll(List<Entry> shown, Transfer transfer) throws ShelfException;
 
-    /** Switches off the mods in {@link Snapshot#missing()}, so that they are no longer missed. Saves stay. */
-    Snapshot forgetMissing() throws ShelfException;
+    /** @param failed why each of the others was left out, in the order they were asked for */
+    record Batch(Snapshot snapshot, Map<Entry, ShelfException> failed) { }
+
+    /**
+     * Switches off exactly these mods, which the player was shown and declined, so that they are no longer missed.
+     * Saves stay. Any other mod in {@link Snapshot#missing()} is offered when it can be.
+     */
+    Snapshot forgetMissing(List<Missing> shown) throws ShelfException;
 
     /** Returns to {@link Entry#previous()}, without a download. */
     Snapshot rollback(Entry shown) throws ShelfException;
@@ -154,17 +158,32 @@ public interface ModShelf {
      * One entry per ID. When both lists carry an ID, only the OpenGGF mod is shown.
      *
      * @param expired whether new installs must wait for a fresh list. Installed mods stay playable.
+     * @param feeds   the state of each list on its own. {@code offline} and {@code expired} hold only when no list can be used.
      * @param missing mods an older version of the game included, which the player has on but no longer has, in load order
      */
-    record Snapshot(List<Entry> entries, boolean offline, boolean expired, List<Missing> missing) {
+    record Snapshot(List<Entry> entries, boolean offline, boolean expired, List<Missing> missing, Map<Source, Feed> feeds) {
         public Snapshot(List<Entry> entries, boolean offline, boolean expired) { this(entries, offline, expired, List.of()); }
 
+        public Snapshot(List<Entry> entries, boolean offline, boolean expired, List<Missing> missing) {
+            this(entries, offline, expired, missing,
+                    Map.of(Source.OPENGGF, new Feed(offline, expired), Source.REVIEWED_DATA, new Feed(offline, expired)));
+        }
+
         public Snapshot {
+            feeds = Map.copyOf(feeds);
             entries = List.copyOf(entries);
             missing = List.copyOf(missing);
             if (entries.stream().map(Entry::id).distinct().count() != entries.size())
                 throw new IllegalArgumentException("Duplicate shelf ID");
         }
+
+        /** A list which this build does not have counts as offline. */
+        public Feed feed(Source source) { return feeds.getOrDefault(source, new Feed(true, false)); }
+    }
+
+    /** @param expired whether its list has run out, so that nothing new can come from it */
+    record Feed(boolean offline, boolean expired) {
+        public boolean usable() { return !offline && !expired; }
     }
 
     /** The name comes from the game, because the player may be offline. */

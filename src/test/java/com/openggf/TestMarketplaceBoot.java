@@ -294,7 +294,8 @@ class TestMarketplaceBoot {
             byte[] good = Files.readAllBytes(package2);
             Files.delete(package2);
             var part = after.shelf().installAll(offer, new Transfer());
-            assertEquals(List.of(flappy), part.missing().stream().map(ModShelf.Missing::id).toList());
+            assertEquals(List.of(offer.getLast()), List.copyOf(part.failed().keySet()));
+            assertEquals(List.of(flappy), part.snapshot().missing().stream().map(ModShelf.Missing::id).toList());
             var failed = org.junit.jupiter.api.Assertions.assertThrows(ModShelf.ShelfException.class,
                     () -> after.shelf().installAll(offer.subList(1, 2), new Transfer()));
             assertNotNull(failed.failure());
@@ -304,7 +305,7 @@ class TestMarketplaceBoot {
             assertEquals(List.of(typing), enabled(next));
             var transfer = new Transfer();
             assertTrue(next.shelf().installAll(List.of(next.shelf().refresh(new Transfer()).entries().stream()
-                    .filter(entry -> entry.id().equals(flappy)).findFirst().orElseThrow()), transfer).missing().isEmpty());
+                    .filter(entry -> entry.id().equals(flappy)).findFirst().orElseThrow()), transfer).snapshot().missing().isEmpty());
             assertEquals(offer.getLast().offered().bytes(), transfer.total());
             assertEquals(transfer.total(), transfer.done());
         }
@@ -320,14 +321,45 @@ class TestMarketplaceBoot {
 
     @Test void sayingNoThanksStopsTheOfferAndChangesNothingElse() throws Exception {
         var saved = new ModStateStore(mods);
-        saved.save(new ModState(1, List.of(new ModState.Entry("mine", true, 0), new ModState.Entry("flappy-tails", true, 1))));
+        saved.save(new ModState(1, List.of(new ModState.Entry("mine", true, 0), new ModState.Entry("flappy-tails", true, 1),
+                new ModState.Entry("sitar-hero", true, 2))));
         try (var boot = boot()) {
-            assertEquals(1, boot.shelf().current().missing().size());
-            assertTrue(boot.shelf().forgetMissing().missing().isEmpty());
+            var missing = boot.shelf().current().missing();
+            assertEquals(List.of("flappy-tails", "sitar-hero"), missing.stream().map(ModShelf.Missing::id).toList());
+            assertEquals(missing.subList(1, 2), boot.shelf().forgetMissing(missing.subList(0, 1)).missing(),
+                    "one the player was not shown is still to be offered");
         }
-        assertEquals(List.of(new ModState.Entry("mine", true, 0), new ModState.Entry("flappy-tails", false, 1)),
-                saved.load().state().entries());
+        assertEquals(List.of(new ModState.Entry("mine", true, 0), new ModState.Entry("flappy-tails", false, 1),
+                new ModState.Entry("sitar-hero", true, 2)), saved.load().state().entries());
+        try (var boot = boot()) {
+            assertTrue(boot.modsToGetBack());
+            boot.shelf().refresh(new Transfer());
+        }
+        try (var boot = boot()) { assertFalse(boot.modsToGetBack(), "the list has nothing for this player yet"); }
+        feed.publish(official("sitar-hero", "Sitar", "Sitar"));
+        try (var boot = boot()) { boot.shelf().refresh(new Transfer()); }
+        try (var boot = boot()) {
+            assertTrue(boot.modsToGetBack());
+            boot.shelf().forgetMissing(boot.shelf().current().missing());
+        }
         try (var boot = boot()) { assertFalse(boot.modsToGetBack()); }
+    }
+
+    @Test void eachListSaysForItselfWhetherItAnswered() throws Exception {
+        new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry("flappy-tails", true, 0))));
+        feed.publishData(theme("song"));
+        Path list = temp.resolve("feed/catalogue.json");
+        byte[] good = Files.readAllBytes(list);
+        Files.delete(list);
+        try (var boot = boot()) {
+            var snapshot = boot.shelf().refresh(new Transfer());
+            assertFalse(snapshot.offline(), "the music list answered");
+            assertTrue(snapshot.feed(ModShelf.Source.OPENGGF).offline());
+            assertTrue(snapshot.feed(ModShelf.Source.REVIEWED_DATA).usable());
+            assertEquals(1, snapshot.missing().size());
+            Files.write(list, good);
+            assertTrue(boot.shelf().refresh(new Transfer()).feed(ModShelf.Source.OPENGGF).usable());
+        }
     }
 
     /** Not the exact state: the sample needs a game, and CI has no ROMs. */
@@ -373,6 +405,19 @@ class TestMarketplaceBoot {
         try (var boot = boot(game)) {
             assertRuns(boot, "1.0.0");
             assertEquals(State.UPDATE_AVAILABLE, boot.shelf().current().entries().getFirst().state());
+        }
+    }
+
+    /** Online results depend on it, and a room only compares the engine build. */
+    @Test void timeAttackIsNeverReplacedEvenByANewerSignedVersion() throws Exception {
+        feed.publish(Files.write(temp.resolve("time-attack.jar"), TestBundledModBoot.modJar("time-attack", "1.1.0")), jar("1.1.0"));
+        var game = bundle("1.0.0", true, "time-attack", ID);
+        try (var boot = boot(game)) {
+            assertEquals(List.of(ID), boot.shelf().refresh(new Transfer()).entries().stream().map(ModShelf.Entry::id).toList());
+        }
+        try (var boot = boot(game)) {
+            assertEquals(List.of("1.0.0", "1.0.0"), boot.processCatalog().effective().orderedEnabled().stream()
+                    .map(mod -> mod.manifest().version().toString()).toList());
         }
     }
 

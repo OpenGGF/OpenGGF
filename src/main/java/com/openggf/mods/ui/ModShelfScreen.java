@@ -72,14 +72,14 @@ final class ModShelfScreen implements AutoCloseable {
                 }
             } else {
                 // An update that can't be fetched now doesn't stop the copy already here.
-                boolean playable = entry.state() == ModShelf.State.UPDATE_AVAILABLE
-                        && (snapshot.offline() || snapshot.expired());
+                var feed = snapshot.feed(entry.source());
+                boolean playable = entry.state() == ModShelf.State.UPDATE_AVAILABLE && !feed.usable();
                 label = switch (entry.state()) {
                     case INSTALLED -> text(enabled ? "launch.ui.on" : "menu.mods.catalogue.installed");
                     case AVAILABLE, UPDATE_AVAILABLE -> {
                         if (playable) yield text(enabled ? "launch.ui.on" : "menu.mods.catalogue.installed");
-                        if (snapshot.expired()) yield text("menu.mods.catalogue.expired");
-                        if (snapshot.offline()) yield text("menu.mods.catalogue.offline");
+                        if (feed.expired()) yield text("menu.mods.catalogue.expired");
+                        if (feed.offline()) yield text("menu.mods.catalogue.offline");
                         yield text(entry.installed() == null ? "menu.mods.discover.get" : "menu.mods.catalogue.update");
                     }
                     case WAITING_FOR_UPDATE -> text("menu.mods.discover.waiting");
@@ -91,7 +91,7 @@ final class ModShelfScreen implements AutoCloseable {
                     case WITHDRAWN -> text("menu.mods.catalogue.withdrawn");
                 };
                 if (entry.state() == ModShelf.State.INSTALLED || playable) tone = GREEN;
-                if (entry.state() == ModShelf.State.AVAILABLE && !snapshot.offline() && !snapshot.expired()) tone = CYAN;
+                if (entry.state() == ModShelf.State.AVAILABLE && feed.usable()) tone = CYAN;
                 if (entry.state() == ModShelf.State.WITHDRAWN) tone = RED;
             }
             return new Row(game(), name(), genre, label, tone, credit, summary, category.icon);

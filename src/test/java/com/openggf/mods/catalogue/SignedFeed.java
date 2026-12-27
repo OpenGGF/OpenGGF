@@ -21,7 +21,7 @@ import java.util.Map;
 
 /** An official feed in a folder, signed with keys made for one test, for boots which read it as a player's would. */
 public final class SignedFeed implements AutoCloseable {
-    private static final List<String> SETTINGS = List.of("directory", "listKey", "codeKeys");
+    private static final List<String> SETTINGS = List.of("directory", "listKeys", "codeKeys");
     private final Path directory;
     private final KeyPair list, code;
     private int revision;
@@ -34,8 +34,9 @@ public final class SignedFeed implements AutoCloseable {
         code = keys.generateKeyPair();
         Files.createDirectories(directory.resolve("packages"));
         Files.createDirectories(directory.resolve("previews"));
+        CatalogueClient.storeTest = true;
         System.setProperty("openggf.marketplace.directory", directory.toString());
-        System.setProperty("openggf.marketplace.listKey", encoded(list));
+        System.setProperty("openggf.marketplace.listKeys", encoded(list));
         System.setProperty("openggf.marketplace.codeKeys", encoded(code));
     }
 
@@ -96,6 +97,7 @@ public final class SignedFeed implements AutoCloseable {
     }
 
     @Override public void close() {
+        CatalogueClient.storeTest = false;
         System.clearProperty(CatalogueClient.DIRECTORY_PROPERTY);
         System.clearProperty(CatalogueClient.KEY_PROPERTY);
         for (String name : SETTINGS) System.clearProperty("openggf.marketplace." + name);

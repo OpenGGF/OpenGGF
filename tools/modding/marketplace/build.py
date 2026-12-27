@@ -10,7 +10,8 @@ says why it does not run there. The output folder holds
     feed/         the signed list, packages and covers, as a web server would offer them
     downloads/    one file per mod for players without a connection, for Import from file
     review.md     what is in the feed
-    test-feed.args    settings which point a build on this computer at the feed:
+    test-feed.args    settings which point a rehearsal build on this computer at the feed. Released
+                      builds ignore them. Make one with: mvn -Dopenggf.storeTest=true package
                       OpenGGF $(cat test-feed.args)
 
 Mods another mod needs come from its own manifest. To say what is new, give the mod in mods.json

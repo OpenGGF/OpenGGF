@@ -33327,7 +33327,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.title": "MODを取り戻す",
+  "menu.mods.missing.title": "元のMODを入手",
   "@menu.mods.missing.title": {
     "x-openggf": {
       "sourceHash": "d6a3da571a4f3852dd827a711a3ba796086fdd1ac094d3e7994cb15f5d3fc169",
@@ -33355,6 +33355,14 @@
   "@menu.mods.missing.offline": {
     "x-openggf": {
       "sourceHash": "772ad4bd19a39541c48ca2e1e631e5228701f5d4c4b12514fd734d2051526b7e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.unavailable": "現在入手できません: {names}",
+  "@menu.mods.missing.unavailable": {
+    "x-openggf": {
+      "sourceHash": "06f080414e14d1744e5f34392294137140938eed6175bc538a0da447c504b843",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

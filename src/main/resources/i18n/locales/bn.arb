@@ -33335,7 +33335,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.note": "এই মডগুলি এখন আলাদা ডাউনলোড। আপনার পছন্দ, ক্রম ও সেভ এখানেই আছে।",
+  "menu.mods.missing.note": "এই মডগুলি এখন আলাদাভাবে ডাউনলোড করতে হয়। আপনার পছন্দ, ক্রম ও সেভ এখানেই আছে।",
   "@menu.mods.missing.note": {
     "x-openggf": {
       "sourceHash": "8ceca0a52eda8332f3488de2c0ae0bdb8d98f85f60b81ea53972e912c06471d5",
@@ -33355,6 +33355,14 @@
   "@menu.mods.missing.offline": {
     "x-openggf": {
       "sourceHash": "772ad4bd19a39541c48ca2e1e631e5228701f5d4c4b12514fd734d2051526b7e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.unavailable": "এখন পাওয়া যাচ্ছে না: {names}",
+  "@menu.mods.missing.unavailable": {
+    "x-openggf": {
+      "sourceHash": "06f080414e14d1744e5f34392294137140938eed6175bc538a0da447c504b843",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

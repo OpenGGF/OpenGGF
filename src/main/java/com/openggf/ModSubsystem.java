@@ -252,7 +252,7 @@ public final class ModSubsystem implements AutoCloseable {
 
     /** Whether the store can give back a mod the player has on, which an older version of the game included. */
     public boolean modsToGetBack() {
-        return shelf != null && CatalogueShelf.missesBundled(startupModState, processCatalog.scanned());
+        return shelf instanceof CatalogueShelf store && store.missesBundled(startupModState, processCatalog.scanned());
     }
 
     private BundledModSource bundledSource() {
