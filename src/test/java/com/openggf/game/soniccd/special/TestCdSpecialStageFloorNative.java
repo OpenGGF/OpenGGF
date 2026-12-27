@@ -1,6 +1,5 @@
 package com.openggf.game.soniccd.special;
 
-import com.openggf.game.soniccd.CdDiscDataSource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -44,9 +43,7 @@ class TestCdSpecialStageFloorNative {
 
     @BeforeAll
     static void loadDisc() throws Exception {
-        try (CdDiscDataSource disc = CdSpecialNative.disc()) {
-            assets = CdSpecialStageAssets.load(disc);
-        }
+        assets = CdSpecialNative.referenceAssets();
     }
 
     static java.util.stream.Stream<CdSpecialNative.Case> cases() { return CdSpecialNative.cases(); }

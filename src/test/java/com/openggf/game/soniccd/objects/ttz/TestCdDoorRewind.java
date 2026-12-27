@@ -63,7 +63,7 @@ class TestCdDoorRewind {
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
              var game = new GameplayCaptureSession(SETTINGS)) {
             boot(game, disc, CdStagePayload.R12A);
-            var door = approach(game, SharedObjectCatalogue.offset(CdStagePayload.R12A, "hDoorId"));
+            var door = approach(game, SharedObjectCatalogue.constant(CdStagePayload.R12A, "hDoorId"));
             var player = game.player();
             player.setCentreX((short) door.x());
             player.setCentreY((short) door.y());

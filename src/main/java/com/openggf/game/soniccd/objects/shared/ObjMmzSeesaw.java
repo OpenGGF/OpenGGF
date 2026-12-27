@@ -105,7 +105,7 @@ public final class ObjMmzSeesaw extends CdObject
         if (level == null || objects == null) return;
         routine = 2;
         priority = 5;
-        tileWord = SharedObjectCatalogue.offset(level.payload(), "mmzSeesawTile");
+        tileWord = SharedObjectCatalogue.constant(level.payload(), "mmzSeesawTile");
         mapFrame = 0;
         width = 0x28;
         yRadius = 0x38;
@@ -113,7 +113,7 @@ public final class ObjMmzSeesaw extends CdObject
         bits = 0;
         ObjMmzSeesaw ball = new ObjMmzSeesaw(this, Role.BALL, x, y, y);                    // :45-64
         ball.priority = 6;
-        ball.tileWord = SharedObjectCatalogue.offset(level.payload(), "mmzSeesawBallTile");
+        ball.tileWord = SharedObjectCatalogue.constant(level.payload(), "mmzSeesawBallTile");
         ball.mapFrame = 5;
         ball.width = 0x10;
         ball.yRadius = 0x10;

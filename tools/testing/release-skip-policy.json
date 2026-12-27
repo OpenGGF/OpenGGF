@@ -13,6 +13,55 @@
   },
   "rules": [
     {
+      "match": "com.openggf.game.soniccd.TestCdRegionalMedia#regionalStagesAndDemosUseTheOpenedProgramEvenWithAnotherDiscOpen",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Opens the three retail releases and decodes their stage and demo programs."
+    },
+    {
+      "match": "com.openggf.game.soniccd.TestCdRegionalMedia#regionalTitleOpeningAndBothEndingsRunThroughTheirOwnData",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Plays the Japanese and European title, opening and ending programs."
+    },
+    {
+      "match": "com.openggf.game.soniccd.flow.TestCdRegionalPlay#quartzQuadrantTunnelPlaysTheRegionalRollSoundOnlyOnEntry",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:41",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Checks the roll tunnel on the selected retail disc."
+    },
+    {
+      "match": "com.openggf.game.soniccd.flow.TestCdRegionalPlay#titleTimeoutPlaysEachRegionalStageDemoAndReturnsToTheMenu",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Lets the Japanese and European title programs play their stage demonstrations."
+    },
+    {
+      "match": "com.openggf.game.soniccd.flow.TestCdRegionalPlay#continueReadsTheJapaneseCheckpointOnTheOtherTwoDiscs",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Loads a checkpoint written by the Japanese program on the other two retail discs."
+    },
+    {
+      "match": "com.openggf.game.soniccd.flow.TestCdRegionalPlay#bothRegionalDiscsReachPlayablePalmtreePanicAndRestoreTheHostClock",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Boots the Japanese and European retail discs through the player launcher."
+    },
+    {
+      "match": "com.openggf.game.soniccd.special.TestCdRegionalSpecialStages#regionalStagesUseTheirOwnMovementDemoRecordingsAndResults",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Runs both regional special stage programs, their demo recordings and results."
+    },
+    {
       "match": "com.openggf.TestHostedPlayerBoost#palmtreePanic",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/TestHostedPlayerBoost.java:165",

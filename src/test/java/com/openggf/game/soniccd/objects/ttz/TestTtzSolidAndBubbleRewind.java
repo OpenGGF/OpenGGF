@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.ttz;
 
+import com.openggf.game.soniccd.objects.art.CdObjectTables;
 import com.openggf.game.GameDataSource;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.rewind.CompositeSnapshot;
@@ -14,6 +15,7 @@ import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.solid.ContactKind;
 import com.openggf.game.solid.DefaultSolidExecutionRegistry;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.level.CdStageImage;
@@ -493,14 +495,15 @@ class TestTtzSolidAndBubbleRewind {
 
     private static CdObjectArtProvider createSyntheticBubbleArtProvider() {
         byte[] image = new byte[0x40000];
+        var tables = CdObjectTables.regional("ttz").forRelease(CdReleaseVariant.USA);
         // R41B bubbleAnimations table: anim 2 grows (0 -> 1 -> 6 -> $FF loop), anim 5 pops (7 -> $FC routine+2).
-        int bubbleAnims = TtzObjectCatalogue.offset(CdStagePayload.R41B, "bubbleAnimations");
+        int bubbleAnims = tables.offset(CdStagePayload.R41B, "bubbleAnimations");
         writeAnimTable(image, bubbleAnims, Map.of(
                 2, new byte[]{0, 0, 1, 6, (byte) 0xFF},
                 5, new byte[]{0, 7, 8, (byte) 0xFC}
         ));
         // R41B playerBubbleAnimations table: anim 0 shows digit (0 -> 1 -> $FF), anim 7 pops (2 -> $FC).
-        int playerAnims = TtzObjectCatalogue.offset(CdStagePayload.R41B, "playerBubbleAnimations");
+        int playerAnims = tables.offset(CdStagePayload.R41B, "playerBubbleAnimations");
         writeAnimTable(image, playerAnims, Map.of(
                 0, new byte[]{0, 0, 1, (byte) 0xFF},
                 7, new byte[]{0, 2, (byte) 0xFC}
@@ -508,7 +511,7 @@ class TestTtzSolidAndBubbleRewind {
         // Leave wobbleTable zeroed (valid signed bytes 0) so x stays deterministic over the player.
         CdObjectArtProvider art = mock(CdObjectArtProvider.class);
         when(art.payload()).thenReturn(CdStagePayload.R41B);
-        when(art.image()).thenReturn(new CdStageImage(image));
+        when(art.image()).thenReturn(CdStageImage.forStage(image, CdStagePayload.R41B, CdReleaseVariant.USA));
         return art;
     }
 

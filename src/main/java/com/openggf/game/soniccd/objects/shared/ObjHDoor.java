@@ -69,7 +69,7 @@ public final class ObjHDoor extends CdObject implements ReevaluatingSolidObject,
             if (getSpawn().subtype() != 0) return;
             // SpawnObject writes the splash ID and skips the opening sound
             // on failure (objects/r1/h_door.asm:29-36).
-            int id = SharedObjectCatalogue.offset(cdLevel().payload(), "hDoorSplashId");
+            int id = SharedObjectCatalogue.constant(cdLevel().payload(), "hDoorSplashId");
             if (id < 0 || !findObjSlot(new ObjHDoorSplash(x, y - 4, id))) return;
             services().playSfx(SFX_OPEN);
             return;
@@ -89,7 +89,7 @@ public final class ObjHDoor extends CdObject implements ReevaluatingSolidObject,
     private void opening() {
         if (animator == null) {
             animator = new CdAnimator(artProvider().image(),
-                    SharedObjectCatalogue.offset(cdLevel().payload(), "hDoorAnims"), 0);
+                    SharedObjectCatalogue.offset(artProvider().image(), "hDoorAnims"), 0);
         }
         int result = animator.step();
         mapFrame = animator.mapFrame();

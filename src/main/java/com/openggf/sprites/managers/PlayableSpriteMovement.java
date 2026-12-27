@@ -3685,7 +3685,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	@EngineOnly
 	public void startRollFromStageChunk() {
 		if (!sprite.getRolling()) {
-			enterRoll();
+			enterRoll(false); // The stage routine owns any tunnel sound before this jump.
 			return;
 		}
 		int roll = sprite.resolveAnimationId(CanonicalAnimation.ROLL);
@@ -3695,6 +3695,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 
 	/** The roll-entry body shared by the down-roll check and the timed spin dash start. */
 	private void enterRoll() {
+		enterRoll(true);
+	}
+
+	private void enterRoll(boolean playSound) {
 		short preRollCentreX = sprite.getCentreX();
 		short preRollCentreY = sprite.getCentreY();
 		sprite.setRolling(true);
@@ -3717,7 +3721,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// Player_DoRoll: addq.w #5,y_pos, and subi.w #2*5 under Reverse_gravity_flag
 		// (sonic3k.asm:23298-23303; Tails loc_14FC4 :28540 with +1/-1).
 		applyRollRadiusShift(preRollCentreY, true);
-		com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.ROLLING, audioManager);
+		if (playSound) {
+			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.ROLLING, audioManager);
+		}
 
 		if (rollEntryRaisesForwardSpeed()) {
 			applyRollEntrySpeedFloor();

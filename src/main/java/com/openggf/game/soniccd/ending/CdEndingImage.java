@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.ending;
 
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.fmv.CdFmvAssets;
 import com.openggf.game.soniccd.fmv.CdProgramScreenState;
 
@@ -70,7 +71,9 @@ final class CdEndingImage {
             }
             case FADE_IN -> {
                 if (fadeInStep()) {
-                    delay = HOLD_VINTS;                    // move.w #$258,EndingDelay
+                    // Ending_ImageStartupWaitLoop (FMV/Main (Ending).asm:14893-14908).
+                    // Only USA counts down. Japan and Europe wait for Start.
+                    delay = assets.data().variant() == CdReleaseVariant.USA ? HOLD_VINTS : -1;
                     step = Step.HOLD;
                     vsync = true;
                 }

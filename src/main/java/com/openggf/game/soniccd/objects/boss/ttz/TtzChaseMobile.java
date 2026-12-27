@@ -135,7 +135,7 @@ public final class TtzChaseMobile extends TtzBossPart implements TouchResponseAt
         var payload = payload();
         if (image == null || payload == null) return;
         String column = (waypoint & UPPER) != 0 ? "chasePathUpper" : (waypoint & LOWER) != 0 ? "chasePathLower" : "chasePath";
-        TtzBossCatalogue.Waypoint w = TtzBossCatalogue.waypoint(image, payload, column, waypoint & 0x3F);
+        TtzBossCatalogue.Waypoint w = TtzBossCatalogue.waypoint(image, column, waypoint & 0x3F);
         int targetX = (short) w.x(), targetY = (short) w.y();
         switch (w.kind()) {
             case 0 -> {                                                 // loc_20BB90: right

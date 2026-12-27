@@ -94,7 +94,7 @@ public final class MmzTwinWalker extends MmzObject implements ReevaluatingSolidO
 
     private boolean hasArt() {
         var provider = artProvider();
-        return provider == null || MmzObjectCatalogue.offset(provider.payload(), "twinWalkerMappings") >= 0;
+        return provider == null || MmzObjectCatalogue.offset(provider.image(), "twinWalkerMappings") >= 0;
     }
 
     /** TwinWalkerObject_0_Routine0 (objects/r8/twin_walker.asm:22-58). */

@@ -60,8 +60,9 @@ defaults or blank to let the engine find your images, or set one to a file that 
 exist. See the [image identity table](../../../CONFIGURATION.md#image-identity)
 for all recognised layouts.
 
-For the Sonic CD preview, set `roms.soniccd` to your USA disc image's `.cue`
-sheet (with all 35 track files beside it) or a lossless `.chd` of the disc.
+For the Sonic CD preview, use a retail disc from Japan, Europe or the USA.
+Set `roms.soniccd` to the `.cue` sheet (with all 35 track files beside it)
+or a lossless `.chd` of the disc.
 You can also leave it blank and put the disc image in its own folder inside
 your ROM folder. Sonic CD then appears on the master title shelf. See
 [Sonic CD](game-status.md#sonic-cd-development-preview).
@@ -171,9 +172,9 @@ You can turn **Show the startup disclaimer** back on in Settings.
 3. **Gameplay.** The first zone of the selected game.
 
 The first time you reach the master title, the **setup guide** opens once. It
-asks for your language (the choice applies at once), finds your games (scan a folder or locate one file; a Sonic CD disc is its USA
-`.cue` with all 35 track files beside it, or a `.chd` made from them), asks how you
-want to play, then starts a game. **Stock** uses the original 4:3 view.
+asks for your language, finds your games, asks how you want to play and
+starts a game. You can scan a folder or locate one file. For Sonic CD,
+choose the `.chd` or the `.cue` with all 35 track files beside it. **Stock** uses the original 4:3 view.
 **Balanced** keeps the original gameplay with a 16:9 picture on desktop.
 **Enhanced** adds smooth motion and rewind. On Android, both offer a
 [choice of aspect ratio](../../../android/README.md#choose-the-game-picture)

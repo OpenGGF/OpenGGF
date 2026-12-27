@@ -78,7 +78,7 @@ class TestTtzWaterEffectRewind {
             var runner = boot(boot, disc, CdStagePayload.R12A);
             var sonic = runner.getSprite();
             var level = (CdLevel) GameServices.level().getCurrentLevel();
-            int id = SharedObjectCatalogue.offset(level.payload(), "hDoorSplashId");
+            int id = SharedObjectCatalogue.constant(level.payload(), "hDoorSplashId");
             assertTrue(id >= 0);
             GameServices.level().getObjectManager().addDynamicObject(
                     new ObjHDoorSplash(new ObjectSpawn(sonic.getCentreX(), sonic.getCentreY() - 4, id, 0, 0, false, 0)));

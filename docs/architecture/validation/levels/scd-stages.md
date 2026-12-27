@@ -1,4 +1,22 @@
-# Sonic CD stages: route matrix (USA)
+# Sonic CD stages
+
+## Japanese and European releases
+
+The [regional media checks](../2026-11-18-sonic-cd-regional-media.md) decode
+all 70 stage programs, their player and object art and the three attract
+programs from each disc. The launch test moves the player in Palmtree
+Panic act 1, calls the act-clear routine and checks entry to act 2. It
+also plays the three ordinary demos to their return to the title.
+
+On both the Japanese CHD and the European CUE, `TestCdStageOpeningRewind`
+checks movement, a jump, an airborne restore and repeated inputs on all
+70 stages at five aspect ratios. `TestCdGeneratorCampaign` exercises both
+Palmtree Panic Past generators and the Good Future boss route.
+`TestCdStageLoadRewind` checks the live rewind limit on arrival from
+another act or time period and the giant ring branches.
+`TestQqzBackgroundSwap` checks when the stage changes its background
+while the camera moves. The USA recordings below still apply only to the
+USA release. Entry and restore checks leave full regional routes open.
 
 ## Which results can I repeat on develop?
 

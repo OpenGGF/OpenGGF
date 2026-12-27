@@ -36,7 +36,8 @@ and choose **Apply**. You can adjust the settings during play.
 
 ## Catalogue and boundaries
 
-Sonic CD uses the verified USA disc. Its Lab exposes Gravity, Stealth, Big Head,
+Sonic CD accepts a verified disc from Japan, Europe or the USA. Its Lab
+exposes Gravity, Stealth, Big Head,
 Game Speed in ordinary levels, No Powerups, No Rings, the four starting-state
 effects, and Hungry for Rings. The monitor filter targets the six types shared
 with the catalogue. CD's time posts, Time Stop and Combine Ring monitors retain

@@ -272,7 +272,7 @@ class TestWwzSparkClockDisc {
     }
 
     private static WwzCatalogue.Row window(CdLevel level, int animator) {
-        return WwzCatalogue.rows(level.payload()).stream()
+        return WwzCatalogue.rows(level.objectImage()).stream()
                 .filter(row -> row.kind().equals("anim_simple") || row.kind().equals("anim_script"))
                 .skip(animator).findFirst().orElseThrow();
     }

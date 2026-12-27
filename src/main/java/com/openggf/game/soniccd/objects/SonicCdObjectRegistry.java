@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects;
 
+import com.openggf.game.soniccd.objects.art.CdObjectCatalogue;
 import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.mutators.MonitorContent;
@@ -177,13 +178,12 @@ public final class SonicCdObjectRegistry extends AbstractObjectRegistry implemen
         if (factory == null) factory = zoneFactory(payload, objectId);
         for (var shared : sharedMapped.entrySet()) {
             if (factory != null) break;
-            if (com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(payload, shared.getKey())
+            if (com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.constant(payload, shared.getKey())
                     == objectId) factory = shared.getValue();
         }
         if (factory == null) {
-            var catalogue = com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(payload);
             for (var mapped : stageMapped.entrySet()) {
-                if (catalogue.offset(mapped.getKey()) == objectId) {
+                if (CdObjectCatalogue.registrationId(payload, mapped.getKey()) == objectId) {
                     factory = mapped.getValue();
                     break;
                 }

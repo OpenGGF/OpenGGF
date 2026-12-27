@@ -61,7 +61,7 @@ final class CczBossExitBarrier extends CczBossPiece implements ReevaluatingSolid
 
     /** ExitBarrier_Extend (objects/r3/boss.asm:1254-1265). */
     private void extend() {
-        routine += animate(CczBossCatalogue.offset(payload(), "exitBarrierAnimations"));
+        routine += animate(CczBossCatalogue.offset(stageImage(), "exitBarrierAnimations"));
         if (mapFrame == targetFrame) routine += 2;
         solid();
     }

@@ -342,7 +342,7 @@ class TestCdSectionArt {
         } else if (id == SPRING_ID) {
             object = "spring";
             key = CdObjectArtProvider.SPRING_UP;
-        } else if (id == SharedObjectCatalogue.offset(payload, "hDoorId") && spawn.subtype() == 0) {
+        } else if (id == SharedObjectCatalogue.constant(payload, "hDoorId") && spawn.subtype() == 0) {
             object = "horizontal door splash";                                              // objects/r1/h_door.asm:29-36
             key = SharedObjectArt.H_DOOR_SPLASH + art.objectTileId(0xD, subtype2);
         } else if (ProjectorObjectCatalogue.indexedIn(payload)

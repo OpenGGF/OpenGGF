@@ -31,7 +31,7 @@ public final class QqzBossArt {
     /** Registers the sheets on R53C/R53D ({@link QqzBossObjects#registerArt}). */
     static void register(CdObjectArtProvider art) throws IOException {
         CdStagePayload payload = art.payload();
-        if (QqzBossCatalogue.offset(payload, "boothMappings") < 0) return;   // not a Quartz Quadrant boss stage
+        if (QqzBossCatalogue.offset(art.image(), "boothMappings") < 0) return;   // not a Quartz Quadrant boss stage
         CdStageVram vram = bossVram(art);
         sheet(art, vram, EGGMAN, "eggmanMappings", EGGMAN_TILE);
         sheet(art, vram, TOP, "topMappings", PART_TILE);
@@ -46,7 +46,7 @@ public final class QqzBossArt {
     }
 
     private static void sheet(CdObjectArtProvider art, CdStageVram vram, String kind, String column, int tile) {
-        CdBossArt.register(art, key(kind), QqzBossCatalogue.offset(art.payload(), column), tile, vram);
+        CdBossArt.register(art, key(kind), QqzBossCatalogue.offset(art.image(), column), tile, vram);
     }
 
     static String key(String kind) {

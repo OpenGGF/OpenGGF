@@ -34,6 +34,15 @@ public final class CdRetailReleases {
 
     private CdRetailReleases() { }
 
+    /** Descriptor for checking recorded metadata. Only find() matches the actual disc. */
+    public static CdRetailRelease forVariant(CdReleaseVariant variant) {
+        return switch (variant) {
+            case USA -> USA;
+            case EUROPE -> EUROPE;
+            case JAPAN -> JAPAN;
+        };
+    }
+
     /**
      * Match an internal observation captured from user media. Record construction
      * alone cannot authenticate bytes. Callers at a media boundary must use

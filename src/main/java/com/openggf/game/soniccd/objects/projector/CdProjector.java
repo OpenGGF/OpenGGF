@@ -112,7 +112,7 @@ public final class CdProjector extends CdObject implements ReevaluatingSolidObje
         yRadius = 0xC;
         collisionFlags = COLLISION_FLAGS;
         tileWord = variant.tile(cdLevel().payload().stage().actNumber() - 1);
-        scheduleAt = ProjectorObjectCatalogue.schedule(cdLevel().payload());
+        scheduleAt = ProjectorObjectCatalogue.schedule(cdLevel().objectImage());
         // Four FindObjSlot children; a full table (bne.w ObjProjector_Destroy) deletes the projector.
         int slot = getSlotIndex();
         if (!spawnChild(new CdProjectorHologram(child(spawn.objectId(), x - 0x15, y - 7, 0xFF), slot))) return;

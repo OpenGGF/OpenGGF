@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.zones.wwz;
 import com.openggf.game.GameServices;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteWriteSupport;
-import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.zones.CdPaletteCycleGate;
 import com.openggf.level.Level;
@@ -57,19 +56,19 @@ final class WwzPaletteCycle implements AnimatedPaletteManager {
     private final byte[] timers = new byte[7];                 // palCycleTimers (_Definitions.inc:320)
     private final byte[] steps = new byte[7];                  // palCycleSteps (_Definitions.inc:319)
 
-    WwzPaletteCycle(CdStagePayload payload, Level level, CdStageImage image) {
-        this(payload, level, image, () -> false);
+    WwzPaletteCycle(Level level, CdStageImage image) {
+        this(level, image, () -> false);
     }
 
-    WwzPaletteCycle(CdStagePayload payload, Level level, CdStageImage image, BooleanSupplier bossPalette) {
+    WwzPaletteCycle(Level level, CdStageImage image, BooleanSupplier bossPalette) {
         this.level = level;
         this.bossPalette = bossPalette;
         // The gameplay session owns the registry and begins its frame (GameplayModeContext).
         this.registry = GameServices.paletteOwnershipRegistry();
-        for (WwzCatalogue.Row row : WwzCatalogue.rows(payload, "script")) {
+        for (WwzCatalogue.Row row : WwzCatalogue.rows(image, "script")) {
             scripts.add(readScript(image, row.a(), row.b()));
         }
-        for (WwzCatalogue.Row row : WwzCatalogue.rows(payload, "bosscolors")) {
+        for (WwzCatalogue.Row row : WwzCatalogue.rows(image, "bosscolors")) {
             bossColors = readWords(image, row.a(), 4);        // palette_cycle_c.asm:106-110
         }
     }
@@ -137,8 +136,8 @@ final class WwzPaletteCycle implements AnimatedPaletteManager {
         return level == candidate;
     }
 
-    static boolean hasCycle(CdStagePayload payload) {
-        return !WwzCatalogue.rows(payload, "script").isEmpty();
+    static boolean hasCycle(CdStageImage image) {
+        return !WwzCatalogue.rows(image, "script").isEmpty();
     }
 
     /** Script layout (Palette Cycle (Present).asm:35-39): index, count, then count {length, colour} pairs. */

@@ -24,14 +24,13 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tools.HeadlessGameBoot;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
 /**
- * Boots Sonic CD from the user's USA disc to the title through the engine's own hosts and drives it
+ * Boots Sonic CD from the user's disc to the title through the engine's own hosts and drives it
  * frame by frame with recorded pad input; {@link #row()} logs the program-flow state each frame.
  */
 final class CdFlowHarness implements AutoCloseable {
@@ -39,6 +38,7 @@ final class CdFlowHarness implements AutoCloseable {
     static final int A = 1, B = 2, C = 4;
 
     final CdDiscDataSource disc;
+    private final boolean ownsDisc;
     final HeadlessGameBoot boot;
     final SonicCdGameModule module;
     final CdSceneCoordinator scenes;
@@ -57,12 +57,21 @@ final class CdFlowHarness implements AutoCloseable {
     }
 
     CdFlowHarness(int width, java.util.function.Consumer<SonicCdGameModule> beforeBoot) throws Exception {
-        Path cue = CdTestMedia.usaCue();
+        this(width, beforeBoot, null);
+    }
+
+    CdFlowHarness(com.openggf.game.launch.HostedMediaLaunch.Opened launch, int width) throws Exception {
+        this(width, null, launch);
+    }
+
+    private CdFlowHarness(int width, java.util.function.Consumer<SonicCdGameModule> beforeBoot,
+                          com.openggf.game.launch.HostedMediaLaunch.Opened launch) throws Exception {
+        ownsDisc = launch == null;
+        disc = ownsDisc ? CdDiscDataSource.open(CdTestMedia.usaCue()) : (CdDiscDataSource) launch.source();
         GameServices.configuration().setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
         GameServices.configuration().setSessionOverride(SonicConfiguration.LEVEL_SELECT_ON_STARTUP, false);
-        disc = CdDiscDataSource.open(cue);
         boot = new HeadlessGameBoot(width, 224);
-        module = new SonicCdGameModule();
+        module = ownsDisc ? new SonicCdGameModule() : (SonicCdGameModule) launch.module();
         scenes = module.getGameService(CdSceneCoordinator.class);
         if (beforeBoot != null) beforeBoot.accept(module);
         boot.setBootToTitle(true);
@@ -193,7 +202,7 @@ final class CdFlowHarness implements AutoCloseable {
 
     @Override
     public void close() throws Exception {
-        try (disc; boot) {
+        try (var ownedDisc = ownsDisc ? disc : null; boot) {
             try {
                 lease.close();
             } finally {

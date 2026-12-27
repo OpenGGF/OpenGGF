@@ -650,15 +650,15 @@
   },
   "menu.setup.games.wrong_release": "Wrong release",
   "@menu.setup.games.wrong_release": {
-    "description": "First-run setup guide: Status of a Sonic CD disc that is not the USA release."
+    "description": "First-run setup guide. Status of an unsupported game release."
   },
   "menu.setup.games.cd_check_note": "Sonic CD: the whole disc is checked when you start it.",
   "@menu.setup.games.cd_check_note": {
     "description": "First-run setup guide: Explains that a found Sonic CD disc is only identified now and verified when the game starts."
   },
-  "menu.setup.games.cd_hint": "Sonic CD needs the USA disc: its .cue with all 35 track files, or a .chd made from them.",
+  "menu.setup.games.cd_hint": "Use a Sonic CD disc from Japan, Europe or the USA. Choose its .cue with all 35 tracks or a lossless .chd.",
   "@menu.setup.games.cd_hint": {
-    "description": "First-run setup guide: The Sonic CD formats OpenGGF accepts: the USA disc's .cue sheet with all 35 track files, or a .chd made from them. Keep .cue and .chd unchanged."
+    "description": "First-run setup guide. Supported regions and disc formats for Sonic CD. Keep .cue and .chd unchanged."
   },
   "menu.setup.games.optional": "Not needed to play the other games.",
   "@menu.setup.games.optional": {
@@ -5367,7 +5367,7 @@
   "@menu.display_toast.shader_off_failed": {
     "description": "Gameplay toast in the rare case that returning to no display shader fails. Keep the wording parallel to menu.display_toast.shader_failed."
   },
-  "menu.soniccd.disc.config_not_a_file": "roms.soniccd names {path}, which is not a file. Set it to the Sonic CD (USA) disc's .cue sheet or .chd, or leave it blank to search the ROM folder.",
+  "menu.soniccd.disc.config_not_a_file": "roms.soniccd names {path}, which is not a file. Set it to the Sonic CD disc's .cue sheet or .chd, or leave it blank to search the ROM folder.",
   "@menu.soniccd.disc.config_not_a_file": {
     "description": "Sonic CD setup/launch error: the roms.soniccd setting in config.yaml points at something that is not a file. roms.soniccd is a configuration key and .cue/.chd are file extensions: keep them unchanged. path is the exact path and stays untranslated.",
     "placeholders": {
@@ -5377,7 +5377,7 @@
       }
     }
   },
-  "menu.soniccd.disc.rom_folder_missing": "The ROM folder {folder} does not exist. Put the Sonic CD (USA) disc image, either its .cue sheet with all 35 track files or a lossless .chd made from them, in a folder inside your ROM folder (roms.directory in config.yaml).",
+  "menu.soniccd.disc.rom_folder_missing": "The ROM folder {folder} does not exist. Put the Sonic CD disc image, either its .cue sheet with all 35 track files or a lossless .chd made from them, in a folder inside your ROM folder (roms.directory in config.yaml).",
   "@menu.soniccd.disc.rom_folder_missing": {
     "description": "Sonic CD setup/launch error: the configured ROM folder is missing. The disc image is a .cue sheet with its 35 track files, or a CHD (compressed disc image) made from them. roms.directory and config.yaml are a configuration key and file name: keep them unchanged. folder is the exact path.",
     "placeholders": {
@@ -5387,7 +5387,7 @@
       }
     }
   },
-  "menu.soniccd.disc.not_found": "No Sonic CD disc image was found in {where}. Put the Sonic CD (USA) disc image, either its .cue sheet with all 35 track files or a lossless .chd made from them, in a folder inside your ROM folder (roms.directory in config.yaml).",
+  "menu.soniccd.disc.not_found": "No Sonic CD disc image was found in {where}. Put the Sonic CD disc image, either its .cue sheet with all 35 track files or a lossless .chd made from them, in a folder inside your ROM folder (roms.directory in config.yaml).",
   "@menu.soniccd.disc.not_found": {
     "description": "Sonic CD setup/launch error: no disc image was found. where is the exact folder path, or a configuration key such as roms.soniccd, and stays untranslated. Keep roms.directory and config.yaml unchanged.",
     "placeholders": {
@@ -5443,27 +5443,9 @@
       }
     }
   },
-  "menu.soniccd.disc.usa_only": "OpenGGF plays the USA release of Sonic CD.",
-  "@menu.soniccd.disc.usa_only": {
-    "description": "Closing sentence after the Sonic CD disc findings: only the USA release is supported."
-  },
-  "menu.soniccd.disc.verify_other_release": "{file} is not an unmodified Sonic CD (USA) disc: it matches the {release, select, JAPAN {Japan} EUROPE {Europe} USA {USA} other {unknown}} release. OpenGGF plays the USA release (Redump 29188).",
-  "@menu.soniccd.disc.verify_other_release": {
-    "description": "Sonic CD launch error after verifying the whole disc: its content matches another regional release. file is the exact file name; release is a stable region code (translate each branch); Redump 29188 is a database reference and stays unchanged.",
-    "placeholders": {
-      "file": {
-        "type": "String",
-        "example": "Sonic CD.chd"
-      },
-      "release": {
-        "type": "String",
-        "example": "JAPAN"
-      }
-    }
-  },
-  "menu.soniccd.disc.verify_modified": "{file} is not an unmodified Sonic CD (USA) disc: its tracks differ from the USA release (a damaged, replaced or re-encoded track). OpenGGF plays the USA release (Redump 29188).",
+  "menu.soniccd.disc.verify_modified": "{file} does not match a complete Sonic CD disc from Japan, Europe or the USA. Check all 35 tracks for damage or changes.",
   "@menu.soniccd.disc.verify_modified": {
-    "description": "Sonic CD launch error after verifying the whole disc: some track content differs from the USA release. file is the exact file name; Redump 29188 is a database reference and stays unchanged.",
+    "description": "Sonic CD launch error after checking all tracks against the three supported retail releases. Keep the exact file name.",
     "placeholders": {
       "file": {
         "type": "String",
@@ -5471,7 +5453,7 @@
       }
     }
   },
-  "menu.soniccd.disc.replay_other_release": "The replay media is not an unmodified Sonic CD (USA) disc: it matches the {release, select, JAPAN {Japan} EUROPE {Europe} USA {USA} other {unknown}} release. OpenGGF plays the USA release (Redump 29188).",
+  "menu.soniccd.disc.replay_other_release": "This replay requires the USA disc of Sonic CD (Redump 29188). The selected disc is the {release, select, JAPAN {Japanese} EUROPE {European} USA {USA} other {unknown}} release.",
   "@menu.soniccd.disc.replay_other_release": {
     "description": "Sonic CD trace replay error: the disc opened for a recorded replay matches another regional release. release is a stable region code (translate each branch); Redump 29188 stays unchanged.",
     "placeholders": {
@@ -5481,7 +5463,7 @@
       }
     }
   },
-  "menu.soniccd.disc.replay_modified": "The replay media is not an unmodified Sonic CD (USA) disc: its tracks differ from the USA release (a damaged, replaced or re-encoded track). OpenGGF plays the USA release (Redump 29188).",
+  "menu.soniccd.disc.replay_modified": "This replay requires the unmodified USA disc of Sonic CD (Redump 29188). Check all 35 tracks.",
   "@menu.soniccd.disc.replay_modified": {
     "description": "Sonic CD trace replay error: the disc opened for a recorded replay has track content that differs from the USA release. Redump 29188 stays unchanged."
   },

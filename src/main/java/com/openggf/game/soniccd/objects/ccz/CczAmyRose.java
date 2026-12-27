@@ -183,7 +183,7 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
         if (introAnimator == null) {
-            int table = CczObjectCatalogue.offset(provider.payload(), "amyRoseAnimations");
+            int table = CczObjectCatalogue.offset(provider.image(), "amyRoseAnimations");
             if (table < 0) return;
             introAnimator = new CczMetalSonic.IntroAnimator(provider.image(), table);
         }

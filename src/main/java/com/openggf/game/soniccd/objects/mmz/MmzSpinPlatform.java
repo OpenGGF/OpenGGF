@@ -89,7 +89,7 @@ public final class MmzSpinPlatform extends MmzObject
             modeKnown = true;
             var provider = artProvider();
             if (provider == null) return;
-            int table = MmzObjectCatalogue.offset(provider.payload(), "spinPlatformPath");
+            int table = MmzObjectCatalogue.offset(provider.image(), "spinPlatformPath");
             // Only the R81x build tests the subtype (spin_platform_1.asm:3-4); R83x runs the timed routine for every subtype.
             pathMode = table >= 0 && spawn.subtype() != 0;
             if (pathMode) ensureTrack();
@@ -102,7 +102,7 @@ public final class MmzSpinPlatform extends MmzObject
         if (track != null) return;
         var provider = artProvider();
         if (provider == null) return;
-        int table = MmzObjectCatalogue.offset(provider.payload(), "spinPlatformPath");
+        int table = MmzObjectCatalogue.offset(provider.image(), "spinPlatformPath");
         if (table < 0) return;
         byte[] bytes = new byte[TRACK_LENGTH * 2];
         var image = provider.image();

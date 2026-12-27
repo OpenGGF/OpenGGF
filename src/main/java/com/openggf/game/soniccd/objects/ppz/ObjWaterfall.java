@@ -51,7 +51,7 @@ public final class ObjWaterfall extends CdObject implements ObjectVisualFacing.N
             tileWord = PpzObjectArt.WATERFALL_TILE;
             y &= 0xFFF0;                                // andi.w #$FFF0,oY(a0)
             endY = y + FALL_DISTANCE;
-            animator = PpzObjectCatalogue.entry(provider.payload()).waterfallAnimations() >= 0 ? PpzObjectArt.animator(artProvider(), e -> e.waterfallAnimations(), 0) : null;
+            animator = PpzObjectCatalogue.entry(provider.image()).waterfallAnimations() >= 0 ? PpzObjectArt.animator(artProvider(), e -> e.waterfallAnimations(), 0) : null;
         } else {
             int next = (y + 4) & 0xFFFF;                // addq.w #4,d0
             if (next >= endY) {                         // cmp.w oVar2A(a0),d0; bcs.s .NoDel

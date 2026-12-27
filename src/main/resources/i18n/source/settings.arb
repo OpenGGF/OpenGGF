@@ -660,7 +660,7 @@
   "@settings.key.sonic_cd_disc.label": {
     "description": "Settings label for stable configuration key SONIC_CD_DISC (roms.soniccd)."
   },
-  "settings.key.sonic_cd_disc.help": "Path of the Sonic CD (USA) disc's .cue sheet or lossless .chd; blank finds the disc in the ROM folder",
+  "settings.key.sonic_cd_disc.help": "Path to the Sonic CD .cue sheet or lossless .chd. Leave blank to search the ROM folder.",
   "@settings.key.sonic_cd_disc.help": {
     "description": "Settings help for stable configuration key SONIC_CD_DISC. Technical YAML documentation remains separate."
   },
@@ -2273,7 +2273,9 @@
   "@settings.mods.capture": {
     "description": "During capture, a tap binds the east face button and a hold cancels.",
     "placeholders": {
-      "button": {"type": "String"}
+      "button": {
+        "type": "String"
+      }
     }
   },
   "settings.mods.hold_cancel": "HOLD TO CANCEL",

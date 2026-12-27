@@ -25,7 +25,7 @@ public final class PpzBossObjects implements CdBossFragment {
     @Override
     public void registerArt(CdObjectArtProvider art) throws IOException {
         PpzBossArt.register(art);
-        if (PpzBossCatalogue.offset(art.payload(), "eggmanMappings") >= 0) {
+        if (PpzBossCatalogue.offset(art.image(), "eggmanMappings") >= 0) {
             CdCapsule.registerArt(art, PpzBossArt.bossVram(art));
         }
     }

@@ -47,7 +47,7 @@ public final class CdWarpCutscene {
         for (int i = 0; i < planeB.length; i++) planeB[i] = ((plane[2 * i] & 0xFF) << 8) | (plane[2 * i + 1] & 0xFF);
     }
 
-    /** The disc's authenticated USA WARP program. */
+    /** The disc's authenticated WARP program. */
     public static CdWarpAssets assets(CdDiscDataSource disc) {
         try {
             return CdWarpAssets.fromPrograms(CdTimeWarpPrograms.fromPrograms(disc.assets()));

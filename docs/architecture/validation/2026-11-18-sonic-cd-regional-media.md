@@ -1,76 +1,211 @@
 # Sonic CD regional media
 
-OpenGGF identifies the USA, European and Japanese retail discs by the normalized
-identity of all 35 tracks. The recognized releases are Redump 29188, 8302 and
-1632, respectively. `CdRetailReleases` holds their content records.
-`CdHostedMedia` admits the USA release for gameplay.
+OpenGGF plays the original Japanese, European and USA retail discs. Use
+[disc setup](../../guide/playing/game-status.md#disc-setup) to choose a
+release. A folder scan reads the data header and checks for 35 tracks.
+Before attaching a save, the launcher checks the normalized contents of
+every track against `CdRetailReleases` and requires the data header to
+agree with the result. The existing [CHD check](../../guide/playing/game-status.md#disc-setup)
+can reuse a successful result for the same unchanged compressed image.
 
-## Identical FM bank
+| Release | Redump | Default play rate | Stage tables | Time Attack track |
+| --- | --- | --- | --- | --- |
+| Japan | 1632 | 60 Hz | `jp-eu/` | 27 |
+| Europe | 8302 | 50 Hz | `jp-eu/` | 27 |
+| USA | 29188 | 60 Hz | Original USA tables | 33 |
 
-The three verified discs contain the same 7,514-byte `MDINIT.MMD` file. Its
-SHA-256 is `abd4735cb55aac797402d611b6d732276f02f1394ef39e7e1af6cd9dbd6fdf7e`.
-The 6,870-byte installed bank at file offset `0x1DA` has SHA-256
-`23f3df846b228c8de5b55cb6503318f05df1a49c5bdfe282ceecf2502ce5bc99`.
+The selected image owns its identity, program offsets and audio. Opening
+a second disc for a preview or donor leaves the running game alone. A
+launch sets the play rate for the session and respects an existing session
+override. Closing it restores the previous setting. Native editor projects
+keep their original disc identity. The installed trace recordings still
+require the USA release.
 
-`CdFmSoundAssets` requires a whole-disc match, agreement between the disc
-header and that match, and the existing file, relocation and bank checks. The
-source retains the matching release's identity. The regional tests open the
-user's own CUE sheets, resolve the jump effect through `SonicCdAudioProfile`
-and measure samples from the shared audio producer. This exercises FM loading
-and the existing synthesis path. `CdFmSequencerConfig` still uses the NTSC YM
-clock. PAL cadence and native audio parity remain unverified.
+## How the tables were checked
 
-## Shared PCM banks and Past playback
+The tools read each split CUE set in place with
+[RawIso](../../../tools/soniccd/stage_inventory.py). The generated tables
+contain file locations, lengths and program metadata. The game reads the
+assets from the selected disc at runtime.
 
-Independent `RawIso` reads found matching ISO locations, byte lengths and
-whole-file SHA-256 hashes for all nine PCM banks on the three authenticated
-discs. These are `SNCBNK1B.BIN`, `SNCBNK3B.BIN` through `SNCBNK8B.BIN`,
-`SNCBNKB1.BIN` and `SNCBNKB2.BIN`.
+- **Stages.** All 70 retail stage programs and all three attract programs
+  match byte for byte between Japan and Europe. Every retail stage differs
+  from its USA counterpart. The [regional stage generator](../../../tools/soniccd/regional_stage_catalogues.py)
+  runs the existing instruction-based table locators separately for the
+  USA and Japanese programs. It compares the European files, checks each
+  object ID and checks which tables exist before sharing a layout. Stage
+  images carry their own catalogue through player, object, boss, collision,
+  palette, section graphics and rewind reads. In Palmtree Panic 2 Past
+  the Japanese and European layouts enable an extra object. Quartz
+  Quadrant 1 has an extra ring group and Wacky Workbench 2 Present puts
+  two objects on the same row. The tests check the spawns on all three
+  discs after the engine filters them by time period. The Metallic Madness
+  demo in Japan and Europe uses the older placement list. At (7695, 784)
+  it loads a different spring subtype from the one in the playable act.
+- **Other programs.** The [regional program generator](../../../tools/soniccd/regional_program_catalogue.py)
+  locates the title, special stage and movie assets. It also checks the
+  four Time Attack tables and two initial save records at their original
+  offsets in each program. It records only changed offsets and lengths in
+  [regional-programs.tsv](../../../src/main/resources/soniccd/regional-programs.tsv).
+  Changed blocks include the copyright mappings, results tilemaps, PAL
+  demo inputs and ending events. Japan omits the separate trademark object.
+  Europe uses different special-stage movement constants and movie timing.
+  The final picture in both regional endings waits for Start.
+- **Level play.** Japan and Europe scroll the camera before running level
+  events and use shorter power-up and results timers. A paused campaign
+  restarts on a simultaneous press of A, B and C. Time Attack still accepts
+  any of those buttons. Japanese and European roll tunnels play the roll
+  sound on entry. The USA routine omits that sound. At the Quartz Quadrant
+  background change, Japan and Europe switch plans on the next stage draw,
+  before the objects run.
+  The USA program waits for the camera to stop scrolling.
+  Stardust Speedway starts the race with the Bad
+  Future music command even in a Good Future. The USA disc checks the
+  future flag at that point.
+- **Saves.** `BRAMINIT.MMD` differs across all three discs. Its initial
+  Time Attack and main records have identical contents and file offsets.
+  The original copy routine fills the same 704-byte save. Switching discs
+  keeps the existing `soniccd/slot0.json` and its progress.
+- **Audio.** The system program and the Palmtree Panic Past program have
+  separate Japanese/European and USA hashes. The nine PCM banks,
+  `WARP__.MMD` and `MDINIT.MMD` match across all three discs. The 6,870
+  bytes at offset `0x1DA` in `MDINIT.MMD` have SHA-256
+  `23f3df846b228c8de5b55cb6503318f05df1a49c5bdfe282ceecf2502ce5bc99`.
+  The European release clocks Timer B and the FM effects at the PAL
+  rate. `TestSmpsHardwareFrameBudget` measures the synthesizer's master
+  clock after one second of output. CD audio and the PCM banks use the
+  selected image and their own playback rates.
 
-`TestCdAudioLivePath` verifies the whole-disc match and header agreement before
-loading Palmtree Panic Past (`R11B`) through `SonicCdAudioProfile`. It checks
-that the sub-CPU loads `SNCBNK1B.BIN` and that `SCMD_PASTMUS` produces audible
-output with CDDA idle. The test compares 90 frames of stereo samples at 60
-presentation frames per second against a separately opened USA disc and a
-fresh audio session at the same output sample rate. It requires exact sample
-equality and checks that `SCMD_FADEPCM` brings the output below the test's
-audibility threshold.
+## Coverage and limits
 
-The comparison covers one bank's Past music and fade on the engine's existing
-audio path. The other eight banks have byte-level evidence here. Regional
-command routing beyond this case, effects, the differing CDDA soundtracks,
-PAL cadence and native mixed-audio parity remain outside this qualification.
+`TestCdDiscLocatorMessages` checks the setup probe, explicit file selection
+and refusal of incomplete or altered media. `TestCdRegionalMedia` opens
+multiple discs together, checks the [stage matrix](levels/scd-stages.md#japanese-and-european-releases),
+initial save, Time Attack, CD audio and title, and runs the opening and both
+endings. `TestCdRegionalPlay` launches each regional game through the player
+host, starts a campaign, moves the player and exercises the act-clear
+handoff and pause controls. A single-disc check exercises entry and
+repeat contact in the Quartz Quadrant 1 roll tunnel. The other tests play
+all three ordinary demos on each regional disc. A separate case submits the three Palmtree Panic stage
+results to the Japanese save routine. Continue opens Collision Chaos
+on the European and USA releases with that save. The tests also check
+that an explicit clock override survives opening and closing the disc.
+`TestCdRegionalSpecialStages` covers all eight special stages, both
+special stage demos and the results tally.
 
-## What regional boot depends on
+For a visual check I compared frame 1800 of the local Japanese and
+European title captures with up to 720 title draws from a silent
+`GameplayCaptureSession`. I used software EGL, `RAW_RGB`, `LIMITED`,
+the sprite scanline limit and the middle 256 × 224 pixels of a 320 × 224
+picture. All 57,344 pixels matched at title frame 187 for Japan and 505
+for Europe. European frame 1500 matched title frame 205, 300 draws earlier.
+This checks the pictures and the interval between them. Startup time is
+still unmeasured.
 
-The raw ISO observations below were made on the split CUE sets using
-`RawIso` in [stage_inventory.py](../../../tools/soniccd/stage_inventory.py).
-The probe compared full file SHA-256 hashes, plus byte ranges listed in
-[program-assets.tsv](../../../src/main/resources/soniccd/program-assets.tsv).
-It read the discs in place and wrote no media.
+The sound check used the no-device backend at 48 kHz. The jump effect
+produced identical FM samples on the USA and Japanese discs and different
+samples on the European disc. The extra-life PCM effect had the same peak
+on all three. This checks the playback path. It does not establish native
+mix levels.
 
-| Owner | Observation and remaining work |
-| --- | --- |
-| `CdTitleAssets`, `CdProgramData`, `CdTitleProgram` | None of the 32 USA `TITLEM.MMD` catalogue ranges match Europe or Japan at the USA offsets. `TITLES.BIN` matches both. Region-specific asset tables and title behavior need qualification before even the title preview can use either disc. |
-| `CdBackupRamAssets`, `CdInitialSaveAssets`, `CdBackupRamHost` | USA `BRAMINIT.MMD` is 10,998 bytes. Europe is 10,164 and Japan is 10,250. All three `BRAMSUB.BIN` files match, with Europe's file one ISO block earlier. Qualify the initial-save tables and save layout before admitting regional saves. |
-| `CdProgramFlow`, `CdStageSelection`, `CdSystemProgramSource` | `IPX___.MMD` and `STSEL_.MMD` match across the three discs. The EU and JP `SPX___.BIN` files match each other and differ from USA. The game flow currently selects a USA catalogue. |
-| `CdStageLoader` and the zone providers | All 70 Japan and Europe stage program hashes differ from their USA counterparts. A stage header and filename match before byte decoding gives no assurance that the USA asset offsets or rules apply. |
-| `CdTimeWarpPrograms`, `CdWarpAssets`, `CdR3PcmSource`, `CdR4PcmSource` | `WARP__.MMD` and the PCM bank files match on all three discs. The combined warp capability also reads `R11B__.MMD`, which differs. Regional warp commands and timing still need qualification. |
-| `CdSpecialStageSonic`, special-stage assets | The USA, EU and JP `SPMM__.MMD` files all differ. Europe's `SPSS__.BIN` differs from the common USA and JP file. The movement owner explicitly implements the non-European arithmetic. |
+The [stage matrix](levels/scd-stages.md#japanese-and-european-releases)
+describes the rewind checks. Gameplay trace comparisons and measured
+[load times](../../status/known-discrepancies.md#sonic-cd-hardware-timings-not-modelled)
+still use USA recordings. We have no frame-by-frame or mixed-audio
+comparison for a complete Japanese or European campaign.
 
-The existing regional track tests check ISO and CDDA reads.
-`TestSonicCdRetailMedia` authenticates the three complete images.
-`TestCdDiscRefusal` checks that the launcher still requires USA media and
-attaches no saves when it refuses an explicitly selected European disc.
+### Ordinary stage demos
+
+The [native probe](../../../tools/soniccd/demo_native_probe.cs) starts
+the retail disc in BizHawk 2.11 and lets the title time out. It reads
+the last observation of each `levelFrames` value. This matters when
+the camera scroll finishes on a second video frame. The last controller
+word runs the objects before `LevelStart` clears `demoMode`
+(`Level_MainLoop`, Level/Main.asm:400-406). Include that update even
+though the flag has cleared.
+
+I compared the three demos in `CdFlowHarness` with the native observations
+by level counter. Player coordinates including fractions, velocities,
+inertia, angle, camera coordinates and ring count matched over 6,037
+updates per release. Japan and Europe reached the same three end states.
+The USA disc has its own recordings and different outcomes.
+
+| Demo | Updates | Final centre in Japan and Europe | Rings |
+| --- | --- | --- | --- |
+| Palmtree Panic 1 | 2,025 | 5462, 363 | 22 |
+| Tidal Tempest 3 | 2,006 | 2575, 1457 | 4 |
+| Metallic Madness 2 | 2,006 | 7445, 703 | 12 |
+
+`TestCdRegionalPlay` checks the three endpoints and the return to the
+title. To capture the native rows, set `BIZHAWK_DLL` to the official
+Linux build's `dll` directory. Set `SONICCD_MEDIA` to the folder holding
+the regional CUE sets and `BIOS/`. With Mono and Roslyn available,
+run `tools/soniccd/demo_native_probe.sh Europe "$OUT"` for a new output
+directory, or pass `Japan` or `USA`. The probe writes `demos.csv`. It
+never supplies input to the engine.
+
+### Special stage demos
+
+I ran the original discs from power-on in BizHawk 2.11 (Genesis Plus GX)
+with the local `rehost-special/_tools/special_probe.cs` and
+[`oracle_probe.cs`](../../../tools/soniccd/oracle_probe.cs). Two cold
+boots per disc and route gave identical frame logs. For the attract
+cycle, press Start on probe frames 599, 899 and 1199 (one-based) and
+let the title time out. Each recording ran for 31,000 frames.
+
+| Disc | Demo | First loop update | Last update | Updates including setup | UFOs left | Rings | Timer |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Japan | 1 | 12867 | 14436 | 525 | 0 | 160 | 81 |
+| Japan | 6 | 19390 | 21415 | 677 | 4 | 60 | 71 |
+| Europe | 1 | 10711 | 12652 | 649 | 3 | 20 | 52 |
+| Europe | 6 | 16846 | 18043 | 401 | 0 | 120 | 55 |
+
+I compared `CdSpecialStageSession` with each change of `timerFrames`
+after the player spawned. All 2,252 updates matched the 13 player fields
+in `TestCdSpecialStageGameplayNative`, the timer counter and the UFO
+slots checked there. The session read its inputs from the selected disc.
+The comparison excludes loading and time spent waiting for the fade.
+
+Stage select gave the same player and UFO states as attract demo 1.
+Use the same three Start presses. Hold Up, Down, Down, Left, Right
+and B for four frames each, starting 16 frames apart. In Europe start
+the sequence at 1599, hold Up again at 1899–1906 and Start at 1918–1921.
+In Japan add 300 to those menu inputs. The first and last loop updates
+were 2184 and 4125 in Europe, 2544 and 4113 in Japan. The European
+demo ends on its recorded Start press with three UFOs left. Requiring
+a perfect run here would change the outcome of the original game.
+
+The captures use BIOS SHA-1 `4846f448160059a7da0215a5df12ca160f26dd69`
+(Japan) and `f891e0ea651e2232af0c5c4cb46a0cae2ee8f356` (Europe). The
+special-stage probe has SHA-256
+`b606d0ac9ee13b3172f46d47c31a4815791e675c8cbcc1c5e77a1445c7206122`.
+The existing `rehost-special` memory and picture dumps are for the USA
+disc. The optional native tests require that release.
 
 ## Reproduce
 
-Set `soniccd.media.root` to the parent directory of the USA, Europe and Japan
-CUE folders. Run the focused checks with the queued wrapper.
+Set `MEDIA` to a directory with `USA/`, `Japan/` and `Europe/`, each
+containing one CUE and its 35 tracks. Run from the repository root.
 
 ```bash
+python3 tools/soniccd/regional_stage_catalogues.py --media-root "$MEDIA" --check
+python3 tools/soniccd/regional_program_catalogue.py --media-root "$MEDIA" --check
 python3 tools/testing/maven_queue.py -Dmse=off \
-  "-Dsoniccd.media.root=<media-root>" \
-  "-Dtest=TestCdFmSoundAssets,TestCdAudioLivePath,TestCdDiscRefusal,TestSonicCdRetailMedia,TestSonicCdDiscMedia,TestSonicCdProgramMedia,TestCdFmPlaySound,TestCdFmTrackUpdate,TestCdFmSoundArbitration" \
+  "-Dsoniccd.media.root=$MEDIA" \
+  "-Dtest=TestCdRegional*,TestCdDiscLocatorMessages,TestCdDiscCheckRecord,TestCdMediaCheckProgress,TestMenuSetupGuide" \
   test -B
 ```
+
+The three-disc tests skip without this optional media root. To run the
+stage checks on one release, set `DISC` to its CHD or CUE path and leave
+the media root unset.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off "-Dsoniccd.disc.path=$DISC" \
+  -Dtest=TestQqzBackgroundSwap,TestCdSectionArt,TestCdSpecialStageProvider,TestCdAttractSpecialStages test -B
+python3 tools/testing/maven_queue.py -Dmse=off "-Dsoniccd.disc.path=$DISC" \
+  -Pexhaustive-audit -Dtest=TestCdStageOpeningRewind,TestCdGeneratorCampaign,TestCdStageLoadRewind test -B
+```
+
+For a single CHD or CUE, [DiscCheck](../../../tools/soniccd/DiscCheck.java) runs a fresh
+check of every track and reports the release.

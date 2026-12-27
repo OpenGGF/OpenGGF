@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.boss;
 
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
@@ -58,7 +57,7 @@ public final class CdCapsule extends CdBossPart {
 
     /** The capsule's sheet: its mappings over VRAM after the boss stage's PLC 4 ({@code vram}). */
     public static void registerArt(CdObjectArtProvider art, CdStageVram vram) {
-        int table = CdBossCatalogue.offset(art.payload(), "capsuleMappings");
+        int table = CdBossCatalogue.offset(art.image(), "capsuleMappings");
         if (table >= 0) art.register(SHEET, art.sheet(art.image().reader(), table, TILE, vram));
     }
 
@@ -124,7 +123,7 @@ public final class CdCapsule extends CdBossPart {
 
     private int animations() {
         var level = cdLevel();
-        return level == null ? -1 : CdBossCatalogue.offset(level.payload(), "capsuleAnimations");
+        return level == null ? -1 : CdBossCatalogue.offset(level.objectImage(), "capsuleAnimations");
     }
 
     /** ObjCapsule_Main (Level End/Main.asm:173-210). */
@@ -170,7 +169,7 @@ public final class CdCapsule extends CdBossPart {
         CdStageImage image = stageImage();
         var level = cdLevel();
         if (image == null || level == null) return;
-        int at = CdBossCatalogue.offset(level.payload(), "capsuleExplosionOffsets") + ((timer >> 2) & 7) * 2;
+        int at = CdBossCatalogue.offset(level.objectImage(), "capsuleExplosionOffsets") + ((timer >> 2) & 7) * 2;
         explode(x + (byte) image.u8(at), y + (byte) image.u8(at + 1));
     }
 
@@ -179,9 +178,9 @@ public final class CdCapsule extends CdBossPart {
         CdStageImage image = stageImage();
         var level = cdLevel();
         if (image == null || level == null) return;
-        var entry = CdStageCatalogue.entry(level.payload());
+        var entry = level.objectImage().entry();
         loadPalette(image.u8(entry.levelDataIndex() + 15));     // move.b LevelPaletteID,d0
-        int speeds = CdBossCatalogue.offset(level.payload(), "capsuleSeedSpeeds");
+        int speeds = CdBossCatalogue.offset(level.objectImage(), "capsuleSeedSpeeds");
         for (int i = 0; i < SEEDS; i++) {
             if (!spawn(new CdCapsule(x, y, (short) image.u16(speeds + i * 2)))) return;
         }

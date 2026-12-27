@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.fmv;
 
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
 
 import java.util.Objects;
@@ -28,6 +29,7 @@ public final class CdOpeningProgram implements CdVideoProgram {
     /** A native video-memory pattern address is tile {@code address / 32}. */
     private static final int TILE = CdProgramScreenState.TILE_BYTES;
     private final CdFmvStreamer streamer;
+    private final boolean pal;
     private final BooleanSupplier admitFirstBank;
     private final byte[] palOpening;
     private CdOpeningBorder border;
@@ -56,6 +58,7 @@ public final class CdOpeningProgram implements CdVideoProgram {
 
     CdOpeningProgram(CdFmvAssets assets, CdFmvStreamer streamer, BooleanSupplier admitFirstBank) {
         this.streamer = Objects.requireNonNull(streamer, "streamer");
+        this.pal = assets.data().variant() == CdReleaseVariant.EUROPE;
         this.admitFirstBank = Objects.requireNonNull(admitFirstBank, "admitFirstBank");
         palOpening = assets.bytes("palOpening");
         start(assets);
@@ -210,14 +213,19 @@ public final class CdOpeningProgram implements CdVideoProgram {
             case 6 -> sect1();
             case 8 -> { vintRoutine = 2; readRoutine = 0x0A; queue(0x14C0 / TILE, 0x12C0); }
             case 0x0A -> { vintRoutine = 3; readRoutine = 0x0C; queue(0x2780 / TILE, 0x1280); }
-            case 0x0C -> { vintRoutine = 4; readRoutine = 0x0E; }
+            case 0x0C -> {
+                vintRoutine = 4;
+                // FrameRead_Buf1Done (FMV/Main (Opening).asm:316-324) skips the NTSC delay on PAL.
+                if (pal) return nextFrame();
+                readRoutine = 0x0E;
+            }
             case 0x0E -> { vintRoutine = 0; return nextFrame(); }
             case 0x10 -> { vintRoutine = 6; readRoutine = 0x12; queue(0x4CC0 / TILE, 0x12C0); }
             case 0x12 -> { vintRoutine = 7; readRoutine = 0x14; queue(0x5F80 / TILE, 0x1280); }
             case 0x14 -> { vintRoutine = 8; return nextFrame(); }
             case 0x16 -> { return nextFrame(); }
             case 0x18 -> readRoutine = 0x1A;
-            case 0x1A -> readRoutine = 0x1C;
+            case 0x1A -> readRoutine = pal ? 6 : 0x1C; // FrameRead_Wait2 (FMV/Main (Opening).asm:370-375)
             case 0x1C -> readRoutine = 6;
             default -> { }
         }

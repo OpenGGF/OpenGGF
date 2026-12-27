@@ -81,7 +81,7 @@ final class CczBossEntryBarrier extends CczBossPiece implements TouchResponseAtt
         retractTimer = (retractTimer + 1) & 0xFF;
         if ((byte) retractTimer >= 0x10) {                          // cmpi.b #$10; blt.s .MoveUp (signed)
             anim = 0;
-            animate(CczBossCatalogue.offset(payload(), "entryBarrierAnimations"));
+            animate(CczBossCatalogue.offset(stageImage(), "entryBarrierAnimations"));
         }
         addYLong(ySpeed);
         if (targetY < yWord()) return;                              // cmp.w obj.y(a0),d0; blt.s .Draw

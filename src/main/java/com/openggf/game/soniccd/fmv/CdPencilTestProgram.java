@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.fmv;
 
 import com.openggf.game.soniccd.CdNativeFile;
 import com.openggf.game.soniccd.media.CdProgramAssets;
-import com.openggf.game.soniccd.release.CdRetailReleases;
 import com.openggf.game.timing.HardwareTimingService;
 
 /** Presents the silent Pencil Test stream as a clip in OpenGGF's Visual Mode. */
@@ -20,8 +19,8 @@ final class CdPencilTestProgram implements CdVideoProgram {
     private int exitHold = EXIT_HOLD_VINTS;
 
     CdPencilTestProgram(CdProgramAssets disc, HardwareTimingService timing) {
-        if (CdRetailReleases.find(disc.identity()).orElse(null) != CdRetailReleases.USA) {
-            throw new IllegalArgumentException("Pencil Test requires the verified Sonic CD USA disc");
+        if (disc.retailRelease().isEmpty()) {
+            throw new IllegalArgumentException("Pencil Test requires the verified Sonic CD disc");
         }
         var file = CdNativeFile.PENCILSTM;
         var entry = CdFmvScreen.entry(disc, file);

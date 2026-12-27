@@ -94,7 +94,7 @@ public final class ObjMovingSpring extends CdObject implements ObjectVisualFacin
         xSub = position & 0xFFFF;
         if (animator == null) {
             animator = new CdAnimator(artProvider().image(),
-                    SharedObjectCatalogue.offset(cdLevel().payload(), "movingSpringAnims"), 0);
+                    SharedObjectCatalogue.offset(artProvider().image(), "movingSpringAnims"), 0);
         }
         animator.step();
         mapFrame = animator.mapFrame();

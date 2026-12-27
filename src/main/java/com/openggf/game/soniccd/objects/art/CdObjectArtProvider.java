@@ -7,7 +7,6 @@ import com.openggf.game.common.CommonSpriteDataLoader;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.level.CdStageLoader;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
@@ -138,7 +137,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         clearStageArt();
         image = stage;
         loaded = level.payload();
-        entry = CdObjectCatalogue.entry(loaded);
+        entry = CdObjectCatalogue.entry(image);
         vram = loadVram(stage, loaded);
         if (CrossGameFeatureInternalAccess.mainArt() != null) {
             String character = com.openggf.game.session.ActiveGameplayTeamResolver.resolveMainCharacterCode(
@@ -191,7 +190,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         if (sectionAt == null) {
             // A stage without sections of its own: the title card's list only.
             CdStageVram gameplay = vram.copy();
-            int plcLists = CdStageCatalogue.entry(loaded).plcLists();
+            int plcLists = image.entry().plcLists();
             if (CdStageVram.hasPlc(stage, plcLists, TITLE_CARD_PLC)) gameplay.loadPlc(stage, plcLists, TITLE_CARD_PLC);
             useSections(List.of(gameplay), cameraX -> 0);
         }
@@ -219,8 +218,8 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         CdStagePayload source = CdStagePayload.R11A;
         CdStageImage stage = new CdStageLoader(disc).readStage(source);
         CdStageVram common = new CdStageVram();
-        common.loadPlc(stage, CdStageCatalogue.entry(source).plcLists(), STANDARD_PLC);
-        var tables = CdObjectCatalogue.entry(source);
+        common.loadPlc(stage, stage.entry().plcLists(), STANDARD_PLC);
+        var tables = CdObjectCatalogue.entry(stage);
         registerFixedSprings(stage, tables, common);
 
         var levels = com.openggf.game.GameServices.levelOrNull();
@@ -434,21 +433,21 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
 
     /** VRAM after the level's immediate cues (Level/Main.asm:156-166, 267) and LoadLifeIcon (Level/Main.asm:599-614). */
     public static CdStageVram loadVram(CdStageImage stage, CdStagePayload payload) throws IOException {
-        var stageEntry = CdStageCatalogue.entry(payload);
+        var stageEntry = stage.entry();
         CdStageVram vram = new CdStageVram();
         int levelPlc = stage.u8(stageEntry.levelDataIndex());
         if (levelPlc != 0) vram.loadPlc(stage, stageEntry.plcLists(), levelPlc);
         vram.loadPlc(stage, stageEntry.plcLists(), STANDARD_PLC);
         // LoadLifeIcon: lsl.w #7 of timeZone (bit 7 cleared) selects the period's icon.
         int timeZone = CdLevel.nativeTimeZone(payload.stage().period());
-        var objects = CdObjectCatalogue.entry(payload);
+        var objects = CdObjectCatalogue.entry(stage);
         vram.write(LIFE_ICON_TILE, stage.slice(objects.lifeIconArt() + timeZone * LIFE_ICON_BYTES, LIFE_ICON_BYTES));
         return vram;
     }
 
     /** The shared ring owner's sheet: Ani_Ring sparkle is frames 4-7 at delay 5 (Ring/Data/Animations.asm). */
-    public static RingSpriteSheet ringSheet(CdStageImage stage, CdStagePayload payload, CdStageVram vram) {
-        var objects = CdObjectCatalogue.entry(payload);
+    public static RingSpriteSheet ringSheet(CdStageImage stage, CdStageVram vram) {
+        var objects = CdObjectCatalogue.entry(stage);
         List<SpriteMappingFrame> frames = frames(stage.reader(), objects.ringMappings());
         Pattern[] patterns = vram.window(RING_TILE & 0x7FF, span(frames));
         // UpdateGlobalAnims .Rings: timer 7 (8 frames per step), 4 frames (Level/Main.asm:521-525).

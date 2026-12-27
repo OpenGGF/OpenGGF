@@ -580,7 +580,7 @@ permission to redistribute them.
 ### Sonic CD native projects
 
 Choose **Sonic CD**, a zone, then an act and time period to create a project
-from that native stage. The verified USA disc is required. Projects retain a
+from that native stage. Use a verified Japanese, European or USA disc. Projects retain a
 bounded source reference, the current layout dimensions, and authored edits.
 Player starts use terrain coordinates. Native camera limits are camera origins.
 Save/reopen and cloning preserve the source. Playtest reloads the native stage
@@ -592,7 +592,7 @@ keeps its contents, and new cells start empty. For a smaller layout, allow
 cropping to remove objects and ring groups beyond the new edge. Move the
 player start inside the retained area before cropping if needed. Layouts can
 have up to 64 columns and 16 rows. Tidal Tempest collision addresses up to
-eight rows. Reopening or playtesting requires the matching verified USA disc.
+eight rows. Reopening or playtesting requires the matching verified disc.
 
 To share a native project, choose **Export native project** in **Editor projects**
 or press `Ctrl+Shift+E`. Enter a new folder path, or end the path in `.zip` to

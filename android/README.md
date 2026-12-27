@@ -209,7 +209,8 @@ adb shell am start -n com.openggf.android.dev/com.openggf.android.MainActivity
 If more than one device is connected, pass `-s <serial>` to each `adb` command.
 
 In **Your Games**, choose **Locate a game** and select your cartridge images
-or a Sonic CD (USA) `.chd`. If you skip setup and restart without any games,
+or a Sonic CD `.chd` from Japan, Europe or the USA. If you skip setup and
+restart without any games,
 **Add your games** opens the same Android picker. Long-press the first file to select
 multiple files. If the folder contains only files you want to import, you can
 also choose **Select all** in the picker menu. The app copies selections into

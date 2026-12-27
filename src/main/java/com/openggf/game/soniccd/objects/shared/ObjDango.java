@@ -45,7 +45,7 @@ public final class ObjDango extends SharedBadnik implements TouchResponseListene
     @Override
     protected String sheetKey() {
         boolean first = (getSpawn().subtype() & 0xFF) == 0;
-        boolean mmz = SharedObjectCatalogue.offset(cdLevel().payload(), "mmzDangoId") >= 0;
+        boolean mmz = SharedObjectCatalogue.constant(cdLevel().payload(), "mmzDangoId") >= 0;
         String zoneKey = mmz
                 ? com.openggf.game.soniccd.objects.mmz.MmzObjectArt.key(artProvider(),
                         first ? com.openggf.game.soniccd.objects.mmz.MmzObjectArt.DANGO_1 : com.openggf.game.soniccd.objects.mmz.MmzObjectArt.DANGO_2)
@@ -99,12 +99,12 @@ public final class ObjDango extends SharedBadnik implements TouchResponseListene
         var level = cdLevel();
         // Metallic Madness's Routine0 writes one tile word for every period (objects/r8/dango.asm:41); Stardust Speedway's
         // picks the past's or the other periods' (objects/r7/dango.asm:46-50).
-        boolean mmz = SharedObjectCatalogue.offset(level.payload(), "mmzDangoId") >= 0;
-        tileWord = SharedObjectCatalogue.offset(level.payload(),
+        boolean mmz = SharedObjectCatalogue.constant(level.payload(), "mmzDangoId") >= 0;
+        tileWord = SharedObjectCatalogue.constant(level.payload(),
                 mmz ? "mmzDangoTile" : liveTimeZone() != 0 ? "dangoTile" : "dangoTilePast");
         boolean second = (getSpawn().subtype() & 0xFF) != 0;
         String anims = (mmz ? "mmzDango" : "dango") + (second ? "Anims2" : "Anims1");
-        animator = new CdAnimator(artProvider().image(), SharedObjectCatalogue.offset(level.payload(), anims), 0);
+        animator = new CdAnimator(artProvider().image(), SharedObjectCatalogue.offset(artProvider().image(), anims), 0);
         initialised = true;
     }
 

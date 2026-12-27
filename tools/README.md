@@ -12,7 +12,11 @@ a navigation index. Nothing in the list was dropped.
 
 ## Promoted probes
 
-- [Sonic CD disc check](soniccd/DiscCheck.java) runs a fresh USA CHD or CUE check against a universal JAR without a window or saved result. Compare normal and single-reader runs when a native launch reports a FLAC error (December 2026, #1179).
+- [Sonic CD regional stage tables](soniccd/regional_stage_catalogues.py) verify the shared Japanese and European programs before locating stage, player and object tables. [Regional program tables](soniccd/regional_program_catalogue.py) check the three sets of movie, title and special-stage offsets. Both take `--media-root` and `--check`. See [regional validation](../docs/architecture/validation/2026-11-18-sonic-cd-regional-media.md) (December 2026).
+
+- [Sonic CD demo probe](soniccd/demo_native_probe.sh) records player movement, camera position and rings from the three ordinary title demos in BizHawk 2.11. See the [regional comparison](../docs/architecture/validation/2026-11-18-sonic-cd-regional-media.md#ordinary-stage-demos).
+
+- [Sonic CD disc check](soniccd/DiscCheck.java) checks all 35 tracks of a Japanese, European or USA CHD or CUE against a universal JAR without a window or saved result. Compare normal and single-reader runs when a native launch reports a FLAC error (December 2026, #1179).
 - [Distribution text probe](i18n/DistributionTextProbe.java) compares formatted host and mod messages across engine JARs, including regional fallbacks, plural counts and mixed-direction text. See the [release catalog checks](../docs/architecture/designs/2026-10-29-internationalisation.md#release-catalog-checks-2026-12-22) for the two-process comparison.
 - [Thread allocation counter](testing/ThreadAllocationCounterProbe.java) checks for bytes charged between consecutive JDK counter reads. See the [OpenAL cursor controls](../docs/architecture/validation/audio/2026-12-17-openal-cursor-allocation.md) for commands.
 - [Three Openings](../examples/three-openings/README.md#reproducible-authoring-and-evidence) gives commands for [ChallengeProbe](../src/main/java/com/openggf/tools/challenge/ChallengeProbe.java) and [WorkerReplayDiagnostic](../src/main/java/com/openggf/tools/challenge/WorkerReplayDiagnostic.java). Compare solo and shared input, GPU frames, pre-focus audio and checkpoint replay across isolated game processes.

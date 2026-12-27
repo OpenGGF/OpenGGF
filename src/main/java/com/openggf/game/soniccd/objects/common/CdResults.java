@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.objects.common;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.audio.CdSoundRequests;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.graphics.GLCommand;
@@ -16,9 +17,9 @@ import java.util.List;
  * End-of-level results, object $3A ({@code ObjResults}, Level/_Objects/Results/Main.asm:42-359). After its
  * spawn delay it queues PLC $10 and waits for the queue and for the player to be 336 pixels right
  * of the camera (Stardust Speedway act 3 does not wait for the player). It then becomes the first of
- * three lines from ObjResults_InitData (the others by FindObjSlot), each with a 480-frame timer,
+ * three lines from ObjResults_InitData (the others by FindObjSlot), each with the release's own timer,
  * tile $83C4 and the good- or bad-future mappings by {@code goodFuture}. Lines slide 8 pixels a frame
- * to their destination and draw once the timer is below 472; the first line then tallies: each frame
+ * to their destination and draw after eight frames; the first line then tallies: each frame
  * 100 off the time bonus and 100 off the ring bonus, 10 points (100 score) for each; when both are
  * empty its timer becomes at least 45 and counts down to the next-level routine.
  *
@@ -32,10 +33,10 @@ import java.util.List;
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.SCREEN_POSITION)
 public final class CdResults extends CdObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
-    /** USA: move.w #480,oResultsTimer (Results/Main.asm:96-98, 107-109). */
-    private static final int LINE_TIMER = 480;
-    /** USA: cmpi.w #472,oResultsTimer; bcc .End (Results/Main.asm:171-176). */
-    private static final int DRAW_BELOW = 472;
+    /** ObjResults_WaitPLC (Results/Main.asm:96-110) and .CheckDraw (Results/Main.asm:171-177). */
+    private int lineTimer() {
+        return releaseVariant() == CdReleaseVariant.USA ? 480 : 360;
+    }
     /** Three RESOBJ entries (Results/Main.asm:355-359), counted by .LoadResults' moveq into d6 (Results/Main.asm:90-92). */
     private static final int LINES = 3;
     /** ObjResults_Init: moveq #$10,d0; jsr LoadPLC (Results/Main.asm:66-68). */
@@ -139,7 +140,7 @@ public final class CdResults extends CdObject implements ObjectVisualFacing.NonD
         CdObjectArtProvider provider = artProvider();
         int batch = flags().scrollLock ? CdPlcQueue.FAST_BATCH : CdPlcQueue.SLOW_BATCH;
         plcDrain = level == null || provider == null ? 0
-                : CdPlcQueue.framesToDrain(provider.image(), level.payload(), RESULTS_PLC, batch);
+                : CdPlcQueue.framesToDrain(provider.image(), RESULTS_PLC, batch);
     }
 
     /** ObjResults_WaitPLC (Results/Main.asm:75-152). */
@@ -158,7 +159,7 @@ public final class CdResults extends CdObject implements ObjectVisualFacing.NonD
         for (int line = 0; line < LINES; line++) {
             CdResults target = line == 0 ? this : new CdResults(this);
             int at = data + line * 8;
-            target.timer = LINE_TIMER;
+            target.timer = lineTimer();
             target.routine = 4;
             // move.w #$83C4,oTile(a1); in Stardust Speedway act 3 #$82F2 and that act's mappings (Results/Main.asm:114-124).
             target.tileWord = ssz3 ? CommonObjectArt.RESULTS_TILE_SSZ3 : CommonObjectArt.RESULTS_TILE;
@@ -223,7 +224,7 @@ public final class CdResults extends CdObject implements ObjectVisualFacing.NonD
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (routine < 4 || (routine == 4 && timer >= DRAW_BELOW)) return;
+        if (routine < 4 || (routine == 4 && timer >= lineTimer() - 8)) return;
         boolean ssz3 = tileWord == CommonObjectArt.RESULTS_TILE_SSZ3;
         String key = flags().goodFuture ? (ssz3 ? CommonObjectArt.RESULTS_GOOD_SSZ3 : CommonObjectArt.RESULTS_GOOD)
                 : (ssz3 ? CommonObjectArt.RESULTS_BAD_SSZ3 : CommonObjectArt.RESULTS_BAD);

@@ -40,7 +40,7 @@ final class QqzBossEggman extends QqzBossPiece {
         }
         if (skipDraw || isDestroyed()) return;
         // tst.b obj.anim_id(a0); beq.s: AnimateObject only for a non-zero animation.
-        if (anim != 0) animate(QqzBossCatalogue.offset(payload(), "eggmanAnimations"));
+        if (anim != 0) animate(QqzBossCatalogue.offset(stageImage(), "eggmanAnimations"));
     }
 
     /** EggmanObject_0_Routine0 (objects/r5/boss.asm:25-33). */

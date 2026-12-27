@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.boss.ppz;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.boss.CdBossPart;
 import com.openggf.level.objects.ObjectSpawn;
@@ -110,7 +109,7 @@ public final class PpzBossEggman extends PpzBossPiece implements TouchResponseLi
             return;
         }
         hidden = false;
-        animate(PpzBossCatalogue.offset(cdLevel() == null ? null : cdLevel().payload(), "eggmanAnimations"));   // AnimateObject
+        animate(PpzBossCatalogue.offset(stageImage(), "eggmanAnimations"));   // AnimateObject
     }
 
     private boolean hidden;
@@ -417,10 +416,10 @@ public final class PpzBossEggman extends PpzBossPiece implements TouchResponseLi
         var payload = cdLevel() == null ? null : cdLevel().payload();
         if (image == null || payload == null) return;
         while (true) {
-            int next = PpzBossCatalogue.walkStep(image, payload, routine2);
+            int next = PpzBossCatalogue.walkStep(image, routine2);
             if (next >= 0) {
                 body.setRoutine(next);                          // move.b (a2)+,obj.routine(a1)
-                body.steps = PpzBossCatalogue.walkCount(image, payload, routine2);   // move.b (a2),obj.var_2d(a1)
+                body.steps = PpzBossCatalogue.walkCount(image, routine2);   // move.b (a2),obj.var_2d(a1)
                 return;
             }
             routine2 = 6;                                       // tst.b (a2); bge; move.b #6,obj.routine_2
@@ -493,7 +492,7 @@ public final class PpzBossEggman extends PpzBossPiece implements TouchResponseLi
         if (image == null) return true;
         // lea CamBounds+2,a1; move.w (a1)+,d0; move.w (a1)+,d1: d1 is the stage's right boundary
         // (CamBounds: unused, left, right, top, bottom; LevelSizeLoad, Palmtree Panic/Scroll (Act 2 Past).asm:21-27).
-        int stageRight = (short) image.u16(CdStageCatalogue.entry(level.payload()).camBounds() + 4);
+        int stageRight = (short) image.u16(level.objectImage().entry().camBounds() + 4);
         int right = (short) (camera.getMaxX() + 6);
         camera.setMaxX((short) right);
         if (stageRight > right) return true;
@@ -508,7 +507,7 @@ public final class PpzBossEggman extends PpzBossPiece implements TouchResponseLi
         CdStageImage image = stageImage();
         var payload = cdLevel() == null ? null : cdLevel().payload();
         if (image == null || payload == null) return;
-        int[] offset = PpzBossCatalogue.explosionOffset(image, payload, (phase >> 2) % 10);
+        int[] offset = PpzBossCatalogue.explosionOffset(image, (phase >> 2) % 10);
         explode(x + offset[0], y + offset[1]);
     }
 

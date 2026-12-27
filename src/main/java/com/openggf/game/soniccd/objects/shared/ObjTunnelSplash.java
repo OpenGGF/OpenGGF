@@ -37,8 +37,8 @@ public final class ObjTunnelSplash extends CdObject implements ObjectVisualFacin
             if (provider == null || level == null) return;
             var payload = level.payload();
             priority = 1;
-            tileWord = SharedObjectCatalogue.offset(payload, timeZone() != 0 ? "tunnelSplashTilePresent" : "tunnelSplashTilePast");
-            animator = new CdAnimator(provider.image(), SharedObjectCatalogue.offset(payload, "tunnelSplashAnims"), 0);
+            tileWord = SharedObjectCatalogue.offset(artProvider().image(), timeZone() != 0 ? "tunnelSplashTilePresent" : "tunnelSplashTilePast");
+            animator = new CdAnimator(provider.image(), SharedObjectCatalogue.offset(artProvider().image(), "tunnelSplashAnims"), 0);
             initialised = true;
         }
         if (animator.step() == 2) routine = 4;                            // AnimateObject; $FC: addq.b #2,obj.routine(a0)

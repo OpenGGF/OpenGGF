@@ -92,8 +92,8 @@ things the original developers never had to plan for.
 - A graphics driver with OpenGL 3.3 core or later on Windows and Linux, or
   OpenGL 4.1 core on macOS.
 - Your own game files. The [Sonic CD preview](docs/guide/playing/game-status.md#sonic-cd-development-preview)
-  needs the USA disc. Use a lossless CHD on Android. Desktop also accepts
-  the CUE sheet with its tracks.
+  supports discs from Japan, Europe and the USA. Use a lossless CHD on
+  Android. Desktop also accepts the CUE sheet with its tracks.
 
 Our cartridge tests use these versions.
 

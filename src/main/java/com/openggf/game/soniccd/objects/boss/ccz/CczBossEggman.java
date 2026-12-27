@@ -44,7 +44,7 @@ final class CczBossEggman extends CczBossPiece {
             default -> { }
         }
         if (deleted) return;                                        // addq.l #4,sp; jmp DeleteObject
-        if (renderFlagOnScreen()) animate(CczBossCatalogue.offset(payload(), "eggmanAnimations"));
+        if (renderFlagOnScreen()) animate(CczBossCatalogue.offset(stageImage(), "eggmanAnimations"));
     }
 
     /** Eggman_Init (objects/r3/boss.asm:744-752), falling into Eggman_FollowBoss. */

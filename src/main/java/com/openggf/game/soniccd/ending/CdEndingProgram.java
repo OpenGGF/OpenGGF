@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.ending;
 
 import com.openggf.data.compression.NemesisReader;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.fmv.CdFmvAssets;
 import com.openggf.game.soniccd.fmv.CdFmvStreamer;
 import com.openggf.game.soniccd.fmv.CdProgramScreenState;
@@ -49,6 +50,8 @@ public final class CdEndingProgram implements CdVideoProgram {
     private static final int TILE = CdProgramScreenState.TILE_BYTES;
     private final CdFmvStreamer streamer;
     private final CdFmvAssets assets;
+    private final CdReleaseVariant variant;
+    private final int scrollStep;
     private final boolean goodEnding;
     private final byte[] events;
     private final byte[] stopColours;
@@ -91,6 +94,13 @@ public final class CdEndingProgram implements CdVideoProgram {
                            java.util.function.BooleanSupplier admitFirstBank) {
         this.admitFirstBank = Objects.requireNonNull(admitFirstBank, "admitFirstBank");
         this.assets = Objects.requireNonNull(assets, "assets");
+        this.variant = assets.data().variant();
+        // Ending_ProcessEventStream (FMV/Main (Ending).asm:513-523).
+        this.scrollStep = switch (variant) {
+            case USA -> 0x9100;
+            case JAPAN -> 0xA000;
+            case EUROPE -> 0xC000;
+        };
         this.streamer = Objects.requireNonNull(streamer, "streamer");
         this.goodEnding = goodEnding;
         this.events = assets.bytes("endEvents");
@@ -269,7 +279,7 @@ public final class CdEndingProgram implements CdVideoProgram {
 
     /** {@code Ending_ProcessEventStream} (:514-588): scroll on, and a new row each 8 lines. */
     private void processEventStream() {
-        scroll = (scroll + 0x9100) & 0xFFFFFFFFL;
+        scroll = (scroll + scrollStep) & 0xFFFFFFFFL;
         int line = (int) (scroll >>> 16);
         if (((line - lastRow) & 0xFFFF) >= 0x8000 || ((line - lastRow) & 0xFFFF) < 8) return;
         lastRow = line;
@@ -348,14 +358,18 @@ public final class CdEndingProgram implements CdVideoProgram {
             case 6 -> frame08();                                         // $FF220A
             case 8 -> { vint = 2; state = 0x0A; queue(0x14C0 / TILE, 0x960, 0x12C0); }
             case 0x0A -> { vint = 3; state = 0x0C; queue(0x2780 / TILE, 0x940, 0x1280); }
-            case 0x0C -> { vint = 4; state = 0x0E; }
+            case 0x0C -> {
+                vint = 4;
+                if (variant == CdReleaseVariant.EUROPE) return advance(); // FMV/Main (Ending).asm:268-277
+                state = 0x0E;
+            }
             case 0x0E -> { vint = 0; return advance(); }
             case 0x10 -> { vint = 6; state = 0x12; queue(0x4CC0 / TILE, 0x960, 0x12C0); }
             case 0x12 -> { vint = 7; state = 0x14; queue(0x5F80 / TILE, 0x940, 0x1280); }
             case 0x14 -> { vint = 8; return advance(); }
             case 0x16 -> { return advance(); }
             case 0x18 -> state = 0x1A;
-            case 0x1A -> state = 0x1C;
+            case 0x1A -> state = variant == CdReleaseVariant.EUROPE ? 6 : 0x1C;
             case 0x1C -> state = 6;
             case 0x24 -> { return dispatch(bank, true); }                // $FF2332
             case 0x26 -> frame15(bank);                                  // $FF2366
@@ -367,14 +381,25 @@ public final class CdEndingProgram implements CdVideoProgram {
                     return SWAP_THEN_VSYNC;
                 }
             }
-            case 0x2A -> state = 0x2C;
+            case 0x2A -> {
+                // Ending_CommandState2C (FMV/Main (Ending).asm:375-400). PAL keeps the extra
+                // wait only after frames 3, 6, 9 and 12 of each 15-frame bank.
+                state = variant == CdReleaseVariant.EUROPE && frameCount % 3 != 0 ? 0x26 : 0x2C;
+            }
             case 0x2C -> state = 0x26;
             case 0x30 -> { stillBlock(0x14C0 / TILE); state = 0x32; vint = 7; }
             case 0x32 -> { stillBlock(0x2B40 / TILE); state = 0x34; }
             case 0x34 -> { stillBlock(0x41C0 / TILE); state = 0x36; }
             case 0x36 -> { stillBlock(0x5840 / TILE); state = 0x38; }
-            case 0x38 -> state = 0x3A;                                   // USA: no fifth block (:461-472)
-            case 0x3A -> state = 0x3C;
+            // Ending_TimeAttackTransferState3A and 3C (FMV/Main (Ending).asm:461-486).
+            case 0x38 -> {
+                if (variant != CdReleaseVariant.USA) stillBlock(0x6EC0 / TILE);
+                state = 0x3A;
+            }
+            case 0x3A -> {
+                if (variant != CdReleaseVariant.USA) queue(0x8540 / TILE, 0x5A0, 0xB40);
+                state = 0x3C;
+            }
             case 0x3C -> {                                               // Ending_StartEventPlayback (:487-505)
                 vint = 0;
                 state = 0x24;
@@ -448,11 +473,7 @@ public final class CdEndingProgram implements CdVideoProgram {
     }
 
     private void stillBlock(int tile) {
-        dmaActive = true;
-        dmaTile = tile;
-        dmaSource = dataAddress;
-        dmaWords = 0xB40;
-        dataAddress += 0x1680;
+        queue(tile, 0xB40, 0x1680);
     }
 
     private void queue(int tile, int words, int advance) {

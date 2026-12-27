@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.mmz;
 
 import com.openggf.game.soniccd.objects.common.CdAnimalArt;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
@@ -32,12 +31,14 @@ public final class MmzObjectArt {
     private static final int TITLE_CARD_PLC = 2;
 
     private final CdStagePayload loaded;
+    private final CdStageImage image;
     private final List<CdStageVram> sectionVram = new ArrayList<>();
     private int[] sectionBounds = new int[0];
     private final Map<String, Boolean> registered = new HashMap<>();
 
-    private MmzObjectArt(CdStagePayload loaded) {
-        this.loaded = loaded;
+    private MmzObjectArt(CdStageImage image) {
+        this.image = image;
+        this.loaded = image.payload();
     }
 
 
@@ -154,14 +155,14 @@ public final class MmzObjectArt {
 
     /** Registers the Metallic Madness sheets for the loaded stage ({@link MmzObjects#registerArt}). */
     static void register(CdObjectArtProvider art) throws IOException {
-        MmzObjectArt state = art.zoneArt(MmzObjectArt.class, () -> new MmzObjectArt(art.payload()));
+        MmzObjectArt state = art.zoneArt(MmzObjectArt.class, () -> new MmzObjectArt(art.image()));
         state.loadSections(art);
         art.useSections(state.sectionVram, state::section);
         CdAnimalArt.register(art,
-                MmzObjectCatalogue.offset(art.payload(), "animalBaseTiles"),
-                MmzObjectCatalogue.offset(art.payload(), "flyingAnimalMappings"),
-                MmzObjectCatalogue.offset(art.payload(), "groundAnimalMappings"),
-                MmzObjectCatalogue.offset(art.payload(), "flyingAnimalAnimations"),
+                MmzObjectCatalogue.offset(art.image(), "animalBaseTiles"),
+                MmzObjectCatalogue.offset(art.image(), "flyingAnimalMappings"),
+                MmzObjectCatalogue.offset(art.image(), "groundAnimalMappings"),
+                MmzObjectCatalogue.offset(art.image(), "flyingAnimalAnimations"),
                 0, 7, state.sectionVram);
         sheet(art, HV_PLATFORM, "hvPlatformMappings", HV_PLATFORM_TILE);
         sheet(art, SPIKE_WALL, "spikeWallMappings", SPIKE_WALL_TILE);
@@ -169,10 +170,10 @@ public final class MmzObjectArt {
         sheet(art, MECHA_BU, "mechaBuMappings", MECHA_BU_TILE);
         sheet(art, MECHA_BU_SAW, "mechaBuSawMappings", MECHA_BU_TILE);
         sheet(art, BUZZSAW, "buzzsawMappings", BUZZSAW_TILE);
-        int dangoTile = com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(art.payload(), "mmzDangoTile");
+        int dangoTile = com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(art.image(), "mmzDangoTile");
         if (dangoTile >= 0) {
-            sheetAt(art, DANGO_1, com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(art.payload(), "mmzDangoMappings1"), dangoTile);
-            sheetAt(art, DANGO_2, com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(art.payload(), "mmzDangoMappings2"), dangoTile);
+            sheetAt(art, DANGO_1, com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(art.image(), "mmzDangoMappings1"), dangoTile);
+            sheetAt(art, DANGO_2, com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(art.image(), "mmzDangoMappings2"), dangoTile);
         }
         sheet(art, SPIN_PLATFORM, "spinPlatformMappings", SPIN_PLATFORM_TILE);
         sheet(art, TRAP_BLOCK, "trapBlockMappings", TRAP_BLOCK_TILE);
@@ -193,7 +194,7 @@ public final class MmzObjectArt {
         sheet(art, BIGBOM_DEBRIS, "bigbomDebrisMappings", BIGBOM_TILE);
         sheet(art, COLLAPSE_FLOOR, "collapseFloorMappings",
                 art.payload().stage().actNumber() == 3 ? COLLAPSE_FLOOR_TILE_ACT3 : COLLAPSE_FLOOR_TILE);
-        int doors = MmzObjectCatalogue.offset(art.payload(), "doorMappingTable");
+        int doors = MmzObjectCatalogue.offset(art.image(), "doorMappingTable");
         if (doors >= 0) {
             for (int i = 0; i < 3; i++) {
                 sheetAt(art, DOOR + (i + 1), art.image().offsetOf(art.image().u32(doors + i * 4)), DOOR_TILE);
@@ -205,7 +206,7 @@ public final class MmzObjectArt {
         sheet(art, POH_BEE_2, "pohBeeMappings2", POH_BEE_TILE);
         sheet(art, SCARAB, "scarabMappings", SCARAB_TILE);
         sheet(art, BUZZSAW_HANDLE, "buzzsawHandleMappings", BUZZSAW_TILE);
-        int moveSpring = MmzObjectCatalogue.offset(art.payload(), "moveSpringMappings");
+        int moveSpring = MmzObjectCatalogue.offset(art.image(), "moveSpringMappings");
         if (moveSpring >= 0) sheet(art, moveSpringKey(moveSpringTile(art.payload())), "moveSpringMappings", moveSpringTile(art.payload()));
     }
 
@@ -219,8 +220,8 @@ public final class MmzObjectArt {
 
     private void loadSections(CdObjectArtProvider art) throws IOException {
         CdStageImage stage = art.image();
-        var stageEntry = CdStageCatalogue.entry(loaded);
-        int ranges = MmzObjectCatalogue.offset(loaded, "sectionRanges");
+        var stageEntry = image.entry();
+        int ranges = MmzObjectCatalogue.offset(image, "sectionRanges");
         if (ranges >= 0) {
             // SectionGfxRanges, SectionGfxUpdateLists, SectionGfxInitLists: equal-length word lists, the first ending in $FFFF.
             List<Integer> bounds = new ArrayList<>();
@@ -248,7 +249,7 @@ public final class MmzObjectArt {
     /** Registers {@code kind}'s sheet for every section when the stage links the routine ({@code column} offset present). */
     private static void sheet(CdObjectArtProvider art, String kind, String column, int tileWord) {
         MmzObjectArt state = art.zoneArt(MmzObjectArt.class);
-        int table = MmzObjectCatalogue.offset(art.payload(), column);
+        int table = MmzObjectCatalogue.offset(art.image(), column);
         if (state == null || table < 0) return;
         sheetAt(art, kind, table, tileWord);
     }

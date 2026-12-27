@@ -4,7 +4,6 @@ import com.openggf.game.soniccd.objects.common.CdAnimalArt;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
@@ -71,19 +70,21 @@ public final class PpzObjectArt {
     private static final int TITLE_CARD_PLC = 2;
 
     private final CdStagePayload loaded;
+    private final CdStageImage image;
     private final PpzObjectCatalogue.Entry entry;
     private final List<CdStageVram> sectionVram = new ArrayList<>();
     private int[] sectionBounds = new int[0];
     private final Map<String, String> ppzSheets = new HashMap<>();
 
-    private PpzObjectArt(CdStagePayload loaded) {
-        this.loaded = loaded;
-        this.entry = PpzObjectCatalogue.entry(loaded);
+    private PpzObjectArt(CdStageImage image) {
+        this.image = image;
+        this.loaded = image.payload();
+        this.entry = PpzObjectCatalogue.entry(image);
     }
 
     /** Registers the Palmtree Panic sheets for the loaded stage ({@link PpzObjects#registerArt}). */
     static void register(CdObjectArtProvider art) throws IOException {
-        art.zoneArt(PpzObjectArt.class, () -> new PpzObjectArt(art.payload())).registerPpzArt(art, art.image(), art.image().reader());
+        art.zoneArt(PpzObjectArt.class, () -> new PpzObjectArt(art.image())).registerPpzArt(art, art.image(), art.image().reader());
     }
 
     /** The renderer key of a Palmtree Panic sheet for the camera's section, or {@code null} when not loaded. */
@@ -94,7 +95,7 @@ public final class PpzObjectArt {
 
     /** An animator over one of the Palmtree Panic script tables, or {@code null} before art is loaded. */
     public static CdAnimator animator(CdObjectArtProvider art, ToIntFunction<PpzObjectCatalogue.Entry> table, int anim) {
-        return art == null ? null : new CdAnimator(art.image(), table.applyAsInt(PpzObjectCatalogue.entry(art.payload())), anim);
+        return art == null ? null : new CdAnimator(art.image(), table.applyAsInt(PpzObjectCatalogue.entry(art.image())), anim);
     }
 
     private void registerPpzArt(CdObjectArtProvider art, CdStageImage stage, RomByteReader reader) throws IOException {
@@ -103,13 +104,13 @@ public final class PpzObjectArt {
             return;                                                  // not a Palmtree Panic stage
         }
         // PLC_Std loads the door before section art (Level/Palmtree Panic/Data (Act 1 Present).asm:54-59).
-        int doorMappings = PpzObjectCatalogue.tunnelDoorMappings(loaded);
+        int doorMappings = PpzObjectCatalogue.offset(image, "tunnelDoorMappings");
         if (doorMappings >= 0) {
             for (int tile : art.objectTileIds(TILE_ID_TUNNEL_DOOR)) {
                 art.register(TUNNEL_DOOR + tile, art.sheet(reader, doorMappings, tile));
             }
         }
-        var stageEntry = CdStageCatalogue.entry(loaded);
+        var stageEntry = image.entry();
         if (entry.sectionRanges() >= 0) {
             // SectionRanges, SectionUpdatePLCs, SectionInitPLCs: equal-length word lists, the first ending
             // in $FFFF (Section Data (Act 1 Present).asm:7-25; LoadSectionArt, Section Art Load.asm:7-10).
@@ -138,10 +139,10 @@ public final class PpzObjectArt {
         art.useSections(sectionVram, this::ppzSection);
 
         CdAnimalArt.register(art,
-                PpzObjectCatalogue.o(loaded, "animalBaseTiles"),
-                PpzObjectCatalogue.o(loaded, "flyingAnimalMappings"),
-                PpzObjectCatalogue.o(loaded, "groundAnimalMappings"),
-                PpzObjectCatalogue.o(loaded, "flyingAnimalAnimations"),
+                PpzObjectCatalogue.offset(image, "animalBaseTiles"),
+                PpzObjectCatalogue.offset(image, "flyingAnimalMappings"),
+                PpzObjectCatalogue.offset(image, "groundAnimalMappings"),
+                PpzObjectCatalogue.offset(image, "flyingAnimalAnimations"),
                 0x8000, 8, sectionVram, this::ppzSection);
         // PLC_Cam1_Full (Palmtree Panic/Data (Act 1 Present).asm:85-89) replaces title-card
         // tiles with Art_Boulder. Use section VRAM, just like the other section-owned objects.
@@ -270,11 +271,11 @@ public final class PpzObjectArt {
 
     /** ObjScenery_BaseTileList's tile for the loaded stage (see {@link #sceneryTiles()}). */
     public static List<Integer> sceneryTiles(CdObjectArtProvider art) {
-        return new PpzObjectArt(art.payload()).sceneryTiles();
+        return new PpzObjectArt(art.image()).sceneryTiles();
     }
 
     /** ObjLogShadow_BaseTileList's tile for the loaded stage (see {@link #logShadowTiles()}). */
     public static List<Integer> logShadowTiles(CdObjectArtProvider art) {
-        return new PpzObjectArt(art.payload()).logShadowTiles();
+        return new PpzObjectArt(art.image()).logShadowTiles();
     }
 }

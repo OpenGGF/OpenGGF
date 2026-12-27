@@ -73,7 +73,7 @@ public final class MmzBigbom extends MmzObject implements TouchResponseProvider,
 
     private boolean hasArt() {
         var provider = artProvider();
-        return provider == null || MmzObjectCatalogue.offset(provider.payload(), "bigbomMappings") >= 0;
+        return provider == null || MmzObjectCatalogue.offset(provider.image(), "bigbomMappings") >= 0;
     }
 
     // ---- controller (BigbomObject_0_Routine0, off_20D4C4) ----------------------------------------------------

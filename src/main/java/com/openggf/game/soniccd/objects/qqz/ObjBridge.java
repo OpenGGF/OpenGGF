@@ -121,8 +121,8 @@ public final class ObjBridge extends QqzObject implements ObjectVisualFacing.Non
     private void bend() {
         CdObjectArtProvider provider = artProvider();
         if (provider == null) return;
-        int offsets = QqzObjectCatalogue.offset(provider.payload(), "bridgeBendYOffsets");
-        int strengths = QqzObjectCatalogue.offset(provider.payload(), "bridgeBendStrengths");
+        int offsets = QqzObjectCatalogue.offset(provider.image(), "bridgeBendYOffsets");
+        int strengths = QqzObjectCatalogue.offset(provider.image(), "bridgeBendStrengths");
         if (offsets < 0 || strengths < 0) return;
         var image = provider.image();
         int sink = TrigLookupTable.sinHex(sinkAngle);        // jsr SineCosine; move.w d0,d4
