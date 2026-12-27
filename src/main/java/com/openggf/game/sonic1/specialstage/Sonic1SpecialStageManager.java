@@ -55,8 +55,9 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
     private static final int DEBUG_MOVE_SPEED = 3;
     private final BackgroundCommandPool backgroundCommandPool = new BackgroundCommandPool();
 
-    // Collection animation buffer (matches v_ssitembuffer from SS_AniRingSparks)
-    private static final int SS_ANIM_BUFFER_SIZE = 8;
+    // SS_FindFreeAnimationSlot (_inc/Special Stage Loading & Drawing.asm:272-284)
+    // scans the entire v_ss_animations queue, 32 entries of eight bytes each.
+    private static final int SS_ANIM_BUFFER_SIZE = 0x20;
     private static final int ANIM_NONE = 0;
     private static final int ANIM_RING_SPARKLE = 1;
     private static final int ANIM_BUMPER = 2; // SS_AniBumper (ss_ani_id=2)
@@ -824,8 +825,10 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
             // Empty cell - check ghost solidification
             if (ghostState == 2) {
                 makeGhostsSolid();
-                ghostState = 0;
             }
+            // SonicSS_GhostNotSolid (_incObj/09 Sonic in Special Stage.asm:730-749)
+            // clears the sequence even if the switch was never reached.
+            ghostState = 0;
             return;
         }
 
@@ -1089,20 +1092,13 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
                 return;
             }
         }
-        // No free slot - just clear the cell
-        if (layoutIndex >= 0 && layoutIndex < layout.length) {
-            layout[layoutIndex] = 0;
-        }
+        // SonicSS_ChkRing (_incObj/09 Sonic in Special Stage.asm:622-633) still
+        // pays for the ring when allocation fails. Only the animation removes it.
     }
 
     /**
-     * SS_AniEmeraldSparks registration (SonicSS_ChkEmerald,
-     * docs/s1disasm/_incObj/09 Sonic in Special Stage.asm:676-679): allocates
-     * an animation slot via {@code SS_FindFreeAnimationSlot}. When that fails
-     * (all 8 slots busy), the ROM skips registration entirely (falls straight
-     * through to {@code SonicSS_GetEmerald}) and leaves the touched block's
-     * byte untouched -- unlike the ring helper above, there is no "clear to
-     * 0" fallback here to stay faithful to that ROM branch.
+     * SonicSS_ChkEmerald (_incObj/09 Sonic in Special Stage.asm:670-680)
+     * awards the emerald even when the full queue leaves the block untouched.
      *
      * <p>Delay starts at 0 (not {@link #ANIM_EMERALD_PERIOD}), matching the
      * {@link #startBumperAnimation(int)}/{@link #startGlassAnimation(int, int)}
@@ -1168,7 +1164,7 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
      * in Special Stage.asm:810-816): {@code SS_FindFreeAnimationSlot}; if none
      * is free, the ROM branches straight to the bump sound and never writes
      * an animation entry -- the touched block is left at $25 unmodified (a
-     * rare, ROM-faithful edge case when all 8 slots are already busy).
+     * rare, ROM-faithful edge case when the queue is full).
      */
     private void startBumperAnimation(int layoutIndex) {
         if (ssAnimBuffer == null) {
