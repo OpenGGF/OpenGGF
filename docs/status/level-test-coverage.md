@@ -605,7 +605,8 @@ remain pending. These
 checks do not advance the historical route totals.
 
 [Sonic CD moving supports and hazards](../architecture/validation/levels/scd-stages.md#rewinding-moving-supports-and-hazards)
-covers individual restores on six USA stage programs. Longer routes,
+covers individual restores on eight USA stage programs, including the
+Palmtree Panic 2 and Tidal Tempest 2 doors. Longer routes,
 other time periods and other viewport widths remain open.
 
 [Sonic CD wall, floor and glass fragments](../architecture/validation/levels/scd-stages.md#after-a-wall-breaks-or-a-floor-falls) have repeatable
