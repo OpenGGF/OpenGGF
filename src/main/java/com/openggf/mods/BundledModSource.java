@@ -473,7 +473,7 @@ public final class BundledModSource implements AutoCloseable {
      * As above, but a newer copy signed by OpenGGF is used instead of the bundled one, which stays
      * available for a start where that copy is gone or fails its checks.
      *
-     * @param signed the exact hashes the official store vouches for, by ID
+     * @param signed the exact hashes the official marketplace vouches for, by ID
      */
     public List<ModCatalogEntry> withUserEntries(List<? extends ModCatalogEntry> userEntries, Map<String, String> signed) {
         Objects.requireNonNull(userEntries, "userEntries");

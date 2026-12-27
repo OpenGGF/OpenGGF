@@ -22,11 +22,11 @@ import static com.openggf.game.MenuChrome.*;
 import static com.openggf.i18n.UiMessages.text;
 import static com.openggf.mods.ui.ModManagerScreen.over;
 
-/** Discover tab over one immutable store snapshot. Installed stays with the manager's draft and order. */
+/** Discover tab over one immutable marketplace snapshot. Installed stays with the manager's draft and order. */
 final class ModShelfScreen implements AutoCloseable {
     enum Result { NONE, DETAILS, INSTALLED, CLOSE }
 
-    /** The store cannot supply a manager index or claim a built-in lesson by matching its ID. */
+    /** The marketplace cannot supply a manager index or claim a built-in lesson by matching its ID. */
     record Item(Listing local, ModShelf.Entry entry) {
         String id() { return local != null ? local.manifest().id() : entry.id(); }
         String name() { return local != null ? local.manifest().name() : entry.name(); }
@@ -138,7 +138,7 @@ final class ModShelfScreen implements AutoCloseable {
         }
     }
 
-    /** A built-in mod describes itself until the store has a newer version of it. */
+    /** A built-in mod describes itself until the marketplace has a newer version of it. */
     static boolean updatesBuiltIn(ModShelf.Entry entry) {
         return entry.usesBuiltIn() && entry.state() == ModShelf.State.UPDATE_AVAILABLE;
     }
@@ -170,12 +170,12 @@ final class ModShelfScreen implements AutoCloseable {
         return accept || click && over(x, y, 8, 35, 304, 70) ? Result.DETAILS : Result.NONE;
     }
 
-    /** Called on a frame tick. Only the worker touches the store. A missing or failed cover keeps the icon. */
-    PixelImage cover(ModShelf store) { return cover(store, false); }
+    /** Called on a frame tick. Only the worker touches the marketplace. A missing or failed cover keeps the icon. */
+    PixelImage cover(ModShelf market) { return cover(market, false); }
 
-    PixelImage cover(ModShelf store, boolean installed) {
+    PixelImage cover(ModShelf market, boolean installed) {
         var next = selected() == null ? null : selected().cover();
-        return picture = loader.read(store, next, installed);
+        return picture = loader.read(market, next, installed);
     }
 
     @Override public void close() { resetCover(); }

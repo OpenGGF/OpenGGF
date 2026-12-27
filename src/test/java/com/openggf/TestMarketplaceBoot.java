@@ -46,7 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** A signed download from the official store through real boots: loading, trust and ID ownership. */
+/** A signed download from the official marketplace through real boots: loading, trust and ID ownership. */
 class TestMarketplaceBoot {
     private static final String ID = "sample-game";
     @TempDir Path temp;

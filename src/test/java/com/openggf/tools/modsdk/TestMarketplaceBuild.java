@@ -92,7 +92,7 @@ class TestMarketplaceBuild {
         assertFalse(Files.exists(temp.resolve(name).resolve("feed")));
     }
 
-    @Test void signsAFeedAndFilesWhichTheRealStoreInstalls() throws Exception {
+    @Test void signsAFeedAndFilesWhichTheRealMarketplaceInstalls() throws Exception {
         pack("", true);
         Path output = build("out", "{\"sample\":{\"kind\":\"GAME\"}}");
         try (var zip = new ZipFile(output.resolve("downloads/sample-1.0.0.zip").toFile())) {

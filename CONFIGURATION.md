@@ -1667,20 +1667,20 @@ pin the URL and key at build time.
 
 ### OpenGGF's own mods
 
-The [store settings](src/main/resources/META-INF/openggf/marketplace.properties) pin
+The [marketplace settings](src/main/resources/META-INF/openggf/marketplace.properties) pin
 the address and public keys for our own signed mods. Desktop and Android builds read
-the same file. While its values are empty the store is off and Discover shows only
+the same file. While its values are empty the marketplace is off and Discover shows only
 the data catalogue.
 
-`-Dopenggf.marketplace.url=` turns the store off in any build. The other properties below only work
-in a rehearsal build, made with `mvn -Dopenggf.storeTest=true package`. Its version ends in
-`-store-test`. Setting any of them there replaces all the built-in settings. Every other build
+`-Dopenggf.marketplace.url=` turns the marketplace off in any build. The other properties below only work
+in a rehearsal build, made with `mvn -Dopenggf.marketTest=true package`. Its version ends in
+`-market-test`. Setting any of them there replaces all the built-in settings. Every other build
 ignores them.
 
 Android rehearsals use the Gradle properties `openggfMarketplaceUrl`, `openggfMarketplaceListKeys`,
 `openggfMarketplaceCodeKeys` and `openggfMarketplaceRedirectHosts` with an `openggfVersionName`
-which ends in `-store-test`. Without that name the build stops. With it the app is
-`com.openggf.android.storetest`, installs beside the real one, is signed with the debug key, and the
+which ends in `-market-test`. Without that name the build stops. With it the app is
+`com.openggf.android.markettest`, installs beside the real one, is signed with the debug key, and the
 build stops if it is given a release keystore.
 
 | Property | Value |

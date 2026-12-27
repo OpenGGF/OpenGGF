@@ -84,10 +84,10 @@ python3 tools/android/android_mods.py --apk android/app/build/outputs/apk/releas
 The second command checks the APK. Its built-in mods must be exactly the
 release's list, each archive must match its pinned hash, no mod may start
 switched on and the package may hold no WAD file. If the release leaves out
-mods, the app must hold the store's address and keys. Every mod starts off until
+mods, the app must hold the marketplace's address and keys. Every mod starts off until
 the player turns it on in **Mods**.
 
-While the [store settings](../src/main/resources/META-INF/openggf/marketplace.properties)
+While the [marketplace settings](../src/main/resources/META-INF/openggf/marketplace.properties)
 have no address, the list is every example Android can run. Once they have
 one, it is the three mods in every desktop download: **Time Attack**, **Boss
 Rush** and **MICA and TALON** (`openggf.bundled.mods` in `pom.xml`). A player

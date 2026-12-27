@@ -63,7 +63,7 @@ final class ModShelfBrowser implements AutoCloseable {
     private record Completion(Snapshot snapshot, PixelImage image, Map<String, ShelfException> failed, ShelfException problem) {
         Completion(Snapshot snapshot, PixelImage image) { this(snapshot, image, Map.of(), null); }
     }
-    private final ModShelf store;
+    private final ModShelf market;
     private final List<ModDiscoverScreen.Listing> builtIns;
     private final Set<String> enabled;
     private final int installedCount;
@@ -100,7 +100,7 @@ final class ModShelfBrowser implements AutoCloseable {
     private boolean unread;
     private FutureTask<Snapshot> rereading;
     private int rereads, rereadWait;
-    /** Where the player asked to go while that read was running. A reload must not meet it at the store's lock. */
+    /** Where the player asked to go while that read was running. A reload must not meet it at the shelf's lock. */
     private Result leaving;
     private int choice, offset, shot;
     private PixelImage image;
@@ -111,9 +111,9 @@ final class ModShelfBrowser implements AutoCloseable {
     private static final int CANCEL_GUARD_TICKS = 20;
     private int cancelGuard;
 
-    ModShelfBrowser(ModShelf store, Snapshot snapshot, List<ModDiscoverScreen.Listing> builtIns,
+    ModShelfBrowser(ModShelf market, Snapshot snapshot, List<ModDiscoverScreen.Listing> builtIns,
                     Set<String> enabled, int installedCount, String lastId) {
-        this.store = store;
+        this.market = market;
         this.builtIns = List.copyOf(builtIns);
         this.enabled = Set.copyOf(enabled);
         this.installedCount = installedCount;
@@ -163,7 +163,7 @@ final class ModShelfBrowser implements AutoCloseable {
     boolean busy() { return task != null; }
     PixelImage screenshot() { return image; }
     private boolean browsing() { return !offering && !more && !showingDetails() && error == null && selected() != null && (!busy() || checking); }
-    PixelImage cover() { return browsing() || showingDetails() && image == null ? list.cover(store, fromInstalled) : null; }
+    PixelImage cover() { return browsing() || showingDetails() && image == null ? list.cover(market, fromInstalled) : null; }
 
     List<Action> actions() {
         if (busy()) return transfer == null || cancelling ? List.of() : List.of(Action.CANCEL);
@@ -224,7 +224,7 @@ final class ModShelfBrowser implements AutoCloseable {
         cancelling = false;
         task = new FutureTask<>(() -> {
             if (action == Action.SCREENSHOTS)
-                return new Completion(null, store.screenshot(shown.screenshots().get(number), request));
+                return new Completion(null, market.screenshot(shown.screenshots().get(number), request));
             try {
                 return change(action, shown, wanted, declined, file, request);
             } catch (ShelfException failure) {
@@ -232,7 +232,7 @@ final class ModShelfBrowser implements AutoCloseable {
                 // It may have changed something first, and even a cancelled import keeps the withdrawals of its
                 // list, so show what is on the device and not what was there before.
                 try {
-                    return new Completion(store.current(), null, Map.of(), failure);
+                    return new Completion(market.current(), null, Map.of(), failure);
                 } catch (ShelfException unreadable) {
                     throw failure; // finish() then keeps the read pending.
                 }
@@ -245,16 +245,16 @@ final class ModShelfBrowser implements AutoCloseable {
                               PickedModPackage file, Transfer request) throws ShelfException {
         if (action == Action.GET_ALL || action == Action.IMPORT) {
             ModShelf.Batch got;
-            try (file) { got = action == Action.IMPORT ? store.importFile(file.file(), request) : store.installAll(wanted, request); }
+            try (file) { got = action == Action.IMPORT ? market.importFile(file.file(), request) : market.installAll(wanted, request); }
             return new Completion(got.snapshot(), null, got.failed(), got.failed().values().stream().findFirst().orElse(null));
         }
         Snapshot next = switch (action) {
-            case CURRENT -> store.current();
-            case REFRESH -> store.refresh(request);
-            case GET, UPDATE -> store.install(shown, request);
-            case FORGET -> store.forgetMissing(declined);
-            case ROLLBACK -> store.rollback(shown);
-            case REMOVE -> store.remove(shown);
+            case CURRENT -> market.current();
+            case REFRESH -> market.refresh(request);
+            case GET, UPDATE -> market.install(shown, request);
+            case FORGET -> market.forgetMissing(declined);
+            case ROLLBACK -> market.rollback(shown);
+            case REMOVE -> market.remove(shown);
             default -> throw new IllegalStateException(action.name());
         };
         return new Completion(next, null);
@@ -307,7 +307,7 @@ final class ModShelfBrowser implements AutoCloseable {
             return reload ? Result.RELOAD : Result.NONE;
         } catch (ExecutionException failed) {
             var reason = failed.getCause() instanceof ShelfException cause ? cause
-                    : new ShelfException(Failure.STORAGE, "Unexpected store failure");
+                    : new ShelfException(Failure.STORAGE, "Unexpected marketplace failure");
             if (reason.failure() != Failure.CANCELLED) error = reason;
             // A refresh can only be cancelled before it changes anything.
             if (busy != Action.SCREENSHOTS && busy != Action.CURRENT
@@ -329,7 +329,7 @@ final class ModShelfBrowser implements AutoCloseable {
     private Result reread() {
         if (rereading == null) {
             if (rereads < REREADS && --rereadWait <= 0) {
-                rereading = new FutureTask<>(store::current);
+                rereading = new FutureTask<>(market::current);
                 EngineThreads.start("mod-shelf", rereading);
             }
             return Result.NONE;
@@ -405,7 +405,7 @@ final class ModShelfBrowser implements AutoCloseable {
             if (busy == Action.CURRENT && back) return Result.CLOSE;
             if (checking && back && transfer.cancel()) return Result.CLOSE;
             if (checking && browsing()) {
-                // Keep the cached cards usable. Once the store commits we must consume its result.
+                // Keep the cached cards usable. Once the marketplace commits we must consume its result.
                 if (back) return Result.NONE;
                 if (options || accept || click || dx != 0 || input.horizontalSwipe() != 0) {
                     if (!transfer.cancel()) return Result.NONE;

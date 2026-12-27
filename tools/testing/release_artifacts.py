@@ -10,7 +10,7 @@ import tarfile
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'modding/marketplace'))
-import settings as store_settings  # noqa: E402
+import settings as market_settings  # noqa: E402
 
 
 IDENTITY = 'version.properties'
@@ -59,10 +59,10 @@ def check_offline_mods(path, pins, version):
     """Players without a connection get every mod from this file, so check it as the game will, and that all are there."""
     if not path.is_file():
         raise FileNotFoundError(path)
-    import offline  # Needs python3-cryptography, which only a release with a store has to have.
+    import offline  # Needs python3-cryptography, which only a release with a marketplace has to have.
     try:
         offline.check_file(path, pins, version)
-    except (offline.store.Stop, zipfile.BadZipFile) as problem:
+    except (offline.market.Stop, zipfile.BadZipFile) as problem:
         raise ValueError(f'{path}: {problem}') from problem
 
 
@@ -99,10 +99,10 @@ def check_native_text(path, program, name, accepted):
 
 
 def check_identity(path, version, commit, root):
-    """A build made to rehearse the store, or with another store's settings, never reaches players."""
+    """A build made to rehearse the marketplace, or with another marketplace's settings, never reaches players."""
     resources = root / 'src/main'
     template = with_lf((resources / 'resources-filtered' / IDENTITY).read_bytes()).decode()
-    for name, value in (('project.version', version), ('openggf.git.dirty', 'false'), ('openggf.storeTest', 'false')):
+    for name, value in (('project.version', version), ('openggf.git.dirty', 'false'), ('openggf.marketTest', 'false')):
         template = template.replace('${' + name + '}', value)
     # Git writes nine digits of the commit, or more where nine would be ambiguous.
     texts = {IDENTITY: [template.replace('${openggf.git.commit}', commit[:length]).encode() for length in range(9, 41)],
@@ -136,7 +136,7 @@ def release_files(root, macos, version, commit):
         check_notice(path, prefix, notice)
         check_identity(path, version, commit, root)
         files.append(path)
-    pins = store_settings.load(settings)
+    pins = market_settings.load(settings)
     if pins['open']:
         path = artifacts / 'openggf-offline-mods/OpenGGF-mods.zip'
         check_offline_mods(path, pins, version)

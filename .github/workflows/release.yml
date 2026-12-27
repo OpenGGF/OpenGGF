@@ -313,7 +313,7 @@ jobs:
           cat target/classes/version.properties
           grep -Eq '^app\.commit=[0-9a-f]{9}' target/classes/version.properties
           grep -Eq '^app\.dirty=false' target/classes/version.properties
-          [[ "$GITHUB_REF" != refs/heads/master ]] || grep -Eq '^app\.storeTest=false' target/classes/version.properties
+          [[ "$GITHUB_REF" != refs/heads/master ]] || grep -Eq '^app\.marketTest=false' target/classes/version.properties
 
       - name: Build native image
         shell: bash
@@ -639,8 +639,8 @@ jobs:
           path: target/OpenGGF-creator-kit.zip
           if-no-files-found: error
 
-      # Empty store settings make no file, and the release check then expects none.
-      - name: Collect the store's mods for players without a connection
+      # Empty marketplace settings make no file, and the release check then expects none.
+      - name: Collect the marketplace's mods for players without a connection
         id: offline-mods
         if: matrix.edition == 'standard'
         shell: bash
@@ -652,7 +652,7 @@ jobs:
             echo 'made=true' >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Upload the store's mods
+      - name: Upload the marketplace's mods
         if: steps.offline-mods.outputs.made == 'true'
         uses: actions/upload-artifact@v7
         with:
@@ -672,7 +672,7 @@ jobs:
           cat target/classes/version.properties
           grep -Eq '^app\.commit=[0-9a-f]{9}' target/classes/version.properties
           grep -Eq '^app\.dirty=false' target/classes/version.properties
-          [[ "$GITHUB_REF" != refs/heads/master ]] || grep -Eq '^app\.storeTest=false' target/classes/version.properties
+          [[ "$GITHUB_REF" != refs/heads/master ]] || grep -Eq '^app\.marketTest=false' target/classes/version.properties
 
       - name: Smoke validate universal JVM jar
         shell: bash
@@ -871,8 +871,8 @@ jobs:
           name: openggf-universal-jar-all-mods
           path: artifacts/openggf-universal-jar-all-mods
 
-      # The check below stops a release that has the store but not this file.
-      - name: Download the store's mods
+      # The check below stops a release that has the marketplace but not this file.
+      - name: Download the marketplace's mods
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
@@ -898,7 +898,7 @@ jobs:
         run: ls -R artifacts
 
       # From the runner's own distribution: this job can publish, so it takes nothing from PyPI.
-      - name: Install the signature check for the store's mods
+      - name: Install the signature check for the marketplace's mods
         if: hashFiles('artifacts/openggf-offline-mods/OpenGGF-mods.zip') != ''
         run: sudo apt-get update && sudo apt-get install --yes python3-cryptography
 

@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The covers in the game are the files our store publishes, for every mod we ship or offer. */
+/** The covers in the game are the files our marketplace publishes, for every mod we ship or offer. */
 class TestShippedCovers {
     static final Path FOLDER = Path.of("tools/modding/marketplace/covers");
 

@@ -54,9 +54,9 @@ import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Checks OpenGGF's own mod packages, signs a feed for review and rehearses it through the real store.
+ * Checks OpenGGF's own mod packages, signs a feed for review and rehearses it through the real marketplace.
  * Run it with {@code tools/modding/marketplace/build.py}. It only ever signs with test keys it made
- * itself. {@code store.py} signs with the real ones, and {@link #verify} then checks its list the same way.
+ * itself. {@code market.py} signs with the real ones, and {@link #verify} then checks its list the same way.
  */
 final class MarketplaceBuild {
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
@@ -285,7 +285,7 @@ final class MarketplaceBuild {
         zip(feed, List.of(item), file);
     }
 
-    /** What Import reads. tools/modding/marketplace/offline.py makes the same file from the live store. */
+    /** What Import reads. tools/modding/marketplace/offline.py makes the same file from the live marketplace. */
     private static void zip(Path feed, List<Item> items, Path file) throws IOException {
         var names = new java.util.LinkedHashSet<>(List.of(CatalogueVerifier.INDEX, CatalogueVerifier.SIGNATURE));
         for (Item item : items) {
@@ -311,7 +311,7 @@ final class MarketplaceBuild {
                                  String codeKeys, Path output) throws Exception {
         var settings = new Properties();
         settings.putAll(Map.of("directory", feed.toString(), "listKeys", listKeys, "codeKeys", codeKeys));
-        // Java and the native build both take these as they stand, if they were built with -Dopenggf.storeTest=true.
+        // Java and the native build both take these as they stand, if they were built with -Dopenggf.marketTest=true.
         Files.write(output.resolve("test-feed.args"), settings.entrySet().stream()
                 .map(setting -> "-Dopenggf.marketplace." + setting.getKey() + "=" + setting.getValue()).sorted().toList());
         Path scratch = Files.createTempDirectory(output, ".rehearsal-");
@@ -342,7 +342,7 @@ final class MarketplaceBuild {
     private static ModShelf shelf(Path mods, Set<String> builtIn, Properties settings) throws IOException {
         Files.createDirectories(mods);
         var official = CatalogueClient.rehearsal(mods, builtIn, settings);
-        if (official == null) throw new IOException("The store refused the test feed");
+        if (official == null) throw new IOException("The marketplace refused the test feed");
         return new CatalogueShelf(official, null, mods, game -> true);
     }
 

@@ -29,7 +29,7 @@ WORKFLOW = (ROOT / '.github/workflows/release.yml').read_text()
 PUBLISH = WORKFLOW.split('\n  release:\n', 1)[1].split('\n  notify-website:', 1)[0]
 
 IDENTITY = (b'app.version=0.8.123\napp.baseVersion=0.8.123\napp.commit=' + b'f' * 9
-            + b'\napp.dirty=false\napp.storeTest=false\n')
+            + b'\napp.dirty=false\napp.marketTest=false\n')
 
 
 def native(*resources):
@@ -62,7 +62,7 @@ class PublishChecks(unittest.TestCase):
         self.assertIn('continue-on-error: true', optional)
         packaging = WORKFLOW.split('\n  build:\n', 1)[1].split('\n  release:\n', 1)[0]
         uploads = re.split(r'uses: actions/upload-artifact@\w+', packaging)[1:]
-        self.assertEqual(4, len(uploads))  # Shared native steps, published kit, the store's mods, JVM matrix.
+        self.assertEqual(4, len(uploads))  # Shared native steps, published kit, the marketplace's mods, JVM matrix.
         for upload in uploads:
             self.assertIn('if-no-files-found: error', upload.split('\n      - ', 1)[0])
         self.assertLess(PUBLISH.index('release_artifacts.py'), PUBLISH.index('action-gh-release'))
@@ -99,7 +99,7 @@ class PublishChecks(unittest.TestCase):
     def packages(self, status='candidate'):
         (self.root / 'mod-api-release-policy.properties').write_text(
             f'currentStatus={status}\ncurrentApi=0.8.0\n')
-        self.store()
+        self.market()
         self.write_packages()
 
     def write_packages(self, identity=IDENTITY, settings=None):
@@ -138,14 +138,14 @@ class PublishChecks(unittest.TestCase):
         self.write_packages(IDENTITY.replace(b'f' * 9, b'f' * 11))
         self.files()
         good = (self.root / 'src/main/resources' / release_artifacts.SETTINGS).read_bytes()
-        for identity, settings in ((IDENTITY.replace(b'storeTest=false', b'storeTest=true'), good),
-                                   (IDENTITY.replace(b'0.8.123', b'0.8.123-store-test'), good),
-                                   (IDENTITY.replace(b'app.storeTest=false\n', b''), good),
+        for identity, settings in ((IDENTITY.replace(b'marketTest=false', b'marketTest=true'), good),
+                                   (IDENTITY.replace(b'0.8.123', b'0.8.123-market-test'), good),
+                                   (IDENTITY.replace(b'app.marketTest=false\n', b''), good),
                                    (IDENTITY.replace(b'dirty=false', b'dirty=true'), good),
                                    (IDENTITY.replace(b'f' * 9, b'a' * 9), good),
                                    (IDENTITY.replace(b'f' * 9, b'f' * 8), good),
-                                   (IDENTITY + b'app.storeTest = true\n', good),
-                                   (b'app.storeTest=false\n' + IDENTITY, good),
+                                   (IDENTITY + b'app.marketTest = true\n', good),
+                                   (b'app.marketTest=false\n' + IDENTITY, good),
                                    (IDENTITY, good + b'url=https://other.example/\n'),
                                    (IDENTITY, b'url=https://other.example/\n' + good),
                                    (IDENTITY, good.replace(b'url=', b'url=https://other.example/'))):
@@ -168,11 +168,11 @@ class PublishChecks(unittest.TestCase):
             with self.subTest(second=name), self.assertRaisesRegex(ValueError, 'for players'):
                 self.files()
 
-    def store(self, keys=('',) * 4):
+    def market(self, keys=('',) * 4):
         is_open = any(keys)
         settings = self.root / 'src/main/resources/META-INF/openggf/marketplace.properties'
         settings.parent.mkdir(parents=True, exist_ok=True)
-        settings.write_text(f"url={'https://store.invalid/' if is_open else ''}\n"
+        settings.write_text(f"url={'https://market.invalid/' if is_open else ''}\n"
                             f"listKeys={','.join(filter(None, keys[:2]))}\n"
                             f"codeKeys={','.join(filter(None, keys[2:]))}\nredirectHosts=\n")
 
@@ -183,15 +183,15 @@ class PublishChecks(unittest.TestCase):
             self.skipTest(f'needs python3-{missing.name}')
         return offline
 
-    def open_store(self):
-        """Pins a store with keys which exist only in this test."""
-        store = self.offline().store
-        self.list_key, self.code_key, self.other_code_key, spare = (store.Ed25519PrivateKey.generate() for _ in range(4))
-        self.store([store.public(key) for key in (self.list_key, spare, self.code_key, self.other_code_key)])
+    def open_market(self):
+        """Pins a marketplace with keys which exist only in this test."""
+        market = self.offline().market
+        self.list_key, self.code_key, self.other_code_key, spare = (market.Ed25519PrivateKey.generate() for _ in range(4))
+        self.market([market.public(key) for key in (self.list_key, spare, self.code_key, self.other_code_key)])
 
     def signed_mods(self, code=None, days=1, leave_out=(), twice=(), padding=0, **changes):
         """The files of a list with every mod of this checkout, or with one thing wrong and still signed."""
-        store = self.offline().store
+        market = self.offline().market
         files, releases, official = {}, [], []
         mods = {name: {'version': version, 'away': away, 'engine': '0.8.123'}
                 for name, (version, away) in self.offline().inventory().items() if name not in leave_out}
@@ -200,14 +200,14 @@ class PublishChecks(unittest.TestCase):
         for name in [*mods, *twice]:
             mod = mods[name]
             package, cover = mod.get('package', (name + ' code').encode()), mod.get('cover', (name + ' cover').encode())
-            releases.append({'id': name, 'version': mod['version'], 'sha256': store.sha256(package), 'size': len(package)})
+            releases.append({'id': name, 'version': mod['version'], 'sha256': market.sha256(package), 'size': len(package)})
             details = {'id': name, 'minimumEngine': mod['engine'], 'requires': {}, 'whatsNew': '',
                        'unavailable': dict.fromkeys(mod['away'], 'Needs a keyboard'),
-                       'cover': {'sha256': store.sha256(cover), 'size': len(cover)}}
-            details['signature'] = store.b64((code or self.code_key).sign(store.statement(releases[-1], details)))
+                       'cover': {'sha256': market.sha256(cover), 'size': len(cover)}}
+            details['signature'] = market.b64((code or self.code_key).sign(market.statement(releases[-1], details)))
             official.append(details)
-            files |= {f"packages/{store.sha256(package)}.jar": package, f"previews/{store.sha256(cover)}.png": cover}
-        index = store.encode({'formatVersion': 3, 'revision': 1, 'expires': store.stamp(store.now() + timedelta(days=days)),
+            files |= {f"packages/{market.sha256(package)}.jar": package, f"previews/{market.sha256(cover)}.png": cover}
+        index = market.encode({'formatVersion': 3, 'revision': 1, 'expires': market.stamp(market.now() + timedelta(days=days)),
                               'releases': releases, 'official': official, 'revokedSha256': []}) + b' ' * padding
         return {'catalogue.json': index, 'catalogue.sig': self.list_key.sign(index), **files}
 
@@ -220,10 +220,10 @@ class PublishChecks(unittest.TestCase):
                 archive.writestr(name, data)
         return path
 
-    def test_an_open_store_needs_the_whole_signed_file_for_players_without_a_connection(self):
+    def test_an_open_market_needs_the_whole_signed_file_for_players_without_a_connection(self):
         self.packages()
         closed = self.files()
-        self.open_store()
+        self.open_market()
         self.write_packages()
         with self.assertRaises(FileNotFoundError):
             self.files()
@@ -244,7 +244,7 @@ class PublishChecks(unittest.TestCase):
                 'different mods: chess': self.signed_mods(chess={}),
                 'only ever comes with the game': self.signed_mods(**{'time-attack': {}}),
                 'listed twice': self.signed_mods(twice=['boss-rush']),
-                'Publish it in the store first': self.signed_mods(**{'boss-rush': {'version': '0.0.1'}}),
+                'Publish it in the marketplace first': self.signed_mods(**{'boss-rush': {'version': '0.0.1'}}),
                 'where it runs': self.signed_mods(**{'will-it-run': {'away': ()}}),
                 'needs OpenGGF 0.8.124': self.signed_mods(**{'boss-rush': {'engine': '0.8.124'}}),
                 'previews/.* larger than the 24576 bytes': self.signed_mods(**{'boss-rush': {'cover': bytes(24577)}}),
@@ -272,11 +272,11 @@ class PublishChecks(unittest.TestCase):
         (self.root / 'artifacts').mkdir()
         path = self.write_mods({name: bytes.fromhex(data) for name, data in fixture.items()})
         with patch.object(offline, 'inventory', lambda: {'sample-game': ('1.0.0', set())}), \
-                patch.object(offline.store, 'now', lambda: datetime(2026, 12, 26, tzinfo=UTC)):
+                patch.object(offline.market, 'now', lambda: datetime(2026, 12, 26, tzinfo=UTC)):
             index = offline.check_file(path, pins, '0.8.20261227')
         self.assertEqual(['sample-game'], [release['id'] for release in index['releases']])
 
-    def test_the_store_must_have_every_mod_except_the_one_races_depend_on(self):
+    def test_the_market_must_have_every_mod_except_the_one_races_depend_on(self):
         offline = self.offline()
         import build
         mods = offline.inventory()

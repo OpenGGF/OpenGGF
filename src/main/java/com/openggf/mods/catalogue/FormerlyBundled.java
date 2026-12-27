@@ -3,7 +3,7 @@ package com.openggf.mods.catalogue;
 import java.util.Map;
 
 /**
- * OpenGGF's own mods which some older downloads had inside the game and which players now get from the store.
+ * OpenGGF's own mods which some older downloads had inside the game and which players now get from the marketplace.
  * One which a player had switched on is offered again, and keeps its place and its on/off choice.
  */
 final class FormerlyBundled {

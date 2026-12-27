@@ -23,7 +23,7 @@ final class ShelfCover implements AutoCloseable {
     private Art requested;
     private PixelImage picture;
 
-    PixelImage read(ModShelf store, Art next, boolean cached) {
+    PixelImage read(ModShelf market, Art next, boolean cached) {
         if (next == null || next.own() == null && next.signed() == null) { resetCover(); return null; }
         if (!next.equals(requested)) resetCover();
         // A cancelled read can still be unwinding. Never start a second one while it runs.
@@ -43,19 +43,19 @@ final class ShelfCover implements AutoCloseable {
             requested = next;
             var request = new ModShelf.Transfer();
             transfer = request;
-            pending = new FutureTask<>(() -> load(store, next, cached, request));
+            pending = new FutureTask<>(() -> load(market, next, cached, request));
             EngineThreads.start("discover-cover", pending);
         }
         return picture;
     }
 
     /** The signed cover when there is one, which may be newer than ours. Ours stands in when it can't be had. */
-    private static PixelImage load(ModShelf store, Art art, boolean cached, ModShelf.Transfer request) throws IOException {
+    private static PixelImage load(ModShelf market, Art art, boolean cached, ModShelf.Transfer request) throws IOException {
         byte[] ours = shipped(art.own());
         Screenshot signed = art.signed();
         if (signed != null && (ours == null || !CatalogueFiles.sha256(ours).equals(signed.sha256()))) {
             try {
-                PixelImage image = cached ? store.cachedCover(signed, request) : store.screenshot(signed, request);
+                PixelImage image = cached ? market.cachedCover(signed, request) : market.screenshot(signed, request);
                 if (image != null) return image;
             } catch (ModShelf.ShelfException unavailable) {
                 if (ours == null) throw unavailable;
@@ -65,7 +65,7 @@ final class ShelfCover implements AutoCloseable {
                 ModShelf.COVER_WIDTH, ModShelf.COVER_HEIGHT));
     }
 
-    /** One of the files in tools/modding/marketplace/covers, which the store publishes too. */
+    /** One of the files in tools/modding/marketplace/covers, which the marketplace publishes too. */
     private static byte[] shipped(String id) throws IOException {
         if (id == null) return null;
         try (var in = ShelfCover.class.getResourceAsStream("/mod-covers/" + id + ".png")) {

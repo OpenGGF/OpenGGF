@@ -27,8 +27,8 @@ record CatalogueDevice(SemanticVersion engine, String platform) {
 
     /** A development build counts as newer than every release of its line. An unknown one runs no official mods. */
     static SemanticVersion engine(String version) {
-        if (version.endsWith(BuildIdentity.STORE_TEST))
-            version = version.substring(0, version.length() - BuildIdentity.STORE_TEST.length());
+        if (version.endsWith(BuildIdentity.MARKET_TEST))
+            version = version.substring(0, version.length() - BuildIdentity.MARKET_TEST.length());
         var development = DEVELOPMENT.matcher(version);
         if (development.matches()) return new SemanticVersion(Integer.parseInt(development.group(1)),
                 Integer.parseInt(development.group(2)), Integer.MAX_VALUE);

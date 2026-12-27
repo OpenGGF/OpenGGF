@@ -47,18 +47,18 @@ interface CatalogueSource {
         };
     }
 
-    /** Builds check the same two patterns in tools/modding/marketplace/settings.py, so that both agree on whether the store is on. */
-    Pattern STORE = Pattern.compile("https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)*[a-z]([a-z0-9-]*[a-z0-9])?(:([1-9][0-9]{0,4}))?/"
+    /** settings.py in tools/modding/marketplace has the same two, so builds agree on whether the marketplace is on. */
+    Pattern MARKET = Pattern.compile("https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)*[a-z]([a-z0-9-]*[a-z0-9])?(:([1-9][0-9]{0,4}))?/"
             + "([A-Za-z0-9_-][A-Za-z0-9._-]*/)*");
-    Pattern STORE_HOST = Pattern.compile("([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]([a-z0-9-]*[a-z0-9])?");
+    Pattern MARKET_HOST = Pattern.compile("([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]([a-z0-9-]*[a-z0-9])?");
 
     /** The source for our own signed mods. {@code redirectHosts} are separated by commas. */
-    static CatalogueSource store(String url, String redirectHosts) {
-        var address = STORE.matcher(url);
+    static CatalogueSource market(String url, String redirectHosts) {
+        var address = MARKET.matcher(url);
         var hosts = redirectHosts.isEmpty() ? new String[0] : redirectHosts.split(",", -1);
         if (!address.matches() || address.group(5) != null && Integer.parseInt(address.group(5)) > 65535
-                || !java.util.Arrays.stream(hosts).allMatch(host -> STORE_HOST.matcher(host).matches()))
-            throw new IllegalArgumentException("Invalid store address or redirect host");
+                || !java.util.Arrays.stream(hosts).allMatch(host -> MARKET_HOST.matcher(host).matches()))
+            throw new IllegalArgumentException("Invalid marketplace address or redirect host");
         return https(url, Set.of(hosts));
     }
 

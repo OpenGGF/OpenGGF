@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The one reader of the store settings for builds: src/main/resources/META-INF/openggf/marketplace.properties.
+"""The one reader of the marketplace settings for builds: src/main/resources/META-INF/openggf/marketplace.properties.
 
     python3 tools/modding/marketplace/settings.py              check the checked-in file
     python3 tools/modding/marketplace/settings.py --test TEXT  check a rehearsal's settings instead
 
 Prints the settings as JSON with "open": true or false. Anything unclear is an error, so that no two
-parts of a build can disagree on whether the store is on.
+parts of a build can disagree on whether the marketplace is on.
 """
 import argparse
 import base64
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 FILE = ROOT / "src/main/resources/META-INF/openggf/marketplace.properties"
 NAMES = ("url", "listKeys", "codeKeys", "redirectHosts")
 SPKI = bytes.fromhex("302a300506032b6570032100")
-# The game has the same two patterns in CatalogueSource. store-addresses.txt holds examples both must agree on.
+# The game has the same two patterns in CatalogueSource. market-addresses.txt holds examples both must agree on.
 ADDRESS = re.compile(r"https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)*[a-z]([a-z0-9-]*[a-z0-9])?(:[1-9][0-9]{0,4})?/"
                      r"([A-Za-z0-9_-][A-Za-z0-9._-]*/)*")
 HOST = re.compile(r"([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?")
@@ -39,7 +39,7 @@ def keys(name, text, test):
 
 
 def address(text):
-    """A store address: lower-case HTTPS host, optional port, and a directory with a trailing slash."""
+    """A marketplace address: lower-case HTTPS host, optional port, and a directory with a trailing slash."""
     found = ADDRESS.fullmatch(text)
     return bool(found) and int((found[4] or ":443")[1:]) <= 65535
 
@@ -94,7 +94,7 @@ def main():
     try:
         print(json.dumps(load() if args.test is None else parse(args.test, test=True)))
     except (OSError, ValueError) as problem:
-        raise SystemExit(f"Store settings: {problem}")
+        raise SystemExit(f"Marketplace settings: {problem}")
 
 
 if __name__ == "__main__":

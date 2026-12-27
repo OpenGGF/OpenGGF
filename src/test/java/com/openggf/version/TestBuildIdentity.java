@@ -12,19 +12,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TestBuildIdentity {
     /** The build switch is part of the version text, so nobody can take a rehearsal build for a release. */
     @Test
-    void aStoreRehearsalBuildSaysSoInItsVersion() {
-        var properties = "app.version=0.8.20261227\napp.commit=84f1f269d\napp.dirty=false\napp.storeTest=";
+    void aMarketRehearsalBuildSaysSoInItsVersion() {
+        var properties = "app.version=0.8.20261227\napp.commit=84f1f269d\napp.dirty=false\napp.marketTest=";
         BuildIdentity released = AppVersion.loadIdentity(new ByteArrayInputStream(
                 (properties + "false").getBytes(StandardCharsets.UTF_8)));
         BuildIdentity rehearsal = AppVersion.loadIdentity(new ByteArrayInputStream(
                 (properties + "true").getBytes(StandardCharsets.UTF_8)));
-        assertFalse(released.storeTest());
+        assertFalse(released.marketTest());
         assertEquals("0.8.20261227", released.displayVersion());
-        assertTrue(rehearsal.storeTest());
-        assertEquals("0.8.20261227-store-test", rehearsal.displayVersion());
-        assertEquals("0.8.20261227-store-test", AppVersion.withReleaseName(rehearsal, "0.8").displayVersion());
+        assertTrue(rehearsal.marketTest());
+        assertEquals("0.8.20261227-market-test", rehearsal.displayVersion());
+        assertEquals("0.8.20261227-market-test", AppVersion.withReleaseName(rehearsal, "0.8").displayVersion());
         assertFalse(rehearsal.isCompatibleWith(released));
-        assertFalse(AppVersion.engineBuild().storeTest(), "an ordinary build is not one");
+        assertFalse(AppVersion.engineBuild().marketTest(), "an ordinary build is not one");
     }
 
     @Test
