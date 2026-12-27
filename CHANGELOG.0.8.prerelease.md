@@ -116,6 +116,10 @@ under the matching area heading; see the
 - **Sonic 2 editing and debug tools** show idle springs in the correct pose,
   mark both harmful Hill Top lava surfaces red and award the emerald gate's
   ring count for your stage and team when you finish a special stage with End.
+- **Sonic 1** keeps the shortcut raft in Labyrinth 1 hidden until you
+  press its switch. The Star Light seesaw ball hurts you where it appears.
+  The Marble 1 stomper leaves room for the block on top and keeps its
+  falling speed if you briefly step on the switch.
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
 
