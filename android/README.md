@@ -34,6 +34,14 @@ All local variants compile the engine with Maven in a fresh directory under
 `target/android/`. This keeps obsolete classes from earlier desktop builds
 out of the APK. The Gradle wrapper writes the debuggable build to
 `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+When only the Android host changes, keep the engine JAR from the last
+successful debug build in this checkout. From `android/`, run
+`./gradlew :app:assembleDebug` to repeat the Gradle step. Gradle checks
+that the JAR exists but cannot tell whether the engine inputs changed.
+Run the Python build again after changing engine sources, resources, mods,
+dependencies, packaging tools or revisions, and for final verification.
+
 For signed release packaging (`com.openggf.android`, R8 keeping the whole engine like the local builds),
 supply keystore credentials via `OPENGFF_KEYSTORE_PATH`,
 `OPENGFF_KEYSTORE_PASSWORD`, `OPENGFF_KEY_ALIAS` and `OPENGFF_KEY_PASSWORD`
@@ -197,6 +205,17 @@ python3 tools/android/gameplay_profile.py collect --apk APK LOG...
 ```
 
 ## Run in an emulator window
+
+Finish building and checking the APK before booting a shared machine's
+emulator. Group checks of the same build and AVD in one session when they
+can share app data. Keep cold starts, clean installs and upgrades separate
+where the starting state matters. Shut down the emulator you started as
+soon as you have collected the results.
+
+Before a long performance run on a new AVD, take a short
+[performance report](#performance-report). Check the maximum in
+`Java heap used (bytes)` and the blocking GC time. The heap size in the
+AVD configuration can differ from the limit the app actually received.
 
 Start an API 29 or later phone AVD in Android Studio's Device Manager. You can
 also use the SDK's `emulator -avd <name>` command. From the repository root:
