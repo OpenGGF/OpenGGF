@@ -44,6 +44,8 @@ import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.tools.PresentationOffscreenTestContext;
+import static com.openggf.platform.gl.GL.*;
 import com.openggf.camera.Camera;
 import com.openggf.level.LevelManager;
 import com.openggf.sprites.playable.Knuckles;
@@ -102,6 +104,34 @@ import static org.mockito.Mockito.clearInvocations;
 class TestEngine {
     @TempDir
     Path tempDir;
+
+    @Test
+    void screenshotExcludesBothBarsAndIncludesTheFarCorner() throws Exception {
+        var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), new GraphicsManager());
+        setPrivateField(engine, "viewportX", 40);
+        setPrivateField(engine, "viewportY", 24);
+        setPrivateField(engine, "viewportWidth", 160);
+        setPrivateField(engine, "viewportHeight", 112);
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(
+                240, 160, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            glClearColor(0, 0, 0, 1);
+            glClear(GL_COLOR_BUFFER_BIT);
+            glEnable(GL_SCISSOR_TEST);
+            glScissor(40, 24, 160, 112);
+            glClearColor(0, 0, 1, 1);
+            glClear(GL_COLOR_BUFFER_BIT);
+            glScissor(176, 112, 24, 24);
+            glClearColor(1, 1, 0, 1);
+            glClear(GL_COLOR_BUFFER_BIT);
+            glDisable(GL_SCISSOR_TEST);
+
+            var image = engine.captureGameViewport();
+            assertEquals(160, image.width());
+            assertEquals(112, image.height());
+            assertEquals(0x0000FF, image.argb(0, 111) & 0xFFFFFF);
+            assertEquals(0xFFFF00, image.argb(159, 0) & 0xFFFFFF);
+        }
+    }
 
     @Test
     void tappingBlueSpheresBackRevealsTheShelfWhenTheVisitCannotBeParked() throws Exception {

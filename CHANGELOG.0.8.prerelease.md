@@ -6,6 +6,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Screenshots** now capture the whole game picture when the window has
+  black bars. Saving settings keeps an unreadable number in the file so
+  a mistyped music volume no longer becomes a permanent mute.
+
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
 
@@ -148,6 +152,9 @@ under the matching area heading; see the
 
 ## Multiplayer
 
+- **Relay rooms** now close a failed connection and report the error if the
+  client cannot send its first message. Joining used to hang.
+
 - **Racing master** repairs damaged recordings on upload and keeps the job
   leased if saving its verdict fails. A failed maintenance tick no longer stops
   later ticks. Admin requests reject malformed sanctions and an unwritable
@@ -176,6 +183,9 @@ under the matching area heading; see the
   "A Java Exception has occurred."
 
 ## Modding and tools
+
+- **Mods** that return no frame decision or player input now go through the
+  usual mod error handler, which identifies and disables the faulty mod.
 
 - **Scene images** over 4,096 pixels on either side are rejected before decoding.
 
