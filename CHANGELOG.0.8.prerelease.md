@@ -160,7 +160,9 @@ under the matching area heading; see the
 - **Racing master** repairs damaged recordings on upload and keeps the job
   leased if saving its verdict fails. A failed maintenance tick no longer stops
   later ticks. Admin requests reject malformed sanctions and an unwritable
-  audit log prevents an attack mode change. These fixes need a server update.
+  audit log prevents an attack mode change. The default upload limit now
+  matches the client’s maximum recording size of 111,528 bytes. These fixes
+  need a server update.
 
 - **Official rooms:** a build with local changes, or one that doesn't know which
   commit it was made from, no longer passes as an official release. Its gameplay

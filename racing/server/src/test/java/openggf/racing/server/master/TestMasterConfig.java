@@ -14,6 +14,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TestMasterConfig {
+    @Test void defaultUploadLimitCoversClientRecordings(@TempDir Path dir) throws Exception {
+        assertEquals(openggf.timeattack.AttemptInputRecording.MAX_ENCODED_BYTES,
+                MasterConfig.defaults().maxRecordingBytes());
+        var file = dir.resolve("master.yaml");
+        Files.writeString(file, "maxRecordingBytes: 4096\n");
+        assertEquals(4096, MasterConfig.load(file).maxRecordingBytes());
+    }
+
     @Test
     void publicRelayCommunicationDefaultsToQuickAndOwnersCanRestrictFurther(@TempDir Path dir)
             throws Exception {
