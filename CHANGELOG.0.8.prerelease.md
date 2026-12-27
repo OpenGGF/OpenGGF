@@ -90,6 +90,10 @@ under the matching area heading; see the
   leaving black bars at the sides, and Sonic 2's dashing Sonic now enters and
   exits across the real screen edges while staying aligned with the centred
   logo reveal.
+- **Borrowed Sonic 1 sprites in Sonic 3 & Knuckles:** swinging on Angel Island
+  vines and riding other stage gimmicks now shows Sonic using the nearest
+  existing Sonic 1 poses instead of turning invisible when a gimmick writes a
+  Sonic 3 & Knuckles frame number.
 - **Sonic 3 & Knuckles Blue Spheres in widescreen:** clipped the scrolling
   starfield background to the centred 320-pixel stage window, removing the
   8-pixel blue strip along the right edge.

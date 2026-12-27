@@ -1,0 +1,261 @@
+package com.openggf.game;
+
+import com.openggf.game.sonic3k.objects.AizGiantRideVineObjectInstance;
+import com.openggf.game.sonic3k.objects.AizRideVineObjectInstance;
+import com.openggf.graphics.RgbaImage;
+import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.level.objects.ObjectInstance;
+import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.GameplayCaptureSession;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Verifies that Sonic 1 Sonic borrowed into Sonic 3 & Knuckles remains visible on
+ * Angel Island swinging vines and on every other S3K object-controlled pose, using
+ * existing Sonic 1 ROM frames.
+ */
+@Isolated
+@RequiresRom(SonicGame.SONIC_3K)
+class TestS1DonorPosesInS3k {
+    private static final String OUT_DIR_PROP = "openggf.test.s1.donor.poses.outDir";
+
+    @Test
+    void borrowedS1SonicIsVisibleOnAizVineAndAllS3kObjectPoses() throws Exception {
+        Path s3kRom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
+        Path s1Rom = RomTestUtils.ensureSonic1RomAvailable().toPath();
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "s1",
+                s1Rom, null, null, null, false, false);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(s3kRom, 0, 0, settings);
+            assertTrue(CrossGameFeatureProvider.isActive(), "S1 donor should be active");
+            AbstractPlayableSprite player = session.player();
+            assertNotNull(player);
+
+            // Find the first real AIZ1 ride vine in the ROM object layout.
+            var level = GameServices.level();
+            var vineSpawn = level.getCurrentLevel().getObjects().stream()
+                    .filter(s -> s.objectId() == 0x06 || s.objectId() == 0x0C)
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("No AIZ1 ride vine found in layout"));
+
+            // Move Sonic next to the vine and snap the camera so ObjectManager spawns it immediately.
+            NativePositionOps.writeXPosPreserveSubpixel(player, vineSpawn.x());
+            NativePositionOps.writeYPosPreserveSubpixel(player, vineSpawn.y() + 0x40);
+            player.setAir(true);
+            var camera = GameServices.camera();
+            camera.updatePosition(true);
+            level.getObjectManager().reset(camera.getX());
+            for (int i = 0; i < 6; i++) {
+                session.step(null);
+                session.renderFrame();
+            }
+
+            ObjectInstance vine = level.getObjectManager().getActiveObjects().stream()
+                    .filter(o -> o instanceof AizRideVineObjectInstance || o instanceof AizGiantRideVineObjectInstance)
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("AIZ1 ride vine did not activate near " + vineSpawn));
+
+            // Place Sonic right onto the vine's grab point so AizVineHandleLogic captures him organically.
+            var homingVine = (com.openggf.level.objects.homing.HomingTargetSource) vine;
+            var target = homingVine.homingTarget(player);
+            int grabX = target != null ? target.x() : vineSpawn.x();
+            int grabY = target != null ? target.y() - 8 : vineSpawn.y() + 0x54;
+            NativePositionOps.writeXPosPreserveSubpixel(player, grabX);
+            NativePositionOps.writeYPosPreserveSubpixel(player, grabY);
+            player.setXSpeed((short) 0);
+            player.setYSpeed((short) 0);
+            player.setAir(true);
+
+            boolean grabbed = false;
+            for (int i = 0; i < 30; i++) {
+                session.step(null);
+                if (player.isObjectMappingFrameControl()) {
+                    grabbed = true;
+                    break;
+                }
+                var updatedTarget = homingVine.homingTarget(player);
+                if (updatedTarget != null) {
+                    NativePositionOps.writeXPosPreserveSubpixel(player, updatedTarget.x());
+                    NativePositionOps.writeYPosPreserveSubpixel(player, updatedTarget.y() - 8);
+                    player.setXSpeed((short) 0);
+                    player.setYSpeed((short) 0);
+                }
+            }
+            assertTrue(grabbed, "AIZ vine should grab Sonic and set objectMappingFrameControl");
+
+            // Advance a few frames while swinging so the vine drives raw S3K hang frames (0x90..0x92).
+            for (int i = 0; i < 6; i++) {
+                session.step(null);
+                session.renderFrame();
+            }
+            assertTrue(player.isObjectMappingFrameControl(), "Sonic should still be hanging on the vine");
+            int rawVineFrame = player.getMappingFrame();
+            assertTrue(rawVineFrame >= 0x78, "Expected raw S3K vine mapping frame, got 0x"
+                    + Integer.toHexString(rawVineFrame));
+
+            RgbaImage withSonic = session.render();
+            saveIfRequested("aiz-vine-s1-sonic.png", withSonic);
+            int vineScreenX = player.getCentreX() - camera.getX();
+            int vineScreenY = player.getCentreY() - camera.getY();
+
+            int vineDiffPixels = measureDrawnSonicPixelsOnSameTick(
+                    session, level, player, vineScreenX - 24, vineScreenY - 24, 48, 48);
+            assertTrue(vineDiffPixels >= 80,
+                    "Borrowed S1 Sonic on AIZ vine (raw frame 0x" + Integer.toHexString(rawVineFrame)
+                            + ") drew only " + vineDiffPixels + " visible pixels (expected visible hanging sprite)");
+            int drawnVineFrame = com.openggf.sprites.playable.PlayableSpriteInternalAccess.drawnMappingFrame(player);
+            assertTrue(drawnVineFrame == 0x41 || drawnVineFrame == 0x42,
+                    "Expected S1 hang frame (0x41/0x42) for S3K vine pose 0x"
+                            + Integer.toHexString(rawVineFrame) + ", got 0x" + Integer.toHexString(drawnVineFrame));
+
+            // Unload the vine so no stage object overwrites Sonic's position or mappingFrame
+            // while we verify real SAT + DPLC rendering for frame 0 and every S3K object pose.
+            level.getObjectManager().reset(camera.getX() + 0x2000);
+            player.setObjectControlled(true);
+            player.setObjectMappingFrameControl(true);
+            player.setXSpeed((short) 0);
+            player.setYSpeed((short) 0);
+            int parkScreenX = player.getCentreX() - camera.getX();
+            int parkScreenY = player.getCentreY() - camera.getY();
+
+            player.setMappingFrame(0);
+            assertEquals(0, com.openggf.sprites.playable.PlayableSpriteInternalAccess.drawnMappingFrame(player),
+                    "Frame 0 (MS_Null hide pose) must resolve to 0");
+            session.step(null);
+            session.step(null);
+            assertEquals(0, measureDrawnSonicPixelsOnSameTick(
+                            session, level, player, parkScreenX - 24, parkScreenY - 24, 48, 48),
+                    "Frame 0 (MS_Null hide pose) must remain blank");
+
+            int[] spotChecks = {
+                    0x24, // bar/release
+                    0x31, 0x3C, // gravity-loop
+                    0x49, 0x54, // cage-entry
+                    0x55, 0x5B, // twist
+                    0x5C, 0x62, // pole
+                    0x63, 0x68, // bar
+                    0x69, 0x77, // tumble
+                    0x78, 0x7F, // swing
+                    0x80, 0x85, // chain
+                    0x8A, 0x8D, // carry
+                    0x90, 0x91, 0x92, 0x93, // hang (AIZ vine / SOZ wire)
+                    0x94, 0x95, // bar-end
+                    0x96, 0x9A, // roll
+                    0xB0, // emerald/look-tails
+                    0xB4, 0xB5, // cutscene-hurt
+                    0xBA, // ride/stand
+                    0xC0, // crane/release
+                    0xC4, // emerald/look
+                    0xCA, // crane/fall
+                    0xCB, // hang/crane
+                    0xD6, // emerald/look-knux
+                    0xDA, // DEZ gravity tube extra
+                    0xDF, 0xE3, // wall-run
+                    0xE4, 0xE5, 0xE9, 0xEA, // parachute / SSZ elevator bar
+                    0xEF, 0xFA, // corkscrew
+                    0xFE, // unmapped out-of-range fallback safety net
+            };
+            var artFrames = com.openggf.sprites.render.PlayerResidentBanks
+                    .presentationArt(player.getSpriteRenderer()).mappingFrames();
+            for (int hostFrame : spotChecks) {
+                player.setObjectMappingFrameControl(true);
+                player.setMappingFrame(hostFrame);
+                int resolved = com.openggf.sprites.playable.PlayableSpriteInternalAccess.drawnMappingFrame(player);
+                assertTrue(resolved > 0 && resolved < artFrames.size()
+                                && !artFrames.get(resolved).pieces().isEmpty(),
+                        "S3K pose 0x" + Integer.toHexString(hostFrame)
+                                + " resolved to non-drawable S1 frame 0x" + Integer.toHexString(resolved));
+                // Step through the V-int DPLC + SAT publication pipeline so the resolved pose renders live.
+                session.step(null);
+                session.step(null);
+                session.step(null);
+                int visible = measureDrawnSonicPixelsOnSameTick(
+                        session, level, player, parkScreenX - 24, parkScreenY - 24, 48, 48);
+                assertTrue(visible >= 40,
+                        "Borrowed S1 Sonic drew only " + visible + " pixels for S3K object pose 0x"
+                                + Integer.toHexString(hostFrame) + " (resolved 0x" + Integer.toHexString(resolved) + ")");
+            }
+
+            // Semantic pose spot checks (existing S1 ROM frames, no new art):
+            player.setObjectMappingFrameControl(true);
+            player.setMappingFrame(0x55); // CNZ/HCZ/MGZ twist -> S1 FLOAT2 twirl (0x3C/0x3D/0x53/0x3E/0x54)
+            int twistFrame = com.openggf.sprites.playable.PlayableSpriteInternalAccess.drawnMappingFrame(player);
+            assertTrue(twistFrame == 0x3C || twistFrame == 0x3D || twistFrame == 0x3E
+                            || twistFrame == 0x53 || twistFrame == 0x54,
+                    "Expected S1 FLOAT2 twirl frame for S3K twist 0x55, got 0x" + Integer.toHexString(twistFrame));
+            player.setMappingFrame(0xDA); // DEZ gravity tube -> S1 ROLL (0x2E..0x32)
+            int tubeFrame = com.openggf.sprites.playable.PlayableSpriteInternalAccess.drawnMappingFrame(player);
+            assertTrue(tubeFrame >= 0x2E && tubeFrame <= 0x32,
+                    "Expected S1 ROLL frame for S3K gravity tube 0xDA, got 0x" + Integer.toHexString(tubeFrame));
+
+            // Raw out-of-range S3K frame written without objectMappingFrameControl (e.g. Tails carry 0x90..0x92):
+            player.setObjectMappingFrameControl(false);
+            player.setMappingFrame(0x91);
+            int carriedFrame = com.openggf.sprites.playable.PlayableSpriteInternalAccess.drawnMappingFrame(player);
+            assertTrue(carriedFrame == 0x41 || carriedFrame == 0x42,
+                    "Expected S1 hang frame for carried raw frame 0x91, got 0x" + Integer.toHexString(carriedFrame));
+
+            // Exhaustive safety net: every non-zero frame byte (1..0xFF) under objectMappingFrameControl
+            // must resolve to a valid, non-empty S1 frame so borrowed Sonic can never turn invisible.
+            player.setObjectMappingFrameControl(true);
+            for (int f = 1; f <= 0xFF; f++) {
+                player.setMappingFrame(f);
+                int resolved = com.openggf.sprites.playable.PlayableSpriteInternalAccess.drawnMappingFrame(player);
+                assertTrue(resolved > 0 && resolved < artFrames.size()
+                                && !artFrames.get(resolved).pieces().isEmpty(),
+                        "Non-zero host frame 0x" + Integer.toHexString(f)
+                                + " resolved to non-drawable S1 frame 0x" + Integer.toHexString(resolved));
+            }
+        }
+    }
+
+    private static int measureDrawnSonicPixelsOnSameTick(
+            GameplayCaptureSession session, com.openggf.level.LevelManager level,
+            AbstractPlayableSprite player, int boxX, int boxY, int boxW, int boxH) {
+        com.openggf.level.LevelSpritePresentation.prepare(level, GameServices.sprites());
+        com.openggf.level.LevelSpritePresentation.publishPreparedScene(level);
+        RgbaImage withPlayer = session.render();
+        player.setHidden(true);
+        com.openggf.level.LevelSpritePresentation.prepare(level, GameServices.sprites());
+        com.openggf.level.LevelSpritePresentation.publishPreparedScene(level);
+        RgbaImage withoutPlayer = session.render();
+        player.setHidden(false);
+        com.openggf.level.LevelSpritePresentation.prepare(level, GameServices.sprites());
+        com.openggf.level.LevelSpritePresentation.publishPreparedScene(level);
+        return countDifferingPixelsInBox(withPlayer, withoutPlayer, boxX, boxY, boxW, boxH);
+    }
+
+    private static int countDifferingPixelsInBox(RgbaImage a, RgbaImage b, int x0, int y0, int w, int h) {
+        int diff = 0;
+        int xStart = Math.max(0, x0);
+        int yStart = Math.max(0, y0);
+        int xEnd = Math.min(a.width(), x0 + w);
+        int yEnd = Math.min(a.height(), y0 + h);
+        for (int y = yStart; y < yEnd; y++) {
+            for (int x = xStart; x < xEnd; x++) {
+                if ((a.argb(x, y) & 0xFFFFFF) != (b.argb(x, y) & 0xFFFFFF)) {
+                    diff++;
+                }
+            }
+        }
+        return diff;
+    }
+
+    private static void saveIfRequested(String name, RgbaImage img) throws Exception {
+        String outDir = System.getProperty(OUT_DIR_PROP);
+        if (outDir == null || outDir.isBlank()) return;
+        Path dir = Path.of(outDir);
+        Files.createDirectories(dir);
+        ScreenshotCapture.savePNG(img, dir.resolve(name));
+    }
+}
