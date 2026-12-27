@@ -174,6 +174,9 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Playable art verification** rebuilds frames in a temporary folder, so a
+  mismatch leaves your PNGs and manifest intact. The MICA check reads its
+  recipe from the production folder.
 - **Bundled mods** keep their own classes and resources when two project
   folders share a name.
 - **The PowerShell character sample** writes the runner image inside the
