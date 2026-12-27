@@ -1,7 +1,8 @@
 # Importing asset-only Sonic 3 A.I.R. mods
 
 Date: 24 December 2026. Target: 0.9 or 1.0, not scheduled. Engine read at `cb0a0078da` on `next`; prototypes used the
-0.8 creator kit built from `eb40738ada`. Nothing here is implemented, and no converted mod has been played in the game.
+0.8 creator kit built from `eb40738ada`. This records what was true that day. The command in step 1 has since been built
+in #1133; the other steps are proposals.
 
 ## Question
 
@@ -185,7 +186,8 @@ Nothing was written.
 ## Problems found along the way
 
 These affect OpenGGF whether or not the importer is built. They come from reading or probing `next` on 24 December. The
-shield fault was fixed in 0.8 (#1132), and so was most of the Ogg one (#1134). The level-copy result is still open.
+shield fault was fixed in 0.8 (#1132), and so was most of the Ogg one (#1134). The level-copy
+probe has not been repeated since `da71a149aa` made copies keep the level's rules.
 
 - **S3&K shield overrides do nothing.** `StockArtOverrideCatalog` accepts `fire_shield`, `lightning_shield`, `bubble_shield`
   and `insta_shield`, but those four objects get their art through `Sonic3kObjectArtProvider.of()`, which steps around
