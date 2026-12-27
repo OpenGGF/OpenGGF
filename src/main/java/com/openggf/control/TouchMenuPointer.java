@@ -2,6 +2,9 @@ package com.openggf.control;
 
 import com.openggf.platform.HostWindow;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static com.openggf.control.WindowInputCodes.MOUSE_BUTTON_LEFT;
 
 /** One finger owns a tap, a vertical scroll, or a horizontal page swipe until release. */
@@ -9,6 +12,16 @@ public final class TouchMenuPointer {
     private enum Gesture { TAP, SCROLL, SWIPE }
     private Integer owner;
     private InputHandler scenePointer;
+    private boolean resumedHold;
+    private final List<Contact> sceneContacts = new ArrayList<>();
+
+    private static final class Contact {
+        final int id;
+        double x, y;
+
+        Contact(int id) { this.id = id; }
+    }
+
     private double startX, startY, lastY, drag;
     private Gesture gesture = Gesture.TAP;
 
@@ -18,7 +31,7 @@ public final class TouchMenuPointer {
     }
 
     public boolean sceneTap(int pointer, double x, double y, double windowPixelsPerGamePixel) {
-        return scenePointer != null && owner == pointer
+        return scenePointer != null && !resumedHold && owner == pointer
                 && Math.hypot(x - startX, y - startY) <= 6 * windowPixelsPerGamePixel;
     }
 
@@ -28,19 +41,37 @@ public final class TouchMenuPointer {
             cancel();
             return;
         }
-        // Scenes expose one pointer. A new thumb takes it immediately, so
-        // alternating taps need no empty tick. Ignore the older thumb's lift.
+        // The newest thumb supplies the single scene pointer. Keep tracking
+        // older thumbs during a hold so a brief tap needn't end the drag.
         if (action == HostWindow.TouchAction.DOWN) {
+            sceneContacts.add(new Contact(pointer));
             owner = pointer;
             scenePointer = input;
+            resumedHold = false;
             startX = x;
             startY = y;
             input.handleMouseButton(MOUSE_BUTTON_LEFT, WindowInputCodes.PRESS);
             input.latchPointerPress(MOUSE_BUTTON_LEFT);
         }
-        if (owner == null || owner != pointer) return;
-        input.handleMouseMove(x, y);
-        if (action == HostWindow.TouchAction.UP) cancel();
+        for (int i = sceneContacts.size() - 1; i >= 0; i--) {
+            Contact contact = sceneContacts.get(i);
+            if (contact.id != pointer) continue;
+            contact.x = x;
+            contact.y = y;
+            if (action == HostWindow.TouchAction.UP) sceneContacts.remove(i);
+            if (owner != pointer) return;
+            if (action == HostWindow.TouchAction.UP && !sceneContacts.isEmpty()) {
+                Contact held = sceneContacts.getLast();
+                owner = held.id;
+                input.handleMouseMove(held.x, held.y);
+                // The restored hold is neither a new press nor a keyboard tap.
+                resumedHold = true;
+                return;
+            }
+            input.handleMouseMove(x, y);
+            if (action == HostWindow.TouchAction.UP) cancel();
+            return;
+        }
     }
 
     public void touch(InputHandler input, int pointer, HostWindow.TouchAction action, double x, double y,
@@ -90,6 +121,7 @@ public final class TouchMenuPointer {
         if (scenePointer != null) {
             scenePointer.handleMouseButton(MOUSE_BUTTON_LEFT, WindowInputCodes.RELEASE);
             scenePointer = null;
+            sceneContacts.clear();
         }
         owner = null;
         gesture = Gesture.TAP;
