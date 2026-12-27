@@ -61,6 +61,8 @@ under the matching area heading; see the
   stay on until you press jump again.
 - **Metropolis in Sonic 2** keeps the spin tube active while any teammate
   is still inside.
+- **Chemical Plant in Sonic 2** reuses the floor of the boss’s container
+  when it refills, freeing up object slots on later passes.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the

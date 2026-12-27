@@ -136,7 +136,7 @@ public class CPZBossContainer extends AbstractObjectInstance implements RewindRe
             mainBoss.onContainerCycleComplete();
             routineSecondary = SUB_INIT;
             containerInitDone = false;
-            floorSpawned = false;   // Reset so new floor can spawn for next cycle
+            // Obj5D_Container_Init (s2.asm:62543-62547) retains status2 bit 7.
             extendSpawned = false;  // Reset so new extend (liquid fill) can spawn for next cycle
             return;
         }
