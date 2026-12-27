@@ -2,7 +2,6 @@ package com.openggf.mods.ui;
 
 import com.openggf.game.MenuChrome;
 import com.openggf.graphics.PixelFont;
-import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
 import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.mods.ui.DiscoverShelfView.Header;
 import com.openggf.mods.ui.DiscoverShelfView.Row;
@@ -32,7 +31,11 @@ final class ModShelfScreen implements AutoCloseable {
         String id() { return local != null ? local.manifest().id() : entry.id(); }
         String name() { return local != null ? local.manifest().name() : entry.name(); }
         String game() { return local != null ? local.manifest().baseGame() : entry.baseGame(); }
-        Screenshot cover() { return local != null ? null : entry.cover(); }
+        /** Only the game's own copy of a mod, or one from our signed list, may use the cover we ship for its ID. */
+        ShelfCover.Art cover() {
+            if (local != null) return local.row().badges().contains("BUNDLED") ? new ShelfCover.Art(id(), null) : null;
+            return new ShelfCover.Art(entry.source() == ModShelf.Source.OPENGGF ? id() : null, entry.cover());
+        }
 
         private Category category() {
             if (local != null) return local.category();
@@ -171,7 +174,7 @@ final class ModShelfScreen implements AutoCloseable {
     PixelImage cover(ModShelf store) { return cover(store, false); }
 
     PixelImage cover(ModShelf store, boolean installed) {
-        Screenshot next = selected() == null ? null : selected().cover();
+        var next = selected() == null ? null : selected().cover();
         return picture = loader.read(store, next, installed);
     }
 

@@ -1303,6 +1303,13 @@
                 <targetPath>i18n</targetPath>
                 <filtering>false</filtering>
             </resource>
+            <!-- The covers our store publishes also travel with the game, for its own mods and for players offline. -->
+            <resource>
+                <directory>${project.basedir}/tools/modding/marketplace/covers</directory>
+                <targetPath>mod-covers</targetPath>
+                <filtering>false</filtering>
+                <includes><include>*.png</include></includes>
+            </resource>
             <!-- Licence texts and notices travel with every jar (NOTICE.md, GPL-3 / LGPL-2.1 s.1). -->
             <resource>
                 <directory>${project.basedir}</directory>

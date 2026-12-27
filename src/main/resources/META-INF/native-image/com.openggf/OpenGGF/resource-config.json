@@ -12,6 +12,7 @@
       { "pattern": "titlescreen/.*\\.png" },
       { "pattern": "crash/.*\\.png" },
       { "pattern": "icon/.*\\.png" },
+      { "pattern": "mod-covers/.*\\.png" },
       { "pattern": "load-time-profiles/.*\\.json" },
       { "pattern": "animation-families/.*\\.json" },
       { "pattern": "net/.*\\.json" },

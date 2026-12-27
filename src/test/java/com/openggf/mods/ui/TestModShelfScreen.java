@@ -111,6 +111,50 @@ class TestModShelfScreen {
                 .selected().row(false, snapshot, Map.of()).state());
     }
 
+    private static PixelImage settled(ModShelfScreen screen, ModShelf store, boolean installed) throws Exception {
+        PixelImage image = null;
+        // A cover appears within a few frames. One which never does leaves the icon.
+        for (int i = 0; i < 200 && image == null; i++, Thread.sleep(2)) image = screen.cover(store, installed);
+        return image;
+    }
+
+    private static Entry official(String id, Screenshot cover, State state) {
+        return new Entry(id, Source.OPENGGF, Kind.GAME, id, "", List.of("OpenGGF"), "any", cover, List.of(),
+                VERSION, state == State.AVAILABLE ? null : VERSION, null, state, state != State.AVAILABLE, "");
+    }
+
+    @Test void ourOwnModsShowTheirCoverWhenTheListedOneCannotBeHad() throws Exception {
+        var store = mock(ModShelf.class);
+        when(store.screenshot(any(), any())).thenThrow(new ModShelf.ShelfException(ModShelf.Failure.OFFLINE, "offline"));
+        var ours = TestShippedCovers.approved("sitar-hero");
+        for (boolean installed : List.of(false, true)) { // cachedCover() has nothing to give either.
+            var entry = official("sitar-hero", FIRST, installed ? State.INSTALLED : State.AVAILABLE);
+            try (var screen = screen(entry)) {
+                assertArrayEquals(ours.pixels(), settled(screen, store, installed).pixels());
+            }
+        }
+        // Someone else's mod can't borrow a picture by using one of our IDs.
+        var other = new Entry("sitar-hero", Source.REVIEWED_DATA, Kind.MUSIC, "Other", "", List.of(), "any", null, List.of(),
+                VERSION, null, null, State.AVAILABLE, false, "");
+        try (var screen = screen(other)) { assertNull(settled(screen, store, false)); }
+        try (var screen = screen(official("brand-new", FIRST, State.AVAILABLE))) { assertNull(settled(screen, store, false)); }
+    }
+
+    @Test void theSignedCoverReplacesOursOnceItDiffers() throws Exception {
+        var store = mock(ModShelf.class);
+        var newer = new PixelImage(104, 60, new int[6240]);
+        when(store.screenshot(eq(FIRST), any())).thenReturn(newer);
+        try (var screen = screen(official("sitar-hero", FIRST, State.AVAILABLE))) {
+            assertSame(newer, settled(screen, store, false));
+        }
+        byte[] same = java.nio.file.Files.readAllBytes(TestShippedCovers.FOLDER.resolve("sitar-hero.png"));
+        var listed = new Screenshot(com.openggf.mods.catalogue.CatalogueFiles.sha256(same), same.length, 104, 60);
+        try (var screen = screen(official("sitar-hero", listed, State.AVAILABLE))) {
+            assertNotNull(settled(screen, store, false));
+            verify(store, never()).screenshot(eq(listed), any()); // It is here already.
+        }
+    }
+
     @Test void staleCoverCannotAppearOnNewSelection() throws Exception {
         var store = mock(ModShelf.class);
         var start = new CountDownLatch(1);

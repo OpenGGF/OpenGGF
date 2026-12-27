@@ -49,7 +49,7 @@ final class InstalledShelf {
     }
 
     void render(MenuInput input, Map<String, Boolean> games, int ticks, int index, int size,
-                IntFunction<Row> row, ModShelf.Entry selected, String status, Boolean enabled) {
+                IntFunction<Row> row, Item selected, String status, Boolean enabled) {
         var view = new DiscoverShelfView(input.touch());
         scroll(index, size, view.visible());
         var rows = new AbstractList<Row>() {

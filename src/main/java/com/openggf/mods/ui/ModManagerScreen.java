@@ -420,7 +420,7 @@ public final class ModManagerScreen {
         int size = rows.size() + unavailable.size();
         var item = size == 0 ? null : installedItem(installedIndex());
         installed.render(previousInput, cartridgeAvailability, ticks, installedIndex(), size,
-                this::installedRow, item == null ? null : item.entry(), status,
+                this::installedRow, item, status,
                 storedIndex < 0 && item != null ? isEnabled(item.id()) : null);
     }
 
