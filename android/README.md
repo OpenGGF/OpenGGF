@@ -108,13 +108,15 @@ desktop. **Putt-Putt Paradise** shows only Practice and Local Two Players on
 Android: Host and Join need a typed address and show no message when nobody
 answers. The plain `release` type still builds without mods.
 
-Two more built-in mods have Android limits:
+One built-in mod needs a specific setup:
 
 - **Post Two Ambush** (`hardened-s3k`) starts only with Sonic alone and a 4:3
   picture. Choose both in the Sonic 3&K **Game Setup** before you press
   **Start**; otherwise the start fails and the mod is switched off.
-- **Sitar Hero**'s menus work by touch, but playing a song needs a controller
-  or a keyboard. The touch buttons cannot be bound to its frets or drums.
+
+In **Sitar Hero**, tap the notes where they reach the bottom of the lanes.
+For chords, hold the labelled frets and strum with Up or Down. See the
+[full touch controls](../examples/sitar-hero/README.md#controls).
 
 In **Typing of the Hedgehog** the game fits above the on-screen keyboard.
 If you hide it with Back, tap the picture to type again. A physical or

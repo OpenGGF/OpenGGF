@@ -131,6 +131,9 @@ under the matching area heading; see the
 
 ## Android
 
+- In **Sitar Hero**, tap a lane to play a note, hold for a sustain or
+  use the touch buttons to play chords and drums. Start pauses the song.
+
 - The game fits above the on-screen keyboard in **Typing of the Hedgehog**
   and returns to full height when the keyboard closes.
 

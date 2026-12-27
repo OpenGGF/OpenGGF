@@ -7,6 +7,8 @@ import com.openggf.control.PhysicalInputEvent;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.control.PhysicalGamepad.*;
+
 /** Rhythm verbs over the framework's reusable timestamped reducer; scoring remains in RhythmSession. */
 public final class MappedControls {
     public record Frame(long timestamp, int frets, int directPressed, boolean strum,
@@ -14,16 +16,22 @@ public final class MappedControls {
     private final ControlSettings settings;
     private final ActionMap actions = new ActionMap();
     private final ActionReducer reducer = new ActionReducer(actions);
+    private final TouchPad touch = new TouchPad();
     private boolean drums;
     private Boolean lastPad;
     public MappedControls(ControlSettings settings) { this.settings = settings; }
     public void reset(PhysicalInput input, boolean drums) {
+        touch.reset(input);
         this.drums = drums; bindings(); reducer.reset(input);
     }
     private void bindings() {
         for (int action = 0; action < 10; action++) actions.bind(Integer.toString(action),
                 settings.binding(drums, false, action).framework(), settings.binding(drums, true, action).framework());
     }
+    public boolean touchActive(PhysicalInput input) {
+        return settings.firstPlayer() && TouchPad.present(input);
+    }
+
     public List<Frame> accept(PhysicalInput input) {
         bindings();
         var observations = reducer.accept(input);
@@ -35,9 +43,31 @@ public final class MappedControls {
                 if (frame.held(Integer.toString(action))) frets |= 1 << action;
                 if (frame.pressed(Integer.toString(action))) presses |= 1 << action;
             }
+            boolean strum = frame.pressed("5") || frame.pressed("6");
+            boolean pause = frame.pressed("9");
+            if (settings.firstPlayer()) {
+                // A single pad poll timestamps all its changes together. Reduce those
+                // as one chord so a strum never precedes a higher-numbered fret.
+                var events = input.events();
+                if (i == observations.size() - 1) touch.reset(input);
+                else if (TouchPad.button(events.get(i))) {
+                    while (true) {
+                        var event = events.get(i);
+                        presses |= touch.change(event);
+                        if (event.pressed()) {
+                            strum |= event.code() == BUTTON_DPAD_UP || event.code() == BUTTON_DPAD_DOWN;
+                            pause |= event.code() == BUTTON_START;
+                        }
+                        if (i + 1 == events.size() || !TouchPad.button(events.get(i + 1))
+                                || events.get(i + 1).timestampNanos() != frame.timestampNanos()) break;
+                        i++;
+                    }
+                }
+                frets |= touch.held();
+            }
             var mapped = new Frame(frame.timestampNanos(), frets, presses,
-                    frame.pressed("5") || frame.pressed("6"), frame.pressed("8"), frame.pressed("9"), frame.amount("7"));
-            // Each event has one observation, followed by an edge-free baseline. Only this
+                    strum, frame.pressed("8"), pause, frame.amount("7"));
+            // The final baseline is edge-free. Only this
             // player's new presses count, so a held stick can't take the HUD back from a key.
             if (presses != 0 || mapped.power() || mapped.pause() || !drums && (mapped.strum() || frame.pressed("7"))) {
                 lastPad = input.events().get(i).deviceId() != PhysicalInputEvent.KEYBOARD_DEVICE;

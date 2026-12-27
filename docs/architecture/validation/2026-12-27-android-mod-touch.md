@@ -26,3 +26,19 @@ Android 10 has no typed IME inset. With adjust-nothing its window reported
 the bottom of the visible area at 636, the navigation bar, even with the
 keyboard open. With adjust-resize the visible frame ends at 279. Check this
 in `adb shell dumpsys window windows` and repeat the hide and reopen steps.
+
+## Sitar Hero
+
+With the Sonic 2 card, open Practice and choose Sonic, Sitar, Easy and
+Emerald Hill. Hold the A disc. Before the fix the disc lit up but the first
+target stayed green. Now the target also lights up. Tapping the strike line
+on API 34 scored 363 points, and tapping Start paused the song. The exact
+score depends on timing and is not a test expectation.
+
+The mod reads the virtual pad through PhysicalInput, using the Android
+overlay's current device ID and standard button positions. That ID cannot
+be saved as a PhysicalBinding. No public API or saved binding changes.
+TouchPerformanceTest covers a simultaneous chord and strum, drum hits
+with kick and pause isolation. The screen pointer supplies one contact,
+so chords use the independent button contacts. Multi-finger play has
+not been judged on a physical phone.

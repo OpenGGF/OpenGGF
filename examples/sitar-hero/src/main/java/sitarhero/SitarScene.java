@@ -69,6 +69,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
     private final SongCatalog.Prepared catalogue = new SongCatalog.Prepared();
     final Map<String, PerformerArt> actors = new HashMap<>();
     final ControlSettings settings = new ControlSettings();
+    private final TouchTargets touchTargets = new TouchTargets();
     final MappedControls controls = new MappedControls(settings);
     final ControlSettings settings2 = new ControlSettings(1);
     final MappedControls controls2 = new MappedControls(settings2);
@@ -290,6 +291,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
                 int echoTicks = (int) (performanceAudio.echoDelaySamples() * 60L / prepared.sampleRate());
                 highway.echoTicks(echoTicks); highway2.echoTicks(echoTicks);
             }
+            touchTargets.clear();
             controls.reset(context.physicalInput(), calibratePending || role.drums());
             controls2.reset(context.physicalInput(), calibratePending || role.drums());
             underruns = player.underrunCount();
@@ -400,6 +402,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
             }
             if (player != null && online.startDue()) {
                 online.started(); player.resume(); screen = Screen.PLAY;
+                touchTargets.clear();
                 controls.reset(ctx.physicalInput(), role.drums()); sentProgress = 0;
             }
             if (player != null && online.ready()) {
@@ -842,7 +845,17 @@ public final class SitarScene implements ModScene, DebuggableScene {
             }
             if (context.keyPressed(SceneKeys.ESCAPE)) { pause(); return; }
         } else {
-            for (MappedControls.Frame frame : controls.accept(input)) {
+            var frames = controls.accept(input);
+            boolean touch = session2 == null && controls.touchActive(input);
+            if (!touch) touchTargets.clear();
+            var pointer = context.mouse();
+            for (int i = 0; i < frames.size(); i++) {
+                var frame = frames.get(i);
+                if (touch) {
+                    frame = touchTargets.apply(frame, i == frames.size() - 1, pointer.leftDown(),
+                            pointer.inside() && pointer.leftPressed(), pointer.x() - (context.width() - TouchTargets.WIDTH) / 2,
+                            pointer.y(), role.drums() ? 4 : difficulty.lanes(), role.drums(), settings.lefty());
+                }
                 if (frame.pause()) { pause(); return; }
                 long at = (eofNanos != Long.MIN_VALUE && frame.timestamp() >= eofNanos
                         ? postrollPosition(frame.timestamp()) : player.samplePositionAt(frame.timestamp()))
@@ -930,6 +943,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
         player.resume();
         if (player.paused()) { setNotice("notice.speaker_unavailable"); return; }
         if (eofNanos != Long.MIN_VALUE) eofNanos += Math.max(0, context.physicalInput().timestampNanos() - pauseNanos);
+        touchTargets.clear();
         controls.reset(context.physicalInput(), role.drums());
         controls2.reset(context.physicalInput(), role.drums());
         underruns = player.underrunCount(); screen = Screen.PLAY; clearNotice();
