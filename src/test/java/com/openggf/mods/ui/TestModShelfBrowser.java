@@ -301,6 +301,16 @@ class TestModShelfBrowser {
         assertEquals(State.UPDATE_AVAILABLE, page.selected().entry().state());
     }
 
+    @Test void theFirstListKeepsDiscoverOpenWhenItNamesABuiltInMod() throws Exception {
+        var kart = new Entry("kart", Source.OPENGGF, Kind.GAME, "Kart", "Race", List.of("OpenGGF"), "any",
+                new Screenshot("d".repeat(64), 100, 104, 60), List.of(), NEW, OLD, null,
+                State.UPDATE_AVAILABLE, true, "", List.of(), "", OLD);
+        when(store.refresh(any())).thenReturn(new Snapshot(List.of(kart), false, false));
+        page = new ModShelfBrowser(store, EMPTY, List.of(), Set.of(), 1, null);
+        page.checkOnOpen();
+        assertEquals(Result.NONE, finish());
+    }
+
     @Test void openingRefreshRetiresWithdrawnModsEvenAfterLateBack() throws Exception {
         var cached = new Snapshot(List.of(entry(State.INSTALLED)), true, false);
         var committed = new CountDownLatch(1);
