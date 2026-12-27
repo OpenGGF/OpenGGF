@@ -304,6 +304,14 @@ final class HostedRunController {
         }
     }
 
+    /** Whole-track races use fast restarts. Editor playtests and positioned encounters keep stock clocks. */
+    void prepareRaceLoad() {
+        if (spec != null && spec.area() == null && spec.policy().returnsToHostOnActCompletion()
+                && spec.policy().deathRestart() != com.openggf.game.session.GameplayRunPolicy.DeathRestart.STOCK) {
+            com.openggf.game.session.EngineTiming.resetForRaceLoad();
+        }
+    }
+
     /** The run's level is loaded (launch or retry). */
     void onLevelReady(boolean debugAssisted) {
         onLevelReady(debugAssisted, false);

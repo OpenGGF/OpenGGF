@@ -98,10 +98,11 @@ public final class AttemptReplayHarness {
                     services, rootModule, recording.start());
             installReplayAudio(services, rom, module);
 
+            SessionManager.clear();
+            com.openggf.game.session.EngineTiming.resetForRaceLoad();
             if (recording.start().trackKind() == com.openggf.mods.run.TrackKind.ARENA)
                 return replayArena(recording, services, rootModule, frames, receipts);
 
-            SessionManager.clear();
             GameplayModeContext mode = SessionManager.openGameplaySession(
                     rootModule, module, StockGameDataSources.pinned(rom, rootModule), null);
             GameplaySessionFactory.attachManagers(mode, services);
@@ -182,6 +183,7 @@ public final class AttemptReplayHarness {
                 simulated++;
                 if (recording.start().deathRestart() == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT
                         && GameServices.level().consumeRespawnRequest()) {
+                    com.openggf.game.session.EngineTiming.resetForRaceLoad();
                     GameServices.level().restartCurrentLevelFromCheckpointAfterDeath();
                     respawn = true;
                 }
@@ -259,7 +261,6 @@ public final class AttemptReplayHarness {
     private static Result replayArena(AttemptInputRecording recording, EngineContext services,
             GameModule root, Consumer<GhostFrame> frames,
             java.util.List<openggf.racing.server.master.VerificationJobQueue.SwapReceipt> receipts) throws Exception {
-        SessionManager.clear();
         services.graphics().initHeadless();
         services.audio().setBackend(new com.openggf.audio.NullAudioBackend());
         var provider = root.getGameService(com.openggf.game.arena.HostedArenaProvider.class);

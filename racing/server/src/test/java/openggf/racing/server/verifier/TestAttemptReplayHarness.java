@@ -59,6 +59,33 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TestAttemptReplayHarness {
 
     @Test
+    void launchBaseDoesNotInheritThePreviousJobClock() throws Exception {
+        Path rom = s3kRom();
+        var run = new AttemptInputRecording(new AttemptStartDescriptor("s3k", 6, 0, "sonic",
+                AttemptReplayHarness.fingerprintForRom(rom)));
+        // Hold Right and jump for 20 frames every two seconds. Before isolation
+        // the second job inherited the first one's clock and Sonic's hurt flag
+        // differed at step 690 even though both received the same recording.
+        for (int step = 0; step < 1400; step++) {
+            int jump = step % 120 < 20 ? AbstractPlayableSprite.INPUT_JUMP : 0;
+            run.appendFrame(AbstractPlayableSprite.INPUT_RIGHT | jump, false);
+        }
+        var clock = com.openggf.game.session.EngineTiming.vIntRunCounter();
+        var initial = clock.value();
+        try {
+            clock.seed(47);
+            var first = AttemptReplayHarness.replay(run, rom);
+            var second = AttemptReplayHarness.replay(run, rom);
+            assertNull(first.failureReason());
+            assertNull(second.failureReason());
+            assertEquals(run.frameCount(), first.framesSimulated());
+            assertEquals(first, second);
+        } finally {
+            clock.seed(initial);
+        }
+    }
+
+    @Test
     void replayIsDeterministicAndDoctoredInputsDiverge() throws Exception {
         Path rom = s3kRom();
         String fingerprint = AttemptReplayHarness.fingerprintForRom(rom);
