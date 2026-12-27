@@ -45,11 +45,9 @@ final class ProfileInstall implements SpeedSetup {
     private final AndroidSession session;
     private final File record;
     private final boolean available;
-    private volatile Step step = Step.IDLE;
-    /** The attempt in progress. A late answer from an older one is ignored. */
-    private volatile int attempt = -1;
-    private volatile boolean committed;
-    private volatile boolean awaitingPermission;
+    private final Progress progress = new Progress();
+    /** The attempt that waits for the player to come back from Settings, or 0. */
+    private volatile int awaitingPermission;
 
     ProfileInstall(Application application, AndroidSession session) {
         this.application = application;
@@ -60,7 +58,7 @@ final class ProfileInstall implements SpeedSetup {
     }
 
     @Override public boolean available() { return available; }
-    @Override public Step step() { return step; }
+    @Override public Step step() { return progress.step(); }
 
     private boolean needed() {
         try {
@@ -157,7 +155,7 @@ final class ProfileInstall implements SpeedSetup {
     }
 
     @Override public boolean askNow() {
-        if (!available || step != Step.IDLE) return false;
+        if (!available || step() != Step.IDLE) return false;
         var saved = answers();
         if (!shouldAsk(saved, version(), canInstall())) return false;
         // Ask only once more about a permission that closed the app.
@@ -178,12 +176,13 @@ final class ProfileInstall implements SpeedSetup {
     private boolean canInstall() { return application.getPackageManager().canRequestPackageInstalls(); }
 
     @Override public void start() {
-        step = Step.WORKING;
+        int attempt = progress.begin();
         boolean allowed = canInstall();
         answer("yes", !allowed);
-        if (allowed) install();
+        if (allowed) install(attempt);
         else session.withActivity(activity -> {
-            awaitingPermission = true;
+            if (!progress.working(attempt)) return;
+            awaitingPermission = attempt;
             try {
                 activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + application.getPackageName())));
@@ -199,20 +198,16 @@ final class ProfileInstall implements SpeedSetup {
      * to a second page, so its result never says when the player is done.
      */
     void permissionReturned() {
-        if (!awaitingPermission) return;
-        awaitingPermission = false;
-        if (step != Step.WORKING) return;
+        int attempt = awaitingPermission;
+        awaitingPermission = 0;
+        if (!progress.working(attempt)) return;
         answer("yes", false);
-        if (canInstall()) install();
-        else step = Step.NOT_ALLOWED;
+        if (canInstall()) install(attempt);
+        else progress.finish(attempt, Step.NOT_ALLOWED);
     }
 
     @Override public void cancel() {
-        if (committed) return; // Android has it now and reports the outcome itself.
-        awaitingPermission = false;
-        int open = attempt;
-        attempt = -1;
-        step = Step.CANCELLED;
+        int open = progress.cancel();
         if (open >= 0) abandon(open);
     }
 
@@ -235,14 +230,14 @@ final class ProfileInstall implements SpeedSetup {
         }
     }
 
-    private void install() {
+    private void install(int attempt) {
         new Thread(() -> {
             int id = -1;
             try {
                 File apk = new File(application.getApplicationInfo().sourceDir);
                 // One copy for the session, one while Android swaps them, and the prepared code.
                 if (apk.getUsableSpace() < apk.length() * 3) {
-                    step = Step.NO_SPACE;
+                    progress.finish(attempt, Step.NO_SPACE);
                     return;
                 }
                 var params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -252,13 +247,15 @@ final class ProfileInstall implements SpeedSetup {
                     params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
                 }
                 id = installer().createSession(params);
-                attempt = id;
-                committed = false;
+                if (!progress.opened(attempt, id)) {
+                    abandon(id);
+                    return;
+                }
                 try (var open = installer().openSession(id)) {
                     try (var in = new FileInputStream(apk); var out = open.openWrite("base.apk", 0, apk.length())) {
                         byte[] buffer = new byte[1 << 16];
                         for (int read; (read = in.read(buffer)) > 0; ) {
-                            if (attempt != id) return;
+                            if (!progress.working(attempt)) return;
                             out.write(buffer, 0, read);
                         }
                         open.fsync(out);
@@ -268,17 +265,16 @@ final class ProfileInstall implements SpeedSetup {
                         out.write(metadata);
                         open.fsync(out);
                     }
-                    if (attempt != id) return;
                     var result = new Intent(application, Result.class).setAction(STATUS);
-                    committed = true;
                     int flags = PendingIntent.FLAG_UPDATE_CURRENT
                             | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-                    open.commit(PendingIntent.getBroadcast(application, 0, result, flags).getIntentSender());
+                    var receiver = PendingIntent.getBroadcast(application, 0, result, flags).getIntentSender();
+                    if (progress.commit(attempt)) open.commit(receiver);
                 }
             } catch (IOException | RuntimeException failure) {
                 Log.w("OpenGGF", "Could not install again", failure);
                 if (id >= 0) abandon(id);
-                if (attempt == id) finish(id, Step.FAILED);
+                progress.finish(attempt, Step.FAILED);
             }
         }, "OpenGGF speed setup").start();
     }
@@ -302,11 +298,58 @@ final class ProfileInstall implements SpeedSetup {
         return bytes.toByteArray();
     }
 
-    private void finish(int id, Step result) {
-        if (attempt != id) return;
-        attempt = -1;
-        committed = false;
-        step = result;
+    /**
+     * How the latest attempt stands. The player cancels on one thread while another copies, so every change
+     * names its attempt and is refused once that attempt is over.
+     */
+    static final class Progress {
+        private Step step = Step.IDLE;
+        private int attempt;
+        private int session = -1;
+        private boolean committed;
+
+        synchronized Step step() { return step; }
+
+        synchronized int begin() {
+            step = Step.WORKING;
+            session = -1;
+            committed = false;
+            return ++attempt;
+        }
+
+        synchronized boolean working(int id) { return id == attempt && step == Step.WORKING; }
+
+        /** False if the attempt ended first: the caller still owns the session and must abandon it. */
+        synchronized boolean opened(int id, int openSession) {
+            if (!working(id)) return false;
+            session = openSession;
+            return true;
+        }
+
+        /** Whether to hand the session to Android. From then on only Android ends the attempt. */
+        synchronized boolean commit(int id) {
+            if (!working(id)) return false;
+            committed = true;
+            return true;
+        }
+
+        /** The session to abandon, or -1. */
+        synchronized int cancel() {
+            if (committed) return -1;
+            step = Step.CANCELLED;
+            return session;
+        }
+
+        synchronized void finish(int id, Step result) {
+            if (!working(id)) return;
+            step = result;
+            committed = false;
+        }
+
+        /** Android's answer. A late one about an older session is ignored. */
+        synchronized void answered(int answeredSession, Step result) {
+            if (answeredSession == session) finish(attempt, result);
+        }
     }
 
     private void result(Intent intent) {
@@ -318,11 +361,11 @@ final class ProfileInstall implements SpeedSetup {
             case PackageInstaller.STATUS_PENDING_USER_ACTION -> session.withActivity(activity ->
                     activity.startActivity(intent.getParcelableExtra(Intent.EXTRA_INTENT)));
             case PackageInstaller.STATUS_SUCCESS -> { }
-            case PackageInstaller.STATUS_FAILURE_ABORTED -> finish(id,
+            case PackageInstaller.STATUS_FAILURE_ABORTED -> progress.answered(id,
                     detail != null && detail.contains("VERIFICATION") ? Step.BLOCKED : Step.CANCELLED);
-            case PackageInstaller.STATUS_FAILURE_BLOCKED -> finish(id, Step.BLOCKED);
-            case PackageInstaller.STATUS_FAILURE_STORAGE -> finish(id, Step.NO_SPACE);
-            default -> finish(id, detail != null && detail.contains("VERIFICATION") ? Step.BLOCKED : Step.FAILED);
+            case PackageInstaller.STATUS_FAILURE_BLOCKED -> progress.answered(id, Step.BLOCKED);
+            case PackageInstaller.STATUS_FAILURE_STORAGE -> progress.answered(id, Step.NO_SPACE);
+            default -> progress.answered(id, detail != null && detail.contains("VERIFICATION") ? Step.BLOCKED : Step.FAILED);
         }
     }
 

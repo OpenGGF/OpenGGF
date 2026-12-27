@@ -1,5 +1,7 @@
 package com.openggf.android;
 
+import com.openggf.platform.SpeedSetup.Step;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.Properties;
@@ -48,6 +50,35 @@ class ProfileInstallTest {
         assertFalse(ProfileInstall.prepared(code("verify", "install"), 35));
         assertFalse(ProfileInstall.prepared("", 34));
         assertTrue(ProfileInstall.prepared("", 35));
+    }
+
+    @Test void aCancelIsKeptWhereverTheCopyingStands() {
+        var progress = new ProfileInstall.Progress();
+        int first = progress.begin();
+        assertEquals(-1, progress.cancel(), "no session yet");
+        progress.finish(first, Step.NO_SPACE);
+        assertFalse(progress.opened(first, 7), "the worker must abandon its session");
+        assertFalse(progress.commit(first));
+        assertEquals(Step.CANCELLED, progress.step());
+
+        int second = progress.begin();
+        assertFalse(progress.opened(first, 7), "a slow worker cannot join a newer attempt");
+        assertTrue(progress.opened(second, 8));
+        assertEquals(8, progress.cancel());
+        assertFalse(progress.commit(second));
+        assertEquals(Step.CANCELLED, progress.step());
+    }
+
+    @Test void onlyAndroidEndsAnAttemptItHasTaken() {
+        var progress = new ProfileInstall.Progress();
+        int attempt = progress.begin();
+        assertTrue(progress.opened(attempt, 8));
+        assertTrue(progress.commit(attempt));
+        assertEquals(-1, progress.cancel());
+        progress.answered(7, Step.FAILED);
+        assertEquals(Step.WORKING, progress.step());
+        progress.answered(8, Step.BLOCKED);
+        assertEquals(Step.BLOCKED, progress.step());
     }
 
     private static String code(String filter, String reason) {
