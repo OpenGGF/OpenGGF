@@ -8,6 +8,9 @@ is visible on Angel Island's vines, and Boss Rush's Casino Night arena is whole
 again. Sonic CD draws its goal posts and robot generators in every zone and sends
 you to the right boss after the seventh Time Stone. The [changelog](CHANGELOG.0.8.md) describes each change.
 
+Game Setup shows Sonic's icon again if you use the first release (REV00) of
+Sonic 1.
+
 Back up your settings and saves before you update. Time Attack can use your
 0.7 ghosts again.
 

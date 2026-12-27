@@ -97,6 +97,9 @@ for 0.8 need no changes.
 - **Sonic 1's Sonic in Sonic 3 & Knuckles** no longer turns invisible on Angel
   Island's vines and other moving parts of the levels. He uses the nearest
   Sonic 1 pose.
+- **Team icons:** **Game Setup** shows Sonic's icon again when your Sonic 1 ROM is
+  the first release (REV00). Sonic CD's icon, and borrowing Sonic from Sonic CD,
+  no longer wait for a full check of a disc that has already passed.
 - **Solo mod characters:** switching to one no longer leaves followers behind
   from your last team.
 
