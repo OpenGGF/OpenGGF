@@ -1,7 +1,13 @@
 package com.openggf.game;
 
 import com.openggf.control.InputHandler;
+import com.openggf.graphics.MenuPixelFont;
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.PixelFont;
+import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.graphics.TexturedQuadRenderer;
+import com.openggf.platform.gl.GL;
+import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,4 +38,48 @@ class TestMenuDetailsScreen {
         assertEquals("Unsupported [U+1F600]",MenuDetailsScreen.readable("Unsupported 😀"));
     }
 
+    @Test
+    void scrollingReplacesTheRetainedHelpText() throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            var renderer = new TexturedQuadRenderer();
+            var font = new MenuPixelFont();
+            try {
+                renderer.init();
+                font.init("pixel-font.png", renderer);
+                GL.glViewport(0, 0, 320, 224);
+                GL.glEnable(GL.GL_BLEND);
+                GL.glBlendFunc(GL.GL_SRC_ALPHA, GL.GL_ONE_MINUS_SRC_ALPHA);
+                renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, 320, 0, 224));
+                String text = "First line\n" + "More information\n".repeat(30);
+                var screen = new MenuDetailsScreen("Help", text);
+                var first = drawBody(screen, font);
+                var input = new InputHandler();
+                input.handleKeyEvent(GLFW_KEY_RIGHT, GLFW_PRESS);
+                input.refreshLogicalSnapshot();
+                screen.update(input);
+                var scrolled = drawBody(screen, font);
+                assertFalse(java.util.Arrays.equals(first, scrolled), "the old first line must scroll away");
+                var fresh = new MenuDetailsScreen("Help", text);
+                fresh.update(input);
+                assertArrayEquals(drawBody(fresh, font), scrolled);
+            } finally {
+                font.cleanup();
+                renderer.cleanup();
+            }
+        }
+    }
+
+    private static int[] drawBody(MenuDetailsScreen screen, MenuPixelFont font) {
+        font.beginMegaBatch();
+        screen.render(font, 320);
+        font.endMegaBatch();
+        // Exclude the animated button and footer, header and scrollbar.
+        int[] pixels = ScreenshotCapture.captureFramebuffer(320, 224).pixels();
+        int[] firstLine = new int[180 * 10];
+        for (int y = 0; y < 10; y++) {
+            System.arraycopy(pixels, (35 + y) * 320 + 12, firstLine, y * 180, 180);
+        }
+        return firstLine;
+    }
 }
