@@ -1523,7 +1523,8 @@ size, opacity and vibration in the app's device preferences.
 
 On the games shelf, View (Back, Share or Select) on the primary pad opens
 Game Setup and saves and closes it, like Tab. In play, hold View alone for
-one second on any pad to return to the shelf. Another button or trigger
+one second on any pad to return to the shelf, even during fast-forward.
+Pressing another button, pulling a trigger or moving either stick past halfway
 on the same pad cancels the hold until View is released. Release View
 before pressing it to open Game Setup. These shortcuts are fixed.
 

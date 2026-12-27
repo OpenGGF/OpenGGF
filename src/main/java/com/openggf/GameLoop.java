@@ -37,7 +37,6 @@ import com.openggf.level.BigRingReturnState;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelMotionAccess;
 import com.openggf.level.objects.ObjectSpawn;
-import static org.lwjgl.glfw.GLFW.*;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.timer.TimerManager;
@@ -1350,11 +1349,7 @@ public class GameLoop {
             return;
         }
 
-        TraceSessionLauncher visualTraceSession = TraceSessionLauncher.active();
-        if (LevelIterationAdmissionController.shouldVisualTraceOwnEscape(
-                currentGameMode, visualTraceSession,
-                inputHandler.isKeyPressed(GLFW_KEY_ESCAPE))) {
-            visualTraceSession.requestEarlyExit();
+        if (EscapeToMasterTitleController.consumeTraceEscape(currentGameMode, inputHandler)) {
             inputHandler.update();
             return;
         }
@@ -1374,7 +1369,11 @@ public class GameLoop {
             inputHandler.update();
             return;
         }
-        if (!overlayOwnsPause && !titleOwnsEscape) escapeToMasterTitleController.update(currentGameMode, inputHandler);
+        if (!overlayOwnsPause && !titleOwnsEscape
+                && escapeToMasterTitleController.update(currentGameMode, inputHandler)) {
+            inputHandler.update();
+            return;
+        }
         if (GameLoopPauseInput.acceptsRecordingControls(currentGameMode, overlayOwnsPause || demoOwnsInput(), gameState)) {
             userRecordingControls.updateLevelControlInput(inputHandler);
         }

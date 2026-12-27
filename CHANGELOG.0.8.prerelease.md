@@ -11,7 +11,8 @@ under the matching area heading; see the
   Sonic 2's 2P level select after a game over.
 - **Hold View** (Back, Share or Select) on any controller for one second
   to return to the games shelf, just like holding Escape. Pressing another
-  button on that pad cancels the hold.
+  button, pulling a trigger or moving either stick past halfway on that pad
+  cancels the hold.
 - **Linux on Wayland** now opens the game window when you start with
   borderless or exclusive fullscreen saved.
 - **Sonic 3 & Knuckles** can start a new act after you leave a demo while

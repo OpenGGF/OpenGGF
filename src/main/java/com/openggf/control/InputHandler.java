@@ -300,7 +300,7 @@ public class InputHandler {
 		Map<Integer, PhysicalGamepad> current = new LinkedHashMap<>(devices.size() * 2);
 		for (int i = 0, n = devices.size(); i < n; i++) {
 			GamepadStateSource.DeviceState device = devices.get(i);
-			ViewHold.observe(viewHolds, device);
+			ViewHold.observe(viewHolds, device, timestamp);
 			PhysicalGamepad next = new PhysicalGamepad(device.joystickId(), device.name(), device.buttons(), device.axes());
 			PhysicalGamepad previous = sceneGamepads.get(next.deviceId());
 			// A newly connected held device establishes a baseline, not an attack.
@@ -317,6 +317,8 @@ public class InputHandler {
 		sceneGamepads.putAll(current);
 		lastTrackedSceneDevices = devices;
 	}
+
+	long monotonicNanos() { return monotonicClock.getAsLong(); }
 
 	ViewHold viewHold() {
 		if (viewHolds.isEmpty() || !inputBindings.controllerEnabled() || gamepadSuppressed || exclusiveHeldInput != null) return null;

@@ -363,8 +363,10 @@ field opens the file browser. Mods requires explicit Apply to save drafts.
 
 Hold **Escape** or hold **View** (Back, Share or Select) on any controller
 for one second to return to the games shelf. The bar at the top fills as
-you hold. Pressing another button on that pad cancels the hold until you
-release View. Once on the shelf, release View and press it again to open
+you hold. View still takes a full second during fast-forward. Pressing
+another button, pulling a trigger or moving either stick past halfway on
+that pad cancels the hold until you release View. Once on the shelf,
+release View and press it again to open
 **Game Setup**.
 
 A tap of Escape shows the hint. A tap of View does nothing in normal play.

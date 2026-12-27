@@ -145,11 +145,14 @@ class TestMasterTitleScreenLayout {
     void returningWithSecondaryViewHeldCannotOpenSetupWhenThatPadBecomesPrimary() {
         var screen = activeScreen();
         var source = new FakeGamepadStateSource();
-        var input = new InputHandler(InputBindingFactory.standaloneSupplier(), source);
+        var clock = new java.util.concurrent.atomic.AtomicLong();
+        var input = new InputHandler(InputBindingFactory.standaloneSupplier(), source, clock::get);
         var held = GamepadStateSource.DeviceState.connected(2, "pad", buttons(GLFW_GAMEPAD_BUTTON_BACK), 0f, 0f);
         source.setDevices(GamepadStateSource.DeviceState.connected(1, "pad", buttons(), 0f, 0f), held);
         var controller = new com.openggf.EscapeToMasterTitleController(() -> false, () -> {});
+        input.pollPhysicalGamepads();
         for (int i = 0; i < com.openggf.EscapeToMasterTitleController.HOLD_FRAMES; i++) {
+            clock.addAndGet(16_666_667L);
             input.refreshLogicalSnapshot();
             controller.update(GameMode.LEVEL, input);
             input.update();
