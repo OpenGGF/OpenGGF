@@ -27,7 +27,7 @@ import typinghog.save.LaunchIntent;
  * {@code intent.txt} (and the hub's own copy) and calls {@code startStockAct}; an act in another
  * game, or one needing a different team, saves {@code pending.txt} and {@code relaunch}es, and
  * the reopened hub continues straight into it. When the course returns, the hub reads and
- * deletes {@code result.txt}, merges it into {@code profile.txt} and shows the results.
+ * saves the merged profile before retiring {@code result.txt} and the launch details.
  *
  * <p>Debug commands ({@link #debugJump}): {@code title}, {@code menu}, {@code story[:game]},
  * {@code arcade}, {@code endless}, {@code rush}, {@code school}, {@code drill:NAME},
@@ -60,6 +60,7 @@ public final class HubScene implements ModScene, DebuggableScene {
     boolean leaving;
     long leaveTick;
     private Handoff.Pending pendingStart;
+    private boolean pendingResult;
     private long pendingAt;
     private String injected = "";
     private boolean injectedAccept;
@@ -123,14 +124,20 @@ public final class HubScene implements ModScene, DebuggableScene {
 
         ActResult result = returnSlot.take(() ->
                 ctx.storage().read(ActResult.FILE).map(HubScene::decodeResult).orElse(null));
-        ctx.storage().delete(ActResult.FILE);
+        pendingResult = result != null;
         Handoff.Pending pending = ctx.storage().read(Handoff.PENDING).map(Handoff.Pending::decode).orElse(null);
         ctx.storage().delete(Handoff.PENDING);
         if (result != null) {
             LaunchIntent launched = ctx.storage().read(Handoff.LAUNCHED).map(HubScene::decodeIntent).orElse(null);
-            ctx.storage().delete(Handoff.LAUNCHED);
+            // A restart between the profile write and result cleanup must not award it twice.
+            if (launched != null && profile.alreadyMerged(launched.seed())) {
+                retireResult();
+                go(title);
+                return;
+            }
             sessionPerfectCombo = result.perfectCombo();
             ResultMerge.Outcome outcome = ResultMerge.merge(profile, result, launched);
+            if (launched != null) profile.markMerged(launched.seed());
             Handoff.Rush rushState = ctx.storage().read(Handoff.RUSH).map(Handoff.Rush::decode).orElse(null);
             save();
             results.show(this, outcome, rushState);
@@ -208,9 +215,21 @@ public final class HubScene implements ModScene, DebuggableScene {
     }
 
     void save() {
-        if (ctx != null && !profile.save(text -> ctx.storage().write(Profile.FILE, text))) {
+        if (ctx == null) return;
+        if (!profile.save(text -> ctx.storage().write(Profile.FILE, text))) {
             toast(msg("toast.save_failed"), Gfx.RED);
+        } else if (pendingResult) {
+            retireResult();
         }
+    }
+
+    private void retireResult() {
+        if (!ctx.storage().delete(ActResult.FILE) && ctx.storage().list().contains(ActResult.FILE)) {
+            toast(msg("toast.save_failed"), Gfx.RED);
+            return;
+        }
+        ctx.storage().delete(Handoff.LAUNCHED);
+        pendingResult = false;
     }
 
     com.openggf.mods.ModMessages messages() { return ctx.messages(); }
@@ -376,6 +395,10 @@ public final class HubScene implements ModScene, DebuggableScene {
      */
     private boolean start(LaunchIntent.Mode mode, String g, int zone, int act, int bossStars, boolean mayRelaunch,
                           boolean demo) {
+        if (pendingResult) {
+            save();
+            if (pendingResult) return false;
+        }
         if (!available(g)) {
             refuse(msg("toast.need_rom", java.util.Map.of("game", gameName(g))));
             return false;

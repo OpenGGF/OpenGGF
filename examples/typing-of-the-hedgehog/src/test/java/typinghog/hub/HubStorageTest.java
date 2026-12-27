@@ -22,7 +22,8 @@ class HubStorageTest {
     private boolean launched;
     private final SceneStorage storage = (SceneStorage) Proxy.newProxyInstance(getClass().getClassLoader(),
             new Class<?>[]{SceneStorage.class}, (proxy, call, args) -> switch (call.getName()) {
-                case "read" -> Optional.empty();
+                case "read" -> args[0].equals(Profile.FILE) && reject.equals("read")
+                        ? Optional.empty() : Optional.ofNullable(files.get(args[0]));
                 case "list" -> List.copyOf(files.keySet());
                 case "delete" -> files.remove(args[0]) != null;
                 case "write" -> {
@@ -41,7 +42,13 @@ class HubStorageTest {
             new Class<?>[]{SceneContext.class}, (proxy, call, args) -> switch (call.getName()) {
                 case "storage" -> storage;
                 case "messages" -> messages;
-                case "keyPressed" -> false;
+                case "keyPressed", "keyboardLayoutAvailable" -> false;
+                case "width" -> 320;
+                case "height" -> 224;
+                case "currentLaunch" -> null;
+                case "art", "audio" -> Proxy.newProxyInstance(getClass().getClassLoader(),
+                        new Class<?>[]{call.getReturnType()}, (ignored, method, params) ->
+                                method.getName().equals("availableGames") ? List.of("s1") : null);
                 case "input" -> com.openggf.control.LogicalInputSnapshot.neutral();
                 case "startStockAct", "relaunch" -> { launched = true; yield false; }
                 default -> throw new AssertionError(call);
@@ -53,8 +60,9 @@ class HubStorageTest {
     }
     private HubScene hub() throws Exception {
         var plan = new SectionPlan("s1", 0, 0, SectionPlan.Mode.GROUND);
-        HubScene hub = new HubScene(new CourseAssets(null, null, Map.of(), Map.of(), Map.of(), Map.of(),
-                Map.of(), Map.of(plan.key(), plan)), null);
+        HubScene hub = new HubScene(new CourseAssets(new typinghog.core.Lexicon(), null, Map.of(), Map.of(), Map.of(), Map.of(),
+                Map.of(), Map.of(plan.key(), plan)), new HubAssets("", "", "", "",
+                "= A\n" + "#####\n".repeat(9), ""));
         set(hub, "ctx", context);
         hub.profile = Profile.decode(null);
         hub.games = List.of("s1");
@@ -65,10 +73,39 @@ class HubStorageTest {
     @Test void unreadableProfileSurvivesASettingsChange() throws Exception {
         HubScene hub = hub();
         files.put(Profile.FILE, "unreadable");
+        reject = "read";
         hub.profile = HubScene.readProfile(storage);
         hub.profile.keyboardConfirmed(true);
         hub.save();
         assertEquals("unreadable", files.get(Profile.FILE));
+    }
+
+    @Test void failedProfileWriteKeepsResultAndDifficultyUntilRetry() throws Exception {
+        var hub = hub();
+        var result = new typinghog.save.ActResult(LaunchIntent.Mode.STORY, "s1", 0, 0, true, 5000, 40.0,
+                0.95, 12, 30, 1, 2, 9, "B", 1000, false, "a:100,b:100", "q:10");
+        var intent = Handoff.intent(result.mode(), "s1", 0, 0, hub.profile, 1, 123L);
+        files.put(typinghog.save.ActResult.FILE, result.encode());
+        files.put(Handoff.LAUNCHED, intent.encode());
+        reject = Profile.FILE;
+        hub.enter(context);
+        assertEquals(1, hub.profile.actsPlayed());
+        assertEquals(result.encode(), files.get(typinghog.save.ActResult.FILE));
+        assertEquals(intent.encode(), files.get(Handoff.LAUNCHED));
+        assertFalse(hub.play(LaunchIntent.Mode.ARCADE, "s1", 0, 0, 1));
+        assertFalse(launched);
+        reject = "";
+        hub.save();
+        assertEquals(1, HubScene.readProfile(storage).actsPlayed());
+        assertFalse(files.containsKey(typinghog.save.ActResult.FILE));
+        assertFalse(files.containsKey(Handoff.LAUNCHED));
+        // Simulate a restart after committing the profile but before deleting the handoff.
+        files.put(typinghog.save.ActResult.FILE, result.encode());
+        files.put(Handoff.LAUNCHED, intent.encode());
+        var reopened = hub();
+        reopened.enter(context);
+        assertEquals(1, reopened.profile.actsPlayed());
+        assertFalse(files.containsKey(typinghog.save.ActResult.FILE));
     }
 
     @Test void missingLaunchDataStopsTheAct() throws Exception {
