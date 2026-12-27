@@ -181,15 +181,25 @@ public class LegalDisclaimerScreen {
         renderer.drawTexture(solidWhiteTextureId, 0, 0, backdropWidthForWidth(logicalWidth), SCREEN_H,
                 0f, 0f, 0f, 1f);
 
-        // Page chrome, body and prompt share the font atlas, so one mega-batch draws them.
+        refreshLocalizedBody();
         font.beginMegaBatch();
+        if (font instanceof MenuPixelFont menu) {
+            menu.drawStaticPage(new Page(logicalWidth, bodyPage, localeRevision, textRevision), this::drawPage);
+        } else {
+            drawPage();
+        }
+        drawFooter();
+        font.endMegaBatch();
+    }
+
+    private record Page(int width, int number, long locale, long metrics) { }
+
+    private void drawPage() {
         MenuChrome.background(font, backdropWidthForWidth(logicalWidth));
         MenuChrome.header(font, backdropWidthForWidth(logicalWidth), UiMessages.text("legal.header"), UiMessages.text("legal.fan_project"));
         int origin = nativeOriginForWidth(logicalWidth);
         MenuChrome.descriptionBox(font, origin + 12, BODY_START_Y - 6, SCREEN_W - 24,
                 PROMPT_Y - BODY_START_Y - 1, List.of(), List.of());
-
-        refreshLocalizedBody();
 
         // Body — iterate cached wrapped lines (computed once at init).
         int bodyY = BODY_START_Y + (font instanceof MenuPixelFont menu ? menu.lineMetrics(BODY_SCALE).above() : 0);
@@ -205,9 +215,6 @@ public class LegalDisclaimerScreen {
                     MenuChrome.TEXT[0], MenuChrome.TEXT[1], MenuChrome.TEXT[2], 1f);
             bodyY += bodyLineHeight();
         }
-
-        drawFooter();
-        font.endMegaBatch();
     }
 
     private boolean hasNextPage() {

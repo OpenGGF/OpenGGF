@@ -35,11 +35,8 @@ public class TexturedQuadRenderer {
 
     // Per-vertex color batch resources (lazy-initialized)
     private ShaderProgram coloredShader;
-    private int coloredVao;
-    private int coloredVbo;
+    private final ColoredBatch stream = new ColoredBatch();
     private long coloredRevision;
-    private int coloredTexture;
-    private int coloredQuads;
     private int coloredProjectionLocation;
     private int coloredTextureLocation;
     private FloatBuffer coloredVertexBuffer;
@@ -199,33 +196,73 @@ public class TexturedQuadRenderer {
             return;
         }
 
-        ensureColoredInit();
-        ensureColoredVertexCapacity(quadCount * COLORED_QUAD_FLOATS);
         coloredRevision++;
-        coloredQuads = 0;
-        submitColored(textureId, vertexData, quadCount);
-        coloredTexture = textureId;
-        coloredQuads = quadCount;
+        uploadColored(stream, textureId, vertexData, quadCount);
     }
 
     long coloredRevision() { return coloredRevision; }
 
     /** Only the most recent upload can still be resident in this renderer's stream buffer. */
     boolean replayColored(long revision, int texture) {
-        if (revision != coloredRevision || texture != coloredTexture || coloredQuads == 0) return false;
-        submitColored(texture, null, coloredQuads);
+        if (revision != coloredRevision || texture != stream.texture || stream.quads == 0) return false;
+        replayColored(stream);
         return true;
     }
 
-    private void submitColored(int textureId, float[] vertexData, int quadCount) {
+    /** A separately resident batch shares the shader and current projection with the stream. */
+    static final class ColoredBatch {
+        private int vao, vbo, texture, quads;
+
+        private void init() {
+            vao = glGenVertexArrays();
+            vbo = glGenBuffers();
+
+            glBindVertexArray(vao);
+            glBindBuffer(GL_ARRAY_BUFFER, vbo);
+            glBufferData(GL_ARRAY_BUFFER, (long) COLORED_QUAD_FLOATS * Float.BYTES, GL_DYNAMIC_DRAW);
+
+            int stride = 8 * Float.BYTES;
+            glEnableVertexAttribArray(0);
+            glVertexAttribPointer(0, 2, GL_FLOAT, false, stride, 0);
+            glEnableVertexAttribArray(1);
+            glVertexAttribPointer(1, 2, GL_FLOAT, false, stride, 2L * Float.BYTES);
+            glEnableVertexAttribArray(2);
+            glVertexAttribPointer(2, 4, GL_FLOAT, false, stride, 4L * Float.BYTES);
+
+            glBindVertexArray(0);
+            glBindBuffer(GL_ARRAY_BUFFER, 0);
+        }
+
+        void cleanup() {
+            if (vao != 0) glDeleteVertexArrays(vao);
+            if (vbo != 0) glDeleteBuffers(vbo);
+            vao = vbo = quads = 0;
+        }
+    }
+
+    void uploadColored(ColoredBatch batch, int texture, float[] vertices, int quads) {
+        ensureColoredInit();
+        ensureColoredVertexCapacity(quads * COLORED_QUAD_FLOATS);
+        if (batch.vao == 0) batch.init();
+        batch.quads = 0;
+        submitColored(batch, texture, vertices, quads);
+        batch.texture = texture;
+        batch.quads = quads;
+    }
+
+    void replayColored(ColoredBatch batch) {
+        submitColored(batch, batch.texture, null, batch.quads);
+    }
+
+    private void submitColored(ColoredBatch batch, int textureId, float[] vertexData, int quadCount) {
         coloredShader.use();
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, textureId);
         glUniform1i(coloredTextureLocation, 0);
 
-        glBindVertexArray(coloredVao);
-        glBindBuffer(GL_ARRAY_BUFFER, coloredVbo);
+        glBindVertexArray(batch.vao);
+        glBindBuffer(GL_ARRAY_BUFFER, batch.vbo);
 
         if (vertexData != null) {
             coloredVertexBuffer.clear();
@@ -243,7 +280,6 @@ public class TexturedQuadRenderer {
     }
 
     public void cleanup() {
-        coloredQuads = 0;
         coloredRevision++;
         if (shader != null) {
             shader.cleanup();
@@ -261,12 +297,7 @@ public class TexturedQuadRenderer {
         if (coloredShader != null) {
             coloredShader.cleanup();
         }
-        if (coloredVao != 0) {
-            glDeleteVertexArrays(coloredVao);
-        }
-        if (coloredVbo != 0) {
-            glDeleteBuffers(coloredVbo);
-        }
+        stream.cleanup();
         if (coloredVertexBuffer != null) {
             MemoryUtil.memFree(coloredVertexBuffer);
             coloredVertexBuffer = null;
@@ -337,25 +368,7 @@ public class TexturedQuadRenderer {
             coloredProjectionLocation = glGetUniformLocation(coloredShader.getProgramId(), "ProjectionMatrix");
             coloredTextureLocation = glGetUniformLocation(coloredShader.getProgramId(), "Texture");
 
-            coloredVao = glGenVertexArrays();
-            coloredVbo = glGenBuffers();
-
-            glBindVertexArray(coloredVao);
-            glBindBuffer(GL_ARRAY_BUFFER, coloredVbo);
-            glBufferData(GL_ARRAY_BUFFER, (long) COLORED_QUAD_FLOATS * Float.BYTES, GL_DYNAMIC_DRAW);
             coloredAllocatedCapacity = COLORED_QUAD_FLOATS;
-
-            int stride = 8 * Float.BYTES;
-            glEnableVertexAttribArray(0);
-            glVertexAttribPointer(0, 2, GL_FLOAT, false, stride, 0);
-            glEnableVertexAttribArray(1);
-            glVertexAttribPointer(1, 2, GL_FLOAT, false, stride, 2L * Float.BYTES);
-            glEnableVertexAttribArray(2);
-            glVertexAttribPointer(2, 4, GL_FLOAT, false, stride, 4L * Float.BYTES);
-
-            glBindVertexArray(0);
-            glBindBuffer(GL_ARRAY_BUFFER, 0);
-
             coloredVertexBuffer = MemoryUtil.memAllocFloat(COLORED_QUAD_FLOATS);
 
             if (cachedProjectionMatrix != null) {

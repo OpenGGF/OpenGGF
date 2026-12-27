@@ -136,6 +136,8 @@ under the matching area heading; see the
   draw their tiles in batches to cut down on stalls. Native widescreen mode
   reuses temporary drawing lists when loading levels, including after a
   Sonic CD time warp.
+- **Legal Notice and help pages** reuse the background and text on the
+  graphics card while the page stays the same. Prompts still animate.
 
 - On Android, skip excess audio still waiting in the engine after a stall.
   Drop stale sound when another app takes audio focus.

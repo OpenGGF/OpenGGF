@@ -7,13 +7,18 @@ import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.mods.ui.MenuTheme;
+import com.openggf.platform.gl.GL;
+import com.openggf.platform.gl.GlDriver;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.lang.reflect.Proxy;
+import java.nio.FloatBuffer;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -61,6 +66,40 @@ class TestLegalDisclaimerRendering {
                 assertEquals(MenuTheme.CAP_EDGE, ready.argb(action.x(), action.y()));
                 assertEquals(MenuTheme.CAP_EDGE, halfway.argb(language.x(), language.y()));
             } finally {
+                screen.cleanup();
+            }
+        }
+    }
+
+    @Test
+    void unchangedPageKeepsItsVerticesWhileThePromptCanStillDraw() {
+        try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            var screen = new LegalDisclaimerScreen(new FadeManager());
+            var driver = GL.driver();
+            int[] uploaded = {0};
+            try {
+                screen.initialize();
+                glViewport(0, 0, 320, 224);
+                screen.setProjectionMatrix(OrthoMatrix.ortho2D(0, 320, 0, 224));
+                GL.install((GlDriver) Proxy.newProxyInstance(GlDriver.class.getClassLoader(),
+                        new Class<?>[]{GlDriver.class}, (proxy, method, args) -> {
+                            if (method.getName().equals("glBufferData") && args[1] instanceof FloatBuffer vertices)
+                                uploaded[0] += vertices.remaining();
+                            return method.invoke(driver, args);
+                        }));
+                var first = draw(screen);
+                int cold = uploaded[0];
+                uploaded[0] = 0;
+                assertArrayEquals(first.pixels(), draw(screen).pixels());
+                assertTrue(uploaded[0] < cold / 2, "repeated page uploaded " + uploaded[0] + " of " + cold + " floats");
+
+                screen.setViewportWidth(400);
+                uploaded[0] = 0;
+                draw(screen);
+                assertTrue(uploaded[0] >= cold, "the wider page must rebuild its background and body");
+            } finally {
+                GL.install(driver);
                 screen.cleanup();
             }
         }

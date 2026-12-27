@@ -52,6 +52,11 @@ public final class MenuPixelFont extends PixelFont {
     private TextLanguage language;
     private boolean batching;
     private int activeTexture;
+    // One page, in draw order: compact background, bold title, compact body.
+    private final TexturedQuadRenderer.ColoredBatch[] page = new TexturedQuadRenderer.ColoredBatch[3];
+    private Object pageKey;
+    private int pageSize;
+    private boolean recordingPage;
     private Object replayKey;
     private long replayRevision;
     private float[] vertices = new float[TexturedQuadRenderer.COLORED_QUAD_FLOATS * 64];
@@ -82,6 +87,7 @@ public final class MenuPixelFont extends PixelFont {
      * A pinned font suits text shown in its own language, such as a language picker.
      */
     public void setLanguage(TextLanguage language) {
+        pageKey = null;
         this.language = language;
     }
 
@@ -347,6 +353,40 @@ public final class MenuPixelFont extends PixelFont {
     }
 
     /**
+     * Keep a static page inside a larger batch. The caller keys layout and content changes
+     * and draws animated controls afterwards. A glyph atlas page can be evicted, so any
+     * non-native run or extra texture switch disqualifies the whole page.
+     */
+    public void drawStaticPage(Object key, Runnable draw) {
+        if (!batching || menuRenderer == null || recordingPage
+                || clipLeft != Integer.MIN_VALUE || clipRight != Integer.MAX_VALUE) {
+            draw.run();
+            return;
+        }
+        if (key.equals(pageKey)) {
+            if (pageSize == 0) {
+                draw.run();
+                return;
+            }
+            flushActiveBatch();
+            for (int i = 0; i < pageSize; i++) menuRenderer.replayColored(page[i]);
+            return;
+        }
+        flushActiveBatch();
+        pageKey = null;
+        pageSize = 0;
+        recordingPage = true;
+        try {
+            draw.run();
+            flushActiveBatch();
+            if (!recordingPage) pageSize = 0;
+            pageKey = key;
+        } finally {
+            recordingPage = false;
+        }
+    }
+
+    /**
      * Reuse an unchanged standalone batch while its vertices still occupy the VBO.
      * Never replay a partial batch or a dynamic glyph page, whose slots may change.
      */
@@ -469,7 +509,14 @@ public final class MenuPixelFont extends PixelFont {
             quads = kept;
         }
         if (quads != 0) {
-            menuRenderer.drawColoredTextureBatch(activeTexture, vertices, quads);
+            if (recordingPage && pageSize < page.length
+                    && (activeTexture == compactTexture || activeTexture == fullTexture)) {
+                if (page[pageSize] == null) page[pageSize] = new TexturedQuadRenderer.ColoredBatch();
+                menuRenderer.uploadColored(page[pageSize++], activeTexture, vertices, quads);
+            } else {
+                recordingPage = false;
+                menuRenderer.drawColoredTextureBatch(activeTexture, vertices, quads);
+            }
             quads = 0;
         }
         activeTexture = 0;
@@ -483,6 +530,10 @@ public final class MenuPixelFont extends PixelFont {
 
     @Override
     public void cleanup() {
+        for (var batch : page) if (batch != null) batch.cleanup();
+        pageKey = null;
+        pageSize = 0;
+        recordingPage = false;
         replayKey = null;
         // Cleanup deliberately drops queued text; it must not draw while tearing down GL.
         batching = false;
