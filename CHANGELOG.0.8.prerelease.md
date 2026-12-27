@@ -39,6 +39,13 @@ under the matching area heading; see the
   in Palmtree Panic act 2's past.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
+- **When OpenGGF closes after an error, the next launch says so.** On Windows,
+  Linux and macOS, an error the crash page cannot show (running out of memory, a
+  stack overflow, or a second error while the crash page is open) used to close
+  the game with no message and no file. It now saves a crash report in
+  `crash-reports/` first, and the games menu names the report the next time you
+  start OpenGGF, in every menu language. Quitting normally or ending the
+  process does not count.
 - **Stardust Speedway Act 3 in widescreen:** the background street lamps hold still
   with the rest of the picture near the ends of the act. They used to slide.
 - **Sonic 3 & Knuckles save select:** opening save select a second time after

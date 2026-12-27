@@ -320,6 +320,18 @@ class TestMasterTitleHub {
         assertTrue(String.join(" ", screen.errorPageLayout().detail()).contains("could not be saved"));
     }
 
+    @Test void theLaunchAfterAFatalExitNamesItsReport() {
+        var screen = screen();
+        screen.showPreviousExit("~/OpenGGF/crash-reports/crash-20261226-120000-000.txt");
+        assertTrue(screen.errorPageOpenForTest());
+        assertNull(screen.errorPageLayout().locate());
+        String detail = String.join(" ", screen.errorPageLayout().detail());
+        assertTrue(detail.contains("closed after an error"), detail);
+        assertTrue(detail.contains("crash-20261226-120000-000.txt"), detail);
+        press(screen, GLFW_KEY_ENTER);
+        assertFalse(screen.errorPageOpenForTest());
+    }
+
     static void press(MasterTitleScreen screen, int key) {
         var input = new InputHandler();
         input.handleKeyEvent(key, GLFW_PRESS);

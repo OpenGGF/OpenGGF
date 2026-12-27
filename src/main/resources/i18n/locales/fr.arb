@@ -12181,6 +12181,62 @@
       "reviewed": false
     }
   },
+  "hub.previous_exit.page_caps": "OPENGGF S’EST FERMÉ",
+  "@hub.previous_exit.page_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "340c94ea500511468b362f4c3e9ab8e25d49676a2c72478ef9ae5e77aecda9cf",
+      "reviewed": false
+    }
+  },
+  "hub.previous_exit.title_caps": "APRÈS UNE ERREUR",
+  "@hub.previous_exit.title_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "3263541294b59cec9e72267674f8999c0346a6b91db809046ab13b2850c508c5",
+      "reviewed": false
+    }
+  },
+  "hub.previous_exit.detail": "OpenGGF s’est fermé après une erreur la dernière fois. Un rapport a été enregistré : {report}",
+  "@hub.previous_exit.detail": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "563e0e2139d50fa78144e282de0a449afbaa7f477ec4c4e5a6051045339cf98a",
+      "reviewed": false
+    }
+  },
+  "hub.mod_fault.page_caps": "MOD ARRÊTÉ",
+  "@hub.mod_fault.page_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "c7a3520216b2b2334b15f4409a3283b8c01d6d040bc168003d7baae1919ba69d",
+      "reviewed": false
+    }
+  },
+  "hub.mod_fault.title_caps": "MOD DÉSACTIVÉ",
+  "@hub.mod_fault.title_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "3eaaf043de81914068391063a869900fdd89189bbdb78c67a7fd183c9c90b02f",
+      "reviewed": false
+    }
+  },
+  "hub.mod_fault.detail": "{mod} a cessé de fonctionner et a donc été désactivé. Un rapport a été enregistré : {report}",
+  "@hub.mod_fault.detail": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "f92ff2c9b91f1f1a9758d3ae5b31d903aa59b5ded545595c1a8b649e6f57cd57",
+      "reviewed": false
+    }
+  },
+  "hub.mod_fault.detail_unsaved": "{mod} a cessé de fonctionner et a donc été désactivé. Le rapport n’a pas pu être enregistré ; il figure dans le journal.",
+  "@hub.mod_fault.detail_unsaved": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "5cc75dbd30733333cda9362e0d5f1a378f4e1e0b091bd3f04358f27674c4ba45",
+      "reviewed": false
+    }
+  },
   "hub.ui.unable_to_start_caps": "IMPOSSIBLE DE DÉMARRER",
   "@hub.ui.unable_to_start_caps": {
     "x-openggf": {
