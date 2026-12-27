@@ -55,6 +55,7 @@ under the matching area heading; see the
   The hammer drops at its original speed after the last hit.
 - **Emerald Hill in Sonic 2** makes Eggman laugh at either player getting hurt. Jumping alone no longer triggers it.
 - **Chemical Plant Act 2** starts the flood when the camera reaches the shaft, even if the player has run ahead.
+- **Chemical Plant in Sonic 2** lets Eggman finish laughing or reacting to a hit before returning to normal.
 - **Team icons:** Game Setup shows Sonic's icon again when your Sonic 1 cartridge is
   the first release (REV00). Sonic CD's icon, and borrowing CD Sonic, no longer
   wait for the whole disc to be checked again once it has passed.
