@@ -255,6 +255,7 @@ public final class CatalogueShelf implements ModShelf {
         Set<String> claimed = client.claimed();
         var ids = new ArrayList<String>();
         if (shelf.index() != null) shelf.index().releases().forEach(item -> ids.add(item.id()));
+        if (client == official) ids.removeAll(CatalogueClient.GAME_ONLY);
         for (String id : shelf.installed().keySet()) if (!ids.contains(id)) ids.add(id);
         var entries = new ArrayList<Entry>();
         for (String id : ids) {

@@ -522,6 +522,15 @@ class TestCatalogueShelf {
         fails(Failure.WITHDRAWN, () -> shelf.importFile(download(first), new Transfer()));
     }
 
+    @Test void timeAttackNeverComesFromTheStoreOrAFile() throws Exception {
+        Package racing = pack("time-attack", 9, "s3k", Kind.GAME, "");
+        publish(1, racing, List.of());
+        assertTrue(shelf.refresh(new Transfer()).entries().isEmpty());
+        fails(Failure.NOT_SUPPORTED, () -> shelf.importFile(download(racing), new Transfer()));
+        assertThrows(ShelfException.class, () -> client(now, BUILD, "java", Set.of(), this::open).install(racing.release(), null));
+        assertTrue(shelf.launchable().isEmpty());
+    }
+
     @Test void importsAnExpiredDownloadWithoutAConnectionAndRefusesAnyChangeToIt() throws Exception {
         Path file = download(first);
         byte[] good = Files.readAllBytes(file);
@@ -705,6 +714,7 @@ class TestCatalogueShelf {
         assertEquals("windows", CatalogueDevice.platform("Substrate VM", true, "Windows 11"));
         assertEquals("linux", CatalogueDevice.platform("Substrate VM", true, "Linux"));
         assertEquals(new SemanticVersion(0, 0, 0), CatalogueDevice.engine("dev"));
+        assertEquals(BUILD, CatalogueDevice.engine(ENGINE + "-store-test"));
         assertTrue(CatalogueDevice.current().engine().compareTo(new SemanticVersion(0, 8, 0)) > 0);
     }
 
@@ -782,6 +792,49 @@ class TestCatalogueShelf {
         assertEquals("Sample 1.0.0", refused.needs());
     }
 
+    /** Signs what the feed holds with another list key, as after a planned change of key. */
+    private void resign(KeyPair key) throws Exception { feed.put("catalogue.sig", sign(key, feed.get("catalogue.json"))); }
+
+    private CatalogueShelf pinned(KeyPair... listKeys) {
+        var lists = java.util.Arrays.stream(listKeys).map(key -> CatalogueVerifier.ed25519(key.getPublic())).toList();
+        var codes = CatalogueVerifier.anyOf(List.of(
+                CatalogueVerifier.ed25519(code.getPublic()), CatalogueVerifier.ed25519(spare.getPublic())));
+        return new CatalogueShelf(new CatalogueClient(state, this::open, new CatalogueVerifier(CatalogueVerifier.anyOf(lists),
+                codes, state), Clock.fixed(now, ZoneOffset.UTC), Set.of(), true, new CatalogueDevice(BUILD, "java")),
+                null, mods, game -> true, Set.of());
+    }
+
+    @Test void aPlannedChangeOfBothKeysKeepsModsAndWithdrawals() throws Exception {
+        KeyPair next = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        String gone = "a".repeat(64);
+        publish(1, first, List.of(gone));
+        var player = pinned(list, next);
+        player.install(only(player.refresh(new Transfer())), new Transfer());
+
+        // The new keys sign from here on. This player's build already knew them.
+        Package second = pack(2);
+        publishAll(2, List.of(official(second.release(), spare, ENGINE, Map.of())), List.of(second));
+        resign(next);
+        assertTrue(player.refresh(new Transfer()).offline(), "a withdrawal went missing");
+        byte[] json = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, 3, now.plusSeconds(3600).toString(),
+                List.of(second.release()), List.of(gone), List.of(), List.of(official(second.release(), spare, ENGINE, Map.of()))).encode();
+        feed.put("catalogue.json", json);
+        resign(next);
+        Entry update = only(player.refresh(new Transfer()));
+        assertEquals(State.UPDATE_AVAILABLE, update.state());
+        assertInstanceOf(ModDescriptor.class, player.launchable().getFirst(), "installed under the old keys");
+
+        // A later build puts the new key first, and still reads what the old one signed.
+        var later = pinned(next, list);
+        assertInstanceOf(ModDescriptor.class, later.launchable().getFirst());
+        later.install(only(later.refresh(new Transfer())), new Transfer());
+        assertEquals("2.0.0", ((ModDescriptor) later.launchable().getFirst()).manifest().version().toString());
+
+        // A build which never had the new key keeps what it has, and takes nothing more.
+        var old = pinned(list);
+        assertThrows(ShelfException.class, () -> old.refresh(new Transfer()));
+    }
+
     @Test void aListInAFormThisBuildCannotReadStillKeepsItsWithdrawals() throws Exception {
         installFirst();
         String gone = "a".repeat(64);
@@ -801,8 +854,10 @@ class TestCatalogueShelf {
         assertTrue(shelf.refresh(new Transfer()).offline(), "an older list");
         publish(6, first, List.of());
         assertTrue(shelf.refresh(new Transfer()).offline(), "a withdrawal went missing");
-        assertArrayEquals(unreadable, Files.readAllBytes(saved));
         publish(5, first, List.of(gone));
+        assertTrue(shelf.refresh(new Transfer()).offline(), "another list under the same number");
+        assertArrayEquals(unreadable, Files.readAllBytes(saved));
+        publish(6, first, List.of(gone));
         assertEquals(State.INSTALLED, only(shelf.refresh(new Transfer())).state());
 
         unreadable[70] ^= 1; // Not what our key signed, so what it withdrew is unknown.

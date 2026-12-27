@@ -376,6 +376,19 @@ class TestMarketplaceBoot {
         }
     }
 
+    /** Online results depend on it, and a room only compares the engine build. */
+    @Test void timeAttackIsNeverReplacedEvenByANewerSignedVersion() throws Exception {
+        feed.publish(Files.write(temp.resolve("time-attack.jar"), TestBundledModBoot.modJar("time-attack", "1.1.0")), jar("1.1.0"));
+        var game = bundle("1.0.0", true, "time-attack", ID);
+        try (var boot = boot(game)) {
+            assertEquals(List.of(ID), boot.shelf().refresh(new Transfer()).entries().stream().map(ModShelf.Entry::id).toList());
+        }
+        try (var boot = boot(game)) {
+            assertEquals(List.of("1.0.0", "1.0.0"), boot.processCatalog().effective().orderedEnabled().stream()
+                    .map(mod -> mod.manifest().version().toString()).toList());
+        }
+    }
+
     @Test void aModWhichStartsOnStaysOnWhenItIsUpdatedAndTheChoiceToSwitchItOffIsKept() throws Exception {
         var game = bundle("1.0.0", true, ID);
         updateBuiltIn(game, "1.1.0");
