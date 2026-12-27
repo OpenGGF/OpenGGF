@@ -15175,10 +15175,10 @@
       "reviewed": false
     }
   },
-  "settings.key.audio_hub_music_enabled.help": "Тихо проигрывать титульную тему выбранной игры в хабе.",
+  "settings.key.audio_hub_music_enabled.help": "Повторять музыку из выбранной игры на низкой громкости в хабе.",
   "@settings.key.audio_hub_music_enabled.help": {
     "x-openggf": {
-      "sourceHash": "d40d21330d65c64adb53d44135aed30472d3c4961a805436bcce1727b4be974b",
+      "sourceHash": "c96662798b164b18a4787cc46fa0a6d14a8030d7b7707e580663887b475c100b",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }

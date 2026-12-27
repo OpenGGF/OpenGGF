@@ -5,6 +5,7 @@
   "@@parents": [
     "es"
   ],
+  "settings.key.audio_hub_music_enabled.help": "Reproduce música del juego seleccionado en el centro a bajo volumen y en repetición continua.",
   "menu.mods.settings_unreadable": "OpenGGF no pudo leer la configuración de tus mods. No se guardarán los cambios. Revisa los permisos de acceso a modstate.json y reinicia OpenGGF.",
   "@menu.mods.settings_unreadable": {
     "x-openggf": {
@@ -1804,6 +1805,13 @@
     "x-openggf": {
       "origin": "claude-opus-5-6",
       "sourceHash": "a2fb09863eee783ae2487853fbb20b6ddcd3ba4e92cbeaa8fda5ecd79ee32c05",
+      "reviewed": false
+    }
+  },
+  "@settings.key.audio_hub_music_enabled.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c96662798b164b18a4787cc46fa0a6d14a8030d7b7707e580663887b475c100b",
       "reviewed": false
     }
   }

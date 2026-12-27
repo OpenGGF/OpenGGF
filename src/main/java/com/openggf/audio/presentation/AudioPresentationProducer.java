@@ -1198,7 +1198,11 @@ public final class AudioPresentationProducer {
         try {
             previous.close();
         } finally {
-            if (scenePcmSource != null) scenePcmSource.onSpeakerFailure();
+            // Attaching the first speaker after a reset must not pause a running scene.
+            if (scenePcmSource != null && (!(previous instanceof NoDeviceAudioSink)
+                    || replacement instanceof NoDeviceAudioSink)) {
+                scenePcmSource.onSpeakerFailure();
+            }
         }
     }
 
