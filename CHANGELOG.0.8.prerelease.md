@@ -73,6 +73,7 @@ under the matching area heading; see the
 - **Chemical Plant in Sonic 2** lets Grabber catch the partner, resume its
   patrol after a miss and explode in place when the countdown ends.
 - **Slicer and Clucker in Sonic 2** spot players at the far edge of their attack range.
+  Clucker shows its gun as soon as it finishes rising.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and

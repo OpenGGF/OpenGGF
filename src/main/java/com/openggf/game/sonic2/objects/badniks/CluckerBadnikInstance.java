@@ -180,7 +180,8 @@ public class CluckerBadnikInstance extends AbstractBadnikInstance implements Rew
         if (advanceAnimation(ANIM_RISE, ANIM_RISE_DURATION)) {
             // Animation complete ($FC = advance routine)
             // ROM: clr.l mapping_frame area, set mapping_frame=8, collision_flags=6
-            // Don't set animFrame immediately - let advanceAnimation load it next tick
+            // loc_394A2 (s2.asm:77506-77511) writes the first gun frame before enabling contact.
+            animFrame = 8;
             collisionEnabled = true;
             state = State.SHOOTING;
             animationIndex = -1;
