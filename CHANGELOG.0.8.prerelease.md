@@ -82,6 +82,7 @@ under the matching area heading; see the
 - **Spiny and Asteron shots in Sonic 2** draw behind sprites with priority four.
 - **Chemical Plant and Metropolis in Sonic 2** keep their platform art upright when the movement reverses.
 - **Buzzer in Sonic 2** hides its jet while turning.
+- **Wing Fortress in Sonic 2** flashes its vertical lasers on the correct ticks.
 - **Sonic CD enemies and platforms:** outside Palmtree Panic they switch to a new
   area's art on a game step. With in-between frames on, one could show the wrong
   tiles for a moment as the camera crossed into the next area.
