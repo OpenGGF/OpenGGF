@@ -10,6 +10,8 @@ under the matching area heading; see the
   borderless or exclusive fullscreen saved.
 - **Pausing a game** now hides its overlays on the main menu. Chaos Mode banners no longer cover the menu buttons.
 - **Japanese recording and playback details** can wrap after a Latin name even when there is no space before the next word.
+- **Fullscreen startup** now shows the game window with exclusive fullscreen
+  saved on macOS and Wayland. This also fixes borderless startup on Wayland.
 
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
