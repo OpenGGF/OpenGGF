@@ -33,6 +33,7 @@ final class ModShelfBrowser implements AutoCloseable {
         IMPORT("hub.ui.import_content"), IMPORT_ALL("menu.mods.missing.import"), TURN_ON("menu.mods.discover.turn_on"), TURN_OFF("menu.mods.discover.turn_off"),
         INFO("menu.details.more"), LESSON("menu.mods.ui.details"), REPORT("menu.mods.ui.mod_details_caps"),
         GET_ALL("menu.mods.missing.all"), LATER("menu.mods.missing.later"), FORGET("menu.mods.missing.forget"),
+        TOLD("menu.text.ok_caps"),
         LOCATE("hub.ui.locate_rom"), CANCEL("menu.mods.catalogue.cancel"), BACK("menu.mods.ui.back");
 
         final String key;
@@ -43,11 +44,22 @@ final class ModShelfBrowser implements AutoCloseable {
     /** Later lasts until the game is closed. Nothing asks before the player opens Mods. */
     static boolean later;
 
-    static boolean offers(Snapshot snapshot) { return !later && !offered(snapshot).isEmpty(); }
+    /** Android can't run the older Java download, so it is not told to use that for a held-back mod. */
+    static boolean android = "Dalvik".equals(System.getProperty("java.vm.name"));
+
+    static boolean offers(Snapshot snapshot) {
+        return !later && !(offered(snapshot).isEmpty() && heldBack(snapshot).isEmpty());
+    }
+
+    private static List<Missing> heldBack(Snapshot snapshot) {
+        return snapshot.missing().stream().filter(Missing::heldBack).toList();
+    }
+
+    private static String names(List<Missing> mods) { return String.join(", ", mods.stream().map(Missing::name).toList()); }
 
     /** The mods to offer now, in the player's order. Until there is a list to ask, that is each one it might have. */
     private static List<Missing> offered(Snapshot snapshot) {
-        return snapshot.missing().stream().filter(mod -> snapshot.entries().stream()
+        return snapshot.missing().stream().filter(mod -> !mod.heldBack() && snapshot.entries().stream()
                 .filter(entry -> entry.id().equals(mod.id()) && entry.source() == Source.OPENGGF).findFirst()
                 .map(ModShelfBrowser::obtainable).orElse(waiting(snapshot))).toList();
     }
@@ -180,7 +192,8 @@ final class ModShelfBrowser implements AutoCloseable {
         }
         if (localDetail) return List.of(toggle(), Action.INFO, Action.BACK);
         if (offering && error == null)
-            return waiting() ? List.of(Action.REFRESH, Action.IMPORT_ALL, Action.LATER, Action.FORGET)
+            return offered(snapshot).isEmpty() ? List.of(Action.TOLD)
+                    : waiting() ? List.of(Action.REFRESH, Action.IMPORT_ALL, Action.LATER, Action.FORGET)
                     : List.of(Action.GET_ALL, Action.LATER, Action.FORGET);
         if (error != null || detail == null) return List.of(Action.REFRESH, Action.IMPORT, Action.BACK);
         var actions = new ArrayList<Action>();
@@ -211,7 +224,7 @@ final class ModShelfBrowser implements AutoCloseable {
         Entry shown = detail;
         int number = shot;
         List<Entry> wanted = wanted();
-        List<Missing> declined = offered(snapshot);
+        List<Missing> declined = action == Action.TOLD ? heldBack(snapshot) : offered(snapshot);
         Transfer request = switch (action) {
             case CURRENT, REMOVE, ROLLBACK, FORGET -> null;
             default -> new Transfer();
@@ -253,6 +266,7 @@ final class ModShelfBrowser implements AutoCloseable {
             case REFRESH -> market.refresh(request);
             case GET, UPDATE -> market.install(shown, request);
             case FORGET -> market.forgetMissing(declined);
+            case TOLD -> market.toldHeldBack(declined);
             case ROLLBACK -> market.rollback(shown);
             case REMOVE -> market.remove(shown);
             default -> throw new IllegalStateException(action.name());
@@ -497,7 +511,7 @@ final class ModShelfBrowser implements AutoCloseable {
             case INFO -> { info = true; choice = offset = 0; }
             case SCREENSHOTS -> { shot = 0; start(action, null); }
             case LATER -> { return back(); }
-            case REFRESH, GET, GET_ALL -> start(action, null);
+            case REFRESH, GET, GET_ALL, TOLD -> start(action, null);
             case UPDATE, ROLLBACK, REMOVE, FORGET -> {
                 if (confirmation == action) start(action, null);
                 else { confirmation = action; choice = offset = 0; }
@@ -606,18 +620,22 @@ final class ModShelfBrowser implements AutoCloseable {
             paragraphs.add("v" + manifest.version());
             requirements(paragraphs, manifest.baseGame(), manifest);
             paragraphs.add(manifest.description());
+        } else if (offering && offered(snapshot).isEmpty()) {
+            paragraphs.add(text("menu.mods.missing.held", Map.of("names", names(heldBack(snapshot)))));
+            paragraphs.add(text("menu.mods.missing.held_note"));
+            if (!android) paragraphs.add(text("menu.mods.missing.held_keep"));
         } else if (offering) {
             paragraphs.add(text("menu.mods.missing.title"));
             paragraphs.add(text("menu.mods.missing.note"));
             if (waiting()) paragraphs.add(text(snapshot.feed(Source.OPENGGF).offline() ? "menu.mods.missing.offline" : "menu.mods.catalogue.old"));
             else paragraphs.add(text("menu.mods.missing.size", Map.of("size",
                     megabytes(wanted().stream().mapToLong(entry -> entry.offered().bytes()).sum()))));
-            var names = offered(snapshot);
-            paragraphs.add(String.join(", ", waiting() ? names.stream().map(Missing::name).toList()
-                    : wanted().stream().map(Entry::name).toList()));
-            var others = snapshot.missing().stream().filter(mod -> !names.contains(mod)).map(Missing::name).toList();
-            if (!others.isEmpty())
-                paragraphs.add(text("menu.mods.missing.unavailable", Map.of("names", String.join(", ", others))));
+            var offered = offered(snapshot);
+            paragraphs.add(waiting() ? names(offered) : String.join(", ", wanted().stream().map(Entry::name).toList()));
+            var others = snapshot.missing().stream().filter(mod -> !mod.heldBack() && !offered.contains(mod)).toList();
+            if (!others.isEmpty()) paragraphs.add(text("menu.mods.missing.unavailable", Map.of("names", names(others))));
+            var held = heldBack(snapshot); // Explained on a page of its own, after this offer.
+            if (!held.isEmpty()) paragraphs.add(text("menu.mods.missing.held", Map.of("names", names(held))));
         } else if (detail == null) {
             paragraphs.add(text(snapshot.offline() ? "menu.mods.catalogue.noFeed" :
                     snapshot.expired() ? "menu.mods.catalogue.old" : more ? "menu.mods.merge.actions" : "menu.mods.discover.empty"));

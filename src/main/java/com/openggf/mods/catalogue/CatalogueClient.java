@@ -73,6 +73,7 @@ public final class CatalogueClient {
     private final Path state;
     private final CatalogueSource source;
     private final CatalogueVerifier verifier;
+    private static final String TOLD = "held-back-told.txt";
     private final CatalogueStore store;
     private final PreviewCache cache;
     private final Clock clock;
@@ -440,6 +441,34 @@ public final class CatalogueClient {
         } catch (IOException unknown) {
             return true;
         }
+    }
+
+    /** Whether the saved list has this mod, for any device. */
+    boolean lists(String id) {
+        try {
+            if (Files.notExists(state, LinkOption.NOFOLLOW_LINKS)) return false;
+            var last = verifier.locked(verifier::last);
+            return last != null && last.index().release(id) != null;
+        } catch (IOException unknown) {
+            return false;
+        }
+    }
+
+    /** The held-back mods this player has been told about. A damaged note only means telling them again. */
+    Set<String> told() {
+        try {
+            Path note = state.resolve(TOLD);
+            return Files.exists(note, LinkOption.NOFOLLOW_LINKS) ? Set.copyOf(Files.readAllLines(note)) : Set.of();
+        } catch (IOException | IllegalArgumentException damaged) {
+            return Set.of();
+        }
+    }
+
+    void tell(List<String> ids) throws IOException {
+        var all = new java.util.TreeSet<>(told());
+        all.addAll(ids);
+        Files.createDirectories(state);
+        CatalogueFiles.atomicWrite(state.resolve(TOLD), String.join("\n", all).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     private void requireSupported(ModCatalogue list, Release release) throws IOException {

@@ -33415,6 +33415,30 @@
       "reviewed": false
     }
   },
+  "menu.mods.missing.held": "ابھی Marketplace میں نہیں: {names}",
+  "@menu.mods.missing.held": {
+    "x-openggf": {
+      "sourceHash": "0515196e6d48607c48562521aa9e01b64822480d1510b844d1938b294480c0ba",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.held_note": "اس پر ابھی کام جاری ہے۔ تیار ہونے پر یہیں پیش کیا جائے گا۔ آپ کے انتخاب اور محفوظ کردہ پیش رفت برقرار رہیں گے۔",
+  "@menu.mods.missing.held_note": {
+    "x-openggf": {
+      "sourceHash": "7303b615fe31aa1bb8281154d5b868b89974a5881ac779712080ad0fa19f64b2",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.held_keep": "تب تک کھیلنے کے لیے اپنی پرانی OpenGGF-universal-all-mods.jar استعمال کریں۔",
+  "@menu.mods.missing.held_keep": {
+    "x-openggf": {
+      "sourceHash": "84ff5806ea5966065d657fbb6dc848a9a315973bd1fbc88a9c145bd7eddf7f2d",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.onboarding.keeps_its_own_copy": "OpenGGF اپنی کاپی رکھتا ہے اور آپ کی فائل کو نہیں چھیڑتا۔",
   "@menu.onboarding.keeps_its_own_copy": {
     "x-openggf": {
