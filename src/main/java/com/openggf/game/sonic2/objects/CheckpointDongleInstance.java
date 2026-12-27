@@ -105,7 +105,7 @@ public class CheckpointDongleInstance extends AbstractObjectInstance implements 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        if (lifetime <= 0) {
+        if (lifetime < 0) {
             return;
         }
 
@@ -132,7 +132,7 @@ public class CheckpointDongleInstance extends AbstractObjectInstance implements 
         currentX = centerX + xOffset;
         currentY = centerY + yOffset;
 
-        if (lifetime <= 0) {
+        if (lifetime < 0) {
             // Notify parent to switch to finished animation; an absent post is skipped
             // like the ROM's id check on parent(a0) (s2.asm:44707-44711).
             if (parent != null) {
@@ -157,7 +157,7 @@ public class CheckpointDongleInstance extends AbstractObjectInstance implements 
 
     @Override
     public int getPriorityBucket() {
-        return RenderPriority.clamp(5);
+        return RenderPriority.clamp(4);
     }
 
     @Override

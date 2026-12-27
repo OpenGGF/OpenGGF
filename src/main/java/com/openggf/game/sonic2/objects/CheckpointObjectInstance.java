@@ -304,7 +304,8 @@ public class CheckpointObjectInstance extends BoxObjectInstance implements Rewin
     public void onDongleComplete() {
         dongleActive = false;
         animId = ANIM_BLINKING;
-        animFrameIndex = 0; // Start with frame 0
+        animTimer = 0;
+        animFrameIndex = 1; // updateAnimation increments before selecting red
         mappingFrame = FRAME_RED_BALL;
     }
 
