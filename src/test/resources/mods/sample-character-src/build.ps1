@@ -1,4 +1,5 @@
 param([string]$EngineJar,[string]$SdkJar,[string]$OutputDirectory)
+$OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 Copy-Item -LiteralPath "$PSScriptRoot/project" -Destination $OutputDirectory -Recurse
 $encoded = Join-Path $OutputDirectory "src/main/mod/runner.png.base64"
 [IO.File]::WriteAllBytes((Join-Path $OutputDirectory "src/main/mod/runner.png"),
