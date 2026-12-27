@@ -219,8 +219,9 @@ final class ModShelfBrowser implements AutoCloseable {
             try {
                 return change(action, shown, wanted, declined, file, request);
             } catch (ShelfException failure) {
-                if (action == Action.REFRESH || failure.failure() == Failure.CANCELLED) throw failure;
-                // It may have changed something first, so show what is on the device and not what was there before.
+                if (action == Action.REFRESH) throw failure;
+                // It may have changed something first, and even a cancelled import keeps the withdrawals of its
+                // list, so show what is on the device and not what was there before.
                 try {
                     return new Completion(store.current(), null, Map.of(), failure);
                 } catch (ShelfException unreadable) {

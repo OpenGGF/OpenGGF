@@ -309,6 +309,24 @@ class TestModShelfBrowser {
         assertNull(page.selected());
     }
 
+    /** The list inside a file counts from the moment it was checked, so a cancelled import can still withdraw a mod. */
+    @Test void aCancelledImportWhichWithdrewAModReloadsWithoutAMessage() throws Exception {
+        var had = entry(State.INSTALLED);
+        var withdrawn = entry(State.WITHDRAWN);
+        for (var after : List.of(withdrawn, had)) {
+            open(new Snapshot(List.of(had), false, false));
+            back();
+            var selected = mock(com.openggf.platform.PickedModPackage.class);
+            when(selected.file()).thenReturn(Path.of("mods.zip"));
+            doThrow(new ShelfException(Failure.CANCELLED, "Cancelled")).when(store).importFile(any(), any());
+            when(store.current()).thenReturn(new Snapshot(List.of(after), false, false));
+            page.importFile(selected);
+            assertEquals(after == had ? Result.NONE : Result.RELOAD, finish());
+            assertEquals(after.state(), page.snapshot().entries().getFirst().state());
+            assertFalse(page.actions().equals(List.of(Action.BACK)), "nothing to read");
+        }
+    }
+
     @Test void emptyCanRefreshOrImportAndSpaceFailureStaysTranslated() throws Exception {
         Path file = Path.of("local.jar");
         when(store.importFile(eq(file), any())).thenThrow(new ShelfException(Failure.NOT_ENOUGH_SPACE, "internal", 2048, null));
