@@ -5,6 +5,8 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.RomImageClassifier.LogicalWindow;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.nio.channels.ClosedByInterruptException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -15,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CancellationException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
@@ -163,6 +166,8 @@ public final class RomImageCatalogue {
      * {@code .md} file in {@code roms.directory}. Missing or unreadable files
      * are skipped with a log line; header probing reads a few bytes per file
      * and no file is hashed here.
+     *
+     * @throws CancellationException if a read is interrupted, so the next caller can rescan
      */
     public static RomImageCatalogue build(SonicConfigurationService configuration, Path workingDirectory) {
         Objects.requireNonNull(configuration, "configuration");
@@ -215,6 +220,7 @@ public final class RomImageCatalogue {
                                 .compareToIgnoreCase(b.getFileName().toString()))
                         .forEach(path -> probe(byPath, path));
             } catch (IOException e) {
+                propagateCancellation(e);
                 LOGGER.log(Level.WARNING, "Could not scan ROM directory " + scan, e);
             }
         } else {
@@ -249,7 +255,11 @@ public final class RomImageCatalogue {
         return resolve(rom).isPresent();
     }
 
-    /** Decides how {@code rom} is served; memoised, and never reads file bodies unless a tie needs hashing. */
+    /**
+     * Decides how {@code rom} is served. Only a tie needs to read the file bodies.
+     *
+     * @throws CancellationException if verification is interrupted, leaving the choice uncached
+     */
     public synchronized Optional<Resolution> resolve(RomIdentity rom) {
         Objects.requireNonNull(rom, "rom");
         Optional<Resolution> cached = resolutions.get(rom);
@@ -349,6 +359,7 @@ public final class RomImageCatalogue {
                     return new Resolution(rom, List.of(candidate), Source.VERIFIED_IMAGE);
                 }
             } catch (IOException e) {
+                propagateCancellation(e);
                 LOGGER.log(Level.WARNING, "Could not hash " + candidate.image().path(), e);
             }
         }
@@ -390,8 +401,20 @@ public final class RomImageCatalogue {
                     + RomImageClassifier.layoutOf(image).map(RomImageClassifier.Layout::label).orElse("unknown layout"));
             return image;
         } catch (IOException e) {
+            propagateCancellation(e);
             LOGGER.log(Level.WARNING, "Could not probe ROM image " + key + ": " + e.getMessage());
             return null;
+        }
+    }
+
+    // A cancelled scan or tie must unwind before RomManager or resolve() can cache a partial result.
+    private static void propagateCancellation(IOException failure) {
+        if (failure instanceof ClosedByInterruptException || failure instanceof InterruptedIOException
+                || Thread.currentThread().isInterrupted()) {
+            Thread.currentThread().interrupt();
+            var cancelled = new CancellationException("ROM catalogue read interrupted");
+            cancelled.initCause(failure);
+            throw cancelled;
         }
     }
 

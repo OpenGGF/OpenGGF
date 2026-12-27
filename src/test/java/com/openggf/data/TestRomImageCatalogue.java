@@ -73,6 +73,45 @@ class TestRomImageCatalogue {
     }
 
     @Test
+    void discardedLockOnMustStillSupplyTheSameBytesToAComposite(@TempDir Path dir) throws IOException {
+        byte[] combined = image(SK_SIZE + S1_SIZE, (byte) 0x55, SK_TITLE, S1_TITLE);
+        PhysicalImage lockOn = PhysicalImage.probe(Files.write(dir.resolve("sk-s1.gen"), combined));
+        RomImageCatalogue catalogue = new RomImageCatalogue(List.of(S1_A, lockOn, S3), Map.of(), false);
+        assertSame(S1_A, catalogue.resolve(RomIdentity.S1).orElseThrow().parts().getFirst().image());
+        Resolution composite = catalogue.resolve(RomIdentity.S3K).orElseThrow();
+        assertEquals(Source.COMPOSITE, composite.source());
+        assertSame(lockOn, composite.parts().getFirst().image());
+
+        Files.write(lockOn.path(), new byte[combined.length]);
+        assertThrows(IOException.class, () -> catalogue.open(RomIdentity.S3K));
+        // The titles and the S1 window can still match while the SK half has changed.
+        combined[SK_SIZE - 1] ^= 1;
+        Files.write(lockOn.path(), combined);
+        assertThrows(IOException.class, () -> catalogue.verificationLabel(composite));
+        assertThrows(IOException.class, () -> catalogue.open(RomIdentity.SK));
+
+        combined[SK_SIZE - 1] ^= 1;
+        Files.write(lockOn.path(), combined);
+        assertEquals(0x5533, catalogue.open(RomIdentity.S3K).readU16BE(SK_SIZE - 1));
+        assertEquals(0x55, catalogue.open(RomIdentity.SK).readU8(SK_SIZE - 1));
+    }
+
+    @Test
+    void lateReadChecksBothProbedTitlesBeforePublishingAReader(@TempDir Path dir) throws IOException {
+        byte[] original = image(SK_SIZE + S1_SIZE, (byte) 0x41, SK_TITLE, S1_TITLE);
+        PhysicalImage lockOn = PhysicalImage.probe(Files.write(dir.resolve("sk-s1.gen"), original));
+        RomImageCatalogue catalogue = new RomImageCatalogue(List.of(lockOn), Map.of(), false);
+        assertTrue(catalogue.isAvailable(RomIdentity.S1));
+
+        Files.write(lockOn.path(), image(original.length, SK_TITLE, S2_TITLE));
+        assertThrows(IOException.class, () -> catalogue.open(RomIdentity.S1));
+        Files.write(lockOn.path(), image(original.length, S3_TITLE, S1_TITLE));
+        assertThrows(IOException.class, lockOn::reader);
+        Files.write(lockOn.path(), original);
+        assertEquals(0x41, catalogue.open(RomIdentity.S1).readU8(0));
+    }
+
+    @Test
     void failedFirstReadStillUsesDirectoryOrderAndCanBeRetried(@TempDir Path dir) throws IOException {
         PhysicalImage first = PhysicalImage.probe(Files.write(dir.resolve("first.gen"),
                 image(S1_SIZE, S1_TITLE, null)));
