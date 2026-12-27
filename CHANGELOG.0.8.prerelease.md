@@ -147,11 +147,11 @@ under the matching area heading; see the
   box accepts clicks, and returning from settings keeps the results tally.
 - **Super Sonic Bros** back throws launch behind you, buffered get-up
   attacks work, and pausing no longer repeats attack effects.
-- **Time Attack** lets you use the lobby menu and leave the room while the
-  title card is showing.
 - **Time Attack** now groups roster updates for a player whose connection
   falls behind. Since 0.7, several players finishing together could fill
   that player's queue and disconnect them.
+- **Time Attack** lets you use the lobby menu and leave the room while the
+  title card is showing.
 - **Relay rooms** now close a failed connection and report the error if the
   client cannot send its first message. Joining used to hang.
 
