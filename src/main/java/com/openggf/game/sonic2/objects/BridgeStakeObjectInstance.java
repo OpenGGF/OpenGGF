@@ -1,6 +1,10 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.sonic2.S2SpriteDataLoader;
+import com.openggf.level.PatternDesc;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.render.SpritePieceRenderer;
+import com.openggf.level.render.SpriteMappingFrame;
 
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.graphics.GLCommand;
@@ -45,6 +49,8 @@ public class BridgeStakeObjectInstance extends AbstractObjectInstance implements
 
     // Obj1C_Init copies the last objsubdecl byte into priority(a0) (docs/s2disasm/s2.asm:24093);
     // one entry per subtype from Obj1C_InitData (s2.asm:24023-24043).
+    private transient List<SpriteMappingFrame> groundEdgeFrames;
+
     private static final int[] PRIORITY_BY_SUBTYPE = {
             6, 6, 1, 6, 4, 4, 1, 1, 1,          // s2.asm:24023-24031
             4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, // s2.asm:24032-24043 (waterfall/oilfall rows)
@@ -62,12 +68,30 @@ public class BridgeStakeObjectInstance extends AbstractObjectInstance implements
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        int subtype = spawn.subtype() & 0xFF;
+        if (subtype == 7 || subtype == 8) {
+            // Obj1C_InitData (s2.asm:24030-24031) uses palette 2 and resident level art.
+            var graphics = services().graphicsManager();
+            if (graphics == null) return;
+            try {
+                if (groundEdgeFrames == null) {
+                    groundEdgeFrames = S2SpriteDataLoader.loadStockMappingFrames(services().romReader(), 0x113D6);
+                }
+                SpritePieceRenderer.renderPieces(groundEdgeFrames.get(subtype - 7).pieces(), spawn.x(), spawn.y(),
+                        0, 2, (spawn.renderFlags() & 1) != 0, (spawn.renderFlags() & 2) != 0,
+                        (index, h, v, palette, x, y) -> graphics.renderPattern(new PatternDesc(
+                                index | (h ? 0x800 : 0) | (v ? 0x1000 : 0) | (palette << 13)), x, y));
+            } catch (java.io.IOException failure) {
+                throw new java.io.UncheckedIOException(failure);
+            }
+            return;
+        }
+
         ObjectRenderManager renderManager = services().renderManager();
         if (renderManager == null) {
             return;
         }
 
-        int subtype = spawn.subtype() & 0xFF;
         PatternSpriteRenderer renderer;
         int frame;
 
@@ -82,10 +106,6 @@ public class BridgeStakeObjectInstance extends AbstractObjectInstance implements
             }
             case 6 -> {  // HTZ connector (spawned by lift)
                 renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.HTZ_LIFT);
-                frame = 1;
-            }
-            case 7, 8 -> {  // Ground edge level-art stand-in until direct level-art mappings are available
-                renderer = renderManager.getBridgeRenderer();
                 frame = 1;
             }
             default -> {  // EHZ bridge stake (subtype 2) and others
