@@ -127,6 +127,11 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Hello Scene** lets the runner come to a stop when you click at the edge of the screen.
+- **Act Practice** keeps your ghost across retries and clears it when you switch games.
+- **Robotnik Tower Defense** accepts clicks right up to the edges of its menu buttons.
+- **Flappy Tails** clears the Super Tails banner on restart and announces medals only when you earn a new tier outside practice.
+- **Sonic Survivors** clears enemies hit just before the boss falls, applies Elite Horde to the opening wave and shows the correct starting level bonus.
 - **Level editor:** **Import art** works in every desktop download, and **Export
   playable campaign** works in the JARs again. The JARs left out classes that both
   need, so choosing either closed the game. The Windows, macOS and Linux programs

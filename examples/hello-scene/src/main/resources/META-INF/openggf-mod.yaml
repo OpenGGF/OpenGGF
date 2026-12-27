@@ -1,7 +1,7 @@
 formatVersion: 1
 id: hello-scene
 name: Hello Scene
-version: 0.1.0
+version: 0.1.1
 authors:
   - OpenGGF contributors
 description: The smallest useful mod scene. Sonic runs and jumps over Angel Island's background collecting rings, drawn and played from your Sonic 3 & Knuckles ROM. A starting point for your own scene mod.
