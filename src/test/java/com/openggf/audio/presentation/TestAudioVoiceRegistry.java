@@ -63,25 +63,6 @@ class TestAudioVoiceRegistry {
             .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
 
     @Test
-    void defaultMixerRetiresAFailingVoiceAfterTraversalAndKeepsTheOtherSamples() {
-        List<String> warnings = new ArrayList<>();
-        var registry = org.mockito.Mockito.spy(registry(new RecordingInstantiation(), warnings));
-        registry.apply(start(longSample(7, 1, "sample")));
-        registry.apply(start(longSample(8, 1, "sample")));
-        var bad = org.mockito.Mockito.spy((SampleBackedVoice) registry.orderedVoiceAt(0));
-        org.mockito.Mockito.doThrow(new IllegalStateException("bad sample")).when(bad)
-                .mixInto(org.mockito.ArgumentMatchers.any(long[].class), org.mockito.ArgumentMatchers.eq(1));
-        org.mockito.Mockito.doReturn(bad).when(registry).orderedVoiceAt(0);
-        registry.beginRendering();
-        short[] output = new AudioPresentationMixer(1).mix(registry, 1);
-        assertEquals(2, registry.orderedVoiceCount());
-        registry.endRendering();
-        assertEquals(1, registry.orderedVoiceCount());
-        assertEquals(1, warnings.size());
-        assertTrue(output[0] != 0);
-    }
-
-    @Test
     void completedTransactionsReleaseBackupVoiceReferencesWithoutAnotherCapture() throws Exception {
         for (boolean rollback : new boolean[] {false, true}) {
             AudioVoiceRegistry registry = registry(new RecordingInstantiation(), new ArrayList<>());

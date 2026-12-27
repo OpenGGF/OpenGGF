@@ -18,7 +18,8 @@ public final class AudioPresentationMixer {
     public static final int UNITY_GAIN = 256;
 
     public AudioPresentationMixer(int maxStereoFrames) {
-        this(maxStereoFrames, null);
+        this(maxStereoFrames, voice -> {
+        });
     }
 
     public AudioPresentationMixer(int maxStereoFrames, Consumer<PresentationVoice> failedVoice) {
@@ -30,7 +31,7 @@ public final class AudioPresentationMixer {
         accumulation = new long[samples];
         voiceScratch = new long[samples];
         output = new short[samples];
-        this.failedVoice = failedVoice;
+        this.failedVoice = Objects.requireNonNull(failedVoice, "failedVoice");
     }
 
     /** Scales music and sound-effect PCM voices; {@link #UNITY_GAIN} leaves the mix bit-identical. */
@@ -108,9 +109,7 @@ public final class AudioPresentationMixer {
                 voice.mixInto(voiceScratch, stereoFrames);
             } catch (RuntimeException failure) {
                 AudioDiagnosticObserverException.rethrowIfPresent(failure);
-                // Staging can swap the registry, so report to the source being traversed.
-                if (failedVoice == null) voices.onVoiceFailure(voice);
-                else failedVoice.accept(voice);
+                failedVoice.accept(voice);
                 continue;
             }
             int gain = voice.music() ? musicGain : sfxGain;

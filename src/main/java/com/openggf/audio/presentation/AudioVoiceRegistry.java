@@ -900,7 +900,6 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
         deferRemovalInternal(voiceId);
     }
 
-    @Override
     public void onVoiceFailure(PresentationVoice voice) {
         assertOwnerThread();
         Objects.requireNonNull(voice, "voice");
