@@ -1,5 +1,6 @@
 """Run with python3 -m unittest discover -s tools/android."""
 
+import base64
 import hashlib
 import json
 import os
@@ -706,13 +707,38 @@ class AndroidModListTest(unittest.TestCase):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text((ROOT / name).read_text())
             settings = root / android_mods.STORE
-            settings.write_text(re.sub(r"(?m)^url=.*$", "url=" + store, settings.read_text()))
+            settings.write_text(store)
             return android_mods.android_projects(root)
 
+    @staticmethod
+    def store_text(**changes):
+        keys = [base64.b64encode(android_mods.store_settings.SPKI + bytes([n]) * 32).decode() for n in range(4)]
+        values = {"url": "https://store.example.invalid/", "listKeys": ",".join(keys[:2]),
+                  "codeKeys": ",".join(keys[2:]), "redirectHosts": ""} | changes
+        return "".join(f"{name}={value}\n" for name, value in values.items())
+
     def test_release_drops_the_examples_only_once_players_can_download_them(self):
-        self.assertEqual(self.release_projects(""), android_mods.android_projects(examples=True))
-        self.assertEqual(self.release_projects("https://store.example.invalid/"),
+        closed = "url=\nlistKeys=\ncodeKeys=\nredirectHosts=\n"
+        self.assertEqual(self.release_projects(closed), android_mods.android_projects(examples=True))
+        self.assertEqual(self.release_projects(self.store_text()),
                          ["racing/time-attack", "bossrush/boss-rush", "examples/mica-and-talon"])
+
+    def test_unclear_store_settings_stop_the_build_instead_of_dropping_mods(self):
+        for unclear in (self.store_text() + "url=\n", self.store_text(listKeys=""), self.store_text(url=""),
+                        self.store_text(url="store.example.invalid"), "url=https://store.example.invalid/\n"):
+            with self.subTest(unclear), self.assertRaises(SystemExit):
+                self.release_projects(unclear)
+
+    def test_an_apk_without_the_mods_must_hold_the_store(self):
+        settings = android_mods.store_settings.parse(self.store_text())
+        with tempfile.TemporaryDirectory() as directory:
+            apk = Path(directory) / "app.apk"
+            for text, missing in ((self.store_text(), 0), (self.store_text(url="https://elsewhere.invalid/"), 1), ("", 5)):
+                with ZipFile(apk, "w") as archive:
+                    archive.writestr("classes.dex", b"dex")
+                    archive.writestr("classes2.dex", text)
+                self.assertEqual(missing, len(android_mods.store_failures(apk, settings)))
+            self.assertEqual([], android_mods.store_failures(apk, {"open": False}))
 
     def test_example_list_is_all_mods_less_reviewed_exclusions(self):
         projects = android_mods.all_mods_projects()

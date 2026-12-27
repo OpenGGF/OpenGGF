@@ -20,6 +20,9 @@ from zipfile import ZipFile
 
 from common import ROOT
 
+sys.path.insert(0, str(ROOT / "tools/modding/marketplace"))
+import settings as store_settings  # noqa: E402
+
 BUNDLED_MANIFEST = "META-INF/openggf/bundled-mods.json"
 EXCLUSIONS = "tools/android/android-mods-excluded.json"
 STORE = "src/main/resources/META-INF/openggf/marketplace.properties"
@@ -53,7 +56,25 @@ def all_mods_projects(root=ROOT):
 
 def store_is_open(root=ROOT):
     """Whether this build knows where players can get the mods it leaves out."""
-    return re.search(r"^url=[ \t]*\S", (root / STORE).read_text(encoding="utf-8"), re.MULTILINE) is not None
+    return store(root)["open"]
+
+
+def store(root=ROOT):
+    """The store settings, from the parser which android/app/build.gradle uses too."""
+    try:
+        return store_settings.load(root / STORE)
+    except ValueError as problem:
+        raise SystemExit(f"{STORE}: {problem}") from None
+
+
+def store_failures(apk, settings):
+    """An APK which leaves out mods must itself hold the address and every key to get them back with."""
+    if not settings["open"]:
+        return []
+    with ZipFile(apk) as archive:
+        code = b"".join(archive.read(name) for name in archive.namelist() if re.fullmatch(r"classes\d*\.dex", name))
+    wanted = [settings["url"], *settings["listKeys"].split(","), *settings["codeKeys"].split(",")]
+    return [f"the app does not hold the store setting {value}" for value in wanted if value.encode() not in code]
 
 
 def excluded_projects(root=ROOT, path=None):
@@ -138,7 +159,7 @@ def main():
     if args.apk is None:
         print("\n".join(projects))
         return
-    failures = apk_failures(args.apk, expected)
+    failures = apk_failures(args.apk, expected) + ([] if args.examples else store_failures(args.apk, store()))
     if failures:
         print("\n".join(failures), file=sys.stderr)
         raise SystemExit(1)

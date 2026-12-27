@@ -83,7 +83,8 @@ python3 tools/android/android_mods.py --apk android/app/build/outputs/apk/releas
 
 The second command checks the APK. Its built-in mods must be exactly the
 release's list, each archive must match its pinned hash, no mod may start
-switched on and the package may hold no WAD file. Every mod starts off until
+switched on and the package may hold no WAD file. If the release leaves out
+mods, the app must hold the store's address and keys. Every mod starts off until
 the player turns it on in **Mods**.
 
 While the [store settings](../src/main/resources/META-INF/openggf/marketplace.properties)
@@ -112,7 +113,7 @@ desktop. **Putt-Putt Paradise** shows only Practice and Local Two Players on
 Android: Host and Join need a typed address and show no message when nobody
 answers. The plain `release` type still builds without mods.
 
-Three more example mods have Android limits:
+Three more built-in mods have Android limits:
 
 - **Post Two Ambush** (`hardened-s3k`) starts only with Sonic alone and a 4:3
   picture. Choose both in the Sonic 3&K **Game Setup** before you press
