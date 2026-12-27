@@ -28,9 +28,13 @@ public final class Settings {
         return true;
     }
 
+    private boolean writable = true;
+
     public void load(SceneStorage storage) {
+        writable = false;
         try {
             String text = storage.read(FILE).orElse(null);
+            writable = text != null || !storage.list().contains(FILE);
             if (text == null) return;
             for (String line : text.split("\n")) {
                 int eq = line.indexOf('=');
@@ -46,6 +50,7 @@ public final class Settings {
     }
 
     public void save(SceneStorage storage) {
+        if (!writable) return;
         try {
             storage.write(FILE, "fighterVoices=" + fighterVoices + "\nannouncerVoice=" + announcerVoice + "\n");
         } catch (RuntimeException ignored) {
