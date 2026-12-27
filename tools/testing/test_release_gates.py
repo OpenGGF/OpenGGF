@@ -133,7 +133,8 @@ class PublishChecks(unittest.TestCase):
                                    (IDENTITY.replace(b'dirty=false', b'dirty=true'), good),
                                    (IDENTITY.replace(b'f' * 9, b'a' * 9), good),
                                    (IDENTITY, good.replace(b'url=', b'url=https://other.example/'))):
-            for package in ('windows', 'linux', 'universal-jar', 'universal-jar-all-mods'):
+            for package in [folder.name.removeprefix('openggf-') for folder in (self.root / 'artifacts').iterdir()
+                            if folder.name != 'openggf-offline-mods']:
                 with self.subTest(identity=identity, package=package):
                     self.write_packages(identity, settings)
                     bad = next((self.root / 'artifacts' / f'openggf-{package}').iterdir())
@@ -158,48 +159,54 @@ class PublishChecks(unittest.TestCase):
             self.skipTest(f'needs python3-{missing.name}')
         return offline
 
+    def open_store(self):
+        """Pins a store with keys which exist only in this test."""
+        store = self.offline().store
+        self.list_key, self.code_key, self.other_code_key, spare = (store.Ed25519PrivateKey.generate() for _ in range(4))
+        self.store([store.public(key) for key in (self.list_key, spare, self.code_key, self.other_code_key)])
+
+    def signed_mods(self, code=None, days=1, leave_out=(), twice=(), **changes):
+        """The files of a list with every mod of this checkout, or with one thing wrong and still signed."""
+        store = self.offline().store
+        files, releases, official = {}, [], []
+        mods = {name: {'version': version, 'away': away, 'engine': '0.8.123'}
+                for name, (version, away) in self.offline().inventory().items() if name not in leave_out}
+        for name, change in changes.items():
+            mods.setdefault(name, {'version': '1.0.0', 'away': (), 'engine': '0.8.123'}).update(change)
+        for name in [*mods, *twice]:
+            mod, package, cover = mods[name], (name + ' code').encode(), (name + ' cover').encode()
+            releases.append({'id': name, 'version': mod['version'], 'sha256': store.sha256(package), 'size': len(package)})
+            details = {'id': name, 'minimumEngine': mod['engine'], 'requires': {}, 'whatsNew': '',
+                       'unavailable': dict.fromkeys(mod['away'], 'Needs a keyboard'),
+                       'cover': {'sha256': store.sha256(cover), 'size': len(cover)}}
+            details['signature'] = store.b64((code or self.code_key).sign(store.statement(releases[-1], details)))
+            official.append(details)
+            files |= {f"packages/{store.sha256(package)}.jar": package, f"previews/{store.sha256(cover)}.png": cover}
+        index = store.encode({'formatVersion': 3, 'expires': store.stamp(store.now() + timedelta(days=days)),
+                              'releases': releases, 'official': official, 'revokedSha256': []})
+        return {'catalogue.json': index, 'catalogue.sig': self.list_key.sign(index), **files}
+
+    def write_mods(self, files, *more):
+        path = self.root / 'artifacts/openggf-offline-mods/OpenGGF-mods.zip'
+        path.parent.mkdir(exist_ok=True)
+        with zipfile.ZipFile(path, 'w') as archive, warnings.catch_warnings():
+            warnings.simplefilter('ignore')  # It names the duplicate a test makes on purpose.
+            for name, data in [*files.items(), *more]:
+                archive.writestr(name, data)
+        return path
+
     def test_an_open_store_needs_the_whole_signed_file_for_players_without_a_connection(self):
-        offline = self.offline()
-        store, Ed25519PrivateKey = offline.store, offline.store.Ed25519PrivateKey
-        listing, coding, spare, other = (Ed25519PrivateKey.generate() for _ in range(4))
         self.packages()
         closed = self.files()
-        self.store([store.public(key) for key in (listing, spare, coding, other)])
+        self.open_store()
         self.write_packages()
         with self.assertRaises(FileNotFoundError):
             self.files()
-        path = self.root / 'artifacts/openggf-offline-mods/OpenGGF-mods.zip'
-        path.parent.mkdir()
-        inventory = patch.object(offline, 'inventory', lambda: {'kart': ('1.1.0', set()), 'golf': ('1.0.0', {'android'})})
-        inventory.start()
-        self.addCleanup(inventory.stop)
-
-        def made(kart='1.1.0', engine='0.8.123', code=coding, days=1, away=('android',), names=('kart', 'golf')):
-            files, releases, official = {}, [], []
-            for name in names:
-                package, cover = (name + ' code').encode(), (name + ' cover').encode()
-                releases.append({'id': name, 'version': kart if name == 'kart' else '1.0.0',
-                                 'sha256': store.sha256(package), 'size': len(package)})
-                details = {'id': name, 'minimumEngine': engine, 'requires': {}, 'whatsNew': '',
-                           'unavailable': dict.fromkeys(away, 'Needs a keyboard') if name == 'golf' else {},
-                           'cover': {'sha256': store.sha256(cover), 'size': len(cover)}}
-                details['signature'] = store.b64(code.sign(store.statement(releases[-1], details)))
-                official.append(details)
-                files |= {f"packages/{store.sha256(package)}.jar": package, f"previews/{store.sha256(cover)}.png": cover}
-            index = store.encode({'formatVersion': 3, 'expires': store.stamp(store.now() + timedelta(days=days)),
-                                  'releases': releases, 'official': official, 'revokedSha256': []})
-            return {'catalogue.json': index, 'catalogue.sig': listing.sign(index), **files}
-
-        def write(files, *more):
-            with zipfile.ZipFile(path, 'w') as archive, warnings.catch_warnings():
-                warnings.simplefilter('ignore')  # It names the duplicate this makes on purpose.
-                for name, data in [*files.items(), *more]:
-                    archive.writestr(name, data)
-
-        for good in (made(), made(kart='1.2.0', code=other)):
-            write(good)
+        good = self.signed_mods()
+        newer = self.signed_mods(code=self.other_code_key, **{'boss-rush': {'version': '99.0'}})
+        for files in (good, newer):
+            path = self.write_mods(files)
             self.assertEqual(closed + [path], self.files())
-        good = made()
         package, cover = (next(name for name in good if name.startswith(folder)) for folder in ('packages', 'previews'))
         for why, bad in {
                 'No list key': {**good, 'catalogue.sig': b''},
@@ -207,23 +214,24 @@ class PublishChecks(unittest.TestCase):
                 'packages/.* damaged': {**good, package: b'other'},
                 'packages/.* missing': {name: data for name, data in good.items() if name != package},
                 'not in the list': {**good, 'extra': b''},
-                'No code key': made(code=listing),
-                'different mods: golf': made(names=['kart']),
-                'different mods: chess': made(names=['kart', 'golf', 'chess']),
-                'listed twice': made(names=['kart', 'golf', 'golf']),
-                'Publish it in the store first': made(kart='1.0.9'),
-                'where it runs': made(away=()),
-                'needs OpenGGF 0.8.124': made(engine='0.8.124'),
-                'expired': made(days=-1)}.items():
+                'No code key': self.signed_mods(code=self.list_key),
+                'different mods: boss-rush': self.signed_mods(leave_out=['boss-rush']),
+                'different mods: chess': self.signed_mods(chess={}),
+                'only ever comes with the game': self.signed_mods(**{'time-attack': {}}),
+                'listed twice': self.signed_mods(twice=['boss-rush']),
+                'Publish it in the store first': self.signed_mods(**{'boss-rush': {'version': '0.0.1'}}),
+                'where it runs': self.signed_mods(**{'will-it-run': {'away': ()}}),
+                'needs OpenGGF 0.8.124': self.signed_mods(**{'boss-rush': {'engine': '0.8.124'}}),
+                'expired': self.signed_mods(days=-1)}.items():
             with self.subTest(why):
-                write(bad)
+                self.write_mods(bad)
                 with self.assertRaisesRegex(ValueError, why):
                     self.files()
-        write(good, (cover, good[cover]))
+        self.write_mods(good, (cover, good[cover]))
         with self.assertRaisesRegex(ValueError, 'twice'):
             self.files()
-        write(good)
-        with patch.object(offline, 'LIMIT', path.stat().st_size - 1), self.assertRaisesRegex(ValueError, 'larger'):
+        self.write_mods(good)
+        with patch.object(self.offline(), 'LIMIT', path.stat().st_size - 1), self.assertRaisesRegex(ValueError, 'larger'):
             self.files()
 
     def test_the_store_must_have_every_mod_except_the_one_races_depend_on(self):
