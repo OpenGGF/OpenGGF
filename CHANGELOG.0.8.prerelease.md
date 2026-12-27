@@ -53,18 +53,20 @@ under the matching area heading; see the
 - **Team icons:** Game Setup shows Sonic's icon again when your Sonic 1 cartridge is
   the first release (REV00). Sonic CD's icon, and borrowing CD Sonic, no longer
   wait for the whole disc to be checked again once it has passed.
-- **Death Egg in Sonic 2** restores contact damage from thrown spikes. The first boss explodes on the original beat and leaves the stage music stopped.
-  Mecha Sonic can also hit you directly in front while the sensor is active.
-- **The Death Egg Robot** keeps the original bomb arcs. Its broken forearms now fall away.
-  Its targeting reticle tracks fractional motion. Footsteps and the front arm now follow the original order.
-  Eggman stays surprised until he takes his first step.
-- **Wing Fortress in Sonic 2** aims the laser at the nearer player and restores the original wall and platform drawing order.
-  The case keeps its momentum at the wall. The beam flashes during charging, stops hurting on expiry and the platforms animate again.
-  The platforms turn into explosions and the dispenser keeps bursting until the case disappears.
-- **Hill Top in Sonic 2** changes the boss to its damaged picture when the smoke starts.
-  The nozzle appears only during the flame attack and starts with the first two frames.
-- **Chemical Plant in Sonic 2** switches the container floor animation as soon as the script ends.
-  The engine flame disappears on the defeat tick.
+- **Death Egg in Sonic 2** restores damage from Mecha Sonic's spikes and
+  front sensor. The first boss explodes on the original beat and the stage
+  music stays silent. Eggman's running animation starts with his first step.
+- **The Death Egg Robot** keeps its bomb arcs and tracks fractional movement
+  with the reticle. Footsteps and the front arm follow the original order,
+  and broken forearms fall away again.
+- **Wing Fortress in Sonic 2** aims the laser at the nearer player. The case
+  keeps its momentum at the wall and the beam stops hurting you on expiry.
+  The platforms animate and explode, the dispenser keeps bursting and the
+  laser walls draw in front of the player.
+- **Hill Top in Sonic 2** switches to the damaged boss when the smoke starts.
+  The nozzle appears only during the flame attack.
+- **Chemical Plant in Sonic 2** switches the container floor animation when
+  the script ends and hides the engine flame on defeat.
 - **Super partners:** a Sonic or Knuckles partner no longer turns Super on its own
   and uses up your rings. Only you can, as in the original games. Heroes mode teams
   still transform together.

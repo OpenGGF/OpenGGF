@@ -106,8 +106,6 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
     private int currentVIntRunCount;
     private boolean defeatFleeStarted;
 
-    // Child sprite state for eye animation (ROM: sub2_* fields, Boss_AnimationArray)
-
     // Flame spreading animation state
     private boolean flameActive;
     private int flameAnimIndex;   // index into FLAME_FRAMES/FLAME_DURATIONS
@@ -148,9 +146,6 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
         actionTimer = 0;
         defeatTimer = 0;
         defeatFleeStarted = false;
-
-        // Initialize eye animation (ROM: Boss_AnimationArray, sub2_mapframe)
-        // ROM: move.b #2,sub2_mapframe(a0) - starts with eye open
 
         // Flame starts inactive
         flameActive = false;

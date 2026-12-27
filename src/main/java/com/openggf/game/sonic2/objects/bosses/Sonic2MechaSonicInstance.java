@@ -12,6 +12,7 @@ import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -1254,7 +1255,8 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         }
     }
 
-    static class MechaSonicTargetingSensor extends AbstractBossChild implements RewindRecreatable, com.openggf.level.objects.TouchResponseProvider {
+    static class MechaSonicTargetingSensor extends AbstractBossChild
+            implements RewindRecreatable, TouchResponseProvider {
         @Override public int getCollisionProperty() { return 0; }
         private static final int X_OFFSET_RIGHT = 0x0C;
         private static final int X_OFFSET_LEFT = -0x0C;
@@ -1403,7 +1405,8 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         }
     }
 
-    static class MechaSonicSpikeball extends AbstractBossChild implements RewindRecreatable, com.openggf.level.objects.TouchResponseProvider {
+    static class MechaSonicSpikeball extends AbstractBossChild
+            implements RewindRecreatable, TouchResponseProvider {
         // ObjAF_SubObjData (s2.asm:74875-74876) uses the small harmful contact box.
         @Override public int getCollisionFlags() { return isDestroyed() ? 0 : 0x98; }
         @Override public int getCollisionProperty() { return 0; }
