@@ -191,6 +191,21 @@ class TestTouchControls {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource({"960,720", "720,720"})
+    void sceneSteeringLeavesTheBottomOfThePictureFreeForLaneTaps(int width, int height) {
+        for (var prefs : List.of(TouchPreferences.DEFAULT, TouchPreferences.DEFAULT.swapSides())) {
+            var layout = TouchControls.Layout.fit(width, height, 0, width, width * 224 / 320,
+                    HostWindow.Insets.NONE, 280 / 25.4, TouchControlContext.SCENE, false, prefs);
+            double top = (layout.height() - 224) / 2;
+            for (int y = 150; y < 190; y++) {
+                for (int x = 48; x < 272; x++) {
+                    assertFalse(layout.contains(x, top + y, false), layout::toString);
+                }
+            }
+        }
+    }
+
     @Test
     void modScenePadSendsDistinctActionsAndStartWithoutTakingOverThePicture() {
         var controls = enabledControls();

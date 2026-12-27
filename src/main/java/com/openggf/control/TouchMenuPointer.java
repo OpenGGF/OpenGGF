@@ -23,7 +23,9 @@ public final class TouchMenuPointer {
             cancel();
             return;
         }
-        if (action == HostWindow.TouchAction.DOWN && owner == null) {
+        // Scenes expose one pointer. A new thumb takes it immediately, so
+        // alternating taps need no empty tick. Ignore the older thumb's lift.
+        if (action == HostWindow.TouchAction.DOWN) {
             owner = pointer;
             scenePointer = input;
             input.handleMouseButton(MOUSE_BUTTON_LEFT, WindowInputCodes.PRESS);

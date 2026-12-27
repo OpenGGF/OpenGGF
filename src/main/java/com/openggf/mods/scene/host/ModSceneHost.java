@@ -973,14 +973,14 @@ public final class ModSceneHost {
             }
             int wheel = MouseWheel.of(handler).notches();
             // A touch can begin and end between ticks. Keep its latched click for one sample.
-            boolean left = handler.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_LEFT)
-                    || handler.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            boolean press = handler.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            boolean left = handler.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_LEFT) || press;
             boolean right = handler.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
             int[] p = handler.hasMouseInputSeen()
                     ? services.mouse().map(handler.getMouseX(), handler.getMouseY())
                     : new int[] {-1, -1, 0};
             boolean moved = handler.hasMouseInputSeen() && (p[0] != lastX || p[1] != lastY);
-            boolean leftPressed = left && !previousLeft;
+            boolean leftPressed = press || left && !previousLeft;
             boolean rightPressed = right && !previousRight;
             // The latest input decides: mouse activity sets it, a key or pad press clears it.
             if (moved || leftPressed || rightPressed || wheel != 0) {

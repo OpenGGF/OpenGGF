@@ -115,6 +115,7 @@ public final class TouchControls implements GamepadStateSource {
             int padRadius = context.pad
                     ? radius(13.5 * mm * size, movement.width() / 2, Math.min(heightLimit, padHeightLimit)) : 0;
             int jumpRadius = context.primary != NONE ? radius(9.5 * mm * size, action.width() / 2, heightLimit) : 0;
+            int padBase = movement.bottom - lift;
             int jumpBottom = action.bottom - lift;
             SceneButtons buttons = null;
             if (scene) {
@@ -128,7 +129,22 @@ public final class TouchControls implements GamepadStateSource {
                     jumpBottom -= 2 * padRadius + gap;
                 }
                 jumpRadius = radius(6.5 * mm * size, action.width() / 2, (jumpBottom - padTop - 2 * gap) / 6);
-                int x = action.x(jumpRadius, margin);
+                // Standalone scenes use the lower centre of the picture for
+                // taps. On tablets lift the stick clear of that strip and
+                // tuck the action column against the safe edge first.
+                int inset = margin;
+                if (movement != action) {
+                    int edge = (int) (width - 224) / 2 - padding - 1;
+                    int stickRoom = edge - (movement == west ? left : (int) Math.ceil(width - right));
+                    if (2 * padRadius + margin > stickRoom) {
+                        padBase = Math.min(padBase, (int) ((height - 224) / 2) + 149 - padding);
+                        padRadius = Math.min(padRadius, Math.max(0, padBase - padTop) / 2);
+                    }
+                    int buttonRoom = edge - (action == west ? left : (int) Math.ceil(width - right));
+                    jumpRadius = Math.min(jumpRadius, Math.max(smallRadius, buttonRoom / 2));
+                    inset = Math.clamp(buttonRoom - 2 * jumpRadius, 0, margin);
+                }
+                int x = action.x(jumpRadius, inset);
                 int step = 2 * jumpRadius + gap;
                 buttons = new SceneButtons(new Disc(x, jumpBottom - jumpRadius - step, jumpRadius),
                         new Disc(x, jumpBottom - jumpRadius - 2 * step, jumpRadius), start);
@@ -146,8 +162,9 @@ public final class TouchControls implements GamepadStateSource {
                 padTop = jumpBottom + 2;
             }
             Disc pad = new Disc(movement.x(padRadius, margin),
-                    Math.max(padTop + padRadius, movement.bottom - lift - padRadius), padRadius);
-            Disc jump = new Disc(action.x(jumpRadius, margin), jumpBottom - jumpRadius, jumpRadius);
+                    Math.max(padTop + padRadius, padBase - padRadius), padRadius);
+            int jumpX = scene ? buttons.b().x() : action.x(jumpRadius, margin);
+            Disc jump = new Disc(jumpX, jumpBottom - jumpRadius, jumpRadius);
             if (context.startButton()) {
                 // Mod levels can distinguish all three actions (e.g. Survey and Cancel
                 // in Putt-Putt). Keep jump and the floating stick at gameplay size.
