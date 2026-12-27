@@ -6,6 +6,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 1 and Sonic 2 save slots** now open the act you reached, not the
+  one you just finished. This also covers Scrap Brain's fall into act 3,
+  the way up to Final Zone, giant ring special stages, the Tornado
+  flights and custom campaigns. A slot saved before this update still
+  opens one act early, so you replay that act once.
 - **Super Tails** can now call his four Flickies in Sonic 1 and Sonic 2
   without crashing the game. Hyper Sonic’s stars also appear in both games.
 

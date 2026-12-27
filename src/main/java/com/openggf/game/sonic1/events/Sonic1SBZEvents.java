@@ -252,7 +252,11 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
         LevelManager lm = levelManager();
         com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(
                 lm.getObjectManager().getObjectServices(),
-                () -> lm.requestZoneAndAct(Sonic1ZoneConstants.ZONE_FZ, 0));
+                () -> {
+                    com.openggf.game.save.SessionSaveRequests.requestLevelExitSave(
+                            Sonic1ZoneConstants.ZONE_FZ, 0);
+                    lm.requestZoneAndAct(Sonic1ZoneConstants.ZONE_FZ, 0);
+                });
     }
 
     // ---- Final Zone (DLE_FZ) ----

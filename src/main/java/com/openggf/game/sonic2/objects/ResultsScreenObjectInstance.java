@@ -4,7 +4,6 @@ import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayerCharacter;
-import com.openggf.game.save.SaveReason;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
@@ -267,7 +266,7 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
         LOGGER.info("Results screen complete, starting fade to black");
 
         // Persist progression before the level transition
-        services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
+        com.openggf.level.objects.NativeLevelExitInternalAccess.saveResultsAdvance(services());
 
         // ROM loc_1429C writes move.w #1,(Level_Inactive_flag).w from inside
         // RunObjects (docs/s2disasm/s2.asm:28003). Level_MainLoop tests the
