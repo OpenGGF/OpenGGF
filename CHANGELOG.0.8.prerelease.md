@@ -148,7 +148,8 @@ under the matching area heading; see the
 - **Super Sonic Bros** back throws launch behind you, buffered get-up
   attacks work, and pausing no longer repeats attack effects.
 - **Time Attack** lets you use the lobby menu and leave the room while the
-  title card is showing.
+  title card is showing. The Competition menu now uses less temporary
+  memory by reusing each game's track list while you choose a race.
 - **Relay rooms** now close a failed connection and report the error if the
   client cannot send its first message. Joining used to hang.
 
