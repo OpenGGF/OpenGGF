@@ -245,7 +245,7 @@ public final class BatbotBadnikInstance extends AbstractS3kBadnikInstance implem
         }
         int objectCoarse = currentX & 0xFF80;
         int cameraCoarseBack = (svc.camera().getX() - 0x80) & 0xFF80;
-        return ((objectCoarse - cameraCoarseBack) & 0xFFFF) > 0x280;
+        return ((objectCoarse - cameraCoarseBack) & 0xFFFF) > coarseXCullRange();
     }
 
     @Override

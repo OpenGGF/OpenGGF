@@ -618,28 +618,16 @@ public final class TunnelbotBadnikInstance extends AbstractObjectInstance
         if (rightArm != null) rightArm.setDestroyed(true);
     }
 
-    /**
-     * Spawn a debris child at a random position above the camera.
-     * <pre>
-     * sub_88A32 → ChildObjDat_88B3A → loc_88820:
-     *     Random frame 0-3
-     *     Random X within $1FF range from Camera_X_pos - $40
-     *     Y at Camera_Y_pos - $20
-     *     MoveDraw_SpriteTimed2 with timeout $5F
-     * </pre>
-     */
     private void spawnDebris() {
         var camera = services().camera();
         if (camera == null) return;
 
-        var rng = services().rng();
-        // ROM: random X within $1FF range from Camera_X - $40
-        int debrisX = camera.getX() - 0x40 + rng.nextInt(0x200);
-        // ROM: Camera_Y_pos - $20
-        int debrisY = camera.getY() - 0x20;
-        int frame = rng.nextInt(DEBRIS_FRAME_COUNT);
-
-        spawnChild(() -> new TunnelbotDebris(spawn, debrisX, debrisY, frame));
+        // TunnelbotMiniboss_SpawnDebris (sonic3k.asm:185330-185344) consumes
+        // no RNG if CreateChild1_Normal cannot find a slot after the parent.
+        var chip = spawnChild(() -> new TunnelbotDebris(spawn));
+        if (chip == null || chip.isDestroyed() || chip.getSlotIndex() < 0) return;
+        chip.debrisX = camera.getX() - 0x40 + services().rng().nextInt(0x200);
+        chip.debrisY = camera.getY() - 0x20;
     }
 
     // ── Collision (main body) ───────────────────────────────────────────
@@ -920,40 +908,37 @@ public final class TunnelbotBadnikInstance extends AbstractObjectInstance
         private int yVelocity;
         private int xSubpixel;
         private int ySubpixel;
-        private int frame;
-        private int lifetime;
+        private int frame = -1;
+        private int lifetime = DEBRIS_LIFETIME;
 
-        TunnelbotDebris(ObjectSpawn ownerSpawn, int x, int y, int frame) {
+        TunnelbotDebris(ObjectSpawn ownerSpawn) {
             super(ownerSpawn, "TunnelbotDebris");
-            this.debrisX = x;
-            this.debrisY = y;
-            this.frame = frame;
-            this.lifetime = DEBRIS_LIFETIME;
-            // No initial velocity — debris just falls with gravity
-            this.xVelocity = 0;
-            this.yVelocity = 0;
         }
 
         private TunnelbotDebris() {
-            this(new ObjectSpawn(0, 0, 0, 0, 0, false, 0), 0, 0, 0);
+            this(new ObjectSpawn(0, 0, 0, 0, 0, false, 0));
         }
 
         @Override
         public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-            ObjectSpawn capturedSpawn = ctx.spawn();
-            int x = capturedSpawn != null ? capturedSpawn.x() : 0;
-            int y = capturedSpawn != null ? capturedSpawn.y() : 0;
-            return new TunnelbotDebris(
-                    capturedSpawn != null ? capturedSpawn : new ObjectSpawn(0, 0, 0, 0, 0, false, 0),
-                    x,
-                    y,
-                    0);
+            return ctx.spawn() == null ? new TunnelbotDebris() : new TunnelbotDebris(ctx.spawn());
         }
 
         @Override
         public void update(int vIntRunCount, PlayableEntity player) {
-            // MoveSprite: apply gravity and velocity
-            yVelocity += GRAVITY;
+            // TunnelbotMiniboss_Debris_Init (sonic3k.asm:185141-185159) picks the
+            // frame at child dispatch. The initial draw has no motion or countdown.
+            if (frame < 0) {
+                frame = services().rng().nextInt(DEBRIS_FRAME_COUNT);
+                return;
+            }
+            // MoveDraw_SpriteTimed2 (sonic3k.asm:178901-178905) branches to
+            // Go_Delete_Sprite on underflow, freeing the slot on the following pass.
+            if (lifetime < 0) {
+                setDestroyed(true);
+                return;
+            }
+            if (--lifetime < 0) return;
 
             int xPos24 = (debrisX << 8) | (xSubpixel & 0xFF);
             int yPos24 = (debrisY << 8) | (ySubpixel & 0xFF);
@@ -964,11 +949,8 @@ public final class TunnelbotBadnikInstance extends AbstractObjectInstance
             xSubpixel = xPos24 & 0xFF;
             ySubpixel = yPos24 & 0xFF;
 
-            // MoveDraw_SpriteTimed2: subq.w #1,$2E(a0); bmi — delete when negative
-            lifetime--;
-            if (lifetime < 0) {
-                setDestroyed(true);
-            }
+            // MoveSprite_LightGravity uses the old velocity for this step.
+            yVelocity += GRAVITY;
         }
 
         @Override
@@ -993,6 +975,7 @@ public final class TunnelbotBadnikInstance extends AbstractObjectInstance
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
+            if (frame < 0 || lifetime < 0) return;
             ObjectRenderManager rm = services().renderManager();
             if (rm == null) return;
             PatternSpriteRenderer renderer = rm.getRenderer(

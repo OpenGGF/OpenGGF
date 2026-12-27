@@ -17,7 +17,9 @@ boss resumes the flash that paused at the end of its rise.
 covers Mega Chopper capture and release, Tunnelbot after vertical scroll,
 Batbot at the screen edge and after rewind, Snale Blaster during a screen
 attack, Sparkle's drift and the two hop directions. Rhinobot and Penguinator
-use controlled floor probes. [Entry tests](../../src/test/java/com/openggf/game/sonic3k/objects/badniks/TestS3kBadnikRetirement.java)
+use controlled floor probes. Other checks cover a full object table during
+Tunnelbot drilling, wide screens, a ledge turn, a detached Buggernaut baby
+and the last frame of the Bubbles chain animation. [Entry tests](../../src/test/java/com/openggf/game/sonic3k/objects/badniks/TestS3kBadnikRetirement.java)
 check four Launch Base enemies, Snale Blaster's choice between two players,
 Star Pointer's first movement and Mushmeanie on an X tie. These checks do
 not cover every placement, full collision lists or every terrain shape.

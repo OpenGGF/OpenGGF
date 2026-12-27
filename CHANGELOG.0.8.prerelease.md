@@ -79,7 +79,8 @@ under the matching area heading; see the
   Tails has to hit it from below. Tunnelbot keeps drilling when you move
   above or below it. Rhinobot keeps charging on long stretches of ground,
   Penguinator turns before a delayed hop and Mushmeanie jumps left when
-  you are directly overhead.
+  you are directly overhead. Batbot and Blaster stay on screen in wide views.
+  Blaster turns at ledges a frame sooner and Tunnelbot debris falls more slowly.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
 - Discord Rich Presence now names the mod when you play its game, scene, mode or level. Character and graphics changes keep the original game name.

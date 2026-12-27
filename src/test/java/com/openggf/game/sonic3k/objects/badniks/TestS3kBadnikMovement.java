@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects.badniks;
 
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.GameRng;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
@@ -34,13 +35,14 @@ class TestS3kBadnikMovement {
     private final Camera camera = new Camera(SonicConfigurationService.createStandalone());
     private final Tails player = new Tails("tails", (short) 0, (short) 0);
     private ObjectManager manager;
+    private final GameRng rng = new GameRng(GameRng.Flavour.S3K);
 
     @BeforeEach
     void setup() {
         camera.setFocusedSprite(player);
         player.setCentreX((short) 120);
         player.setCentreY((short) 128);
-        var services = new TestObjectServices().withGameState(new GameStateManager())
+        var services = new TestObjectServices().withRng(rng).withGameState(new GameStateManager())
                 .withCamera(camera).withGameModule(new Sonic3kGameModule());
         manager = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0, null,
                 mock(TouchResponseTable.class), null, camera, services);
@@ -269,5 +271,132 @@ class TestS3kBadnikMovement {
             penguin.update(66, player);
             assertEquals(slope == 0 ? -1 : 1, Integer.signum(penguin.getX() - x));
         }
+    }
+
+    private TunnelbotBadnikInstance drillIntoCeiling() {
+        var bot = manager.createDynamicObject(() -> new TunnelbotBadnikInstance(spawn(Sonic3kObjectIds.TUNNELBOT)));
+        activate(bot);
+        var reachedCeiling = new AtomicBoolean();
+        try (var terrain = mockStatic(ObjectTerrainUtils.class)) {
+            terrain.when(() -> ObjectTerrainUtils.checkNativeUpwardCeilingDist(anyInt(), anyInt(), anyInt()))
+                    .thenAnswer(call -> {
+                        reachedCeiling.set(true);
+                        return new TerrainCheckResult(-1, (byte) 0, 0);
+                    });
+            for (int i = 0; i < 512 && !reachedCeiling.get(); i++) {
+                bot.update(i + 3, player);
+            }
+        }
+        assertTrue(reachedCeiling.get());
+        return bot;
+    }
+
+    @Test
+    void tunnelbotNeedsAnAdmittedChildBeforeDrawingEitherRandomNumber() {
+        int earlier = manager.allocateDynamicSlot();
+        var bot = drillIntoCeiling();
+        while (manager.hasFreeDynamicSlot()) {
+            assertTrue(manager.allocateDynamicSlot() >= 0);
+        }
+        manager.releaseDynamicSlot(earlier);
+        assertTrue(manager.hasFreeDynamicSlot());
+        long seed = rng.getSeed();
+        bot.update(8, player);
+        assertEquals(seed, rng.getSeed());
+        assertEquals(3, manager.getActiveObjects().size());
+    }
+
+    @Test
+    void debrisChoosesItsFrameOnSetupAndMovesWithThePreviousVelocity() {
+        var bot = drillIntoCeiling();
+        var expected = new GameRng(GameRng.Flavour.S3K, rng.getSeed());
+        int x = expected.nextInt(0x200) - 0x40;
+        bot.update(8, player);
+        assertEquals(expected.getSeed(), rng.getSeed());
+        // The pending first dispatch must also survive a reconstructed child.
+        var rewind = manager.rewindSnapshottable();
+        var pending = rewind.capture();
+        manager.setRewindInPlaceRestoreEnabledForTest(false);
+        rewind.restore(pending);
+        var debris = manager.getActiveObjects().stream().filter(o -> o.getY() == -32).findFirst().orElseThrow();
+        assertEquals(x, debris.getX());
+        expected.nextInt(4);
+        debris.update(8, player);
+        assertEquals(expected.getSeed(), rng.getSeed());
+        for (int tick = 1; tick <= 95; tick++) {
+            debris.update(8 + tick, player);
+            assertEquals(-32 + tick * (tick - 1) / 16, debris.getY(), "movement " + tick);
+            assertFalse(debris.isDestroyed());
+        }
+        debris.update(104, player);
+        assertFalse(debris.isDestroyed(), "Go_Delete_Sprite keeps its slot until the next pass");
+        assertEquals(-32 + 95 * 94 / 16, debris.getY());
+        debris.update(105, player);
+        assertTrue(debris.isDestroyed());
+    }
+
+    @Test
+    void fallingBlasterAndWaitingBatbotStayVisibleInAWideViewport() {
+        AbstractObjectInstance.updateCameraBounds(0, 0, 800, 224, 0);
+        var bat = manager.createDynamicObject(() -> new BatbotBadnikInstance(
+                new ObjectSpawn(720, 128, Sonic3kObjectIds.BATBOT, 0, 0, false, 128)));
+        var blaster = manager.createDynamicObject(() -> BlasterBadnikInstance.falling(
+                new ObjectSpawn(720, 128, Sonic3kObjectIds.BLASTER, 0, 0, false, 128), false));
+        bat.update(0, player);
+        blaster.update(0, player);
+        assertAll(() -> assertFalse(bat.isDestroyed()), () -> assertFalse(blaster.isDestroyed()));
+        AbstractObjectInstance.updateCameraBounds(0, 0, 320, 224, 0);
+        bat.update(1, player);
+        blaster.update(1, player);
+        assertAll(() -> assertTrue(bat.isDestroyed()), () -> assertTrue(blaster.isDestroyed()));
+    }
+
+    @Test
+    void blasterCountsTheLedgePassAsTheFirstWaitTick() {
+        var blaster = manager.createDynamicObject(() -> new BlasterBadnikInstance(spawn(Sonic3kObjectIds.BLASTER)));
+        player.setCentreX((short) 0);
+        player.setCentreY((short) 180);
+        blaster.update(0, player);
+        blaster.update(1, player);
+        try (var floor = mockStatic(ObjectTerrainUtils.class)) {
+            floor.when(() -> ObjectTerrainUtils.checkFloorDist(anyInt(), anyInt(), anyInt()))
+                    .thenReturn(TerrainCheckResult.noCollision());
+            blaster.update(2, player);
+            for (int i = 0; i < 31; i++) {
+                blaster.update(i + 3, player);
+            }
+            assertEquals(0, blaster.xVelocityRaw());
+            blaster.update(34, player);
+            assertEquals(0x80, blaster.xVelocityRaw());
+        }
+    }
+
+    @Test
+    void detachedBabyStillFleesFromTheDyingLeader() {
+        var spawn = spawn(Sonic3kObjectIds.BUGGERNAUT);
+        var parent = manager.createDynamicObject(() -> new BuggernautBadnikInstance(spawn));
+        var baby = manager.createDynamicObject(() -> new BuggernautBabyInstance(spawn, 128, 128, parent));
+        baby.update(0, player);
+        parent.setDestroyed(true);
+        player.setDead(true);
+        baby.update(1, player);
+        baby.update(2, player);
+        assertEquals(130, baby.getX());
+    }
+
+    @Test
+    void bubblesStillMovesOnReturnFromItsChainAnimation() {
+        var bubbles = manager.createDynamicObject(() -> new BubblesBadnikInstance(spawn(Sonic3kObjectIds.BUBBLES_BADNIK)));
+        activate(bubbles);
+        // 128 swing ticks to zero, then the six remaining chain delays and their display ticks.
+        int beforeCallback = 128 + 120 + 4 * 4 + 120;
+        for (int tick = 1; tick <= beforeCallback; tick++) {
+            bubbles.update(tick, player);
+        }
+        int x = bubbles.getX();
+        bubbles.update(beforeCallback + 1, player);
+        bubbles.update(beforeCallback + 2, player);
+        assertFalse(bubbles.isDestroyed());
+        assertEquals(x + 1, bubbles.getX(), "two half-pixel steps across the callback");
     }
 }
