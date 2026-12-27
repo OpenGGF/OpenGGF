@@ -45,21 +45,9 @@ public class MhzShipSequenceControllerInstance extends AbstractObjectInstance im
         this(0x04C0, 0x4000);
     }
 
-    public int getBombPortX() {
-        return initialSwingSpeed;
-    }
 
-    public int getInitialSwingSpeed() {
-        return initialSwingSpeed;
-    }
 
-    public int getInitialShipMotion() {
-        return initialShipMotion;
-    }
 
-    public int getMotionAccumulator() {
-        return motionAccumulator;
-    }
 
     @Override
     public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {

@@ -22,16 +22,15 @@ class TestRemainingOtherFailureGraphClassification {
     }
 
     @Test
-    void formerGraphOnlyRowsAreReportedAsGraphCovered() {
+    void formerGraphOnlyRowsRetainTheirMissingEvidence() {
         Map<String, String> expected = Map.of(
                 GUMBALL_SPRING, "TestS3kBadnikChildGraphRewind",
                 ICZ_SEGMENT, "TestS3kIczSegmentColumnGraphRewind");
 
         expected.forEach((className, evidence) -> {
             RewindRoundTripHarness.RoundTripSweepResult result = RewindRoundTripHarness.probeClass(className);
-            RewindRoundTripHarness.RoundTripSweepResult.GraphCovered covered =
-                    assertInstanceOf(RewindRoundTripHarness.RoundTripSweepResult.GraphCovered.class, result, className);
-            assertEquals(evidence, covered.evidence());
+            var gap = assertInstanceOf(RewindRoundTripHarness.RoundTripSweepResult.Unprobed.class, result, className);
+            assertEquals(RewindRoundTripHarness.gapReason(evidence), gap.reason());
         });
     }
 }

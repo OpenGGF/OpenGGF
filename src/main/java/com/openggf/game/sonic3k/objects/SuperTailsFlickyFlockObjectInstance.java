@@ -450,10 +450,6 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
     record BirdRuntimeState(int x, int y, int xVelocity, int yVelocity,
             int angle, int searchDelay, int targetSlot) {}
 
-    BirdRuntimeState birdRuntimeState(int bird) {
-        return new BirdRuntimeState(x(bird), y(bird), xv(bird), yv(bird),
-                angle(bird), delay(bird), targetSlot(bird));
-    }
 
     private int x(int i) { return xFixed(i) >> SUBPIXEL_SHIFT; }
     private int y(int i) { return yFixed(i) >> SUBPIXEL_SHIFT; }

@@ -15,6 +15,7 @@ from PIL import Image
 
 def main():
     root = Path(__file__).resolve().parents[4]
+    production = Path(__file__).resolve().parent
     art = root / 'examples/mica-and-talon/art/mica'
     spec = importlib.util.spec_from_file_location(
         'pipeline', root / 'tools/modding/playable_art/pipeline.py')
@@ -22,23 +23,23 @@ def main():
     spec.loader.exec_module(pipeline)
     recipe = json.loads((Path(__file__).resolve().parent / 'recipe.json').read_text())
     metadata = json.loads((Path(__file__).resolve().parent / 'native-pose-core.json').read_text())
-    colors = sum(json.loads((Path(__file__).resolve().parent / 'palette.yaml').read_text())['colors'], [])
-    ending = json.loads((art / 'endings/s3k/s3k.yaml').read_text())['frames']
-    slots = next(surface for surface in json.loads((art / 'wave3/wave3.yaml').read_text())['surfaces']
+    colors = sum(json.loads((art / 'sheet/palette.yaml').read_text())['colors'], [])
+    ending = json.loads((production / 'endings/s3k/s3k.yaml').read_text())['frames']
+    slots = next(surface for surface in json.loads((production / 'wave3/wave3.yaml').read_text())['surfaces']
                  if surface['surface'] == 'slot_machine')['frames']
-    continued = next(game for game in json.loads((art / 'continue/continue.yaml').read_text())['games']
+    continued = next(game for game in json.loads((production / 'continue/continue.yaml').read_text())['games']
                      if game['game'] == 's3k')['frames']
     inputs = []
     for index in (0xBA, 0xCA, 0xCB):
         frame = next(frame for frame in ending if frame['index'] == index)
-        inputs.append((index, art / 'endings/s3k' / frame['file'], frame))
+        inputs.append((index, production / 'endings/s3k' / frame['file'], frame))
     for index in range(0x96, 0x9B):
         frame = next(frame for frame in slots if frame['id'] == index)
-        inputs.append((index, art / 'wave3' / frame['file'], frame))
+        inputs.append((index, production / 'wave3' / frame['file'], frame))
 
     for index in (0x24, 0x55, 0x56, 0x57, 0x59, 0x5A):
         frame = next(frame for frame in continued if frame['bank'] == 'player' and frame['id'] == index)
-        inputs.append((index, art / 'continue' / frame['file'], frame))
+        inputs.append((index, production / 'continue' / frame['file'], frame))
 
     for order, (index, path, frame) in enumerate(inputs):
         key = f'native-pose-{index:02x}'
@@ -53,7 +54,7 @@ def main():
         recipe['frames'] = [frame for frame in recipe['frames'] if frame['id'] != key]
         recipe['frames'].append(dict(
             id=key, animation='NATIVE_POSE', order=order, angle_set='flat', ticks=6,
-            notes='Reuse original MICA normal-Sonic mapping art from ' + str(path.relative_to(art))
+            notes='Reuse original MICA normal-Sonic mapping art from ' + str(path.resolve().relative_to(art))
                   + '; no scaling or native pixel copying.',
             native_pixels=dict(rows=[''.join(format(out.getpixel((x, y)), 'x')
                                              for x in range(out.width)) for y in range(out.height)],
@@ -61,7 +62,7 @@ def main():
         geometry = dict(game='S3K', mapping=index, label=frame['native_source_label'],
                         size=list(out.size), hotspot=anchor)
         metadata['frames'][key] = dict(
-            source='existing original MICA native-pose art', source_asset=str(path.relative_to(art)),
+            source='existing original MICA native-pose art', source_asset=str(path.resolve().relative_to(art)),
             source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
             reference=geometry, geometry_reference=geometry, native_size=list(out.size), hotspot=anchor,
             cleanup='Original indexed pixels; inside-ink convention; opaque crop and corresponding '

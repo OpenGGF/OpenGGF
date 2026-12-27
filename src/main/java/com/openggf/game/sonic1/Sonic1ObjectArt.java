@@ -133,24 +133,6 @@ public class Sonic1ObjectArt {
     }
 
     /**
-     * Builds a sprite sheet from uncompressed art and hardcoded mappings.
-     *
-     * @param artAddr ROM address of uncompressed art
-     * @param artSize size of art in bytes
-     * @param mappings pre-built mapping frames
-     * @param paletteIndex palette line (0-3)
-     * @param bankSize bank size for renderer (typically 1)
-     * @return sprite sheet, or null if loading fails
-     */
-    public ObjectSpriteSheet buildUncompressedArtSheet(int artAddr, int artSize,
-            List<SpriteMappingFrame> mappings, int paletteIndex, int bankSize) {
-        Pattern[] patterns = loadUncompressedPatterns(artAddr, artSize);
-        if (patterns.length == 0) return null;
-
-        return new ObjectSpriteSheet(patterns, mappings, paletteIndex, bankSize);
-    }
-
-    /**
      * Loads Nemesis-compressed patterns from ROM.
      */
     /**

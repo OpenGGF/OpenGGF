@@ -8,7 +8,6 @@ import com.openggf.debug.playback.PlaybackDebugManager;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.ResultsScreen;
-import com.openggf.game.SpecialStageEntryPresentationController;
 import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.TitleCardProvider;
 import com.openggf.game.rewind.LiveRewindManager;
@@ -23,7 +22,6 @@ import com.openggf.tests.TestEnvironment;
 import com.openggf.trace.replay.runs.TraceRunFrameDriver;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
 
 import java.lang.reflect.Field;

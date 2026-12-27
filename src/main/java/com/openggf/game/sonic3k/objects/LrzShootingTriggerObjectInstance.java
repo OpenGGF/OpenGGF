@@ -300,9 +300,6 @@ public final class LrzShootingTriggerObjectInstance extends AbstractObjectInstan
         return triggerIndex;
     }
 
-    public boolean hasTriggered() {
-        return triggered;
-    }
 
     public int getCentreX() {
         return getSpawn().x() & 0xFFFF;

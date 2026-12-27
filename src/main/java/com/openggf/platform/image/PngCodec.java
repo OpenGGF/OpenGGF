@@ -208,6 +208,12 @@ public final class PngCodec {
             case 6 -> 4;
             default -> throw new IOException("Unsupported PNG colour type " + colorType);
         };
+        // Every decoder uses int bit offsets, one filter byte per row and a flat pixel array.
+        long rowBits = (long) width * channels * bitDepth;
+        if (rowBits + 7 > Integer.MAX_VALUE || ((rowBits + 7) / 8 + 1) * height > Integer.MAX_VALUE - 8
+                || (long) width * height > Integer.MAX_VALUE - 8) {
+            throw new IOException("PNG dimensions exceed decoder limits");
+        }
         return new Header(width, height, bitDepth, colorType, channels);
     }
 

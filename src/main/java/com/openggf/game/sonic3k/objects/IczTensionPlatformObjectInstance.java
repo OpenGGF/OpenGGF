@@ -364,13 +364,7 @@ public class IczTensionPlatformObjectInstance extends AbstractObjectInstance
         return yVel;
     }
 
-    public int getTargetYForTesting() {
-        return targetY;
-    }
 
-    public boolean isSpringActiveForTesting() {
-        return springActive;
-    }
 
     private static int clampSigned16(int value, int min, int max) {
         return sign16(Math.max(min, Math.min(max, value)));

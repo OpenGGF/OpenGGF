@@ -657,22 +657,12 @@ public final class S3kDezGravityTubeObjectInstance extends AbstractObjectInstanc
         return (playerOne ? playerOneState : playerTwoState).standingBits != 0;
     }
 
-    /** The {@code status(a0)} standing bits this player currently holds. */
-    public int standingBitsForTest(boolean playerOne) {
-        return (playerOne ? playerOneState : playerTwoState).standingBits;
-    }
 
     public int angleForTest(boolean playerOne) {
         return angle(playerOne ? playerOneState : playerTwoState);
     }
 
-    public boolean isVerticalForTest() {
-        return isVertical();
-    }
 
-    public boolean isWideForTest() {
-        return isWide();
-    }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {

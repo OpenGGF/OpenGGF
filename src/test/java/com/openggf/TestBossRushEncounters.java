@@ -750,6 +750,30 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         assertFalse(driver.step.playerDead(), "the runner survives the hand-over");
     }
 
+    @Test
+    void casinoNightKeepsTheCapsuleFloorWhenTailsOutrunsTheEscape() throws Exception {
+        boot();
+        open(new BossRushTestDriver(3, 3, false, true, 3, 4).withPitStops("OFF"));
+        approach(ARENA_MIN[3], ARENA_MAX[3], 0);
+        player().setInvulnerableFrames(2_000);
+        defeat(0);
+        player().setInvulnerableFrames(0);
+
+        // Build up speed from the left side and follow Eggman onto the raised exit.
+        int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+        input.handleKeyEvent(left, GLFW_PRESS);
+        for (int i = 0; i < 200; i++) tick();
+        input.handleKeyEvent(left, GLFW_RELEASE);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level()), 900, "the runway starts");
+        assertTrue(driver.handle.viewport().top() + HEIGHT < 0x700, "the bowl is below the screen");
+        for (int i = 0; i < 5; i++) tick();
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        advanceUntil(() -> GameServices.level().getCurrentZone() == 4 || driver.step.playerDead(),
+                2_000, "the runway reaches Hill Top");
+        assertFalse(driver.step.playerDead(), "Tails must still have ground under him");
+    }
+
     private static com.openggf.level.objects.boss.AbstractBossInstance bossNamed(String name) {
         return GameServices.level().getObjectManager().getActiveObjects().stream()
                 .filter(o -> o.getClass().getSimpleName().equals(name))

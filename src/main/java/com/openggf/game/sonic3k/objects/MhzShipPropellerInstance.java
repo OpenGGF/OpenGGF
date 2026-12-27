@@ -47,9 +47,6 @@ public class MhzShipPropellerInstance extends AbstractObjectInstance implements 
         return new ObjectSpawn(0, 0, OBJECT_ID, propellerIndex & 1, 0, false, 0);
     }
 
-    public int getPropellerIndex() {
-        return propellerIndex;
-    }
 
     public int getMappingFrame() {
         return mappingFrame;

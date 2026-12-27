@@ -1,6 +1,5 @@
 package com.openggf.sprites.animation;
 
-import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.DonorCapabilities;
 import com.openggf.game.sonic1.constants.Sonic1AnimationIds;
 import org.junit.jupiter.api.Test;

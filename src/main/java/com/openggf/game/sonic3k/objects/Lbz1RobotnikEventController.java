@@ -287,21 +287,12 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
         return motion.yVel;
     }
 
-    public int getSwingMaxVelocityForTest() {
-        return swingMaxVelocity;
-    }
 
-    public int getSwingAccelerationForTest() {
-        return swingAcceleration;
-    }
 
     public boolean isFacingLeftForTest() {
         return facingLeft;
     }
 
-    public boolean isFlameVisibleForTest() {
-        return flameVisible;
-    }
 
     public int getHitReactionTimerForTest() {
         return hitReactionTimer;
@@ -311,30 +302,7 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
         this.routine = routine;
     }
 
-    public void forceInitializedForTest(int x, int y, int routine, int xVel, int yVel, boolean facingLeft) {
-        this.motion.x = x;
-        this.motion.y = y;
-        this.motion.xSub = 0;
-        this.motion.ySub = 0;
-        this.motion.xVel = xVel;
-        this.motion.yVel = yVel;
-        this.routine = routine;
-        this.facingLeft = facingLeft;
-        this.flameVisible = xVel != 0;
-        if (boxRig.value == null) {
-            boxRig.value = new LbzMinibossBoxRig(x & 0xFFFF, (y + BOX_ANCHOR_Y_OFFSET) & 0xFFFF);
-        }
-        updateDynamicSpawn(x, y);
-    }
 
-    public void forceMinibossBoxReleaseForTest(int x, int y) {
-        minibossSpawned = true;
-        droppedBoxArmed = true;
-        droppedBoxX = x & 0xFFFF;
-        droppedBoxY = y & 0xFFFF;
-        boxRig.value = new LbzMinibossBoxRig(droppedBoxX, droppedBoxY);
-        boxRig.value.release();
-    }
 
     private void initialize() {
         queueInitialMinibossBoxArt();

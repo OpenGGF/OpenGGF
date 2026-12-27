@@ -65,7 +65,6 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
     private static final int[] WALL_EXPLOSION_X = {0x3C40, 0x3C80, 0x3CC0, 0x3D00, 0x3D40};
     private static final int WALL_EXPLOSION_Y = 0xA20;
     private static final int MUSIC_FADE_FRAMES = 90;
-    private static final int LEVEL_MUSIC_FADE_FRAMES = 2 * 60;
     private static final int BOX_PALETTE_LINE = 2;
     private static final int SIGNPOST_APPARENT_ACT = 0;
     private static final int DEFEAT_BITS_COMPLETE = 0b101;
@@ -437,10 +436,6 @@ public final class LbzMinibossBoxKnuxInstance extends AbstractObjectInstance imp
         }
 
         private void add(S3kBossExplosionController controller) { entries.add(controller); }
-
-        private boolean allFinished() {
-            return entries.stream().allMatch(S3kBossExplosionController::isFinished);
-        }
 
         @Override
         public Iterator<S3kBossExplosionController> iterator() { return entries.iterator(); }

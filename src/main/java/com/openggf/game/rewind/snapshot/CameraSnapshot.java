@@ -1,7 +1,5 @@
 package com.openggf.game.rewind.snapshot;
 
-import java.util.Objects;
-
 /**
  * Immutable capture of Camera state for rewind snapshots.
  * Captures all mutable gameplay-relevant fields including position, boundaries,

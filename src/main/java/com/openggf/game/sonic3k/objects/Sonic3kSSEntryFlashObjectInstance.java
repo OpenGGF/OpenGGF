@@ -391,15 +391,6 @@ public class Sonic3kSSEntryFlashObjectInstance extends AbstractObjectInstance im
         return true;
     }
 
-    Sonic3kSSEntryRingObjectInstance parentRingForTest() {
-        return parentRing;
-    }
 
-    void settleParentForTest() {
-        afterRewindRestoreSettled();
-    }
 
-    S3kBigRingTransitionIntent transitionIntentForTest() {
-        return transitionIntent;
-    }
 }

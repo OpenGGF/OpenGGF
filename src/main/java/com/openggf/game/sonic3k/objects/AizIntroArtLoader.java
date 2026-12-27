@@ -1031,13 +1031,6 @@ public class AizIntroArtLoader {
         return patterns;
     }
 
-    /**
-     * Creates a {@link RomByteReader} from the current ROM.
-     */
-    private static RomByteReader getReader() throws IOException {
-        return RomByteReader.fromRom(currentRom());
-    }
-
     private static RomByteReader tryReader() {
         Rom rom = tryCurrentRom();
         if (rom == null) {
@@ -1048,13 +1041,6 @@ public class AizIntroArtLoader {
         } catch (IOException ex) {
             return null;
         }
-    }
-
-    private static Rom currentRom() throws IOException {
-        if (activeServices == null) {
-            throw new IOException("AIZ intro art loader requires ObjectServices");
-        }
-        return activeServices.rom();
     }
 
     private static Rom tryCurrentRom() {

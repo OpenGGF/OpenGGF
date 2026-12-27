@@ -116,7 +116,6 @@ final class FbzMinibossAimerChild extends AbstractObjectInstance
     }
 
     int mappingFrame() { return mappingFrame; }
-    static int activationWaitUpdates() { return 65; }
 
     @Override
     public FbzMinibossAimerChild recreateForRewind(RewindRecreateContext ctx) {

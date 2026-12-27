@@ -189,24 +189,8 @@ public class Sonic2WFZEvents extends Sonic2ZoneEvents {
         this.wfzSubRoutine = wfzSubRoutine;
     }
 
-    public int getLastRequestedPlcIdForTest() {
-        return lastRequestedPlcId;
-    }
-
-    public int getPlcRequestCountForTest() {
-        return plcRequestCount;
-    }
-
-    public void setBgXOffsetForTest(int bgXOffset) {
-        this.bgXOffset = bgXOffset;
-    }
-
     public void setBgYOffsetForTest(int bgYOffset) {
         this.bgYOffset = bgYOffset;
-    }
-
-    public void setBgYSpeedForTest(int bgYSpeed) {
-        this.bgYSpeed = bgYSpeed;
     }
 
     public void captureSnapshot(ByteBuffer buf) {

@@ -216,9 +216,6 @@ public final class CourseHud {
     public static boolean ringsFlashing(CourseController course) {
         return course.inDanger() && course.dangerFrames() / 8 % 2 == 0;
     }
-    public static String livesText(ObjectServices services, CourseController course) {
-        return "RINGS " + services.levelGamestate().getRings() + "  LIVES " + course.displayLives();
-    }
     /** CONTINUE (with a spare life), RESTART and EXIT; the cursor marks the choice SPACE (button A) confirms. */
     public static java.util.List<String> menuLines(CourseController course) {
         String selected = course.menuSelection();

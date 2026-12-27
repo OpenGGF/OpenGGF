@@ -8,7 +8,6 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.events.Sonic3kCNZEvents;
 import com.openggf.game.sonic3k.objects.CnzBalloonInstance;
-import com.openggf.game.sonic3k.objects.CnzMinibossInstance;
 import com.openggf.game.sonic3k.objects.CnzMinibossScrollControlInstance;
 import com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance;
 import com.openggf.game.sonic3k.objects.S3kSignpostInstance;
@@ -71,12 +70,8 @@ public class TestS3kCnzTraceReplay extends AbstractTraceReplayTest {
     private static final int FRAME_CNZ_BLOOMINATOR_PROJECTILE_PRESSURE = 621;
     private static final int FRAME_HORIZONTAL_SPRING_LANDING_HANDOFF = 3649;
     private static final int FRAME_TAILS_RIGHT_WALL_CEILING_SEPARATION = 5236;
-    private static final int FRAME_CNZ_MINIBOSS_GO3_HANDOFF = 14712;
-    private static final int FRAME_CNZ_MINIBOSS_SECOND_CLOSEGO = 15004;
-    private static final int FRAME_CNZ_MINIBOSS_SECOND_BODY_PASS = 15059;
     private static final int FRAME_CNZ_MINIBOSS_TAILS_HURT_CONTACT = 15096;
     private static final int FRAME_CNZ_MINIBOSS_TAILS_HURT_HISTORY_PUSH = 15194;
-    private static final int FRAME_CNZ_MINIBOSS_POST_OPEN_STORED_CHANGEDIR = 15409;
     private static final int FRAME_CNZ_MINIBOSS_LOOK_DOWN_CAMERA_PAN = 15569;
     private static final int FRAME_CNZ_MINIBOSS_POST_BOSS_X_CLAMP = 15723;
 

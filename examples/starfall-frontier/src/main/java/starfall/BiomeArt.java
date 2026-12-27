@@ -139,7 +139,6 @@ public final class BiomeArt {
         }
         return new SceneImage(128,((count+15)/16)*8,pixels);
     }
-    private static boolean opaque(SceneImage image){for(int pixel:image.pixels())if(pixel>>>24!=255)return false;return true;}
     static int word(byte[] bytes,int offset){return (bytes[offset]&255)<<8|bytes[offset+1]&255;}
     static int pointer(byte[] bytes,int offset){return (bytes[offset+1]&255)<<16|(bytes[offset+2]&255)<<8|bytes[offset+3]&255;}
 

@@ -48,7 +48,6 @@ public record CdMmdHeader(int flags, int reserved, long origin, int sizeCounter,
     /** RunMMD tests the complete encoded entry long before copy, interrupts and flags. */
     public boolean hasEntry() { return entry != 0; }
     public boolean requestsSubCpuWordRam() { return (flags & 0x40) != 0; }
-    public boolean appliesSubCpuWordRamRequest() { return hasEntry() && requestsSubCpuWordRam(); }
 
     /** RunMMD .CopyFile (IPX.asm:1334-1340) uses an unsigned DBF counter. */
     public int declaredCopyBytes() {

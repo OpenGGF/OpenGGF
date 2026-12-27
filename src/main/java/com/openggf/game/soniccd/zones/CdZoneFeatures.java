@@ -18,7 +18,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * waterline sits at the water level with no offset. Water itself comes from the zone fragments; the
  * player's water-current and air-countdown passes run through {@link CdPlayerStage}.
  */
-public final class CdZoneFeatures implements ZoneFeatureProvider {
+public final class CdZoneFeatures implements ZoneFeatureProvider,
+        com.openggf.game.internal.ForegroundDescriptorOverride {
     private static final AdvancedRenderMode CCZ_FOREGROUND_SCROLL = new AdvancedRenderMode() {
         @Override public String id() { return "scd-ccz-foreground-scroll"; }
 
@@ -62,6 +63,26 @@ public final class CdZoneFeatures implements ZoneFeatureProvider {
     @Override public boolean isWaterTunnelActive() {
         return playerStage.waterCurrentActive();
     }
+    /**
+     * Plane A blocks a zone object drew without touching the layout (the Metallic Madness boss door's
+     * {@code PlaceBlock}, r8/stage_draw_3c.asm:398-428). The tile pass draws the stage's block 0 there and the
+     * layout's own tiles everywhere else.
+     */
+    @Override public long foregroundDescriptorRevision() {
+        return playerStage.currentProfile().planeRevision();
+    }
+
+    @Override public int foregroundDescriptorAt(int sourceX, int sourceY) {
+        var levels = com.openggf.game.GameServices.levelOrNull();
+        if (levels == null) return 0;
+        if (!playerStage.currentProfile().planeBlockCleared(sourceX, sourceY)) {
+            return levels.getForegroundTileDescriptorAtWorld(sourceX, sourceY);
+        }
+        var level = levels.getCurrentLevel();
+        if (level == null || level.getChunkCount() == 0) return 0;
+        return level.getChunk(0).getPatternDesc((sourceX >> 3) & 1, (sourceY >> 3) & 1).get();
+    }
+
     @Override public void reset() { }
     @Override public boolean hasCollisionFeatures(int zoneIndex) { return false; }
     @Override public boolean hasWater(int zoneIndex) { return false; }

@@ -59,9 +59,6 @@ public final class VerifierRegistry {
         this.enrolled = java.util.Objects.requireNonNull(enrolled, "enrolled");
     }
 
-    public boolean isEnrolled(String workerId) {
-        return enrolled.test(workerId);
-    }
 
     /** Registers an enrolled key; throws {@link NotEnrolledException} for any other key. */
     public Worker register(byte[] publicKeyEncoded, Set<String> fingerprints) {

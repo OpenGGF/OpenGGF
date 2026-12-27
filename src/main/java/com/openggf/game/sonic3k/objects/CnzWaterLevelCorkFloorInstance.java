@@ -39,17 +39,7 @@ public final class CnzWaterLevelCorkFloorInstance extends AbstractObjectInstance
         super(spawn, "CNZWaterLevelCorkFloor");
     }
 
-    /**
-     * Test seam that simulates the child cork floor having completed its own
-     * destruction path.
-     */
-    public void forceFloorReleasedForTest() {
-        floorReleasedForTest = true;
-    }
 
-    public CorkFloorObjectInstance getCorkFloorForTest() {
-        return corkFloor;
-    }
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {

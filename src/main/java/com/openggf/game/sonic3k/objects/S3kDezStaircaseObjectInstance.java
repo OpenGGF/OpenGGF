@@ -183,7 +183,5 @@ public final class S3kDezStaircaseObjectInstance extends AbstractObjectInstance
     public int subtypeForTest() { return subtype; }
     public int timerForTest() { return timer; }
     public int offsetForTest(int index) { return offset(index); }
-    public boolean childForTest() { return child; }
-    public int renderFlagsForTest() { return renderFlags; }
     public S3kDezStaircaseObjectInstance parentForTest() { return parent; }
 }

@@ -8,22 +8,26 @@ import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
+import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.graphics.PixelFont;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.PlatformHost;
 import com.openggf.platform.PlatformRuntime;
+import com.openggf.platform.StorageLocations;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static com.openggf.configuration.SonicConfiguration.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class TestEngineSettingsScreen {
     @TempDir Path directory;
@@ -350,6 +354,43 @@ class TestEngineSettingsScreen {
         f.padPress(GLFW_GAMEPAD_BUTTON_A);
         assertTrue(f.screen.consumeApplied());
         assertTrue(f.screen.consumeCloseRequested());
+    }
+
+    @Test
+    void fileSettingsUseTheSystemPickerAndKeepChangesInTheDraft() throws Exception {
+        var host = mock(PlatformHost.class);
+        when(host.capabilities()).thenReturn(HostCapabilities.BASIC);
+        when(host.storage()).thenReturn(StorageLocations.rootedAt(directory));
+        when(host.importsGameCopies()).thenReturn(true);
+        var callbacks = new ArrayList<Consumer<List<Path>>>();
+        when(host.pickGameFiles(eq(false), any())).thenAnswer(call -> callbacks.add(call.getArgument(1)));
+        PlatformRuntime.install(host);
+        try {
+            Fixture f = new Fixture();
+            f.tab(FILES);
+            f.press(GLFW_KEY_ENTER);
+            assertEquals(1, callbacks.size());
+            callbacks.removeFirst().accept(List.of());
+            f.frame();
+            f.focus(SONIC_CD_DISC);
+            f.press(GLFW_KEY_ENTER);
+            assertEquals(1, callbacks.size());
+            Path disc = CdTestMedia.usaCue();
+            String before = f.config.getString(SONIC_CD_DISC);
+            callbacks.removeFirst().accept(List.of(Files.writeString(directory.resolve("bad.chd"), "wrong"), disc));
+            assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+                while (!f.texts().contains("1 UNSAVED")) {
+                    f.frame();
+                    Thread.sleep(5);
+                }
+            });
+            assertEquals(before, f.config.getString(SONIC_CD_DISC));
+            f.press(GLFW_KEY_ESCAPE);
+            f.press(GLFW_KEY_ENTER);
+            assertEquals(disc.toString(), f.config.getString(SONIC_CD_DISC));
+        } finally {
+            PlatformRuntime.clear();
+        }
     }
 
     @Test

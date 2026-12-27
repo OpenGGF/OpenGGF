@@ -182,7 +182,5 @@ public final class ObjSpinningDisc extends CdObject implements ReevaluatingSolid
     }
 
     public int mapFrame() { return mapFrame; }
-    public int rotationAngle() { return rotAngle; }
-    public int rotationDistance() { return rotDist; }
     public boolean holdsPlayer() { return held; }
 }

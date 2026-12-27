@@ -1,7 +1,6 @@
 package openggf.timeattack.mp;
 
 import com.openggf.mods.ModMessages;
-import openggf.timeattack.TimeAttackMenuState;
 import openggf.timeattack.TimeAttackTrackCatalog;
 import openggf.timeattack.CompetitionRoomSettings.Mode;
 import openggf.timeattack.ui.LocalizedText;

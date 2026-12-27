@@ -521,10 +521,7 @@ public final class EggRoboBadnikInstance extends AbstractS3kBadnikInstance
 
     public Mode mode() { return mode; }
     public int group() { return group; }
-    public int scaleIndexForTest() { return scaleIndex; }
-    public int animalsLeftForTest() { return animalsLeft; }
     public String stateForTest() { return state.name(); }
-    public boolean lowPriorityArtForTest() { return lowPriorityArt; }
 
     @Override public boolean isHighPriority() { return artHigh; }
     @Override public int getX() { return x; }

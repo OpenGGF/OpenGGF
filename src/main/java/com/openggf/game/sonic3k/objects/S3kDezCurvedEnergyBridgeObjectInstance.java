@@ -97,5 +97,4 @@ public final class S3kDezCurvedEnergyBridgeObjectInstance extends AbstractObject
     }
     public int remainingForTest() { return remaining; }
     public boolean drawPublishedForTest() { return drawPublished; }
-    public boolean admittedForTest(int slot) { return admitted[slot]; }
 }

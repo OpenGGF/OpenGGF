@@ -241,13 +241,6 @@ public abstract class AbstractBossChild extends AbstractObjectInstance implement
     }
 
     /**
-     * Get the stored collision flags value (set by parent).
-     */
-    public int getStoredCollisionFlags() {
-        return collisionFlags;
-    }
-
-    /**
      * Set the x-flip state on this child (used by parent's updateChildFacing).
      * ROM: loc_3E168 copies body's render_flags.x_flip to all children.
      */

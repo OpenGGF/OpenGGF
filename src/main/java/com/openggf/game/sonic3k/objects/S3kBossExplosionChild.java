@@ -170,7 +170,5 @@ public class S3kBossExplosionChild extends AbstractObjectInstance
     public int rawCursorForTest() { return rawCursor; }
     public int mappingFrameForTest() { return mappingFrame; }
     public int rawTimerForTest() { return rawTimer; }
-    public boolean nativeInitSfxForTest() { return nativeInitSfx; }
-    public boolean nativeInitSfxPlayedForTest() { return nativeInitSfxPlayed; }
     public boolean pendingDeleteForTest() { return pendingDelete; }
 }

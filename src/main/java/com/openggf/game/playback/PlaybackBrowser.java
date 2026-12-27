@@ -58,7 +58,6 @@ public final class PlaybackBrowser {
     private List<FooterAction> footerActions = List.of();
 
     private static final int W = 320;
-    private static final int LIST_TOP = 69;
     private static final int ROW_H = 14;
     private static final int VISIBLE_ROWS = 6;
     private static final int DETAIL_ROWS = 12;

@@ -1048,10 +1048,6 @@ public class Sonic2SpecialStageCheckpoint {
                phase == MessagePhase.MESSAGE_FLYOUT || phase == MessagePhase.FADE_OUT);
     }
 
-    public boolean isWingsVisible() {
-        return nativeSlotPool != null ? nativeSlotPool.isLive(nativeWings) : isHandVisible();
-    }
-
     public int getHandX() {
         return handX;
     }

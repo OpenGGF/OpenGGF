@@ -171,7 +171,7 @@ public final class LaunchConfigPanel {
         focusTicks++;
         changeTicks++;
         lastInput = inputHandler;
-        boolean quickSave = inputHandler.isKeyPressed(GLFW_KEY_TAB) || inputHandler.isGamepadBackButtonPressed();
+        boolean quickSave = inputHandler.isKeyPressed(GLFW_KEY_TAB) || com.openggf.control.ViewHold.setupPressed(inputHandler);
         if (teamEditor != null) {
             if (teamEditor.update(inputHandler, pointer, quickSave)) teamEditor = null;
             return;

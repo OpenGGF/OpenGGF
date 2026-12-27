@@ -64,7 +64,6 @@ public class Sonic1ChopperBadnikInstance extends AbstractBadnikInstance implemen
     // Animation speeds from _anim/Chopper.asm: slow=7, fast=3, still=7
     private static final int ANIM_SPEED_SLOW = 7 + 1;   // 8 ticks per frame
     private static final int ANIM_SPEED_FAST = 3 + 1;   // 4 ticks per frame
-    private static final int ANIM_SPEED_STILL = 7 + 1;  // 8 ticks per frame
 
     private int origY;                // chop_origY (objoff_30): saved spawn Y position
     private int yVelocity;            // obVelY: current vertical velocity (subpixels)

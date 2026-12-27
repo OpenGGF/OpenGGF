@@ -25,7 +25,9 @@ public final class ObjHDoor extends CdObject implements ReevaluatingSolidObject,
 
     private int routine;
     private boolean initialised;
-    private CdAnimator animator;
+    private transient CdAnimator animator;
+    private final CdAnimator.StageRewind rewindAnimation =
+            new CdAnimator.StageRewind(() -> artProvider().image(), () -> animator, restored -> animator = restored);
     private int mapFrame;
 
     public ObjHDoor(ObjectSpawn spawn) {

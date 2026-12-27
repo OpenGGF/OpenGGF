@@ -10,7 +10,6 @@ import com.openggf.mods.assets.PresentationImages;
 import java.io.IOException;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 
 /**

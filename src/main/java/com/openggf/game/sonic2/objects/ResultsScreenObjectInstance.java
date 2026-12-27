@@ -539,10 +539,6 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
         return totalBonus;
     }
 
-    public boolean isPerfect() {
-        return perfectBonus;
-    }
-
     @Override
     protected void playTickSound() {
         try {

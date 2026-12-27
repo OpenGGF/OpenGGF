@@ -354,18 +354,6 @@ public class HczEndBossTurbine extends HczEndBossBreakawayPart implements TouchR
     }
 
     // =========================================================================
-    // Public accessors
-    // =========================================================================
-
-    /**
-     * Returns true when the turbine is in ACTIVE or WIND_DOWN state with collision on.
-     * Used by the water column child (Task 5) to determine when to spawn.
-     */
-    public boolean isSpinning() {
-        return routine == ROUTINE_ACTIVE || routine == ROUTINE_WIND_DOWN;
-    }
-
-    // =========================================================================
     // Rendering
     // =========================================================================
 

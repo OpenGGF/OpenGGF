@@ -159,7 +159,6 @@ public final class SozPushableRockObjectInstance extends AbstractObjectInstance
         if (carryThisPass) checkpointAll();
         else checkpointAll(getX());
     }
-    public boolean carriesRiderThisPassForTest() { return carryThisPass; }
     @Override public int romObjectCodePointerHighWord() { return 4; }
     @Override public int getX() { return xFixed >>> 16; }
     @Override public int getY() { return yFixed >>> 16; }

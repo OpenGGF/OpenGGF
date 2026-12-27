@@ -338,7 +338,6 @@ public final class Sonic3kObjectIds {
     public static final int SSZ_FLOATING_PLATFORM = 0x7F;
     public static final int SSZ_EGG_ROBO = 0xA0;
     // HPZ uses the SKL pointer-table identities below.
-    public static final int SSZ_HPZ_TELEPORTER = 0x79;
     public static final int HPZ_MASTER_EMERALD = 0xB0;
     public static final int HPZ_SUPER_EMERALD = 0xB4;
     public static final int HPZ_SS_ENTRY_CONTROL = 0xB5;

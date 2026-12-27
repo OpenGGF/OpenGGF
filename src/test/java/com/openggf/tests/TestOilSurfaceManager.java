@@ -1,5 +1,9 @@
 package com.openggf.tests;
 
+import com.openggf.game.GameServices;
+import com.openggf.game.LevelEventRewindResolver;
+import com.openggf.game.rewind.RewindRegistry;
+import com.openggf.game.sonic2.Sonic2LevelEventManager;
 import com.openggf.game.session.SessionManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -270,6 +274,35 @@ public class TestOilSurfaceManager {
         assertTrue(sprite.isOnObject());
         assertEquals(Sonic2AnimationIds.SLIDE.id(), sprite.getAnimationId());
         assertEquals(0x8C, sprite.getMappingFrame());
+    }
+
+    @Test
+    void rewindingOilOceanRestoresDepthBeforeTheNextCarry() {
+        GameServices.camera().setFocusedSprite(sprite);
+        var events = new Sonic2LevelEventManager();
+        var registry = new RewindRegistry();
+        LevelEventRewindResolver.adapters(events, Sonic2LevelEventManager.ZONE_OOZ)
+                .forEach(registry::register);
+        events.initLevel(Sonic2LevelEventManager.ZONE_OOZ, 0);
+
+        sprite.setCentreY((short) (OIL_SURFACE_Y + 1 - sprite.getYRadius()));
+        sprite.setAir(true);
+        sprite.setYSpeed((short) 0x200);
+        events.runOilSurfaceObject();
+        assertTrue(sprite.isOnObject());
+        var landed = registry.capture();
+        short landingY = sprite.getCentreY();
+        events.runOilSurfaceObject();
+        int firstCarry = sprite.getCentreY();
+        assertEquals(OIL_SURFACE_Y + 1 - sprite.getYRadius(), firstCarry);
+        for (int i = 0; i < 10; i++) events.runOilSurfaceObject();
+
+        for (int repeat = 0; repeat < 2; repeat++) {
+            sprite.setCentreY(landingY);
+            registry.restore(landed);
+            events.runOilSurfaceObject();
+            assertEquals(firstCarry, sprite.getCentreY());
+        }
     }
 
     private void landOnOilSurface() {

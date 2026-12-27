@@ -89,7 +89,6 @@ public final class FbzTrapSpringObjectInstance extends AbstractObjectInstance
     }
 
     public int launchVelocity() { return (spawn.subtype() & 2) == 0 ? -0x1000 : -0xA00; }
-    public boolean flipLaunch() { return (spawn.subtype() & 1) != 0; }
     @Override public int getX() { return spawn.x(); }
     @Override public int getY() { return spawn.y(); }
     @Override public int getPriorityBucket() { return 1; }

@@ -335,16 +335,6 @@ public final class S3kSlotOptionCycleSystem {
         return sequence[phase] & 0xFF;
     }
 
-    private static int reelWordForDisplaySymbol(int symbol, int offset, byte[] sequence) {
-        int phase = 0;
-        for (int i = 0; i < sequence.length; i++) {
-            if ((sequence[i] & 0xFF) == (symbol & 0x0F)) {
-                phase = i;
-                break;
-            }
-        }
-        return ((phase & 0x07) << 8) | (offset & 0xF8);
-    }
 
     private static int rotateRight8(int value, int shift) {
         int masked = value & 0xFF;

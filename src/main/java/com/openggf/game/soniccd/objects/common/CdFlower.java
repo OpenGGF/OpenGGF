@@ -119,7 +119,6 @@ public final class CdFlower extends CdObject implements ObjectVisualFacing.NonDi
     }
 
     public int anim() { return animator == null ? -1 : animator.anim; }
-    boolean seedRoutine() { return routine == Routine.SEED; }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {

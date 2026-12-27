@@ -65,10 +65,6 @@ public final class HPZPaletteControlObjectInstance extends AbstractObjectInstanc
         }
     }
 
-    public int selectionForTestPublic() {
-        return selection;
-    }
-
     @Override
     public boolean isPersistent() {
         return true;

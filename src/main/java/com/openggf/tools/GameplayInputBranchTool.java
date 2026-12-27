@@ -2,7 +2,6 @@ package com.openggf.tools;
 
 import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.graphics.FadeManagerSnapshot;
-import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.GameServices;

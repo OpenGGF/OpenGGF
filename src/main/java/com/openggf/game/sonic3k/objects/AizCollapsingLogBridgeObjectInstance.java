@@ -332,10 +332,6 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
         }
     }
 
-    boolean isTrackingStandingPlayer(PlayableEntity player) {
-        return standingPlayers.contains(player);
-    }
-
     private void startCollapse() {
         if (segmentsSpawned) {
             return;

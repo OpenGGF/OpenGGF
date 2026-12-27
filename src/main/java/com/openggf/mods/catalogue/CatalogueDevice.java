@@ -12,6 +12,8 @@ import java.util.regex.Pattern;
 /** The OpenGGF build and platform which decide whether an official mod can run here. */
 record CatalogueDevice(SemanticVersion engine, String platform) {
     private static final Pattern DEVELOPMENT = Pattern.compile("([0-9]+)\\.([0-9]+)\\.prerelease");
+    /** A second release on one day, such as 0.8.20261227.1, runs what the first one does. */
+    private static final Pattern SAME_DAY = Pattern.compile("([0-9]+\\.[0-9]+\\.[0-9]{8})\\.[0-9]+");
 
     CatalogueDevice {
         if (!Official.PLATFORMS.contains(platform)) throw new IllegalArgumentException("Unknown platform " + platform);
@@ -31,7 +33,8 @@ record CatalogueDevice(SemanticVersion engine, String platform) {
         if (development.matches()) return new SemanticVersion(Integer.parseInt(development.group(1)),
                 Integer.parseInt(development.group(2)), Integer.MAX_VALUE);
         try {
-            return SemanticVersion.parse(version);
+            var sameDay = SAME_DAY.matcher(version);
+            return SemanticVersion.parse(sameDay.matches() ? sameDay.group(1) : version);
         } catch (IllegalArgumentException unknown) {
             return new SemanticVersion(0, 0, 0);
         }

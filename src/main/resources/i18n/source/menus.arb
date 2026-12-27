@@ -3738,6 +3738,10 @@
   "@menu.details.page": {
     "description": "OpenGGF host UI: menu.details.page. Preserve the complete message and its named arguments."
   },
+  "legal.dont_show_again": "Don't show again",
+  "@legal.dont_show_again": {
+    "description": "Checkbox on the startup notice. Checking it hides this notice on future launches."
+  },
   "legal.fan_project": "FAN PROJECT",
   "@legal.fan_project": {
     "description": "OpenGGF host UI: legal.fan_project. Preserve the complete message and its named arguments."

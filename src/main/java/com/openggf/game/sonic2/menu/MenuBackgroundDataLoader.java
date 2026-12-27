@@ -100,13 +100,6 @@ public class MenuBackgroundDataLoader {
         return ((paletteLine & 0x3) << 13) | (tileIndex & 0x7FF);
     }
 
-    /**
-     * Number of VRAM tiles used by the menu background.
-     * The animation writes to VRAM tiles 1-10, so only tiles 0-10 are valid.
-     * Tiles 11+ in the Enigma mapping should be blank (they exist in the animation
-     * source data but are not meant to be displayed statically).
-     */
-    private static final int VRAM_TILE_COUNT = 11;
 
     public void cacheToGpu(GraphicsManager graphicsManager, int patternBase, int patternOffset) {
         if (artCached || !dataLoaded || menuBackPatterns == null) {

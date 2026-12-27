@@ -8,9 +8,10 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.data.PhysicalImage;
 import com.openggf.data.RomGame;
+import com.openggf.data.RomIdentity;
+import com.openggf.data.RomImageCatalogue;
 import com.openggf.data.RomImageClassifier;
 import com.openggf.graphics.PixelFont;
-import com.openggf.platform.PlatformRuntime;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -22,7 +23,7 @@ public final class MenuRomLocator {
     private final MasterTitleScreen.GameEntry game;
     private final EngineSettingsDraft draft;
     private MenuPathBrowser browser;
-    private boolean picking;
+    private final MenuGamePicker picker = new MenuGamePicker();
     private MenuLoadTask<Path> validation;
     private Path validated;
     private String lastPath;
@@ -47,33 +48,28 @@ public final class MenuRomLocator {
 
     private void browse() {
         error = null;
-        var host = PlatformRuntime.host();
-        if (host != null && host.importsGameCopies()) {
-            picking = true;
-            if (!host.pickGameFiles(false, this::picked)) cancel();
-            return;
-        }
+        if (picker.open(false, this::picked)) return;
         browser = new MenuPathBrowser(lastPath, true, UiMessages.text("menu.rom.locate_game", java.util.Map.of("game", game.menuLabel.toUpperCase(UiMessages.locale()))),
                 UiMessages.text("menu.rom.choose_a_rom_file_any_filename"));
     }
 
-    private void picked(List<Path> files) {
-        if (!picking) return;
-        picking = false;
-        if (files.isEmpty()) { cancel(); return; }
-        var copies = List.copyOf(files);
+    private void picked(List<Path> copies) {
+        if (copies.isEmpty()) { cancel(); return; }
         lastPath = copies.getLast().toString();
-        validation = new MenuLoadTask<>(() -> {
-            // The picker supports multiple selections. Configure only the requested game.
-            var candidates = copies.iterator();
-            while (true) {
-                try {
-                    return validate(game, candidates.next());
-                } catch (IOException failure) {
-                    if (!candidates.hasNext()) throw failure;
-                }
+        validation = new MenuLoadTask<>(() -> match(game.romConfigKey, copies));
+    }
+
+    /** A multi-selection may include unrelated games. Only change the requested slot. */
+    static Path match(SonicConfiguration key, List<Path> copies) throws IOException {
+        IOException last = new IncompatibleImageException(key.name());
+        for (Path file : copies) {
+            try {
+                return validate(key, file);
+            } catch (IOException failure) {
+                last = failure;
             }
-        });
+        }
+        throw last;
     }
 
     public void pointer(int x, int y, boolean moved, boolean click, boolean backClick, int wheel) {
@@ -135,7 +131,9 @@ public final class MenuRomLocator {
 
     private void save() {
         try {
-            if (validated != null) draft.set(SonicConfiguration.ROMS_DIRECTORY, validated.getParent().toString());
+            if (validated != null && !MenuGamePicker.importsCopies()) {
+                draft.set(SonicConfiguration.ROMS_DIRECTORY, validated.getParent().toString());
+            }
             draft.apply();
             completed = true;
             MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
@@ -147,11 +145,26 @@ public final class MenuRomLocator {
 
     /** Uses the same image layout classifier as the runtime catalogue, including lock-on windows. */
     static Path validate(MasterTitleScreen.GameEntry game, Path selection) throws IOException {
+        return validate(game.romConfigKey, selection);
+    }
+
+    private static Path validate(SonicConfiguration key, Path selection) throws IOException {
         Path path = selection.toAbsolutePath().normalize();
         if (!Files.isRegularFile(path)) throw new IOException(UiMessages.text("menu.rom.choose_a_rom_file"));
-        var identity = RomGame.valueOf(game.gameId.toUpperCase(java.util.Locale.ROOT)).identity();
+        for (var game : RomGame.values()) {
+            if (game.configurationKey() == key) return validateCartridge(game.identity(), path);
+        }
+        for (var part : RomImageCatalogue.SUPPLEMENTAL_KEYS.entrySet()) {
+            if (part.getValue() == key) return validateCartridge(part.getKey(), path);
+        }
+        // Hosted media uses the setup guide's header check. Full verification stays at launch.
+        if (SetupGuideLibrary.discover(path, false).settings().containsKey(key)) return path;
+        throw new IncompatibleImageException(key.name());
+    }
+
+    private static Path validateCartridge(RomIdentity identity, Path path) throws IOException {
         if (RomImageClassifier.windowOf(PhysicalImage.probe(path), identity).isEmpty())
-            throw new IncompatibleImageException(game.menuLabel);
+            throw new IncompatibleImageException(identity.name());
         return path;
     }
 
@@ -161,7 +174,7 @@ public final class MenuRomLocator {
 
     /** Stop all reads when the owning menu closes; unsaved draft changes are discarded. */
     public void cancel() {
-        picking = false;
+        picker.cancel();
         if (browser != null) { browser.cancel(); browser = null; }
         if (validation != null) { validation.cancel(); validation = null; }
         pointer = null;

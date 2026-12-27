@@ -629,17 +629,6 @@ public class CNZSlotMachineManager {
         };
     }
 
-    /**
-     * Find the sequence index that displays the target face.
-     */
-    private int findSequenceIndexForFace(int[] sequence, int targetFace) {
-        for (int i = 0; i < sequence.length; i++) {
-            if (sequence[i] == targetFace) {
-                return i;
-            }
-        }
-        return 0;
-    }
 
     /**
      * Routine 5: Determine reward based on final slot positions.

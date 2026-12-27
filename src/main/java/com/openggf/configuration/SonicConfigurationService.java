@@ -742,7 +742,7 @@ public class SonicConfigurationService {
 		throw new IOException("Could not reserve a configuration backup beside " + source);
 	}
 
-	private static void writeStringAtomically(Path target, String content) throws IOException {
+	static void writeStringAtomically(Path target, String content) throws IOException {
 		Path absoluteTarget = target.toAbsolutePath();
 		Path parent = absoluteTarget.getParent();
 		if (parent != null) {

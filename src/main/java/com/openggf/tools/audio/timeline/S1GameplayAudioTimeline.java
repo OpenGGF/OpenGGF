@@ -242,16 +242,6 @@ public final class S1GameplayAudioTimeline {
         return first.equals(second);
     }
 
-    /** Hashes according to {@link #semanticEquals(TimelineRecord, TimelineRecord)}. */
-    public static int semanticHashCode(TimelineRecord record) {
-        if (record instanceof Baseline baseline) {
-            return Objects.hash(baseline.bk2Frame, baseline.activeMusicId, baseline.owners);
-        }
-        if (record instanceof Frame frame) {
-            return Objects.hash(frame.bk2Frame, frame.requests, frame.admissions, frame.owners);
-        }
-        return Objects.hashCode(record);
-    }
 
     private static void nonNegative(Long value, String name) {
         if (value != null && value < 0) {

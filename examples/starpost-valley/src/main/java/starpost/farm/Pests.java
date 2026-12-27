@@ -6,7 +6,6 @@ import com.openggf.mods.scene.SceneSprite;
 import com.openggf.mods.state.SnapshotRandom;
 import java.util.ArrayList;
 import java.util.List;
-import starpost.core.CropDef;
 import starpost.core.Farm;
 import starpost.core.Game;
 import starpost.core.PlaceableDef;

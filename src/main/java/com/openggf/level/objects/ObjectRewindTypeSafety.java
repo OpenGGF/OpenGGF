@@ -7,11 +7,10 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /** Reflective proof used by the in-place object rewind restore fast path. */
 final class ObjectRewindTypeSafety {
-    private static final Map<Class<?>, Boolean> CACHE = new ConcurrentHashMap<>();
+    private static final ClassKeyCache<Boolean> CACHE = new ClassKeyCache<>(ObjectRewindTypeSafety::compute);
     private static final ClassKeyCache<DispatchRoute> DISPATCH_ROUTES =
             new ClassKeyCache<>(type -> new DispatchRoute(
                     usesNoContextOverride(type, "captureRewindState"),
@@ -24,7 +23,7 @@ final class ObjectRewindTypeSafety {
     }
 
     static boolean isSafe(Class<?> type) {
-        return CACHE.computeIfAbsent(type, ObjectRewindTypeSafety::compute);
+        return CACHE.get(type);
     }
 
     static PerObjectRewindSnapshot capture(

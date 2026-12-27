@@ -322,8 +322,6 @@ final class SchoolScreen implements Screen {
         }
     }
 
-    /** The drill grid's left edge: two {@link #CELL_W}-wide columns against the right edge. */
-    private static int gridX(int width) { return width - 2 * CELL_W - 6; }
 
     /** Keycap size for the menu heatmap: smaller on narrow screens. */
     private static int heatKey(int width) { return width >= 380 ? 10 : 8; }

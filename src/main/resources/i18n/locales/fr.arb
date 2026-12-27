@@ -20623,6 +20623,14 @@
       "reviewed": false
     }
   },
+  "legal.dont_show_again": "Ne plus afficher",
+  "@legal.dont_show_again": {
+    "x-openggf": {
+      "sourceHash": "deeb2bd4b37a337ee6acd8b3608b4dd06bf45e0a681bc96f915c385129a00ae3",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "legal.fan_project": "PROJET FAN",
   "@legal.fan_project": {
     "x-openggf": {
@@ -24119,7 +24127,7 @@
       "reviewed": false
     }
   },
-  "crash.caption.rewind": "MICA s’est emmêlé dans la bande.",
+  "crash.caption.rewind": "MICA s’est emmêlée dans la bande.",
   "@crash.caption.rewind": {
     "x-openggf": {
       "sourceHash": "93a4758487b709e6168d472c49f328dde5dcd911547540076728f46835f1921e",

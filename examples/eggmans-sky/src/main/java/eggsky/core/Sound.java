@@ -64,7 +64,6 @@ public final class Sound {
     public static final int CLANK = 0x9E;
     public static final int SUPER_TRANSFORM = 0x9F;
     public static final int MISSILE_SHOOT = 0xA0;
-    public static final int OMINOUS = 0xA1;
     public static final int RISE = 0xA5;
     public static final int LAUNCH_READY = 0xA7;
     public static final int ENERGY_ZAP = 0xA8;
@@ -87,13 +86,11 @@ public final class Sound {
     public static final int SIREN = 0xBE;
     public static final int RUMBLE = 0xCB;
     public static final int BIG_RUMBLE = 0xCC;
-    public static final int DEATH_EGG_RISE = 0xCD;
     public static final int WIND = 0xCF;
     public static final int RISING = 0xD0;
     public static final int TURBINE = 0xD4;
 
     // Music (Sonic3kMusic).
-    public static final int M_TITLE = 0x25;
     public static final int M_DATA_SELECT = 0x2F;
     public static final int M_SPECIAL = 0x1C;
     public static final int M_MINIBOSS = 0x18;
@@ -101,17 +98,8 @@ public final class Sound {
     public static final int M_KNUCKLES = 0x1F;
     public static final int M_EMERALD = 0x2B;
     public static final int M_INVINCIBLE = 0x2C;
-    public static final int M_GAME_OVER = 0x27;
-    public static final int M_CONTINUE = 0x28;
-    public static final int M_ACT_CLEAR = 0x29;
     public static final int M_ENDING = 0x32;
-    public static final int M_CREDITS = 0x33;
-    public static final int M_FINAL_BOSS = 0x30;
-    public static final int M_SLOTS = 0x1D;
-    public static final int M_GUMBALL = 0x1E;
-    public static final int M_PACHINKO = 0x1B;
     public static final int M_DDZ = 0x1A;
-    public static final int M_SSZ = 0x15;
     public static final int M_COMPETITION = 0x2D;
 
     private SceneContext ctx;

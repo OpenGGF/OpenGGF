@@ -48,8 +48,6 @@ public final class CnzBalloonInstance extends AbstractObjectInstance
 
     private static final int COLLISION_FLAGS = 0xC0 | 0x17;
     private static final int PRIORITY_BUCKET = 5; // Obj_CNZBalloon: priority $280.
-    private static final int WIDTH_HALF = 0x10;
-    private static final int HEIGHT_HALF = 0x20;
     private static final int ROM_BOUNCE_Y_SPEED = 0x700;
     private static final int OFFSCREEN_X = 0x7F00;
     private static final int NORMAL_FRAME_DELAY = 7;

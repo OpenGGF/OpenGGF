@@ -19,6 +19,22 @@ class TestPlacementLowerRespawnBits {
         assertThrows(IndexOutOfBoundsException.class, () -> placement.rememberActiveShell(0x300));
     }
 
+    @Test void growingAnEditedLayoutAdmitsTheNewLastEntryAndRestoresItsBits() {
+        var placement = new ObjectPlacementController(List.of(), () -> 320);
+        placement.setTwoAxisCursorPlacement(true);
+        var spawns = new ArrayList<ObjectSpawn>();
+        for (int i = 0; i <= 256; i++) spawns.add(new ObjectSpawn(i * 16, 0x100, 1, 0, 0, false, i));
+        placement.replaceSpawnsAndReset(spawns, false);
+        assertTrue(placement.canLoadTwoAxisRespawn(256));
+        placement.setCounterStateBit(spawns.getLast(), 2);
+        var saved = placement.captureRewindState(0, Integer.MIN_VALUE);
+        placement.reset(0);
+        assertFalse(placement.isCounterStateBitSet(spawns.getLast(), 2));
+        placement.restoreRewindState(saved);
+        assertTrue(placement.isCounterStateBitSet(spawns.getLast(), 2));
+        assertFalse(placement.isCounterStateBitSet(spawns.getFirst(), 2));
+    }
+
     @Test void twoAxisEntriesAboveByteIndexRangeStayIndependentThroughCullAndRewind() {
         var spawns=new ArrayList<ObjectSpawn>();
         for(int i=0;i<600;i++)spawns.add(new ObjectSpawn(i*16,0x100,0x47,0,0,false,i));

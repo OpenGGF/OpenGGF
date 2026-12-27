@@ -110,12 +110,8 @@ public class HczEndBossGeyserCutscene extends AbstractObjectInstance
     // =========================================================================
     // Art: Map_HCZWaterWall frame indices (dedicated geyser cutscene art)
     // Frame 1 = tall vertical water column (12 pieces, ~96 px tall)
-    // Frames 3-5 = splash sprites at the geyser top
     // =========================================================================
     private static final int COLUMN_FRAME_INDEX = 1;
-    private static final int SPLASH_FRAME_BASE  = 3;
-    private static final int SPLASH_FRAME_COUNT = 3; // frames 3, 4, 5
-    private static final int SPLASH_ANIM_SPEED  = 4; // ticks per splash frame
 
     // =========================================================================
     // Debris spawn table (ROM: byte_303EA, sonic3k.asm ~65190)

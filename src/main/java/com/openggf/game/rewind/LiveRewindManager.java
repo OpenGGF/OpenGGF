@@ -998,7 +998,7 @@ public final class LiveRewindManager {
 
     private void pruneOldHistory() {
         int historySeconds = Math.max(1, config.getInt(SonicConfiguration.REWIND_HISTORY_SECONDS));
-        int retainedFrames = historySeconds * 60;
+        int retainedFrames = (int) Math.min(Integer.MAX_VALUE, (long) historySeconds * framesPerSecond());
         int earliestFrame = rewindController.pruneHistoryToRetainFrames(retainedFrames);
         inputSource.discardBefore(earliestFrame);
     }

@@ -10,7 +10,6 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ObjectServices;
-import com.openggf.level.objects.SolidObjectListener;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SolidObjectProvider;
@@ -208,8 +207,6 @@ public class MGZSwingingPlatformObjectInstance extends AbstractObjectInstance
         // overlap window [-$10, -1] proceeds to RideObject_SetRide.
         return true;
     }
-
-    // ===== SolidObjectListener =====
 
     // ===== Rendering =====
 

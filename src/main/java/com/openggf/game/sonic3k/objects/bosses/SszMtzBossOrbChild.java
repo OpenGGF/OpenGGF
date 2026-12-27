@@ -667,9 +667,7 @@ public final class SszMtzBossOrbChild extends AbstractObjectInstance
 
     public int mappingFrameForTest() { return mappingFrame; }
 
-    public int horizontalAngleForTest() { return horizontalAngle; }
 
-    public int flattenAngleForTest() { return flattenAngle; }
 
     /** {@code byte_7AE14}'s row, which is this orb's position in the allocation order. */
     public int indexForTest() { return index; }

@@ -75,6 +75,23 @@ class TestBundledModBoot {
                 "bundled status alone must not claim an enable default");
     }
 
+    /** The defaults are used then, and the player hears why, once. */
+    @Test void modChoicesThatCannotBeReadAreReportedOncePerStart() throws Exception {
+        Path mods = Files.createDirectories(temp.resolve("mods"));
+        assertEquals(Optional.empty(), boot(mods, bundle("1.0.0")).takeUnreadChoices());
+
+        Files.writeString(mods.resolve("modstate.json"), "damaged");
+        ModSubsystem damaged = boot(mods, bundle("1.0.0"));
+        assertEquals(Optional.of(com.openggf.i18n.UiMessages.text("settings.mods.recovered_all_notice")),
+                damaged.takeUnreadChoices());
+        assertEquals(Optional.empty(), damaged.takeUnreadChoices());
+
+        Path unreadable = Files.createDirectories(temp.resolve("not-a-mods-folder")).resolve("mods");
+        Files.writeString(unreadable, "a file where the folder should be");
+        assertEquals(Optional.of(com.openggf.i18n.UiMessages.text("menu.mods.settings_unreadable")),
+                boot(unreadable, bundle("1.0.0")).takeUnreadChoices());
+    }
+
     @Test void explicitDisablePersistsWithoutTrustAcrossAnUpgradeAndCanBeReversed() throws Exception {
         Path mods = Files.createDirectories(temp.resolve("mods"));
         ModSubsystem first = boot(mods, bundle("1.0.0"));

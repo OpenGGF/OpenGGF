@@ -141,8 +141,6 @@ public class Sonic3kStarPostObjectInstance extends AbstractObjectInstance
     // Mapping frames from Map - Starpost.asm
     private static final int FRAME_RED_BALL = 0;  // Pole + red ball
     private static final int FRAME_NO_BALL = 1;   // Pole only
-    private static final int FRAME_STAR = 2;      // Star ball alone (child frame)
-    private static final int FRAME_HEAD = 3;      // Head alone
     private static final int FRAME_BLUE_BALL = 4; // Pole + blue ball
 
     // Bounded factory opt-in; null follows the shipped ring-selection path.

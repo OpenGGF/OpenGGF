@@ -120,7 +120,6 @@ final class SpecialStageOwnedFramebuffer {
         return priorFramebufferPending || priorActiveTexturePending
                 || priorTexture2dPending || priorRenderbufferPending;
     }
-    boolean needsCleanup() { return !published && hasPendingOwnership(); }
     int fboId() { return fboId; }
     int textureId() { return textureId; }
     int depthId() { return depthId; }

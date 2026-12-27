@@ -7,7 +7,7 @@ Genesis games *Sonic the Hedgehog*, *Sonic the Hedgehog 2* and *Sonic 3 & Knuckl
 It is written in Java. You bring your own copies of the games, and OpenGGF does the rest.
 
 > [!NOTE]
-> [Download OpenGGF 0.8.20261226](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261226)
+> [Download OpenGGF 0.8.20261227.1](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261227.1)
 > or read the [release notes](docs/changelog/v0.8-release-summary.md).
 > [Game status](docs/guide/playing/game-status.md) lists what works and what doesn't yet.
 
@@ -308,7 +308,9 @@ goal is finishing and testing the three original games. See the
 
 | Release | Status | Main themes |
 |---|---|---|
-| [0.8.20261226](docs/changelog/v0.8-release-summary.md) | Latest release | Fixes for three crashes in 0.8: starting with two partners, going Super in some mods, and clearing Blue Spheres as Sonic. Four Sonic 2 bosses in Boss Rush no longer vanish or crash, and modified Sonic 2 ROMs start again. See the [0.8 changelog](CHANGELOG.0.8.md). |
+| [0.8.20261227.1](docs/changelog/v0.8-release-summary.md) | Latest release | Fixes for crashes in Sonic 3 & Knuckles Competition and when you leave two-player games. On Android, **Add your games** opens the file picker after a skipped setup, and a mod that fails while you play is switched off on every supported version. See the [0.8 changelog](CHANGELOG.0.8.md). |
+| [0.8.20261227](docs/changelog/v0.8-release-summary.md) | Released | Fixes for crashes in Sonic 2, Sonic CD, Slay the Robotnik and the level editor, and for saves and settings that could be lost. Less work per frame on Android, with a lighter setup choice and an optional performance report. Sonic CD draws its goal posts and robot generators in every zone. See the [0.8 changelog](CHANGELOG.0.8.md). |
+| [0.8.20261226](docs/changelog/v0.8-release-summary.md) | Released | Fixes for three crashes in 0.8: starting with two partners, going Super in some mods, and clearing Blue Spheres as Sonic. Four Sonic 2 bosses in Boss Rush no longer vanish or crash, and modified Sonic 2 ROMs start again. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.8.20261225](docs/changelog/v0.8-release-summary.md) | Released | [Sonic CD preview](docs/guide/playing/game-status.md#sonic-cd-development-preview) from your own USA disc image, the [experimental Android app](android/README.md), improved rewind, Competition racing, translated menus and mods, support for signed data pack catalogues, and the first published Mod API with a downloadable Creator Kit. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.7.20261105](docs/changelog/v0.7-release-summary.md) | Released | Most of Sonic 3 & Knuckles playable as Sonic, Tails and Knuckles through to the native endings, as a beta still being tested route by route. Knuckles in Sonic 2, a new start screen, widescreen, smoother frame pacing, the level editor for all three games, Stageplay, a rewind budget and Time Attack with online racing. Mods are included as a preview; the mod interface is published in 0.8. See the [0.7 changelog](CHANGELOG.0.7.md). |
 | [0.6.20260917](docs/changelog/v0.6-release-summary.md) | Released | Accurate play through Sonic 3 & Knuckles from Angel Island to Hydrocity, and most of Sonic 1 and 2. More accurate sound, a faster sound chip emulator, continue screens, rewind, and video capture. 0.6.20260917 is 0.6.20260911 with a fix for the native packages. See the [0.6 changelog](CHANGELOG.0.6.md). |

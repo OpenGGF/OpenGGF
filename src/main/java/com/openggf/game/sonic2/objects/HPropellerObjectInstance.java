@@ -61,11 +61,6 @@ public class HPropellerObjectInstance extends AbstractObjectInstance implements 
      */
     private static final int ROUTINE_WFZ_MAIN = 2;
 
-    /**
-     * Routine value for SCZ mode (subtype 0x68 - SUBTYPE_BASE = 4).
-     * ObjB5_Animate: animates only.
-     */
-    private static final int ROUTINE_SCZ_ANIMATE = 4;
 
     // ========== Player push constants ==========
 

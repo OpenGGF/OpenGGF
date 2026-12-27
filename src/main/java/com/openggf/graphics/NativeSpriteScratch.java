@@ -92,7 +92,4 @@ final class NativeSpriteScratch {
         format = samples = width = height = 0;
         attachment = GL_NONE;
     }
-
-    /** Test observation of name reuse. */
-    int renderbufferName() { return renderbuffer; }
 }

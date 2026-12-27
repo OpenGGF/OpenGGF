@@ -19,7 +19,6 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
-import com.openggf.level.objects.SolidContact;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectProvider;
@@ -74,8 +73,6 @@ public class Sonic1CollapsingFloorObjectInstance extends AbstractObjectInstance
     // MvSonicOnPtfm2 hardcodes "subi.w #9,d0" for the ground half-height.
     private static final int PLATFORM_HALF_HEIGHT = 9;
 
-    // From disassembly: move.b #$44,obActWid(a0)
-    private static final int ACTIVE_WIDTH = 0x44;
 
     // From disassembly: move.b #4,obPriority(a0)
     private static final int PRIORITY = 4;
@@ -412,11 +409,6 @@ public class Sonic1CollapsingFloorObjectInstance extends AbstractObjectInstance
     // sprite_customheight_bit (docs/s1disasm/_inc/BuildSprites.asm:84-91).
     private static final int ASSUMED_HEIGHT = 32;
 
-    /** ExitPlatform's X band alone, without its airborne short-circuit. */
-    static boolean exitsPlatformByX(int playerX, int objectX) {
-        int relX = (short) (playerX - objectX + PLATFORM_HALF_WIDTH);
-        return relX < 0 || relX >= PLATFORM_HALF_WIDTH * 2;
-    }
 
     static boolean exitsPlatform(boolean playerAirborne, int playerX, int objectX) {
         if (playerAirborne) {

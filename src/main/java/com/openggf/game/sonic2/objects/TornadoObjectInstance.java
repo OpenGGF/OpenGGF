@@ -1670,11 +1670,6 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         return false;
     }
 
-    private boolean isMainPlayerStanding(AbstractPlayableSprite player) {
-        ObjectManager objectManager = services().objectManager();
-        return objectManager != null && objectManager.isRidingObject(player, this);
-    }
-
     private boolean mainStandingBit(PlayableEntity player) {
         var objects = services().objectManager();
         return objects != null && player != null

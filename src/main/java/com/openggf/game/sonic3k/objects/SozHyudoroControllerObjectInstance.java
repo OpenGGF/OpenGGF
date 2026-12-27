@@ -33,7 +33,6 @@ public final class SozHyudoroControllerObjectInstance extends AbstractObjectInst
                 && module.getGameService(SandopolisChallengeRecipe.class)==SandopolisChallengeRecipe.TOMB;
     }
     @Override public void ghostDeleted(){count=(count-1)&255;}
-    public int ghostCount(){return count;}
     @Override public int getX(){return 0x120;}
     @Override public int getY(){return 0xA0;}
     @Override public boolean usesCustomOutOfRangeCheck(){return true;}

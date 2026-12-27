@@ -906,12 +906,9 @@ public final class CompetitionArenaObjectInstance extends AbstractObjectInstance
     public int mappingFrame() { return frame; }
     public int extensionWord() { return extension; }
     public int delayTicks() { return delay; }
-    public int nativeStandingMask() { return standingMask; }
     public int nativeSubtype() { return subtype; }
     public int nativeXVelocity() { return (short) xVelocity; }
     public int nativeYVelocity() { return (short) yVelocity; }
-    public int lifetimeByte() { return lifetime; }
-    public int mudDepth(int slot) { return slot == 0 ? mudP1 : mudP2; }
 
     /** Live native collision byte; list publication is a separate SST-routine decision. */
     @Override public int getCollisionFlags() {

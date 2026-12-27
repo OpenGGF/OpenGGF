@@ -23,6 +23,9 @@ public final class InputHandlerInternalAccess {
 
     public static void backPointerPress(InputHandler input) { input.latchPointerPress(WindowInputCodes.MOUSE_BUTTON_RIGHT); }
 
+    /** Includes physical buttons without a Genesis mapping, without consuming scene events. */
+    public static boolean menuPadPressed(InputHandler input) { return input.menuPadPressed(); }
+
     public static boolean touchPresentation(InputHandler input) {
         return input != null && input.usesTouchPresentation();
     }

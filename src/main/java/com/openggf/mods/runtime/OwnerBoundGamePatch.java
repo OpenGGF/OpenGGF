@@ -202,6 +202,12 @@ public final class OwnerBoundGamePatch {
                     || position.isPresent() && !(position.orElseThrow() instanceof com.openggf.game.LevelStartPosition))) {
                 throw new IllegalArgumentException("freshLevelStartPosition must return Optional<LevelStartPosition>");
             }
+            // ControlledFrameRuntime requires both values. Reject a missing result
+            // here while the callback is still attributed to its registered owner.
+            if (value == null && delegate instanceof com.openggf.game.mode.GameplayFrameController
+                    && (method.getName().equals("beforeFrame") || method.getName().equals("nativeInput"))) {
+                throw new IllegalArgumentException(method.getName() + " returned null");
+            }
             value = OwnerBoundInitialization.returned(owner,boundary,com.openggf.io.ModInputLimits.DEFAULT_MAX_COLLECTION_ENTRIES,
                     delegate,method,value);
             if (delegate instanceof RewindSnapshottable<?> && method.getName().equals("capture")

@@ -2138,6 +2138,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen = createMasterTitleScreen();
 			masterTitleScreen.initialize();
 			gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
+			ModSubsystem.current().takeUnreadChoices().ifPresent(masterTitleScreen::showModChoicesUnread);
 			if (window != null) com.openggf.game.crash.FatalExitReport.takeUnseen(PlatformRuntime.storage().crashReports())
 					.ifPresent(report -> masterTitleScreen.showPreviousExit(
 							com.openggf.game.crash.FatalExitReport.displayPath(report)));
@@ -2207,7 +2208,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		@Override public void fadeMusic() { audioManager.fadeOutMusic(); }
 		@Override public com.openggf.graphics.RgbaImage captureViewportThumbnail() {
-			return ScreenshotCapture.captureFramebufferRegion(viewportX, viewportY, viewportWidth, viewportHeight);
+			return captureGameViewport();
 		}
 		@Override public int thumbnailWidth() { return (int) projectionWidth; }
 		@Override public int thumbnailHeight() { return (int) realHeight; }
@@ -3899,15 +3900,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		touchControls.rewindAllowed(gameLoop.touchRewindAllowed());
 		GameMode mode = getCurrentGameMode();
 		long acknowledged = InputHandlerInternalAccess.acknowledgedFrames(inputHandler);
+		FrameAdvance frame;
 		try {
-			return advanceFrame();
+			frame = advanceFrame();
 		} finally {
 			if (InputHandlerInternalAccess.acknowledgedFrames(inputHandler) != acknowledged) touchControls.acknowledge();
-			if (mode != getCurrentGameMode()) {
-				cancelTouch();
-				syncTouchContext();
-			}
 		}
+		// A failed transition can leave the destination incomplete. Preserve the frame failure.
+		if (mode != getCurrentGameMode()) {
+			cancelTouch();
+			syncTouchContext();
+		}
+		return frame;
 	}
 
 	/**
@@ -4420,20 +4424,29 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return new CaptureViewport(viewportX, viewportY, viewportWidth, viewportHeight);
 	}
 
+	com.openggf.graphics.RgbaImage captureGameViewport() {
+		return ScreenshotCapture.captureFramebufferRegion(viewportX, viewportY, viewportWidth, viewportHeight);
+	}
+
 	private void captureScreenshotIfRequested() {
 		if (!screenshotRequested) {
 			return;
 		}
 		screenshotRequested = false;
+		// A minimised window can have no framebuffer area to read.
+		if (viewportWidth <= 0 || viewportHeight <= 0) {
+			return;
+		}
 		try {
 			String timestamp = java.time.LocalDateTime.now()
 					.format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
 			Path path = PlatformRuntime.storage().screenshots().resolve("screenshot_" + timestamp + ".png");
 			if (!screenshotWriter.captureAndSubmit(path,
-					() -> ScreenshotCapture.captureFramebuffer(viewportWidth, viewportHeight))) {
+					this::captureGameViewport)) {
 				LOGGER.warning("Screenshot skipped: writer is busy or closed");
 			}
-		} catch (Exception e) {
+		} catch (java.nio.file.InvalidPathException | SecurityException
+				| java.util.concurrent.RejectedExecutionException e) {
 			LOGGER.warning("Screenshot failed: " + e.getMessage());
 		}
 	}
@@ -4761,14 +4774,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		menuOverlayTextRenderer.setProjectionMatrix(getProjectionMatrixBuffer());
 		PixelFont font = menuOverlayTextRenderer.font();
 		int width = (int) projectionWidth;
-		int toastWidth = MenuChrome.holdToastWidth("Esc", controller.message());
+		int toastWidth = MenuChrome.holdToastWidth(controller.key(), controller.message());
 		var plates = topRightSessionPlates(width);
 		int left = MenuChrome.holdToastX(width, toastWidth);
 		int restY = escapeToastMotion.restY(escapeToastRestY(width, toastWidth, plates), controller.shownFrames(),
 				left, width, plates);
 		int[] origin = escapeToastOrigin(width, toastWidth, restY, controller.presence());
 		font.beginMegaBatch();
-		MenuChrome.holdToast(font, width, origin[0] - MenuChrome.holdToastX(width, toastWidth), origin[1], "Esc",
+		MenuChrome.holdToast(font, width, origin[0] - MenuChrome.holdToastX(width, toastWidth), origin[1], controller.key(),
 				controller.message(), (float) controller.progress(), controller.transitionStarted(),
 				controller.shownFrames());
 		font.endMegaBatch();

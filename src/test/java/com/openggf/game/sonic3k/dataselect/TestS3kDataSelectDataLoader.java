@@ -61,19 +61,6 @@ class TestS3kDataSelectDataLoader {
     }
 
     @Test
-    void layoutOriginal_matchesDisassemblyWorldCoordinates() {
-        S3kDataSelectLayout layout = S3kDataSelectLayout.original();
-
-        assertEquals(0xB0, layout.noSaveWorldX());
-        assertEquals(0x448, layout.deleteWorldX());
-        assertEquals(0x110, layout.slotWorldXStart());
-        assertEquals(0x68, layout.slotWorldXStep());
-        assertEquals(0x108, layout.slotWorldY());
-        assertEquals(0x110, layout.slotWorldX(0));
-        assertEquals(0x178, layout.slotWorldX(1));
-    }
-
-    @Test
     void saveScreenLayoutEnigmaBase_matchesDisassemblyPriorityBit() {
         assertEquals(Sonic3kConstants.ARTTILE_SAVE_MISC | 0x8000,
                 Sonic3kConstants.ENIGMA_BASE_SAVE_SCREEN_LAYOUT);
@@ -113,7 +100,10 @@ class TestS3kDataSelectDataLoader {
             for (byte[] palette : loader.getFinishCardPalettes()) {
                 assertTrue(palette.length > 0);
             }
-            assertEquals(15, loader.getZoneCardPalettes().length);
+            assertEquals(18, loader.getZoneCardPalettes().length);
+            for (int index = 14; index < 18; index++) {
+                assertEquals(70, loader.getSlotIconPatterns(index).length);
+            }
             for (byte[] palette : loader.getZoneCardPalettes()) {
                 assertTrue(palette.length > 0);
             }

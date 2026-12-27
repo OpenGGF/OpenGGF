@@ -18,7 +18,4 @@ public enum FontSize {
         this.points = points;
     }
 
-    public int getPoints() {
-        return points;
-    }
 }

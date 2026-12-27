@@ -67,7 +67,6 @@ public final class FbzMineObjectInstance extends AbstractObjectInstance
                 slot);
     }
 
-    public int armCountdownReload() { return 0x1E; }
     public boolean isArmed() { return state == State.ARMED; }
     public int mappingFrame() { return mappingFrame; }
     @Override public int getX() { return spawn.x(); }

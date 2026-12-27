@@ -92,8 +92,6 @@ public class MGZHeadTriggerObjectInstance extends AbstractObjectInstance
     // on the final hit. Draw_Sprite's multisprite branch suppresses main frame
     // zero; ordinary projectile slots draw that same frame as an arrow.
     private static final int FACE_FRAME_TRIGGERED = 0;
-    // Frame 7 is the empty mapping used by anim 2's stone-chip flicker child.
-    private static final int FACE_FRAME_EMPTY = 7;
 
     // ROM: projectile spawn offset from head centre (before flip adjustment).
     // addi.w #$10,x_pos(a1) / addi.w #$20,y_pos(a1).

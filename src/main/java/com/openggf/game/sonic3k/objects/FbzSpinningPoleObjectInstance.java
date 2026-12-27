@@ -143,12 +143,6 @@ public final class FbzSpinningPoleObjectInstance
     p.setHighPriority(false);
     ObjectControlState.none().applyTo(p);
   }
-  private boolean anyHeld() {
-    for (int i = 0; i < players.size(); i++)
-      if (players.flag(i, 0))
-        return true;
-    return false;
-  }
   int poleHeight() { return height; }
   public void appendRenderCommands(List<GLCommand> c) {}
 }

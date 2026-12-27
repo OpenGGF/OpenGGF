@@ -20623,6 +20623,14 @@
       "reviewed": false
     }
   },
+  "legal.dont_show_again": "次回から表示しない",
+  "@legal.dont_show_again": {
+    "x-openggf": {
+      "sourceHash": "deeb2bd4b37a337ee6acd8b3608b4dd06bf45e0a681bc96f915c385129a00ae3",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "legal.fan_project": "ファンプロジェクト",
   "@legal.fan_project": {
     "x-openggf": {

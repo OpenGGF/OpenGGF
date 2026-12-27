@@ -18,6 +18,35 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TestSonic2SpecialStageRewindSnapshot {
+    @Test void checkpointKeepsTheLastRainbowPhase() throws Exception {
+        var manager = new Sonic2SpecialStageManager();
+        var graphics = org.mockito.Mockito.mock(com.openggf.graphics.GraphicsManager.class);
+        org.mockito.Mockito.when(graphics.isHeadlessMode()).thenReturn(true);
+        set(manager, "graphicsManager", graphics);
+        set(manager, "palettes", createPalettes(0));
+        set(manager, "rainbowPaletteCycleIndex", 2);
+        var apply = manager.getClass().getDeclaredMethod("applyCheckpointRainbowPalette", boolean.class);
+        apply.setAccessible(true);
+        apply.invoke(manager, true);
+        assertEquals(true, get(manager, "checkpointRainbowPaletteActive"));
+        assertEquals(2, get(manager, "rainbowPaletteCycleIndex"));
+    }
+
+    @Test void restoredIntroSelectsPaletteUpload() throws Exception {
+        var manager = new Sonic2SpecialStageManager();
+        manager.reset();
+        seedFullInitializedGraph(manager);
+        set(manager, "palettes", createPalettes(10));
+        var intro = get(manager, "intro");
+        var stage = manager.captureRewindSnapshot();
+        set(intro, "currentPhase", Sonic2SpecialStageIntro.Phase.PRE_ROLL);
+        var entry = manager.captureRewindSnapshot();
+        manager.restoreRewindSnapshot(stage);
+        assertEquals(true, get(manager, "stagePalettesUploaded"));
+        manager.restoreRewindSnapshot(entry);
+        assertEquals(false, get(manager, "stagePalettesUploaded"));
+    }
+
     @Test
     void restoreReconstructsDerivedTrackPlanesForImmediateDrawAndReusesDecodeCache() throws Exception {
         Sonic2SpecialStageManager manager = new Sonic2SpecialStageManager();
@@ -125,6 +154,7 @@ class TestSonic2SpecialStageRewindSnapshot {
         assertEquals(true, get(manager, "emeraldCollected"));
         assertEquals(123, get(manager, "frameCounter"));
         assertEquals(87, get(manager, "renderFrameCounter"));
+        assertEquals(6, get(manager, "starPhase"));
         assertEquals(0x11, get(manager, "heldButtons"));
         assertEquals(0x22, get(manager, "pressedButtons"));
         assertEquals(0x33, get(manager, "p2HeldButtons"));
@@ -419,6 +449,7 @@ class TestSonic2SpecialStageRewindSnapshot {
         set(manager, "emeraldCollected", true);
         set(manager, "frameCounter", 123);
         set(manager, "renderFrameCounter", 87);
+        set(manager, "starPhase", 6);
         set(manager, "heldButtons", 0x11);
         set(manager, "pressedButtons", 0x22);
         set(manager, "p2HeldButtons", 0x33);
@@ -493,6 +524,7 @@ class TestSonic2SpecialStageRewindSnapshot {
         set(manager, "emeraldCollected", false);
         set(manager, "frameCounter", 999);
         set(manager, "renderFrameCounter", 999);
+        set(manager, "starPhase", 0);
         set(manager, "heldButtons", 999);
         set(manager, "pressedButtons", 999);
         set(manager, "p2HeldButtons", 999);

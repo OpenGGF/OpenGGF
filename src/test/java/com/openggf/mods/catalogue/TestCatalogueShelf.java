@@ -916,6 +916,7 @@ class TestCatalogueShelf {
         assertEquals("linux", CatalogueDevice.platform("Substrate VM", true, "Linux"));
         assertEquals(new SemanticVersion(0, 0, 0), CatalogueDevice.engine("dev"));
         assertEquals(BUILD, CatalogueDevice.engine(ENGINE + "-store-test"));
+        assertEquals(new SemanticVersion(0, 8, 20261227), CatalogueDevice.engine("0.8.20261227.1"));
         assertTrue(CatalogueDevice.current().engine().compareTo(new SemanticVersion(0, 8, 0)) > 0);
     }
 

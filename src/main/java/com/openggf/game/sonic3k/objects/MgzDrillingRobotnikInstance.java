@@ -329,10 +329,6 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
             {-0x200, -0x300}, { 0x200, -0x300},
             { -0x80, -0x200}, {  0x80, -0x200},
     };
-    /** ROM: MoveSprite_LightGravity — add $18 to y_vel per frame. */
-    private static final int DEBRIS_GRAVITY = 0x18;
-    /** Pixels below camera bottom at which a falling-debris chunk self-deletes. */
-    private static final int DEBRIS_OFFSCREEN_MARGIN = 0x40;
 
     private int yVel;
     private int xVel;

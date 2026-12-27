@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.logging.Logger;
 
 import com.openggf.configuration.SonicConfiguration;
-import com.openggf.configuration.SonicConfigurationService;
 
 /**
  * Manages the post-credits "TRY AGAIN" / "END" screen for Sonic 1.

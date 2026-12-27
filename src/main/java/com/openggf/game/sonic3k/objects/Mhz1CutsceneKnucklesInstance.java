@@ -316,9 +316,6 @@ public final class Mhz1CutsceneKnucklesInstance extends AbstractObjectInstance
         return workspaceRoutine;
     }
 
-    void forceReadyForButtonForTest() {
-        workspaceRoutine = ROUTINE_WAIT_BUTTON;
-    }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {

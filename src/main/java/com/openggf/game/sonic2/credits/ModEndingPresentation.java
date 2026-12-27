@@ -93,7 +93,8 @@ final class ModEndingPresentation implements Sonic2EndingCutsceneManager.Present
     }
     @Override public SpriteArtSet playerArt() { return nativePlayer; }
     @Override public List<SpriteMappingFrame> objectFrames() throws IOException {
-        return S2SpriteDataLoader.loadMappingFrames(RomByteReader.fromRom(rom),Sonic2Constants.MAP_UNC_OBJCF_ADDR);
+        // ObjCF_Init (s2.asm:14023-14026) uses the stock mapping table.
+        return S2SpriteDataLoader.loadStockMappingFrames(RomByteReader.fromRom(rom), Sonic2Constants.MAP_UNC_OBJCF_ADDR);
     }
     @Override public int[] floatingFrames() { return new int[]{84,85,86,87,88}; }
     @Override public int floatingFrameDuration() { return 8; }

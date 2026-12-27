@@ -113,10 +113,7 @@ public final class FbzMissileLauncherObjectInstance
   boolean targeting() { return targeting; }
   int liveImpacts() { return liveImpacts; }
   int launchInterval() { return interval; }
-  int burstCount() { return burst; }
   int phaseOffset() { return phase; }
-  boolean hasCompanion() { return companion; }
-  static int[] horizontalTrajectoryTable() { return X_TRAJECTORY.clone(); }
   public int getPriorityBucket() { return 1; }
   public boolean isHighPriority() { return true; }
   public void appendRenderCommands(List<GLCommand> c) {

@@ -125,13 +125,6 @@ public class LevelResourcePlan {
     }
 
     /**
-     * Returns true if this plan uses overlay composition for chunks (16x16).
-     */
-    public boolean hasChunkOverlays() {
-        return chunkOps.size() > 1;
-    }
-
-    /**
      * Creates a simple plan with single sources for all resource types.
      * This is a convenience method for zones that don't use overlays.
      */

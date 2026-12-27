@@ -82,12 +82,6 @@ final class StageplayMenuSurvey {
         var lines=workspace(scene);lines.menu().showActions("Two-line hint",List.of(new com.openggf.editor.project.EditorProjectMenu.Action("Continue",()->{})));
         lines.menu().setSubtitle("Review the path.\nApply when ready.");picture.take("survey-multiline-hint",lines);
     }
-    static void captureCheckpoint(Picture picture) throws Exception {
-        var scene=scene();
-        show(picture,scene,"route-player",ROUTE_HELPER);
-        show(picture,scene,"dialogue-line",DIALOGUE,3,0);
-        show(picture,scene,"ground-player",PLACE_ON_FLOOR);
-    }
     private static StageplayDocument scene() {
         return StageplayDocument.empty("s2",0,0,0,500,320,224).withDurationFrames(360)
             .withActors(List.of(new Actor("hero","Sonic","s2","sonic",List.of(new ActorKey(0,128,648,0,-1,Facing.RIGHT,true,1,Interpolation.HOLD)))))

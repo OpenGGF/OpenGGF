@@ -11,15 +11,12 @@ import com.openggf.debug.playback.PlaybackDebugManager;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.RomDetectionService;
-import com.openggf.game.PlayerCharacter;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.sonic1.objects.Sonic1ResultsScreenObjectInstance;
 import com.openggf.game.sonic2.objects.ResultsScreenObjectInstance;
-import com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
-import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpriteSheet;
@@ -31,7 +28,6 @@ import com.openggf.level.render.SpriteMappingPiece;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -216,12 +212,6 @@ class TestResultsWidescreenCommands {
                 nativeX + (width - NATIVE_WIDTH) / 2, y);
     }
 
-    private static PatternCommand s3kCommand(int frame, int nativeX, int y, int width) {
-        return new PatternCommand("PATTERN",
-                PatternAtlasRange.RESULTS_SCREENS.base() + frame, frame,
-                nativeX + (width - NATIVE_WIDTH) / 2, y);
-    }
-
     private static ObjectSpriteSheet testResultsSheet() {
         Pattern[] patterns = new Pattern[64];
         for (int i = 0; i < patterns.length; i++) {
@@ -241,48 +231,11 @@ class TestResultsWidescreenCommands {
         field.set(target, value);
     }
 
-    private static Object getField(Object target, String name) throws Exception {
-        Field field = findField(target.getClass(), name);
-        field.setAccessible(true);
-        return field.get(target);
-    }
-
     private static void setIntArrayField(Object target, String name, int... values)
             throws Exception {
         Field field = findField(target.getClass(), name);
         field.setAccessible(true);
         field.set(target, values);
-    }
-
-    private static void setIntField(Object target, String name, int value) throws Exception {
-        Field field = findField(target.getClass(), name);
-        field.setAccessible(true);
-        field.setInt(target, value);
-    }
-
-    private static int getIntField(Object target, String name) throws Exception {
-        Field field = findField(target.getClass(), name);
-        field.setAccessible(true);
-        return field.getInt(target);
-    }
-
-    private static void setBooleanField(Object target, String name, boolean value)
-            throws Exception {
-        Field field = findField(target.getClass(), name);
-        field.setAccessible(true);
-        field.setBoolean(target, value);
-    }
-
-    private static boolean getBooleanField(Object target, String name) throws Exception {
-        Field field = findField(target.getClass(), name);
-        field.setAccessible(true);
-        return field.getBoolean(target);
-    }
-
-    private static void invokePrivate(Object target, String name) throws Exception {
-        var method = target.getClass().getDeclaredMethod(name);
-        method.setAccessible(true);
-        method.invoke(target);
     }
 
     private static Field findField(Class<?> type, String name) throws NoSuchFieldException {

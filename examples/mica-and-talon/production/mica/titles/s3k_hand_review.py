@@ -6,10 +6,10 @@ Origin: owner doubled-thumb/halo correction, 2026-11-10. Pillow; no ROM pixels s
 import argparse,csv,json,subprocess
 from pathlib import Path
 from PIL import Image
-from s3k_hand_ownership import source_errors,points_from_spans
+from s3k_hand_ownership import TITLE_ART, source_errors,points_from_spans
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--captures',type=Path,required=True);parser.add_argument('--before',type=Path,required=True);args=parser.parse_args();p=args.captures;r=Path(__file__).parent;contract=json.loads((Path(__file__).resolve().parent / 's3k-hand-ownership.json').read_text());region=points_from_spans(contract['ownership_rows']);frames={i:Image.open(r/f's3k-sprite-{i}.png') for i in (0,1,4)};plane=Image.new('P',(320,224));plane.paste(Image.open(r/'s3k-plane-13-left.png'),(0,0));plane.paste(Image.open(r/'s3k-plane-13-right.png'),(160,0));assert not source_errors(plane,frames,contract)
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--captures',type=Path,required=True);parser.add_argument('--before',type=Path,required=True);args=parser.parse_args();p=args.captures;r=TITLE_ART;contract=json.loads((Path(__file__).resolve().parent / 's3k-hand-ownership.json').read_text());region=points_from_spans(contract['ownership_rows']);frames={i:Image.open(r/f's3k-sprite-{i}.png') for i in (0,1,4)};plane=Image.new('P',(320,224));plane.paste(Image.open(r/'s3k-plane-13-left.png'),(0,0));plane.paste(Image.open(r/'s3k-plane-13-right.png'),(160,0));assert not source_errors(plane,frames,contract)
     rows=list(csv.DictReader((p/'captures/s3k-mod/title-state.csv').open()));fail=[];outside=[];seen={};checks=0;ownership_checks=0;palette=frames[4].getpalette()
     for row in rows:
         j=int(row['frame']);before=Image.open(args.before/f'frames/{j:05}.png').convert('RGB');actual=Image.open(p/f'captures/s3k-mod/frames/{j:05}.png').convert('RGB');dy=-int(row['vscroll']) if row['phase']=='INTERACTIVE' else 0

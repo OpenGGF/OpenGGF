@@ -258,9 +258,6 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
         return triggerDistance;
     }
 
-    public boolean isWaiting() {
-        return phase == Phase.WAITING;
-    }
 
     public boolean isFalling() {
         return phase == Phase.FALLING;
@@ -270,10 +267,6 @@ public final class LrzFallingSpikeObjectInstance extends AbstractObjectInstance
         return phase == Phase.LANDED;
     }
 
-    /** Test-only: the landing pass's {@code move.l #loc_42904,(a0)} without level terrain. */
-    void landForTest() {
-        phase = Phase.LANDED;
-    }
 
     @Override
     public int getPriorityBucket() {

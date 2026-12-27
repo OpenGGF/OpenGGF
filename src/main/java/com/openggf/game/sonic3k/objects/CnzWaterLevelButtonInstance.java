@@ -84,12 +84,6 @@ public final class CnzWaterLevelButtonInstance extends AbstractObjectInstance
         return new CnzWaterLevelButtonInstance(ctx.spawn());
     }
 
-    /**
-     * Test seam: simulates a player standing on the button for the next update.
-     */
-    public void forcePressedForTest() {
-        pressedForTest = true;
-    }
 
     @Override
     public int getX() {

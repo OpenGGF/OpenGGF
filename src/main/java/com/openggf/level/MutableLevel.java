@@ -208,6 +208,13 @@ public class MutableLevel extends AbstractLevel implements com.openggf.level.obj
                 chunkToBlocks, blockToMapCells);
     }
 
+    void rebuildRewindLookups() {
+        chunkToBlocks.clear();
+        chunkToBlocks.putAll(buildChunkToBlocksMap(blocksReference()));
+        blockToMapCells.clear();
+        blockToMapCells.putAll(buildBlockToMapCellsMap(getMap()));
+    }
+
     Level sourceLevelForEngine() {
         return sourceLevel;
     }

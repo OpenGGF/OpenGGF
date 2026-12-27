@@ -103,10 +103,6 @@ public class Sonic1EndingProvider implements EndingProvider, NativeFadeLifecycle
         }
     }
 
-    void bindCreditsManagerForLifecycleTest(Sonic1CreditsManager manager) {
-        creditsManager = java.util.Objects.requireNonNull(manager, "manager");
-        currentPhase = EndingPhase.CREDITS_DEMO;
-    }
 
     @Override
     public void draw() {
@@ -354,9 +350,6 @@ public class Sonic1EndingProvider implements EndingProvider, NativeFadeLifecycle
         return injectedFadeManager != null ? injectedFadeManager : GameServices.fade();
     }
 
-    void transitionToPostCreditsForLifecycleTest() {
-        transitionToPostCredits();
-    }
 
     /**
      * Called by GameLoop when the TRY AGAIN / END screen signals exit.

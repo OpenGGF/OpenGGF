@@ -108,9 +108,6 @@ public final class WwzBossEggman extends WwzBossPiece
     /** var_2d. */
     public int floor() { return floor; }
 
-    /** var_39. */
-    public int hitsThisFloor() { return hits; }
-
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         AbstractPlayableSprite sonic = sonic(player);

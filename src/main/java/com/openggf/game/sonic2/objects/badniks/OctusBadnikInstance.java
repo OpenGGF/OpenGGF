@@ -275,14 +275,6 @@ public class OctusBadnikInstance extends AbstractBadnikInstance implements Rewin
                 BULLET_DELAY));
     }
 
-    /**
-     * Test-only: run the routine-0 Init dispatch that Obj4A_Init occupies in the
-     * ROM, so a unit test can observe the landed state that used to be produced
-     * in the constructor. Setup only -- it runs exactly the production init path.
-     */
-    void testRunInitDispatch(AbstractPlayableSprite player) {
-        updateInit(player);
-    }
 
     @Override
     protected int getCollisionSizeIndex() {

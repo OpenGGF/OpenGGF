@@ -357,7 +357,8 @@ final class StageplayObjectCast implements AutoCloseable {
         return new Snapshot(commandIndex, roles.stream().map(role ->
                 new RoleSnapshot(role.actor.id(), role.synthetic, role.root == null || role.synthetic ? null
                         : objects.objectQuery().identityOf(role.root).orElse(null), role.keyIndex, role.commandIndex,
-                        role.phaseStart, role.removalFrame, role.visible, role.instantiated, role.removed, role.stopped, role.mode, role.x, role.y, role.goal, role.template)).toList(),
+                        role.phaseStart, role.removalFrame, role.visible, role.hiddenWithHolder, role.instantiated,
+                        role.removed, role.stopped, role.mode, role.x, role.y, role.goal, role.template)).toList(),
                 props.stream().map(prop -> new PropSnapshot(prop.prop.id(), prop.root != null, prop.keyIndex, prop.phaseStart,
                         prop.x, prop.y, prop.facing, prop.variant, prop.shown)).toList(),
                 carried.entrySet().stream().map(e -> new CarriedSnapshot(e.getKey(), e.getValue().holdFrame,
@@ -375,7 +376,8 @@ final class StageplayObjectCast implements AutoCloseable {
                     : state.root() == null ? null : objects.objectQuery().resolve(state.root()).orElse(null);
             role.keyIndex = state.keyIndex(); role.commandIndex = state.commandIndex(); role.phaseStart = state.phaseStart();
             role.removalFrame = state.removalFrame();
-            role.visible = state.visible(); role.instantiated = state.instantiated(); role.removed = state.removed();
+            role.visible = state.visible(); role.hiddenWithHolder = state.hiddenWithHolder();
+            role.instantiated = state.instantiated(); role.removed = state.removed();
             role.stopped = state.stopped();
             role.mode = state.mode(); role.x = state.x(); role.y = state.y(); role.goal = state.goal(); role.template = state.template();
         }
@@ -400,7 +402,8 @@ final class StageplayObjectCast implements AutoCloseable {
     private record CarriedSnapshot(String item, int holdFrame, boolean held, boolean dropped, double x, double y,
                                    Facing facing) { }
     private record RoleSnapshot(String id, boolean synthetic, ObjectRefId root, int keyIndex, int commandIndex,
-                                int phaseStart, int removalFrame, boolean visible, boolean instantiated, boolean removed, boolean stopped, ObjectMode mode,
+                                int phaseStart, int removalFrame, boolean visible, boolean hiddenWithHolder,
+                                boolean instantiated, boolean removed, boolean stopped, ObjectMode mode,
                                 double x, double y, ObjectCommand goal, VisualTemplate template) { }
 
     static void requireNativeContext(ObjectActor actor, SetSource source) {

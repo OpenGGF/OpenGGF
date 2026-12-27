@@ -49,9 +49,6 @@ public class SwScrlAiz extends AbstractZoneScrollHandler
     private static final int INTRO_DEFORM_TERMINATOR = 0x7FFF;
     private static final int[] INTRO_DEFORM_SEGMENTS = buildIntroDeformSegments();
 
-    /** Bit 15 flag in AIZ1_DeformArray: band uses one scroll value per scanline. */
-    private static final int PER_LINE_FLAG = 0x8000;
-
     /** AIZ1_DeformArray heights. $800D = per-line flag | 13 scanlines. */
     static final int[] AIZ1_DEFORM_HEIGHTS = {
             0xD0, 0x20, 0x30, 0x30, 0x10, 0x10, 0x10,

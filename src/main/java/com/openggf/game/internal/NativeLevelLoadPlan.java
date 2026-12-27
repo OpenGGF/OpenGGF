@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 /** Selected real operations and native queue waits, retained without any open execution scope. */
 public record NativeLevelLoadPlan(List<Section> sections, Supplier<Section> nextOperation,

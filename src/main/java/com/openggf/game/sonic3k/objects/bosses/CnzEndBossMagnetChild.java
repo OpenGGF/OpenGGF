@@ -184,7 +184,6 @@ final class CnzEndBossMagnetChild extends AbstractObjectInstance
     int xVelocityForTest() { return xVelocity; }
     int yVelocityForTest() { return yVelocity; }
     int frameForTest() { return frame; }
-    boolean isReleasedForTest() { return dropping; }
 
     @Override
     public void onUnload() {

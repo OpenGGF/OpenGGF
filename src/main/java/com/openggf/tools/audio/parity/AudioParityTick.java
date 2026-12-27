@@ -42,10 +42,6 @@ public record AudioParityTick(
         }
     }
 
-    public AudioParityTick withOrdinal(int newOrdinal) {
-        return new AudioParityTick(newOrdinal, global, tracks, events, dispatches);
-    }
-
     /** Global state common to the ROM driver and OpenGGF sequencer. */
     public record GlobalState(
             boolean fadeActive,

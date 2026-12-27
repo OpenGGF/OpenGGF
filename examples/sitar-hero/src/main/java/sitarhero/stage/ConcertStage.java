@@ -86,9 +86,6 @@ public final class ConcertStage {
     /** How far the camera can sway, in pixels. */
     public int slack() { return slack; }
 
-    /** True when the floor is the act's own terrain rather than the fallback deck. */
-    public boolean onTerrain() { return kit != null || floor != null && foreground != null; }
-
     /** The background picture, or null for a deck-only stage. */
     public SceneBackdrop backdrop() { return backdrop; }
 

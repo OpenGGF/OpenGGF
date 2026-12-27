@@ -173,13 +173,16 @@ adb shell am start -n com.openggf.android.dev/com.openggf.android.MainActivity
 
 If more than one device is connected, pass `-s <serial>` to each `adb` command.
 
-In **Your Games**, choose **Locate a game** and select your Sonic 1, Sonic 2 and
-Sonic 3 & Knuckles ROMs. Long-press the first file in the picker to select
+In **Your Games**, choose **Locate a game** and select your cartridge images
+or a Sonic CD (USA) `.chd`. If you skip setup and restart without any games,
+**Add your games** opens the same Android picker. Long-press the first file to select
 multiple files. If the folder contains only files you want to import, you can
 also choose **Select all** in the picker menu. The app copies selections into
 private storage excluded from backup. Settings and saves live in the app's
 data and survive restarts. **Locate a game** can import files from Download.
-Folder scans need a different folder or a subfolder.
+Folder scans need a different folder or a subfolder. In **Settings → Files**,
+select a game to replace its file or **ROM folder** to scan for games.
+Review the changes and choose **Save** to keep them.
 
 ## Choose the game picture
 
@@ -273,7 +276,7 @@ cover simulation, audio synthesis and heap usage.
 
 ### Performance report
 
-Open Settings → Advanced → Performance report and choose Start report.
+On the main menu, open Advanced → Performance report and choose Start report.
 Play for 30 seconds where the game slows down. Pausing stops the timer.
 When the ready message appears, pause to share the text file or return to
 Performance report later. The pause shortcut lasts until you choose a share
@@ -284,3 +287,7 @@ The report describes the first gameplay scene, settings and device, then
 summarises the whole run. Stay in the same act for comparisons. The verdict
 is an estimate. Graphics chip time is unavailable, because the timer queries can
 crash a phone's own graphics driver (seen on a Mali-G78).
+
+Advanced → Show performance panel turns on the live panel that desktop players
+open with P. It stays on through game launches and level loads until you turn
+it off or close the app.

@@ -116,9 +116,6 @@ public final class LbzRollingDrumInstance extends AbstractObjectInstance
         return isNativeRidingForTest(0);
     }
 
-    public int getRideAngleForTest(AbstractPlayableSprite player) {
-        return getNativeRideAngleForTest(0);
-    }
 
     public boolean isNativeRidingForTest(int nativePlayerIndex) {
         return nativePlayerIndex == 0 ? p1Riding : p2Riding;

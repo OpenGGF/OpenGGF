@@ -335,11 +335,7 @@ public class AizShipBombInstance extends AbstractObjectInstance implements Touch
     /** ROM drop state ($00 ready-drop, $01 delay, $02 drop). Exposed for rewind tests. */
     public int stateForTest() { return state; }
 
-    /** Bomb-port Y offset within the ship (ROM $30). Exposed for rewind tests. */
-    public int portYOffsetForTest() { return portYOffset; }
 
-    /** Bomb-port X in the ship's secondary-camera space (ROM $2E). Exposed for rewind tests. */
-    public int sourceSecondaryXForTest() { return sourceSecondaryX; }
 
     /** The live battleship driving the secondary-camera translation. Exposed for rewind tests. */
     public AizBattleshipInstance sourceShipForTest() { return sourceShip; }

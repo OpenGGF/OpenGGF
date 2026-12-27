@@ -77,13 +77,6 @@ public class MhzPollenSpawnerInstance extends AbstractObjectInstance implements 
         return true;
     }
 
-    public int getPlayerOneStoredYVelocity() {
-        return playerOneStoredYVelocity;
-    }
-
-    public int getPlayerTwoStoredYVelocity() {
-        return playerTwoStoredYVelocity;
-    }
 
     private boolean sidekickRenderFlagsOnScreen(PlayableEntity sidekick) {
         if (!(sidekick instanceof AbstractPlayableSprite sprite) || !sprite.hasRenderFlagOnScreenState()) {

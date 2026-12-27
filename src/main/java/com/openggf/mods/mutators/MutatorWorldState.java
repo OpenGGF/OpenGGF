@@ -58,7 +58,7 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
             var preferenceStore = new MutatorPreferenceStore(preferenceRoot, profile);
             store = java.util.Optional.of(preferenceStore);
             var loaded = preferenceStore.load();
-            preferences = java.util.Optional.of(loaded.preferences());
+            preferences = loaded.successful() ? java.util.Optional.of(loaded.preferences()) : java.util.Optional.empty();
             if (!loaded.successful()) saveError = loaded.error();
             try { requested = loaded.preferences().forSession(catalog.definitions()); }
             catch (IllegalArgumentException invalid) { saveError = invalid.getMessage(); }
@@ -215,6 +215,9 @@ final class MutatorWorldState implements WorldSessionPolicyState, RewindSnapshot
     boolean save() {
         var preferenceStore = store.orElseThrow(
                 () -> new UnsupportedOperationException("Mutator preferences are unavailable"));
+        // Session defaults cannot stand in for a file we could not read.
+        // Keep the original error and allow play with an unsaved draft.
+        if (preferences.isEmpty()) return false;
         var draft = preferences.orElseThrow().withRequested(state);
         var result = preferenceStore.save(draft);
         if (result instanceof ModStateSaveResult.Failed failed) { saveError = failed.message(); return false; }

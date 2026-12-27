@@ -1240,9 +1240,6 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         }
     }
 
-    public void applySeasonStateForTest(SeasonPaletteMode mode) {
-        applySeasonState(mode);
-    }
 
     private void startAct2ShipSequence() {
         shipTransitionFlag = false;
@@ -1434,13 +1431,7 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         this.actTransitionFlag = actTransitionFlag;
     }
 
-    public int getSpecialEventsRoutine() {
-        return specialEventsRoutine;
-    }
 
-    public void setSpecialEventsRoutine(int specialEventsRoutine) {
-        this.specialEventsRoutine = specialEventsRoutine;
-    }
 
     public boolean isSeasonFlagSet() {
         return seasonFlag;
@@ -1458,21 +1449,12 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         return seasonPaletteMode;
     }
 
-    public boolean isShipTransitionFlagSet() {
-        return shipTransitionFlag;
-    }
 
     public void setShipTransitionFlag(boolean shipTransitionFlag) {
         this.shipTransitionFlag = shipTransitionFlag;
     }
 
-    public int getShipRedrawPosition() {
-        return shipRedrawPosition;
-    }
 
-    public int getShipRedrawRowCount() {
-        return shipRedrawRowCount;
-    }
 
     public boolean isShipHIntActive() {
         return shipHIntActive;
@@ -1518,15 +1500,7 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         return screenShake.lastOffset();
     }
 
-    public void setScreenShakeFlagForTest(int screenShakeFlag) {
-        requestScreenShake(screenShakeFlag);
-    }
 
-    public void setScreenShakeOffsetForTest(int screenShakeOffset) {
-        ByteBuffer words = ByteBuffer.allocate(S3kScreenShake.captureBytes());
-        words.putInt(screenShake.flag()).putInt(screenShakeOffset).putInt(screenShake.lastOffset()).flip();
-        screenShake.restoreFrom(words);
-    }
 
     public int getShipHScrollCameraCopy() {
         return shipHScrollCameraCopy;
@@ -1548,9 +1522,6 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         return shipPropellerY;
     }
 
-    public int getAct2BackgroundRoutine() {
-        return act2BackgroundRoutine;
-    }
 
     /**
      * True when {@code MHZ2_BackgroundEvent}'s dispatch table
@@ -1590,13 +1561,7 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
                 && act2BackgroundRoutine != ACT2_BG_CUSTOM_LAYOUT_REDRAW_ROUTINE;
     }
 
-    public boolean isEndBossCustomLayoutQueued() {
-        return endBossCustomLayoutQueued;
-    }
 
-    public void setAct2BackgroundRoutineForTest(int act2BackgroundRoutine) {
-        this.act2BackgroundRoutine = act2BackgroundRoutine;
-    }
 
     public boolean isEndBossArenaBackgroundActive() {
         return endBossArenaBackgroundActive;
@@ -1606,41 +1571,20 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         return endBossArenaDrawPosition;
     }
 
-    public int getEndBossArenaDrawRowCount() {
-        return endBossArenaDrawRowCount;
-    }
 
-    public int getEndBossArenaScrollDataByte() {
-        return endBossArenaScrollDataByte;
-    }
 
-    public boolean isEndBossPillarArtQueued() {
-        return endBossPillarArtQueued;
-    }
 
     public boolean isEndBossArenaForegroundRefreshActive() {
         return endBossArenaForegroundRefreshActive;
     }
 
-    public void setEndBossArenaForegroundRefreshActiveForTest(boolean endBossArenaForegroundRefreshActive) {
-        this.endBossArenaForegroundRefreshActive = endBossArenaForegroundRefreshActive;
-    }
 
     public boolean isEndBossArenaHScrollCleared() {
         return endBossArenaHScrollCleared;
     }
 
-    public int getEndBossArenaPillarControllerCount() {
-        return endBossArenaPillarControllerCount;
-    }
 
-    public int getEndBossArenaTallSupportCount() {
-        return endBossArenaTallSupportCount;
-    }
 
-    public int getEndBossArenaSpikeHelperCount() {
-        return endBossArenaSpikeTiers.length;
-    }
 
     public void validateRewindSidecarState() {
         for (int word : new int[] {loopActualCameraX, loopAdjustedCameraX, publishedBgCameraX,
@@ -1673,13 +1617,7 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         }
     }
 
-    public int[] getEndBossArenaSpikeTiersForTest() {
-        return endBossArenaSpikeTiers.clone();
-    }
 
-    public boolean[] getEndBossArenaSpikeAlternateSidesForTest() {
-        return endBossArenaSpikeAlternateSides.clone();
-    }
 
     public boolean[] getEndBossArenaSpikeActiveForTest() {
         return endBossArenaSpikeActive.clone();
@@ -1697,9 +1635,6 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
         return endBossArenaSpikeDeletionFlag;
     }
 
-    public void setEndBossArenaRestoreRequested(boolean endBossArenaRestoreRequested) {
-        this.endBossArenaRestoreRequested = endBossArenaRestoreRequested;
-    }
 
     public boolean isLeafBlowerCutsceneFlagSet() {
         return leafBlowerCutsceneFlag;

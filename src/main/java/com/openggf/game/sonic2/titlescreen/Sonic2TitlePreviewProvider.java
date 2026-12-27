@@ -31,7 +31,7 @@ public final class Sonic2TitlePreviewProvider implements TitlePreviewProvider {
     private static final int S2_SONIC_START_TICK = 0;
     private static final int S2_TAILS_START_TICK = 64;
     private static final int S2_SETTLED_TICK = 160;
-    private static final int[] S2_ANIM_SONIC = { 5, 6, 7 };
+    private static final int[] S2_ANIM_SONIC = { 5, 6, 7, 8 };
     private static final int[] S2_ANIM_TAILS = { 0, 1, 2, 3, 4 };
     private static final int[][] S2_SONIC_POSITIONS = {
             { 136, 80 }, { 128, 64 }, { 120, 48 }, { 118, 38 },

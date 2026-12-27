@@ -46,8 +46,4 @@ public class Lbz2KnucklesDynamicWaterHandler implements DynamicWaterHandler {
     public void setPipePlugDestroyed(boolean destroyed) {
         this.pipePlugDestroyed = destroyed;
     }
-
-    public boolean isPipePlugDestroyed() {
-        return pipePlugDestroyed;
-    }
 }

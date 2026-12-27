@@ -174,14 +174,6 @@ public final class S3kSlotPlayerRuntime {
         player.getAnimationManager().update(0);
     }
 
-    public void syncFromController(S3kSlotStageController controller) {
-        if (controller == null) {
-            return;
-        }
-        stageState.setStatTable(controller.rawStatTable());
-        stageState.setScalarIndex1(controller.scalarIndex());
-        stageState.setPaletteCycleEnabled(controller.isPaletteCycleEnabled());
-    }
 
     public void resetSlotOrigin(AbstractPlayableSprite player) {
         if (player == null) {
@@ -358,9 +350,6 @@ public final class S3kSlotPlayerRuntime {
         return exitSequence;
     }
 
-    public boolean isDebugActive() {
-        return debugActive;
-    }
 
     private void syncDebugState(AbstractPlayableSprite player) {
         if (player.isDebugMode()) {

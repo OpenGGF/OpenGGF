@@ -187,6 +187,9 @@ class TestStageplayHoldsRom {
         try (var library = library(); var world = world(library)) {
             world.setAssetReader(path -> Files.readAllBytes(directory.resolve(path)));
             java.util.function.IntFunction<StageplayTimeline.Frame> at = f -> StageplayTimeline.sample(document, f);
+            // The last frame before the hold is an exact 120-frame checkpoint.
+            var beforeHold = world.resolve(scene, at.apply(119));
+            assertTrue(beforeHold.world().objects().stream().anyMatch(o -> "carried".equals(o.actorId())));
             var carried = world.resolve(scene, at.apply(148));
             var holderAt = carried.world().objects().stream().filter(o -> emerald.id().equals(o.actorId())).findFirst().orElseThrow();
             var held = world.propPlacement("gem");
@@ -203,6 +206,9 @@ class TestStageplayHoldsRom {
                 assertTrue(absent.world().objects().stream().noneMatch(o -> "carried".equals(o.actorId())),
                         "the held object hides too, frame " + frame);
             }
+            var restored = world.resolve(scene, at.apply(119));
+            assertEquals(beforeHold.world().objects(), restored.world().objects(),
+                    "a later hidden holder must not suppress the item at the checkpoint");
             var shown = world.resolve(scene, at.apply(165));
             assertTrue(world.propPlacement("gem").visible(), "back with its holder");
             assertTrue(shown.world().objects().stream().anyMatch(o -> "carried".equals(o.actorId())));

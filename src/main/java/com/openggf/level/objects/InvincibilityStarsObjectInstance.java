@@ -257,10 +257,6 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
         return 1 + (normalizedStar * S1_TRAIL_PHASE_COUNT) + normalizedPhase;
     }
 
-    // Package-private accessors for testing
-    int[] getAngleBytes() { return angleByte; }
-    int[] getAnimCounters() { return animCounter; }
-
     private boolean isTrailModeEnabled() {
         if (sonic1TrailMode != null) {
             return sonic1TrailMode;

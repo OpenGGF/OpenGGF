@@ -3,7 +3,6 @@ package starpost.realfest;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.mods.scene.*;
 import java.util.*;
-import starpost.art.Anim;
 import starpost.festivals.*;
 import starpost.people.*;
 import starpost.realtown.LevelPictureCanvas;
