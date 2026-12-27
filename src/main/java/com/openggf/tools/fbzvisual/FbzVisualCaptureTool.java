@@ -27,9 +27,21 @@ public final class FbzVisualCaptureTool {
     }
 
     public static void main(String[] args) throws Exception {
-        int status = run(Arguments.parse(args));
+        int status;
+        try {
+            status = run(Arguments.parse(args));
+        } catch (CaptureFailure failure) {
+            failure.printStackTrace(System.err);
+            status = 5;
+        }
         if (status != 0) {
             System.exit(status);
+        }
+    }
+
+    private static final class CaptureFailure extends Exception {
+        CaptureFailure(String checkpoint, Exception cause) {
+            super("FBZ capture failed for " + checkpoint + ": " + message(cause), cause);
         }
     }
 
@@ -145,9 +157,13 @@ public final class FbzVisualCaptureTool {
             }
         } catch (Exception failure) {
             provenance.put("capture_failure_type", failure.getClass().getName());
-            publisher.publishRejected(paths, FbzVisualCaptureReceipt.rejected(
-                    checkpoint, mode.key(), "capture rejected: " + message(failure), provenance));
-            return 5;
+            try {
+                publisher.publishRejected(paths, FbzVisualCaptureReceipt.rejected(
+                        checkpoint, mode.key(), "capture rejected: " + message(failure), provenance));
+            } catch (IOException | IllegalArgumentException receiptFailure) {
+                failure.addSuppressed(receiptFailure);
+            }
+            throw new CaptureFailure(checkpoint, failure);
         }
         publisher.publishAccepted(paths, encoded.fullPng(), encoded.nativeCropPng(), receipt);
         return 0;
