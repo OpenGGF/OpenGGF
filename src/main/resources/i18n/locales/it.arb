@@ -33191,7 +33191,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.discover.card": "Dopo Applica, la sua scheda è sullo scaffale dei giochi o in Tutte le schede.",
+  "menu.mods.discover.card": "Dopo aver scelto Applica, la sua scheda sarà sullo scaffale dei giochi o in Tutte le schede.",
   "@menu.mods.discover.card": {
     "x-openggf": {
       "sourceHash": "42735526904afb93cd65587b2a2a49a4191b518bc4e1b49bc695cd6f28aa6b28",

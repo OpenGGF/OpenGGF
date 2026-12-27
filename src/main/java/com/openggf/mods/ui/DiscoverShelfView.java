@@ -30,6 +30,14 @@ final class DiscoverShelfView {
         }
     }
 
+    private static int room(Tabs tabs) { return 297 - tabs.end(); }
+
+    /** The first label which fits beside the tabs, so it is never split. The last must always fit. */
+    static String fitting(int count, List<String> labels) {
+        int room = room(Tabs.measure(count));
+        return labels.stream().filter(label -> compactWidth(label) <= room).findFirst().orElse(labels.getLast());
+    }
+
     static Target target(ModManagerScreen.MenuInput input, int count) {
         int x = input.pointerX();
         if (!input.pointerClick() || !ModManagerScreen.over(x, input.pointerY(), 60, 1, 257, 26)) return Target.NONE;
@@ -57,7 +65,7 @@ final class DiscoverShelfView {
         var tabs = Tabs.measure(header.installedCount());
         tab(f, 60, tabs.installedX() - 64, tabs.discover(), !installed);
         tab(f, tabs.installedX(), tabs.end() - tabs.installedX(), tabs.installed(), installed);
-        String found = MenuStyle.pageText(header.found(), 297 - tabs.end(), MenuStyle.COMPACT, ticks);
+        String found = MenuStyle.pageText(header.found(), room(tabs), MenuStyle.COMPACT, ticks);
         float[] colour = header.online() ? CYAN : AMBER;
         int left = 312 - compactWidth(found);
         icon(f, header.online() ? Icon.CARTRIDGE : Icon.FOLDER, left - 11, 10, colour);

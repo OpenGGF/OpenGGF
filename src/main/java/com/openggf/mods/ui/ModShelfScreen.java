@@ -214,11 +214,15 @@ final class ModShelfScreen implements AutoCloseable {
     /** Installed reads the saved list without going online, so it can't say whether the player is offline. */
     static Header header(ModShelf.Snapshot snapshot, Map<String, Boolean> games, int installedCount, boolean installed) {
         boolean current = installed || !snapshot.offline() && !snapshot.expired();
-        String found = games.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
-                .sorted().map(MenuChrome::gameBadgeText).collect(Collectors.joining(" · "));
+        var found = games.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
+                .sorted().map(MenuChrome::gameBadgeText).toList();
+        var labels = new ArrayList<String>();
+        if (found.size() == 1) labels.add(text("menu.mods.discover.rom_found", Map.of("game", found.getFirst())));
+        labels.add(String.join(" · ", found));
+        labels.add(String.join(" ", found));
         String banner = !current ? text(snapshot.expired() ? "menu.mods.catalogue.expired" : "menu.mods.catalogue.offline")
                 : found.isEmpty() ? text("menu.mods.catalogue.missing")
-                : text("menu.mods.discover.rom_found", Map.of("game", found));
+                : DiscoverShelfView.fitting(installedCount, labels);
         return new Header(text("launch.item.mods"), installedCount, banner, current);
     }
 }

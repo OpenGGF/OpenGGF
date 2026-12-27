@@ -33191,7 +33191,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.discover.card": "लागू करें चुनने के बाद इसका कार्ड गेम शेल्फ़ पर या सभी कार्ड में मिलेगा।",
+  "menu.mods.discover.card": "\"लागू करें\" चुनने के बाद इसका कार्ड गेम शेल्फ़ पर या \"सभी कार्ड\" में मिलेगा।",
   "@menu.mods.discover.card": {
     "x-openggf": {
       "sourceHash": "42735526904afb93cd65587b2a2a49a4191b518bc4e1b49bc695cd6f28aa6b28",
@@ -33199,7 +33199,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.discover.card_ready": "इसका कार्ड गेम शेल्फ़ पर या सभी कार्ड में है।",
+  "menu.mods.discover.card_ready": "इसका कार्ड गेम शेल्फ़ पर या \"सभी कार्ड\" में है।",
   "@menu.mods.discover.card_ready": {
     "x-openggf": {
       "sourceHash": "7f27bd156bf73d0e9798a8acfddd3c9f2f97ee5c48937a52d134654c068ea3bc",

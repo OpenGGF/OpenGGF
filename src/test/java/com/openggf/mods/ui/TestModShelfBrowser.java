@@ -73,6 +73,20 @@ class TestModShelfBrowser {
         assertFalse(said().contains("card"), "someone else's mod with our ID: " + said());
     }
 
+    @Test void rollBackMovesToMoreBesideShowCard() {
+        var shown = new Entry("flappy-tails", Source.OPENGGF, Kind.GAME, "Shown", "About it", List.of("Alice"), "s3k",
+                new Screenshot("d".repeat(64), 100, 104, 60), List.of(), null, NEW, OLD, State.INSTALLED, true, "");
+        page = new ModShelfBrowser(market, new Snapshot(List.of(shown), false, false), List.of(), Set.of("flappy-tails"), 0, null);
+        enter(0);
+        assertEquals(List.of(Action.TURN_OFF, Action.ROLLBACK, Action.REMOVE, Action.INFO, Action.BACK), page.actions());
+        page.cards(Set.of("flappy-tails"));
+        assertEquals(List.of(Action.CARD, Action.TURN_OFF, Action.REMOVE, Action.INFO, Action.BACK), page.actions());
+        enter(page.actions().indexOf(Action.INFO));
+        assertEquals(List.of(Action.ROLLBACK, Action.BACK), page.actions());
+        enter(0);
+        assertEquals(List.of(Action.CANCEL, Action.ROLLBACK), page.actions(), "it still asks first");
+    }
+
     private String said() { return String.join(" ", page.lines()); }
 
     private void details(String id, Source source, Set<String> on, Set<String> cards) {

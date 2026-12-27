@@ -33191,7 +33191,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.discover.card": "Setelah Terapkan, kartunya ada di rak game atau di Semua kartu.",
+  "menu.mods.discover.card": "Setelah memilih \"Terapkan\", kartunya ada di rak game atau di Semua kartu.",
   "@menu.mods.discover.card": {
     "x-openggf": {
       "sourceHash": "42735526904afb93cd65587b2a2a49a4191b518bc4e1b49bc695cd6f28aa6b28",

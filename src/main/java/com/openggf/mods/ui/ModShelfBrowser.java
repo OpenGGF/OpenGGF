@@ -104,6 +104,11 @@ final class ModShelfBrowser implements AutoCloseable {
 
     private boolean hasCard() { return enabled.contains(selected().id()) && cards.contains(selected().id()); }
 
+    private boolean canRollBack() {
+        return detail != null && detail.installed() != null && !detail.usesBuiltIn() && detail.state() != State.ID_CONFLICT
+                && detail.previous() != null && detail.state() != State.WITHDRAWN && !snapshot.feed(detail.source()).expired();
+    }
+
     /** Where the player finds a mod on this device, or null. Only our own mods are known before they are on. */
     private String directions() {
         var item = selected();
@@ -203,6 +208,7 @@ final class ModShelfBrowser implements AutoCloseable {
             if (fromInstalled && manifests.containsKey(selected().id())) extra.add(Action.REPORT);
             if (detail != null && !detail.screenshots().isEmpty() && detail.state() != State.WITHDRAWN)
                 extra.add(Action.SCREENSHOTS);
+            if (canRollBack() && hasCard()) extra.add(Action.ROLLBACK); // Six buttons don't fit beside Show card.
             extra.add(Action.BACK);
             return extra;
         }
@@ -226,11 +232,10 @@ final class ModShelfBrowser implements AutoCloseable {
             actions.add(toggle());
         }
         if (detail.installed() != null && !detail.usesBuiltIn() && detail.state() != State.ID_CONFLICT) {
-            if (detail.previous() != null && detail.state() != State.WITHDRAWN && !snapshot.feed(detail.source()).expired())
-                actions.add(Action.ROLLBACK);
+            if (canRollBack() && !hasCard()) actions.add(Action.ROLLBACK);
             actions.add(Action.REMOVE);
         }
-        if (actions.size() < 4) actions.add(Action.INFO); // More is always in the header too.
+        actions.add(Action.INFO);
         actions.add(Action.BACK);
         return actions;
     }
@@ -544,7 +549,10 @@ final class ModShelfBrowser implements AutoCloseable {
     private static int pitch() { return Math.max(11, compactLineHeight() + 1); }
     private static int actionY() { return FOOTER_Y - Math.max(26, pitch() + 11); }
     private int panelY() { return !showingDetails() ? 35 : 109; }
-    private int visible() { return Math.max(1, (actionY() - panelY() - 18) / pitch()); }
+    private int panelHeight() { return actionY() - panelY() - 8; }
+    /** Space above the text. The tallest scripts give up a pixel or two of it for a third line. */
+    private int inset() { return Math.clamp(panelHeight() - 3 * pitch(), 3, 6); }
+    private int visible() { return Math.max(1, (panelHeight() - inset()) / pitch()); }
     /** Where each button starts, and where the next one would. Equal widths, unless a caption needs more than its share. */
     private static int[] buttons(List<Action> actions) {
         int count = actions.size();
@@ -697,11 +705,11 @@ final class ModShelfBrowser implements AutoCloseable {
             scrollable = lines.size() > visible();
             offset = Math.min(offset, Math.max(0, lines.size() - visible()));
             if (showingDetails()) list.feature(font, games, ticks);
-            int top = panelY(), height = actionY() - top - 8;
+            int top = panelY(), height = panelHeight();
             fill(font, 8, top, 304, height, NAVY);
             outline(font, 8, top, 304, height, EDGE, 1, 1);
             for (int i = 0; i < visible() && i + offset < lines.size(); i++)
-                compact(font, lines.get(i + offset), 15, top + 6 + i * pitch(), error != null ? AMBER : i == 0 ? CYAN : TEXT);
+                compact(font, lines.get(i + offset), 15, top + inset() + i * pitch(), error != null ? AMBER : i == 0 ? CYAN : TEXT);
             scrollbar(font, 305, top + 5, height - 10, offset, visible(), lines.size());
             if (busy() && transfer != null && transfer.total() > 0) {
                 int width = (int) Math.clamp(284.0 * transfer.done() / transfer.total(), 0, 284);

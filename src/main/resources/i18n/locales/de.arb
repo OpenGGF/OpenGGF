@@ -33207,7 +33207,7 @@
       "reviewed": false
     }
   },
-  "menu.mods.discover.show_card": "Karte",
+  "menu.mods.discover.show_card": "Karte zeigen",
   "@menu.mods.discover.show_card": {
     "x-openggf": {
       "sourceHash": "a6373c226259fe89387451cb145d3ada66acc27ee5bd6a9f97313e9bf2e9d7da",
