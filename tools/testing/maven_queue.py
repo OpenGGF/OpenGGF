@@ -497,6 +497,20 @@ def choose_resources(opts, extra_mvn_args):
     )
 
 
+def batch_command(opts, extra_mvn_args, rom_flags, *, cold):
+    # agent-run recognises a detached ticket by its command. A new sweep
+    # UUID in that command would put every retry at the back of the queue.
+    # Send the inputs and let the admitted worker generate its own ledger ID.
+    import json
+    script = ('import json, sys; sys.path.insert(0, sys.argv[1]); '
+              'from maven_queue import build_suite_steps, run_suite_batch; '
+              'opts, extra, roms, cold = json.loads(sys.argv[2]); '
+              'steps = build_suite_steps(opts, extra, roms, cold=cold); '
+              'sys.exit(run_suite_batch(opts["suite"], steps))')
+    return [sys.executable, '-c', script, str(SCRIPT_DIR),
+            json.dumps([opts, extra_mvn_args, rom_flags, cold])]
+
+
 def run_suite_batch(suite, steps):
     """Run a preset inside its worktree slot and scheduler reservation."""
     # Single-suite evidence needs one Maven test verdict in the console log.
@@ -556,15 +570,8 @@ def main(argv=None):
     java_cores = opts['suite'] != 'i18n'
     label = queue_label(opts, extra_mvn_args, cold=cold)
 
-    if len(steps) == 1:
-        command = steps[0]
-    else:
-        # A single queue reservation spans compilation, tests and any post-processing.
-        import json
-        script = ('import json, sys; sys.path.insert(0, sys.argv[1]); '
-                  'from maven_queue import run_suite_batch; '
-                  'sys.exit(run_suite_batch(sys.argv[2], json.loads(sys.argv[3])))')
-        command = [sys.executable, '-c', script, str(SCRIPT_DIR), opts['suite'], json.dumps(steps)]
+    command = steps[0] if len(steps) == 1 else batch_command(
+        opts, extra_mvn_args, rom_flags, cold=cold)
     wrapped = wrap_with_agent_run(
         command, cores=cores, mem=mem, est=est,
         java_cores=java_cores, use_agent_run=use_agent_run, label=label)

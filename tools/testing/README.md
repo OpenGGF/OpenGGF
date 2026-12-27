@@ -133,6 +133,11 @@ was submitted. Even warm runs can recompile after a source change.
 The guards preset ignores `--forks`, and i18n and build-only jobs have
 no test forks to reserve.
 
+If a waiting command is interrupted, retry it from the same directory with
+the same arguments while its detached ticket is still valid. Trace torture
+chooses its sweep ID inside the reservation so a retry can keep its place.
+Each actual run still has a separate evidence ledger.
+
 The old `--lean` switch is retired. Remove it and run the same queued command.
 A single `-Dtest` still allows Maven to compile every test source. If javac
 runs out of heap during `testCompile`, check the build JVM settings in

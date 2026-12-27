@@ -299,6 +299,37 @@ Path('seen').write_text(json.dumps([sys.argv[1:], os.getenv('MAVEN_OPTS'), os.ge
                 self.assertIn('surefire:test', (root / 'ran').read_text())
                 self.assertTrue((root / 'summarised').exists())
 
+    @unittest.skipUnless(os.name == 'posix', 'uses a shell stand-in for Maven')
+    def test_sweep_ticket_is_stable_but_each_worker_has_a_fresh_ledger(self):
+        def command(*args):
+            opts, extra = maven_queue.parse_wrapper_args(['--suite', 'trace-torture', *args])
+            return maven_queue.batch_command(opts, extra, [], cold=True)
+
+        retry = command('--fill-missing')
+        self.assertEqual(retry, command('--fill-missing'))
+        self.assertNotEqual(retry, command('--filter', '^s1/'))
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            launcher = root / 'mvn'
+            launcher.write_text('#!/bin/sh\necho "$@" >> ran\n')
+            launcher.chmod(0o755)
+            summary = root / 'tools/testing/summarize_trace_torture.py'
+            summary.parent.mkdir(parents=True)
+            summary.write_text('import sys\nprint(*sys.argv[1:])\n')
+            env = {**os.environ, 'PATH': temp + os.pathsep + os.environ['PATH']}
+            ids = set()
+            for _ in range(2):
+                result = subprocess.run(retry, env=env, cwd=root, text=True,
+                                        stdout=subprocess.PIPE, check=True)
+                sweep, final = re.findall(r'--sweep (\w+)', result.stdout)
+                self.assertEqual(sweep, final)
+                self.assertIn(sweep + '.txt', result.stdout)
+                ran = (root / 'ran').read_text().splitlines()
+                for step in ran[-2:]:
+                    self.assertIn('-Dopenggf.trace.sweep=' + sweep, step)
+                ids.add(sweep)
+            self.assertEqual(2, len(ids))
+
     def test_sweep_only_runs_the_requested_fill_when_the_ledger_is_nonempty(self):
         with tempfile.TemporaryDirectory() as temp:
             pending = Path(temp) / 'pending.txt'
