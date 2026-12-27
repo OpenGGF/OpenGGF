@@ -100,6 +100,7 @@ public class WhispBadnikInstance extends AbstractBadnikInstance implements Rewin
     public WhispBadnikInstance(ObjectSpawn spawn) {
         super(spawn, "Whisp", Sonic2BadnikConfig.DESTRUCTION);
         this.state = State.INIT;
+        this.animTimer = -1; // Obj8C_Init returns before the first animation call.
         this.timer = 0;
         this.attacksRemaining = MAX_ATTACKS;
         this.xVelFixed = 0;
@@ -294,8 +295,9 @@ public class WhispBadnikInstance extends AbstractBadnikInstance implements Rewin
 
     @Override
     protected void updateAnimation(int vIntRunCount) {
-        // Fast wing flapping - toggle between frames every tick
-        animFrame = vIntRunCount & 1;
+        // Ani_obj8C (s2.asm:73432-73435) holds each wing frame for two calls.
+        if (animTimer >= 0) animFrame = animTimer >> 1;
+        animTimer = (animTimer + 1) & 3;
     }
 
     @Override

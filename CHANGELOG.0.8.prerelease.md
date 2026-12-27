@@ -92,6 +92,7 @@ under the matching area heading; see the
   Fireballs spend their first tick loading before they move.
 - **Detached enemy parts in Sonic 2** follow the original falling paths for Slicer, Shellcracker and Rexon.
 - **Buzzer in Emerald Hill** waits for its own turn to target a solo player.
+- **Whisp in Sonic 2** holds each wing frame for two ticks.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
