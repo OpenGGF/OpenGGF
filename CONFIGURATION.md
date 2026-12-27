@@ -1674,7 +1674,9 @@ ignores them.
 
 Android rehearsals use the Gradle properties `openggfMarketplaceUrl`, `openggfMarketplaceListKeys`,
 `openggfMarketplaceCodeKeys` and `openggfMarketplaceRedirectHosts` with an `openggfVersionName`
-which ends in `-store-test`. Without that name the build stops.
+which ends in `-store-test`. Without that name the build stops. With it the app is
+`com.openggf.android.storetest`, installs beside the real one, is signed with the debug key, and the
+build stops if it is given a release keystore.
 
 | Property | Value |
 | --- | --- |

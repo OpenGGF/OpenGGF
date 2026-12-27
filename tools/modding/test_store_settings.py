@@ -50,6 +50,19 @@ class StoreSettings(unittest.TestCase):
             with self.subTest(name), self.assertRaises(ValueError):
                 settings.parse(text)
 
+    def test_the_builds_take_the_same_addresses_as_the_game(self):
+        examples = [line.split(" ", 2) + [""] for line in (settings.ROOT / "src/test/resources/mods/store-addresses.txt")
+                    .read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
+        self.assertGreater(len(examples), 40)
+        for verdict, kind, value, *_ in examples:
+            text = (f"url=https://store.example/\nlistKeys={key(1)}\ncodeKeys={key(2)}\nredirectHosts={value}" if kind == "hosts"
+                    else f"url={value}\nlistKeys={key(1)}\ncodeKeys={key(2)}\nredirectHosts=")
+            with self.subTest(kind=kind, value=value):
+                if verdict == "good":
+                    self.assertTrue(settings.parse(text, test=True)["open"])
+                else:
+                    self.assertRaises(ValueError, settings.parse, text, True)
+
     def test_a_rehearsal_needs_no_spare(self):
         text = f"url=https://localhost:8443/\nlistKeys={key(1)}\ncodeKeys={key(2)}\nredirectHosts="
         self.assertTrue(settings.parse(text, test=True)["open"])

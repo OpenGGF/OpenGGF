@@ -1,0 +1,52 @@
+# Which store addresses and redirect hosts a build may carry. TestMarketplacePins (the game) and
+# test_store_settings.py (the builds) read this file, so the two can never disagree on whether the store is on.
+good address https://store.openggf.com/
+good address https://store.example/mods/
+good address https://store.example/mods/v1.2/a_b-c/
+good address https://localhost:8443/
+good address https://a.b-c.example:65535/
+good address https://1.example/
+bad address
+bad address https://bad_host.example/
+bad address https://store.example:bad/
+bad address https://store.example:/
+bad address https://store.example:0/
+bad address https://store.example:0443/
+bad address https://store.example:65536/
+bad address https://store.example:999999/
+bad address https://-store.example/
+bad address https://store-.example/
+bad address https://store..example/
+bad address https://.example/
+bad address https://store.example./
+bad address https://store.123/
+bad address https://127.0.0.1/
+bad address https://[::1]/
+bad address https:///mods/
+bad address https://store.example
+bad address https://store.example/mods
+bad address https://store.example//
+bad address https://store.example/../
+bad address https://store.example/./
+bad address https://store.example/a%20b/
+bad address https://store.example/mods/?a=/
+bad address https://store.example/mods/#/
+bad address https://me@store.example/
+bad address https://Store.example/
+bad address HTTPS://store.example/
+bad address http://store.example/
+bad address file:///mods/
+bad address https://bücher.example/
+good hosts
+good hosts files.example
+good hosts files.example,release-assets.githubusercontent.com
+bad hosts localhost
+bad hosts bad_host.example
+bad hosts files.example,
+bad hosts ,files.example
+bad hosts files.example,,b.example
+bad hosts files.example,files.example
+bad hosts files.example:443
+bad hosts https://files.example
+bad hosts Files.example
+bad hosts files.123
