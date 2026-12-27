@@ -64,6 +64,7 @@ under the matching area heading; see the
   The side drill stays active for the first part of the climb.
   Both drills fall at their original speed and cross when Eggman faces right.
 - **Casino Night in Sonic 2** keeps the lower electric field active when Eggman returns to patrol.
+  Eggman reacts to hits and injuries. His generators fall in opposite directions even when he faces right.
 - **Team icons:** Game Setup shows Sonic's icon again when your Sonic 1 cartridge is
   the first release (REV00). Sonic CD's icon, and borrowing CD Sonic, no longer
   wait for the whole disc to be checked again once it has passed.
