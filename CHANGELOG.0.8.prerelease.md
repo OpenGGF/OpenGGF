@@ -71,6 +71,7 @@ under the matching area heading; see the
 - **Mystic Cave in Sonic 2** puts the solid surface under the raised drawbridge
   on the correct side when it swings down.
   Gates only become solid when they finish closing.
+- **Sonic 2 spirals** now accept riders arriving from another object.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the

@@ -149,7 +149,8 @@ public class SpiralObjectInstance extends AbstractObjectInstance implements Rewi
             return;
         }
         // ROM: tst.b obj_control(a1) / bne.s return_215BE
-        if (player.isObjectControlled()) {
+        // Obj06_Spiral (s2.asm:47133-47176) skips this check on a mounted transfer.
+        if (!player.isOnObject() && player.isObjectControlled()) {
             return;
         }
 
