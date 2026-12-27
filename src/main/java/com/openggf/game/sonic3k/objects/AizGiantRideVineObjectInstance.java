@@ -3,8 +3,6 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.configuration.SonicConfiguration;
-import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.sonic3k.AizVineAngleProvider;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -312,13 +310,6 @@ public class AizGiantRideVineObjectInstance extends AbstractObjectInstance
         var sprite = services().spriteManager().getSprite(
                 ActiveGameplayTeamResolver.resolveMainCharacterCode(config()));
         return sprite instanceof AbstractPlayableSprite playable ? playable : null;
-    }
-
-    private static void clearControlFor(AbstractPlayableSprite player, boolean wasGrabbed) {
-        if (player == null || !wasGrabbed) {
-            return;
-        }
-        AizVineHandleLogic.clearPlayerControl(player);
     }
 
     private int currentAizVineAngleWord() {

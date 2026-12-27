@@ -406,14 +406,6 @@ public class Sonic3kSpecialStagePlayer {
     }
 
     /**
-     * Apply velocity to position using sine/cosine of the current angle.
-     * Uses the stored velocity field (normal path).
-     */
-    private void applyVelocity() {
-        applyVelocityWithValue(velocity);
-    }
-
-    /**
      * Apply a specific velocity value to position.
      * ROM: loc_96FA (sonic3k.asm:12096)
      * <p>

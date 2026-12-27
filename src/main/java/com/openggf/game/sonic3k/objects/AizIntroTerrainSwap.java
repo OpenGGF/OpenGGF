@@ -30,7 +30,6 @@ public final class AizIntroTerrainSwap {
 
     // LevelLoadBlock entry field offsets (24-byte entries, 4-byte pointers)
     private static final int LLB_PRIMARY_ART = 0;
-    private static final int LLB_SECONDARY_ART = 4;
     private static final int LLB_PRIMARY_BLOCKS = 8;
     private static final int LLB_SECONDARY_BLOCKS = 12;
 

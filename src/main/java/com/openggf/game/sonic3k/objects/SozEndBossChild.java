@@ -11,7 +11,6 @@ import com.openggf.level.objects.*;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
-import java.util.IdentityHashMap;
 import java.util.List;
 
 /** Native SOZ2 shell, linked limbs and laser SSTs ($77AB4-$78032). */

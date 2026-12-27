@@ -3121,28 +3121,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         return lbzEvents == null ? Sonic3kLBZEvents.hasValidLbzState(bytes) : lbzEvents.hasCompatibleLbzState(bytes);
     }
 
-    private static boolean skipVariableLengthSchemaSidecar(
-            java.nio.ByteBuffer buf,
-            Class<?> handlerType) {
-        if (buf.remaining() < 1) {
-            return true;
-        }
-        boolean present = buf.get() != 0;
-        if (!present) {
-            return true;
-        }
-        if (buf.remaining() < Integer.BYTES) {
-            return false;
-        }
-        int length = buf.getInt();
-        if (length < 0 || buf.remaining() < length) {
-            return false;
-        }
-        byte[] bytes = new byte[length];
-        buf.get(bytes);
-        return ZoneEventSchemaSidecar.hasValidVariableLengthPayload(handlerType, bytes);
-    }
-
     private void restoreAizSidecar(byte[] bytes) {
         // restore() validates the whole composed payload on an isolated AIZ owner
         // before touching manager state. Apply uses the same field codecs, with no

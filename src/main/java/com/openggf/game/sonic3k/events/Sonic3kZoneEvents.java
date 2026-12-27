@@ -26,7 +26,6 @@ import com.openggf.level.resources.PlcParser.PlcDefinition;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
-import com.openggf.level.Palette;
 import com.openggf.level.SeamlessTransitionResourceHandoffRegistry;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.ObjectInstance;
