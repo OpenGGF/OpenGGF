@@ -1,5 +1,6 @@
 package com.openggf.tools.modsdk;
 
+import com.openggf.io.ModInputLimits;
 import com.openggf.mods.ModManifest;
 import com.openggf.mods.ModManifestParser;
 import com.openggf.platform.image.PixelImage;
@@ -17,6 +18,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -211,6 +213,34 @@ class TestAirImport {
             }
             for (int y = 0; y < mask.length; y++) for (int x = 0; x < mask[0].length; x++)
                 if (mask[y][x]) assertTrue(covered[y][x] > 0, "round " + round + " leaves " + x + "," + y + " undrawn");
+        }
+    }
+
+    @Test
+    void aPictureThatCannotFitIsGivenUpQuickly() {
+        boolean[][] solid = new boolean[320][320], outline = new boolean[320][320];
+        for (int i = 0; i < 320; i++) {
+            Arrays.fill(solid[i], true);
+            outline[i][0] = outline[i][319] = outline[0][i] = outline[319][i] = true;
+        }
+        for (boolean[][] mask : List.of(solid, outline)) {
+            var pieces = assertTimeoutPreemptively(Duration.ofSeconds(20), () -> AirTilePacker.pack(mask, 64));
+            assertTrue(AirTilePacker.tiles(pieces) > 64);
+        }
+    }
+
+    @Test
+    void spritesStopBeforeTheyFillMemory() throws Exception {
+        write("mod.json", "{}");
+        Files.createDirectories(mod.resolve("sprites"));
+        Files.write(mod.resolve("sprites/s.png"), png(64, 64, 0xFF2040E0));
+        write("sprites/s.json", "{\"a\":{\"File\":\"s.png\"},\"b\":{\"File\":\"s.png\"},\"c\":{\"File\":\"s.png\"}}");
+        // Room for the sheet and two whole copies of it.
+        var limits = ModInputLimits.loweringBuilder().maxModValidationBytes(3 * 64 * 64 * 4).build();
+        try (AirMod opened = AirMod.open(mod)) {
+            AirSprites sprites = AirSprites.read(opened, false, limits);
+            assertEquals(java.util.Set.of("a", "b"), sprites.pictures.keySet());
+            assertEquals(Map.of("c", "the mod's sprites need too much memory"), sprites.broken);
         }
     }
 

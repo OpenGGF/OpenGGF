@@ -183,6 +183,20 @@ class TestAirImportArt {
         assertTrue(notes.contains("1 extra Tails pose"), notes);
     }
 
+    @Test
+    void aPaletteOfAnImpossibleSizeIsReported() throws Exception {
+        Files.write(mod.resolve("sprites/pose.bmp"), TestAirImport.bmp(8, 8, java.util.stream.IntStream.generate(() -> 2).limit(64).toArray()));
+        Files.writeString(mod.resolve("sprites/poses.json"), "{\"character_sonic_0x90\":{\"File\":\"pose.bmp\",\"Center\":\"4,4\"}}");
+        byte[] palette = TestAirImport.png(32, 1, 0xFF20E020);
+        java.nio.ByteBuffer.wrap(palette).putInt(16, 10_000).putInt(20, 10_000);
+        Files.createDirectories(mod.resolve("palettes"));
+        Files.write(mod.resolve("palettes/character_palette_sonic.png"), palette);
+
+        String console = importAir();
+        assertTrue(console.contains("Missing: 1 palette."), console);
+        assertTrue(Files.readString(out.resolve("IMPORT.md")).contains("the image is 10000x10000, which is too large"));
+    }
+
     private static PixelImage coloured(Picture picture, int[] line) {
         int[] argb = new int[picture.pixels().length];
         for (int i = 0; i < argb.length; i++) argb[i] = picture.pixels()[i] == 0 ? 0 : 0xFF000000 | line[picture.pixels()[i]];

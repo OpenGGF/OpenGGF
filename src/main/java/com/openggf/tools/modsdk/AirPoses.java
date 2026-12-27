@@ -2,6 +2,7 @@ package com.openggf.tools.modsdk;
 
 import com.openggf.game.PlayableSkinDomain;
 import com.openggf.game.PlayableSkinValidation;
+import com.openggf.io.ModInputLimits;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.BakedSheetReader;
@@ -10,7 +11,6 @@ import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
 import com.openggf.level.render.SpritePieceRenderer;
 import com.openggf.platform.image.PixelImage;
-import com.openggf.platform.image.PngCodec;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.tools.modsdk.AirImportReport.Fate;
 import com.openggf.tools.modsdk.AirSprites.Picture;
@@ -225,7 +225,7 @@ final class AirPoses {
         String path = "palettes/character_palette_" + character + ".png";
         if (!mod.contains(path)) return colours;
         try {
-            PixelImage image = PngCodec.decode(mod.read(path));
+            PixelImage image = AirSprites.decodePng(mod.read(path), ModInputLimits.production());
             for (int i = 0; i < Math.min(32, image.getWidth()); i++) colours[i] = image.getRGB(i, 0) & 0xFFFFFF;
         } catch (IOException unreadable) {
             report.add(Fate.MISSING, 1, "palette", "`" + path + "`: " + unreadable.getMessage());

@@ -26,9 +26,11 @@ final class AirTilePacker {
 
     private AirTilePacker() { }
 
-    /** Searches harder only when the quick arrangements need more than {@code budget} tiles. */
+    /** Searches harder only when the quick arrangements need more than {@code budget} tiles and fewer might do. */
     static List<Piece> pack(boolean[][] mask, int budget) {
         List<Square> best = quickest(mask);
+        // The search takes hours on a picture hundreds of pixels wide, which can't fit anyway.
+        if (best.size() > budget && needsMoreThan(mask, budget)) return merge(best);
         if (best.size() > budget) best = fewer(best, split(mask, 0, 0, 2));
         // Starting from another side of the picture leaves different leftovers.
         for (int side = 0; side < 4 && best.size() > budget; side++) {
@@ -45,6 +47,19 @@ final class AirTilePacker {
 
     static int tiles(List<Piece> pieces) {
         return pieces.stream().mapToInt(piece -> piece.widthTiles * piece.heightTiles).sum();
+    }
+
+    /** Whether more than {@code budget} visible pixels are so far apart that no tile covers two of them. */
+    private static boolean needsMoreThan(boolean[][] mask, int budget) {
+        var apart = new ArrayList<Square>();
+        for (int y = 0; y < mask.length; y++) for (int x = 0; x < mask[0].length; x++) {
+            if (!mask[y][x]) continue;
+            int px = x, py = y;
+            if (apart.stream().anyMatch(other -> Math.abs(other.x - px) < 8 && Math.abs(other.y - py) < 8)) continue;
+            apart.add(new Square(x, y));
+            if (apart.size() > budget) return true;
+        }
+        return false;
     }
 
     private static List<Square> fewer(List<Square> a, List<Square> b) { return b.size() < a.size() ? b : a; }

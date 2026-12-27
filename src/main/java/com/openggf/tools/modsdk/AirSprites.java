@@ -78,10 +78,12 @@ final class AirSprites {
 
     private static int level(int colour, int shift) { return Math.round((colour >> shift & 255) * 7 / 255f); }
 
+    private static final String TOO_MUCH = "the mod's sprites need too much memory";
+
     private record Sheet(int width, int height, int[] pixels) { }
 
     private final AirMod mod;
-    private final ModInputLimits limits = ModInputLimits.production();
+    private final ModInputLimits limits;
     private final Map<String, Object> sheets = new HashMap<>();
     /** Sprite key to its picture. */
     final Map<String, Picture> pictures = new TreeMap<>();
@@ -91,17 +93,23 @@ final class AirSprites {
     final Set<String> absent = new TreeSet<>();
 
     private final boolean inColour;
+    /** Pixels the sheets and sprites may still hold. A small PNG or a few lines of JSON can ask for gigabytes. */
+    private long pixelsLeft;
 
-    private AirSprites(AirMod mod, boolean inColour) {
+    private AirSprites(AirMod mod, boolean inColour, ModInputLimits limits) {
         this.mod = mod;
         this.inColour = inColour;
+        this.limits = limits;
+        pixelsLeft = limits.maxModValidationBytes() / Integer.BYTES;
     }
 
     static AirSprites read(AirMod mod) { return read(mod, false); }
 
     /** {@code inColour} reads BMP sheets as the colours in their own palettes, as if they were PNGs. */
-    static AirSprites read(AirMod mod, boolean inColour) {
-        var sprites = new AirSprites(mod, inColour);
+    static AirSprites read(AirMod mod, boolean inColour) { return read(mod, inColour, ModInputLimits.production()); }
+
+    static AirSprites read(AirMod mod, boolean inColour, ModInputLimits limits) {
+        var sprites = new AirSprites(mod, inColour, limits);
         for (String path : mod.list("sprites", ".json")) {
             try {
                 String directory = path.substring(0, path.lastIndexOf('/'));
@@ -138,6 +146,10 @@ final class AirSprites {
             broken.put(key, "its rectangle is not valid");
             return;
         }
+        if (!reserve(box[2], box[3])) {
+            broken.put(key, TOO_MUCH);
+            return;
+        }
         int[] pixels = new int[box[2] * box[3]];
         for (int y = 0; y < box[3]; y++) for (int x = 0; x < box[2]; x++) {
             int sx = box[0] + x, sy = box[1] + y;
@@ -164,9 +176,28 @@ final class AirSprites {
         }
     }
 
+    /** Decodes a PNG after checking the size in its header. */
+    static PixelImage decodePng(byte[] bytes, ModInputLimits limits) throws IOException {
+        PngCodec.Info size = PngCodec.info(bytes);
+        requireSize(size.width(), size.height(), limits);
+        return PngCodec.decode(bytes);
+    }
+
+    private boolean reserve(int width, int height) {
+        long pixels = (long) width * height;
+        if (pixels > pixelsLeft) return false;
+        pixelsLeft -= pixels;
+        return true;
+    }
+
+    private void reserveSheet(int width, int height) throws IOException {
+        requireSize(width, height, limits);
+        if (!reserve(width, height)) throw new IOException(TOO_MUCH);
+    }
+
     private Sheet png(byte[] bytes) throws IOException {
         PngCodec.Info size = PngCodec.info(bytes);
-        requireSize(size.width(), size.height());
+        reserveSheet(size.width(), size.height());
         PixelImage image = PngCodec.decode(bytes);
         int[] pixels = image.pixels().clone();
         for (int i = 0; i < pixels.length; i++) pixels[i] = pixels[i] >>> 24 < 128 ? 0 : COLOUR | pixels[i] & 0xFFFFFF;
@@ -179,7 +210,7 @@ final class AirSprites {
         int data = in.getInt(10), width = in.getInt(18), height = in.getInt(22), bits = in.getShort(28);
         if (bits != 1 && bits != 4 && bits != 8 || in.getInt(30) != 0)
             throw new IOException("BMP sheets need an uncompressed palette of up to 256 colours");
-        requireSize(width, height);
+        reserveSheet(width, height);
         int stride = (width * bits + 31) / 32 * 4;
         if (data < 0 || data + (long) stride * height > bytes.length) throw new IOException("the BMP is cut short");
         int palette = 14 + in.getInt(14);
@@ -198,10 +229,10 @@ final class AirSprites {
         return at < 0 || at > file.capacity() - 4 ? 0 : file.getInt(at) & 0xFFFFFF;
     }
 
-    private void requireSize(int width, int height) throws IOException {
+    private static void requireSize(int width, int height, ModInputLimits limits) throws IOException {
         if (width <= 0 || height <= 0 || width > limits.maxImageWidth() || height > limits.maxImageHeight()
                 || (long) width * height > limits.maxImagePixels()) {
-            throw new IOException("the sheet is " + width + "x" + height + ", which is too large");
+            throw new IOException("the image is " + width + "x" + height + ", which is too large");
         }
     }
 
