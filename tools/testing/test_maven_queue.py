@@ -184,46 +184,182 @@ Path('seen').write_text(json.dumps([sys.argv[1:], os.getenv('MAVEN_OPTS'), os.ge
     def test_suite_main_uses_surfaceless_egl_and_optional_forks(self):
         opts, extra = maven_queue.parse_wrapper_args(['--suite', 'main', '--forks', '2'])
         steps = maven_queue.build_suite_steps(opts, extra, ['-Ds3k.rom.path=/roms/s3k.gen'])
-        self.assertEqual(len(steps), 1)
-        cmd = steps[0]
-        self.assertIn('-Dopenggf.headless.gl=surfaceless-egl', cmd)
-        self.assertIn('-Dsurefire.forkCount=2', cmd)
-        self.assertIn('-Ds3k.rom.path=/roms/s3k.gen', cmd)
-        self.assertIn('test-compile', cmd)
-        self.assertIn('surefire:test', cmd)
+        compile_cmd, test_cmd = steps
+        self.assertEqual([x for x in compile_cmd if x != 'test-compile'],
+                         [x for x in test_cmd if x != 'surefire:test'])
+        self.assertIn('test-compile', compile_cmd)
+        self.assertNotIn('surefire:test', compile_cmd)
+        self.assertIn('surefire:test', test_cmd)
+        self.assertNotIn('test-compile', test_cmd)
+        self.assertIn('-Dopenggf.headless.gl=surfaceless-egl', test_cmd)
+        self.assertIn('-Dsurefire.forkCount=2', test_cmd)
+        self.assertIn('-Ds3k.rom.path=/roms/s3k.gen', test_cmd)
 
     def test_suite_guards_omits_roms_and_uses_guard_reports_dir(self):
-        opts, extra = maven_queue.parse_wrapper_args(['--suite', 'guards'])
-        steps = maven_queue.build_suite_steps(opts, extra, ['-Ds3k.rom.path=/roms/s3k.gen'])
-        self.assertEqual(len(steps), 1)
-        cmd = steps[0]
-        self.assertIn('-Pguards', cmd)
-        self.assertIn('-Dopenggf.surefire.reports=target/guard-reports', cmd)
-        self.assertNotIn('-Ds3k.rom.path=/roms/s3k.gen', cmd)
+        opts, extra = maven_queue.parse_wrapper_args(['--suite', 'guards', '--forks', '4'])
+        compile_cmd, test_cmd = maven_queue.build_suite_steps(opts, extra, ['-Ds3k.rom.path=/roms/s3k.gen'])
+        self.assertIn('test-compile', compile_cmd)
+        self.assertIn('surefire:test', test_cmd)
+        for cmd in (compile_cmd, test_cmd):
+            self.assertIn('-Pguards', cmd)
+            self.assertIn('-Dopenggf.surefire.reports=target/guard-reports', cmd)
+            self.assertNotIn('-Ds3k.rom.path=/roms/s3k.gen', cmd)
+            self.assertNotIn('-Dsurefire.forkCount=4', cmd)
+            self.assertNotIn('-Dopenggf.headless.gl=surfaceless-egl', cmd)
 
     def test_suite_segment_passes_trace_segment_property(self):
         opts, extra = maven_queue.parse_wrapper_args(
             ['--suite', 'segment', 's3k/runs/s3k-sonic-tails-complete-emeralds/hcz'])
-        steps = maven_queue.build_suite_steps(opts, extra, ['-Ds3k.rom.path=/roms/s3k.gen'])
-        self.assertEqual(len(steps), 1)
-        self.assertIn('-Ptrace-segment', steps[0])
-        self.assertIn('-Dtrace.segment=s3k/runs/s3k-sonic-tails-complete-emeralds/hcz', steps[0])
+        compile_cmd, test_cmd = maven_queue.build_suite_steps(opts, extra, ['-Ds3k.rom.path=/roms/s3k.gen'])
+        for cmd in (compile_cmd, test_cmd):
+            self.assertIn('-Ptrace-segment', cmd)
+            self.assertIn('-Dtrace.segment=s3k/runs/s3k-sonic-tails-complete-emeralds/hcz', cmd)
+
+    def test_extra_goals_and_custom_options_run_once(self):
+        for extra in (['package'], ['-f', 'custom.xml'], ['-Pcustom'], ['-l', 'report.log']):
+            opts, _ = maven_queue.parse_wrapper_args(['--suite', 'trace'])
+            cmd, = maven_queue.build_suite_steps(opts, extra, [])
+            self.assertEqual(['test-compile', 'surefire:test', *extra], cmd[-len(extra)-2:])
+
+    def test_warm_preset_reuses_the_maven_jvm_but_still_checks_sources(self):
+        for suite in ('main', 'trace', 'segment', 'guards', 'trace-torture'):
+            args = ['--suite', suite, '--segment', 's1/example', '--no-roms', '-Dtest=Example']
+            opts, extra = maven_queue.parse_wrapper_args(args)
+            steps = maven_queue.build_suite_steps(opts, extra, [], cold=False)
+            self.assertEqual(['test-compile', 'surefire:test', '-Dtest=Example'], steps[0][-3:])
+            self.assertEqual(2 if suite == 'trace-torture' else 1, len(steps))
 
     def test_suite_trace_torture_uses_profile_filter_and_frame_summary(self):
         opts, extra = maven_queue.parse_wrapper_args(
             ['--suite', 'trace-torture', '--forks', '2', '--filter', '^s1/',
              '-Dopenggf.trace.reports=target/fresh-reports', '-Dopenggf.trace.fixtureRoot=fixtures'])
-        steps = maven_queue.build_suite_steps(opts, extra, ['-Dsonic1.rom.path=/roms/s1.gen'])
-        self.assertEqual(len(steps), 2)
-        self.assertIn('-Ptrace-torture', steps[0])
-        self.assertIn('-Dtrace.torture.filter=^s1/', steps[0])
-        self.assertIn('-Dsurefire.forkCount=2', steps[0])
-        self.assertIn('-Dsonic1.rom.path=/roms/s1.gen', steps[0])
-        self.assertIn('tools/testing/summarize_trace_torture.py', steps[1])
-        self.assertEqual('target/fresh-reports', steps[1][steps[1].index('--reports') + 1])
-        self.assertEqual('fixtures', steps[1][steps[1].index('--traces-root') + 1])
-        sweep = steps[1][steps[1].index('--sweep') + 1]
-        self.assertIn('-Dopenggf.trace.sweep=' + sweep, steps[0])
+        compile_cmd, test_cmd, summary = maven_queue.build_suite_steps(opts, extra, ['-Dsonic1.rom.path=/roms/s1.gen'])
+        self.assertIn('tools/testing/summarize_trace_torture.py', summary)
+        self.assertEqual('target/fresh-reports', summary[summary.index('--reports') + 1])
+        self.assertEqual('fixtures', summary[summary.index('--traces-root') + 1])
+        sweep = summary[summary.index('--sweep') + 1]
+        for cmd in (compile_cmd, test_cmd):
+            self.assertIn('-Ptrace-torture', cmd)
+            self.assertIn('-Dtrace.torture.filter=^s1/', cmd)
+            self.assertIn('-Dsurefire.forkCount=2', cmd)
+            self.assertIn('-Dsonic1.rom.path=/roms/s1.gen', cmd)
+            self.assertIn('-Dopenggf.trace.sweep=' + sweep, cmd)
+
+    def test_only_jobs_with_forks_reserve_extra_capacity(self):
+        for args in (['--suite', 'guards'], ['--suite', 'i18n'], ['package', '-DskipTests'], ['test-compile']):
+            plain, extra = maven_queue.parse_wrapper_args(args)
+            many, _ = maven_queue.parse_wrapper_args(['--forks', '4', *args])
+            self.assertEqual(maven_queue.choose_resources(plain, extra),
+                             maven_queue.choose_resources(many, extra))
+            self.assertEqual(maven_queue.queue_label(plain, extra), maven_queue.queue_label(many, extra))
+        opts, extra = maven_queue.parse_wrapper_args(['--suite', 'main', '--forks', '3'])
+        self.assertEqual((6, '7G'), maven_queue.choose_resources(opts, extra)[:2])
+        opts, extra = maven_queue.parse_wrapper_args(
+            ['--suite', 'guards', '--forks', '3', '--cores', '2', '--mem', '6G', '--est', '9m'])
+        self.assertEqual((2, '6G', '9m'), maven_queue.choose_resources(opts, extra))
+
+    def test_queue_labels_group_jobs_without_revealing_inputs(self):
+        opts, extra = maven_queue.parse_wrapper_args(['--suite', 'main', '--forks', '2', '--no-roms'])
+        self.assertEqual('OpenGGF main --forks 2 --no-roms', maven_queue.queue_label(opts, extra))
+        self.assertEqual('OpenGGF main cold --forks 2 --no-roms',
+                         maven_queue.queue_label(opts, extra, cold=True))
+        self.assertEqual('OpenGGF main filtered --forks 2 --no-roms',
+                         maven_queue.queue_label(opts, ['-Dtest=TestPrivate']))
+        opts, extra = maven_queue.parse_wrapper_args(['-Dtest=TestPrivate', '-Ds3k.rom.path=/private/file', 'test'])
+        label = maven_queue.queue_label(opts, extra)
+        self.assertEqual('OpenGGF focused', label)
+        self.assertIn(label, maven_queue.wrap_with_agent_run(
+            ['mvn', 'test'], cores=3, mem='3G', est='1m', agent_run_bin='agent-run', label=label))
+
+    @unittest.skipUnless(os.name == 'posix', 'uses a shell stand-in for Maven')
+    def test_split_jobs_stop_on_compile_failure_and_preserve_sweep_failure(self):
+        # Exercise the real subprocess batch with tiny local stand-ins for Maven and the summary.
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / '.git').mkdir()
+            launcher = root / 'mvn'
+            launcher.write_text('#!/bin/sh\necho "$@" >> ran\n'
+                                'case " $* " in *" test-compile "*) exit "$COMPILE_STATUS";; esac\n'
+                                'exit 7\n', encoding='utf-8')
+            launcher.chmod(0o755)
+            summary = root / 'tools/testing/summarize_trace_torture.py'
+            summary.parent.mkdir(parents=True)
+            summary.write_text('from pathlib import Path\nPath("summarised").touch()\nraise SystemExit(4)\n')
+            env = {'PATH': temp + os.pathsep + os.environ['PATH'], 'COMPILE_STATUS': '3'}
+            with patch.dict(os.environ, env), patch.object(maven_queue, 'repo_root', return_value=root):
+                for suite in ('trace', 'trace-torture'):
+                    with self.subTest(suite=suite):
+                        args = ['--suite', suite, '--no-roms', '--no-agent-run']
+                        self.assertEqual(3, maven_queue.main(args))
+                self.assertEqual(2, len((root / 'ran').read_text().splitlines()))
+                self.assertNotIn('surefire:test', (root / 'ran').read_text())
+                self.assertFalse((root / 'summarised').exists())
+                os.environ['COMPILE_STATUS'] = '0'
+                self.assertEqual(7, maven_queue.main(['--suite', 'trace-torture', '--no-roms', '--no-agent-run']))
+                self.assertIn('surefire:test', (root / 'ran').read_text())
+                self.assertTrue((root / 'summarised').exists())
+
+    def test_sweep_only_runs_the_requested_fill_when_the_ledger_is_nonempty(self):
+        with tempfile.TemporaryDirectory() as temp:
+            pending = Path(temp) / 'pending.txt'
+            sweep = ['mvn', '-Ptrace-torture', 'surefire:test']
+            fill = ['mvn', '-Ptrace-segment', f'-Dtrace.segment=@{pending}', 'surefire:test']
+            ledger = ['summary', '--pending', str(pending)]
+            final = ['summary']
+            steps = [sweep, ledger, fill, final]
+            for entries in ('', 's3k/act'):
+                pending.write_text(entries)
+                expected = [sweep, ledger, *([fill] if entries else []), final]
+                with patch.object(subprocess, 'run') as run:
+                    run.side_effect = [subprocess.CompletedProcess(cmd, 5 if cmd == final else 0)
+                                       for cmd in expected]
+                    self.assertEqual(5, maven_queue.run_suite_batch('trace-torture', steps))
+                self.assertEqual(expected, [call.args[0] for call in run.call_args_list])
+
+    @unittest.skipUnless(os.name == 'posix', 'uses a shell stand-in for Maven')
+    def test_split_suite_keeps_a_single_maven_verdict_for_release_evidence(self):
+        from compare_release_traces import completed_summary
+        compiler = '[INFO] BUILD SUCCESS\n[INFO] Finished at: compiler'
+        tests = ('[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0\n'
+                 '[INFO] BUILD SUCCESS\n[INFO] Finished at: tests')
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / '.git').mkdir()
+            launcher = root / 'mvn'
+            launcher.write_text('#!/bin/sh\ncase " $* " in *" test-compile "*) '
+                                f'echo "{compiler}";; *) echo "{tests}";; esac\n')
+            launcher.chmod(0o755)
+            env = {**os.environ, 'PATH': temp + os.pathsep + os.environ['PATH'],
+                   'GIT_CEILING_DIRECTORIES': str(root.parent)}
+            result = subprocess.run([sys.executable, str(TOOLS_TESTING / 'maven_queue.py'),
+                                     '--suite', 'trace', '--no-roms', '--no-agent-run'],
+                                    cwd=root, env=env, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, text=True, check=True)
+            self.assertEqual((3, 0, 0, 0), completed_summary(result.stdout, result.returncode))
+            self.assertEqual(compiler, (root / 'target/maven-queue-compile.log').read_text().strip())
+
+    @unittest.skipUnless(sys.platform == 'linux', 'requires Linux child subreaping')
+    def test_cancelled_batch_reaps_compiler_before_unlocking(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / '.git').mkdir()
+            launcher = root / 'mvn'
+            launcher.write_text('#!/bin/sh\necho $$ > compiler.pid\n'
+                                'kill -TERM "$QUEUE_PID"\nexec sleep 10\n')
+            launcher.chmod(0o755)
+            # Only the queue subprocess receives the signal, as on a scheduler cancellation.
+            runner = ('import os, sys, maven_queue; os.environ["QUEUE_PID"] = str(os.getpid()); '
+                      'sys.exit(maven_queue.main())')
+            env = {**os.environ, 'PATH': temp + os.pathsep + os.environ['PATH'],
+                   'PYTHONPATH': str(TOOLS_TESTING), 'GIT_CEILING_DIRECTORIES': str(root.parent)}
+            completed = subprocess.run(
+                [sys.executable, '-c', runner, '--suite', 'main', '--no-roms', '--no-agent-run'],
+                cwd=root, env=env, timeout=20)
+            self.assertEqual(130, completed.returncode)
+            with self.assertRaises(ProcessLookupError):
+                os.kill(int((root / 'compiler.pid').read_text()), 0)
+            with maven_queue.worktree_build_slot(root, deadline=0):
+                pass
 
     @staticmethod
     def _install_bridge(directory, frames):
@@ -410,7 +546,9 @@ Path('seen').write_text(json.dumps([sys.argv[1:], os.getenv('MAVEN_OPTS'), os.ge
 
     def test_fill_missing_reuses_the_sweep_and_compiled_classes(self):
         opts, extra = maven_queue.parse_wrapper_args(['--suite', 'trace-torture', '--fill-missing'])
-        full, plan, segments, summary = maven_queue.build_suite_steps(opts, extra, [])
+        compile_cmd, full, plan, segments, summary = maven_queue.build_suite_steps(opts, extra, [])
+        self.assertIn('test-compile', compile_cmd)
+        self.assertNotIn('test-compile', full)
         sweep_flag = next(arg for arg in full if arg.startswith('-Dopenggf.trace.sweep='))
         self.assertIn(sweep_flag, segments)
         self.assertIn('-Ptrace-segment', segments)
