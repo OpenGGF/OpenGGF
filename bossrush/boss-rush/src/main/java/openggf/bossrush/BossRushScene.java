@@ -40,12 +40,15 @@ final class BossRushScene implements ModScene {
     private boolean controller;
     private boolean loadFailed;
     private boolean routeSaveFailed;
+    private boolean routesWritable;
 
     @Override
     public void enter(SceneContext ctx) {
         installed = List.copyOf(ctx.gameplay().availableGames());
         choices = BossRushGames.available(installed);
-        savedCustomRoutes = BossRushCustomRoute.loadAll(ctx.storage());
+        var loaded = BossRushCustomRoute.loadAll(ctx.storage());
+        savedCustomRoutes = loaded.routes();
+        routesWritable = loaded.writable();
         routeSaveFailed = false;
         if (!choices.isEmpty()) {
             settings = settings.withGames(choices.getFirst());
@@ -145,7 +148,7 @@ final class BossRushScene implements ModScene {
         } else {
             savedCustomRoutes.put(settings.character(), merged);
         }
-        routeSaveFailed = !BossRushCustomRoute.saveAll(ctx.storage(), savedCustomRoutes);
+        routeSaveFailed = !routesWritable || !BossRushCustomRoute.saveAll(ctx.storage(), savedCustomRoutes);
         var expanded = BossRushCustomRoute.expand(units);
         settings = settings.withCustomRoute(expanded);
         route = settings.route();

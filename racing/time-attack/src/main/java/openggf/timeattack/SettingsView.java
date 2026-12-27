@@ -141,6 +141,10 @@ public final class SettingsView {
                     return;
                 }
             }
+            if (input.back()) {
+                capturingKey = false;
+                cues.accept(MenuCue.CANCEL);
+            }
             return;
         }
         if (editor != null) {
@@ -308,7 +312,7 @@ public final class SettingsView {
             MenuPage.notice(canvas, MenuPage.Tone.INFO,
                     t("settings.retry_key.help", "Letters, digits and function keys can be used."),
                     MenuPage.MARGIN + 6, y + Math.max(22, keyRowH + 8), width - 28, lang());
-            MenuPage.footer(canvas, "", MenuPage.TEXT, List.of(MenuPage.hint("ESC", t("common.cancel", "Cancel"))));
+            MenuPage.footer(canvas, "", MenuPage.TEXT, List.of(MenuPage.hint(keys.back(), t("common.cancel", "Cancel"))));
             return;
         }
         if (editor != null) {

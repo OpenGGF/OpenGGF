@@ -68,6 +68,7 @@ public final class TimeAttackSettings {
     private static final int RETRY_TICKS = 60;
     private String publishedEncoding = encode();
     private boolean publicationConfirmed;
+    private boolean unreadableSource;
     private boolean pendingPublication;
     private int retryTicks;
     private String publicationNotice = "";
@@ -78,11 +79,21 @@ public final class TimeAttackSettings {
         if (storage == null) {
             return new TimeAttackSettings();
         }
-        return storage.read(FILE_NAME).map(TimeAttackSettings::parse).orElseGet(TimeAttackSettings::new);
+        return storage.read(FILE_NAME).map(TimeAttackSettings::parse).orElseGet(() -> {
+            TimeAttackSettings settings = new TimeAttackSettings();
+            settings.unreadableSource = storage.list().contains(FILE_NAME);
+            return settings;
+        });
     }
 
     /** Checked publication: refusals and nonfatal storage faults retain the current accepted values. */
     public boolean save(ModStorage storage) {
+        // Never publish a whole file from defaults over an unreadable profile.
+        if (unreadableSource) {
+            publicationNotice = "Save not confirmed";
+            publicationNoticeId = "settings.pub.unconfirmed";
+            return false;
+        }
         String candidate = encode();
         boolean saved;
         try {
