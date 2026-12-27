@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -218,18 +219,23 @@ public final class Bk2MovieLoader {
         FrameBindings p2Bindings = resolveBindings(logKeyFields, firstFrameFields, Lane.P2);
 
         List<Bk2FrameInput> frames = new ArrayList<>(frameLines.size());
-        for (int i = 0; i < frameLines.size(); i++) {
+        for (int i = 0; i < frameLines.size();) {
             String raw = frameLines.get(i);
             List<String> fields = splitFields(raw);
 
             ParsedLane p1 = parseLane(p1Bindings, fields);
             ParsedLane p2 = parseLane(p2Bindings, fields);
 
-            frames.add(new Bk2FrameInput(
-                    i,
-                    p1.inputMask(), p1.actionMask(), p1.startPressed(),
-                    p2.inputMask(), p2.actionMask(), p2.startPressed(),
-                    raw));
+            // A held input can span hundreds of rows. The row text, both pads
+            // and the system buttons stay the same, but each frame has its own index.
+            do {
+                frames.add(new Bk2FrameInput(
+                        i,
+                        p1.inputMask(), p1.actionMask(), p1.startPressed(),
+                        p2.inputMask(), p2.actionMask(), p2.startPressed(),
+                        raw));
+                i++;
+            } while (i < frameLines.size() && raw.equals(frameLines.get(i)));
         }
 
         return new ParsedInputLog(logKey, frames, Math.max(1, firstFrameLineNumber));
@@ -483,12 +489,7 @@ public final class Bk2MovieLoader {
     }
 
     private static List<String> splitFields(String line) {
-        String[] raw = stripBom(line).split("\\|", -1);
-        List<String> fields = new ArrayList<>(raw.length);
-        for (String token : raw) {
-            fields.add(token);
-        }
-        return fields;
+        return Arrays.asList(stripBom(line).split("\\|", -1));
     }
 
     private static String normalize(String value) {

@@ -230,6 +230,8 @@ under the matching area heading; see the
   leaves earlier results alone.
 - **Android portability checks** compile bundled shaders in batches and
   rerun a failed batch one file at a time to identify each error.
+- **BK2 playback** uses less memory when loading recordings with long
+  stretches of unchanged input. Every frame keeps its original number.
 - **Sonic 2 pressure checks** can retry a failed TraceChaser extraction
   without picking up partial files from the previous attempt.
 - **Java 25 builds** spend less time compiling the large rewind and editor
