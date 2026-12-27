@@ -42,6 +42,8 @@ public final class GhostHub {
         int totalViolations;
         // Finished or reset with no newer accepted batch; see tick().
         boolean silent;
+        // A missed finish needs a fresh snapshot, never a saved packet.
+        boolean finishRosterPending;
         GhostFrame last, previous;
         int frameIndex, shoeOnset;
         long seenAt;
@@ -186,6 +188,7 @@ public final class GhostHub {
             }
         }
         int[] relevantSenders = relevanceFiltering ? new int[RelevanceClassifier.NEAR_CAP] : null;
+        boolean pendingRosterDue = false;
         for (Map.Entry<Integer, Player> recipient : List.copyOf(players.entrySet())) {
             int queued = recipient.getValue().connection.queuedBytes();
             long nowMillis = wallClockMillis.getAsLong();
@@ -202,6 +205,10 @@ public final class GhostHub {
                 }
             } else {
                 degradedSinceMillis.remove(recipient.getKey());
+            }
+            if (recipient.getValue().finishRosterPending
+                    && (queued <= BP_DEGRADE_BYTES || degradedRosterDue())) {
+                pendingRosterDue = true;
             }
             if (queued > BP_ROSTER_ONLY_BYTES) {
                 continue;
@@ -241,7 +248,9 @@ public final class GhostHub {
             }
         }
         if (relevanceFiltering && tickCount % ROSTER_INTERVAL_TICKS == 0) {
-            sendRoster();
+            sendRoster(RosterUpdate.PERIODIC);
+        } else if (pendingRosterDue) {
+            sendRoster(RosterUpdate.PENDING);
         }
     }
 
@@ -308,10 +317,9 @@ public final class GhostHub {
         Player player = players.get(slot);
         if (player != null) {
             markSilent(slot, player, GhostPackets.ROSTER_STATUS_FINISHED);
-            // Small rooms do not use periodic relevance rosters. Publish this
-            // authoritative coarse lifecycle transition immediately so clients
-            // can observe completion without relying on unverified standings.
-            sendRoster();
+            // Publish completion independently of unverified standings.
+            // Small rooms have no periodic roster to cover a missed finish.
+            sendRoster(RosterUpdate.FINISH);
         }
     }
 
@@ -386,6 +394,7 @@ public final class GhostHub {
         player.pending.clear();
         player.pendingFrames = 0;
         player.silent = false;
+        player.finishRosterPending = false;
         classifier.remove(slot);
         lastStatus.remove(slot);
     }
@@ -461,7 +470,13 @@ public final class GhostHub {
         player.pendingFrames += big.frameCount() - take;
     }
 
-    private void sendRoster() {
+    private enum RosterUpdate { FINISH, PERIODIC, PENDING }
+
+    private boolean degradedRosterDue() {
+        return tickCount % (2 * ROSTER_INTERVAL_TICKS) == 0;
+    }
+
+    private void sendRoster(RosterUpdate update) {
         List<GhostPackets.RosterEntry> roster = new ArrayList<>();
         for (Map.Entry<Integer, Player> entry : players.entrySet()) {
             RelevanceClassifier.Pos position = classifier.positionOf(entry.getKey());
@@ -475,10 +490,18 @@ public final class GhostHub {
             return;
         }
         byte[] packet = GhostPackets.encodeRoster(roster);
+        // Only tick() can grant the 0.5 Hz refresh. Any number of finishes
+        // can follow the scheduled snapshot before the tick count advances.
+        boolean includeDegraded = update != RosterUpdate.FINISH && degradedRosterDue();
         for (Player player : players.values()) {
-            boolean degraded = player.connection.queuedBytes() > BP_DEGRADE_BYTES;
-            if (!degraded || tickCount % (2 * ROSTER_INTERVAL_TICKS) == 0) {
+            if (update == RosterUpdate.PENDING && !player.finishRosterPending) {
+                continue;
+            }
+            if (includeDegraded || player.connection.queuedBytes() <= BP_DEGRADE_BYTES) {
                 player.connection.sendBinary(packet);
+                player.finishRosterPending = false;
+            } else if (update == RosterUpdate.FINISH) {
+                player.finishRosterPending = true;
             }
         }
     }
