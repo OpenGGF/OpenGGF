@@ -109,6 +109,12 @@ class TestSmpsSequencerTempoMath {
         assertEquals(0xFF, song.captureSnapshot().tempoAccumulator());
         song.serviceOuterFrame();
         assertEquals(0xFE, song.captureSnapshot().tempoAccumulator());
+        if (config.getTempoMode() == SmpsSequencerConfig.TempoMode.OVERFLOW2) {
+            song.setSpeedShoes(false);
+            assertEquals(0xFE, song.captureSnapshot().tempoAccumulator());
+            song.setSpeedShoes(true);
+            assertEquals(0xFE, song.captureSnapshot().tempoAccumulator());
+        }
     }
 
     @Test
@@ -208,8 +214,17 @@ class TestSmpsSequencerTempoMath {
         int period = expected == 0 ? 256 : expected;
         for (int frame = 1; frame < period; frame++) song.serviceOuterFrame();
         assertEquals(expected, song.captureSnapshot().tempoAccumulator());
+        song.serviceOuterFrame();
+        song.setSpeedShoes(true);
+        assertEquals((expected - 1) & 0xff, song.captureSnapshot().tempoAccumulator(),
+                "Restoring an unchanged shoe flag preserves the countdown");
         song.setSpeedShoes(false);
         assertEquals(4, song.captureSnapshot().tempoWeight());
+        assertEquals(4, song.captureSnapshot().tempoAccumulator());
+        song.serviceOuterFrame();
+        assertEquals(3, song.captureSnapshot().tempoAccumulator());
+        song.setSpeedShoes(true);
+        assertEquals(expected, song.captureSnapshot().tempoAccumulator());
     }
 
     @Test

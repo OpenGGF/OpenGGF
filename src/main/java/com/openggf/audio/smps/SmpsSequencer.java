@@ -995,6 +995,11 @@ public class SmpsSequencer implements CoordFlagContext {
         if (speedShoes == active) return;
         this.speedShoes = active;
         calculateTempo();
+        // SpeedUpMusic / SlowDownMusic (s1.sounddriver.asm:1568-1593) write
+        // both bytes. zSetTempo (s2.sounddriver.asm:2707-2711) keeps the phase.
+        if (config.getTempoMode() == SmpsSequencerConfig.TempoMode.TIMEOUT) {
+            tempoAccumulator = tempoWeight;
+        }
     }
 
     /** Seed the selected shoe tempo only on song load, never on snapshot restoration. */
