@@ -39,9 +39,10 @@ public class Knuckles extends AbstractPlayableSprite {
 				getSpindashDustController().draw();
 			}
 
+			int drawnFrame = PlayableSpriteRuntimeServices.resolveDrawnMappingFrame(this, getMappingFrame());
 			PlayableMutatorPresentation.draw(this, com.openggf.graphics.SpritePresentation.Part.BODY,
 					() -> getSpriteRenderer().drawFrame(
-					getMappingFrame(),
+					drawnFrame,
 					getRenderCentreX(),
 					getRenderCentreY(),
 					getRenderHFlip(),

@@ -23,7 +23,6 @@ import com.openggf.physics.TrigLookupTable;
  * :112-123); that is reproduced. The parent also runs CheckObjectDespawn2 at its start X. Shipped
  * {@code FixBugs = 0}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjSinePlatform extends QqzObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     // oVar2A is the head's slot. Only the head has no link.

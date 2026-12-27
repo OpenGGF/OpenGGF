@@ -277,4 +277,5 @@ storage. You choose whether to share it and with whom.
 
 The report describes the first gameplay scene, settings and device, then
 summarises the whole run. Stay in the same act for comparisons. The verdict
-is an estimate. GPU timing requires valid disjoint timer query results.
+is an estimate. Graphics chip time is unavailable, because the timer queries can
+crash a phone's own graphics driver (seen on a Mali-G78).

@@ -369,10 +369,15 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         if (sectionAt != null) levels.get().flags().artSection = sectionAt.applyAsInt(cameraX);
     }
 
+    /** The section the level chose last ({@link #chooseSection}), for a zone's own section sheets. */
+    public int section() {
+        return levels.get().flags().artSection;
+    }
+
     /** The key that holds {@code key}'s art in the section the level chose last. */
     public String sectionKey(String key) {
         List<String> keys = sectionKeys.get(key);
-        return keys == null ? key : keys.get(levels.get().flags().artSection);
+        return keys == null ? key : keys.get(section());
     }
 
     /** Per-owner art state for this load (e.g. Palmtree Panic's section VRAM), cleared on every load. */

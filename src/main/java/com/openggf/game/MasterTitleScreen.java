@@ -1413,6 +1413,16 @@ public class MasterTitleScreen {
                     toolsOpen = true;
                     reportPage = new ReportPage(host);
                 }));
+        // Desktop players press P. A phone has no key for the same panel.
+        if (host != null) {
+            var overlay = GameServices.debugOverlay();
+            boolean shown = overlay.isEnabled(com.openggf.debug.DebugOverlayToggle.PERFORMANCE);
+            actions.add(new ToolAction(UiMessages.text("performance.panel"),
+                    UiMessages.text(shown ? "launch.ui.on" : "launch.ui.off"), MenuChrome.Icon.INFO, () -> {
+                        toolsOpen = true;
+                        overlay.setEnabled(com.openggf.debug.DebugOverlayToggle.PERFORMANCE, !shown);
+                    }));
+        }
         if (editorProjectsOpenHandler != null) actions.add(endingSuspendedFirst(new ToolAction(UiMessages.text("hub.ui.editor_projects"), UiMessages.text("hub.ui.create_open_and_edit_level_projects"), MenuChrome.Icon.FOLDER, editorProjectsOpenHandler)));
         if (contentImportOpenHandler != null) actions.add(endingSuspendedFirst(new ToolAction(UiMessages.text("hub.ui.import_content"), UiMessages.text("hub.ui.review_and_import_projects_or_mod_packages"), MenuChrome.Icon.DOWNLOAD, contentImportOpenHandler)));
         return actions;

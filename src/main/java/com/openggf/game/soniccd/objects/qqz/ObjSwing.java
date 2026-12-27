@@ -24,7 +24,6 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * a probe without its X speed and with a taller box, then, on contact, the real call, and the conveyor moves the rider by
  * 2 pixels (the other way while {@code r5_conveyor_reverse} is set).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjSwing extends QqzObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     private static final int ID = 0x2A;

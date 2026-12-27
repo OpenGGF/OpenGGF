@@ -13,7 +13,6 @@ import com.openggf.physics.ObjectTerrainUtils;
  * (16.16, :96-101) and retires when its top leaves the floor, or when off screen and not above the
  * player (:70-92). CheckObjectDespawn runs after every routine (:9). Shipped {@code FixBugs = 0}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjStalactite extends QqzObject {
     private int fallVelocity;      // oVar2A, 16.16
     private boolean hitFloor;      // oVar3F bit 7

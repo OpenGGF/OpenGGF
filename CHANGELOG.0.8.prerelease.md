@@ -6,6 +6,23 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Display settings** survive a restart when you also change the object
+  slot limit. The debug shortcuts panel no longer grows every frame.
+
+- **Read errors** when loading a bonus stage or credits demo now reach the
+  error screen instead of leaving the game stuck in a fade.
+
+- **Recording** skips invalid PATH entries when looking for FFmpeg at
+  startup. If the encoder stops taking frames during live recording,
+  the game stops recording instead of waiting indefinitely.
+- **Pausing on Android** waits for competition and Sonic CD saves even
+  if you have not opened a campaign slot yet.
+- **Leaving a bonus stage** during its title card no longer carries the
+  pending bonus into the next game. Switching to a solo custom character
+  also clears followers left over from the previous team.
+- **Saves and custom campaigns** keep your original slot if its zone is
+  unavailable. Campaigns can save past the third act, start from Data Select
+  in Sonic 1 and advance after results in Sonic 3 & Knuckles.
 - **Time Attack** can race your 0.7 act ghosts again. Beat your old time and
   the original goes into an archive beside the new record. Damaged or newer
   ghosts are also kept there so you can carry on saving best times.
@@ -20,6 +37,9 @@ under the matching area heading; see the
 - **Sonic CD** leaves the wreck of a destroyed robot generator on screen
   in the past. Broken monitors stay broken when you backtrack, and
   passing a goal clears any time travel you had armed.
+- **Boss Rush:** after a runway arrival, the left side of the Casino Night and
+  Chemical Plant arenas is whole again. The flat runway ground no longer
+  replaces the bowl, wall and pinball pieces for the whole fight.
 - **Boss Rush:** after the Ice Cap, Mushroom Hill and Sandopolis act 2 bosses, the
   Egg Capsule no longer appears on the way to the next boss and then vanishes.
   Boss Rush acts never show their capsule now.
@@ -30,6 +50,12 @@ under the matching area heading; see the
   leave the title screen alone, so waiting there was enough to crash 0.8. These
   two-player acts now always use Sonic 2's own Sonic and Tails. Borrowing comes
   back when you return to the title screen.
+- **Team icons:** Game Setup shows Sonic's icon again when your Sonic 1 cartridge is
+  the first release (REV00). Sonic CD's icon, and borrowing CD Sonic, no longer
+  wait for the whole disc to be checked again once it has passed.
+- **Super partners:** a Sonic or Knuckles partner no longer turns Super on its own
+  and uses up your rings. Only you can, as in the original games. Heroes mode teams
+  still transform together.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
@@ -38,6 +64,7 @@ under the matching area heading; see the
   from the arena wall again, as they do in the original. The pipes used to stay
   drawn in front of the fight. In widescreen the doors clear the whole visible
   arena.
+- Discord Rich Presence now names the mod when you play its game, scene, mode or level. Character and graphics changes keep the original game name.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
@@ -46,6 +73,9 @@ under the matching area heading; see the
   water doors in the stages that lost them, the diagonal springs of Collision
   Chaos, Quartz Quadrant, Stardust Speedway and Metallic Madness, and two swings
   in Palmtree Panic act 2's past.
+- **Sonic CD enemies and platforms:** outside Palmtree Panic they switch to a new
+  area's art on a game step. With in-between frames on, one could show the wrong
+  tiles for a moment as the camera crossed into the next area.
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
 - **When OpenGGF closes after an error, the next launch says so.** On Windows,
@@ -70,6 +100,13 @@ under the matching area heading; see the
   leaving black bars at the sides, and Sonic 2's dashing Sonic now enters and
   exits across the real screen edges while staying aligned with the centred
   logo reveal.
+- **Borrowed Sonic 1 sprites in Sonic 3 & Knuckles:** swinging on Angel Island
+  vines and riding other stage gimmicks now shows Sonic using the nearest
+  existing Sonic 1 poses instead of turning invisible when a gimmick writes a
+  Sonic 3 & Knuckles frame number.
+- **Sonic 3 & Knuckles Blue Spheres in widescreen:** clipped the scrolling
+  starfield background to the centred 320-pixel stage window, removing the
+  8-pixel blue strip along the right edge.
 
 ## Mods
 
@@ -81,6 +118,9 @@ under the matching area heading; see the
   when your relics rule out every action. Losing your last HP in an event now
   uses a spare life or ends the run. Shop discounts and combat bonuses apply
   when their descriptions say they do.
+- **Mod preferences** survive a temporary read error. If OpenGGF cannot
+  safely save your changes, the Mods page tells you to check access to
+  `modstate.json` and restart the game.
 - **Slay the Robotnik** keeps your Tornado offers and skipped rewards when you continue. The victory prompt works as soon as it appears.
 - **A mod that fails during play now says so.** When a mod's code fails and the
   game turns the mod off, a crash report is saved in `crash-reports/` with the
@@ -106,6 +146,9 @@ under the matching area heading; see the
   cutouts and gesture bars, using the wide menu layout on wide screens even
   when games are set to 4:3 or integer scaling. In-game integer scaling is
   unchanged when selected.
+- **Show performance panel:** this new switch under **Advanced** opens the timing
+  panel that desktop players open with **P**. It stays on while you play. Its
+  text is in English for now.
 
 ## Multiplayer
 
@@ -118,6 +161,9 @@ under the matching area heading; see the
   commit it was made from, no longer passes as an official release. Its gameplay
   may differ, so it reports its own name and can't join. The 0.8.20261225 and
   0.8.20261226 downloads still race each other as before.
+- **Putt Putt Paradise** shows guests the score for the hole they just finished.
+- **Sitar Hero** lets either player bend a shared part and lets a guest retry from pause.
+- **Super Sonic Bros** keeps unreadable records safe and counts last-second falls before settling timed matches. A disconnected controller no longer traps you in the menu.
 
 ## Installation
 
@@ -131,6 +177,9 @@ under the matching area heading; see the
   "A Java Exception has occurred."
 
 ## Modding and tools
+
+- **Route editing** keeps a stopped repair with its own route. Finishing
+  a save no longer overwrites goals you changed while it was running.
 
 - **Hello Scene** lets the runner come to a stop when you click at the edge of the screen.
 - **Act Practice** keeps your ghost across retries and clears it when you switch games.

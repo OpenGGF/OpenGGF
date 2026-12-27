@@ -63,10 +63,10 @@ public final class QqzObjectArt {
         art.zoneArt(QqzObjectArt.class, () -> new QqzObjectArt(art.payload())).registerAll(art, art.image(), art.image().reader());
     }
 
-    /** The renderer key of a sheet for the camera's section, or {@code null} when not loaded. */
-    public static String key(CdObjectArtProvider art, String kind, int tileWord, int cameraX) {
+    /** The renderer key of a sheet in the level's chosen section, or {@code null} when not loaded. */
+    public static String key(CdObjectArtProvider art, String kind, int tileWord) {
         QqzObjectArt state = art == null ? null : art.zoneArt(QqzObjectArt.class);
-        return state == null ? null : state.sheets.get(index(kind, tileWord, state.section(cameraX)));
+        return state == null ? null : state.sheets.get(index(kind, tileWord, art.section()));
     }
 
     /** An animator over one of the catalogue's script tables, or {@code null} when the stage has none. */
@@ -113,7 +113,7 @@ public final class QqzObjectArt {
                 QqzObjectCatalogue.offset(loaded, "flyingAnimalMappings"),
                 QqzObjectCatalogue.offset(loaded, "groundAnimalMappings"),
                 QqzObjectCatalogue.offset(loaded, "flyingAnimalAnimations"),
-                0x8000, 8, sectionVram, this::section);
+                0x8000, 8, sectionVram);
         add(art, reader, NORO1, "noroMappings1", NORO_TILE);
         add(art, reader, NORO2, "noroMappings2", NORO_TILE);
         add(art, reader, NORO_SPIKES, "noroSpikesMappings", NORO_TILE);

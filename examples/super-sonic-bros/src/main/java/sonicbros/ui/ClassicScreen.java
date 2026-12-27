@@ -25,7 +25,7 @@ public final class ClassicScreen implements Screen {
 
     private static final int ROUNDS = 6;
     private final Game g;
-    private final String device;
+    private String device;
     private final Slot[] saved = new Slot[4];
     private final int[] baseLevel = {2, 4, 6, 7, 9};
     private Phase phase = Phase.SETUP;
@@ -95,6 +95,7 @@ public final class ClassicScreen implements Screen {
     @Override public void update() {
         t++;
         timer++;
+        device = g.controls.menuOwner(device);
         switch (phase) {
             case SETUP -> setup();
             case INTRO -> {

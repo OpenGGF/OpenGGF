@@ -162,7 +162,7 @@ public final class MmzObjectArt {
                 MmzObjectCatalogue.offset(art.payload(), "flyingAnimalMappings"),
                 MmzObjectCatalogue.offset(art.payload(), "groundAnimalMappings"),
                 MmzObjectCatalogue.offset(art.payload(), "flyingAnimalAnimations"),
-                0, 7, state.sectionVram, state::section);
+                0, 7, state.sectionVram);
         sheet(art, HV_PLATFORM, "hvPlatformMappings", HV_PLATFORM_TILE);
         sheet(art, SPIKE_WALL, "spikeWallMappings", SPIKE_WALL_TILE);
         sheet(art, VANISH_PLATFORM, "vanishPlatformMappings", VANISH_PLATFORM_TILE);
@@ -275,9 +275,9 @@ public final class MmzObjectArt {
         return Math.min(section, Math.max(0, sectionVram.size() - 1));
     }
 
-    /** The renderer key of {@code kind} for the camera's section, or {@code null} when it is not registered. */
-    public static String key(CdObjectArtProvider art, String kind, int cameraX) {
+    /** The renderer key of {@code kind} in the level's chosen section, or {@code null} when it is not registered. */
+    public static String key(CdObjectArtProvider art, String kind) {
         MmzObjectArt state = art == null ? null : art.zoneArt(MmzObjectArt.class);
-        return state == null || !state.registered.containsKey(kind) ? null : kind + "#" + state.section(cameraX);
+        return state == null || !state.registered.containsKey(kind) ? null : kind + "#" + art.section();
     }
 }

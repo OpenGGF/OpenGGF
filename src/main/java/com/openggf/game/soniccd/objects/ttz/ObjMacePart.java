@@ -17,7 +17,6 @@ import java.util.List;
  * ball (subtype $FE, tile $370, priority 2) draws {@code MaceChainSprites1} and has collision $A9 (hurt).
  * A part deletes itself when its parent's ID is no longer the mace's ($36).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 final class ObjMacePart extends TtzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional,
         RewindRecreatable {
     private final ObjMace parent;

@@ -96,10 +96,6 @@ public final class ConfigCatalog {
                 "Wide screens: EDGE runs objects to the screen edge; NATIVE keeps gameplay at the native "
                 + "320 pixels and draws the extra width with frozen not-yet-loaded objects",
                 Set.of("EDGE", "NATIVE")));
-        put(OBJECT_SLOT_CAPACITY, ofEnum("objects", "slotCapacity",
-                "Object slots: ROM uses the native table, EXTENDED admits overflow, "
-                + "AUTO enables overflow in widescreen EDGE or when required by a mutator",
-                Set.of("ROM", "EXTENDED", "AUTO")));
         put(WIDESCREEN_DORMANT_STYLE, ofEnum("display", "widescreenDormantStyle",
                 "How NATIVE draw mode shows not-yet-loaded objects in the extra width",
                 Set.of("GREYSCALE", "NORMAL", "HIDDEN")));
@@ -126,6 +122,11 @@ public final class ConfigCatalog {
         put(DISPLAY_INTERPOLATION, of("display", "interpolation", BOOL,
                 "Render-only motion interpolation above the region rate and at fractional Game Speed in levels; "
                 + "adds up to one tick of visual latency; recordings and screenshots stay exact"));
+
+        put(OBJECT_SLOT_CAPACITY, ofEnum("objects", "slotCapacity",
+                "Object slots: ROM uses the native table, EXTENDED admits overflow, "
+                + "AUTO enables overflow in widescreen EDGE or when required by a mutator",
+                Set.of("ROM", "EXTENDED", "AUTO")));
 
         // ui: presentation language never changes persisted keys or game text.
         put(UI_LANGUAGE, of("ui", "language", STRING,

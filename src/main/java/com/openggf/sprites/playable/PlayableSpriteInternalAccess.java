@@ -5,10 +5,11 @@ import com.openggf.level.objects.ObjectInstance;
 
 /** Engine-only cross-package access to playable controller internals. */
 public final class PlayableSpriteInternalAccess {
-    /** The frame whose tiles this player needs: a borrowed charge pose, otherwise its mapping frame. */
+    /** The frame whose tiles this player needs: a borrowed charge or host-object pose, otherwise its mapping frame. */
     public static int drawnMappingFrame(AbstractPlayableSprite player) {
         int charge = ChargePose.frame(player);
-        return charge >= 0 ? charge : player.getMappingFrame();
+        return charge >= 0 ? charge
+                : PlayableSpriteRuntimeServices.resolveDrawnMappingFrame(player, player.getMappingFrame());
     }
 
     /** Original team position, independent of the current Heroes leader. Scripted bodies have no slot. */

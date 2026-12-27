@@ -122,7 +122,7 @@ public class LaunchProfileStore {
                 LOGGER.warning("Invalid custom team for " + entry.gameId + ": " + invalid.getMessage());
             }
         }
-        return profile.sanitizedFor(entry, patchMainCharacters(entry));
+        return sanitize(profile, entry);
     }
 
     /**
@@ -152,8 +152,19 @@ public class LaunchProfileStore {
     }
 
     public LaunchProfile sanitize(LaunchProfile profile, MasterTitleScreen.GameEntry entry) {
-        return Objects.requireNonNull(profile, "profile")
+        var result = Objects.requireNonNull(profile, "profile")
                 .sanitizedFor(entry, patchMainCharacters(entry));
+        // Changing the leader can leave followers from the previous team.
+        if (!result.sidekickCodes().isEmpty() && result.mainCharacter().contains(":")) {
+            var leader = CharacterKey.parsePersisted(result.mainCharacter());
+            var definition = patchCharacterRegistries.getOrDefault(entry,
+                    com.openggf.game.PlayableCharacterRegistry.empty()).find(leader);
+            if (definition.isPresent()
+                    && definition.get().behavesLike() == com.openggf.game.PlayerCharacter.SONIC_ALONE) {
+                return result.withSidekicks("none");
+            }
+        }
+        return result;
     }
 
     public LaunchProfile withNext(LaunchProfile profile, LaunchProfile.Row row,

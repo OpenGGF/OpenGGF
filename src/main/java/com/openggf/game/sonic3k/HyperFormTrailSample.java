@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k;
 
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 
 /**
  * ROM {@code Obj_HyperSonicKnux_Trail} history selection. Position and the
@@ -32,7 +33,7 @@ public record HyperFormTrailSample(
                 player.getCentreX(framesBehind),
                 player.getCentreY(framesBehind),
                 player.getArtTileAttributeHistory(framesBehind),
-                player.getMappingFrame(),
+                PlayableSpriteInternalAccess.drawnMappingFrame(player),
                 player.getRenderHFlip(),
                 player.getRenderVFlip(),
                 player.getPriorityBucket());

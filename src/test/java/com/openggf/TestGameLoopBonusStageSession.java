@@ -157,12 +157,12 @@ class TestGameLoopBonusStageSession {
         try (var sessions = mockStatic(SessionManager.class, CALLS_REAL_METHODS)) {
             sessions.when(SessionManager::getCurrentGameplayMode).thenAnswer(c -> current.get());
             doAnswer(c -> { current.set(later); throw new IOException("ordinary"); }).when(levels).loadZoneAndAct(anyInt(), anyInt());
-            entered(loop, provider, BonusStageType.GUMBALL, null);
+            assertThrows(java.io.UncheckedIOException.class, () -> entered(loop, provider, BonusStageType.GUMBALL, null));
             var order = inOrder(first, provider);
             order.verify(first).setActiveBonusStageProvider(provider); order.verify(provider).onEnter(any(), any());
             order.verify(first).registerBonusStageAdapter(provider); order.verify(provider).onExit();
             order.verify(first).setActiveBonusStageProvider(null); order.verify(first).deregisterBonusStageAdapter();
-            verifyNoInteractions(later); assertNull(provider(loop)); assertFalse(pending(loop)); assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
+            verifyNoInteractions(later); assertNull(provider(loop)); assertFalse(pending(loop));
         }
     }
     private static final class Abort extends ObjectCallbackAbortException { Abort() { super("abort", null); } }

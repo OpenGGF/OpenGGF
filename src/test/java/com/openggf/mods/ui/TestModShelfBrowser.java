@@ -72,7 +72,7 @@ class TestModShelfBrowser {
         });
         open(new Snapshot(List.of(shown), false, false));
         String read = String.join(" ", page.lines());
-        for (String part : List.of("2.0", "4 KiB", "Requires S2")) assertTrue(read.contains(part), read);
+        for (String part : List.of("v2.0", "<0.1 MB", "Requires Sonic 2", "A short theme")) assertTrue(read.contains(part), read);
         assertEquals(Action.GET, page.actions().getFirst());
         enter(0);
         try {
@@ -166,6 +166,19 @@ class TestModShelfBrowser {
         }
         assertEquals(Result.RELOAD, finish());
         assertEquals(State.INSTALLED, page.selected().entry().state());
+    }
+
+    @Test void detailUsesDecimalMegabytesAndMarksShortenedNames() {
+        var update = new Entry("theme", Source.REVIEWED_DATA, Kind.MUSIC, "Theme", "Play music", List.of(),
+                "s2", null, List.of(), new Version("2.0", 3_100_000, "b".repeat(64)), OLD, null,
+                State.UPDATE_AVAILABLE, true, "");
+        open(new Snapshot(List.of(update), false, false));
+        String line = page.lines().getFirst();
+        assertTrue(line.contains("v1.0 → v2.0") && line.contains("3.1 MB"), line);
+        assertEquals("More", Action.INFO.caption());
+        assertEquals("Act Practice", DiscoverShelfView.shortened("Act Practice", 100));
+        assertEquals("Zeitrennen auf…", DiscoverShelfView.shortened("Zeitrennen auf der Insel", 91));
+        assertEquals("title…", DiscoverShelfView.shortened("title; more text", 48));
     }
 
     @Test void rollbackAndRemovalNeedExplicitConfirmationEvenOffline() throws Exception {
@@ -267,14 +280,20 @@ class TestModShelfBrowser {
         when(store.screenshot(eq(PHOTO), any())).thenReturn(image);
         when(store.refresh(any())).thenReturn(new Snapshot(List.of(entry(State.WITHDRAWN)), false, false));
         open(new Snapshot(List.of(shown), false, false));
+        enter(page.actions().indexOf(Action.INFO));
+        assertTrue(String.join(" ", page.lines()).contains("theme"));
         enter(page.actions().indexOf(Action.SCREENSHOTS));
         assertEquals(Result.NONE, finish());
         assertSame(image, page.screenshot());
         back();
         assertNull(page.screenshot());
+        assertFalse(page.actions().contains(Action.REFRESH));
+        assertFalse(page.actions().contains(Action.IMPORT));
+        back();
+        page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false);
         enter(page.actions().indexOf(Action.REFRESH));
         assertEquals(Result.RELOAD, finish());
         enter(0);
-        assertEquals(List.of(Action.REMOVE, Action.REFRESH, Action.IMPORT, Action.BACK), page.actions());
+        assertEquals(List.of(Action.REMOVE, Action.INFO, Action.BACK), page.actions());
     }
 }

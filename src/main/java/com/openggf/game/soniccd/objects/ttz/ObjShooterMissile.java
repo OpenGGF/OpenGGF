@@ -19,7 +19,6 @@ import java.util.List;
  * <p>The box test reproduces the routine's flag use exactly: the first compare's borrow is tested, the
  * second runs only on its carry.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 final class ObjShooterMissile extends TtzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** {@code obj.var_2c}, the 16.16 speed the shooter copies into its missile; restored as captured state. */
     private int velocity;

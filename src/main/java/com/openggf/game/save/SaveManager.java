@@ -134,6 +134,10 @@ public final class SaveManager {
 
     /** Blocks until every save operation queued before this call has finished. */
     public void flushPendingWrites() {
+        drainWriter();
+    }
+
+    static void drainWriter() {
         try {
             submitAndWait(() -> null);
         } catch (IOException e) {

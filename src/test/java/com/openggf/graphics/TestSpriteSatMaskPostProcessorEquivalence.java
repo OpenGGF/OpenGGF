@@ -32,14 +32,147 @@ class TestSpriteSatMaskPostProcessorEquivalence {
             for (boolean mask : new boolean[] {false, true}) {
                 for (boolean limits : new boolean[] {false, true}) {
                     List<SpriteSatEntry> expected = LegacyOracle.process(entries, mask, raster, limits);
+                    List<SpriteSatEntry> exact = new ArrayList<>(
+                            SpriteSatMaskPostProcessor.processLogicalExact(entries, mask, raster, limits));
                     List<SpriteSatEntry> actual = new ArrayList<>(
                             SpriteSatMaskPostProcessor.processLogicalReusable(entries, mask, raster, limits));
-                    assertEquals(expected, actual, "round " + round + " mask=" + mask + " limits=" + limits);
+                    assertEquals(expected, exact, "exact round " + round + " mask=" + mask + " limits=" + limits);
+                    assertEquals(expected, actual, "fast/reusable round " + round + " mask=" + mask + " limits=" + limits);
                     cases++;
                 }
             }
         }
         assertEquals(6000, cases);
+    }
+
+    @Test
+    void fastPathAcceptsSafeTablesAndMatchesExactAcrossBoundariesAndModes() {
+        var h40 = SpriteSatMaskPostProcessor.LogicalViewport.fromAligned(SpriteSatMaskPostProcessor.Raster.h40(100, 50, 224));
+        var h32 = SpriteSatMaskPostProcessor.LogicalViewport.fromAligned(SpriteSatMaskPostProcessor.Raster.h32(100, 50, 224));
+        var wide = SpriteSatMaskPostProcessor.LogicalViewport.h40(100, 50, 424, 224);
+
+        // 1. Typical sparse gameplay table: HUD group with fragments, clipped piece, ghost, offscreen pieces,
+        // and PRE_MASK_FRONT without any mask marker.
+        var hudFrag1 = new SpriteSatEntry(RenderPriority.MIN,
+                SpriteSatEntry.of(116, 58, 1, 1, 0x200, 0, false, false, true, true).piece(),
+                58, 66, SpritePresentation.Subject.WORLD, null);
+        var hudFrag2 = new SpriteSatEntry(RenderPriority.MIN,
+                SpriteSatEntry.of(124, 58, 1, 1, 0x201, 0, true, false, true, true).piece(),
+                58, 66, SpritePresentation.Subject.WORLD, null);
+        var hudGroup = SpriteSatEntry.of(116, 58, 4, 2, 0, 0, false, false, true, true)
+                .withReplayFragments(List.of(hudFrag1, hudFrag2));
+        var sparse = List.of(
+                hudGroup,
+                SpriteSatEntry.of(160, 44, 2, 3, 0x100, 1, true, false, false, true), // top-clipped at rasterY=50
+                SpriteSatEntry.of(180, 260, 2, 3, 0x110, 2, false, true, false, false), // bottom-clipped at 274
+                SpriteSatEntry.of(40, 100, 2, 2, 0x120, 0, false, false, false, false), // left offscreen
+                SpriteSatEntry.of(460, 100, 2, 2, 0x124, 0, false, false, false, false), // right offscreen on H40, inside on wide
+                SpriteSatEntry.of(200, 120, 4, 2, 0x130, 1, false, false, false, false).clipRect(1, 2, 0, 2),
+                SpriteSatEntry.of(220, 140, 2, 2, 0x140, 0, false, false, false, false)
+                        .withMaskReplayRole(SpriteMaskReplayRole.PRE_MASK_FRONT),
+                SpriteSatEntry.of(100 - 128, 160, 2, 2, 0x150, 0, false, false, false, false) // ghost at rawX=0 never arms/masks
+                        .withGhost(new SpriteSatEntry.Ghost(0.5f, true)),
+                SpriteSatEntry.of(240, 180, 2, 2, 0x7C0, 0, false, false, false, false) // trailing $07C0 with no companion
+        );
+        for (var viewport : List.of(h40, h32, wide)) {
+            for (boolean mask : new boolean[] {false, true}) {
+                for (boolean limits : new boolean[] {false, true}) {
+                    org.junit.jupiter.api.Assertions.assertTrue(
+                            SpriteSatMaskPostProcessor.acceptsFastPathForTest(sparse, mask, viewport, limits),
+                            "expected fast path for sparse table viewport=" + viewport.width() + " mask=" + mask + " limits=" + limits);
+                    assertMatchesExactAndOracle(sparse, mask, viewport, limits, "sparse");
+                }
+            }
+        }
+
+        // 2. More than 80 sprites (> table cap) with interleaved ghosts, staying under per-band limits.
+        var over80 = new ArrayList<SpriteSatEntry>();
+        for (int i = 0; i < 95; i++) {
+            int y = 50 + (i % 28) * 8;
+            int x = 110 + (i / 28) * 24;
+            over80.add(SpriteSatEntry.of(x, y, 2, 1, 0x100 + i, 0, false, false, false, false));
+            if (i % 15 == 0) {
+                over80.add(SpriteSatEntry.of(x + 8, y, 2, 1, 0x300 + i, 1, false, false, false, false)
+                        .withGhost(new SpriteSatEntry.Ghost(0.4f, false)));
+            }
+        }
+        for (var viewport : List.of(h40, wide)) {
+            for (boolean limits : new boolean[] {false, true}) {
+                org.junit.jupiter.api.Assertions.assertTrue(
+                        SpriteSatMaskPostProcessor.acceptsFastPathForTest(over80, true, viewport, limits));
+                assertMatchesExactAndOracle(over80, true, viewport, limits, "over80");
+            }
+        }
+
+        // 3. S2 pause/title-style explicit X=0 mask sprite (x = rasterX - 128) and native 9-bit wrap (x = rasterX + 384).
+        var s2ExplicitMask = List.of(
+                SpriteSatEntry.of(120, 80, 2, 2, 0x100, 0, false, false, false, true),
+                SpriteSatEntry.of(100 - 128, 80, 2, 2, 0x104, 0, false, false, false, false),
+                SpriteSatEntry.of(160, 80, 2, 2, 0x108, 0, false, false, false, false));
+        org.junit.jupiter.api.Assertions.assertFalse(
+                SpriteSatMaskPostProcessor.acceptsFastPathForTest(s2ExplicitMask, false, h40, true));
+        assertMatchesExactAndOracle(s2ExplicitMask, false, h40, true, "s2ExplicitMask");
+        assertMatchesExactAndOracle(s2ExplicitMask, false, wide, false, "s2ExplicitMaskWide");
+
+        var wrapMask = List.of(
+                SpriteSatEntry.of(120, 80, 2, 2, 0x100, 0, false, false, false, true),
+                SpriteSatEntry.of(100 + 384, 80, 2, 2, 0x104, 0, false, false, false, false), // biasedX=512 -> rawX=0 on H40, 512 on wide
+                SpriteSatEntry.of(160, 80, 2, 2, 0x108, 0, false, false, false, false));
+        org.junit.jupiter.api.Assertions.assertFalse(
+                SpriteSatMaskPostProcessor.acceptsFastPathForTest(wrapMask, false, h40, true));
+        org.junit.jupiter.api.Assertions.assertTrue(
+                SpriteSatMaskPostProcessor.acceptsFastPathForTest(wrapMask, false, wide, true));
+        assertMatchesExactAndOracle(wrapMask, false, h40, true, "wrapMaskH40");
+        assertMatchesExactAndOracle(wrapMask, false, wide, true, "wrapMaskWide");
+
+        // 4. S3K $07C0 mask sprite + companion + PRE_MASK_FRONT shell.
+        var s3kMask = List.of(
+                SpriteSatEntry.of(120, 80, 2, 2, 0x100, 0, false, false, false, true),
+                SpriteSatEntry.of(140, 80, 1, 2, 0x7C0, 0, false, false, false, false),
+                SpriteSatEntry.of(148, 80, 1, 2, 0x104, 0, false, false, false, false),
+                SpriteSatEntry.of(160, 80, 2, 2, 0x108, 0, false, false, false, false),
+                SpriteSatEntry.of(128, 80, 2, 2, 0x10C, 0, false, false, false, true)
+                        .withMaskReplayRole(SpriteMaskReplayRole.PRE_MASK_FRONT));
+        org.junit.jupiter.api.Assertions.assertFalse(
+                SpriteSatMaskPostProcessor.acceptsFastPathForTest(s3kMask, true, h40, true));
+        org.junit.jupiter.api.Assertions.assertTrue(
+                SpriteSatMaskPostProcessor.acceptsFastPathForTest(s3kMask, false, h40, true));
+        assertMatchesExactAndOracle(s3kMask, true, h40, true, "s3kMaskOn");
+        assertMatchesExactAndOracle(s3kMask, false, h40, true, "s3kMaskOff");
+
+        // 5. > 20 sprites on one line (line sprite cap) and >= 320px (pixel cap + carry-armed next line).
+        var over20 = new ArrayList<SpriteSatEntry>();
+        for (int i = 0; i < 22; i++) {
+            over20.add(SpriteSatEntry.of(110 + i * 8, 90, 1, 1, 0x100 + i, 0, false, false, false, false));
+        }
+        org.junit.jupiter.api.Assertions.assertFalse(
+                SpriteSatMaskPostProcessor.acceptsFastPathForTest(over20, false, h40, true));
+        org.junit.jupiter.api.Assertions.assertTrue(
+                SpriteSatMaskPostProcessor.acceptsFastPathForTest(over20, false, h40, false));
+        assertMatchesExactAndOracle(over20, false, h40, true, "over20Limited");
+        assertMatchesExactAndOracle(over20, false, h40, false, "over20Unlimited");
+
+        // Exactly 320px (40 tiles) on line 90 arms carry for line 91 (where an X=0 sprite sits).
+        var exact320 = new ArrayList<SpriteSatEntry>();
+        for (int i = 0; i < 10; i++) {
+            exact320.add(SpriteSatEntry.of(110 + i * 24, 90, 4, 1, 0x100 + i, 0, false, false, false, false));
+        }
+        exact320.add(SpriteSatEntry.of(120, 98, 2, 2, 0x200, 0, false, false, false, false));
+        org.junit.jupiter.api.Assertions.assertFalse(
+                SpriteSatMaskPostProcessor.acceptsFastPathForTest(exact320, false, h40, true));
+        assertMatchesExactAndOracle(exact320, false, h40, true, "exact320");
+    }
+
+    private static void assertMatchesExactAndOracle(List<SpriteSatEntry> entries, boolean mask,
+                                                    SpriteSatMaskPostProcessor.LogicalViewport viewport,
+                                                    boolean limits, String label) {
+        List<SpriteSatEntry> expected = LegacyOracle.process(entries, mask, viewport, limits);
+        List<SpriteSatEntry> exact = new ArrayList<>(
+                SpriteSatMaskPostProcessor.processLogicalExact(entries, mask, viewport, limits));
+        List<SpriteSatEntry> actual = new ArrayList<>(
+                SpriteSatMaskPostProcessor.processLogicalReusable(entries, mask, viewport, limits));
+        assertEquals(expected, exact, label + " exact");
+        assertEquals(expected, actual, label + " fast/reusable");
     }
 
     private static List<SpriteSatEntry> randomTable(Random random, int round) {

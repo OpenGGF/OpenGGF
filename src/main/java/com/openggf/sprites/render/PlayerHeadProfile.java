@@ -49,25 +49,22 @@ public final class PlayerHeadProfile {
     }
     /** Object identity follows actual mapped ROM pixels, excluding unrelated shared-bank slots. */
     public static String fingerprint(com.openggf.level.render.SpriteSheet<?> art) {
-        try {
-            MessageDigest digest=MessageDigest.getInstance("SHA-256");
-            byte[] pixels=new byte[com.openggf.level.Pattern.PATTERN_SIZE_IN_MEM];
-            put(digest,art.getFrameCount());
-            for(int frame=0;frame<art.getFrameCount();frame++) {
-                var pieces=art.getFrame(frame).pieces(); put(digest,pieces.size());
-                for(var p:pieces) {
-                    for(int value:new int[]{p.xOffset(),p.yOffset(),p.widthTiles(),p.heightTiles(),
-                            p.hFlip()?1:0,p.vFlip()?1:0}) put(digest,value);
-                    for(int index=p.tileIndex();index<p.tileIndex()+p.widthTiles()*p.heightTiles();index++) {
-                        if(index<0||index>=art.getPatterns().length) return "";
-                        var pattern=art.getPatterns()[index];
-                        if(pattern==null) return "";
-                        putPixels(digest,pattern,pixels);
-                    }
+        var digest = new ArtDigest();
+        digest.put(art.getFrameCount());
+        for(int frame=0;frame<art.getFrameCount();frame++) {
+            var pieces=art.getFrame(frame).pieces(); digest.put(pieces.size());
+            for(var p:pieces) {
+                digest.put(p.xOffset()); digest.put(p.yOffset()); digest.put(p.widthTiles()); digest.put(p.heightTiles());
+                digest.put(p.hFlip()?1:0); digest.put(p.vFlip()?1:0);
+                for(int index=p.tileIndex();index<p.tileIndex()+p.widthTiles()*p.heightTiles();index++) {
+                    if(index<0||index>=art.getPatterns().length) return "";
+                    var pattern=art.getPatterns()[index];
+                    if(pattern==null) return "";
+                    digest.put(pattern);
                 }
             }
-            return HexBytes.format(digest.digest());
-        } catch(NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+        }
+        return digest.finish();
     }
     private static List<PlayerHeadProfile> loadAll() {
         var profiles=new ArrayList<>(List.of(load("s1"),load("s2"),load("s3k")));
@@ -83,41 +80,61 @@ public final class PlayerHeadProfile {
     }
     /** Excludes virtual bank addresses/palette context, so duplicate-character banks share metadata safely. */
     public static String fingerprint(SpriteArtSet art) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] pixels = new byte[com.openggf.level.Pattern.PATTERN_SIZE_IN_MEM];
-            put(digest, art.artTiles().length);
-            for (var pattern : art.artTiles()) putPixels(digest, pattern, pixels);
-            put(digest, art.mappingFrames().size());
-            for (var frame : art.mappingFrames()) {
-                put(digest, frame.pieces().size());
-                for (var p : frame.pieces()) {
-                    for (int value : new int[]{p.xOffset(), p.yOffset(), p.widthTiles(), p.heightTiles(),
-                            p.tileIndex(), p.hFlip() ? 1 : 0, p.vFlip() ? 1 : 0, p.paletteIndex(), p.priority() ? 1 : 0}) put(digest, value);
-                }
+        var digest = new ArtDigest();
+        digest.put(art.artTiles().length);
+        for (var pattern : art.artTiles()) digest.put(pattern);
+        digest.put(art.mappingFrames().size());
+        for (var frame : art.mappingFrames()) {
+            digest.put(frame.pieces().size());
+            for (var p : frame.pieces()) {
+                digest.put(p.xOffset()); digest.put(p.yOffset()); digest.put(p.widthTiles()); digest.put(p.heightTiles());
+                digest.put(p.tileIndex()); digest.put(p.hFlip() ? 1 : 0); digest.put(p.vFlip() ? 1 : 0);
+                digest.put(p.paletteIndex()); digest.put(p.priority() ? 1 : 0);
             }
-            put(digest, art.dplcFrames().size());
-            for (var frame : art.dplcFrames()) {
-                put(digest, frame.requests().size());
-                for (var request : frame.requests()) {
-                    put(digest, request.startTile()); put(digest, request.count()); put(digest, request.destinationOffset());
-                }
+        }
+        digest.put(art.dplcFrames().size());
+        for (var frame : art.dplcFrames()) {
+            digest.put(frame.requests().size());
+            for (var request : frame.requests()) {
+                digest.put(request.startTile()); digest.put(request.count()); digest.put(request.destinationOffset());
             }
-            return HexBytes.format(digest.digest());
-        } catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+        }
+        return digest.finish();
     }
     /**
-     * Digests one tile's 64 row-major low-nibble pixels as a single update. The bytes match a
-     * per-pixel {@code getPixel(x, y) & 15} walk; one update per tile keeps a renderer's
-     * construction (repeated on every level load) from making thousands of per-byte calls.
+     * SHA-256 over big-endian ints and tiles of 64 row-major low-nibble pixels. The bytes are
+     * gathered first: every level load digests each player's art again, and on Android each
+     * {@link MessageDigest#update} is a native call however few bytes it carries.
      */
-    private static void putPixels(MessageDigest digest, com.openggf.level.Pattern pattern, byte[] pixels) {
-        pattern.copyInto(pixels, 0);
-        for (int i = 0; i < pixels.length; i++) pixels[i] &= 15;
-        digest.update(pixels);
-    }
-    private static void put(MessageDigest digest, int value) {
-        for (int shift = 24; shift >= 0; shift -= 8) digest.update((byte) (value >>> shift));
+    private static final class ArtDigest {
+        private final MessageDigest digest;
+        private final byte[] buffer = new byte[8192];
+        private int size;
+        ArtDigest() {
+            try { digest = MessageDigest.getInstance("SHA-256"); }
+            catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+        }
+        void put(int value) {
+            reserve(4);
+            for (int shift = 24; shift >= 0; shift -= 8) buffer[size++] = (byte) (value >>> shift);
+        }
+        void put(com.openggf.level.Pattern pattern) {
+            int end = reserve(com.openggf.level.Pattern.PATTERN_SIZE_IN_MEM);
+            pattern.copyInto(buffer, size);
+            while (size < end) buffer[size++] &= 15;
+        }
+        String finish() {
+            flush();
+            return HexBytes.format(digest.digest());
+        }
+        private int reserve(int bytes) {
+            if (buffer.length - size < bytes) flush();
+            return size + bytes;
+        }
+        private void flush() {
+            digest.update(buffer, 0, size);
+            size = 0;
+        }
     }
     private static PlayerHeadProfile load(String id) {
         String resource = "/presentation/heads/" + id + ".txt";

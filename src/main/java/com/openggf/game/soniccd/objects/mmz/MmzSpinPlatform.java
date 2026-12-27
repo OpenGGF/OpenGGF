@@ -26,7 +26,6 @@ import java.util.List;
  * Both are children-by-copy: a child ($FF secondary subtype) deletes itself when its parent is gone or has moved.
  * Only parents run CheckObjectDespawn2, against their origin X.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzSpinPlatform extends MmzObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** off_20D53C (spin_platform_1.asm:318-331; off_20EFE8, spin_platform_3.asm:152-165): per secondary subtype the children as (dx, dy). */
