@@ -28,7 +28,8 @@ final class AdminEndpoint implements AutoCloseable {
     private static final int MAX_OPERATOR_TEXT = 500;
     private static final java.util.regex.Pattern FINGERPRINT =
             java.util.regex.Pattern.compile("[0-9a-f]{64}");
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = new ObjectMapper()
+            .enable(com.fasterxml.jackson.databind.DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
 
     private final MasterConfig config;
     private final MasterServer master;
@@ -87,7 +88,7 @@ final class AdminEndpoint implements AutoCloseable {
         }
         try {
             Map<String, Object> body = body(exchange);
-            String fingerprint = requiredString(body, "fingerprint");
+            String fingerprint = fingerprint(body);
             String type = requiredString(body, "type");
             String reason = requiredString(body, "reason");
             if (!("BAN".equals(type) || "TIMEOUT".equals(type))) {
@@ -673,8 +674,8 @@ final class AdminEndpoint implements AutoCloseable {
             if (!(enabledValue instanceof Boolean enabled)) {
                 throw new IllegalArgumentException("enabled must be boolean");
             }
-            runBroker(() -> master.broker().setAttackMode(enabled));
             appendAudit("attack-mode", Boolean.toString(enabled), System.currentTimeMillis());
+            runBroker(() -> master.broker().setAttackMode(enabled));
             respond(exchange, 200, "ok");
         } catch (IllegalArgumentException e) {
             respond(exchange, 400, e.getMessage());
@@ -715,7 +716,9 @@ final class AdminEndpoint implements AutoCloseable {
             throw new IllegalArgumentException("request body too large");
         }
         try {
-            return JSON.readValue(bytes, new TypeReference<>() { });
+            Map<String, Object> decoded = JSON.readValue(bytes, new TypeReference<>() { });
+            if (decoded == null) throw new IllegalArgumentException("expected JSON object");
+            return decoded;
         } catch (com.fasterxml.jackson.core.JacksonException e) {
             throw new IllegalArgumentException("invalid JSON body", e);
         }
@@ -734,7 +737,9 @@ final class AdminEndpoint implements AutoCloseable {
         if (!(value instanceof Number number)) {
             throw new IllegalArgumentException(key + " must be numeric");
         }
-        return number.longValue();
+        long hours = new java.math.BigDecimal(number.toString()).longValueExact();
+        if (hours < 0) throw new IllegalArgumentException("negative duration");
+        return hours;
     }
 
     private void runBroker(Runnable action) {

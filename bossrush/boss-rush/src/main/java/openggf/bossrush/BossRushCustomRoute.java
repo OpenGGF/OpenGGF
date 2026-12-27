@@ -320,17 +320,20 @@ final class BossRushCustomRoute {
         }
     }
 
-    /** Loads persisted per-character custom route unit IDs from scene storage. */
-    static Map<Character, List<String>> loadAll(SceneStorage storage) {
+    record LoadedRoutes(Map<Character, List<String>> routes, boolean writable) { }
+
+    static LoadedRoutes loadAll(SceneStorage storage) {
         var routes = new EnumMap<Character, List<String>>(Character.class);
         if (storage == null) {
-            return routes;
+            return new LoadedRoutes(routes, false);
         }
         String raw;
         try {
-            raw = storage.read(STORAGE_FILE).orElse("");
+            var input = storage.read(STORAGE_FILE);
+            if (input.isEmpty()) return new LoadedRoutes(routes, !storage.list().contains(STORAGE_FILE));
+            raw = input.get();
         } catch (UncheckedIOException unavailable) {
-            return routes;
+            return new LoadedRoutes(routes, false);
         }
         for (String line : raw.split("\\R")) {
             String trimmed = line.trim();
@@ -350,7 +353,7 @@ final class BossRushCustomRoute {
             }
             routes.put(runner, List.copyOf(parsed));
         }
-        return routes;
+        return new LoadedRoutes(routes, true);
     }
 
     /** Persists per-character custom route unit IDs to scene storage. */

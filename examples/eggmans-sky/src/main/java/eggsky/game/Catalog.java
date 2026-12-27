@@ -177,9 +177,9 @@ public final class Catalog {
         tech(T_HULL, "hull", "Hull Plating", "+25 hull per level", 5, 80, METAL_PLATING, 1, 0);
         tech(T_SHIELD, "shield", "Egg Barrier", "Personal shield; faster recharge", 4, 120, SODIUM, 40, 0);
         tech(T_LIFE, "life", "Life Support Tank", "+30% life support", 4, 90, OXYGEN, 30, 0);
-        tech(T_HAZARD, "hazard", "Hazard Shielding", "Hazards drain 25% slower", 4, 110, SODIUM, 30, 0);
+        tech(T_HAZARD, "hazard", "Hazard Shielding", "Hazards drain 20% slower", 4, 110, SODIUM, 30, 0);
         tech(T_BEAM, "beam", "Mining Laser Power", "Mine 35% faster", 5, 100, CHROMATIC_METAL, 15, 0);
-        tech(T_COOLER, "cooler", "Laser Coolant", "Laser heats 30% slower", 4, 80, COBALT, 10, 0);
+        tech(T_COOLER, "cooler", "Laser Coolant", "Laser heats 22% slower", 4, 80, COBALT, 10, 0);
         tech(T_SCANNER, "scanner", "Scanner Range", "Wider scan pulse, faster analysis", 4, 70, CARBON, 60, 0);
         tech(T_SURVEY, "survey", "Survey Bonus", "+40% rings from discoveries", 4, 140, CHROMATIC_METAL, 20, 0);
         tech(T_JETS, "jets", "Hover Jets", "+35% jet energy", 4, 90, DIHYDROGEN, 40, 0);

@@ -7565,6 +7565,14 @@
       "reviewed": false
     }
   },
+  "mutator.menu.continue_unsaved": "No se han podido guardar los ajustes. ¿Continuar sin guardar?",
+  "@mutator.menu.continue_unsaved": {
+    "x-openggf": {
+      "sourceHash": "da9214fcc711c359a922e1b2b32832992a2c93c9cee0105720f4edf30f332a05",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6": "Error al guardar. Se conserva el borrador; reintenta.",
   "@mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6": {
     "x-openggf": {
@@ -12170,6 +12178,62 @@
     "x-openggf": {
       "sourceHash": "87d15b81c7227ce510f2ec1c9d6964ffd57bf08cc7ca547965d734ad69a58ffb",
       "origin": "claude-haiku-5-5",
+      "reviewed": false
+    }
+  },
+  "hub.previous_exit.page_caps": "OPENGGF SE CERRÓ",
+  "@hub.previous_exit.page_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "340c94ea500511468b362f4c3e9ab8e25d49676a2c72478ef9ae5e77aecda9cf",
+      "reviewed": false
+    }
+  },
+  "hub.previous_exit.title_caps": "TRAS UN ERROR",
+  "@hub.previous_exit.title_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "3263541294b59cec9e72267674f8999c0346a6b91db809046ab13b2850c508c5",
+      "reviewed": false
+    }
+  },
+  "hub.previous_exit.detail": "OpenGGF se cerró tras un error la última vez. Se guardó un informe: {report}",
+  "@hub.previous_exit.detail": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "563e0e2139d50fa78144e282de0a449afbaa7f477ec4c4e5a6051045339cf98a",
+      "reviewed": false
+    }
+  },
+  "hub.mod_fault.page_caps": "MOD DETENIDO",
+  "@hub.mod_fault.page_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "c7a3520216b2b2334b15f4409a3283b8c01d6d040bc168003d7baae1919ba69d",
+      "reviewed": false
+    }
+  },
+  "hub.mod_fault.title_caps": "MOD DESACTIVADO",
+  "@hub.mod_fault.title_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "3eaaf043de81914068391063a869900fdd89189bbdb78c67a7fd183c9c90b02f",
+      "reviewed": false
+    }
+  },
+  "hub.mod_fault.detail": "{mod} dejó de funcionar, así que se desactivó. Se guardó un informe: {report}",
+  "@hub.mod_fault.detail": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "f92ff2c9b91f1f1a9758d3ae5b31d903aa59b5ded545595c1a8b649e6f57cd57",
+      "reviewed": false
+    }
+  },
+  "hub.mod_fault.detail_unsaved": "{mod} dejó de funcionar, así que se desactivó. No se pudo guardar el informe; está en el registro.",
+  "@hub.mod_fault.detail_unsaved": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "5cc75dbd30733333cda9362e0d5f1a378f4e1e0b091bd3f04358f27674c4ba45",
       "reviewed": false
     }
   },
@@ -34084,6 +34148,88 @@
     "x-openggf": {
       "sourceHash": "2dd11b81871cda59cdb3aefb5a6d49f54f96bc3d1aef8a94d7354b941776407b",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "performance.title": "Informe de rendimiento",
+  "@performance.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e540323506f5449d53437fbf48ed5065261e8c54d58b6a5169c787b1445d1d1d",
+      "reviewed": false
+    }
+  },
+  "performance.note": "Medir 30 segundos de juego",
+  "@performance.note": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2c7d5ad6ecd9cf20379967d71306a1098e4079b16dc42f872c0fdc0d5dedbc2e",
+      "reviewed": false
+    }
+  },
+  "performance.explain": "Juega 30 segundos donde el juego vaya lento. El informe indica qué dispositivo usas y a qué velocidad fue el juego. No se envía nada si no lo compartes.",
+  "@performance.explain": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7fd1811dab695c2f9f1bccb4062df6be6a8e24fb2c5b48d7d9c522d0ff82218a",
+      "reviewed": true,
+      "translationHash": "a54776fc3282162c0dabd62c7148d8e3a89fccc5cf33686db37b8795aa587938",
+      "reviewer": "OpenAI Codex GPT-6.3 Astra and Gemini 4 Neon, accepted by OpenAI Codex GPT-6.3 Astra"
+    }
+  },
+  "performance.share": "Compartir informe",
+  "@performance.share": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "256f970a762f061683f993be696db5c75a97f38d360d22317adace0489a2956e",
+      "reviewed": false
+    }
+  },
+  "performance.start": "Iniciar informe",
+  "@performance.start": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "18c3ff321bfd3bab79ea74bbedbb20a1a64b8fc1d01e2763052f388745c8b663",
+      "reviewed": false
+    }
+  },
+  "performance.back": "Atrás",
+  "@performance.back": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f414eb822a2d8e8827e00c5def0b06335113e1701e8d75bd548ea82fd6833091",
+      "reviewed": false
+    }
+  },
+  "performance.cancel": "Cancelar informe",
+  "@performance.cancel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a492e7a1f04c13a4a4b9db01862aab9b17493ca3add8e555976d980587bad2f0",
+      "reviewed": false
+    }
+  },
+  "performance.running": "Informe {seconds} s",
+  "@performance.running": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bfe67a7b969d347a4e31df8ae2c8ce3911640275f41f2326cb0816a6476b1c2a",
+      "reviewed": false
+    }
+  },
+  "performance.ready": "Informe listo. Pausa para compartirlo.",
+  "@performance.ready": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d2488fcdbfab3c78ce8f781b63335dada5f2fdaec29de883f16e5a519a8aee2",
+      "reviewed": false
+    }
+  },
+  "performance.failed": "No se pudo guardar el informe.",
+  "@performance.failed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7213f60c5275e2287566afff1a69b7b9ce1134e3392302f6b53ee13f684d8edd",
       "reviewed": false
     }
   }

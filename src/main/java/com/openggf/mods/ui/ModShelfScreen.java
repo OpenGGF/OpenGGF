@@ -83,6 +83,7 @@ final class ModShelfScreen implements AutoCloseable {
                     }
                     case WAITING_FOR_UPDATE -> text("menu.mods.discover.waiting");
                     case NEEDS_GAME -> needs(entry.needs());
+                    case NEEDS_MOD -> text("menu.mods.catalogue.needs", Map.of("game", entry.needs()));
                     case NOT_ON_THIS_DEVICE -> text("menu.mods.discover.device");
                     case NEEDS_NEWER_ENGINE -> text("menu.mods.discover.newer");
                     case ID_CONFLICT -> text("menu.mods.catalogue.conflict");

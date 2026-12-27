@@ -337,6 +337,7 @@ final class ModShelfBrowser implements AutoCloseable {
             case NOT_OFFICIAL, BAD_DOWNLOAD -> text("menu.mods.discover.invalid");
             case WITHDRAWN -> text("menu.mods.catalogue.withdrawnNote");
             case NOT_SUPPORTED -> text("mutator.menu.not_supported_here");
+            case NEEDS_MOD -> text("menu.mods.missing_dependency", Map.of("id", error.needs()));
             case BUSY -> text("menu.mods.catalogue.inUse");
             case STORAGE, CHANGED, CANCELLED -> text("menu.mods.catalogue.retry");
         };
@@ -376,6 +377,7 @@ final class ModShelfBrowser implements AutoCloseable {
             if (!"any".equals(game)) paragraphs.add(text("menu.mods.catalogue.needs", Map.of("game", gameBadgeText(game))));
             if (detail.state() == State.WITHDRAWN) paragraphs.add(text("menu.mods.catalogue.withdrawnNote"));
             else if (detail.state() == State.ID_CONFLICT) paragraphs.add(text("menu.mods.catalogue.blocked"));
+            else if (detail.state() == State.NEEDS_MOD) paragraphs.add(text("menu.mods.missing_dependency", Map.of("id", detail.needs())));
             else if (detail.state() != State.NEEDS_GAME && !detail.needs().isBlank()) paragraphs.add(list.selected().row(false, snapshot, Map.of()).state() + " · " + detail.needs());
             else if (detail.state() == State.WAITING_FOR_UPDATE) paragraphs.add(text("menu.mods.discover.waiting"));
             if (snapshot.expired()) paragraphs.add(text("menu.mods.catalogue.old"));

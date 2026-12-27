@@ -235,6 +235,10 @@ public final class InviteCodeView {
     }
 
     /** Masks the code and forgets a pending reveal; the owner calls this when the window loses focus. */
+    void hideDisclosureOnly() {
+        if (revealed || revealRequestedAt >= 0 || shown.code() != null) hide();
+    }
+
     public void hide() {
         notice = LocalizedText.Message.empty();
         noticeWarning = false;

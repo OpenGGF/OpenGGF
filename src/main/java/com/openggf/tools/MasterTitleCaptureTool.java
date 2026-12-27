@@ -127,6 +127,8 @@ public final class MasterTitleCaptureTool {
                 new Scene("67-standalone-action-unavailable", List.of(GLFW_KEY_TAB), 20),
                 // A mod's code failed in play and the engine turned it off (ModFaultReports notice).
                 new Scene("68-mod-fault-page", List.of(), 20),
+                // The launch after a fault closed OpenGGF (FatalExitReport marker).
+                new Scene("69-previous-exit-page", List.of(), 20),
                 // Frame sequences (0 starts recording): the hub slide, Settings > Display moving
                 // down nine rows past the list edge, and a Controls rebind (listen, key, updated row).
                 new Scene("seq-hub-slide", List.of(0, right), 14),
@@ -252,6 +254,8 @@ public final class MasterTitleCaptureTool {
                 for (int i = 0; i < 20; i++) screen.update(input);
                 if (scene.name().contains("standalone")) screen.setSelectedIndexForTest(3);
                 if (scene.name().contains("not-found")) screen.showRomLoadError("s2");
+                if (scene.name().contains("previous-exit")) screen.showPreviousExit(
+                        "~/OpenGGF/crash-reports/crash-20261226-181500-123.txt");
                 if (scene.name().contains("mod-fault")) screen.showModFault("s2", "Slay the Robotnik",
                         "~/OpenGGF/crash-reports/crash-20261226-181500-123.txt");
                 final long seqWindow = window;

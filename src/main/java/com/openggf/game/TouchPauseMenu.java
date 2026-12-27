@@ -3,18 +3,32 @@ package com.openggf.game;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.graphics.PixelFont;
+import com.openggf.platform.PerformanceReport;
 import com.openggf.i18n.UiMessages;
 import java.util.List;
 
 /** Touch-host pause panel and its confirmation, with one geometry for drawing and taps. */
 public final class TouchPauseMenu {
-    public enum Action { NONE, RESUME, SETTINGS, LEAVE }
+    public enum Action { NONE, RESUME, SETTINGS, LEAVE, SHARE }
 
     private static final int WIDTH = 216;
     private static final int ROW_HEIGHT = 26;
     private static final int PAD = 12;
     private boolean confirmingLoss;
+    private final PerformanceReport.ShareOffer offer;
+    private boolean shareAvailable;
     private int selectedRow;
+
+    public TouchPauseMenu() {
+        var host = PerformanceReport.host();
+        offer = host == null ? null : host.pauseOffer();
+        refreshReport();
+    }
+
+    TouchPauseMenu(PerformanceReport.ShareOffer offer) {
+        this.offer = offer;
+        refreshReport();
+    }
 
     public Action choose(int row, boolean suspendable) {
         if (row < 0 || row >= rowCount()) return Action.NONE;
@@ -25,7 +39,8 @@ public final class TouchPauseMenu {
         return switch (row) {
             case 0 -> Action.RESUME;
             case 1 -> Action.SETTINGS;
-            case 2 -> {
+            case 2, 3 -> {
+                if (row == 2 && shareAvailable) yield Action.SHARE;
                 if (!suspendable) {
                     confirmingLoss = true;
                     selectedRow = 0;
@@ -44,6 +59,7 @@ public final class TouchPauseMenu {
     }
 
     public Action update(InputHandler input, int width, boolean suspendable) {
+        refreshReport();
         var point = MenuInput.pointer(input, width, 224);
         if (MenuInput.back(input) || point != null && point.rightPressed()) return back();
         if (point != null && point.leftPressed()) {
@@ -61,6 +77,7 @@ public final class TouchPauseMenu {
     }
 
     public void render(PixelFont font, int width) {
+        refreshReport();
         int x = (width - WIDTH) / 2;
         Layout layout = layout();
         int y = layout.top();
@@ -82,6 +99,8 @@ public final class TouchPauseMenu {
             }
             List<String> labels = confirmingLoss
                     ? List.of(UiMessages.text("touch.pause.stay"), UiMessages.text("touch.pause.main_menu"))
+                    : shareAvailable ? List.of(UiMessages.text("touch.pause.resume"), UiMessages.text("touch.pause.settings"),
+                            UiMessages.text("performance.share"), UiMessages.text("touch.pause.main_menu"))
                     : List.of(UiMessages.text("touch.pause.resume"), UiMessages.text("touch.pause.settings"),
                             UiMessages.text("touch.pause.main_menu"));
             for (int i = 0; i < labels.size(); i++) {
@@ -93,6 +112,7 @@ public final class TouchPauseMenu {
                         : switch (i) {
                             case 0 -> MenuChrome.Icon.PLAY;
                             case 1 -> MenuChrome.Icon.GEAR;
+                            case 2 -> shareAvailable ? MenuChrome.Icon.INFO : MenuChrome.Icon.CARTRIDGE;
                             default -> MenuChrome.Icon.CARTRIDGE;
                         };
                 MenuChrome.icon(font, icon, x + PAD + 9, rowY + 8,
@@ -103,8 +123,14 @@ public final class TouchPauseMenu {
         }
     }
 
+    private void refreshReport() {
+        boolean available = offer != null && offer.available();
+        if (shareAvailable && !available && !confirmingLoss) selectedRow = 0;
+        shareAvailable = available;
+    }
+
     private int rowCount() {
-        return confirmingLoss ? 2 : 3;
+        return confirmingLoss ? 2 : shareAvailable ? 4 : 3;
     }
 
     private Layout layout() {

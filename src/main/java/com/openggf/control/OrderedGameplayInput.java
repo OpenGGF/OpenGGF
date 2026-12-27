@@ -20,7 +20,7 @@ final class OrderedGameplayInput {
     static final class Sample {
         final BitSet previous;
         final BitSet held;
-        final long through;
+        long through;
         Sample(BitSet previous, BitSet held, long through) {
             this.previous = previous; this.held = held; this.through = through;
         }
@@ -44,8 +44,15 @@ final class OrderedGameplayInput {
     private final ArrayDeque<Transition> pending = new ArrayDeque<>();
     private final BitSet observed = new BitSet(CONTROL_COUNT);
     private final BitSet admitted = new BitSet(CONTROL_COUNT);
+    private final BitSet changedScratch = new BitSet(CONTROL_COUNT);
+    private PlayerInputState lastObservedP1;
+    private PlayerInputState lastObservedP2;
     private long sequence;
     private boolean overflow;
+
+    static Sample newReusableSample() {
+        return new Sample(new BitSet(CONTROL_COUNT), new BitSet(CONTROL_COUNT), 0L);
+    }
 
     void observe(int control, boolean down) {
         if (observed.get(control) == down) return;
@@ -58,7 +65,14 @@ final class OrderedGameplayInput {
         } else pending.addLast(new Transition(++sequence, control, down));
     }
     void observePlayers(PlayerInputState p1, PlayerInputState p2) {
-        observePlayer(0, p1); observePlayer(1, p2);
+        if (p1 != lastObservedP1) {
+            observePlayer(0, p1);
+            lastObservedP1 = p1;
+        }
+        if (p2 != lastObservedP2) {
+            observePlayer(1, p2);
+            lastObservedP2 = p2;
+        }
     }
     private void observePlayer(int player, PlayerInputState state) {
         int base = KEY_COUNT + player * PAD_CONTROLS;
@@ -67,14 +81,25 @@ final class OrderedGameplayInput {
         observe(base + 7, state.startHeld());
     }
     Sample sample() {
-        BitSet held = (BitSet) admitted.clone();
-        BitSet changed = new BitSet(CONTROL_COUNT);
+        return sampleInto(new Sample(new BitSet(CONTROL_COUNT), new BitSet(CONTROL_COUNT), 0L));
+    }
+    Sample sampleInto(Sample target) {
+        target.previous.clear();
+        target.previous.or(admitted);
+        target.held.clear();
+        target.held.or(admitted);
         long through = 0;
-        for (Transition event : pending) {
-            if (changed.get(event.control)) break;
-            changed.set(event.control); held.set(event.control, event.down); through = event.sequence;
+        if (!pending.isEmpty()) {
+            changedScratch.clear();
+            for (Transition event : pending) {
+                if (changedScratch.get(event.control)) break;
+                changedScratch.set(event.control);
+                target.held.set(event.control, event.down);
+                through = event.sequence;
+            }
         }
-        return new Sample((BitSet) admitted.clone(), held, through);
+        target.through = through;
+        return target;
     }
     void acknowledge(Sample sample) {
         admitted.clear(); admitted.or(sample.held);
