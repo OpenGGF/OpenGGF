@@ -101,6 +101,11 @@ under the matching area heading; see the
   returning to the title screen keeps its normal colours instead of showing the
   title screen's palette on the background and card frames. Choosing a save
   the game cannot read in Delete mode now leaves it untouched.
+- **Blue Spheres** lets a second player hold Jump without making Tails
+  jump again on landing. Tails follows Sonic's jumps at the right time
+  and reacts to yellow spheres under manual control.
+- **Glowing Spheres** magnets wait the full 30 frames before grabbing
+  you again. Triangle bumpers give you back your midair move.
 - **Blue Spheres and Sonic 3 & Knuckles Competition menus in widescreen:**
   the Blue Spheres menu and results screen, and the Sonic 3 & Knuckles
   Competition menus and results screens, now centre their 4:3 picture inside

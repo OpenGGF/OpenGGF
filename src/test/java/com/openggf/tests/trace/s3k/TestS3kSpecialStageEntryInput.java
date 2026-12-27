@@ -110,8 +110,8 @@ class TestS3kSpecialStageEntryInput {
     @Test
     void heldFinalFadeActionDoesNotBecomeANewPress() throws Exception {
         var frames = neutralFrames(fadeRows + 9);
-        frames.set(OFFSET + fadeRows - 2, input(UP | JUMP, 1, 0, 0));
-        frames.set(OFFSET + fadeRows - 1, input(UP | JUMP, 1, 0, 0));
+        frames.set(OFFSET + fadeRows - 2, input(UP | JUMP, 1, JUMP, 2));
+        frames.set(OFFSET + fadeRows - 1, input(UP | JUMP, 1, JUMP, 2));
         var harness = harness(frames);
         verify(provider).handleInput(0x41, 1 | 0x40);
         verify(provider).handleInput(0x41, 0);
@@ -120,6 +120,7 @@ class TestS3kSpecialStageEntryInput {
 
         assertTrue(harness.capture().started());
         assertEquals(0, harness.capture().jumping(), "physical predecessor already held A");
+        assertEquals(0, provider.getManager().getTailsJumpHeight(), "P2 was already holding B");
         harness.closeHardwareTiming();
     }
 
