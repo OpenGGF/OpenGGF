@@ -321,6 +321,8 @@ class StoreTest(unittest.TestCase):
         self.run_store("withdraw", old, "--go")
         self.run_store("upload", "--go")
         self.run_store("use-key", str(self.backup / "openggf-store-list-spare.pem"), "--go")
+        self.run_store("renew", "--now", "--go")
+        self.assertEqual((4, {"base": "1.1.0"}), self.live())
         more = self.root / "more"
         more.mkdir()
         before = json.loads((self.home / "store.json").read_bytes())["listKeys"]
@@ -341,7 +343,10 @@ class StoreTest(unittest.TestCase):
         good = live.read_bytes()
         live.write_bytes(good + b" ")
         self.assertIn("is not what revision 1 holds", self.refused("upload", "--go"))
-        live.write_bytes(good)
+        self.run_store("restore")
+        self.assertEqual(good + b" ", live.read_bytes(), "only with --go")
+        self.run_store("restore", "--go")
+        self.assertEqual(good, live.read_bytes())
         saved = self.home / "revisions/2/public/404.html"
         saved.write_bytes(b"changed")
         self.assertIn("was changed", self.refused("upload", "--go"))

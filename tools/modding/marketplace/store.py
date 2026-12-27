@@ -13,6 +13,7 @@ has the order to run them in and how to check each one.
     rollback   list the mods of an earlier revision again, as the next revision
     upload     publish the next revision and compare what the site serves
     discard    forget a next revision which was not published
+    restore    put the live revision back when someone else changed the site
     check      compare the live site with the archive (changes nothing)
     renew      give the live list a new expiry date when it is due; the timer runs this
 
@@ -624,6 +625,17 @@ def discard(store, args):
             shutil.rmtree(store.home / "revisions" / str(revision))
 
 
+def send(store, files, revision):
+    host(store.settings).upload(files, f"OpenGGF mods revision {revision}")
+    for delay in (0, 2, 5, 10, 20, 30):
+        time.sleep(delay)
+        try:
+            return compare(store.settings, files)
+        except Stop as late:
+            reason = late
+    raise Stop(f"Uploaded, but not confirmed ({reason}). Run the same command again.")
+
+
 def publish(store, go):
     revision = store.pending
     require(revision, "Nothing is waiting.")
@@ -645,16 +657,7 @@ def publish(store, go):
         print(f"Would publish revision {revision} to {store.settings['url']}. Add --go.")
         return
     store.save(uploading=revision)
-    host(store.settings).upload(files, f"OpenGGF mods revision {revision}")
-    for delay in (0, 2, 5, 10, 20, 30):
-        time.sleep(delay)
-        try:
-            compare(store.settings, files)
-            break
-        except Stop as late:
-            reason = late
-    else:
-        raise Stop(f"Uploaded, but not confirmed ({reason}). Run upload again.")
+    send(store, files, revision)
     del store.settings["uploading"]
     store.save(live=revision)
     print(f"Revision {revision} is live. Every file on the site matches.")
@@ -662,6 +665,17 @@ def publish(store, go):
 
 def upload(store, args):
     publish(store, args.go)
+
+
+def restore(store, args):
+    """The only command which overwrites what someone else put there, and only with what was live before."""
+    require(store.live, "Nothing is published yet.")
+    files, index = store.read(store.live)
+    show(index, index)
+    print(f"{'Putting' if args.go else 'Would put'} revision {store.live} back on {store.settings['url']}.")
+    if args.go:
+        send(store, files, store.live)
+        print("Every file on the site matches.")
 
 
 def check(store, args):
@@ -683,8 +697,8 @@ def renew(store, args):
     """The timer's command. It extends the date of exactly what is live, and stops at anything else."""
     require(store.live, "Nothing is published yet.")
     files, index = store.read(store.live)
-    due = expiry(index) - WINDOW
-    print(f"Revision {store.live} expires {index['expires']}. Renewal starts {stamp(due)}.")
+    due = now() if args.now else expiry(index) - WINDOW
+    print(f"Revision {store.live} expires {index['expires']}. Renewal starts {'now' if args.now else stamp(due)}.")
     waiting = store.pending
     tried = waiting and store.settings.get("uploading") == waiting
     if waiting and (tried or now() >= due):
@@ -726,8 +740,9 @@ def main(arguments=None):
     command(rollback, "rollback", ("revision", {"type": int}))
     command(discard, "discard")
     command(upload, "upload")
+    command(restore, "restore")
     command(check, "check", ("--pins", {"action": "store_true", "help": "print the settings for a build"}), go=False)
-    command(renew, "renew")
+    command(renew, "renew", ("--now", {"action": "store_true", "help": "before it is due, to sign with a changed key"}))
     args = parser.parse_args(arguments)
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))

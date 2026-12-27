@@ -145,7 +145,8 @@ By hand: `openggf-store renew`.
 Nobody loses the store or an installed mod this way, because builds accept every key they know, and
 `marketplace.properties` keeps the old public keys **for good**.
 
-1. **Use the spare**, from the backup. Every build already knows it. Then publish or `renew` as usual.
+1. **Use the spare**, from the backup. Every build already knows it. For the list key, put it to
+   use with `openggf-store renew --now`. For the code key, [publish](#publish) again.
 
        openggf-store use-key /path/to/openggf-store-list-spare.pem
 
@@ -165,12 +166,12 @@ Nobody loses the store or an installed mod this way, because builds accept every
 
 | Problem | Do this |
 |---|---|
-| Someone may have the code key | `use-key` the code spare and publish, then `use-key` the list spare and `renew`. The stolen key is only useful together with a list key and the website, so change the Cloudflare token too |
-| Someone may have the list key | Lock the Cloudflare account, `use-key` the list spare and `renew`. A thief who also has the website can hide or withdraw mods, but not add code |
+| Someone may have the code key | `use-key` the code spare and publish, then `use-key` the list spare and `renew --now`. The stolen key is only useful together with a list key and the website, so change the Cloudflare token too |
+| Someone may have the list key | Lock the Cloudflare account, `use-key` the list spare and `renew --now`. A thief who also has the website can hide or withdraw mods, but not add code |
 | A stolen key should stop counting | **Do not just delete it from `marketplace.properties`.** Players whose saved list or installed mods only that key signed would lose those mods, and Discover would stop with a storage error, because the game can't tell what that list had withdrawn. It needs a developer, a change to the game that handles those players, and a test of it. Until then the rows above keep players safe |
-| Someone may have the website | Change the Cloudflare token, then `openggf-store upload` after a new `renew` or `prepare`. The game refuses lists we did not sign |
-| The computer is gone | Copy `store.json` and `revisions` back to `~/.local/share/openggf-store`, `chmod -R go= ~/.local/share/openggf-store`, then `use-key` with the list key and the code key |
-| The site differs from the archive | Every command stops. Find out who changed it before you do anything else |
+| Someone may have the website | Change the Cloudflare token, then `openggf-store restore` puts back the last list we published. The game refuses lists we did not sign |
+| The computer is gone | Copy `store.json` and `revisions` back to `~/.local/share/openggf-store`, `chmod -R go= ~/.local/share/openggf-store`, then `use-key` with the list key and the code key. If you published after that copy was made, stop and ask: the site is then newer than the archive |
+| The site differs from the archive | Every command stops. Find out who changed it first. If it should not have changed, `openggf-store restore` |
 | The store must close | Empty `marketplace.properties` for the next release. Builds already out keep the last list until it expires, and keep their mods |
 
 ## Rehearse
