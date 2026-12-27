@@ -82,7 +82,7 @@ public class SidekickCpuController {
     private final int swimAscendAnimId;
     private final int swimTiredAnimId;
     private final int duckAnimId;
-    private static final int INPUT_START = 0x20;
+    static final int INPUT_START = 0x20;
     private static final int DIRECTIONAL_INPUT_MASK = AbstractPlayableSprite.INPUT_UP
             | AbstractPlayableSprite.INPUT_DOWN
             | AbstractPlayableSprite.INPUT_LEFT

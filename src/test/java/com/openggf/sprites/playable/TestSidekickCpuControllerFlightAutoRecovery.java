@@ -376,7 +376,8 @@ class TestSidekickCpuControllerFlightAutoRecovery {
         cpu.setInitialState(SidekickCpuController.State.NORMAL);
         PlayableSpriteInternalAccess.lockControllerCopy(tails);
         cpu.despawn();
-        cpu.setController2Input(AbstractPlayableSprite.INPUT_LEFT, AbstractPlayableSprite.INPUT_JUMP);
+        cpu.setController2Input(AbstractPlayableSprite.INPUT_LEFT | AbstractPlayableSprite.INPUT_JUMP,
+                AbstractPlayableSprite.INPUT_JUMP);
         cpu.update(63);
         assertTrue(cpu.isRawController2JumpJustPressed());
         assertSame(SidekickCpuController.State.CATCH_UP_FLIGHT, cpu.getState(),

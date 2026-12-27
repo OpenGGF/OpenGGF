@@ -8,8 +8,8 @@ under the matching area heading; see the
 
 - **Companions** return in front of scenery and use the widescreen edge for
   walk-ins and glides. Tails can release a passenger on landing without
-  losing flight. Holding jump on the second controller recalls him in
-  Sonic 2 and Sonic 3 & Knuckles.
+  losing flight. Holding jump or Start on the second controller recalls
+  him in Sonic 2 and Sonic 3 & Knuckles.
 
 - **Movement sounds** now play during competition, flight and recovery.
   Knuckles jumps off walls silently. Super music starts with the transformation

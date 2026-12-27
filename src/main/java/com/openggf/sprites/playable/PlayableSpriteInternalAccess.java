@@ -17,6 +17,11 @@ public final class PlayableSpriteInternalAccess {
         return player.launchTeamSlot;
     }
 
+    /** PlayerInputState carries Start separately from the direction and jump bits. */
+    public static int controller2Mask(int buttons, boolean start) {
+        return start ? buttons | SidekickCpuController.INPUT_START : buttons;
+    }
+
     /** Run an uncounted CPU slot without converting epoch zero to an object ordinal. */
     public static void updateCpuAtLevelEpoch(SidekickCpuController controller, int levelEpoch) {
         controller.updateAtLevelEpoch(levelEpoch);

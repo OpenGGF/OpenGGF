@@ -114,7 +114,7 @@ class TestSidekickCpuControllerCatchUpFlight {
         GameServices.gameState().setReverseGravityActive(true);
         SidekickCpuController controller = new SidekickCpuController(tails, sonic);
         controller.forceStateForTest(SidekickCpuController.State.CATCH_UP_FLIGHT, 0);
-        controller.setController2Input(0, AbstractPlayableSprite.INPUT_JUMP);
+        controller.setController2Input(AbstractPlayableSprite.INPUT_JUMP, AbstractPlayableSprite.INPUT_JUMP);
 
         controller.update(0);
 
@@ -136,7 +136,7 @@ class TestSidekickCpuControllerCatchUpFlight {
         tails.setRenderFlagOnScreen(false);
         SidekickCpuController controller = new SidekickCpuController(tails, sonic);
         controller.forceStateForTest(SidekickCpuController.State.CATCH_UP_FLIGHT, 0);
-        controller.setController2Input(0, AbstractPlayableSprite.INPUT_JUMP);
+        controller.setController2Input(AbstractPlayableSprite.INPUT_JUMP, AbstractPlayableSprite.INPUT_JUMP);
 
         controller.update(0);
 
@@ -164,7 +164,7 @@ class TestSidekickCpuControllerCatchUpFlight {
             tails.setInvulnerableFrames(0x78);
             SidekickCpuController controller = new SidekickCpuController(tails, sonic);
             controller.setInitialState(SidekickCpuController.State.SPAWNING);
-            controller.setController2Input(0, AbstractPlayableSprite.INPUT_JUMP);
+            controller.setController2Input(AbstractPlayableSprite.INPUT_JUMP, AbstractPlayableSprite.INPUT_JUMP);
 
             controller.update(0);
 
@@ -187,7 +187,7 @@ class TestSidekickCpuControllerCatchUpFlight {
             // The shared recovery timeout can enter this internal state even
             // though ordinary S2/KiS2 respawns use APPROACHING.
             controller.forceStateForTest(SidekickCpuController.State.CATCH_UP_FLIGHT, 0);
-            controller.setController2Input(0, AbstractPlayableSprite.INPUT_JUMP);
+            controller.setController2Input(AbstractPlayableSprite.INPUT_JUMP, AbstractPlayableSprite.INPUT_JUMP);
 
             controller.update(0);
 
