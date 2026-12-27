@@ -65,6 +65,7 @@ class TestObjectManagerVerticalPlacement {
         assertTrue(manager.getActiveObjects().contains(original));
         assertEquals(1, manager.getAllocatedSlotCount());
 
+        ObjectManagerInternalAccess.writeSpawnLowBits(manager, spawn, 0xFF, 0x25);
         // ExecuteObjects runs the object's own coarse cull before Load_Sprites.
         // HCZSnakeBlocks_DeleteAndClearRespawn clears bit7 before deleting
         // (sonic3k.asm:50957-50964), so this is not a permanent destruction.
@@ -93,6 +94,9 @@ class TestObjectManagerVerticalPlacement {
                     manager.getActiveObjects().iterator().next());
             assertNotSame(original, returned);
             assertNotSame(previous, returned, "the layout gets a fresh live instance");
+            assertEquals(0x25, ObjectManagerInternalAccess.readSpawnLowBits(manager, spawn));
+            ObjectManagerInternalAccess.writeSpawnLowBits(manager, spawn, 0x0F, 0);
+            assertEquals(0x20, ObjectManagerInternalAccess.readSpawnLowBits(manager, spawn));
             assertFalse(returned.isDestroyed());
             assertTrue(returned.getSlotIndex() >= 0);
             if (cycle == 0) {

@@ -265,6 +265,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         super(spawns, EXTRA_AHEAD, UNLOAD_BEHIND, widthSupplier);
         this.viewportWidthSupplier = widthSupplier;
         this.nativePlacementSource = List.copyOf(spawns);
+        ensureLayoutStateCapacity();
     }
 
     /**
@@ -465,7 +466,11 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
 
     void setTwoAxisCursorPlacement(boolean twoAxisCursorPlacement) {
         this.twoAxisCursorPlacement = twoAxisCursorPlacement;
-        if (twoAxisCursorPlacement && objState.length < spawns.size()) {
+    }
+
+    // A layout index can exceed the 8-bit range of the rolling counters.
+    private void ensureLayoutStateCapacity() {
+        if (objState.length < spawns.size()) {
             objState = Arrays.copyOf(objState, spawns.size());
         }
     }
@@ -935,6 +940,7 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
     void replaceSpawnsAndReset(List<ObjectSpawn> newSpawns, boolean upfrontActive) {
         nativeUpfrontActive = upfrontActive;
         replaceSpawns(newSpawns);
+        ensureLayoutStateCapacity();
         occurrenceKeys.clear();
         noncanonicalIndexKeys.clear();
         nativePlacementSource = List.copyOf(newSpawns);
@@ -2354,6 +2360,31 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
      */
     void forgetCounterForSpawn(ObjectSpawn spawn) {
         spawnToCounter.remove(spawn);
+    }
+
+    // The one-axis saved-flags loader keeps its remembered bits by layout
+    // index. Counter loaders and the two-axis cursor can assign an entry a
+    // different byte, so use their live assignment in those modes.
+    private int lowBitsIndex(ObjectSpawn spawn) {
+        if (spawn == null || nativeUpfrontActive) return -1;
+        if (twoAxisCursorPlacement) return respawnStateIndex(spawn);
+        if (!spawn.respawnTracked()) return -1;
+        // Split-screen streaming assigns counters even on a one-axis layout.
+        int counter = getCounterForSpawn(spawn);
+        if (counter >= 0 || counterBasedRespawn) return counter > 0 ? counter : -1;
+        return getSpawnIndex(spawn);
+    }
+
+    int readSpawnLowBits(ObjectSpawn spawn) {
+        int index = lowBitsIndex(spawn);
+        return index < 0 ? 0 : objState[index] & 0x7F;
+    }
+
+    void writeSpawnLowBits(ObjectSpawn spawn, int mask, int value) {
+        int index = lowBitsIndex(spawn);
+        if (index < 0) return;
+        mask &= 0x7F;
+        objState[index] = (objState[index] & ~mask) | (value & mask);
     }
 
     boolean isCounterStateBitSet(ObjectSpawn spawn, int bit) {

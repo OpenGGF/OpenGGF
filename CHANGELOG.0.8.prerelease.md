@@ -103,6 +103,9 @@ under the matching area heading; see the
 - **Sonic 3 & Knuckles Blue Spheres in widescreen:** clipped the scrolling
   starfield background to the centred 320-pixel stage window, removing the
   8-pixel blue strip along the right edge.
+- **Casino Night in Sonic 2** stops awarding points after ten hits on the
+  same round bumper, even if you scroll away and come back. Bumpers and
+  bonus blocks flash twice when hit.
 
 ## Mods
 
