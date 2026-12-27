@@ -62,6 +62,8 @@ public final class Sonic2ObjectArtKeys {
 
     // OOZ-specific
     public static final String LAUNCH_BALL = "launch_ball";
+    public static final String OOZ_OILFALL = "ooz_oilfall";
+    public static final String MTZ_BOLT_ROPE = "mtz_bolt_rope";
     public static final String OOZ_FAN_HORIZ = "ooz_fan_horiz";
     public static final String OOZ_FAN_VERT = "ooz_fan_vert";
     public static final String OOZ_LAUNCHER_VERT = "ooz_launcher_vert";

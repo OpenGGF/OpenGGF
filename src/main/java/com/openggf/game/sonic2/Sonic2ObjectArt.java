@@ -460,6 +460,20 @@ public class Sonic2ObjectArt {
         return new ObjectSpriteSheet(patterns, mappings, 0, 1);
     }
 
+    // Obj1C_InitData (s2.asm:24022-24043) uses both oil tables in subtype order.
+    ObjectSpriteSheet loadOilfallSheet() {
+        Pattern[] patterns = safeLoadNemesisPatterns(Sonic2Constants.ART_NEM_OILFALL2_ADDR, "Oilfall2");
+        if (patterns.length == 0) return null;
+        var frames = new ArrayList<>(loadMappingFrames(address(reader, 0x11406), 6));
+        frames.addAll(loadMappingFrames(address(reader, 0x114AE), 5));
+        return new ObjectSpriteSheet(patterns, frames, 2, 1);
+    }
+
+    ObjectSpriteSheet loadBoltRopeSheet() {
+        return buildArtSheetFromRom(Sonic2Constants.ART_NEM_BOLT_END_ROPE_ADDR,
+                address(reader, 0x11552), 2, 1, 3);
+    }
+
     public ObjectSpriteSheet loadBridgeSheet() {
         return buildArtSheetFromRom(Sonic2Constants.ART_NEM_BRIDGE_ADDR,
                 address(reader, Sonic2Constants.MAP_UNC_BRIDGE_ADDR), 2, 1);

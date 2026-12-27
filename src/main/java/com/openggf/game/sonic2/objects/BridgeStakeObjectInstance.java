@@ -96,6 +96,14 @@ public class BridgeStakeObjectInstance extends AbstractObjectInstance implements
         int frame;
 
         switch (subtype) {
+            case 0, 1, 3 -> {
+                renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.MTZ_BOLT_ROPE);
+                frame = subtype == 3 ? 2 : subtype;
+            }
+            case 0xA, 0xB, 0xC, 0xD, 0xE, 0xF, 0x10, 0x11, 0x12, 0x13, 0x14 -> {
+                renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.OOZ_OILFALL);
+                frame = subtype - 0xA;
+            }
             case 4 -> {  // HTZ left stake
                 renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.HTZ_LIFT);
                 frame = 3;
@@ -120,6 +128,6 @@ public class BridgeStakeObjectInstance extends AbstractObjectInstance implements
 
         boolean hFlip = (spawn.renderFlags() & 0x1) != 0;
         boolean vFlip = (spawn.renderFlags() & 0x2) != 0;
-        renderer.drawFrameIndex(frame, spawn.x(), spawn.y(), hFlip, vFlip);
+        renderer.drawFrameIndex(frame, spawn.x(), spawn.y(), hFlip, vFlip, subtype == 3 ? 1 : -1);
     }
 }
