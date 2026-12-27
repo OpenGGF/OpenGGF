@@ -2766,6 +2766,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (ModSubsystem.current().policy().mayImportMods())
 			TitleContentImportAccess.bind(screen, this::openContentImport);
 		screen.setEnabledModsByGame(enabledTitleModsByGame());
+		screen.setModsToGetBack(ModSubsystem.current().modsToGetBack());
 		screen.setModSettingsHostSupplier(this::modSettingsHost);
 		com.openggf.game.MasterTitleCatalog.bind(screen, this::masterTitleEntries);
 		boolean modsAtBoot = ModSubsystem.current().policy().mayScanAtBoot();

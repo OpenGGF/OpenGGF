@@ -2,6 +2,8 @@ package com.openggf.mods.catalogue;
 
 import com.openggf.mods.ModCatalogEntry;
 import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.ModState;
+import com.openggf.mods.ModStateSaveResult;
 import com.openggf.mods.ModStateStore;
 import com.openggf.mods.catalogue.CatalogueStore.Checked;
 import com.openggf.mods.catalogue.ModCatalogue.Official;
@@ -32,7 +34,6 @@ public final class CatalogueShelf implements ModShelf {
     private final CatalogueClient official;
     private final CatalogueClient data;
     private final Predicate<String> ownsGame;
-    private final Set<String> formerlyBundled;
     private final ModStateStore preferences;
     private volatile boolean online;
 
@@ -40,14 +41,11 @@ public final class CatalogueShelf implements ModShelf {
      * @param official         null when this build has no official feed
      * @param data             null when this build has no reviewed data feed
      * @param ownsGame         whether the player has added the stock game with this code
-     * @param formerlyBundled  IDs which older versions shipped inside the game
      */
-    public CatalogueShelf(CatalogueClient official, CatalogueClient data, Path mods, Predicate<String> ownsGame,
-                   Set<String> formerlyBundled) {
+    public CatalogueShelf(CatalogueClient official, CatalogueClient data, Path mods, Predicate<String> ownsGame) {
         this.official = official;
         this.data = data;
         this.ownsGame = Objects.requireNonNull(ownsGame, "ownsGame");
-        this.formerlyBundled = Set.copyOf(formerlyBundled);
         preferences = new ModStateStore(mods);
     }
 
@@ -61,8 +59,62 @@ public final class CatalogueShelf implements ModShelf {
                 expired &= shelf.expired();
                 for (Entry entry : entries(client, shelf)) entries.putIfAbsent(entry.id(), entry);
             }
-            return new Snapshot(List.copyOf(entries.values()), !online, listed && expired);
+            return new Snapshot(List.copyOf(entries.values()), !online, listed && expired, missing(entries));
         });
+    }
+
+    /** The same question at start-up, from what was read already. */
+    public static boolean missesBundled(ModState choices, List<? extends ModCatalogEntry> scanned) {
+        var present = scanned.stream().filter(ModDescriptor.class::isInstance)
+                .map(entry -> ((ModDescriptor) entry).manifest().id()).collect(java.util.stream.Collectors.toSet());
+        return choices.entries().stream().anyMatch(choice -> choice.enabled() && !present.contains(choice.id())
+                && FormerlyBundled.NAMES.containsKey(choice.id()));
+    }
+
+    private List<Missing> missing(Map<String, Entry> entries) throws IOException {
+        if (official == null) return List.of();
+        var added = official.claimed();
+        return preferences.load().state().entries().stream().filter(choice -> choice.enabled()
+                        && FormerlyBundled.NAMES.containsKey(choice.id()) && official.builtIn(choice.id()) == null
+                        && !added.contains(choice.id()))
+                .filter(choice -> !entries.containsKey(choice.id()) || entries.get(choice.id()).installed() == null)
+                .sorted(java.util.Comparator.comparingInt(ModState.Entry::order))
+                .map(choice -> new Missing(choice.id(), FormerlyBundled.NAMES.get(choice.id()))).toList();
+    }
+
+    @Override public Snapshot installAll(List<Entry> shown, Transfer transfer) throws ShelfException {
+        long total = shown.stream().mapToLong(entry -> entry.offered().bytes()).sum(), done = 0;
+        ShelfException first = null;
+        boolean any = false;
+        for (Entry entry : shown) {
+            try {
+                transfer.advance(done, total);
+                install(entry, transfer.step(done, total));
+                any = true;
+            } catch (ShelfException failure) {
+                if (first == null) first = failure;
+                LOG.log(Level.INFO, "Did not get " + entry.id() + ": " + failure.failure(), failure);
+                if (Set.of(Failure.CANCELLED, Failure.OFFLINE, Failure.NOT_ENOUGH_SPACE, Failure.LIST_EXPIRED)
+                        .contains(failure.failure())) break;
+            }
+            done += entry.offered().bytes();
+        }
+        if (!any && first != null) throw first;
+        return current();
+    }
+
+    @Override public Snapshot forgetMissing() throws ShelfException {
+        var ids = current().missing().stream().map(Missing::id).toList();
+        run(() -> {
+            var saved = preferences.load();
+            if (saved.message().isPresent()) throw new IOException("Cannot read mod preferences");
+            var state = saved.state();
+            if (preferences.save(new ModState(state.formatVersion(), state.entries().stream()
+                    .map(entry -> ids.contains(entry.id()) ? new ModState.Entry(entry.id(), false, entry.order()) : entry)
+                    .toList())) instanceof ModStateSaveResult.Failed failure) throw new IOException(failure.message());
+            return null;
+        });
+        return current();
     }
 
     @Override public Snapshot refresh(Transfer transfer) throws ShelfException {
@@ -175,17 +227,6 @@ public final class CatalogueShelf implements ModShelf {
                 if (!(entry instanceof ModDescriptor mod) || ids.add(mod.manifest().id())) entries.add(entry);
         }
         return List.copyOf(entries);
-    }
-
-    @Override public List<String> previouslyEnabledOfficialIds() throws ShelfException {
-        return run(() -> {
-            var present = official == null ? new HashSet<String>() : new HashSet<>(official.claimed());
-            if (official != null) for (Checked item : official.check()) present.add(item.release().id());
-            return preferences.load().state().entries().stream()
-                    .filter(entry -> entry.enabled() && formerlyBundled.contains(entry.id()) && !present.contains(entry.id())
-                            && (official == null || official.builtIn(entry.id()) == null))
-                    .map(entry -> entry.id()).toList();
-        });
     }
 
     private List<CatalogueClient> clients() {

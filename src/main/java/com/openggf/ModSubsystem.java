@@ -250,6 +250,11 @@ public final class ModSubsystem implements AutoCloseable {
     /** Official mods and data packs in one store, or null while this build has no official feed. */
     public ModShelf shelf() { return shelf; }
 
+    /** Whether the store can give back a mod the player has on, which an older version of the game included. */
+    public boolean modsToGetBack() {
+        return shelf != null && CatalogueShelf.missesBundled(startupModState, processCatalog.scanned());
+    }
+
     private BundledModSource bundledSource() {
         return bootSource instanceof BundledModSource source ? source : BundledModSource.EMPTY;
     }
@@ -903,7 +908,7 @@ public final class ModSubsystem implements AutoCloseable {
             subsystem.catalogue = catalogue;
             subsystem.official = official;
             if (official != null)
-                subsystem.shelf = new CatalogueShelf(official, catalogue, root, ModSubsystem::gameAvailable, Set.of());
+                subsystem.shelf = new CatalogueShelf(official, catalogue, root, ModSubsystem::gameAvailable);
             if (development == null) {
                 boolean hasUnvalidatedDescriptor = false;
                 Map<String, ModDescriptor> validatedEagerById = new LinkedHashMap<>();

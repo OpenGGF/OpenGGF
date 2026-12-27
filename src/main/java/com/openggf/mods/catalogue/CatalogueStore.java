@@ -342,8 +342,10 @@ final class CatalogueStore {
                 created.add(proof);
             } else if (repair) CatalogueFiles.atomicWrite(proof, receipt.signed());
             else proof(digest, floor);
-            // Only our own signed updates keep the player's choice. Everything new starts switched off.
-            commit(code && (old != null || builtIn.containsKey(release.id())) ? null : release.id(), before, after);
+            // Only a mod of ours which the player has, or had inside an older game, keeps its choice.
+            // Everything new starts switched off.
+            commit(code && (old != null || builtIn.containsKey(release.id())
+                    || FormerlyBundled.NAMES.containsKey(release.id())) ? null : release.id(), before, after);
         } catch (IOException | IllegalArgumentException | SecurityException failure) {
             discard(created, before);
             throw failure;

@@ -26,6 +26,15 @@ public interface ModShelf {
     /** Installs or updates to exactly the {@link Entry#offered()} version the player was shown. New mods start off. */
     Snapshot install(Entry shown, Transfer transfer) throws ShelfException;
 
+    /**
+     * Installs each mod it can, one after another. Fails only when it got none of them:
+     * otherwise {@link Snapshot#missing()} still names what a problem or Cancel left out.
+     */
+    Snapshot installAll(List<Entry> shown, Transfer transfer) throws ShelfException;
+
+    /** Switches off the mods in {@link Snapshot#missing()}, so that they are no longer missed. Saves stay. */
+    Snapshot forgetMissing() throws ShelfException;
+
     /** Returns to {@link Entry#previous()}, without a download. */
     Snapshot rollback(Entry shown) throws ShelfException;
 
@@ -43,9 +52,6 @@ public interface ModShelf {
 
     /** Installed copies which pass every check for this boot, for {@code EffectiveCatalogBuilder}. Offline. */
     List<ModCatalogEntry> launchable();
-
-    /** Official mods the player had on before the bundles were removed and which are still missing, in load order. */
-    List<String> previouslyEnabledOfficialIds() throws ShelfException;
 
     enum Source { OPENGGF, REVIEWED_DATA }
 
@@ -148,12 +154,24 @@ public interface ModShelf {
      * One entry per ID. When both lists carry an ID, only the OpenGGF mod is shown.
      *
      * @param expired whether new installs must wait for a fresh list. Installed mods stay playable.
+     * @param missing mods an older version of the game included, which the player has on but no longer has, in load order
      */
-    record Snapshot(List<Entry> entries, boolean offline, boolean expired) {
+    record Snapshot(List<Entry> entries, boolean offline, boolean expired, List<Missing> missing) {
+        public Snapshot(List<Entry> entries, boolean offline, boolean expired) { this(entries, offline, expired, List.of()); }
+
         public Snapshot {
             entries = List.copyOf(entries);
+            missing = List.copyOf(missing);
             if (entries.stream().map(Entry::id).distinct().count() != entries.size())
                 throw new IllegalArgumentException("Duplicate shelf ID");
+        }
+    }
+
+    /** The name comes from the game, because the player may be offline. */
+    record Missing(String id, String name) {
+        public Missing {
+            Objects.requireNonNull(id, "id");
+            Objects.requireNonNull(name, "name");
         }
     }
 
@@ -163,6 +181,19 @@ public interface ModShelf {
         private long total;
         private boolean cancelled;
         private boolean committed;
+        private final Transfer whole;
+        private final long before;
+
+        public Transfer() { this(null, 0, 0); }
+
+        private Transfer(Transfer whole, long before, long total) {
+            this.whole = whole;
+            this.before = before;
+            this.total = total;
+        }
+
+        /** One step of a longer action. Cancelling the whole action stops at the end of a step which has committed. */
+        public Transfer step(long before, long total) { return new Transfer(this, before, total); }
 
         /** Returns false when it is too late: the action will finish and its result must be used. */
         public synchronized boolean cancel() {
@@ -178,8 +209,9 @@ public interface ModShelf {
         /** Worker only. */
         public synchronized void advance(long done, long total) throws ShelfException {
             requireActive();
+            if (whole != null) whole.advance(before + done, this.total);
+            else this.total = total;
             this.done = done;
-            this.total = total;
         }
 
         /** Worker only: call immediately before changing stored state. */
@@ -188,7 +220,10 @@ public interface ModShelf {
             committed = true;
         }
 
+        private synchronized void active() throws ShelfException { requireActive(); }
+
         private void requireActive() throws ShelfException {
+            if (whole != null) whole.active();
             if (cancelled) throw new ShelfException(Failure.CANCELLED, "Cancelled");
         }
     }

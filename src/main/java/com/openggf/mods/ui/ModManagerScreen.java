@@ -276,10 +276,24 @@ public final class ModManagerScreen {
     private Map<String, ModShelf.Entry> downloads = Map.of();
     private ModShelf.Snapshot displayed;
 
+    private boolean offerMissing;
+
+    /** Mods which an older version of the game included are offered on Discover as soon as the page is quiet. */
+    private boolean openOffer() {
+        if (offerMissing && !shelfOpen() && !detailsPage && !noticesPage && !orderPage && !discardPrompt && !moreInstalled
+                && discover == null && armedTrust == null && armedCascade == null && !editor.dirty()) {
+            offerMissing = false;
+            openDiscover();
+            return true;
+        }
+        return false;
+    }
+
     private void syncInstalled() {
         var current = shelf.local();
         if (current == displayed) return;
         displayed = current;
+        offerMissing |= ModShelfBrowser.offers(current);
         var known = new HashMap<String, ModShelf.Entry>();
         var extra = new ArrayList<ModShelf.Entry>();
         for (var entry : current.entries()) {
@@ -328,6 +342,7 @@ public final class ModManagerScreen {
 
     private void updateInstalled(MenuInput input, int dx, int dy, boolean accept, boolean options) {
         syncInstalled();
+        if (openOffer()) return;
         int size = rows.size() + unavailable.size();
         int x = input.pointerX(), y = input.pointerY();
         boolean click = input.pointerClick();

@@ -265,6 +265,71 @@ class TestMarketplaceBoot {
         }
     }
 
+    /** The next start no longer has the mods inside the game. */
+    @Test void aPlayerGetsBackTheModsTheyHadOnWithTheirOrderAndChoices() throws Exception {
+        String flappy = "flappy-tails", typing = "typing-of-the-hedgehog", golf = "sonic-survivors";
+        var saved = new ModStateStore(mods);
+        saved.save(new ModState(1, List.of(new ModState.Entry(typing, true, 0), new ModState.Entry(golf, false, 1),
+                new ModState.Entry("mine", true, 2), new ModState.Entry(flappy, true, 3))));
+        feed.publish(official(typing, "Typing", "Tippen"), official(golf, "Survivors", "Survivors"), official(flappy, "Flappy", "Flappy"));
+        try (var before = boot(bundle(flappy, typing, golf))) {
+            assertEquals(List.of(typing, flappy), enabled(before));
+            assertFalse(before.modsToGetBack());
+            assertTrue(before.shelf().refresh(new Transfer()).missing().isEmpty());
+        }
+        List<ModShelf.Entry> offer;
+        try (var after = boot()) {
+            assertEquals(List.of(), enabled(after));
+            assertTrue(after.modsToGetBack());
+            var offline = after.shelf().current();
+            assertTrue(offline.offline());
+            assertEquals(List.of("Typing of the Hedgehog", "Flappy Tails"),
+                    offline.missing().stream().map(ModShelf.Missing::name).toList(), "named without a connection, and only what was on");
+            var online = after.shelf().refresh(new Transfer());
+            offer = List.of(typing, flappy).stream().map(id -> online.entries().stream()
+                    .filter(entry -> entry.id().equals(id)).findFirst().orElseThrow()).toList();
+
+            // The second download fails. The first one counts, and the rest is still offered.
+            Path package2 = temp.resolve("feed/packages").resolve(offer.getLast().offered().sha256() + ".jar");
+            byte[] good = Files.readAllBytes(package2);
+            Files.delete(package2);
+            var part = after.shelf().installAll(offer, new Transfer());
+            assertEquals(List.of(flappy), part.missing().stream().map(ModShelf.Missing::id).toList());
+            var failed = org.junit.jupiter.api.Assertions.assertThrows(ModShelf.ShelfException.class,
+                    () -> after.shelf().installAll(offer.subList(1, 2), new Transfer()));
+            assertNotNull(failed.failure());
+            Files.write(package2, good);
+        }
+        try (var next = boot()) {
+            assertEquals(List.of(typing), enabled(next));
+            var transfer = new Transfer();
+            assertTrue(next.shelf().installAll(List.of(next.shelf().refresh(new Transfer()).entries().stream()
+                    .filter(entry -> entry.id().equals(flappy)).findFirst().orElseThrow()), transfer).missing().isEmpty());
+            assertEquals(offer.getLast().offered().bytes(), transfer.total());
+            assertEquals(transfer.total(), transfer.done());
+        }
+        try (var last = boot(); var runtime = last.createRuntime()) {
+            assertEquals(List.of(typing, flappy), enabled(last), "on again, in the player's order");
+            assertTrue(runtime.rejectedOwners().isEmpty());
+            assertFalse(last.modsToGetBack());
+            // Removing one is a decision, so it is not offered again.
+            last.shelf().remove(last.shelf().current().entries().stream().filter(entry -> entry.id().equals(typing)).findFirst().orElseThrow());
+            assertTrue(last.shelf().current().missing().isEmpty());
+        }
+    }
+
+    @Test void sayingNoThanksStopsTheOfferAndChangesNothingElse() throws Exception {
+        var saved = new ModStateStore(mods);
+        saved.save(new ModState(1, List.of(new ModState.Entry("mine", true, 0), new ModState.Entry("flappy-tails", true, 1))));
+        try (var boot = boot()) {
+            assertEquals(1, boot.shelf().current().missing().size());
+            assertTrue(boot.shelf().forgetMissing().missing().isEmpty());
+        }
+        assertEquals(List.of(new ModState.Entry("mine", true, 0), new ModState.Entry("flappy-tails", false, 1)),
+                saved.load().state().entries());
+        try (var boot = boot()) { assertFalse(boot.modsToGetBack()); }
+    }
+
     /** Not the exact state: the sample needs a game, and CI has no ROMs. */
     private static void assertNothingNewer(ModShelf.Entry entry) {
         assertTrue(entry.usesBuiltIn());

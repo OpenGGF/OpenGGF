@@ -32,12 +32,18 @@ final class ModShelfBrowser implements AutoCloseable {
         SCREENSHOTS("menu.mods.catalogue.preview"), REFRESH("menu.mods.catalogue.refresh"),
         IMPORT("hub.ui.import_content"), TURN_ON("menu.mods.discover.turn_on"), TURN_OFF("menu.mods.discover.turn_off"),
         INFO("menu.details.more"), LESSON("menu.mods.ui.details"), REPORT("menu.mods.ui.mod_details_caps"),
+        GET_ALL("menu.mods.missing.all"), LATER("menu.mods.missing.later"), FORGET("menu.mods.missing.forget"),
         LOCATE("hub.ui.locate_rom"), CANCEL("menu.mods.catalogue.cancel"), BACK("menu.mods.ui.back");
 
         final String key;
         Action(String key) { this.key = key; }
         String caption() { return text(key); }
     }
+
+    /** Later lasts until the game is closed. Nothing asks before the player opens Mods. */
+    static boolean later;
+
+    static boolean offers(Snapshot snapshot) { return !later && !snapshot.missing().isEmpty(); }
 
     private record Completion(Snapshot snapshot, PixelImage image) {}
     private final ModShelf store;
@@ -49,7 +55,7 @@ final class ModShelfBrowser implements AutoCloseable {
     private boolean checking;
     private ModShelfScreen list;
     private Entry detail;
-    private boolean fromInstalled, info, localDetail;
+    private boolean fromInstalled, info, localDetail, offering;
     private Map<String, ModManifest> manifests = Map.of();
 
     void manifests(Map<String, ModManifest> values) { manifests = values; }
@@ -96,7 +102,18 @@ final class ModShelfBrowser implements AutoCloseable {
         detail = null;
         localDetail = false;
         more = false;
+        offering = offers(next) && (waiting() || !missing().isEmpty());
         reset();
+    }
+
+    /** The missing mods can't be got now, though a new list might change that. */
+    private boolean waiting() { return snapshot.offline() || snapshot.expired(); }
+
+    /** The missing mods this device can get, in the player's order. */
+    private List<Entry> missing() {
+        return snapshot.missing().stream().flatMap(mod -> snapshot.entries().stream().filter(entry ->
+                entry.id().equals(mod.id()) && entry.source() == Source.OPENGGF && entry.offered() != null
+                        && (entry.state() == State.AVAILABLE || entry.state() == State.NEEDS_GAME))).toList();
     }
 
     private void reset() {
@@ -110,7 +127,7 @@ final class ModShelfBrowser implements AutoCloseable {
     ModShelfScreen.Item selected() { return list.selected(); }
     Snapshot snapshot() { return snapshot; }
     Object feedbackState() {
-        return List.of(selected() == null ? "" : selected().id(), more, showingDetails(), info, error != null,
+        return List.of(selected() == null ? "" : selected().id(), offering, more, showingDetails(), info, error != null,
                 confirmation != null, choice, offset, shot, busy(), image != null);
     }
     void importFailed() {
@@ -119,7 +136,7 @@ final class ModShelfBrowser implements AutoCloseable {
     }
     boolean busy() { return task != null; }
     PixelImage screenshot() { return image; }
-    private boolean browsing() { return !more && !showingDetails() && error == null && selected() != null && (!busy() || checking); }
+    private boolean browsing() { return !offering && !more && !showingDetails() && error == null && selected() != null && (!busy() || checking); }
     PixelImage cover() { return browsing() || showingDetails() && image == null ? list.cover(store, fromInstalled) : null; }
 
     List<Action> actions() {
@@ -136,6 +153,8 @@ final class ModShelfBrowser implements AutoCloseable {
             return extra;
         }
         if (localDetail) return List.of(toggle(), Action.INFO, Action.BACK);
+        if (offering && error == null)
+            return List.of(waiting() ? Action.REFRESH : Action.GET_ALL, Action.LATER, Action.FORGET);
         if (error != null || detail == null) return List.of(Action.REFRESH, Action.IMPORT, Action.BACK);
         var actions = new ArrayList<Action>();
         if (!snapshot.offline() && !snapshot.expired()) {
@@ -162,8 +181,9 @@ final class ModShelfBrowser implements AutoCloseable {
     private void start(Action action, PickedModPackage file) {
         Entry shown = detail;
         int number = shot;
+        List<Entry> wanted = missing();
         Transfer request = switch (action) {
-            case CURRENT, REMOVE, ROLLBACK -> null;
+            case CURRENT, REMOVE, ROLLBACK, FORGET -> null;
             default -> new Transfer();
         };
         reset();
@@ -183,6 +203,8 @@ final class ModShelfBrowser implements AutoCloseable {
                     }
                 }
                 case GET, UPDATE -> store.install(shown, request);
+                case GET_ALL -> store.installAll(wanted, request);
+                case FORGET -> store.forgetMissing();
                 case ROLLBACK -> store.rollback(shown);
                 case REMOVE -> store.remove(shown);
                 default -> throw new IllegalStateException(action.name());
@@ -255,6 +277,7 @@ final class ModShelfBrowser implements AutoCloseable {
 
     private Result back() {
         if (info || image != null || confirmation != null || error != null) reset();
+        else if (offering) { later = true; offering = false; reset(); }
         else if (fromInstalled) return Result.CLOSE;
         else if (showingDetails()) { detail = null; localDetail = false; reset(); }
         else if (more) { more = false; reset(); }
@@ -315,7 +338,10 @@ final class ModShelfBrowser implements AutoCloseable {
         if (image == null && error == null && confirmation == null
                 && (target == DiscoverShelfView.Target.DISCOVER || target == DiscoverShelfView.Target.INSTALLED)) {
             if (fromInstalled) return target == DiscoverShelfView.Target.INSTALLED ? Result.CLOSE : Result.DISCOVER;
-            if (target == DiscoverShelfView.Target.INSTALLED) return Result.INSTALLED;
+            if (target == DiscoverShelfView.Target.INSTALLED) {
+                later |= offering;
+                return Result.INSTALLED;
+            }
             localDetail = false;
             more = false;
             detail = null;
@@ -357,8 +383,9 @@ final class ModShelfBrowser implements AutoCloseable {
             case REPORT -> { return Result.REPORT; }
             case INFO -> { info = true; choice = offset = 0; }
             case SCREENSHOTS -> { shot = 0; start(action, null); }
-            case REFRESH, GET -> start(action, null);
-            case UPDATE, ROLLBACK, REMOVE -> {
+            case LATER -> { return back(); }
+            case REFRESH, GET, GET_ALL -> start(action, null);
+            case UPDATE, ROLLBACK, REMOVE, FORGET -> {
                 if (confirmation == action) start(action, null);
                 else { confirmation = action; choice = offset = 0; }
             }
@@ -381,10 +408,13 @@ final class ModShelfBrowser implements AutoCloseable {
 
     private static String release(Version previous, Version version) {
         String number = previous == null ? version.number() : previous.number() + " → v" + version.number();
+        return text("menu.mods.catalogue.release", Map.of("version", number, "size", megabytes(version.bytes())));
+    }
+
+    private static String megabytes(long bytes) {
         var format = java.text.NumberFormat.getNumberInstance(UiMessages.locale());
         format.setMaximumFractionDigits(1);
-        String amount = version.bytes() < 100_000 ? "<" + format.format(0.1) : format.format(version.bytes() / 1_000_000.0);
-        return text("menu.mods.catalogue.release", Map.of("version", number, "size", amount + " MB"));
+        return (bytes < 100_000 ? "<" + format.format(0.1) : format.format(bytes / 1_000_000.0)) + " MB";
     }
 
     private String failure() {
@@ -422,8 +452,8 @@ final class ModShelfBrowser implements AutoCloseable {
             paragraphs.add(text(switch (busy) {
                 case CURRENT, REFRESH -> "menu.mods.catalogue.loading";
                 case SCREENSHOTS -> "menu.mods.catalogue.imageBusy";
-                case REMOVE, ROLLBACK -> "menu.mods.catalogue.applying";
-                case GET, UPDATE -> done < (total > 0 ? total : detail.offered().bytes())
+                case REMOVE, ROLLBACK, FORGET -> "menu.mods.catalogue.applying";
+                case GET, UPDATE, GET_ALL -> total == 0 || done < total
                         ? "menu.mods.discover.downloading" : "menu.mods.catalogue.busy";
                 default -> "menu.mods.catalogue.busy";
             }));
@@ -434,7 +464,8 @@ final class ModShelfBrowser implements AutoCloseable {
             }
         } else if (confirmation != null) {
             paragraphs.add(confirmation.caption());
-            if (confirmation == Action.REMOVE) {
+            if (confirmation == Action.FORGET) paragraphs.add(text("menu.mods.missing.forget_note"));
+            else if (confirmation == Action.REMOVE) {
                 if (detail.builtIn() != null)
                     paragraphs.add(text("menu.mods.discover.builtin") + " · v" + detail.builtIn().number());
                 paragraphs.add(text("menu.mods.discover.keep"));
@@ -447,6 +478,14 @@ final class ModShelfBrowser implements AutoCloseable {
             paragraphs.add("v" + manifest.version());
             requirements(paragraphs, manifest.baseGame(), manifest);
             paragraphs.add(manifest.description());
+        } else if (offering) {
+            paragraphs.add(text("menu.mods.missing.title"));
+            paragraphs.add(text("menu.mods.missing.note"));
+            if (waiting()) paragraphs.add(text(snapshot.offline() ? "menu.mods.missing.offline" : "menu.mods.catalogue.old"));
+            else paragraphs.add(text("menu.mods.missing.size", Map.of("size",
+                    megabytes(missing().stream().mapToLong(entry -> entry.offered().bytes()).sum()))));
+            paragraphs.add(String.join(", ", waiting() ? snapshot.missing().stream().map(Missing::name).toList()
+                    : missing().stream().map(Entry::name).toList()));
         } else if (detail == null) {
             paragraphs.add(text(snapshot.offline() ? "menu.mods.catalogue.noFeed" :
                     snapshot.expired() ? "menu.mods.catalogue.old" : more ? "menu.mods.merge.actions" : "menu.mods.discover.empty"));

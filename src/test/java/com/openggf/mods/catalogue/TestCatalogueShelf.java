@@ -108,7 +108,7 @@ class TestCatalogueShelf {
 
     private CatalogueShelf shelf(Instant clock, SemanticVersion engine, String platform, Set<String> reserved) {
         return new CatalogueShelf(client(clock, engine, platform, reserved, this::open), null, mods,
-                game -> !game.equals("s2"), Set.of(ID, "other-game", "time-attack"));
+                game -> !game.equals("s2"));
     }
 
     private CatalogueClient client(Instant clock, SemanticVersion engine, String platform, Set<String> reserved,
@@ -292,7 +292,7 @@ class TestCatalogueShelf {
             }
         };
         var store = new CatalogueShelf(client(now, BUILD, "java", Set.of(), source), null, mods,
-                game -> true, Set.of());
+                game -> true);
         assertEquals(State.AVAILABLE, only(store.refresh(new Transfer())).state());
         var catalog = new ModCatalog(List.of(), EffectiveModCatalog.EMPTY, Map.of());
         var editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(), new ModStateStore(mods));
@@ -461,7 +461,7 @@ class TestCatalogueShelf {
         for (String version : List.of("1.9.0", "2.0.0")) {
             var client = client(now, BUILD, "java", Set.of(), this::open)
                     .withBuiltIn(Map.of("helper", new Version(version, 1, "a".repeat(64))));
-            var entry = new CatalogueShelf(client, null, mods, game -> true, Set.of()).refresh(new Transfer()).entries().getFirst();
+            var entry = new CatalogueShelf(client, null, mods, game -> true).refresh(new Transfer()).entries().getFirst();
             assertEquals(version.equals("2.0.0") ? State.AVAILABLE : State.NEEDS_MOD, entry.state());
         }
     }
@@ -603,7 +603,7 @@ class TestCatalogueShelf {
         var verified = new AtomicInteger();
         var counted = new CatalogueVerifier(counting(list, verified), counting(code, verified), state);
         shelf = new CatalogueShelf(new CatalogueClient(state, this::open, counted, Clock.fixed(now, ZoneOffset.UTC),
-                Set.of(), true, new CatalogueDevice(BUILD, "java")), null, mods, game -> true, Set.of());
+                Set.of(), true, new CatalogueDevice(BUILD, "java")), null, mods, game -> true);
         assertEquals(6, shelf.current().entries().size());
         assertEquals(12, verified.get(), "each list and its one mod, once");
         assertEquals(6, shelf.current().entries().size());
@@ -648,7 +648,7 @@ class TestCatalogueShelf {
                         transfer.cancel();
                         return super.read(bytes, offset, length);
                     }
-                }), null, mods, game -> true, Set.of());
+                }), null, mods, game -> true);
         fails(Failure.CANCELLED, () -> cancelling.install(offer, transfer));
         feed.put(name, new byte[first.jar().length]);
         fails(Failure.BAD_DOWNLOAD, () -> shelf.install(offer, new Transfer()));
@@ -660,14 +660,25 @@ class TestCatalogueShelf {
         fails(Failure.LIST_EXPIRED, () -> shelf.install(offer, new Transfer()));
     }
 
-    @Test void remembersWhichBundledModsToOfferAgain() throws Exception {
-        new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry("other-game", true, 0),
-                new ModState.Entry(ID, true, 1), new ModState.Entry("time-attack", true, 2),
-                new ModState.Entry("someone-elses", true, 3))));
-        shelf = shelf(now, BUILD, "java", Set.of("time-attack"));
-        assertEquals(List.of("other-game", ID), shelf.previouslyEnabledOfficialIds());
-        installFirst();
-        assertEquals(List.of("other-game"), shelf.previouslyEnabledOfficialIds());
+    /** Losing one from this list would lose it for its players without a word. */
+    @Test void everyModWhichLeftTheGameIsInTheStoreAndIsOfferedAgain() throws Exception {
+        var settings = new com.fasterxml.jackson.databind.ObjectMapper().readTree(Path.of("tools/modding/marketplace/mods.json").toFile());
+        var listed = new java.util.TreeSet<String>();
+        settings.get("mods").fieldNames().forEachRemaining(listed::add);
+        listed.removeAll(Set.of("boss-rush", "mica-and-talon")); // Every download still has these.
+        assertEquals(listed, new java.util.TreeSet<>(FormerlyBundled.NAMES.keySet()));
+    }
+
+    @Test void cancellingAStepKeepsWhatCameBefore() throws Exception {
+        var whole = new Transfer();
+        var step = whole.step(100, 300);
+        step.advance(50, 80);
+        assertEquals(150, whole.done());
+        assertEquals(300, whole.total());
+        step.commit();
+        assertTrue(whole.cancel(), "a finished step does not stop the rest from being cancelled");
+        assertThrows(ShelfException.class, () -> whole.advance(200, 300));
+        assertThrows(ShelfException.class, () -> whole.step(200, 300).commit());
     }
 
     @Test void theOfficialModWinsWhenAReviewedPackHasItsId() throws Exception {
@@ -682,7 +693,7 @@ class TestCatalogueShelf {
         var objects = Map.of("catalogue.json", json, "catalogue.sig", sign(list, json));
         var data = new CatalogueClient(dataState, (name, limit) -> new ByteArrayInputStream(objects.get(name)),
                 new CatalogueVerifier(list.getPublic(), dataState), Clock.fixed(now, ZoneOffset.UTC), Set.of(), true);
-        var both = new CatalogueShelf(client(now, BUILD, "java", Set.of(), this::open), data, mods, game -> true, Set.of());
+        var both = new CatalogueShelf(client(now, BUILD, "java", Set.of(), this::open), data, mods, game -> true);
         assertEquals(List.of(Source.OPENGGF, Source.REVIEWED_DATA),
                 both.refresh(new Transfer()).entries().stream().map(Entry::source).toList());
     }
@@ -823,7 +834,7 @@ class TestCatalogueShelf {
                 } catch (Exception failure) { throw new IOException(failure); }
                 return open(name, limit);
             }, new CatalogueVerifier(CatalogueVerifier.ed25519(list.getPublic()), codeKeys, state), moving, Set.of(), true,
-                    new CatalogueDevice(BUILD, "java")), null, mods, game -> true, Set.of());
+                    new CatalogueDevice(BUILD, "java")), null, mods, game -> true);
             fails(change.getKey(), () -> changing.install(offer, new Transfer()));
         }
     }

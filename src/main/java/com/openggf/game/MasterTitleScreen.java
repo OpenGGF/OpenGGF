@@ -231,6 +231,7 @@ public class MasterTitleScreen {
     private final Map<GameId, com.openggf.game.internal.HostedGameMedia.Availability> hostedAvailability =
             new EnumMap<>(GameId.class);
     private Map<GameEntry, List<String>> enabledModsByGame = Map.of();
+    private boolean modsToGetBack;
 
     // GL resources
     private TexturedQuadRenderer renderer;
@@ -1928,12 +1929,13 @@ public class MasterTitleScreen {
     private String tabLabel(TitleHubNavigation.Tab tab) {
         if (navigation.tabs().length > 4 && viewportWidth < 380) {
             if (tab == TitleHubNavigation.Tab.ADVANCED) return UiMessages.text("hub.tab.more");
-            if (tab == TitleHubNavigation.Tab.MODS) return UiMessages.text("hub.tab.mods");
+            if (tab == TitleHubNavigation.Tab.MODS) return UiMessages.text("hub.tab.mods") + (modsToGetBack ? " !" : "");
         }
         String label = UiMessages.text("hub.tab." + tab.name().toLowerCase(java.util.Locale.ROOT));
         if (tab == TitleHubNavigation.Tab.MODS) {
             long count = enabledModsByGame.values().stream().flatMap(List::stream).distinct().count();
-            if (count != 0) return UiMessages.text("hub.tab.mods_count", java.util.Map.of("count", count));
+            if (count != 0) label = UiMessages.text("hub.tab.mods_count", java.util.Map.of("count", count));
+            if (modsToGetBack) label += " !";
         }
         return label;
     }
@@ -2151,7 +2153,7 @@ public class MasterTitleScreen {
             boolean mods = tabs[i] == TitleHubNavigation.Tab.MODS && enabledModsByGame.values().stream().anyMatch(names -> !names.isEmpty());
             int inset = Math.max(TAB_PADDING, r.w() - MenuChrome.compactWidth(word)) / 2;
             MenuChrome.compact(font, label, r.x() + inset, r.y() + 3 + MenuChrome.compactMetrics().above(), focused ? MenuChrome.WHITE
-                    : mods ? MenuChrome.CYAN : MenuChrome.TEXT);
+                    : tabs[i] == TitleHubNavigation.Tab.MODS && modsToGetBack ? MenuChrome.AMBER : mods ? MenuChrome.CYAN : MenuChrome.TEXT);
         }
         font.endMegaBatch();
     }
@@ -3353,6 +3355,9 @@ public class MasterTitleScreen {
                 List.copyOf(Objects.requireNonNull(names))));
         enabledModsByGame = Map.copyOf(copy);
     }
+
+    /** Marks MODS, which says more when the player opens it. */
+    public void setModsToGetBack(boolean waiting) { modsToGetBack = waiting; }
 
     /** Called after GameLoop finishes using this title instance for the frame. */
     public void finishPendingModApply() {

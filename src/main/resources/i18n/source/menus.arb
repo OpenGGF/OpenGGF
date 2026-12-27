@@ -6056,6 +6056,43 @@
   "@menu.mods.discover.title": {
     "description": "Action and page title for browsing the mods that ship with this build."
   },
+  "menu.mods.missing.title": "Get your mods back",
+  "@menu.mods.missing.title": {
+    "description": "Title of the offer shown when a new version no longer includes mods the player had on."
+  },
+  "menu.mods.missing.note": "These mods are now separate downloads. Your choices, order and saves are still here.",
+  "@menu.mods.missing.note": {
+    "description": "Under the title. \"Choices\" are which mods are on; \"order\" is their load order."
+  },
+  "menu.mods.missing.size": "Total: {size}",
+  "@menu.mods.missing.size": {
+    "description": "Download size of all the mods. {size} is like \"12.3 MB\".",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.missing.offline": "Connect to the internet to get them.",
+  "@menu.mods.missing.offline": {
+    "description": "Shown instead of the size while the player is offline."
+  },
+  "menu.mods.missing.all": "Get all",
+  "@menu.mods.missing.all": {
+    "description": "Button. Downloads every mod in the list."
+  },
+  "menu.mods.missing.later": "Later",
+  "@menu.mods.missing.later": {
+    "description": "Button. Hides the offer until the game is started again."
+  },
+  "menu.mods.missing.forget": "No thanks",
+  "@menu.mods.missing.forget": {
+    "description": "Button. Stops offering these mods."
+  },
+  "menu.mods.missing.forget_note": "You can still get them here later. Your saves will be kept.",
+  "@menu.mods.missing.forget_note": {
+    "description": "Shown before \"No thanks\" is confirmed."
+  },
   "menu.mods.discover.online": "Online mods",
   "@menu.mods.discover.online": {
     "description": "Button in Discover that connects to the signed data pack catalogue."

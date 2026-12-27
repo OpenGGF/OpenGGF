@@ -33327,6 +33327,70 @@
       "reviewed": false
     }
   },
+  "menu.mods.missing.title": "Odzyskaj swoje mody",
+  "@menu.mods.missing.title": {
+    "x-openggf": {
+      "sourceHash": "d6a3da571a4f3852dd827a711a3ba796086fdd1ac094d3e7994cb15f5d3fc169",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.note": "Te mody pobiera się teraz osobno. Twoje wybory, kolejność i zapisy gry nadal tu są.",
+  "@menu.mods.missing.note": {
+    "x-openggf": {
+      "sourceHash": "8ceca0a52eda8332f3488de2c0ae0bdb8d98f85f60b81ea53972e912c06471d5",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.size": "Razem: {size}",
+  "@menu.mods.missing.size": {
+    "x-openggf": {
+      "sourceHash": "5468422092459be687d35e1904b6e87ab3ac8b16340d3b173f3f8675131bbda9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.offline": "Połącz się z internetem, aby je pobrać.",
+  "@menu.mods.missing.offline": {
+    "x-openggf": {
+      "sourceHash": "772ad4bd19a39541c48ca2e1e631e5228701f5d4c4b12514fd734d2051526b7e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.all": "Pobierz wszystkie",
+  "@menu.mods.missing.all": {
+    "x-openggf": {
+      "sourceHash": "489cec19bc553eea111c488083e1405b9f03076dfcf5ec7296718b78b6d36bb4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.later": "Później",
+  "@menu.mods.missing.later": {
+    "x-openggf": {
+      "sourceHash": "69a2568a5cbae9571e13aa7251db53c1db3c374bccb2252259e34216ecbce4a4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.forget": "Nie, dziękuję",
+  "@menu.mods.missing.forget": {
+    "x-openggf": {
+      "sourceHash": "409cdb662ebac7c169a41ba6e519944fcdd32a0c491731288ae59ffff5dca2c8",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.forget_note": "Możesz je pobrać tutaj później. Zapisy gry zostaną zachowane.",
+  "@menu.mods.missing.forget_note": {
+    "x-openggf": {
+      "sourceHash": "f552e6fadafa1f543b035e76b618b892eacb63639702af113a1a7694f79ac046",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.onboarding.keeps_its_own_copy": "OpenGGF tworzy własną kopię i nie zmienia Twojego pliku.",
   "@menu.onboarding.keeps_its_own_copy": {
     "x-openggf": {

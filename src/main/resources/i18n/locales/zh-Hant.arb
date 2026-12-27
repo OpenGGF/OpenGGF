@@ -33327,6 +33327,70 @@
       "reviewed": false
     }
   },
+  "menu.mods.missing.title": "找回你的模組",
+  "@menu.mods.missing.title": {
+    "x-openggf": {
+      "sourceHash": "d6a3da571a4f3852dd827a711a3ba796086fdd1ac094d3e7994cb15f5d3fc169",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.note": "這些模組現在需要單獨下載。你的選擇、順序和存檔都還在。",
+  "@menu.mods.missing.note": {
+    "x-openggf": {
+      "sourceHash": "8ceca0a52eda8332f3488de2c0ae0bdb8d98f85f60b81ea53972e912c06471d5",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.size": "總計：{size}",
+  "@menu.mods.missing.size": {
+    "x-openggf": {
+      "sourceHash": "5468422092459be687d35e1904b6e87ab3ac8b16340d3b173f3f8675131bbda9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.offline": "連上網路後即可取得。",
+  "@menu.mods.missing.offline": {
+    "x-openggf": {
+      "sourceHash": "772ad4bd19a39541c48ca2e1e631e5228701f5d4c4b12514fd734d2051526b7e",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.all": "全部取得",
+  "@menu.mods.missing.all": {
+    "x-openggf": {
+      "sourceHash": "489cec19bc553eea111c488083e1405b9f03076dfcf5ec7296718b78b6d36bb4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.later": "稍後",
+  "@menu.mods.missing.later": {
+    "x-openggf": {
+      "sourceHash": "69a2568a5cbae9571e13aa7251db53c1db3c374bccb2252259e34216ecbce4a4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.forget": "不用了",
+  "@menu.mods.missing.forget": {
+    "x-openggf": {
+      "sourceHash": "409cdb662ebac7c169a41ba6e519944fcdd32a0c491731288ae59ffff5dca2c8",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.forget_note": "之後仍可在這裡取得。將保留你的存檔。",
+  "@menu.mods.missing.forget_note": {
+    "x-openggf": {
+      "sourceHash": "f552e6fadafa1f543b035e76b618b892eacb63639702af113a1a7694f79ac046",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.onboarding.keeps_its_own_copy": "OpenGGF 會保留自己的副本，不會變動你的原檔案。",
   "@menu.onboarding.keeps_its_own_copy": {
     "x-openggf": {

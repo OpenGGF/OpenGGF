@@ -70,6 +70,40 @@ class TestModShelfBrowser {
         throw new AssertionError("Store operation did not complete");
     }
 
+    @Test void missingModsAreOfferedTogetherAndLaterLastsUntilTheGameCloses() throws Exception {
+        ModShelfBrowser.later = false;
+        try {
+            var kart = new Entry("kart", Source.OPENGGF, Kind.GAME, "Kart", "Race", List.of("OpenGGF"), "any",
+                    new Screenshot("d".repeat(64), 100, 104, 60), List.of(), new Version("1.0", 1_500_000, "a".repeat(64)),
+                    null, null, State.AVAILABLE, false, "");
+            var missing = List.of(new Missing("kart", "Old Kart"), new Missing("gone", "Gone"));
+            page = new ModShelfBrowser(store, new Snapshot(List.of(kart), true, false, missing), List.of(), Set.of(), 0, null);
+            assertEquals(List.of(Action.REFRESH, Action.LATER, Action.FORGET), page.actions());
+            assertTrue(String.join(" ", page.lines()).contains("Connect to the internet to get them. Old Kart, Gone"), page.lines().toString());
+
+            var online = new Snapshot(List.of(kart), false, false, missing);
+            page = new ModShelfBrowser(store, online, List.of(), Set.of(), 0, null);
+            assertEquals(List.of(Action.GET_ALL, Action.LATER, Action.FORGET), page.actions());
+            assertTrue(page.lines().containsAll(List.of("Total: 1.5 MB", "Kart")), page.lines().toString());
+            when(store.installAll(eq(List.of(kart)), any())).thenReturn(EMPTY);
+            enter(0);
+            assertEquals(Result.RELOAD, finish());
+
+            page = new ModShelfBrowser(store, online, List.of(), Set.of(), 0, null);
+            when(store.forgetMissing()).thenReturn(EMPTY);
+            enter(2);
+            assertEquals(List.of(Action.CANCEL, Action.FORGET), page.actions(), "asks once more");
+            enter(1);
+            assertEquals(Result.RELOAD, finish());
+
+            page = new ModShelfBrowser(store, online, List.of(), Set.of(), 0, null);
+            enter(1);
+            assertFalse(page.actions().contains(Action.GET_ALL));
+            assertFalse(ModShelfBrowser.offers(online));
+            assertEquals(Result.CLOSE, back());
+        } finally { ModShelfBrowser.later = false; }
+    }
+
     @Test void getShowsSizeThenUsesTheExactOfferAndHonoursImmediateBack() throws Exception {
         var shown = entry(State.AVAILABLE);
         var started = new CountDownLatch(1);

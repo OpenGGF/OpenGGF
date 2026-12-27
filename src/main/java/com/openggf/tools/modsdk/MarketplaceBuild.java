@@ -291,7 +291,7 @@ final class MarketplaceBuild {
         Files.createDirectories(mods);
         var official = CatalogueClient.official(mods, builtIn, true);
         if (official == null) throw new IOException("The store refused the test feed");
-        return new CatalogueShelf(official, null, mods, game -> true, Set.of());
+        return new CatalogueShelf(official, null, mods, game -> true);
     }
 
     private static ModShelf.Entry entry(ModShelf.Snapshot snapshot, String id) throws IOException {
