@@ -68,6 +68,7 @@ under the matching area heading; see the
 - **Metropolis in Sonic 2** lets Tails follow you past the old arena wall after the boss.
 - **Hill Top in Sonic 2** moves the partner boundary on the same tick as the camera after the boss.
 - **Casino Night in Sonic 2** closes the right wall as you approach the arena and the left wall once you enter.
+- **Metropolis in Sonic 2** animates Eggman’s reactions and fires lasers from the moving muzzle.
 - **Team icons:** Game Setup shows Sonic's icon again when your Sonic 1 cartridge is
   the first release (REV00). Sonic CD's icon, and borrowing CD Sonic, no longer
   wait for the whole disc to be checked again once it has passed.

@@ -155,11 +155,11 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
     /** Laser projectile body frame. ROM: Obj54_Laser_Init move.b #$12,mapping_frame(a0) (s2.asm:67617) */
     private static final int FRAME_LASER = 0x12;
     /** Angry face frame (after hit). ROM: ori.b #5 to anim byte */
-    private static final int FRAME_FACE_ANGRY = 0x0D;
+    private static final int FRAME_FACE_ANGRY = 0x10;
     /** Laughing face frame (player hurt). ROM: ori.b #4 to anim byte */
     private static final int FRAME_FACE_LAUGH = 0x0E;
     /** Defeat face frame. ROM: move.b #7 to anim byte */
-    private static final int FRAME_FACE_DEFEAT = 0x0F;
+    private static final int FRAME_FACE_DEFEAT = 0x11;
 
     // =========================================================================
     // State fields (matching ROM RAM variables)
@@ -223,6 +223,8 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
 
     /** Current face animation frame index */
     private int faceFrame;
+    private int faceTicks;
+    private int faceScript = 3;
 
     /** Whether boss has been initialized */
     private boolean initialized;
@@ -483,6 +485,8 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
         pendingOrbBreak = true;
         // ROM: andi.b #$F0 / ori.b #5 to the anim byte — angry face.
         faceFrame = FRAME_FACE_ANGRY;
+        faceScript = 5;
+        faceTicks = 0;
         // ROM: tst.b objoff_3E(a0) / beq.s + — only enter SubA when attack cycles remain.
         if (attackCyclesRemaining != 0) {
             state.routine = 0x0A;    // move.b #$A,boss_routine => Obj54_MainSubA
@@ -974,7 +978,7 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
     // =========================================================================
 
     /**
-     * ROM: Obj54_AnimateFace face-update tail (s2.asm:67746-67760).
+     * ROM: Obj54_AnimateFace face-update tail (s2.asm:67755-67787).
      * Shows the laughing face when the player is in the hurt routine. The actual
      * hit-reaction (angry face, orb-break flag, SubA entry) is in {@link #onHitTaken}.
      */
@@ -983,13 +987,26 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
             return; // no hit check during defeat
         }
 
-        // Face animation: show laughing face if player is hurt
-        // ROM: cmpi.b #4,(MainCharacter+routine).w
-        if (player.isHurt()) {
-            if (faceFrame != FRAME_FACE_LAUGH) {
-                faceFrame = FRAME_FACE_LAUGH;
-            }
+        // Obj54_AnimateFace (s2.asm:67755-67787) gives the new hit priority on
+        // that pass. A later hurt player may switch even the angry script to laughter.
+        boolean newHit = faceScript == 5 && faceTicks == 0;
+        if (!newHit && faceScript != 4 && ((player != null && player.isHurt())
+                || (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite partner
+                    && partner.isHurt()))) {
+            faceScript = 4;
+            faceTicks = 0;
         }
+        // Ani_obj53 (s2.asm:68324-68328): eight entries of eight ticks, then idle.
+        if (faceTicks == 64) {
+            faceTicks = 0;
+            faceScript = 3;
+        }
+        int phase = (faceTicks++ >> 3) & 1;
+        faceFrame = switch (faceScript) {
+            case 4 -> FRAME_FACE_LAUGH + phase;
+            case 5 -> FRAME_FACE_ANGRY;
+            default -> FRAME_FACE + phase;
+        };
     }
 
     @Override
@@ -1867,6 +1884,7 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
         // capturer reapplies xVel on restore.
         private int xVel; // 8.8 fixed point
         private boolean firstUpdate = true;
+        private Sonic2MTZBossInstance launchOwner;
 
         public MTZBossLaser(Sonic2MTZBossInstance boss, int bossX, int bossY, boolean facingRight) {
             super(new ObjectSpawn(bossX, bossY, Sonic2ObjectIds.MTZ_BOSS, 0, 0, false, 0),
@@ -1881,6 +1899,7 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
                 x += 8;
             }
             this.currentX = x;
+            launchOwner = boss;
             this.currentY = bossY + 7;
             this.xVel = v;
             // NOTE: the ROM PlaySound SndID_LaserBurst is in Init, but objects must not
@@ -1897,13 +1916,26 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
             ObjectSpawn spawn = ctx.spawn();
             int x = spawn == null ? 0 : spawn.x();
             int y = spawn == null ? 0 : spawn.y();
-            return new MTZBossLaser(null, x, y, false);
+            var owner = ctx.capturedParent(Sonic2MTZBossInstance.class);
+            if (!ctx.hasKnownConstructionFamily()) {
+                owner = nearestLiveBossForRewind(ctx);
+            }
+            return new MTZBossLaser(owner, x, y, false);
         }
 
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
             if (firstUpdate) {
                 firstUpdate = false;
+                if (launchOwner != null) {
+                    // Obj54_Laser_Init (s2.asm:68254-68279) samples the parent on
+                    // the first child pass and falls through into movement.
+                    boolean right = (launchOwner.getState().renderFlags & 1) != 0;
+                    currentX = launchOwner.getX() + (right ? 4 : -4);
+                    currentY = launchOwner.getY() + 7;
+                    xVel = right ? LASER_SPEED : -LASER_SPEED;
+                    launchOwner = null;
+                }
                 // ROM: Obj54_Laser_Init PlaySound SndID_LaserBurst (== Sonic2Sfx.LASER_BURST $EA).
                 services().playSfx(Sonic2Sfx.LASER_BURST.id);
             }
