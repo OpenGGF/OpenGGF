@@ -756,6 +756,18 @@ final class HostedRunController {
         return host != null ? reason : null;
     }
 
+    /** A menu can leave during a title card. Retrying still requires the ordinary level boundary. */
+    boolean handleRequest(GameLoop loop, boolean allowRetry) {
+        RunEndReason reason = consumeLeave();
+        if (reason != null) {
+            loop.leaveHostedRun(reason);
+            return true;
+        }
+        if (!allowRetry || !consumeRetry()) return false;
+        loop.requestHostedRunRetry(false);
+        return true;
+    }
+
     /** Scoped game presentation, shared by live rendering and state-free redraw. */
     void drawScene(Runnable draw) {
         if (raceSwaps == null) { draw.run(); return; }
