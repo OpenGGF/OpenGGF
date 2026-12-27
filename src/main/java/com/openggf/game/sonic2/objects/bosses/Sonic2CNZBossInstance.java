@@ -584,9 +584,11 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
                 } else {
                     state.xVel = -VELOCITY_HORIZONTAL;
                 }
-                // Clear electricity overlay when returning to patrol
-                mainMapFrame = FRAME_NO_OVERLAY;
-                bossCollisionRoutine = COLLISION_OFF;
+                // loc_31C60 (s2.asm:66853-66864) retains the lower field on
+                // both paths. Only the rightward path writes the overlay frame.
+                if ((state.renderFlags & 1) != 0) {
+                    mainMapFrame = FRAME_ELEC_LOWER_1;
+                }
             }
         }
     }
