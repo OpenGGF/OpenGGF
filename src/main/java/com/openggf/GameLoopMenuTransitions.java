@@ -85,6 +85,10 @@ final class GameLoopMenuTransitions {
         fadeManager.startFadeToBlack(() -> {
             if (launch != null && launch.entry() instanceof MasterTitleEntry.Standalone) {
                 exitCoordinator.exitStandalone(launch);
+            } else if (launch != null && launch.entry() instanceof MasterTitleEntry.ModGame card) {
+                // Start from a clean team, independent of the stock card's saved profile.
+                String host = "any".equals(card.baseGame()) ? masterScreen.availableStockGames().getFirst() : card.baseGame();
+                exitCoordinator.exitStock(host, true);
             } else if (launch != null && launch.entry() instanceof MasterTitleEntry.Hosted) {
                 exitCoordinator.exitHosted(launch);
             } else {

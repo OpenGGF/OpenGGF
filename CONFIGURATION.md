@@ -1818,6 +1818,10 @@ notice once. Developers gate or release a game in
 
 ### Hub history and game discovery
 
+The launcher remembers pinned mod IDs in `hub.keptModGames` and recent
+ones in `hub.recentModGames`. Both are comma-separated lists. Only enabled
+mods with a playable card appear. Pinning a card keeps it on the shelf.
+
 The hub remembers the last focused game, falling back to Sonic 2 if that entry is
 no longer available. History is persisted under `hub.lastGame` and is maintained
 by the launcher rather than exposed as an ordinary Settings row. Use the

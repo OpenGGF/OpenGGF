@@ -924,6 +924,8 @@ public class InputHandler {
 		return logicalOverride == null && gamepadEdgesVisible() && gamepadInputManager.hasPresentationPress();
 	}
 
+    boolean menuLibraryPressed() { return gamepadEdgesVisible() && mappedFrameStepPressed(); }
+
 	boolean menuDetailsPressed() { return gamepadEdgesVisible() && gamepadInputManager.isDebugModeTogglePressed(); }
 
 	void setGamepadSuppressed(boolean suppressed) {

@@ -162,6 +162,10 @@ under the matching area heading; see the
 - **The Typing of the Hedgehog** saves progress separately if your profile
   is damaged and brings those scores back when you restore the original.
   A temporary read failure keeps results waiting for the next visit.
+- **Playable mods** now have their own cards. Start Tractor Factor or
+  Eggman’s Sky directly, or pick a Sonic game to play it as usual. Open
+  **All cards** with L or the right bumper and pin the ones you play most.
+  Character mods and mutators still apply to the original games.
 
 ## Multiplayer
 

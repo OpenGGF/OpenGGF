@@ -24,14 +24,18 @@ class TestMasterTitleCarousel {
         return entries;
     }
 
-    @Test void bothPanesWrapThroughArbitraryCatalogSizes() {
+    @Test void shelfWrapsInBothDirectionsAndLargeCatalogsEndWithAllCards() {
         for (int count : new int[]{1, 2, 3, 4, 37, 100}) {
             var screen = screen(games(count));
+            assertEquals(Math.min(count, 4), screen.entriesForTest().size());
             press(screen, GLFW_KEY_LEFT);
-            assertEquals("game-" + (count - 1), screen.getSelectedGameId());
+            if (count > 3) {
+                assertInstanceOf(MasterTitleEntry.Library.class, screen.entriesForTest().getLast());
+                assertEquals(screen.entriesForTest().getLast().gameId(), screen.getSelectedGameId());
+            } else assertEquals("game-" + (count - 1), screen.getSelectedGameId());
             press(screen, GLFW_KEY_RIGHT);
             assertEquals("game-0", screen.getSelectedGameId(), "the card wraps in both directions");
-            for (int i = 0; i < count; i++) press(screen, GLFW_KEY_RIGHT);
+            for (int i = 0; i < screen.entriesForTest().size(); i++) press(screen, GLFW_KEY_RIGHT);
             assertEquals("game-0", screen.getSelectedGameId());
         }
     }
@@ -39,9 +43,9 @@ class TestMasterTitleCarousel {
     @Test void reorderedCatalogKeepsGameIdentityAndRemovalSelectsANeighbor() {
         var entries = games(5);
         var screen = screen(entries);
-        screen.setSelectedIndexForTest(3);
-        screen.replaceEntries(List.of(entries.get(3), entries.get(1), entries.get(4)));
-        assertEquals("game-3", screen.getSelectedGameId());
+        screen.setSelectedIndexForTest(2);
+        screen.replaceEntries(List.of(entries.get(2), entries.get(1), entries.get(4)));
+        assertEquals("game-2", screen.getSelectedGameId());
         screen.replaceEntries(List.of(entries.get(1), entries.get(4)));
         assertEquals("game-1", screen.getSelectedGameId());
         press(screen, GLFW_KEY_LEFT);

@@ -10,6 +10,7 @@ import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.mods.code.ModClassResolver;
 import com.openggf.mods.code.ModRuntime;
+import com.openggf.mods.code.ModCardCatalog;
 import com.openggf.mods.code.ModFaultBoundary;
 import com.openggf.mods.code.ModLevelExportStagingValidator;
 import com.openggf.mods.code.EffectiveCatalogPatchEnablement;
@@ -353,6 +354,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	// Static instance for singleton access
 	private static Engine instance;
 	private ModRuntime modRuntime = ModRuntime.empty();
+	private ModCardCatalog modCards;
+	private String playingCard;
+
+	private void selectModCard(String owner) {
+		playingCard = owner;
+		if (modCards != null) modRuntime.selectLaunchOwners(modCards.owners(owner));
+	}
 	private java.util.function.BiConsumer<com.openggf.game.patch.ResolutionResult.LaunchAborted, Boolean>
 			patchLaunchAbortHandler = this::handlePatchLaunchAbort;
 
@@ -1838,6 +1846,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						? ModuleResolutionService.LaunchPolicy.DETERMINISTIC
 						: ModuleResolutionService.LaunchPolicy.STANDARD;
 		ModuleResolutionService.PreparedLaunch launch = moduleResolutionService.prepareLaunch(launchPolicy);
+		if (playingCard != null && !modRuntime.registrationPlans().containsKey(playingCard)) {
+			showModLaunchError(playingCard);
+			return null;
+		}
 		return consumePatchResolution(moduleResolutionService.resolveForLaunchResult(launch, rootModule,
 				GameplayLaunchRequest.fromConfig(configService, rootModule.getGameId().code())), false);
 	}
@@ -1985,6 +1997,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * Performs the Phase 2 init for the selected game.
 	 */
 	public void exitMasterTitleScreen(String gameId) {
+		var launch = masterTitleScreen == null ? null : masterTitleScreen.getSelectedLaunch();
+		if (launch != null && launch.entry() instanceof com.openggf.game.MasterTitleEntry.ModGame card) {
+			selectModCard(card.owner());
+			configService.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+			configService.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+			configService.setSessionOverride(SonicConfiguration.CROSS_GAME_DONATIONS, "");
+		}
 		refreshLaunchSessionCachedConfig();
 		applyResolvedDisplayDimensions();
 
@@ -2050,6 +2069,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (!(launch.entry() instanceof com.openggf.game.MasterTitleEntry.Standalone standalone)) {
 			throw new IllegalArgumentException("Standalone launch requires a standalone entry");
 		}
+		selectModCard(standalone.owner());
 		com.openggf.mods.ModDescriptor descriptor = ModSubsystem.current().processCatalog().effective()
 				.orderedEnabled().stream()
 				.filter(value -> value.manifest().type() == com.openggf.mods.ModType.STANDALONE
@@ -2201,6 +2221,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Narrow, live effects; the visit owner retains every suspension decision and ordering step. */
 	private final class SuspensionCaptureEffects implements GameLoopSuspension.CaptureEffects {
+		private String suspendedCard;
 		@Override public com.openggf.game.session.WorldSession publishedWorld() { return SessionManager.getCurrentWorldSession(); }
 		@Override public boolean editorPlaytestActive() { return editorProjectPlaytestActive; }
 		@Override public com.openggf.audio.rewind.AudioLogicalSnapshot captureAudioIfEnabled() {
@@ -2213,11 +2234,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		@Override public int thumbnailWidth() { return (int) projectionWidth; }
 		@Override public int thumbnailHeight() { return (int) realHeight; }
 		@Override public com.openggf.game.launch.SuspendedSettings suspendSettings() {
+			suspendedCard = playingCard;
 			return com.openggf.game.launch.SuspendedSettings.suspend(configService);
 		}
 		@Override public SuspendedGame.CameraPosition captureCameraPosition() { return SuspendedGame.CameraPosition.of(camera); }
 		@Override public void resumeSettings(com.openggf.game.launch.SuspendedSettings settings,
-				com.openggf.game.MasterTitleEntry entry, boolean inLevel) { settings.resume(configService, entry, inLevel); }
+				com.openggf.game.MasterTitleEntry entry, boolean inLevel) {
+			if (suspendedCard != null) selectModCard(suspendedCard);
+			settings.resume(configService, entry, inLevel);
+		}
 		@Override public void restoreCamera(SuspendedGame.CameraPosition position) { position.restore(camera); }
 		@Override public void restoreAudio(com.openggf.audio.rewind.AudioLogicalSnapshot snapshot) {
 			com.openggf.audio.rewind.AudioTimelineInternalAccess.resumeSuspendedGame(audioManager, snapshot);
@@ -2708,6 +2733,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void installModRuntime(ModSubsystem subsystem, ModRuntime replacement) {
+		modCards = null;
 		modRuntime = replaceModRuntime(modRuntime, replacement);
 		replacement.installFaultBoundary(subsystem.createFaultBoundary(replacement));
 		replacement.installSaveFindingSink((owner, finding) ->
@@ -2721,6 +2747,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				new EffectiveCatalogPatchEnablement(effectiveMods), enablement -> {
 					var plan = replacement.newRegistrationPlan();
 					subsystem.recordRegistrationFailures(replacement.registrationFailures());
+					if (modCards == null) {
+						modCards = new ModCardCatalog(effectiveMods, replacement);
+						if (!com.openggf.mods.DevelopmentModSource.isConfigured()) {
+							selectModCard(null);
+							return modCards.stockPlan(plan);
+						}
+					}
 					return plan;
 				});
 	}
@@ -2746,6 +2779,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (setupGuideSession == null)
 			setupGuideSession = com.openggf.game.SetupGuideSession.forConfiguration(configService);
 		ensureMasterTitleAudioBackend();
+		modRuntime.selectLaunchOwners(null);
+		modCards = null;
+		playingCard = null;
 		ModuleResolutionService.LaunchPolicy policy =
 				configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)
 						? ModuleResolutionService.LaunchPolicy.DETERMINISTIC
@@ -2761,6 +2797,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					if (cue == MasterTitleScreen.AudioCue.CONFIRM && touchControls != null && inputHandler != null
 							&& InputHandlerInternalAccess.touchPresentation(inputHandler)) touchPulse();
 				});
+		screen.setModTitleOpener(owner -> {
+			var entry = modRuntime.titleEntries().stream().filter(e -> e.ownerModId().equals(owner)).findFirst();
+			if (entry.isEmpty()) screen.showModLaunchError(owner);
+			else gameLoop.requestTitleEntryOpen(() -> openTitleEntryScene(entry.get(), screen.availableStockGames()));
+		});
 		screen.setPlaybackSelectionMemory(playbackSelection);
 		if (PlatformRuntime.capabilities().editors()) screen.setEditorProjectsOpenHandler(editorProjects::openMenu);
 		suspension.installCard(screen, suspensionEffects);
@@ -2818,6 +2859,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			for (var descriptor : subsystem.processCatalog().effective().orderedEnabled()) {
 				var manifest = descriptor.manifest();
 				if (manifest.type() != com.openggf.mods.ModType.PATCH
+						|| modCards != null && !modCards.stockOwner(manifest.id())
 						|| !(game.gameId.equals(manifest.baseGame()) || "any".equals(manifest.baseGame()))
 						|| descriptor.containsCode() && !trusted.contains(manifest.id())
 						|| rejected.contains(manifest.id()) || failed.contains(manifest.id())
@@ -2855,8 +2897,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		SaveManager saves = new SaveManager(com.openggf.game.save.SavePaths.root());
 		for (com.openggf.mods.ModDescriptor descriptor
 				: ModSubsystem.current().processCatalog().effective().orderedEnabled()) {
-			if (descriptor.manifest().type() != com.openggf.mods.ModType.STANDALONE) continue;
 			String owner = descriptor.manifest().id();
+			if (modRuntime.runtimeDisabledOwners().contains(owner)) continue;
+			if (modCards != null && modCards.game(owner) != null) entries.add(modCards.game(owner));
+			if (com.openggf.catalog.StockGameCatalog.isStockCode(owner) || !modRuntime.standaloneModules().containsKey(owner)) continue;
 			boolean canContinue = false;
 			try {
 				SaveSlotSummary summary = saves.readSlotSummary(owner, 1);
@@ -2875,8 +2919,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private boolean validStandaloneTitlePayload(String owner, Map<String, Object> payload) {
 		try {
 			StandaloneSavePayload parsed = parseStandalonePayload(payload);
-			GameModule module = modRuntime.prepareStandaloneModule(owner).orElseThrow(() ->
-					new IOException("Standalone module is unavailable"));
+			GameModule module = modRuntime.standaloneModules().get(owner);
+			if (module == null) return false;
 			validateStandaloneTeam(module, parsed.team());
 			validateStandaloneLocation(module, parsed.zone(), parsed.act());
 			return true;
@@ -2906,7 +2950,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			// tracks/SFX through the launch-owned port, so prepare that port for
 			// every content-enabled session even when no device backend is opened.
 			if (subsystem.policy().mayUseInSession()) {
-				subsystem.beginNormalSession(audioManager.outputSampleRate(), module.getGameCode());
+				subsystem.beginNormalSession(audioManager.outputSampleRate(), module.getGameCode(),
+						modCards == null || com.openggf.mods.DevelopmentModSource.isConfigured()
+								? null : modCards.owners(playingCard));
 			}
 			return true;
 		} catch (RuntimeException error) {
@@ -3169,6 +3215,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Opens a mod's master-title entry; the scene may launch runs and is resumed after each. */
 	void openTitleEntryScene(com.openggf.mods.code.OwnedTitleEntry entry, List<String> availableGames) {
+		selectModCard(entry.ownerModId());
 		if (masterTitleScreen != null) {
 			masterTitleScreen.cleanup();
 			masterTitleScreen = null;

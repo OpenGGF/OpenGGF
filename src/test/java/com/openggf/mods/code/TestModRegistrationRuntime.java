@@ -32,6 +32,48 @@ class TestModRegistrationRuntime {
     @TempDir Path temp;
 
     @Test
+    void oldPatchRegistrationsSeparateCardsFromModifiersAndScopeTransitiveRequirements() throws Exception {
+        var base = descriptor("base", GoodEntrypoint.class, List.of());
+        var helper = descriptor("helper", GoodEntrypoint.class, List.of(new ModDependency("base", VersionRange.parse("*"))));
+        var title = descriptor("title", TitleEntrypoint.class, List.of(), "any");
+        var startup = descriptor("startup", SharedSceneEntrypoint.class,
+                List.of(new ModDependency("helper", VersionRange.parse("*"))), "any");
+        var failed = descriptor("failed", ThrowingEntrypoint.class, List.of());
+        var catalog = new EffectiveModCatalog(List.of(base, helper, title, startup, failed));
+        var factory = new ModClassLoaderFactory(getClass().getClassLoader(),
+                (descriptor, snapshot) -> new ModValidationReport(List.of()));
+        try (var runtime = factory.create(catalog, Set.of("base", "helper", "title", "startup", "failed"))) {
+            runtime.installFaultBoundary(new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
+                    owners -> new ModStateSaveResult.Saved(), owners -> { }));
+            var full = runtime.newRegistrationPlan();
+            var cards = new ModCardCatalog(catalog, runtime);
+            assertTrue(cards.game("title").titleScene());
+            assertFalse(cards.game("startup").titleScene());
+            assertNull(cards.game("failed"));
+            assertNull(cards.game("helper"));
+            assertEquals(Set.of("base", "helper"), cards.owners(null));
+            assertEquals(Set.of("title"), cards.owners("title"));
+            assertEquals(Set.of("base", "helper", "startup"), cards.owners("startup"));
+            runtime.selectLaunchOwners(cards.owners(null));
+            var stock = runtime.newRegistrationPlan();
+            assertEquals(cards.stockPlan(full).registrations().stream().map(RegisteredPatch::namespacedId).toList(),
+                    stock.registrations().stream().map(RegisteredPatch::namespacedId).toList());
+            assertEquals(cards.owners(null), runtime.registrationPlans().keySet());
+            runtime.selectLaunchOwners(cards.owners("startup"));
+            runtime.newRegistrationPlan();
+            assertEquals(cards.owners("startup"), runtime.registrationPlans().keySet());
+            runtime.disableOwnersForProcess(Set.of("startup"));
+            assertNull(new ModCardCatalog(catalog, runtime).game("startup"));
+        }
+    }
+
+    public static final class TitleEntrypoint implements GgfMod {
+        @Override public void register(ModContext context) {
+            context.registerTitleEntry("Play", () -> { throw new AssertionError("Discovery opened a scene"); });
+        }
+    }
+
+    @Test
     void anyGameStartupScenePublishesUniqueOrdinaryStockDecorators() throws Exception {
         ModDescriptor shared = descriptor("shared-scene", SharedSceneEntrypoint.class, List.of(), "any");
         ModClassLoaderFactory factory = new ModClassLoaderFactory(getClass().getClassLoader(),
