@@ -317,10 +317,6 @@ public final class HpzTeleporterRouteHelperObjectInstance extends AbstractObject
         writeLockedInput(sprite, index, 0, 0);
     }
 
-    public int stageForTest(int index) { return stage[index]; }
-    public boolean endingForTest() { return ending; }
-    public boolean exitRequestedForTest() { return exitRequested; }
-    public int shakeForTest() { return shake; }
 
     @Override
     public PerObjectRewindSnapshot captureRewindState(RewindCaptureContext context) {

@@ -408,13 +408,7 @@ public final class S3kDezTeleporterObjectInstance extends AbstractObjectInstance
         return state.routine == Routine.SPIN_UP || state.routine == Routine.RIDE;
     }
 
-    public int remainingBudgetForTest(boolean playerOne) {
-        return (playerOne ? playerOneState : playerTwoState).budget;
-    }
 
-    public boolean exitLatchForTest(boolean playerOne) {
-        return (playerOne ? playerOneState : playerTwoState).gravityAlreadyMatched;
-    }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {

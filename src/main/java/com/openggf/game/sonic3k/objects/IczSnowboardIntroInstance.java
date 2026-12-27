@@ -217,27 +217,10 @@ public class IczSnowboardIntroInstance extends AbstractObjectInstance implements
         return currentMappingFrame;
     }
 
-    boolean isSonicSnowboardOverlayActiveForTest() {
-        return sonicSnowboardOverlayActive;
-    }
 
-    String stateNameForTest() {
-        return state.name();
-    }
 
-    int getCurrentXForTest() {
-        return currentX;
-    }
 
-    int getCurrentYForTest() {
-        return currentY;
-    }
 
-    static int groundSnowboardMappingFrameForAngle(int angle) {
-        int bucket = ((angle + 5) & 0xFF) >> 4;
-        int animationId = ANGLE_ANIMATION_TABLE[bucket & 0x0F];
-        return firstSonicSnowboardMappingFrame(animationId);
-    }
 
     public static void applyInitialPlayerLock(AbstractPlayableSprite player) {
         if (player == null) {

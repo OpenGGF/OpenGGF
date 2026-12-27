@@ -241,9 +241,6 @@ public final class S3kCompetitionScroll implements RewindSnapshottable<S3kCompet
         requireInitialized();ViewRuntime v=views[player.slot()];
         v.historyX[v.historyIndex>>>2]=player.centreX()&0xFFFF;v.historyIndex=(v.historyIndex+4)&255;
     }
-    public void recordPositions(S3kCompetitionPlayer player1,S3kCompetitionPlayer player2) {
-        recordPosition(player1);if(player2!=null) recordPosition(player2);
-    }
     public void resetPositionHistory(int slot,int centreX) {
         ViewRuntime v=views[slot];Arrays.fill(v.historyX,centreX&0xFFFF);v.historyIndex=0;
     }

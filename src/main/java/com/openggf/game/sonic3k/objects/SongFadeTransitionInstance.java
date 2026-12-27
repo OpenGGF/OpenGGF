@@ -134,13 +134,6 @@ public class SongFadeTransitionInstance extends AbstractObjectInstance implement
         this(0, 0);
     }
 
-    int getMusicIdForTest() {
-        return musicId;
-    }
-
-    int nativeWaitWordForTest() {
-        return nativeWaitWord;
-    }
 
     @Override
     public int getX() {

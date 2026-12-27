@@ -368,9 +368,6 @@ public final class LrzWallRideObjectInstance extends AbstractObjectInstance
         return isRiding(playerOne);
     }
 
-    public boolean isLeftward() {
-        return leftward;
-    }
 
     /**
      * {@code muls.w #$A00,sin(param >> 1)}, {@code asl.l #4}, {@code swap}: the high word of the

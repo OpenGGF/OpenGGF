@@ -873,9 +873,6 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
         return phase1Elements.get(index).currentX;
     }
 
-    Palette resultsPaletteLineForTest(int line) {
-        return resultsPalettes == null ? null : resultsPalettes[line];
-    }
 
     int continueIconXForTest() {
         return continueIconX;
@@ -894,9 +891,6 @@ public class S3kSpecialStageResultsScreen implements ResultsScreen, LevelBackdro
         return showContinueIcon;
     }
 
-    S3kSanctuaryResultsPalette sanctuaryPaletteForTest() {
-        return sanctuaryPalette;
-    }
 
     private boolean phase1ElementVisible(int index) {
         return index >= 0 && index < phase1Elements.size() && phase1Elements.get(index).visible;

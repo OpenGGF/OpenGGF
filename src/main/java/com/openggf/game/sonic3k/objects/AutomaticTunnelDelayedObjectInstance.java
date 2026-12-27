@@ -55,7 +55,4 @@ final class AutomaticTunnelDelayedObjectInstance extends AbstractObjectInstance
         // Delayed wrapper is not drawn by the ROM; it becomes Obj_AutomaticTunnel after the timer underflows.
     }
 
-    int delayTimerForTesting() {
-        return delayTimer;
-    }
 }

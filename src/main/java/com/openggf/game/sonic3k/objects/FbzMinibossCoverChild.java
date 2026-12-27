@@ -45,7 +45,6 @@ final class FbzMinibossCoverChild extends AbstractObjectInstance
         x = spawn.x(); y = spawn.y(); xFixed = x << 8; yFixed = y << 8;
     }
 
-    static int[] waitUpdates() { return WAIT_UPDATES.clone(); }
 
     @Override public void update(int vIntRunCount, PlayableEntity player) {
         if (boss != null && boss.rootBit(FbzMinibossInstance.ROOT_DEFEAT_RELEASE)) {

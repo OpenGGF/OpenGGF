@@ -58,10 +58,6 @@ public record S3kBlueSpheresStage(byte[] layout, int[] seed, int ringsLeft, int 
         return difficultyWord & 0xFF;
     }
 
-    /** The difficulty the results screen starts from ({@code Blue_spheres_difficulty}). */
-    public int startDifficulty() {
-        return (difficultyWord >>> 8) & 0xFF;
-    }
 
     /**
      * Stage palette bank: {@code (seed[2] & 7) << 4} indexes {@code SS_Pal_Map_Ptrs},

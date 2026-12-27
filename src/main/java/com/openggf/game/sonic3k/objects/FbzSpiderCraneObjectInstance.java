@@ -152,7 +152,6 @@ public final class FbzSpiderCraneObjectInstance extends AbstractObjectInstance
     }
 
     public int horizontalTravel() { return (spawn.subtype() & 0xFF) << 2; }
-    FbzSpiderCraneCompanionObjectInstance companionMember() { return companion; }
     String stateName() { return state.name(); }
 
     @Override

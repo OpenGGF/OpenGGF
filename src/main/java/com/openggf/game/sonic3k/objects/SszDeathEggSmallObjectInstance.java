@@ -186,7 +186,6 @@ public final class SszDeathEggSmallObjectInstance extends AbstractObjectInstance
     }
 
     int timerForTest() { return timer; }
-    boolean firingForTest() { return firing; }
 
     @Override public int getX() { return x; }
     @Override public int getY() { return y; }

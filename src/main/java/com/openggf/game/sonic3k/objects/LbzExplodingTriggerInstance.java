@@ -179,10 +179,6 @@ public final class LbzExplodingTriggerInstance extends AbstractObjectInstance
         }
     }
 
-    boolean isExplodingForTest() {
-        return exploding;
-    }
-
     private void tryTriggerFrom(AbstractPlayableSprite player) {
         // ROM sub_25D2C: cmpi.b #2,anim(a1)
         if (player == null || player.getDead() || player.isDebugMode()

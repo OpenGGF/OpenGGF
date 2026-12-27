@@ -207,9 +207,6 @@ public final class LrzButtonHorizontalObjectInstance extends AbstractObjectInsta
         return triggerBit;
     }
 
-    public boolean isLatching() {
-        return latching;
-    }
 
     public int mappingFrame() {
         return mappingFrame;

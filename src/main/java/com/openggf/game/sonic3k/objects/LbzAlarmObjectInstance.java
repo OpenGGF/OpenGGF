@@ -173,10 +173,6 @@ public final class LbzAlarmObjectInstance extends AbstractObjectInstance
         // Invisible trigger in ROM: no mappings, art tile, or DisplaySprite call.
     }
 
-    public int alarmTimerForTesting() {
-        return alarmTimer;
-    }
-
     private void spawnFlybot(PlayableEntity playerEntity) {
         if (recipe == LbzAlarmRecipe.BOUNDED) {
             // One attempt per allocated alarm instance, latched before allocation so a

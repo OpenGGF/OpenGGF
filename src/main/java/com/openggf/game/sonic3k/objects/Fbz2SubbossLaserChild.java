@@ -53,9 +53,7 @@ final class Fbz2SubbossLaserChild extends AbstractFbz2SubbossChild
         super(spawn, "FBZ2SubbossLaser");
     }
 
-    static int activeCollisionFlags() { return 0xAC; }
     int frameForTest() { return frame; }
-    String phaseNameForTest() { return Phase.values()[phaseOrdinal].name(); }
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {

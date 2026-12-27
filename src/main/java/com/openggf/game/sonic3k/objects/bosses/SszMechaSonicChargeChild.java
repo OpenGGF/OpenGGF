@@ -93,7 +93,6 @@ public final class SszMechaSonicChargeChild extends AbstractObjectInstance
     @Override public int getOnScreenHalfWidth() { return 4; }
     @Override public int getOnScreenHalfHeight() { return 4; }
     int mappingFrameForTest() { return animation.mappingFrame; }
-    boolean followingForTest() { return following; }
 
     @Override public void appendRenderCommands(List<GLCommand> commands) {
         if (!initialized || isDestroyed()) return;

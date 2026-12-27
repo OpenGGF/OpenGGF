@@ -67,9 +67,6 @@ public final class FbzOutdoorBgMotionObjectInstance extends AbstractObjectInstan
         return (short) (swingPosition >> 16);
     }
 
-    int getSwingVelocity() { return swingVelocity; }
-    int getSwingPosition() { return swingPosition; }
-    boolean isReturning() { return returning; }
 
     @Override
     public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {

@@ -162,11 +162,6 @@ public class CutsceneKnucklesHcz2Instance extends AbstractObjectInstance
         activeInstance = null;
     }
 
-    /** True while Pal_CutsceneKnux is loaded on palette line 1. */
-    public static boolean isCutscenePaletteActive() {
-        CutsceneKnucklesHcz2Instance inst = activeInstance;
-        return inst != null && inst.cutscenePaletteActive;
-    }
 
     @Override
     public int getX() {

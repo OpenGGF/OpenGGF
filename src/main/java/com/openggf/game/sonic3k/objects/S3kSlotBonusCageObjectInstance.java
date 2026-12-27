@@ -325,21 +325,12 @@ public final class S3kSlotBonusCageObjectInstance extends AbstractObjectInstance
         }
     }
 
-    public int cageStateForTest() {
-        return cageState;
-    }
 
     public void suppressInitialCaptureOnce() {
         armDelayFrames = 1;
     }
 
-    public boolean spawnsRingsForTest() {
-        return spawnRings;
-    }
 
-    public int pendingRewardsForTest() {
-        return rewardsToSpawn;
-    }
 
     public short getCurrentX() {
         return currentX;

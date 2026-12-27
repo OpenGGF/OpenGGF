@@ -344,13 +344,6 @@ public final class Mhz1CutsceneButtonInstance extends AbstractObjectInstance
         this.doorMoving = doorMoving;
     }
 
-    boolean isDoorMovingForTest() {
-        return doorMoving;
-    }
-
-    int getVisibleMappingFrameForTest() {
-        return visibleMappingFrame();
-    }
 
     @Override
     public SolidObjectParams getSolidParams() {
