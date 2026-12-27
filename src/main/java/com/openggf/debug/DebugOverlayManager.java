@@ -5,6 +5,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameServices;
+import com.openggf.platform.PerformanceReport;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -267,10 +268,15 @@ public class DebugOverlayManager {
     }
 
     public void resetState() {
+        // On a phone the panel is switched on from the menu, so it has to survive the
+        // resets that starting a game and loading a level perform.
+        boolean keepPerformance = PerformanceReport.host() != null
+                && isEnabled(DebugOverlayToggle.PERFORMANCE);
         states.clear();
         for (DebugOverlayToggle toggle : DebugOverlayToggle.values()) {
             states.put(toggle, toggle.defaultEnabled());
         }
+        if (keepPerformance) states.put(DebugOverlayToggle.PERFORMANCE, true);
         pendingObjectDebugText = List.of();
         shortcutLinesDirty = true;
     }

@@ -119,6 +119,9 @@ under the matching area heading; see the
   cutouts and gesture bars, using the wide menu layout on wide screens even
   when games are set to 4:3 or integer scaling. In-game integer scaling is
   unchanged when selected.
+- **Show performance panel:** this new switch under **Advanced** opens the timing
+  panel that desktop players open with **P**. It stays on while you play. Its
+  text is in English for now.
 
 ## Multiplayer
 
