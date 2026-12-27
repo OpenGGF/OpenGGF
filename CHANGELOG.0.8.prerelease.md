@@ -30,6 +30,9 @@ under the matching area heading; see the
   Changes still work for the current session.
 - **Boss Rush** keeps the floor under you if you reach the Casino Night
   capsule before Eggman leaves.
+- **Time Attack results** use less memory on the host in busy rooms. The
+  host builds just the rows it needs for the top ten or the page of
+  standings you’re viewing.
 - **Time Attack and Boss Rush** save new settings and custom routes separately
   if the original file is damaged or too large to read. Your next edit can
   replace a damaged recovery file without touching the original. Removing

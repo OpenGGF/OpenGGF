@@ -125,6 +125,31 @@ class TestHostRoundEngineCompetition {
         assertEquals(HostRoundEngine.Phase.ROUND_END,engine.phase());
         assertTrue(engine.standings().stream().allMatch(r -> r.verifyState().equals("UNVERIFIED")));
     }
+    @Test void pagesAndDeltasIncludeForfeitsInRegistrationOrderOnlyOnTotalBoard() {
+        start();
+        for (int i = 4; i < 14; i++) engine.register(i, "p" + i, "Player" + i, "sonic");
+        engine.forfeit("p12", "DNS");
+        engine.forfeit("p11", "GAME_OVER");
+        engine.forfeit("p10", "DNS");
+        engine.onPlayerLeft(9);
+        // p13 has no result yet. The first DNF fills the last public place.
+        for (int i = 0; i < 9; i++) {
+            assertTrue(engine.startAttempt("p" + i, 1));
+            assertNotNull(finish(i, 100 + i));
+        }
+        var delta = assertInstanceOf(ControlMessage.StandingsDelta.class, messages.getLast());
+        assertEquals(engine.page(0, 10), delta.rows());
+        assertEquals(9, delta.rows().getLast().slot());
+        assertEquals("DNF", delta.rows().getLast().outcome());
+        assertEquals(2, engine.totalPages(10));
+        assertEquals(13, engine.totalPages(1));
+        assertEquals(1, engine.totalPages(10, "BEST_LAP"));
+        assertEquals(9, engine.page(0, 10, "BEST_LAP").size());
+        var tail = engine.page(1, 10);
+        assertEquals(List.of(11, 10, 12), tail.stream().map(ControlMessage.StandingsRow::slot).toList());
+        assertEquals(List.of("DNF", "DNS", "DNS"), tail.stream().map(ControlMessage.StandingsRow::outcome).toList());
+        assertEquals(List.of(11, 12, 13), tail.stream().map(ControlMessage.StandingsRow::rank).toList());
+    }
     @Test void cutoffFramesAndWallGrace() {
         start(); for(int i=0;i<4;i++) assertTrue(engine.startAttempt("p"+i,1));
         assertNotNull(finish(0,100));
