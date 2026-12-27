@@ -3,6 +3,8 @@ package com.openggf.game.sonic2;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.audio.GameSound;
 import com.openggf.game.GameServices;
+import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
@@ -12,8 +14,11 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableNativeFloorReset;
 import com.openggf.sprites.playable.SidekickCpuController;
 
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Manages OOZ oil surface collision and oil slides.
@@ -78,6 +83,53 @@ public class OilSurfaceManager {
             this.submersion = initialSubmersion;
             this.standingOnOil = false;
         }
+    }
+
+    private record Rider(int slot, int depth, boolean standing) {}
+    private record Snapshot(int oilY, int frame, boolean advanced, int registrations, List<Rider> riders) {}
+
+    /**
+     * Obj07_Main (s2.asm:50145-50214) carries separate support and depth for each
+     * rider. Bind by the oil pass's player order so a seek can replace the sprites.
+     */
+    public RewindSnapshottable<?> rewindAdapter(Supplier<List<PlayableEntity>> roster) {
+        return new RewindSnapshottable<Snapshot>() {
+            @Override public String key() { return "s2-ooz-oil"; }
+
+            @Override
+            public Snapshot capture() {
+                if (playerStates.isEmpty()) {
+                    return new Snapshot(oilY, frameCounter, frameAdvancedThisTick, registeredOilPlayers, List.of());
+                }
+                var players = roster.get();
+                var riders = new ArrayList<Rider>();
+                for (int i = 0; i < players.size(); i++) {
+                    PlayerOilState state = playerStates.get(players.get(i));
+                    if (state != null) riders.add(new Rider(i, state.submersion, state.standingOnOil));
+                }
+                return new Snapshot(oilY, frameCounter, frameAdvancedThisTick,
+                        registeredOilPlayers, List.copyOf(riders));
+            }
+
+            @Override
+            public void restore(Snapshot snapshot) {
+                oilY = snapshot.oilY();
+                frameCounter = snapshot.frame();
+                frameAdvancedThisTick = snapshot.advanced();
+                registeredOilPlayers = snapshot.registrations();
+                playerStates.clear();
+                if (snapshot.riders().isEmpty()) return;
+                var players = roster.get();
+                for (var rider : snapshot.riders()) {
+                    if (rider.slot() < players.size()
+                            && players.get(rider.slot()) instanceof AbstractPlayableSprite player) {
+                        var state = new PlayerOilState(rider.depth());
+                        state.standingOnOil = rider.standing();
+                        playerStates.put(player, state);
+                    }
+                }
+            }
+        };
     }
 
     private PlayerOilState stateFor(AbstractPlayableSprite player) {

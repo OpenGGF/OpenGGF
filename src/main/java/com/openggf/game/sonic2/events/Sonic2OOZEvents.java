@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.events;
 
 import com.openggf.game.sonic2.OilSurfaceManager;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
@@ -28,7 +29,7 @@ public class Sonic2OOZEvents extends Sonic2ZoneEvents {
     private static final int SPAWN_DELAY = 0x5A;
     private static final int CURRENT_BOSS_ID_OOZ = 8;
 
-    private OilSurfaceManager oilManager;
+    private final OilSurfaceManager oilManager = new OilSurfaceManager();
     private Sonic2OOZBossInstance oozBoss;
 
     public Sonic2OOZEvents() {
@@ -37,15 +38,12 @@ public class Sonic2OOZEvents extends Sonic2ZoneEvents {
     @Override
     public void init(int act) {
         super.init(act);
-        oilManager = new OilSurfaceManager();
+        oilManager.reset();
         oozBoss = null;
     }
 
     @Override
     public void updatePrePhysics(int act, int frameCounter) {
-        if (oilManager == null) {
-            return;
-        }
         // ROM OilSlides runs in NonWaterEffects, BEFORE RunObjects executes the
         // player object (docs/s2disasm/s2.asm:5301,5537-5642). Running it here
         // (pre-physics) lets the sliding status bit gate the same frame's player
@@ -73,9 +71,6 @@ public class Sonic2OOZEvents extends Sonic2ZoneEvents {
      * (OOZ1 trace f346, OOZ2 f10684).
      */
     public void runOilSurface() {
-        if (oilManager == null) {
-            return;
-        }
         ObjectPlayerQuery playerQuery = playerQueryFromRuntime();
         for (PlayableEntity participant :
                 playerQuery.playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
@@ -155,6 +150,11 @@ public class Sonic2OOZEvents extends Sonic2ZoneEvents {
 
     protected void loadOOZBossPalette() {
         loadBossPalette(1, Sonic2Constants.PAL_OOZ_BOSS_ADDR);
+    }
+
+    public RewindSnapshottable<?> oilAdapter() {
+        return oilManager.rewindAdapter(() -> playerQueryFromRuntime()
+                .playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS));
     }
 
     private ObjectPlayerQuery playerQueryFromRuntime() {
