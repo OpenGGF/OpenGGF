@@ -1,7 +1,5 @@
 package com.openggf.graphics;
 
-import com.openggf.level.PatternDesc;
-
 import java.util.Arrays;
 
 /**
@@ -12,7 +10,6 @@ public final class StripGrid {
     private final PatternAtlas.Entry[] entries = new PatternAtlas.Entry[0x800];
     private final int[] used = new int[entries.length];
     private int usedCount;
-    private final PatternDesc desc = new PatternDesc();
     private int[] words;
     private float[] geometry;
     private int count, columns, origin, height, base, lowBank, highBank, mask;
@@ -52,12 +49,14 @@ public final class StripGrid {
         int emitted = 0;
         for (int i = 0; i < cells.length; i++) {
             int word = cells[i];
-            if ((word & 0x7ff) == 0) continue;
-            desc.set(word);
-            int palette = desc.getPaletteIndex() + (desc.getPriority() ? highPaletteOffset : lowPaletteOffset);
+            // Packed tile word PCCVHIII IIIIIIII, as in PatternDesc.updateFields.
+            int index = word & 0x7ff;
+            if (index == 0) continue;
+            boolean priority = (word & 0x8000) != 0;
+            int palette = ((word >>> 13) & 3) + (priority ? highPaletteOffset : lowPaletteOffset);
             int row = i / rowWidth;
-            renderer.appendAdmittedStripPattern(entries[desc.getPatternIndex()], palette,
-                    desc.getHFlip(), desc.getVFlip(), desc.getPriority(), x + (i % rowWidth) * 8,
+            renderer.appendAdmittedStripPattern(entries[index], palette,
+                    (word & 0x800) != 0, (word & 0x1000) != 0, priority, x + (i % rowWidth) * 8,
                     row * 2, row & 3);
             emitted++;
         }
