@@ -12,6 +12,14 @@ under the matching area heading; see the
 - **Japanese recording and playback details** can wrap after a Latin name even when there is no space before the next word.
 - **Fullscreen startup** now shows the game window with exclusive fullscreen
   saved on macOS and Wayland. This also fixes borderless startup on Wayland.
+- **Rewind** brings back the flood and rumble in Labyrinth Act 3.
+  A newly spawned object waits for its first turn before it can hurt
+  you, companions keep their last input and later tile edits redraw
+  the right cells. PAL games now keep 50 frames per second of history.
+  Adding objects past the old placement limit in an edited level keeps
+  their state through rewind. Stageplay reports the right carried items
+  when seeking to a checkpoint where the holder was visible.
+  Reloading a mod also lets go of its old classes in the rewind cache.
 
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.

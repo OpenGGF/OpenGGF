@@ -165,7 +165,7 @@ final class ObjectRewindLifecycle {
                                 callbacks.owner(inst),
                                 population.dynamicOwnership.isRewindableAuxiliary(inst),
                                 playerOwnerId,
-                                family));
+                                family, aoi.pendingFirstTouch()));
             }
         }
 
@@ -438,6 +438,7 @@ final class ObjectRewindLifecycle {
             callbacks.run(aoi, aoi::onRecreatedForRewind);
         }
         aoi.restoreConstructionFamily(family, parent);
+        aoi.restoreFirstTouch(entry.awaitingFirstTouchExecution());
         population.publishReconstructedDynamic(aoi, entry, restoreTable);
         // Defer per-instance field-blob application to phase 2.
         restoredObjects.add(new RestoredObjectState(aoi, entry.state()));
