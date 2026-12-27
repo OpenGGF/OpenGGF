@@ -1,7 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
 import com.openggf.camera.NativeViewportFraming;
-import com.openggf.game.GameServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.physics.Direction;

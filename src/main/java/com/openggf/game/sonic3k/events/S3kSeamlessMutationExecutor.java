@@ -33,8 +33,6 @@ public final class S3kSeamlessMutationExecutor {
     public static final String MUTATION_AIZ1_POST_RELOAD_ACT2 = "s3k.aiz1.post_reload_act2";
     public static final String MUTATION_FBZ1_POST_RELOAD_ACT2 = "s3k.fbz1.post_reload_act2";
     private static final int PAL_POINTER_FBZ2_INDEX = 0x13;
-    private static final int LLB_PRIMARY_ART = 0;
-    private static final int LLB_SECONDARY_ART = 4;
     private static final int LLB_PRIMARY_CHUNKS = 8;
     private static final int LLB_SECONDARY_CHUNKS = 12;
     private static final int LLB_PRIMARY_BLOCKS = 16;

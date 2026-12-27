@@ -1,7 +1,6 @@
 package com.openggf.game.sonic3k.ending;
 
 import com.openggf.game.*;
-import com.openggf.game.presentation.StageCharacterPresentation;
 import com.openggf.game.presentation.StageSpriteCompiler;
 import com.openggf.graphics.RenderContext;
 import com.openggf.level.Palette;

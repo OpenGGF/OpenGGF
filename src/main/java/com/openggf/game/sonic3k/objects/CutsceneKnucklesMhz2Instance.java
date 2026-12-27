@@ -469,12 +469,6 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
         }
     }
 
-    private void setNativePlayerAnimation(com.openggf.game.sonic3k.constants.Sonic3kAnimationIds animationId) {
-        for (AbstractPlayableSprite player : players()) {
-            player.setAnimationId(animationId);
-        }
-    }
-
     private void setPressedNativePlayerAnimation() {
         List<AbstractPlayableSprite> participants = players();
         if (participants.isEmpty()) {

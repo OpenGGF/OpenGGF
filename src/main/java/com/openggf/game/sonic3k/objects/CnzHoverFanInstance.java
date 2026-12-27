@@ -45,9 +45,6 @@ public final class CnzHoverFanInstance extends AbstractObjectInstance implements
     /** ROM {@code move.w #$280,priority(a0)} at Obj_CNZHoverFan init: bucket 5. */
     private static final int PRIORITY_BUCKET = RenderPriority.fromS3kWord(0x280);
 
-    // ROM: move.b #$10,width_pixels(a0) / move.b #$10,height_pixels(a0)
-    private static final int HALF_WIDTH = 0x10;
-    private static final int HALF_HEIGHT = 0x10;
 
     private static final int FLIP_INITIAL = 1;
     private static final int FLIP_SPEED = 8;
