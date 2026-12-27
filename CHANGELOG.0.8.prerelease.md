@@ -59,15 +59,15 @@ under the matching area heading; see the
 - **Eggman monitors in Sonic 2** now cost you a shield or your rings.
   Opening one with neither can cost a life.
   Rolling into a monitor near a launcher no longer counts as landing on it.
-- **Sonic 2** Aquatic Ruin drops only the riders still on a falling platform.
-- **Sonic 2** Casino Night blocks release each rider when they disappear.
-- **Sonic 2** A partner can trigger the falling pillars in Aquatic Ruin.
-- **Sonic 2** A partner can trigger the rising pillars in Aquatic Ruin.
-- **Sonic 2** Both riders roll into the air when a rising pillar breaks.
-- **Sonic 2** Moving vines let you grab again as soon as the cooldown ends.
-- **Sonic 2** Vine switches use the same grab timing and leave players under full object control alone.
-- **Sonic 2** The lower Emerald Hill waterfall also appears for your partner.
-- **Sonic 2** Both players can breathe from the same air bubble in Aquatic Ruin.
+- **Aquatic Ruin in Sonic 2** lets both players breathe from the same bubble.
+  Either player can trigger a pillar. If both land on a rising pillar,
+  both roll into the air when it breaks. Falling platforms release only
+  the players still riding them.
+- **Sonic 2 partners** can bring the lower Emerald Hill waterfall into view.
+  Disappearing blocks in Casino Night now drop the right player.
+- **Sonic 2 vines** let you grab again as soon as the cooldown ends.
+  Losing your grip on a moving vine without jumping leaves its switch on.
+- **Wing Fortress in Sonic 2** no longer lets you land on a retracted cannon.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the

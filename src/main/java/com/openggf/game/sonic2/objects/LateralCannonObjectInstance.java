@@ -86,7 +86,6 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
 
     // Priority from ObjBE_SubObjData: priority = 4
     private static final int PRIORITY = 4;
-    private static final int POST_RETRACT_SOLID_GRACE_FRAMES = 48;
     // Width pixels from SubObjData: $18
     private static final int WIDTH_PIXELS = 0x18;
     private static final ObjectPlayerParticipationPolicy PLAYER_PARTICIPATION =
@@ -141,7 +140,6 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
     private int phaseMatchedVIntRunCount = -1;
     private int holdEnteredVIntRunCount = -1;
     private int retractEnteredVIntRunCount = -1;
-    private int lastUpdateVIntRunCount = -1;
 
     public LateralCannonObjectInstance(ObjectSpawn spawn, String name) {
         super(spawn, name);
@@ -168,7 +166,6 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        lastUpdateVIntRunCount = vIntRunCount;
         AbstractPlayableSprite player = playerEntity instanceof AbstractPlayableSprite sprite ? sprite : null;
         switch (routine) {
             case WAIT_FOR_PHASE -> updateWaitForPhase(vIntRunCount);
@@ -356,15 +353,8 @@ public class LateralCannonObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean isSolidFor(PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        // Only solid when fully extended (mapping frames 3 or 4)
-        return mappingFrame == 3 || mappingFrame == 4 || inPostRetractSolidGrace();
-    }
-
-    private boolean inPostRetractSolidGrace() {
-        return retractEnteredVIntRunCount >= 0
-                && lastUpdateVIntRunCount >= retractEnteredVIntRunCount
-                && lastUpdateVIntRunCount - retractEnteredVIntRunCount <= POST_RETRACT_SOLID_GRACE_FRAMES;
+        // loc_3BE04 (s2.asm:80789-80800) releases the rider on all other frames.
+        return mappingFrame == 3 || mappingFrame == 4;
     }
 
     @Override
