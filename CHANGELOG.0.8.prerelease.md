@@ -154,6 +154,8 @@ under the matching area heading; see the
 
 ## Installation
 
+- **ROM folders** with several copies of the same game use less memory at
+  startup. OpenGGF still prefers a verified copy, then the first in name order.
 - **Crash reports** can open the issue form even with a long list of mods.
   The crash screen also shows the full button labels in every language,
   even in a 4:3 window.

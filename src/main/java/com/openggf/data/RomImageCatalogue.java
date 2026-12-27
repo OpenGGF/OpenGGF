@@ -334,17 +334,27 @@ public final class RomImageCatalogue {
             return Optional.of(new Resolution(rom, candidates, Source.DIRECTORY_ORDER));
         }
         if (candidates.size() > 1) {
-            for (Part candidate : candidates) {
-                if (isVerified(candidate)) {
-                    LOGGER.info("Several images contain " + rom + "; choosing the verified " + candidate);
-                    return Optional.of(new Resolution(rom, List.of(candidate), Source.VERIFIED_IMAGE));
-                }
-            }
-            LOGGER.info("Several images contain " + rom + ", none verified; choosing the first: "
-                    + candidates.get(0));
-            return Optional.of(new Resolution(rom, List.of(candidates.get(0)), Source.DIRECTORY_ORDER));
+            return Optional.of(resolveTie(rom, candidates));
         }
         return composite(rom);
+    }
+
+    private static Resolution resolveTie(RomIdentity rom, List<Part> candidates) {
+        Part first = candidates.getFirst();
+        var tie = new PhysicalImage.TieBreaker();
+        for (Part candidate : candidates) {
+            try {
+                if (tie.verify(candidate.image(), rom, candidate.offset(), candidate.length(), candidate == first)) {
+                    LOGGER.info("Several images contain " + rom + "; choosing the verified " + candidate);
+                    return new Resolution(rom, List.of(candidate), Source.VERIFIED_IMAGE);
+                }
+            } catch (IOException e) {
+                LOGGER.log(Level.WARNING, "Could not hash " + candidate.image().path(), e);
+            }
+        }
+        tie.retainFallback();
+        LOGGER.info("Several images contain " + rom + ", none verified; choosing the first: " + first);
+        return new Resolution(rom, List.of(first), Source.DIRECTORY_ORDER);
     }
 
     private Optional<Resolution> composite(RomIdentity rom) {
@@ -365,16 +375,6 @@ public final class RomImageCatalogue {
 
     private static Resolution single(RomIdentity rom, PhysicalImage image, LogicalWindow window, Source source) {
         return new Resolution(rom, List.of(new Part(rom, image, window.offset(), window.length())), source);
-    }
-
-    private static boolean isVerified(Part part) {
-        try {
-            return RomIdentityTable.verify(part.rom(),
-                    part.image().fingerprint(part.offset(), part.length())).isPresent();
-        } catch (IOException e) {
-            LOGGER.log(Level.WARNING, "Could not hash " + part.image().path(), e);
-            return false;
-        }
     }
 
     private static PhysicalImage probe(Map<Path, PhysicalImage> byPath, Path path) {

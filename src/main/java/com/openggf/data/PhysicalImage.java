@@ -2,6 +2,7 @@ package com.openggf.data;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,10 +15,9 @@ import java.util.Objects;
  * One user-supplied ROM file as the catalogue sees it: path, size and the
  * header titles at {@code 0} and at the lock-on slot {@code 0x200000}.
  *
- * <p>Probing reads only the header fields. The full bytes and every
- * fingerprint are loaded lazily and memoised, so a directory full of
- * unrelated images costs a few small reads per file at startup and nothing
- * more until one of them is actually served.
+ * <p>Probing reads only the header fields. Readers and their window
+ * fingerprints are memoised on demand. Breaking a tie checks the file
+ * bodies but only loads the winning image into the cache.
  */
 public final class PhysicalImage {
 
@@ -85,13 +85,31 @@ public final class PhysicalImage {
     public RomByteReader reader() throws IOException {
         synchronized (lock) {
             if (reader == null) {
-                if (size > Integer.MAX_VALUE) {
-                    throw new IOException("ROM image too large to buffer: " + path);
-                }
-                reader = RomByteReader.fromBytes(Files.readAllBytes(path));
+                reader = RomByteReader.fromBytes(readInto(null));
             }
             return reader;
         }
+    }
+
+    /** Read exactly the probed layout, including on a retry after a failed tie check. */
+    private byte[] readInto(byte[] buffer) throws IOException {
+        if (size > Integer.MAX_VALUE) {
+            throw new IOException("ROM image too large to buffer: " + path);
+        }
+        try (FileChannel file = FileChannel.open(path, StandardOpenOption.READ)) {
+            // Check before allocating, then guard against changes during the read.
+            if (file.size() == size) {
+                int length = (int) size;
+                if (buffer == null || buffer.length < length) {
+                    buffer = new byte[length];
+                }
+                var in = Channels.newInputStream(file);
+                if (in.readNBytes(buffer, 0, length) == length && in.read() == -1) {
+                    return buffer;
+                }
+            }
+        }
+        throw new IOException("ROM image size changed since probing: " + path);
     }
 
     /** Fingerprint of the whole image, computed once on first use. */
@@ -101,7 +119,7 @@ public final class PhysicalImage {
 
     /** Fingerprint of a window of the image, computed once on first use. */
     public RomFingerprint fingerprint(int offset, int length) throws IOException {
-        long key = ((long) offset << 32) | (length & 0xFFFFFFFFL);
+        long key = windowKey(offset, length);
         synchronized (lock) {
             RomFingerprint cached = fingerprints.get(key);
             if (cached == null) {
@@ -110,6 +128,59 @@ public final class PhysicalImage {
                 fingerprints.put(key, cached);
             }
             return cached;
+        }
+    }
+
+    private static long windowKey(int offset, int length) {
+        return ((long) offset << 32) | (length & 0xFFFFFFFFL);
+    }
+
+    /**
+     * One catalogue tie. Reuse a buffer for the file bodies, keeping an
+     * immutable copy of the first in case directory order wins. Publish
+     * only the winner, from the very bytes that were hashed.
+     */
+    static final class TieBreaker {
+        private byte[] buffer;
+        private Snapshot fallback;
+
+        boolean verify(PhysicalImage image, RomIdentity rom, int offset, int length, boolean first) throws IOException {
+            synchronized (image.lock) {
+                if (image.reader != null) {
+                    return RomIdentityTable.verify(rom, image.fingerprint(offset, length)).isPresent();
+                }
+                buffer = image.readInto(buffer);
+                RomFingerprint fingerprint = RomFingerprint.of(buffer, offset, length);
+                boolean verified = RomIdentityTable.verify(rom, fingerprint).isPresent();
+                if (first || verified) {
+                    var snapshot = new Snapshot(image, RomByteReader.fromBytes(buffer, 0, (int) image.size),
+                            windowKey(offset, length), fingerprint);
+                    if (verified) {
+                        snapshot.retain();
+                    } else {
+                        fallback = snapshot;
+                    }
+                }
+                return verified;
+            }
+        }
+
+        void retainFallback() {
+            if (fallback != null) {
+                fallback.retain();
+            }
+        }
+
+        private record Snapshot(PhysicalImage image, RomByteReader reader, long key, RomFingerprint fingerprint) {
+            void retain() {
+                synchronized (image.lock) {
+                    // A caller may have opened the fallback while we checked the other files.
+                    if (image.reader == null) {
+                        image.reader = reader;
+                        image.fingerprints.put(key, fingerprint);
+                    }
+                }
+            }
         }
     }
 
