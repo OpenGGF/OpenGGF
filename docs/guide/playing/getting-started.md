@@ -19,7 +19,7 @@ flowchart LR
 - **ROM files** for the games you want to play. The engine does not include any game data.
   You must supply your own legally obtained copies.
 - **Java only for JAR builds.** Native release packages include their own runtime.
-  Both universal JARs need Java 25 or later. Source builds need JDK 25.
+  The universal JAR needs Java 25 or later. Source builds need JDK 25.
   [Download Java 25 from Adoptium](https://adoptium.net/temurin/releases/?version=25)
   or use your preferred distribution. Run `java -version` to check.
 
@@ -95,10 +95,14 @@ For desktop, choose one of the two options below. Native packages need no Java i
    | Apple Silicon | `OpenGGF-macos.zip` when the release has one | Open `OpenGGF.app` |
    | All platforms, including Intel Macs | `OpenGGF-universal.jar` (needs Java 25) | `java -jar OpenGGF-universal.jar`; on macOS `java -XstartOnFirstThread -jar OpenGGF-universal.jar` |
 
-   Choose `OpenGGF-universal-all-mods.jar` to get the bundled examples
-   in one download, including the Advent examples. Use the same Java command with
-   the all-mods filename. Add the game ROMs each mod requires, then enable the mod in
-   the Mod Manager and choose **Apply**.
+   Every package includes Time Attack, Boss Rush and MICA and TALON. Get our other
+   mods, including the Advent examples, from **Mods → Discover** in the game. Add
+   the game ROMs each mod requires.
+
+   Did you use `OpenGGF-universal-all-mods.jar`? Switch to any package above and keep
+   your settings and `saves/` folder. Open **Mods** and choose **Get all** to download
+   the mods you had switched on. Without a connection, choose **Import** there and pick
+   `OpenGGF-mods.zip` from the same release page. It has every mod in one file.
 
    If the release has no macOS package, use the universal JAR on Apple Silicon too.
 2. Extract the native package to a writable folder. For a universal JAR, run it
@@ -135,7 +139,7 @@ python3 tools/testing/maven_queue.py -Dmse=off -DskipTests package
 The last command packages without running tests. For development validation,
 follow the [testing guide](../contributing/testing.md).
 
-To build the all-mods universal JAR from source, add
+To build a universal JAR with every example mod inside, add
 `-Puniversal-jar,all-builtin-mods` to the package command. The JAR uses the same
 versioned filename shown below.
 

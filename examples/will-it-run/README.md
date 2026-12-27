@@ -37,7 +37,7 @@ python3 examples/build_example.py will-it-run --run
 For a package, omit `--run`. The output is
 `target/examples/will-it-run/will-it-run.jar`. Follow the
 [mod installation guide](../../docs/modding/installing-mods.md) to enable it in
-a matching JVM build. The all-mods edition also includes the mod. Open
+a matching JVM build. You can also get it from **Mods → Discover**. Open
 **Extras → Will It Run?** on the master title.
 
 | | Keyboard and mouse | Mega Drive pad | Modern pad adds |
