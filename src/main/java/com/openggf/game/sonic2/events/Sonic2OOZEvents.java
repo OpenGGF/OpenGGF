@@ -30,7 +30,6 @@ public class Sonic2OOZEvents extends Sonic2ZoneEvents {
     private static final int CURRENT_BOSS_ID_OOZ = 8;
 
     private final OilSurfaceManager oilManager = new OilSurfaceManager();
-    private Sonic2OOZBossInstance oozBoss;
 
     public Sonic2OOZEvents() {
     }
@@ -39,7 +38,6 @@ public class Sonic2OOZEvents extends Sonic2ZoneEvents {
     public void init(int act) {
         super.init(act);
         oilManager.reset();
-        oozBoss = null;
     }
 
     @Override
@@ -131,7 +129,9 @@ public class Sonic2OOZEvents extends Sonic2ZoneEvents {
                 }
             }
             case 6 -> {
-                if (oozBoss != null && oozBoss.hasRaisedBossDefeatedFlag()) {
+                // LevEvents_OOZ2_Routine4 (s2.asm:21396-21402) reads the level flag
+                // even if a seek replaced the original boss.
+                if (gameState().isBossDefeatedFlag()) {
                     camera().setMinX(bossWallX());
                     syncSidekickBoundsToCamera();
                 }
@@ -144,8 +144,7 @@ public class Sonic2OOZEvents extends Sonic2ZoneEvents {
     private void spawnOOZBoss() {
         ObjectSpawn bossSpawn = new ObjectSpawn(
                 0x2940, 0x02D0, Sonic2ObjectIds.OOZ_BOSS, 0, 0, false, 0);
-        oozBoss = new Sonic2OOZBossInstance(bossSpawn);
-        spawnObject(oozBoss);
+        spawnObject(new Sonic2OOZBossInstance(bossSpawn));
     }
 
     protected void loadOOZBossPalette() {
