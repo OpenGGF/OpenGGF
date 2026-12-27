@@ -183,7 +183,9 @@ public class SpinyBadnikInstance extends AbstractBadnikInstance implements Rewin
             currentX++;
             subPixelX -= 0x100;
         }
-        while (subPixelX <= -0x100) {
+        // loc_38B3C (s2.asm:76593-76598) uses ObjectMove. The fraction
+        // stays nonnegative, even on the first quarter pixel to the left.
+        while (subPixelX < 0) {
             currentX--;
             subPixelX += 0x100;
         }

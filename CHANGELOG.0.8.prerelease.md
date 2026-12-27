@@ -81,6 +81,7 @@ under the matching area heading; see the
 - **Grounder in Sonic 2** faces left on a tie, holds each walking frame for four ticks and draws at its original priority.
 - **Shellcracker in Metropolis** waits a tick before walking and lowers its claw as soon as it returns.
 - **Nebula in Sky Chase** targets the closer player when dropping bombs.
+- **Spiny in Chemical Plant** keeps the fraction of a pixel when moving left.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
