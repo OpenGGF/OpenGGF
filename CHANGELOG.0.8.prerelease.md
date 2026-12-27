@@ -66,6 +66,7 @@ under the matching area heading; see the
 - **Hill Top in Sonic 2** keeps falling fireballs active below the camera until they reach the floor or leave the level.
 - **Sonic 2 barriers** stay down while another object has full control of the player.
 - **Wing Fortress in Sonic 2** keeps the hurt or death animation when you leave the wind tunnel.
+- **Casino Night in Sonic 2** checks your crouching height against bumpers and sends you the right way on a centre hit or shallow approach.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
