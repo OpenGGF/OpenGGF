@@ -123,8 +123,10 @@ final class GameLoopTouchMenus {
                 if (provider != null) provider.reset();
                 continueScreen.returnToTitleScreen();
             });
-            case OPTIONS, COMPETITION_MENU ->
-                    loop.fadeOutTo(continueScreen::returnToTitleScreen);
+            case OPTIONS, COMPETITION_MENU -> loop.fadeOutTo(() -> {
+                nativeMenuFlow.closeForTitle();
+                continueScreen.returnToTitleScreen();
+            });
             // Blue Spheres opens directly from Extras on the game shelf.
             case TITLE_SCREEN, BLUE_SPHERES, SPECIAL_STAGE_RESULTS, CONTINUE_SCREEN, COMPETITION_RESULTS ->
                     loop.suspension.leave();

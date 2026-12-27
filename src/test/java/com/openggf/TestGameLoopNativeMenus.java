@@ -2,19 +2,27 @@ package com.openggf;
 
 import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameMode;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.nativemenu.*;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.session.*;
 import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.competition.Sonic2CompetitionVisit;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.tests.FullReset;
+import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.SingletonResetExtension;
 import com.openggf.tests.TestEnvironment;
-import org.junit.jupiter.api.Test;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -78,6 +86,51 @@ class TestGameLoopNativeMenus {
         verify(screen).reset();
         verify(fixture.title).initialize();
         assertFalse(fade.isActive(), () -> "Title hidden by " + fade.getState());
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void backFromTwoPlayerSelectAfterGameOverRestoresTheCartridgeTitle() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            var loop = session.loop();
+            var titleModule = SessionManager.getCurrentWorldSession().resolvedGameModule();
+            var title = loop.getTitleScreenProvider();
+            for (int i = 0; i < 1000 && title.getState() != TitleScreenProvider.State.ACTIVE; i++) session.step(null);
+            assertEquals(TitleScreenProvider.State.ACTIVE, title.getState());
+            var start = new Bk2FrameInput(0, 0, 0, true, "Start");
+            session.step(start); // Skip the title intro.
+            session.step(null);
+            session.step(new Bk2FrameInput(0, INPUT_DOWN, 0, false, "2 Player"));
+            session.step(null);
+            session.step(start);
+            for (int i = 0; i < 100; i++) session.step(null);
+            assertEquals(GameMode.COMPETITION_MENU, loop.getCurrentGameMode());
+            session.step(start); // Emerald Hill replaces the title world.
+            for (int i = 0; i < 300; i++) session.step(null);
+            assertEquals(GameMode.COMPETITION, loop.getCurrentGameMode());
+
+            var visit = (Sonic2CompetitionVisit) loop.getNativeMenuScreen();
+            // TwoPlayerResultsDone_ZoneOrSpecialStages (s2.asm:10907-10920)
+            // sends a game over back to the 2P level select.
+            visit.session().deathCardDismissed(0, false);
+            session.step(null);
+            for (int i = 0; i < 60 && !visit.session().resultsPlcReady(); i++) session.step(null);
+            assertEquals(GameMode.COMPETITION_RESULTS, loop.getCurrentGameMode());
+            session.step(start);
+            session.step(null);
+            assertEquals(GameMode.COMPETITION_MENU, loop.getCurrentGameMode());
+            loop.touchMenus.backFromTouchScreen();
+            for (int i = 0; i < 60 && loop.getCurrentGameMode() != GameMode.TITLE_SCREEN; i++) session.step(null);
+
+            assertEquals(GameMode.TITLE_SCREEN, loop.getCurrentGameMode());
+            assertNotNull(loop.touchMenus.touchControlContext(false));
+            assertSame(titleModule, SessionManager.getCurrentWorldSession().resolvedGameModule());
+            assertSame(SessionManager.getCurrentGameplayMode(), loop.resolveGameplayModeContext());
+            session.step(null);
+        }
     }
 
     @Test
