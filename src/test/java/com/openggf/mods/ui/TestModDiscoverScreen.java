@@ -399,7 +399,7 @@ class TestModDiscoverScreen {
                 "Theme", "Music", List.of(), "any", null, List.of(), null,
                 new ModShelf.Version("1.0", 10, "a".repeat(64)), null, ModShelf.State.INSTALLED, true, "");
         when(store.importFile(eq(file), any()))
-                .thenReturn(new ModShelf.Snapshot(List.of(imported), true, false));
+                .thenReturn(new ModShelf.Batch(new ModShelf.Snapshot(List.of(imported), true, false), java.util.Map.of()));
         screen.connectShelf(store, empty, shelfFont, () -> picker);
         press(Key.ACCEPT);
         assertTrue(render().contains("Refresh"));

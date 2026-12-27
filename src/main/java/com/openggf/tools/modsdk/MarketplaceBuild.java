@@ -61,6 +61,7 @@ import java.util.zip.ZipOutputStream;
 final class MarketplaceBuild {
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
     private static final int DAYS = 30;
+    private static final String ALL_MODS = "OpenGGF-mods.zip";
 
     private MarketplaceBuild() { }
 
@@ -108,6 +109,7 @@ final class MarketplaceBuild {
         try {
             Path downloads = Files.createDirectory(output.resolve("downloads"));
             for (Item item : items) download(feed, item, downloads);
+            zip(feed, items, downloads.resolve(ALL_MODS));
             rehearse(feed, downloads, items, builtIn(settings), listKeys, codeKeys, output);
             Files.delete(output.resolve("test-feed.args")); // Only for feeds signed with test keys.
             report(items, "Revision " + list.revision() + ", expires " + list.expires() + ".", output.resolve("review.md"));
@@ -207,6 +209,7 @@ final class MarketplaceBuild {
         Files.write(feed.resolve(CatalogueVerifier.SIGNATURE), sign(list, index));
         Path downloads = Files.createDirectory(output.resolve("downloads"));
         for (Item item : items) download(feed, item, downloads);
+        zip(feed, items, downloads.resolve(ALL_MODS));
         rehearse(feed, downloads, items, builtIn, publicKey(keys, "list"), publicKey(keys, "code"), output);
         report(items, "Signed with test keys. Nothing here is live.", output.resolve("review.md"));
         System.out.println(items.size() + " mods checked, signed with test keys and installed from the feed and from files");
@@ -279,9 +282,18 @@ final class MarketplaceBuild {
 
     private static void download(Path feed, Item item, Path target) throws IOException {
         Path file = target.resolve(item.release().id() + "-" + item.release().version() + ".zip");
+        zip(feed, List.of(item), file);
+    }
+
+    /** What Import reads. tools/modding/marketplace/offline.py makes the same file from the live store. */
+    private static void zip(Path feed, List<Item> items, Path file) throws IOException {
+        var names = new java.util.LinkedHashSet<>(List.of(CatalogueVerifier.INDEX, CatalogueVerifier.SIGNATURE));
+        for (Item item : items) {
+            names.add("previews/" + item.details().cover().fileName());
+            names.add("packages/" + item.release().fileName());
+        }
         try (var zip = new ZipOutputStream(Files.newOutputStream(file, StandardOpenOption.CREATE_NEW))) {
-            for (String name : List.of(CatalogueVerifier.INDEX, CatalogueVerifier.SIGNATURE,
-                    "previews/" + item.details().cover().fileName(), "packages/" + item.release().fileName())) {
+            for (String name : names) {
                 var entry = new ZipEntry(name);
                 entry.setTimeLocal(java.time.LocalDateTime.of(1980, 1, 1, 0, 0));
                 zip.putNextEntry(entry);
@@ -291,7 +303,7 @@ final class MarketplaceBuild {
         }
     }
 
-    /** Installs everything as a player would, once from the feed and once from the files alone. */
+    /** Installs everything as a player would, from the feed, from each file, and from the one file with all of them. */
     private static void rehearse(Path feed, Path downloads, List<Item> items, Set<String> builtIn, String listKeys,
                                  String codeKeys, Path output) throws Exception {
         var settings = new Properties();
@@ -301,7 +313,8 @@ final class MarketplaceBuild {
                 .map(setting -> "-Dopenggf.marketplace." + setting.getKey() + "=" + setting.getValue()).sorted().toList());
         Path scratch = Files.createTempDirectory(output, ".rehearsal-");
         try {
-            ModShelf online = shelf(scratch.resolve("online"), builtIn, settings), offline = shelf(scratch.resolve("files"), builtIn, settings);
+            ModShelf online = shelf(scratch.resolve("online"), builtIn, settings), offline = shelf(scratch.resolve("files"), builtIn, settings),
+                    together = shelf(scratch.resolve("one-file"), builtIn, settings);
             var offered = online.refresh(new Transfer());
             for (Item item : items) {
                 String id = item.release().id();
@@ -309,7 +322,9 @@ final class MarketplaceBuild {
                 online.install(entry(offered, id), new Transfer());
                 offline.importFile(downloads.resolve(id + "-" + item.release().version() + ".zip"), new Transfer());
             }
-            for (var shelf : List.of(online, offline)) {
+            if (!together.importFile(downloads.resolve(ALL_MODS), new Transfer()).failed().isEmpty())
+                throw new IOException("Did not install everything from " + ALL_MODS);
+            for (var shelf : List.of(online, offline, together)) {
                 var now = shelf.current();
                 for (Item item : items)
                     if (!item.details().unavailable().containsKey("java")

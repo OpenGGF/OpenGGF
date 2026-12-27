@@ -7,6 +7,9 @@ import sys
 import tarfile
 import zipfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'modding/marketplace'))
+import settings as store_settings  # noqa: E402
+
 
 NOTICE = 'LICENSES/OpenGGF-Mods-MIT.txt'
 # Projects with a licence of their own, unlike the MIT examples.
@@ -48,6 +51,20 @@ def check_notice(path, prefix, expected):
         raise ValueError(f'{path}: incorrect {name}')
 
 
+def check_offline_mods(path):
+    """Every mod the store offers must be in the file, or players without a connection can't get them."""
+    with zipfile.ZipFile(path) as archive:
+        names = set(archive.namelist())
+        index = json.loads(archive.read('catalogue.json'))
+        expected = {'catalogue.json', 'catalogue.sig'}
+        for release, official in zip(index['releases'], index['official'], strict=True):
+            expected |= {f"packages/{release['sha256']}.jar", f"previews/{official['cover']['sha256']}.png"}
+            if hashlib.sha256(archive.read(f"packages/{release['sha256']}.jar")).hexdigest() != release['sha256']:
+                raise ValueError(f"{path}: {release['id']} does not match the list")
+        if not index['releases'] or names != expected:
+            raise ValueError(f'{path}: not every mod of the store and its list')
+
+
 def release_files(root, macos, version, commit):
     policy = dict(line.split('=', 1) for line in
                   (root / 'mod-api-release-policy.properties').read_text().splitlines()
@@ -66,6 +83,10 @@ def release_files(root, macos, version, commit):
     for folder, filename, prefix in packages:
         path = artifacts / f'openggf-{folder}' / f'OpenGGF-{filename}'
         check_notice(path, prefix, notice)
+        files.append(path)
+    if store_settings.load(root / store_settings.FILE.relative_to(store_settings.ROOT))['open']:
+        path = artifacts / 'openggf-offline-mods/OpenGGF-mods.zip'
+        check_offline_mods(path)
         files.append(path)
     if policy['currentStatus'] == 'published':
         path = artifacts / 'openggf-creator-kit/OpenGGF-creator-kit.zip'

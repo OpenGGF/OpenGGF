@@ -79,8 +79,8 @@ class TestModShelfBrowser {
                     null, null, State.AVAILABLE, false, "");
             var missing = List.of(new Missing("kart", "Old Kart"), new Missing("gone", "Gone"));
             page = new ModShelfBrowser(store, new Snapshot(List.of(kart), true, false, missing), List.of(), Set.of(), 0, null);
-            assertEquals(List.of(Action.REFRESH, Action.LATER, Action.FORGET), page.actions());
-            assertTrue(String.join(" ", page.lines()).contains("Connect to the internet to get them. Old Kart, Gone"), page.lines().toString());
+            assertEquals(List.of(Action.REFRESH, Action.IMPORT_ALL, Action.LATER, Action.FORGET), page.actions());
+            assertTrue(String.join(" ", page.lines()).endsWith("from the OpenGGF download page. Old Kart, Gone"), page.lines().toString());
 
             var online = new Snapshot(List.of(kart), false, false, missing);
             page = new ModShelfBrowser(store, online, List.of(), Set.of(), 0, null);
@@ -113,7 +113,7 @@ class TestModShelfBrowser {
         page = new ModShelfBrowser(store, new Snapshot(List.of(kart, golf), false, false, missing), List.of(), Set.of(), 0, null);
         when(store.installAll(eq(List.of(kart, golf)), any())).thenReturn(new ModShelf.Batch(
                 new Snapshot(List.of(golf), false, false, missing.subList(1, 2)),
-                Map.of(golf, new ShelfException(Failure.BAD_DOWNLOAD, "damaged"))));
+                Map.of("Golf", new ShelfException(Failure.BAD_DOWNLOAD, "damaged"))));
         enter(0);
         assertEquals(Result.NONE, finish(), "the player reads why first");
         assertEquals("Golf", page.lines().getLast());
@@ -130,7 +130,7 @@ class TestModShelfBrowser {
                     Map.of(Source.OPENGGF, ours, Source.REVIEWED_DATA, new ModShelf.Feed(false, false)));
             assertTrue(ModShelfBrowser.offers(snapshot));
             page = new ModShelfBrowser(store, snapshot, List.of(), Set.of(), 0, null);
-            assertEquals(List.of(Action.REFRESH, Action.LATER, Action.FORGET), page.actions());
+            assertEquals(List.of(Action.REFRESH, Action.IMPORT_ALL, Action.LATER, Action.FORGET), page.actions());
         }
         // Once our list answers and has none of them, there is nothing to offer.
         assertFalse(ModShelfBrowser.offers(new Snapshot(List.of(), false, false, missing)));
@@ -328,6 +328,33 @@ class TestModShelfBrowser {
             release.countDown();
             page.close();
         }
+    }
+
+    @Test void anOfflineOfferCanStillComeFromAFile() {
+        for (boolean offline : List.of(true, false)) {
+            page = new ModShelfBrowser(store, new Snapshot(List.of(offer("kart", "Kart")), offline, false), List.of(), Set.of(), 1, null);
+            enter(0);
+            assertEquals(offline ? Action.IMPORT : Action.GET, page.actions().getFirst());
+        }
+    }
+
+    @Test void clickingWhileACancelIsOnItsWayDoesNothing() throws Exception {
+        var held = new CountDownLatch(1);
+        when(store.refresh(any())).thenAnswer(call -> { held.await(5, TimeUnit.SECONDS); return EMPTY; });
+        open(EMPTY);
+        enter(0);
+        assertEquals(List.of(Action.CANCEL), page.actions());
+        back();
+        assertEquals(List.of(), page.actions());
+        var click = new ModManagerScreen.MenuInput() {
+            @Override public boolean pointerClick() { return true; }
+            @Override public int pointerX() { return 100; }
+            @Override public int pointerY() { return 190; }
+        };
+        try {
+            for (int i = 0; i < 30; i++) assertEquals(Result.NONE, page.update(click, false, 0, 0, false, false, false));
+        } finally { held.countDown(); }
+        finish();
     }
 
     @Test void aNewOfferAloneKeepsDiscoverOpen() throws Exception {

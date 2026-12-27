@@ -30,7 +30,7 @@ final class ModShelfBrowser implements AutoCloseable {
         CURRENT("menu.mods.catalogue.loading"), GET("menu.mods.discover.get"), UPDATE("menu.mods.catalogue.update"),
         REMOVE("menu.mods.catalogue.remove"), ROLLBACK("menu.mods.catalogue.rollback"),
         SCREENSHOTS("menu.mods.catalogue.preview"), REFRESH("menu.mods.catalogue.refresh"),
-        IMPORT("hub.ui.import_content"), TURN_ON("menu.mods.discover.turn_on"), TURN_OFF("menu.mods.discover.turn_off"),
+        IMPORT("hub.ui.import_content"), IMPORT_ALL("menu.mods.missing.import"), TURN_ON("menu.mods.discover.turn_on"), TURN_OFF("menu.mods.discover.turn_off"),
         INFO("menu.details.more"), LESSON("menu.mods.ui.details"), REPORT("menu.mods.ui.mod_details_caps"),
         GET_ALL("menu.mods.missing.all"), LATER("menu.mods.missing.later"), FORGET("menu.mods.missing.forget"),
         LOCATE("hub.ui.locate_rom"), CANCEL("menu.mods.catalogue.cancel"), BACK("menu.mods.ui.back");
@@ -60,7 +60,7 @@ final class ModShelfBrowser implements AutoCloseable {
     private static boolean waiting(Snapshot snapshot) { return !snapshot.feed(Source.OPENGGF).usable(); }
 
     /** @param failed what a batch left out, for the player to read before the title reloads with the rest */
-    private record Completion(Snapshot snapshot, PixelImage image, Map<Entry, ShelfException> failed) {
+    private record Completion(Snapshot snapshot, PixelImage image, Map<String, ShelfException> failed) {
         Completion(Snapshot snapshot, PixelImage image) { this(snapshot, image, Map.of()); }
     }
     private final ModShelf store;
@@ -170,12 +170,15 @@ final class ModShelfBrowser implements AutoCloseable {
         }
         if (localDetail) return List.of(toggle(), Action.INFO, Action.BACK);
         if (offering && error == null)
-            return List.of(waiting() ? Action.REFRESH : Action.GET_ALL, Action.LATER, Action.FORGET);
+            return waiting() ? List.of(Action.REFRESH, Action.IMPORT_ALL, Action.LATER, Action.FORGET)
+                    : List.of(Action.GET_ALL, Action.LATER, Action.FORGET);
         if (error != null || detail == null) return List.of(Action.REFRESH, Action.IMPORT, Action.BACK);
         var actions = new ArrayList<Action>();
         if (snapshot.feed(detail.source()).usable()) {
             if (detail.state() == State.AVAILABLE) actions.add(Action.GET);
             if (detail.state() == State.UPDATE_AVAILABLE) actions.add(Action.UPDATE);
+        } else if (detail.source() == Source.OPENGGF && (detail.state() == State.AVAILABLE || detail.state() == State.UPDATE_AVAILABLE)) {
+            actions.add(Action.IMPORT); // A download saved as a file needs no connection.
         }
         if (detail.state() == State.NEEDS_GAME) actions.add(Action.LOCATE);
         if (actions.isEmpty() && detail.playable() && detail.state() != State.WITHDRAWN) actions.add(toggle());
@@ -211,18 +214,14 @@ final class ModShelfBrowser implements AutoCloseable {
         task = new FutureTask<>(() -> {
             if (action == Action.SCREENSHOTS)
                 return new Completion(null, store.screenshot(shown.screenshots().get(number), request));
-            if (action == Action.GET_ALL) {
-                var got = store.installAll(wanted, request);
+            if (action == Action.GET_ALL || action == Action.IMPORT) {
+                ModShelf.Batch got;
+                try (file) { got = action == Action.IMPORT ? store.importFile(file.file(), request) : store.installAll(wanted, request); }
                 return new Completion(got.snapshot(), null, got.failed());
             }
             Snapshot next = switch (action) {
                 case CURRENT -> store.current();
                 case REFRESH -> store.refresh(request);
-                case IMPORT -> {
-                    try (file) {
-                        yield store.importFile(file.file(), request);
-                    }
-                }
                 case GET, UPDATE -> store.install(shown, request);
                 case FORGET -> store.forgetMissing(declined);
                 case ROLLBACK -> store.rollback(shown);
@@ -268,7 +267,7 @@ final class ModShelfBrowser implements AutoCloseable {
             show(done.snapshot(), focus);
             var problem = done.failed().values().stream().findFirst();
             if (problem.isPresent() && problem.get().failure() != Failure.CANCELLED) {
-                leftOut = String.join(", ", done.failed().keySet().stream().map(Entry::name).toList());
+                leftOut = String.join(", ", done.failed().keySet());
                 error = problem.get();
                 return Result.NONE;
             }
@@ -334,7 +333,8 @@ final class ModShelfBrowser implements AutoCloseable {
         }
         if (busy()) {
             // Get and Cancel share a hit target. Back stays available from the first frame.
-            boolean cancelPressed = cancelGuard == 0 && (accept || click && hit(x, y, 0, 1));
+            List<Action> cancel = actions();
+            boolean cancelPressed = cancelGuard == 0 && (accept || click && !cancel.isEmpty() && hit(x, y, 0, buttons(cancel)));
             if (cancelGuard > 0) cancelGuard--;
             if (transfer != null && !cancelling && (back || cancelPressed)) {
                 // Even a late Cancel must consume the committed snapshot and reload.
@@ -396,16 +396,16 @@ final class ModShelfBrowser implements AutoCloseable {
         offset = Math.clamp(offset + dy, 0, Math.max(0, lines().size() - visible()));
         List<Action> actions = actions();
         choice = Math.floorMod(choice + dx, actions.size());
-        int count = actions.size();
-        for (int i = 0; click && i < count; i++) {
-            if (hit(x, y, i, count)) { choice = i; accept = true; }
+        int[] starts = buttons(actions);
+        for (int i = 0; click && i < actions.size(); i++) {
+            if (hit(x, y, i, starts)) { choice = i; accept = true; }
         }
         if (!accept) return Result.NONE;
         Action action = actions.get(choice);
         switch (action) {
             case BACK, CANCEL -> { return back(); }
             case LOCATE -> { return Result.LOCATE; }
-            case IMPORT -> { return Result.IMPORT; }
+            case IMPORT, IMPORT_ALL -> { return Result.IMPORT; }
             case TURN_ON, TURN_OFF -> { return Result.TOGGLE; }
             case LESSON -> { info = false; choice = offset = 0; return Result.BUILT_IN; }
             case REPORT -> { return Result.REPORT; }
@@ -425,11 +425,23 @@ final class ModShelfBrowser implements AutoCloseable {
     private static int actionY() { return FOOTER_Y - Math.max(26, pitch() + 11); }
     private int panelY() { return !showingDetails() ? 35 : 109; }
     private int visible() { return Math.max(1, (actionY() - panelY() - 18) / pitch()); }
-    private static int buttonX(int i, int count) { return 8 + 308 * i / count; }
-    private static int buttonWidth(int i, int count) { return buttonX(i + 1, count) - buttonX(i, count) - 4; }
+    /** Where each button starts, and where the next one would. Equal widths, unless a caption needs more than its share. */
+    private static int[] buttons(List<Action> actions) {
+        int count = actions.size();
+        int[] needs = actions.stream().mapToInt(action -> compactWidth(action.caption()) + 14).toArray();
+        int sum = java.util.Arrays.stream(needs).sum();
+        boolean equal = java.util.Arrays.stream(needs).allMatch(need -> need <= 308 / count);
+        int[] starts = new int[count + 1];
+        starts[0] = 8;
+        for (int i = 0, used = 0; i < count; i++) {
+            used += needs[i];
+            starts[i + 1] = 8 + (equal ? 308 * (i + 1) / count : sum > 308 ? 308 * used / sum : used + (308 - sum) * (i + 1) / count);
+        }
+        return starts;
+    }
 
-    private static boolean hit(int x, int y, int i, int count) {
-        return over(x, y, buttonX(i, count), actionY(), buttonWidth(i, count), FOOTER_Y - actionY() - 7);
+    private static boolean hit(int x, int y, int i, int[] starts) {
+        return over(x, y, starts[i], actionY(), starts[i + 1] - starts[i] - 4, FOOTER_Y - actionY() - 7);
     }
 
     private static String release(Version version) { return release(null, version); }
@@ -571,11 +583,11 @@ final class ModShelfBrowser implements AutoCloseable {
                 if (width > 0) fill(font, 16, actionY() - 22, width, 6, CYAN);
             }
             List<Action> actions = actions();
-            int count = actions.size();
-            for (int i = 0; i < count; i++) {
-                int width = buttonWidth(i, count);
+            int[] starts = buttons(actions);
+            for (int i = 0; i < actions.size(); i++) {
+                int width = starts[i + 1] - starts[i] - 4;
                 String caption = MenuStyle.pageText(actions.get(i).caption(), width - 10, COMPACT, ticks);
-                button(font, buttonX(i, count), actionY(), width, FOOTER_Y - actionY() - 7,
+                button(font, starts[i], actionY(), width, FOOTER_Y - actionY() - 7,
                         caption, i == choice, false, ticks);
             }
         }

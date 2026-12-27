@@ -535,29 +535,76 @@ public final class CatalogueClient {
     }
 
     /**
-     * An official download saved as a file: a ZIP holding the signed list, one package and its cover,
-     * under the names the feed uses. It needs no connection, and its list may have expired.
+     * Opens an official download saved as a file: a ZIP holding the signed list, and one or more of its packages
+     * with their covers, under the names the feed uses. It needs no connection, and its list may have expired.
      */
-    void importFile(Path file, Transfer transfer) throws IOException {
-        try (var zip = new ZipFile(file.toFile())) {
-            var names = zip.stream().map(ZipEntry::getName).limit(5).toList();
-            CatalogueVerifier.Receipt proof;
-            Release release;
-            byte[] cover;
+    Download open(Path file) throws IOException {
+        ZipFile zip;
+        try {
+            zip = new ZipFile(file.toFile());
+        } catch (ZipException invalid) {
+            throw new ShelfException(Failure.NOT_OFFICIAL, "Not an official download", 0, invalid);
+        }
+        try {
+            return new Download(zip);
+        } catch (IOException | RuntimeException failure) {
+            zip.close();
+            throw failure;
+        }
+    }
+
+    final class Download implements AutoCloseable {
+        private final ZipFile zip;
+        private final CatalogueVerifier.Receipt proof;
+        private final Map<Release, byte[]> covers = new java.util.LinkedHashMap<>();
+        private final List<Release> wanted;
+
+        private Download(ZipFile zip) throws IOException {
+            this.zip = zip;
             try {
+                if (zip.size() > 2 + 2 * ModCatalogue.MAX_RELEASES) throw new IOException("Too many files in the download");
+                var names = zip.stream().map(ZipEntry::getName).collect(java.util.stream.Collectors.toSet());
                 proof = verifier.imported(read(zip, CatalogueVerifier.INDEX, ModCatalogue.MAX_BYTES),
                         read(zip, CatalogueVerifier.SIGNATURE, 64));
-                release = proof.index().releases().stream().filter(item -> names.contains("packages/" + item.fileName()))
-                        .findFirst().orElseThrow(() -> new IOException("Package is not in its signed list"));
-                Screenshot picture = proof.index().official(release).cover();
-                cover = read(zip, "previews/" + picture.fileName(), picture.size());
-                CatalogueFiles.image(cover, picture);
-                if (names.size() != 4) throw new IOException("Unexpected files in the download");
+                var expected = new HashSet<>(Set.of(CatalogueVerifier.INDEX, CatalogueVerifier.SIGNATURE));
+                for (Release release : proof.index().releases()) {
+                    if (!names.contains("packages/" + release.fileName())) continue;
+                    Screenshot picture = proof.index().official(release).cover();
+                    byte[] cover = read(zip, "previews/" + picture.fileName(), picture.size());
+                    CatalogueFiles.image(cover, picture);
+                    covers.put(release, cover);
+                    expected.addAll(List.of("packages/" + release.fileName(), "previews/" + picture.fileName()));
+                }
+                if (covers.isEmpty() || !names.equals(expected) || zip.size() != names.size())
+                    throw new IOException("Unexpected files in the download");
             } catch (IOException invalid) {
                 throw new ShelfException(Failure.NOT_OFFICIAL, "Not an official download", 0, invalid);
             }
             CatalogueFiles.directory(state);
             verifier.adopt(proof);
+            // Someone who chose one mod is told why it can't be had. Of many, take the ones which add something.
+            wanted = covers.size() == 1 ? List.copyOf(covers.keySet()) : useful();
+        }
+
+        private List<Release> useful() throws IOException {
+            var withdrawn = verifier.cached().index().revokedSha256();
+            var usable = byId(store.check(reserved));
+            var useful = new java.util.ArrayList<Release>();
+            for (Release release : covers.keySet()) {
+                var have = usable.get(release.id());
+                if (!withdrawn.contains(release.sha256()) && device.runs(proof.index(), release)
+                        && !claimed().contains(release.id()) && store.beatsBuiltIn(release)
+                        && (have == null || store.updates(release, have.release())
+                        || !(have.entry() instanceof ModDescriptor) && have.release().equals(release)))
+                    useful.add(release);
+            }
+            return List.copyOf(useful);
+        }
+
+        /** The ones to install, in the list's order. */
+        List<Release> wanted() { return wanted; }
+
+        void install(Release release, Transfer transfer) throws IOException {
             if (verifier.cached().index().revokedSha256().contains(release.sha256()))
                 throw new ShelfException(Failure.WITHDRAWN, "Release was withdrawn");
             verifier.locked(() -> {
@@ -573,18 +620,20 @@ public final class CatalogueClient {
                 try (var in = zip.getInputStream(zip.getEntry("packages/" + release.fileName()));
                      var out = Files.newOutputStream(pending, LinkOption.NOFOLLOW_LINKS)) {
                     CatalogueFiles.copyPackage(in, out, release, transfer);
+                } catch (ZipException invalid) {
+                    throw new ShelfException(Failure.NOT_OFFICIAL, "Not an official download", 0, invalid);
                 }
                 publish(pending, release, expected, proof, transfer);
             } finally {
                 Files.deleteIfExists(pending);
             }
             verifier.locked(() -> {
-                cache.store(proof.index().official(release).cover(), cover);
+                cache.store(proof.index().official(release).cover(), covers.get(release));
                 return null;
             });
-        } catch (ZipException invalid) {
-            throw new ShelfException(Failure.NOT_OFFICIAL, "Not an official download", 0, invalid);
         }
+
+        @Override public void close() throws IOException { zip.close(); }
     }
 
     private static byte[] read(ZipFile zip, String name, int limit) throws IOException {

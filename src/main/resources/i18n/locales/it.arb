@@ -33351,10 +33351,10 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.offline": "Connettiti a Internet per ottenerli.",
+  "menu.mods.missing.offline": "Connettiti a Internet per ottenerli, oppure importa OpenGGF-mods.zip dalla pagina di download di OpenGGF.",
   "@menu.mods.missing.offline": {
     "x-openggf": {
-      "sourceHash": "772ad4bd19a39541c48ca2e1e631e5228701f5d4c4b12514fd734d2051526b7e",
+      "sourceHash": "e4cebc62c23058dcffcab2567f4bf1a9b671cbf82c2d7c03cc20a623bd6802e4",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }
@@ -33371,6 +33371,14 @@
   "@menu.mods.missing.all": {
     "x-openggf": {
       "sourceHash": "489cec19bc553eea111c488083e1405b9f03076dfcf5ec7296718b78b6d36bb4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.import": "Importa",
+  "@menu.mods.missing.import": {
+    "x-openggf": {
+      "sourceHash": "80d88df6a9cfb8c7e3688e1d8576d330330403acdd8ccf32cfa63b152291856c",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

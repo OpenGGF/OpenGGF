@@ -50,7 +50,10 @@ to another host later without a new build. A `pages.dev` address can't.
 
    Check: `TestMarketplacePins` passes. Then build that branch with the Release workflow and, on each
    platform, get a mod, play it, restart and remove it. **Merging this pull request is what opens the
-   store to players**, with the next release.
+   store to players**, with the next release. From then on the Release workflow also attaches
+   `OpenGGF-mods.zip`, made by [`offline.py`](../../tools/modding/marketplace/offline.py) from the live list, and
+   the release check refuses a release without it. So the store must be up, with a list which has not
+   expired, whenever a release is built.
 
 6. **Start the daily renewal check.**
 
@@ -86,7 +89,7 @@ newer build than the first one with a store.
        python3 tools/modding/marketplace/build.py --verify REVISION_FOLDER --list-keys KEYS --code-keys KEYS --output /path/to/checked
 
    Check: it says how many mods it installed, from the feed and from files. `downloads/` then holds one
-   file per mod, for players without a connection.
+   file per mod, and `OpenGGF-mods.zip` with all of them, for players without a connection.
 
 4. **Put it online.**
 

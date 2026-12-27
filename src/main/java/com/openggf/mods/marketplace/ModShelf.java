@@ -31,7 +31,7 @@ public interface ModShelf {
     Batch installAll(List<Entry> shown, Transfer transfer) throws ShelfException;
 
     /** @param failed why each of the others was left out, in the order they were asked for */
-    record Batch(Snapshot snapshot, Map<Entry, ShelfException> failed) { }
+    record Batch(Snapshot snapshot, Map<String, ShelfException> failed) { }
 
     /**
      * Switches off exactly these mods, which the player was shown and declined, so that they are no longer missed.
@@ -46,7 +46,7 @@ public interface ModShelf {
     Snapshot remove(Entry shown) throws ShelfException;
 
     /** Installs an official download from a local file, after the same signature checks and without the network. */
-    Snapshot importFile(Path file, Transfer transfer) throws ShelfException;
+    Batch importFile(Path file, Transfer transfer) throws ShelfException;
 
     /** A signed cover or screenshot, from the stored copy when there is one. */
     PixelImage screenshot(Screenshot screenshot, Transfer transfer) throws ShelfException;

@@ -638,6 +638,24 @@ jobs:
           path: target/OpenGGF-creator-kit.zip
           if-no-files-found: error
 
+      # Empty store settings make no file, and the release check then expects none.
+      - name: Collect the store's mods for players without a connection
+        id: offline-mods
+        if: matrix.edition == 'standard'
+        shell: bash
+        run: |
+          python -m pip install cryptography==50.0.2
+          python tools/modding/marketplace/offline.py --output target/OpenGGF-mods.zip
+          if [[ -f target/OpenGGF-mods.zip ]]; then echo 'made=true' >> "$GITHUB_OUTPUT"; fi
+
+      - name: Upload the store's mods
+        if: steps.offline-mods.outputs.made == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: openggf-offline-mods
+          path: target/OpenGGF-mods.zip
+          if-no-files-found: error
+
       - name: Build universal JVM jar with all first-party mods
         if: matrix.edition == 'all-mods'
         shell: bash
@@ -847,6 +865,14 @@ jobs:
         with:
           name: openggf-universal-jar-all-mods
           path: artifacts/openggf-universal-jar-all-mods
+
+      # The check below stops a release that has the store but not this file.
+      - name: Download the store's mods
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: openggf-offline-mods
+          path: artifacts/openggf-offline-mods
 
       - name: Determine whether the release carries a published Mod API
         id: mod-api

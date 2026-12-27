@@ -294,7 +294,7 @@ class TestMarketplaceBoot {
             byte[] good = Files.readAllBytes(package2);
             Files.delete(package2);
             var part = after.shelf().installAll(offer, new Transfer());
-            assertEquals(List.of(offer.getLast()), List.copyOf(part.failed().keySet()));
+            assertEquals(List.of(offer.getLast().name()), List.copyOf(part.failed().keySet()));
             assertEquals(List.of(flappy), part.snapshot().missing().stream().map(ModShelf.Missing::id).toList());
             var failed = org.junit.jupiter.api.Assertions.assertThrows(ModShelf.ShelfException.class,
                     () -> after.shelf().installAll(offer.subList(1, 2), new Transfer()));

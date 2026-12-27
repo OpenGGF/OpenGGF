@@ -6073,9 +6073,9 @@
       }
     }
   },
-  "menu.mods.missing.offline": "Connect to the internet to get them.",
+  "menu.mods.missing.offline": "Connect to the internet to get them, or import OpenGGF-mods.zip from the OpenGGF download page.",
   "@menu.mods.missing.offline": {
-    "description": "Shown instead of the size while the player is offline."
+    "description": "Shown instead of the size while the player is offline. OpenGGF-mods.zip is a file name. The Import button (hub.ui.import_content) is below this text."
   },
   "menu.mods.missing.unavailable": "Not available right now: {names}",
   "@menu.mods.missing.unavailable": {
@@ -6089,6 +6089,10 @@
   "menu.mods.missing.all": "Get all",
   "@menu.mods.missing.all": {
     "description": "Button. Downloads every mod in the list."
+  },
+  "menu.mods.missing.import": "Import",
+  "@menu.mods.missing.import": {
+    "description": "Button beside Refresh, Later and No thanks. Opens a file chooser for OpenGGF-mods.zip. Keep it to one short word."
   },
   "menu.mods.missing.later": "Later",
   "@menu.mods.missing.later": {

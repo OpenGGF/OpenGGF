@@ -117,6 +117,7 @@ class TestMarketplaceBuild {
         MarketplaceBuild.verify(feed, new ObjectMapper().readTree("{}"), list, code, checked);
         assertTrue(Files.readString(checked.resolve("review.md")).contains("Revision 1, expires "));
         assertTrue(Files.exists(checked.resolve("downloads/sample-1.0.0.zip")));
+        assertTrue(Files.exists(checked.resolve("downloads/OpenGGF-mods.zip")));
         try (var left = Files.list(checked)) { assertEquals(2, left.count(), "no settings for a test build"); }
 
         // The list key alone must not be enough.

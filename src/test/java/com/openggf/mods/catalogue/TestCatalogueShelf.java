@@ -254,6 +254,14 @@ class TestCatalogueShelf {
         return Files.write(temp.resolve("download-" + item.release().version() + ".zip"), zip(files));
     }
 
+    /** Every mod of the list in one file, as attached to each release. */
+    private Path downloadAll(Package... items) throws IOException {
+        var files = new LinkedHashMap<String, byte[]>();
+        for (String name : List.of("catalogue.json", "catalogue.sig", "previews/" + cover.fileName())) files.put(name, feed.get(name));
+        for (Package item : items) files.put("packages/" + item.release().fileName(), item.jar());
+        return Files.write(temp.resolve("all.zip"), zip(files));
+    }
+
     private static Entry only(Snapshot snapshot) {
         assertEquals(1, snapshot.entries().size());
         return snapshot.entries().getFirst();
@@ -536,7 +544,7 @@ class TestCatalogueShelf {
         byte[] good = Files.readAllBytes(file);
         feed.clear();
         shelf = shelf(now.plusSeconds(1_000_000), BUILD, "android", Set.of());
-        Entry entry = only(shelf.importFile(file, new Transfer()));
+        Entry entry = only(shelf.importFile(file, new Transfer()).snapshot());
         assertEquals(State.INSTALLED, entry.state());
         assertArrayEquals(first.jar(), Files.readAllBytes(state.resolve(first.release().fileName())));
         assertEquals(104, shelf.screenshot(entry.cover(), new Transfer()).getWidth());
@@ -555,6 +563,50 @@ class TestCatalogueShelf {
         fails(Failure.STORAGE, () -> shelf.importFile(temp.resolve("missing.zip"), new Transfer()));
         assertTrue(shelf.launchable().isEmpty());
         try (var files = Files.list(state)) { assertTrue(files.noneMatch(path -> path.toString().endsWith(".tmp"))); }
+    }
+
+    @Test void oneFileWithEveryModAddsOnlyWhatIsMissingOrNewerWithoutAConnection() throws Exception {
+        String empty = "[]";
+        Package kart = pack("kart", 1, "s3k", Kind.GAME, "", empty), golf = pack("golf", 2, "s3k", Kind.GAME, "", empty),
+                chess = pack("chess", 1, "s3k", Kind.GAME, "", empty), away = pack("away", 1, "s3k", Kind.GAME, "", empty),
+                racing = pack("time-attack", 9, "s3k", Kind.GAME, "", empty), addon = pack("addon", 1, "s3k", Kind.GAME, "",
+                "[{id: kart, versionRange: \">=1.0.0\"}]");
+        Package oldGolf = pack("golf", 1, "s3k", Kind.GAME, "", empty), newChess = pack("chess", 3, "s3k", Kind.GAME, "", empty);
+        var plain = Map.<String, String>of();
+        publishAll(1, official(oldGolf.release(), code, ENGINE, plain), oldGolf);
+        shelf.importFile(download(oldGolf), new Transfer());
+        publishAll(2, official(newChess.release(), code, ENGINE, plain), newChess);
+        shelf.importFile(download(newChess), new Transfer());
+
+        Package[] all = {addon, kart, golf, chess, away, racing};
+        publishAll(3, List.of(official(addon.release(), code, ENGINE, plain, Map.of("kart", "1.0.0"), ""),
+                official(kart.release(), code, ENGINE, plain), official(golf.release(), code, ENGINE, plain),
+                official(chess.release(), code, ENGINE, plain),
+                official(away.release(), code, ENGINE, Map.of("java", "Needs a mouse")),
+                official(racing.release(), code, ENGINE, plain)), List.of(all));
+        Path file = downloadAll(all);
+        feed.clear();
+        var got = shelf.importFile(file, new Transfer());
+        assertEquals(Map.of(), got.failed());
+        var versions = new java.util.TreeMap<String, String>();
+        for (Entry entry : got.snapshot().entries()) if (entry.installed() != null) versions.put(entry.id(), entry.installed().number());
+        assertEquals(Map.of("addon", "1.0.0", "kart", "1.0.0", "golf", "2.0.0", "chess", "3.0.0"), versions);
+        assertEquals(Map.of(), shelf.importFile(file, new Transfer()).failed(), "again changes nothing");
+
+        // One file too many, or one damaged package: the first is refused whole, the second names what it lacks.
+        var extra = new LinkedHashMap<String, byte[]>();
+        try (var zip = new java.util.zip.ZipFile(file.toFile())) {
+            for (var entry : java.util.Collections.list(zip.entries())) extra.put(entry.getName(), zip.getInputStream(entry).readAllBytes());
+        }
+        extra.put("other.txt", new byte[1]);
+        Path bad = Files.write(temp.resolve("bad.zip"), zip(extra));
+        fails(Failure.NOT_OFFICIAL, () -> shelf.importFile(bad, new Transfer()));
+        extra.remove("other.txt");
+        extra.put("packages/" + golf.release().fileName(), new byte[golf.jar().length]);
+        for (String id : List.of("golf", "kart")) shelf.remove(named(shelf.current(), id));
+        var some = shelf.importFile(Files.write(bad, zip(extra)), new Transfer());
+        assertEquals(java.util.Set.of(golf.release().name()), some.failed().keySet());
+        assertEquals(State.INSTALLED, named(some.snapshot(), "kart").state());
     }
 
     @Test void aNewerInstalledVersionIsNotReplacedByAnOlderFile() throws Exception {

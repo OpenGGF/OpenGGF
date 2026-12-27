@@ -92,27 +92,36 @@ public final class CatalogueShelf implements ModShelf {
     }
 
     @Override public Batch installAll(List<Entry> shown, Transfer transfer) throws ShelfException {
-        long total = shown.stream().mapToLong(entry -> entry.offered().bytes()).sum(), done = 0;
-        var failed = new LinkedHashMap<Entry, ShelfException>();
+        var failed = each(shown, Entry::name, entry -> entry.offered().bytes(), this::install, transfer);
+        return new Batch(current(), failed);
+    }
+
+    private interface Step<T> { void run(T item, Transfer transfer) throws ShelfException; }
+
+    /** Gets each one it can. Returns what went wrong with the others by name, and throws only if it got none. */
+    private static <T> Map<String, ShelfException> each(List<T> items, java.util.function.Function<T, String> name,
+            java.util.function.ToLongFunction<T> size, Step<T> step, Transfer transfer) throws ShelfException {
+        long total = items.stream().mapToLong(size).sum(), done = 0;
+        var failed = new LinkedHashMap<String, ShelfException>();
         ShelfException stopped = null;
-        for (Entry entry : shown) {
+        for (T item : items) {
             if (stopped != null) {
-                failed.put(entry, stopped);
+                failed.put(name.apply(item), stopped);
                 continue;
             }
             try {
                 transfer.advance(done, total);
-                install(entry, transfer.step(done, total));
+                step.run(item, transfer.step(done, total));
             } catch (ShelfException failure) {
-                failed.put(entry, failure);
-                LOG.log(Level.INFO, "Did not get " + entry.id() + ": " + failure.failure(), failure);
+                failed.put(name.apply(item), failure);
+                LOG.log(Level.INFO, "Did not get " + name.apply(item) + ": " + failure.failure(), failure);
                 if (Set.of(Failure.CANCELLED, Failure.OFFLINE, Failure.NOT_ENOUGH_SPACE, Failure.LIST_EXPIRED)
                         .contains(failure.failure())) stopped = failure;
             }
-            done += entry.offered().bytes();
+            done += size.applyAsLong(item);
         }
-        if (!failed.isEmpty() && failed.size() == shown.size()) throw failed.values().iterator().next();
-        return new Batch(current(), failed);
+        if (!failed.isEmpty() && failed.size() == items.size()) throw failed.values().iterator().next();
+        return failed;
     }
 
     @Override public Snapshot forgetMissing(List<Missing> shown) throws ShelfException {
@@ -196,13 +205,17 @@ public final class CatalogueShelf implements ModShelf {
         return current();
     }
 
-    @Override public Snapshot importFile(Path file, Transfer transfer) throws ShelfException {
+    @Override public Batch importFile(Path file, Transfer transfer) throws ShelfException {
+        var failed = new LinkedHashMap<String, ShelfException>();
         run(() -> {
             if (official == null) throw new ShelfException(Failure.NOT_SUPPORTED, "No official store in this build");
-            official.importFile(file, transfer);
+            try (var download = official.open(file)) {
+                failed.putAll(each(download.wanted(), Release::name, Release::size,
+                        (release, step) -> run(() -> { download.install(release, step); return null; }), transfer));
+            }
             return null;
         });
-        return current();
+        return new Batch(current(), failed);
     }
 
     @Override public PixelImage screenshot(Screenshot screenshot, Transfer transfer) throws ShelfException {

@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from unittest import mock
+import zipfile
 
 try:
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -313,6 +314,32 @@ class StoreTest(unittest.TestCase):
         from marketplace import settings
         text = self.run_store("check", "--pins").partition("\n\n")[2]
         self.assertTrue(settings.parse(text)["open"])
+
+    def test_the_offline_file_is_the_whole_verified_list(self):
+        self.publish(base="1.0.0", addon="1.0.0")
+        self.publish(base="1.1.0", addon="1.0.0")
+        offline = importlib.util.module_from_spec(importlib.util.spec_from_file_location(
+            "marketplace_offline", Path(__file__).parent / "marketplace/offline.py"))
+        offline.__spec__.loader.exec_module(offline)
+        pins = offline.settings.parse(self.run_store("check", "--pins").partition("\n\n")[2])
+        output = self.root / "OpenGGF-mods.zip"
+        with mock.patch.object(offline.store, "fetch", self.fetch), mock.patch.object(offline.store, "now", lambda: self.moment), \
+                mock.patch.object(offline.settings, "load", lambda: {"open": False}), contextlib.redirect_stdout(io.StringIO()):
+            offline.main(["--output", str(output)])
+            self.assertFalse(output.exists(), "a closed store makes nothing")
+            offline.settings.load = lambda: pins
+            offline.main(["--output", str(output)])
+            with zipfile.ZipFile(output) as archive:
+                names = set(archive.namelist())
+                self.assertEqual((self.site / "catalogue.json").read_bytes(), archive.read("catalogue.json"))
+            digests = [store.sha256(data) for data in (b"base 1.1.0", b"addon 1.0.0")]
+            covers = [store.sha256(data) for data in (b"base", b"addon")]
+            self.assertEqual({"catalogue.json", "catalogue.sig", *(f"packages/{each}.jar" for each in digests),
+                              *(f"previews/{each}.png" for each in covers)}, names)
+            (self.site / f"packages/{digests[0]}.jar").write_bytes(b"other")
+            with self.assertRaises(offline.store.Stop):
+                offline.main(["--output", str(self.root / "bad.zip")])
+            self.assertFalse((self.root / "bad.zip").exists())
 
     def test_changing_the_list_key_keeps_every_revision_and_withdrawal(self):
         self.publish(base="1.0.0")

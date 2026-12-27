@@ -1,4 +1,5 @@
 """Exercise the Release workflow's publishing checks with private local fixtures."""
+import base64
 import hashlib
 import io
 import json
@@ -50,7 +51,7 @@ class PublishChecks(unittest.TestCase):
         self.assertIn('continue-on-error: true', optional)
         packaging = WORKFLOW.split('\n  build:\n', 1)[1].split('\n  release:\n', 1)[0]
         uploads = re.split(r'uses: actions/upload-artifact@\w+', packaging)[1:]
-        self.assertEqual(3, len(uploads))  # Shared native steps, published kit, JVM matrix.
+        self.assertEqual(4, len(uploads))  # Shared native steps, published kit, the store's mods, JVM matrix.
         for upload in uploads:
             self.assertIn('if-no-files-found: error', upload.split('\n      - ', 1)[0])
         self.assertLess(PUBLISH.index('release_artifacts.py'), PUBLISH.index('action-gh-release'))
@@ -87,6 +88,7 @@ class PublishChecks(unittest.TestCase):
     def packages(self, status='candidate'):
         (self.root / 'mod-api-release-policy.properties').write_text(
             f'currentStatus={status}\ncurrentApi=0.8.0\n')
+        self.store()
         notice = (ROOT / release_artifacts.NOTICE).read_bytes()
         (self.root / 'LICENSES').mkdir()
         (self.root / release_artifacts.NOTICE).write_bytes(notice)
@@ -104,6 +106,42 @@ class PublishChecks(unittest.TestCase):
             member = tarfile.TarInfo('OpenGGF/' + release_artifacts.NOTICE)
             member.size = len(notice)
             archive.addfile(member, io.BytesIO(notice))
+
+    def store(self, is_open=False):
+        spki = release_artifacts.store_settings.SPKI
+        keys = [base64.b64encode(spki + bytes([n]) * 32).decode() if is_open else '' for n in range(4)]
+        settings = self.root / 'src/main/resources/META-INF/openggf/marketplace.properties'
+        settings.parent.mkdir(parents=True, exist_ok=True)
+        settings.write_text(f"url={'https://store.invalid/' if is_open else ''}\n"
+                            f"listKeys={','.join(filter(None, keys[:2]))}\n"
+                            f"codeKeys={','.join(filter(None, keys[2:]))}\nredirectHosts=\n")
+
+    def test_an_open_store_needs_the_file_for_players_without_a_connection(self):
+        self.packages()
+        closed = self.files()
+        self.store(is_open=True)
+        with self.assertRaises(FileNotFoundError):
+            self.files()
+        path = self.root / 'artifacts/openggf-offline-mods/OpenGGF-mods.zip'
+        path.parent.mkdir()
+        digests = [hashlib.sha256(name.encode()).hexdigest() for name in ('kart', 'golf')]
+        index = {'releases': [{'id': name, 'sha256': digest} for name, digest in zip(('kart', 'golf'), digests)],
+                 'official': [{'cover': {'sha256': 'c' * 64}}] * 2}
+        good = {'catalogue.json': json.dumps(index).encode(), 'catalogue.sig': b's', f"previews/{'c' * 64}.png": b'c',
+                f'packages/{digests[0]}.jar': b'kart', f'packages/{digests[1]}.jar': b'golf'}
+
+        def write(files):
+            with zipfile.ZipFile(path, 'w') as archive:
+                for name, data in files.items():
+                    archive.writestr(name, data)
+
+        write(good)
+        self.assertEqual(closed + [path], self.files())
+        for bad in ({**good, f'packages/{digests[1]}.jar': b'other'}, {**good, 'extra': b''},
+                    {**good, 'catalogue.json': b'{"releases": [], "official": []}'}):
+            write(bad)
+            with self.assertRaises(ValueError):
+                self.files()
 
     def files(self, macos=False):
         return release_artifacts.release_files(self.root, macos, '0.8.123', 'f' * 40)
