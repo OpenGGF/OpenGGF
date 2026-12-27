@@ -106,6 +106,8 @@ public final class Profile {
         other.stars.forEach((key, value) -> stars.merge(key, value, Math::max));
         other.grades.forEach(this::recordGrade);
         other.unknown.forEach(unknown::putIfAbsent);
+        // A result already filed in recovery may still be waiting for deletion.
+        imports.putAll(other.imports);
         keyHits.addAll(other.keyHits);
         keyMisses.addAll(other.keyMisses);
         addTyping(other.lifeChars, other.lifeErrors, other.lifeWords, other.lifeMinutes);

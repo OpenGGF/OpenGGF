@@ -163,6 +163,25 @@ class HubStorageTest {
         assertEquals(LaunchIntent.Difficulty.HARD, saved.difficulty());
     }
 
+    @Test void restoredOriginalDoesNotReplayAWaitingResultAlreadyInRecovery() {
+        recovered();
+        var result = new typinghog.save.ActResult(LaunchIntent.Mode.STORY, "s1", 0, 0, true, 5000, 40.0,
+                0.95, 12, 30, 1, 2, 9, "B", 1000, false, "a:100,b:100", "q:10");
+        reject = "waiting-result-1.txt";
+        files.put(reject, result.encode() + "\n");
+        var store = new ProfileStore(storage);
+        assertTrue(store.save(store.profile()));
+        assertEquals(2, store.profile().actsPlayed());
+        assertTrue(files.containsKey(reject));
+
+        reject = "";
+        files.put(Profile.FILE, Profile.decode(null).encode());
+        var restored = new ProfileStore(storage);
+        assertEquals(2, restored.profile().actsPlayed());
+        assertTrue(restored.save(restored.profile()));
+        assertFalse(files.containsKey("waiting-result-1.txt"));
+    }
+
     @Test void temporaryReadFailureKeepsResultUntilTheOriginalCanBeRead() throws Exception {
         var original = Profile.decode(null);
         original.countAct(false);
