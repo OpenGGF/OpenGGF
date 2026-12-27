@@ -1,9 +1,10 @@
 # Paused games that survive closing (state snapshots): Design
 
 **Date:** 2026-12-27
-**Status:** Proposal. Nothing is built. The maintainer has answered the first questions, which are
-recorded in [Decisions made](#decisions-made).
+**Status:** Approved for 0.9 on 2026-12-27, with two changes. Nothing is built yet. The maintainer's
+words are in [Decisions made](#decisions-made).
 **Issue:** [#1322](https://github.com/OpenGGF/OpenGGF/issues/1322)
+**Depends on:** the input visualiser, [#1324](https://github.com/OpenGGF/OpenGGF/issues/1324)
 **Base:** `next` at `c70eb4bac7`. **Target:** `next` (0.9).
 **How it was made:** one agent tested the engine and a second studied the player's side. A third
 combined them, and two more tried to break the result. They changed the main engineering choice;
@@ -56,13 +57,15 @@ leaves the player's machine, so it has rules of its own ([section 6](#6-the-bug-
 | ![Paused card](2026-12-27-state-snapshots/1-paused-card.png) | ![Still picture](2026-12-27-state-snapshots/3-still-picture.png) |
 
 These pictures are drawn by OpenGGF's own menu code from a throwaway patch. They are proposals, not a
-working feature.
+working feature. The keyboard reminder in the still picture **will not be built**: the held buttons
+will light up on the input visualiser from
+[#1324](https://github.com/OpenGGF/OpenGGF/issues/1324) instead.
 
 - **Stop:** close the window, or press Home on a phone. The quit prompt changes from "Your paused
   game will end" to "Your paused game will be kept".
 - **Come back:** the paused game is first on the shelf. Press Resume.
 - **Get your bearings:** the game opens as a still picture, silent, with the zone, act and date. If
-  you were holding buttons when you stopped, it shows them. **Your first move or jump starts play.**
+  you were holding buttons when you stopped, the input visualiser shows them lit. **Your first move or jump starts play.**
   Start (or Enter, or a tap on the plate) starts it without moving.
 
 That last part is the answer to "you must be able to regain your orientation". A 3-2-1 countdown is
@@ -285,6 +288,7 @@ left for an Undo row.
 
 | Stage | What | Size | Stop or change course if |
 |---|---|---|---|
+| 0 | **Input visualiser,** [#1324](https://github.com/OpenGGF/OpenGGF/issues/1324). A feature of its own; stage 2 needs it, stage 1 does not | Small | |
 | 1 | **Prototype.** Close and reopen one real mid-playthrough case per game, on a PC and a cheap phone: after a lamppost, after a special stage, in a joined Sonic 3 & Knuckles act and after a Sonic CD warp. Checkpoints too | Medium | Two rounds of fixes still turn up new missing pieces |
 | 2 | **First release.** Every level and supported team, save slots, crash recovery, controller, touch, 19 languages | Large | Getting back to play takes more than 2 s beyond a normal level load in more than 5 of 100 tries on the cheap phone |
 | 3 | **Bug file** | Small | |
@@ -292,9 +296,10 @@ left for an Undo row.
 | 5 | **Snapshots you take yourself,** with buttons that can be changed on a controller | Medium | |
 | Later | Exact returns to special stages, looking back before you resume | | |
 
-If exact states prove too fragile, the fallback worth shipping is the same screens with **checkpoints
-only**. It covers updates and crashes honestly. It must not be announced as "exactly where you left
-it".
+If exact states prove too fragile, the work stops and goes back to the maintainer. Checkpoints are the
+backup inside this feature, not a feature to ship instead of it: going back to a checkpoint outside
+the game's own rules changes how the original games play, and blurs what belongs to the engine and
+what belongs to the game.
 
 Stages 1 and 2 do not meet everything in the issue. Sharing arrives in stage 3, and quick save and
 load in stage 5.
@@ -341,6 +346,23 @@ By the maintainer, 2026-12-27.
 | 3 | Can mods that change the game wait? | **Yes,** they are the step after the first release |
 | 4 | Can the startup notice be shorter? | **Yes, as separate work:** the five seconds at most once a day, and a "Don't show again" box after the first run |
 | 5 | Should holding View return to the shelf on every controller? | **Yes,** in a 0.8 update of its own |
+
+The decision on the findings, [posted on the issue](https://github.com/OpenGGF/OpenGGF/issues/1322#issuecomment-8120371049)
+the same day, in full:
+
+> Generally consistent design and verdicts. I agree checkpoint should be the backup plan; it fits some
+> of our use cases but not others. It also changes core game mechanics from the original games with an
+> unclear boundary between engine and game and I'd prefer not to do that
+>
+> >"You'd come back to a still picture, with a reminder of the buttons you were holding."
+>
+> mockup shows keyboard legend. Would we want this? I think no. It would be better to tie in to
+> getting input visualizer into the engine. See issue #1324. Adds a dependency but much better visuals.
+>
+> Let's move forward and target 0.9
+
+What that changed: the keyboard reminder is replaced by the input visualiser, and releasing with
+checkpoints only is no longer the fallback.
 
 The maintainer also asked what happens when the mods have changed since the game was paused.
 [Section 7](#7-mods-the-step-after) answers it.
