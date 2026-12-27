@@ -260,8 +260,11 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
             alignMainVehicleChild();
             bossCountdown--;
             if (bossCountdown >= 0) {
+                // byte_3371E (s2.asm:69127-69129) holds each expression for four ten-tick entries.
+                mainFrame = 8 + (((MAIN_WAIT_TIME - bossCountdown) / 40) & 1);
                 return;
             }
+            mainFrame = 8;
         }
         state.routineSecondary = MAIN_DIVE;
         state.yVel = -0x40;
@@ -481,6 +484,9 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         }
         if (state.routineSecondary == WAVE_MAIN) {
             updateWave();
+        } else if (state.routineSecondary == 0x06) {
+            collisionFlags = 0;
+            ObjectLifetimeOps.deleteNoRespawn(this);
         } else {
             updateLaser();
         }
@@ -580,9 +586,8 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         }
         animFrameDuration = 1;
         if (waveAnimFrameIndex >= WAVE_ANIMATION_FRAMES.length) {
+            // Anim_End_FA (s2.asm:30499-30503) only advances the routine.
             state.routineSecondary = 0x06;
-            collisionFlags = 0;
-            ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
         mainFrame = WAVE_ANIMATION_FRAMES[waveAnimFrameIndex++];
@@ -769,7 +774,8 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
     }
 
     private void moveTowardTarget() {
-        state.yVel = bossCountdown - state.y < 0 ? -0x80 : 0x80;
+        // Obj55_MoveTowardTarget (s2.asm:68786-68796) uses Boss_Y_pos before wind.
+        state.yVel = bossCountdown < (state.yFixed >> 16) ? -0x80 : 0x80;
     }
 
     private void spawnLaser() {
@@ -802,7 +808,12 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         ObjectSpawn waveSpawn = new ObjectSpawn(
                 state.x + offset, state.y, Sonic2ObjectIds.OOZ_BOSS, SUB_LASER,
                 state.xVel >= 0 ? 1 : 0, false, WAVE_MAIN);
-        spawnChild(() -> new Sonic2OOZBossInstance(waveSpawn));
+        spawnChild(() -> {
+            var next = new Sonic2OOZBossInstance(waveSpawn);
+            // Obj55_Wave copies the slot after decrementing its count (s2.asm:69079-69099).
+            next.waveCount = waveCount;
+            return next;
+        });
         ObjectServices services = tryServices();
         if (services != null) {
             services.playSfx(Sonic2Sfx.LASER_FLOOR.id);
@@ -870,6 +881,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
     @Override
     protected void onHitTaken(int remainingHits) {
         status |= STATUS_HIT;
+        mainFrame = 0x0A; // byte_3374D (s2.asm:69138-69139)
     }
 
     @Override

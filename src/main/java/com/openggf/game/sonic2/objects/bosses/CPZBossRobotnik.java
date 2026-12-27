@@ -76,7 +76,11 @@ public class CPZBossRobotnik extends AbstractObjectInstance implements RewindRec
         }
 
         // Check if player is hurt (laugh)
-        if (player != null && player.isHurt()) {
+        // Obj5D_Robotnik (s2.asm:63102-63107) lets either player's hurt override the boss hit.
+        if ((player != null && player.isHurt())
+                || (tryServices() != null
+                    && services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite partner
+                    && partner.isHurt())) {
             anim = 3;
         }
 
@@ -85,7 +89,9 @@ public class CPZBossRobotnik extends AbstractObjectInstance implements RewindRec
 
     private void animate() {
         animationState.setAnimId(anim);
-        animationState.update();
+        // Anim_End_FD (s2.asm:30475-30479) writes the next script on the command pass.
+        animationState.updateNativeSprite(() -> {});
+        anim = animationState.getAnimId();
         mappingFrame = animationState.getMappingFrame();
     }
 

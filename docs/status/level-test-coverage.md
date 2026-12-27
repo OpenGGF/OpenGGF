@@ -72,6 +72,13 @@ and foreground priority on release. Blue Spheres checks cover delayed
 jumps, manual spring jumps and held input across entry and rewind.
 Donor and viewport combinations remain open.
 
+Sonic 2's boss checks cover the delayed Chemical Plant flood, partner
+injuries in Emerald Hill and Aquatic Ruin, Casino Night's approach wall and
+electric field, the Mystic Cave drill and capsule, the Oil Ocean wave chain
+and both Hill Top and Metropolis exit limits. `TestMetropolisBoss` restores
+a laser before its first update and checks the following two moves. Full
+team routes, wide views and rewind at the other transitions remain open.
+
 The cartridge checks cover [Sonic 2 level entry](../architecture/validation/levels/s2-cnz2-sonic-tails.md),
 [S3K bonus returns](../architecture/validation/levels/s3k-bonus-stage-transitions.md),
 [Lava Reef’s boss entry](../architecture/validation/levels/s3k-lrz-boss.md)

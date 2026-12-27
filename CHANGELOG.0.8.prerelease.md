@@ -207,6 +207,25 @@ under the matching area heading; see the
   leave the title screen alone, so waiting there was enough to crash 0.8. These
   two-player acts now always use Sonic 2's own Sonic and Tails. Borrowing comes
   back when you return to the title screen.
+- **Chemical Plant Act 2 in Sonic 2** starts the flood when the camera reaches
+  the shaft. All five drops from the boss start at the same splash point,
+  and Eggman returns to his normal expression after a hit or a laugh.
+- **Emerald Hill in Sonic 2** makes Eggman laugh when either player gets
+  hurt. Jumping alone no longer triggers it.
+- **Aquatic Ruin in Sonic 2** checks both players against the hammer at its
+  visible height. The hammer falls at the original speed after the last hit.
+- **Oil Ocean in Sonic 2** stops the laser wave after eight sections. Each
+  section keeps its last picture for one more tick. The pod animates while
+  waiting, reacts to hits and aims independently of the hover motion.
+- **Mystic Cave in Sonic 2** leaves one capsule at the exit. The side drill
+  stays active as Eggman climbs. Both drills fall at the original speed and
+  cross when he faces right.
+- **Casino Night in Sonic 2** closes the right wall on approach and the left
+  wall on entry. The lower electric field stays active after a dive. Eggman
+  reacts to hits and injuries, and his generators fall in opposite directions.
+- **Metropolis in Sonic 2** animates Eggman's reactions and fires lasers from
+  the moving muzzle. Tails can follow you past the old arena wall after the
+  boss here and in Hill Top.
 - **Team icons:** Game Setup shows Sonic's icon again when your Sonic 1 cartridge is
   the first release (REV00). Sonic CD's icon, and borrowing CD Sonic, no longer
   wait for the whole disc to be checked again once it has passed.

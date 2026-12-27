@@ -64,7 +64,7 @@ public class Sonic2CNZEvents extends Sonic2ZoneEvents {
         // ROM: LevEvents_CNZ2 (s2.asm:21486-21570)
         switch (eventRoutine) {
             case 0 -> {
-                // Routine 1 (s2.asm:21500-21517): Wait for camera X >= $27C0
+                // LevEvents_CNZ2_Routine1 (s2.asm:21532-21551): Wait for camera X >= $27C0
                 if (beginBossApproach(0x27C0, 0x2860, 0x28E0)) {
                     // ROM: Set minX to current camera X (prevent backtracking)
                     short cameraX = bossWallX();
@@ -73,6 +73,7 @@ public class Sonic2CNZEvents extends Sonic2ZoneEvents {
                     // This gets tightened to $5D0 later in routine 4 once fight starts
                     camera().setMaxYTarget((short) 0x62E);
                     setSidekickBounds((int) cameraX, null, 0x62E);
+                    placeCNZArenaWall(true);
                     eventRoutine += 2;
                 }
             }
@@ -94,7 +95,7 @@ public class Sonic2CNZEvents extends Sonic2ZoneEvents {
 
                     // Place boss arena walls by modifying level layout (ROM-accurate)
                     // ROM writes block $F9 (solid wall) to layout offsets $C54 and $C50
-                    placeCNZArenaWalls();
+                    placeCNZArenaWall(false);
                 }
             }
             case 4 -> {
@@ -184,19 +185,9 @@ public class Sonic2CNZEvents extends Sonic2ZoneEvents {
         spawnObject(cnzBoss);
     }
 
-    /**
-     * Places CNZ Act 2 boss arena walls by modifying the level layout.
-     * ROM: LevEvents_CNZ2 modifies Level_Layout directly with block $F9 (solid wall).
-     * <p>
-     * From docs/s2disasm/s2.asm (LevEvents_CNZ2):
-     * - Routine 1 (line 21509): move.b #$F9,(Level_Layout+$C54).w  ; left wall
-     * - Routine 2 (line 21523): move.b #$F9,(Level_Layout+$C50).w  ; right wall
-     * <p>
-     * Layout offset calculation (256 tiles wide):
-     * - Offset $C54 (3156): x = 3156 % 256 = 84, y = 3156 / 256 = 12
-     * - Offset $C50 (3152): x = 3152 % 256 = 80, y = 3152 / 256 = 12
-     */
-    private void placeCNZArenaWalls() {
+    // LevEvents_CNZ2_Routine1 and LevEvents_CNZ2_Routine2 (s2.asm:21532-21572).
+    // The larger X at $C54 is the right wall, written on approach before $C50.
+    private void placeCNZArenaWall(boolean right) {
         Level level = levelManager().getCurrentLevel();
         if (level == null) {
             return;
@@ -211,20 +202,20 @@ public class Sonic2CNZEvents extends Sonic2ZoneEvents {
         final int WALL_BLOCK = 0xF9;
         final int LAYOUT_WIDTH = 256;  // ROM layout width
 
-        // Left wall: offset $C50 = 3152 (x=80, lower X position)
-        final int LEFT_OFFSET = 0xC50;
-        cnzLeftWallX = LEFT_OFFSET % LAYOUT_WIDTH;   // 80
-        cnzLeftWallY = LEFT_OFFSET / LAYOUT_WIDTH;   // 12
-
-        // Right wall: offset $C54 = 3156 (x=84, higher X position)
-        final int RIGHT_OFFSET = 0xC54;
-        cnzRightWallX = RIGHT_OFFSET % LAYOUT_WIDTH; // 84
-        cnzRightWallY = RIGHT_OFFSET / LAYOUT_WIDTH; // 12
+        int offset = right ? 0xC54 : 0xC50;
+        int x = offset % LAYOUT_WIDTH;
+        int y = offset / LAYOUT_WIDTH;
+        if (right) {
+            cnzRightWallX = x;
+            cnzRightWallY = y;
+        } else {
+            cnzLeftWallX = x;
+            cnzLeftWallY = y;
+        }
 
         mutationPipeline().queue(context -> {
             try {
-                context.surface().setBlockInMap(0, cnzLeftWallX, cnzLeftWallY, WALL_BLOCK);
-                return context.surface().setBlockInMap(0, cnzRightWallX, cnzRightWallY, WALL_BLOCK);
+                return context.surface().setBlockInMap(0, x, y, WALL_BLOCK);
             } catch (IllegalArgumentException e) {
                 LOGGER.log(java.util.logging.Level.WARNING, "CNZ wall placement failed", e);
                 return MutationEffects.NONE;

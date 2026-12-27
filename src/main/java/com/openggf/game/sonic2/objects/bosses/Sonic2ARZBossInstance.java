@@ -242,7 +242,12 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
         }
 
         if (bossCollisionRoutine != 0) {
+            // BossCollision_ARZ (s2.asm:85873-85886) tests the displayed position for each player.
             checkHammerCollision(vIntRunCount, player);
+            if (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite partner
+                    && partner != player) {
+                checkHammerCollision(vIntRunCount, partner);
+            }
         }
 
         switch (state.routine) {
@@ -500,8 +505,11 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
     }
 
     private void handleFace(AbstractPlayableSprite player) {
+        // Obj89_Main_HandleFace (s2.asm:65160-65188), fixBugs = 0. Both hurt routines
+        // can restart the laugh. The optional one-shot flag is absent.
         handleHoveringAndHits();
-        if (player != null && player.isHurt()) {
+        if ((player != null && player.isHurt()) || (services().playerQuery().nativeP2OrNull()
+                instanceof AbstractPlayableSprite partner && partner.isHurt())) {
             bossAnim[3] = 0x31;
         }
         if (state.invulnerabilityTimer == getInvulnerabilityDuration() - 1) {
@@ -582,8 +590,10 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
             return;
         }
         sub3X -= 1;
-        hammerYVel += GRAVITY;
+        // Obj89_Main_DropHammer (s2.asm:65266-65288), fixBugs = 0. The hammer
+        // always moves left and takes its step before gravity changes the speed.
         hammerYPos += hammerYVel << 8;
+        hammerYVel += GRAVITY;
         sub3Y = hammerYPos >> 16;
         if (sub3Y >= 0x540) {
             hammerYVel = 0;
@@ -598,7 +608,7 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
         if ((state.renderFlags & RENDER_X_FLIP) != 0) {
             hammerX += HAMMER_OFFSET_X * 2;
         }
-        int hammerY = (bossYPos >> 16) + 4;
+        int hammerY = state.y + 4;
         int dx = Math.abs(player.getCentreX() - hammerX);
         int dy = Math.abs(player.getCentreY() - hammerY);
         int rx = player.getXRadius();
