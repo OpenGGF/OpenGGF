@@ -244,8 +244,13 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             var metrics = getResources().getDisplayMetrics();
             double dpi = Math.sqrt((double) metrics.xdpi * metrics.ydpi);
             if (!Double.isFinite(dpi) || dpi <= 0) dpi = metrics.densityDpi;
+            // Gesture and cutout insets refer to the whole window. The
+            // keyboard margin already removed the bottom of it from the game.
+            int margin = ((FrameLayout.LayoutParams) game.getLayoutParams()).bottomMargin;
+            var safe = new HostWindow.Insets(insets.left(), insets.top(), insets.right(),
+                    Math.max(0, insets.bottom() - margin));
             session.publish(this, new AndroidSession.Drawable(surface, new HostWindow.Size(width, height),
-                    insets, display == null ? 0 : display.getRefreshRate(), dpi / 25.4));
+                    safe, display == null ? 0 : display.getRefreshRate(), dpi / 25.4));
         }
     }
 
@@ -354,6 +359,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     }
 
     void editText(boolean editing) { game.editText(editing); }
+    void showKeyboard() { game.showKeyboard(); }
     void resetComposition() { game.resetComposition(); }
     void caret(float x, float y, float height) { game.caret(x, y, height); }
 

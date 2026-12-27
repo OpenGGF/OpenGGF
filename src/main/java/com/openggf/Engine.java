@@ -1004,6 +1004,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// gameplay controls above keep their own contacts for the whole drag.
 		if (context == TouchControlContext.SCENE
 				|| context == TouchControlContext.MOD_GAMEPLAY && gameLoop.hostedRuns.hasSceneOverlay()) {
+			if (action == HostWindow.TouchAction.UP
+					&& touchPointer.sceneTap(pointer, x, y, size.height() * layout.scale() / windowHeight)) {
+				tapTouchPicture(context, x, y);
+			}
 			touchPointer.touchScene(inputHandler, pointer, action, x, y);
 		} else if (context == TouchControlContext.ENGINE || context == TouchControlContext.TITLE
 				|| context == TouchControlContext.MENU) {
@@ -1022,6 +1026,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		int width = (int) projectionWidth;
 		int[] point = com.openggf.graphics.LogicalMouse.map(window, graphicsManager, x, y, width, (int) realHeight);
 		if (point == null || point[2] == 0) return false;
+		// Android Back can dismiss the keyboard without ending a text claim.
+		// Reopen on picture taps only, after the virtual controls took theirs.
+		InputHandlerInternalAccess.textInput(inputHandler).showKeyboard();
+		if (context == TouchControlContext.SCENE || context == TouchControlContext.MOD_GAMEPLAY) return false;
 		if (context == TouchControlContext.MENU) {
 			var result = gameLoop.touchMenus.tapNativeChoice(point[0], point[1]);
 			if (result == NativeTouchMenu.Tap.CONFIRM_WITH_START) touchControls.tapStart();

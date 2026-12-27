@@ -17,6 +17,11 @@ public final class TouchMenuPointer {
         return input.hasLogicalOverride() ? 0 : input.touchSwipe;
     }
 
+    public boolean sceneTap(int pointer, double x, double y, double windowPixelsPerGamePixel) {
+        return scenePointer != null && owner == pointer
+                && Math.hypot(x - startX, y - startY) <= 6 * windowPixelsPerGamePixel;
+    }
+
     /** A scene can use the picture for continuous aiming or dragging as well as clicks. */
     public void touchScene(InputHandler input, int pointer, HostWindow.TouchAction action, double x, double y) {
         if (input.exclusiveHeldInput != null || action == HostWindow.TouchAction.CANCEL) {
@@ -28,6 +33,8 @@ public final class TouchMenuPointer {
         if (action == HostWindow.TouchAction.DOWN) {
             owner = pointer;
             scenePointer = input;
+            startX = x;
+            startY = y;
             input.handleMouseButton(MOUSE_BUTTON_LEFT, WindowInputCodes.PRESS);
             input.latchPointerPress(MOUSE_BUTTON_LEFT);
         }

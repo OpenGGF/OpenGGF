@@ -59,11 +59,8 @@ final class GameView extends SurfaceView {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN ->
                     queueTouch(event, event.getActionIndex(), HostWindow.TouchAction.DOWN);
-            case MotionEvent.ACTION_UP -> {
-                queueTouch(event, event.getActionIndex(), HostWindow.TouchAction.UP);
-                // Back can dismiss the keyboard without ending a scene's text claim.
-                if (editing) ime.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT);
-            }
+            case MotionEvent.ACTION_UP ->
+                    queueTouch(event, event.getActionIndex(), HostWindow.TouchAction.UP);
             case MotionEvent.ACTION_POINTER_UP -> {
                 boolean canceled = Build.VERSION.SDK_INT >= 33 && (event.getFlags() & MotionEvent.FLAG_CANCELED) != 0;
                 queueTouch(event, event.getActionIndex(),
@@ -90,13 +87,17 @@ final class GameView extends SurfaceView {
 
     boolean editing() { return editing; }
 
+    void showKeyboard() {
+        if (editing) ime.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT);
+    }
+
     void editText(boolean active) {
         if (editing == active) return;
         editing = active;
         connection = null;
         requestFocus();
         ime.restartInput(this);
-        if (active) ime.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT);
+        if (active) showKeyboard();
         else ime.hideSoftInputFromWindow(getWindowToken(), 0);
     }
 

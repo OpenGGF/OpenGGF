@@ -497,6 +497,9 @@ class TestModSceneHost {
         assertTrue(seen.get(8).leftDown() && !seen.get(8).leftPressed());
         // A second thumb can strike the next note before the first lifts.
         touch.touchScene(input, 3, TouchAction.DOWN, 240, 80);
+        assertFalse(touch.sceneTap(2, 160, 80, 2), "the old thumb cannot reopen the keyboard");
+        assertFalse(touch.sceneTap(3, 180, 80, 2), "a drag is not a tap");
+        assertTrue(touch.sceneTap(3, 240, 80, 2));
         touch.touchScene(input, 2, TouchAction.UP, 160, 80);
         tick.run();
         assertTrue(seen.get(9).leftPressed() && seen.get(9).leftDown());
