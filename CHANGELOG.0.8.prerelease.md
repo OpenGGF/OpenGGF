@@ -174,6 +174,8 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **The FM capture validator test** uses a fresh folder each time and
+  leaves earlier results alone.
 - **Sonic 2 pressure checks** can retry a failed TraceChaser extraction
   without picking up partial files from the previous attempt.
 - **Promo audio** rejects WAV files with the wrong sample width before
