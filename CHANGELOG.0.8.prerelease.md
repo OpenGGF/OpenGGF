@@ -75,6 +75,7 @@ under the matching area heading; see the
 - **Rewind in Sonic 2:** letting go of rewind while a song is still loading no
   longer closes the level.
 - **Sonic 2 two-player races** sound the countdown warning when the second player has eleven seconds left.
+- **Sonic 2’s title screen** keeps its original last entrance pose. Skipping the opening no longer causes a late flash.
 - **When OpenGGF closes after an error, the next launch says so.** On Windows,
   Linux and macOS, an error the crash page cannot show (running out of memory, a
   stack overflow, or a second error while the crash page is open) used to close
