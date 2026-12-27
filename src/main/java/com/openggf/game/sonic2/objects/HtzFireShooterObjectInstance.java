@@ -138,9 +138,7 @@ public class HtzFireShooterObjectInstance extends AbstractObjectInstance impleme
             // Advance to COOLDOWN (routine += 2)
             state = State.COOLDOWN;
             cooldownTimer = reloadTime;
-            // Switch to anim 1: frame 5 looping with delay $7F
-            animFrame = 5;
-            animTimer = 0x7F;
+            animTimer--; // still on frame 4
             return;
         }
 
@@ -162,7 +160,7 @@ public class HtzFireShooterObjectInstance extends AbstractObjectInstance impleme
         animTimer--;
         if (animTimer < 0) {
             animTimer = 0x7F;
-            // Frame stays at 5 (anim 1 loops)
+            animFrame = 5; // switch after the last frame 4 tick
         }
 
         cooldownTimer--;
