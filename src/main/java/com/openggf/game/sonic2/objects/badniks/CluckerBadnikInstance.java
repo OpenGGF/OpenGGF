@@ -160,9 +160,8 @@ public class CluckerBadnikInstance extends AbstractBadnikInstance implements Rew
         }
 
         int dx = currentX - player.getCentreX();
-        // ROM uses signed distance + $80, checks if < $100
-        // Equivalent: abs(dx) < $80
-        if (Math.abs(dx) < DETECT_RANGE) {
+        // loc_39488 (s2.asm:77485-77494) includes -$80 and excludes +$80.
+        if (dx >= -DETECT_RANGE && dx < DETECT_RANGE) {
             // Player is close enough - start rising
             // Don't set animFrame immediately; ROM advances routine then AnimateSprite
             // runs on the NEXT frame. Set index=-1 and duration=0 so advanceAnimation

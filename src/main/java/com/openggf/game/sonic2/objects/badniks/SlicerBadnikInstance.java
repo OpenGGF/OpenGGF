@@ -169,12 +169,9 @@ public class SlicerBadnikInstance extends AbstractBadnikInstance implements Rewi
 
             // ROM: tst.w d0 / bne.s loc_3841C → only proceed if d0 == 0
             if (orientation == 0) {
-                // ROM: addi.w #$80,d2 / cmpi.w #$100,d2 → |dx| < $80
-                int absDx = Math.abs(dx);
-                // ROM: addi.w #$40,d3 / cmpi.w #$80,d3 → |dy| < $40
-                int absDy = Math.abs(dy);
-
-                if (absDx < DETECT_RANGE_X && absDy < DETECT_RANGE_Y) {
+                // ObjA1_Main (s2.asm:76009-76014) includes the negative edge of each range.
+                if (dx >= -DETECT_RANGE_X && dx < DETECT_RANGE_X
+                        && dy >= -DETECT_RANGE_Y && dy < DETECT_RANGE_Y) {
                     // Player detected - transition to throw
                     // ROM: addq.b #4,routine(a0) → routine 6 (THROW_WINDUP)
                     state = State.THROW_WINDUP;
