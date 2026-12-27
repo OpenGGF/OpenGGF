@@ -42,6 +42,8 @@ under the matching area heading; see the
   space between a ghost block and its switch also cancels the switch.
 - **Resuming Sonic CD** picks up the rewind and debug settings you saved
   for the game in Game Setup.
+- **Sonic CD’s animated logo** uses less CPU the first time each frame
+  appears on the games shelf.
 - **Sonic CD special stages** offer another time UFO if the clock drops
   below 20 seconds again after you break the first one.
 - **Blue Spheres** lets a second player hold Jump without making Tails
