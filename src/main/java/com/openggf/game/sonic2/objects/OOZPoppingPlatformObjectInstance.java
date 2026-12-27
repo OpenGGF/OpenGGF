@@ -270,7 +270,9 @@ public class OOZPoppingPlatformObjectInstance extends AbstractObjectInstance
         timer = POP_TIMER_RESET;
         velocity = POP_VELOCITY;
         mode = Mode.POP_PHYSICS;
-        services().playSfx(Sonic2Sfx.OOZ_LID_POP.id);
+        if (isWithinSolidContactBounds()) {
+            services().playSfx(Sonic2Sfx.OOZ_LID_POP.id);
+        }
     }
 
     // ========================================================================
@@ -334,7 +336,9 @@ public class OOZPoppingPlatformObjectInstance extends AbstractObjectInstance
         // Pop
         velocity = POP_VELOCITY;
         mode = Mode.RISE_AND_LAUNCH;
-        services().playSfx(Sonic2Sfx.OOZ_LID_POP.id);
+        if (isWithinSolidContactBounds()) {
+            services().playSfx(Sonic2Sfx.OOZ_LID_POP.id);
+        }
     }
 
     private void setLocked(PlayableEntity player, int index) {

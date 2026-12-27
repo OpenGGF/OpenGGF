@@ -21,6 +21,7 @@ import com.openggf.game.sonic3k.objects.Sonic3kStarPostBonusStarChild;
 import com.openggf.game.sonic3k.objects.Sonic3kStarPostObjectInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kStarPostStarChild;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRegistry;
@@ -37,6 +38,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -77,6 +80,28 @@ class TestCheckpointStarpostGraphRewind {
     @AfterEach
     void tearDown() {
         GraphicsManager.getInstance().resetState();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void lamppostWaitsForDebugOrSignedPlayerControlToEnd(boolean debug) {
+        var harness = Harness.create(SonicGame.SONIC_1, new Sonic1ObjectRegistry(), List.of(
+                new ObjectSpawn(0x100, 0xA0, Sonic1ObjectIds.LAMPPOST, 1, 0, false, 10)));
+        var pole = only(harness.manager, Sonic1LamppostObjectInstance.class);
+        var sonic = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        sonic.setCentreX((short) 0x100);
+        sonic.setCentreY((short) 0xA0);
+        sonic.setDebugMode(debug);
+        sonic.setObjectControlled(!debug);
+        int before = harness.checkpointState.getLastCheckpointIndex();
+        pole.update(0, sonic);
+        assertEquals(before, harness.checkpointState.getLastCheckpointIndex());
+
+        sonic.setDebugMode(false);
+        sonic.setObjectControlled(true);
+        sonic.setObjectControlAllowsCpu(true);
+        pole.update(1, sonic);
+        assertEquals(1, harness.checkpointState.getLastCheckpointIndex(), "sign-clear control still allows interaction");
     }
 
     @Test
@@ -221,10 +246,12 @@ class TestCheckpointStarpostGraphRewind {
                 star.update(frame, null);
             }
         }
-        for (int frame = 0; frame < 0x1F; frame++) {
+        // Obj79_Dongle (s2.asm:44704-44713) still moves on the zero tick.
+        for (int frame = 0; frame < 0x20; frame++) {
             dongle.update(frame, null);
         }
         assertFalse(dongle.isDestroyed());
+        assertEquals(0, readIntField(dongle, "lifetime"));
         objectManager.removeDynamicObject(owner);
 
         RewindRegistry registry = registryFor(objectManager);
@@ -247,6 +274,8 @@ class TestCheckpointStarpostGraphRewind {
         assertNotSame(unrelated, liveCheckpoint(objectManager, LONE_POST.subtype()));
         unrelated = liveCheckpoint(objectManager, LONE_POST.subtype());
         int unrelatedAnim = readIntField(unrelated, "animId");
+        assertEquals(0, readIntField(restoredDongle, "lifetime"));
+        assertFalse(restoredDongle.isDestroyed());
         restoredDongle.update(0, null);
         assertTrue(restoredDongle.isDestroyed(), "an orphaned dongle still expires");
         assertEquals(unrelatedAnim, readIntField(unrelated, "animId"));
@@ -271,6 +300,7 @@ class TestCheckpointStarpostGraphRewind {
             dongle.update(frame, null);
         }
         assertFalse(dongle.isDestroyed());
+        assertEquals(1, readIntField(dongle, "lifetime"));
 
         RewindRegistry registry = registryFor(objectManager);
         CompositeSnapshot snapshot = registry.capture();
@@ -284,8 +314,18 @@ class TestCheckpointStarpostGraphRewind {
         twin = liveCheckpoint(objectManager, TWIN_A.subtype());
         assertSame(owner, readObjectField(restored, "parent"));
         int twinAnim = readIntField(twin, "animId");
+        assertEquals(1, readIntField(restored, "lifetime"));
+        int ownerAnim = readIntField(owner, "animId");
         restored.update(0, null);
+        assertEquals(0, readIntField(restored, "lifetime"));
+        assertFalse(restored.isDestroyed());
+        assertEquals(ownerAnim, readIntField(owner, "animId"));
+        int lastX = restored.getX();
+        int lastY = restored.getY();
+        restored.update(1, null);
         assertTrue(restored.isDestroyed());
+        assertEquals(lastX, restored.getX(), "expiry bypasses Obj79_MoveDonglyThing");
+        assertEquals(lastY, restored.getY());
         assertEquals(2, readIntField(owner, "animId"), "Obj79_Dongle sets its own post's anim to 2");
         assertEquals(twinAnim, readIntField(twin, "animId"));
     }
@@ -328,6 +368,8 @@ class TestCheckpointStarpostGraphRewind {
             Harness harness = new Harness();
             Camera camera = mockCameraAtOrigin();
             ObjectServices services = new StubObjectServices() {
+                private final WaterSystem water = new WaterSystem();
+                @Override public WaterSystem waterSystem() { return water; }
                 @Override public ObjectManager objectManager() { return harness.manager; }
                 @Override public GameStateManager gameState() { return harness.state; }
                 @Override public Camera camera() { return camera; }

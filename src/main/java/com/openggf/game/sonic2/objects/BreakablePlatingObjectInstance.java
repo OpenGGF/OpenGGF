@@ -502,12 +502,8 @@ public class BreakablePlatingObjectInstance extends AbstractObjectInstance
         }
         animTimer = ANIM_DELAY;
 
-        animIndex++;
-        if (animIndex >= ANIM_FRAMES.length) {
-            // $FF = restart animation
-            animIndex = 0;
-        }
         mappingFrame = ANIM_FRAMES[animIndex];
+        animIndex = (animIndex + 1) % ANIM_FRAMES.length;
     }
 
     // ========================================================================

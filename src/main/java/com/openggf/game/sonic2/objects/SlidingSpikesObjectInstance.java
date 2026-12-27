@@ -2,6 +2,9 @@ package com.openggf.game.sonic2.objects;
 
 import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.game.sonic2.competition.view.Sonic2NativeDisplaySource;
+import com.openggf.game.sonic2.competition.view.Sonic2CompetitionDisplayInputs.Mapping;
+import com.openggf.game.sonic2.competition.view.Sonic2CompetitionDisplayInputs.ObjectSlot;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -46,7 +49,14 @@ import java.util.List;
  * - Y distance: |player_y - object_y + 0x10| < 0x20
  */
 public class SlidingSpikesObjectInstance extends AbstractObjectInstance
-        implements BreakableSpikes, SolidObjectProvider, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.Source {
+        implements BreakableSpikes, SolidObjectProvider, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.Source, Sonic2NativeDisplaySource {
+    @Override public ObjectSlot nativeDisplaySlot() {
+        if (isDestroyed()) return null;
+        // Obj76_Init (s2.asm:55847-55863), stock subtype zero.
+        return new ObjectSlot(0x76, 4 | (spawn.renderFlags() & 3), currentX & 0xffff,
+                spawn.y() & 0xffff, WIDTH_PIXELS, Y_RADIUS, new Mapping(0x28F3A, 0), 0, null);
+    }
+
     @Override
     public ObjectVisualFacing.Basis nativeFacing() {
         // Obj76 slides the spike block LEFT with x_flip clear and RIGHT when set;

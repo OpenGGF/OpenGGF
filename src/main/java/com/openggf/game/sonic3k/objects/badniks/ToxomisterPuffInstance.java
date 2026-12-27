@@ -63,6 +63,7 @@ public final class ToxomisterPuffInstance extends AbstractObjectInstance impleme
     private int childDy;
     /** ROM {@code $2E(a0)}, seeded through its low byte with {@code invertedIndex * 4}. */
     private int openDelay;
+    private boolean setupPending = true;
     /** True once {@code loc_8FED4} has installed {@code loc_8FEDC}. */
     private boolean open;
     /** True once the parent's {@code status} bit 7 sent it to {@code loc_8FF12}. */
@@ -134,6 +135,11 @@ public final class ToxomisterPuffInstance extends AbstractObjectInstance impleme
             // Child_CheckParent DELETES on the cloud's status bit 7 rather than dispersing: a
             // puff that has not opened yet simply goes away. Only loc_8FEDC, installed by the
             // $34 callback, takes the loc_8FF12 dispersal.
+            // loc_8FE8E (sonic3k.asm:196900-196917) waits from the next dispatch.
+            if (setupPending) {
+                setupPending = false;
+                return;
+            }
             openDelay--;
             if (openDelay < 0) {
                 open = true;
@@ -162,7 +168,7 @@ public final class ToxomisterPuffInstance extends AbstractObjectInstance impleme
         dispersing = true;
         motion.xVel = 0;
         motion.yVel = 0;
-        if (parent.escapedBySpindash()) {
+        if (parent.shouldScatterPuffs()) {
             // word_90020 is word-indexed by subtype ($C,$A,...,0).
             int magnitude = DISPERSE_X_VEL[invertedIndex / 2];
             motion.xVel = parent.scatterFacingLeft() ? magnitude : -magnitude;

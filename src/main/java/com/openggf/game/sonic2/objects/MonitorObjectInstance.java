@@ -13,7 +13,7 @@ import com.openggf.game.sonic2.competition.Sonic2CompetitionMonitorContents;
 import com.openggf.game.sonic2.competition.Sonic2CompetitionObjectAccess;
 
 import com.openggf.level.objects.AbstractMonitorObjectInstance;
-import com.openggf.level.objects.ObjectInstance;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectLifetimeOps;
@@ -441,43 +441,8 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
             return true;
         }
         // SolidObject_Monitor_Sonic (s2.asm:25617-25622) samples anim.
-        // Keep the existing launcher contact admission local to this predicate.
         // An actual landing publishes its pose through the floor reset.
-        return player.getAnimationId() != Sonic2AnimationIds.ROLL.id()
-                || hasNearbyOozLauncherResidueSource(player);
-    }
-
-    private boolean hasNearbyOozLauncherResidueSource(AbstractPlayableSprite player) {
-        if (player == null
-                || player.isObjectControlled()
-                || player.isOnObject()
-                || !player.getAir()
-                || !player.getRolling()
-                || player.getRollingJump()
-                // Obj3D's release path leaves only the brief nonzero ground inertia visible before
-                // Obj26 samples Sonic's animation; once it is gone, Roll remains non-solid.
-                || player.getGSpeed() == 0
-                || player.getYSpeed() <= 0) {
-            return false;
-        }
-
-        ObjectManager objectManager = services().objectManager();
-        if (objectManager == null) {
-            return false;
-        }
-        for (ObjectInstance object : objectManager.getActiveObjects()) {
-            if (!(object instanceof OOZLauncherObjectInstance) || object == this) {
-                continue;
-            }
-            int objectDx = Math.abs((object.getX() & 0xFFFF) - (getX() & 0xFFFF));
-            int objectDy = Math.abs((object.getY() & 0xFFFF) - (getY() & 0xFFFF));
-            int playerDx = Math.abs((player.getCentreX() & 0xFFFF) - (getX() & 0xFFFF));
-            int playerDy = Math.abs((player.getCentreY() & 0xFFFF) - (getY() & 0xFFFF));
-            if (objectDx <= 0x80 && objectDy <= 0x80 && playerDx <= 0x80 && playerDy <= 0x80) {
-                return true;
-            }
-        }
-        return false;
+        return player.getAnimationId() != Sonic2AnimationIds.ROLL.id();
     }
 
     @Override
@@ -575,10 +540,35 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
 
     @Override
     protected void applyPowerup(PlayableEntity playerEntity) {
-        applyMonitorPowerup(type.id, playerEntity, services());
+        applyMonitorPowerup(type.id, playerEntity, services(), getX());
+    }
+
+    public static void hurtFromMonitor(ObjectServices services, AbstractPlayableSprite player,
+                                        int sourceX, int vIntRunCount) {
+        // Touch_ChkHurt2 (s2.asm:29494-29516) gates routine >=4 before undoing
+        // this tick's Y step. HurtCharacter owns shield/rings/death and knockback.
+        if (player.getInvulnerable() || player.getDead() || player.isDrowningPreDeath()) return;
+        NativePositionOps.addYPos16_16(player, -(player.getYSpeed() << 8));
+        // HurtCharacter (s2.asm:85604-85618) skips the ring and shield
+        // branches for the second actor outside native competition.
+        // Additional CPU teammates share the campaign sidekick rule.
+        if (Sonic2CompetitionObjectAccess.slot(services, player) < 0
+                && services.gameModule() != null && services.gameModule().supportsSidekick()
+                && (player.isCpuControlled() || services.playerQuery().nativeP2OrNull() == player)) {
+            player.applyHurt(sourceX);
+            return;
+        }
+        boolean hadRings = player.getRingCount() > 0;
+        if (hadRings && !player.hasShield() && !player.suppressesLostRingSpawnOnHurt())
+            services.spawnLostRings(player, vIntRunCount);
+        player.applyHurtOrDeath(sourceX, false, hadRings);
     }
 
     static void applyMonitorPowerup(int subtype, PlayableEntity playerEntity, ObjectServices services) {
+        applyMonitorPowerup(subtype, playerEntity, services, playerEntity.getCentreX());
+    }
+
+    static void applyMonitorPowerup(int subtype, PlayableEntity playerEntity, ObjectServices services, int sourceX) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         switch (MonitorType.fromSubtype(subtype)) {
             case RINGS -> {
@@ -646,7 +636,8 @@ public class MonitorObjectInstance extends AbstractMonitorObjectInstance impleme
                 // ROM: robotnik_monitor (s2.asm:25834-25836)
                 // Both Static (subtype 0) and Eggman (subtype 3) call Touch_ChkHurt2.
                 // Hurts the player as if touching a badnik.
-                player.setHurt(true);
+                var manager = services.objectManager();
+                hurtFromMonitor(services, player, sourceX, manager == null ? 0 : manager.getVblaCounter());
             }
             case TELEPORT -> {
                 // teleport_monitor (s2.asm:26003-26011): hosted request replaces the local swap.

@@ -3299,13 +3299,18 @@ public final class ObjectSolidContactController {
         // ROM: SolidObject_InsideBottom (s2.asm:35486-35512)
         // When y_vel == 0 and player is on ground, the ROM branches to SolidObject_Squash
         // which checks horizontal overlap and kills the player if sandwiched.
-        if (!player.getAir() && (player.getYSpeed() == 0
+        if (!(instance instanceof ObjectManagerInternalAccess.NonCrushingUnderside)
+                && !player.getAir() && (player.getYSpeed() == 0
                 || (instance instanceof SolidObjectProvider provider
                     && InitialObjectDispatchController.afterCallback(initialDispatch, provider.groundedBottomContactAlwaysSquashes())))) {
-            // ROM: SolidObject_Squash (s2.asm:35533-35558)
+            // SolidObject_Squash (s2.asm:35557-35579) adds an edge escape absent from Solid_Squash.
             // mvabs.w d0,d4; cmpi.w #$10,d4; blo.w SolidObject_LeftRight
             // If player is near the horizontal edge (absDistX < 16), push sideways instead.
-            if (absDistX < 0x10) {
+            var services = objectManager.services();
+            var module = services == null ? null : services.gameModule();
+            if (absDistX < 0x10 && (module == null
+                    || module.getGameService(ObjectManagerInternalAccess.GroundedSquash.class)
+                            != ObjectManagerInternalAccess.GroundedSquash.KILL_TO_EDGE)) {
                 boolean leftSide = relX <= halfWidth;
                 boolean movingInto = isMovingIntoSideContact(player, instance, leftSide);
                 boolean groundedSquashEdgePush = instance instanceof SolidObjectProvider provider

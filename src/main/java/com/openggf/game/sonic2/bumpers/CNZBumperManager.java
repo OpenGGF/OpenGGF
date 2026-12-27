@@ -98,6 +98,12 @@ public class CNZBumperManager {
 
         int yRadiusAdj = player.getYRadius() - 3;
         int playerTop = playerCenterY - yRadiusAdj;
+        // Check_CNZ_bumpers (s2.asm:32516-32528), fixBugs=0: compare the last
+        // Sonic duck frame for both players. The fixed branch tests the animation ID.
+        if ((player.getMappingFrame() & 0xFF) == 0x4D) {
+            playerTop += 12;
+            yRadiusAdj = 10;
+        }
 
         int playerWidth = 0x12;
         int playerHeight = yRadiusAdj * 2;
@@ -316,7 +322,7 @@ public class CNZBumperManager {
         }
 
         // Near center - diagonal bounce based on which side
-        int angle = (dx < 0) ? 0x48 : 0x38; // Angle toward corner
+        int angle = (dx <= 0) ? 0x48 : 0x38; // Angle toward corner
         applyAngleBounce(player, angle);
     }
 
@@ -353,7 +359,7 @@ public class CNZBumperManager {
         }
 
         // Near center - diagonal bounce based on which side
-        int angle = (dx < 0) ? 0xB8 : 0xC8; // Angle toward corner (upward)
+        int angle = (dx <= 0) ? 0xB8 : 0xC8; // Angle toward corner (upward)
         applyAngleBounce(player, angle);
     }
 
@@ -391,7 +397,7 @@ public class CNZBumperManager {
         }
 
         // Near center - diagonal bounce based on which side
-        int angle = (dy < 0) ? 0xF8 : 0x08; // Angle toward corner
+        int angle = (dy <= 0) ? 0xF8 : 0x08; // Angle toward corner
         applyAngleBounce(player, angle);
     }
 
@@ -430,7 +436,7 @@ public class CNZBumperManager {
         }
 
         // Near center - diagonal bounce based on which side
-        int angle = (dy < 0) ? 0x88 : 0x78; // Angle toward corner
+        int angle = (dy <= 0) ? 0x88 : 0x78; // Angle toward corner
         applyAngleBounce(player, angle);
     }
 
@@ -469,6 +475,11 @@ public class CNZBumperManager {
 
         // Step 2/3: Resolve the outgoing angle with the ROM's word-sized
         // subtract/absolute-value semantics.
+        // CalcAngle (s2.asm:4037-4074) can return the word $100 for a
+        // shallow upward approach. Restore it before loc_175EA (s2.asm:32651-32665).
+        if (incomingAngle == 0 && xVel > 0 && yVel < 0) {
+            incomingAngle = 0x100;
+        }
         int outAngle = resolveAngleBounceOutAngle(incomingAngle, surfaceAngle);
 
         // Step 4: Apply velocity using CalcSine
@@ -484,7 +495,7 @@ public class CNZBumperManager {
     }
 
     static int resolveAngleBounceOutAngle(int incomingAngle, int surfaceAngle) {
-        int deltaWord = toSignedWord((incomingAngle & 0xFF) - (surfaceAngle & 0xFF));
+        int deltaWord = toSignedWord(incomingAngle - (surfaceAngle & 0xFF));
         int absDeltaWord = StrictMath.abs(deltaWord);
 
         // ROM: cmpi.b #$38,d1 / blo.s loc_17618. The compare uses the low byte

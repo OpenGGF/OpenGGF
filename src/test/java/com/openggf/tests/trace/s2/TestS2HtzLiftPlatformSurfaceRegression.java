@@ -3,6 +3,7 @@ package com.openggf.tests.trace.s2;
 import com.openggf.game.sonic2.objects.HTZLiftObjectInstance;
 import com.openggf.game.sonic2.objects.RisingLavaObjectInstance;
 import com.openggf.game.sonic2.objects.SeesawObjectInstance;
+import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SolidRoutineKind;
@@ -82,10 +83,18 @@ class TestS2HtzLiftPlatformSurfaceRegression {
     @Test
     void htzLiftFirstStandingFrameArmsSlideWithoutMovingUntilNextObjectUpdate() {
         ObjectManager objectManager = mock(ObjectManager.class);
+        LevelManager level = mock(LevelManager.class);
+        // Obj16_Slide (s2.asm:47872-47879) samples the stage clock for its click.
+        when(level.getFrameCounter()).thenReturn(1);
         HTZLiftObjectInstance lift = new HTZLiftObjectInstance(
                 new ObjectSpawn(0x01A0, 0x03BE, 0x16, 0x14, 0, false, 0),
                 "HTZLift");
         lift.setServices(new TestObjectServices() {
+            @Override
+            public LevelManager levelManager() {
+                return level;
+            }
+
             @Override
             public ObjectManager objectManager() {
                 return objectManager;

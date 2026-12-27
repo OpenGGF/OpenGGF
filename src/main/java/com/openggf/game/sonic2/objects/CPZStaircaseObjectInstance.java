@@ -507,7 +507,7 @@ public class CPZStaircaseObjectInstance extends AbstractObjectInstance
             }
 
             // Draw the stair block at this position (frame 2 = single 32x32 block)
-            renderer.drawFrameIndex(2, pieceX, pieceY, xFlip, false);
+            renderer.drawFrameIndex(2, pieceX, pieceY, false, false);
         }
     }
 

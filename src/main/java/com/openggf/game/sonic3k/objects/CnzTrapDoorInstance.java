@@ -100,7 +100,7 @@ public class CnzTrapDoorInstance extends AbstractObjectInstance
     }
 
     private boolean shouldTrigger(AbstractPlayableSprite player) {
-        if (player == null || player.isObjectControlled()) {
+        if (player == null) {
             return false;
         }
 

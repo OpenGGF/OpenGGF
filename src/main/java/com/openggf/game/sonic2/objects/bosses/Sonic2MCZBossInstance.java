@@ -7,10 +7,8 @@ import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.game.sonic2.Sonic2Rng;
-import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.resources.Sonic2PlcRequests;
-import com.openggf.game.sonic2.objects.EggPrisonObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -316,12 +314,6 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
     private void updateSub0Rising(AbstractPlayableSprite player) {
         countdown--;
         if (countdown >= 0) {
-            // Still counting down - continue rising or stationary
-            // ROM: check countdown == $28 to disable collision
-            if (countdown == COLLISION_ENABLE_THRESHOLD) {
-                // ROM: move.b #0,(Boss_CollisionRoutine).w
-                // The current engine response models only the generic body byte here.
-            }
             handleHits();
             return;
         }
@@ -623,8 +615,7 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
         } else {
             // Check if off screen
             if (!isOnScreen()) {
-                // Spawn egg prison and delete self
-                spawnEggPrison();
+                // Obj57_Main_SubC (s2.asm:66466-66499) only deletes the boss. MCZ2 places Obj3E in the layout.
                 setDestroyed(true);
                 return;
             }
@@ -668,24 +659,22 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
             // ROM: sub5 at boss_x ± $28, sub2 at boss_x (no offset)
             leftDiggerXFixed = flipped ? state.xFixed + (DIGGER_X_OFFSET << 16)
                                        : state.xFixed - (DIGGER_X_OFFSET << 16);
-            leftDiggerYFixed = state.yFixed;
+            leftDiggerYFixed = state.y << 16;
             rightDiggerXFixed = state.xFixed; // sub2 has no offset
-            rightDiggerYFixed = state.yFixed;
+            rightDiggerYFixed = state.y << 16;
         }
 
-        // ROM: cmpi.w #$78,(Boss_Countdown).w - only fall apart when countdown < $78
-        if (countdown >= 0x78) {
+        // Obj57_FallApart (s2.asm:66224-66274), fixBugs = 0. The optional
+        // facing corrections are absent. Both drills move using the old velocity.
+        if (countdown > 0x78) {
             return;
         }
 
         // Left digger drifts left and falls
         // ROM: subi_.w #1,sub5_x_pos(a0)
         leftDiggerXFixed -= (1 << 16);
-        if (flipped) {
-            leftDiggerXFixed += (2 << 16); // Opposite direction when flipped
-        }
-        leftDiggerYVel += DIGGER_FALL_GRAVITY;
         leftDiggerYFixed += (leftDiggerYVel << 8);
+        leftDiggerYVel += DIGGER_FALL_GRAVITY;
         if ((leftDiggerYFixed >> 16) >= DEBRIS_DELETE_Y) {
             leftDiggerYVel = 0;
         }
@@ -693,11 +682,8 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
         // Right digger drifts right and falls
         // ROM: addi_.w #1,sub2_x_pos(a0)
         rightDiggerXFixed += (1 << 16);
-        if (flipped) {
-            rightDiggerXFixed -= (2 << 16); // Opposite direction when flipped
-        }
-        rightDiggerYVel += DIGGER_FALL_GRAVITY;
         rightDiggerYFixed += (rightDiggerYVel << 8);
+        rightDiggerYVel += DIGGER_FALL_GRAVITY;
         if ((rightDiggerYFixed >> 16) >= DEBRIS_DELETE_Y) {
             rightDiggerYVel = 0;
         }
@@ -836,18 +822,6 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
         return !initDispatchPending && screenShaking;
     }
 
-    private void spawnEggPrison() {
-        if (services().objectManager() == null) {
-            return;
-        }
-        ObjectSpawn prisonSpawn = new ObjectSpawn(
-                0x2180, 0x0660,
-                Sonic2ObjectIds.EGG_PRISON,
-                0, 0, false, 0
-        );
-        spawnChild(() -> new EggPrisonObjectInstance(prisonSpawn, "Egg Prison"));
-    }
-
     @Override
     protected com.openggf.level.objects.TouchAttackBouncePolicy getAttackBouncePolicy() {
         // Obj57_Init sets render_flags.multi_sprite and boss_hitcount2:
@@ -939,7 +913,9 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
     private boolean sideDrillCollisionRoutineActive() {
         // ROM Obj57_Main_Sub6 writes Boss_CollisionRoutine=1 once countdown
         // reaches $28; Sub0 later clears it when its cycle countdown reaches $28.
-        return state.routineSecondary == SUB6_HORIZONTAL && countdown <= COLLISION_ENABLE_THRESHOLD;
+        // Obj57_Main_Sub0 (s2.asm:66008-66030) retains the side drill until the timer reaches $28.
+        return (state.routineSecondary == SUB6_HORIZONTAL && countdown <= COLLISION_ENABLE_THRESHOLD)
+                || (state.routineSecondary == SUB0_RISING && countdown > COLLISION_ENABLE_THRESHOLD);
     }
 
     @Override

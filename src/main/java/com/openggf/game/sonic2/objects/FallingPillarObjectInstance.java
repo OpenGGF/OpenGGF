@@ -182,17 +182,18 @@ public class FallingPillarObjectInstance extends AbstractObjectInstance
     }
 
     private void updateWaitForTrigger(AbstractPlayableSprite player) {
-        // loc_2595E (s2.asm:51729-51731) returns before testing either player's position.
+        // loc_2595E (s2.asm:51729-51745) checks both players outside debug placement.
         if (player == null || LevelDebugPlacement.blocksObjectInteractions(tryServices())) {
             return;
         }
-        int dx = x - player.getCentreX();
-        if (dx < 0) {
-            dx = -dx;
-        }
-        if (dx < TRIGGER_DISTANCE) {
-            routineSecondary = 4;
-            shakeTimer = SHAKE_DURATION;
+        var roster = services().playerQuery().playersFor(com.openggf.level.objects.ObjectPlayerParticipationPolicy
+                .MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED);
+        for (var candidate : Sonic2PlayerParticipants.prependIfAbsent(roster, player)) {
+            if (Math.abs(x - candidate.getCentreX()) < TRIGGER_DISTANCE) {
+                routineSecondary = 4;
+                shakeTimer = SHAKE_DURATION;
+                break;
+            }
         }
     }
 

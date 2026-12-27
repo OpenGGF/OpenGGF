@@ -101,8 +101,9 @@ public class SlidingSpikeObjectInstance extends AbstractObjectInstance
         // loc_23F0A (s2.asm:50018-50039) checks both travel endpoints against
         // Camera_X_pos_coarse, which includes the loader's left margin.
         int cameraX = services.camera().getX();
-        if (!S2ObjectWindowing.markObjGone(minX, cameraX)
-                || !S2ObjectWindowing.markObjGone(maxX, cameraX)) {
+        int width = services.camera().getWidth();
+        if (!S2ObjectWindowing.markObjGone(minX, cameraX, width)
+                || !S2ObjectWindowing.markObjGone(maxX, cameraX, width)) {
             return;
         }
         setDestroyedByOffscreen();

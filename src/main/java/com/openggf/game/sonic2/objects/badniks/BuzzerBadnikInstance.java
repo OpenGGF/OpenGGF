@@ -183,7 +183,9 @@ public class BuzzerBadnikInstance extends AbstractBadnikInstance implements Rewi
         if (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite sidekick) {
             return sidekick;
         }
-        return mainPlayer;
+        // Obj4B_ChkPlayers (s2.asm:61107-61116) reads the vacant sidekick
+        // slot on odd ticks in solo play. Its X is outside every EHZ firing strip.
+        return null;
     }
 
     private void updateShooting() {
@@ -392,7 +394,7 @@ public class BuzzerBadnikInstance extends AbstractBadnikInstance implements Rewi
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (isDestroyed()) {
+            if (isDestroyed() || parent == null || parent.turnDelay >= 0) {
                 return;
             }
 

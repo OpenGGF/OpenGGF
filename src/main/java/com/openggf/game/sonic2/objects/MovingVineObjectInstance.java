@@ -440,7 +440,7 @@ public class MovingVineObjectInstance extends AbstractObjectInstance implements 
             // ROM: tst.b 2(a2) / beq.s + / subq.b #1,2(a2) / bne.w return_29BF8
             if (releaseDelay > 0) {
                 setPlayerReleaseDelay(player, playerIndex, releaseDelay - 1);
-                return;  // Still in release delay
+                if (releaseDelay > 1) return;
             }
 
             // Check for new grab
@@ -578,13 +578,13 @@ public class MovingVineObjectInstance extends AbstractObjectInstance implements 
         }
 
         // Check if player can be grabbed
-        // ROM: tst.b obj_control(a1) / bmi.s return_29BF8
-        if (player.isObjectControlled() && player.isControlLocked()) {
+        // Obj80_Action (s2.asm:56882-56951) tests the sign of obj_control.
+        if (player.isTouchResponseSuppressedByObjectControl()) {
             return;  // Already controlled by another object
         }
 
         // ROM: cmpi.b #4,routine(a1) / bhs.s return_29BF8
-        if (player.isHurt()) {
+        if (player.getDead() || player.isHurt()) {
             return;  // In hurt state
         }
 
@@ -707,7 +707,7 @@ public class MovingVineObjectInstance extends AbstractObjectInstance implements 
 
         // Clear button vine trigger
         // ROM: tst.b objoff_34(a0) / beq.s + / ... / bclr #0,(a3)
-        if (buttonVineMode) {
+        if (jumped && buttonVineMode) {
             ButtonVineTriggerManager.setTrigger(buttonSwitchId, false);
         }
 

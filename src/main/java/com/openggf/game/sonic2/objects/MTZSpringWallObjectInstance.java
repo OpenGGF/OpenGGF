@@ -150,7 +150,7 @@ public class MTZSpringWallObjectInstance extends AbstractObjectInstance
             int objChunk = spawn.x() & 0xFF80;
             int camChunk = (camera.getX() - 128) & 0xFF80;
             int d0 = (objChunk - camChunk) & 0xFFFF;
-            if (d0 > 0x280) {
+            if (d0 > coarseXCullRange()) {
                 setDestroyed(true);
             }
         }

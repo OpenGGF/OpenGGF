@@ -103,8 +103,6 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     private static final int FRAME_GENERATOR_RIGHT = 3;     // Right generator arm
     private static final int FRAME_ELECTRODE_SMALL = 4;     // Electrode piece
     private static final int FRAME_ELECTRODE_EXTENDED = 5;  // Electrode extended
-    private static final int FRAME_PROPELLER_1 = 6;         // Propeller frame 1
-    private static final int FRAME_PROPELLER_2 = 7;         // Propeller frame 2
     // Electricity frames (these are overlays, not replacements).
     private static final int FRAME_ELEC_LOWER_1 = 0x0C;
     private static final int FRAME_ELEC_LOWER_2 = 0x0D;
@@ -119,7 +117,7 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     private static final int ANIM_HURT = 6;
     private static final int ANIM_LAUGH = 5;
     private static final int ANIM_ZAP_MODE = 9;
-    private static final int ANIM_DEFEATED = 3;
+    private static final int ANIM_IDLE = 3;
 
     // Boss global position (shared via Boss_X_pos / Boss_Y_pos in ROM)
     private int bossXPos;
@@ -288,9 +286,8 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     @Override
     protected void onHitTaken(int remainingHits) {
         // Set hurt animation
-        if (state.invulnerabilityTimer == getInvulnerabilityDuration() - 1) {
-            bossAnimArray[6] = ANIM_HURT;
-        }
+        bossAnimArray[6] = ANIM_HURT;
+        bossAnimArray[7] = 0;
     }
 
     @Override
@@ -584,9 +581,11 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
                 } else {
                     state.xVel = -VELOCITY_HORIZONTAL;
                 }
-                // Clear electricity overlay when returning to patrol
-                mainMapFrame = FRAME_NO_OVERLAY;
-                bossCollisionRoutine = COLLISION_OFF;
+                // loc_31C60 (s2.asm:66853-66864) retains the lower field on
+                // both paths. Only the rightward path writes the overlay frame.
+                if ((state.renderFlags & 1) != 0) {
+                    mainMapFrame = FRAME_ELEC_LOWER_1;
+                }
             }
         }
     }
@@ -618,7 +617,8 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
             state.routine = ROUTINE_DEFEAT_BOUNCE;
 
             // Set animation to defeated face
-            bossAnimArray[6] = ANIM_DEFEATED;
+            bossAnimArray[6] = ANIM_IDLE;
+            bossAnimArray[7] = 0;
             bossAnimArray[0] = ANIM_FACE_NORMAL;
 
             bossCountdown = -0x12;
@@ -738,59 +738,42 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
             return;
         }
 
-        // Left generator falls first (at countdown <= 0x78)
+        // loc_31EAE and loc_31EE8 (s2.asm:67089-67142), fixBugs = 0.
+        // Only the optional fix reverses the two drifts when facing right.
         if (bossCountdown <= 0x78) {
-            // Move horizontally based on facing
-            if ((state.renderFlags & 1) != 0) {
-                leftGenX++;
-            } else {
-                leftGenX--;
-            }
-
-            // Apply gravity
-            leftGenYVel += GRAVITY;
+            leftGenX--;
             leftGenYAccum += leftGenYVel;
             leftGenY = leftGenYAccum >> 8;
-
-            // Clamp at floor
-            if (leftGenY >= GENERATOR_FLOOR_Y) {
-                leftGenY = GENERATOR_FLOOR_Y;
-                leftGenYVel = 0;
-            }
+            leftGenYVel = leftGenY >= GENERATOR_FLOOR_Y ? 0 : leftGenYVel + GRAVITY;
         }
-
-        // Right generator falls later (at countdown <= 60)
         if (bossCountdown <= 60) {
-            // Move opposite direction
-            if ((state.renderFlags & 1) != 0) {
-                rightGenX--;
-            } else {
-                rightGenX++;
-            }
-
-            // Apply gravity
-            rightGenYVel += GRAVITY;
+            rightGenX++;
             rightGenYAccum += rightGenYVel;
             rightGenY = rightGenYAccum >> 8;
-
-            // Clamp at floor
-            if (rightGenY >= GENERATOR_FLOOR_Y) {
-                rightGenY = GENERATOR_FLOOR_Y;
-                rightGenYVel = 0;
-            }
+            rightGenYVel = rightGenY >= GENERATOR_FLOOR_Y ? 0 : rightGenYVel + GRAVITY;
         }
     }
 
-    /**
-     * ROM: loc_31C92 - Face animation based on hit/player hurt.
-     */
     private void updateFaceAnimation(AbstractPlayableSprite player) {
-        // Check if player is hurt (ROM checks routine == 4)
-        if (player.getYSpeed() > 0 && player.getAir() && !player.isJumping()) {
-            int currentAnim = bossAnimArray[6] & 0x0F;
-            if (currentAnim != ANIM_HURT) {
-                bossAnimArray[6] = (bossAnimArray[6] & 0xF0) | ANIM_LAUGH;
-            }
+        // loc_31C92 (s2.asm:66868-66894). A hit takes priority over either hurt player.
+        int script = bossAnimArray[6];
+        if (!state.defeated && script == ANIM_IDLE && ((player != null && player.isHurt())
+                || (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite partner
+                    && partner.isHurt()))) {
+            script = ANIM_LAUGH;
+            bossAnimArray[6] = script;
+            bossAnimArray[7] = 0;
+        }
+        // byte_320BF through byte_320D3 (s2.asm:67296-67302).
+        // Each entry lasts eight calls. Keep elapsed calls in the face's timer slot.
+        int entries = switch (script) {
+            case ANIM_HURT -> 7;
+            case ANIM_LAUGH -> 8;
+            default -> 2;
+        };
+        if (++bossAnimArray[7] > entries * 8) {
+            bossAnimArray[6] = ANIM_IDLE;
+            bossAnimArray[7] = 1;
         }
     }
 
@@ -953,55 +936,24 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
 
         boolean flipped = (state.renderFlags & 1) != 0;
 
-        // ROM: sub4_mapframe starts at frame 6 and animates to frame 7 on the 8-frame cadence.
-        int currentPropellerFrame = ((lastVIntRunCount >> 3) & 1) == 0
-                ? FRAME_PROPELLER_1 : FRAME_PROPELLER_2;
+        int pair = (Math.max(0, bossAnimArray[7] - 1) >> 3) & 1;
+        int faceFrame = switch (bossAnimArray[6]) {
+            case ANIM_HURT -> 0x0A;
+            case ANIM_LAUGH -> 8 + pair;
+            default -> 6 + pair;
+        };
 
-        // Note: electrode/generator frames are controlled by collision mode in updatePeriodicModeToggle()
-        // - LOWER mode: electrode small (3), generator left (1)
-        // - ZAP mode: electrode extended (4), generator right (2)
-
-        // ROM renders 4 child sub-sprites at the boss position in this order:
-        // (Rendering order matters for proper layering)
-        // - sub2 = frame 5 (electrode extended; cycles frames 4,5 via Anim 1)
-        // - sub3 = frame 1 (main body with Eggman)
-        // - sub4 = frame 6 (propeller; animates between frames 6,7)
-        // - sub5 = frame 2 (generator arm; cycles frames 2,3 via Anim 2)
-        //
-        // Additionally, mainspr_mapframe holds the electricity overlay frame (or 0 for none)
-        //
-        // 1. Render sub2: electrode/claws (animated between frames 4-5)
-        renderer.drawFrameIndex(electrodeFrame, state.x, state.y, flipped, false);
-
-        // 2. Render sub3: main boss body (frame 1)
+        // loc_31E76 (s2.asm:67071-67089) keeps sub2 and sub5 at their own
+        // coordinates after defeat, including the first horizontal-only step.
+        renderer.drawFrameIndex(electrodeFrame, rightGenX, rightGenY, flipped, false);
         renderer.drawFrameIndex(FRAME_BOSS_BODY, state.x, state.y, flipped, false);
-
-        // 3. Render sub4: propeller animation (frames 6-7)
-        renderer.drawFrameIndex(currentPropellerFrame, state.x, state.y, flipped, false);
-
-        // 4. Render sub5: generator arm (separate from electrode)
-        // ROM: sub5 uses generator frames (1-2), not electrode frames (3-4)
-        // During defeat, this detaches and falls separately
-        if (!state.defeated || leftGenY == state.y) {
-            renderer.drawFrameIndex(generatorFrame, state.x, state.y, flipped, false);
-        }
+        renderer.drawFrameIndex(faceFrame, state.x, state.y, flipped, false);
+        renderer.drawFrameIndex(generatorFrame, leftGenX, leftGenY, flipped, false);
 
         // 5. Render mainspr_mapframe: electricity overlay if active
         // ROM frames $0C-$0E = lower electricity, $0F-$11 = wide zap.
         if (mainMapFrame >= FRAME_ELEC_LOWER_1 && mainMapFrame <= FRAME_ZAP_WIDE_3) {
             renderer.drawFrameIndex(mainMapFrame, state.x, state.y, flipped, false);
-        }
-
-        // 6. Render fallen generator arms during defeat (at their fallen positions)
-        // Left generator (sub5) falls at countdown <= 0x78
-        // Right generator (sub2 electrode) falls at countdown <= 60
-        if (state.defeated) {
-            if (leftGenY != state.y) {
-                renderer.drawFrameIndex(FRAME_GENERATOR_LEFT, leftGenX, leftGenY, flipped, false);
-            }
-            if (rightGenY != state.y) {
-                renderer.drawFrameIndex(FRAME_GENERATOR_RIGHT, rightGenX, rightGenY, flipped, false);
-            }
         }
     }
 

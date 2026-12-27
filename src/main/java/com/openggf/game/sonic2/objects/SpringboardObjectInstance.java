@@ -252,6 +252,7 @@ public class SpringboardObjectInstance extends BoxObjectInstance
         player.setAnimationId(Sonic2AnimationIds.SPRING);
 
         // ROM: Animation override based on subtype bit 0 (twirl flag)
+        // loc_264BC (s2.asm:52398-52422) writes inertia only for the twirl.
         // If bit 0 set: Override to Walk animation with flip/twirl effect
         int subtype = spawn.subtype();
         if ((subtype & 0x01) != 0) {
@@ -271,9 +272,6 @@ public class SpringboardObjectInstance extends BoxObjectInstance
                 inertia = -1;  // ROM: neg.w inertia(a1)
             }
             player.setGSpeed(inertia);
-        } else {
-            // ROM: No twirl - clear inertia
-            player.setGSpeed((short) 0);
         }
 
         // ROM: Clear on_object status (player no longer standing on springboard)

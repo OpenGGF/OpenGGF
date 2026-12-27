@@ -1842,6 +1842,27 @@ public class TestPlayableSpriteMovement {
         }
 
         @Test
+        void directFloorLandingReleasesOnlyTheForcedHurtFall() throws Exception {
+                var player = new Sonic("sonic", (short) 0, (short) 0);
+                int hurt = player.resolveAnimationId(com.openggf.game.CanonicalAnimation.HURT_FALL);
+                assertTrue(hurt >= 0);
+                CollisionSystem collision = new LandingProbeCollisionSystem((actor, land, force) -> land.accept(actor));
+                manager = new PlayableSpriteMovement(player, collision, GameServices.gameState());
+                installRuntimeCollisionSystem(collision);
+                Method method = PlayableSpriteMovement.class.getDeclaredMethod("doLevelCollision", boolean.class);
+                method.setAccessible(true);
+                for (int pose : new int[]{hurt + 1, hurt}) {
+                        player.setAir(true);
+                        player.setXSpeed((short) 0x110);
+                        player.setYSpeed((short) 0x21);
+                        player.setForcedAnimationId(pose);
+                        method.invoke(manager, false);
+                        assertTrue(!player.getAir());
+                        assertEquals(pose == hurt ? -1 : pose, player.getForcedAnimationId());
+                }
+        }
+
+        @Test
         public void testDoLevelCollisionUsesDirectFloorLandingForQuadrantC0FloorTouch() throws Exception {
                 mockSprite.setAir(true);
                 mockSprite.setAngle((byte) 0xD8);

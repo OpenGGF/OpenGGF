@@ -3,6 +3,7 @@ package com.openggf.game.sonic2.objects;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.physics.TrigLookupTable;
 import com.openggf.audio.GameSound;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.graphics.GLCommand;
@@ -402,9 +403,9 @@ public class HexBumperObjectInstance extends AbstractObjectInstance
         int dx = currentX - player.getCentreX();
         int dy = spawn.y() - player.getCentreY();
 
-        // Calculate angle (0-255 range, 0 = right, 64 = down, 128 = left, 192 = up)
-        double radians = StrictMath.atan2(dy, dx);
-        int angle = (int) ((radians / (2 * StrictMath.PI)) * 256) & 0xFF;
+        // ObjD7_BouncePlayerOff (s2.asm:59997-60004) quantizes CalcAngle,
+        // including its table rounding near the diagonal.
+        int angle = TrigLookupTable.calcAngle((short) dx, (short) dy);
 
         // Quantize to 4 directions: add $20, mask with $C0
         int quantized = (angle + 0x20) & 0xC0;

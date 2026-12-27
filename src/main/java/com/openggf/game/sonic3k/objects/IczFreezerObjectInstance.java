@@ -7,6 +7,7 @@ import com.openggf.game.DamageCause;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
@@ -37,6 +38,7 @@ import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableArchetype;
 import com.openggf.sprites.playable.ObjectControlState;
 import java.util.List;
 
@@ -147,6 +149,8 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
     }
 
     private void stopFrostCycle() {
+        // loc_8A6C6 stops the continuous frost sound on exit.
+        playSfx(Sonic3kSmpsConstants.CMD_STOP_SFX);
         frostCycleActive = false;
         freezeJetActive = false;
     }
@@ -375,7 +379,6 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
         private final IczFreezerObjectInstance parent;
         private int x;
         private int y;
-        private boolean hFlip;
 
         private int captureDelay = CAPTURE_DELAY_FRAMES;
         private int offPhaseDelay;
@@ -386,7 +389,6 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
             super(new ObjectSpawn(x, y, OBJECT_ID, 0, hFlip ? 1 : 0, false, y), "ICZFreezerCaptureCloud");
             this.x = x;
             this.y = y;
-            this.hFlip = hFlip;
             this.parent = parent;
         }
 
@@ -394,7 +396,6 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
             super(spawn, "ICZFreezerCaptureCloud");
             this.x = spawn.x();
             this.y = spawn.y();
-            this.hFlip = (spawn.renderFlags() & 0x01) != 0;
             this.parent = null;
         }
 
@@ -415,11 +416,10 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
             if (isDestroyed() || frozenBlock != null) {
                 return;
             }
-            if (parent == null || !parent.freezeJetActive) {
+            if (offPhase || parent == null || !parent.freezeJetActive) {
                 updateOffPhase(playerEntity);
                 return;
             }
-            offPhase = false;
             if (captureDelay-- >= 0) {
                 return;
             }
@@ -483,12 +483,14 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
         private boolean capture(AbstractPlayableSprite player, boolean engineSidekickExtension) {
             int capturedX = player.getCentreX();
             int capturedY = player.getCentreY();
+            // loc_8A7AE copies the player's render flip into the ice once.
+            boolean blockFlip = player.getRenderHFlip();
             if (engineSidekickExtension) {
                 // Extra engine participants have no native player/SST pair.
                 // Their gameplay block must not compete with native objects,
                 // but it remains rewind-owned because it controls release.
                 FrozenPlayerBlock block = new FrozenPlayerBlock(
-                        player, capturedX, capturedY, parent.x, hFlip, false, true);
+                        player, capturedX, capturedY, parent.x, blockFlip, false, true);
                 services().objectManager().addRewindableAuxiliaryDynamicObject(block);
                 applyCaptureState(player, capturedX, capturedY);
                 retainFirstFrozenBlock(block);
@@ -497,7 +499,7 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
 
             applyCaptureState(player, capturedX, capturedY);
             FrozenPlayerBlock block = spawnChild(
-                    () -> new FrozenPlayerBlock(player, capturedX, capturedY, parent.x, hFlip));
+                    () -> new FrozenPlayerBlock(player, capturedX, capturedY, parent.x, blockFlip));
             retainFirstFrozenBlock(block);
             return true;
         }
@@ -728,8 +730,11 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
                 return;
             }
             ObjectControlState.nativeBit7FullControl().applyTo(capturedPlayer);
-            NativePositionOps.writeXPosPreserveSubpixel(capturedPlayer, motion.x);
-            NativePositionOps.writeYPosPreserveSubpixel(capturedPlayer, motion.y);
+            // loc_8A84C reads the live render flip for Knuckles' offset.
+            boolean knuckles = PlayableArchetype.isKnuckles(capturedPlayer);
+            int dx = knuckles ? (capturedPlayer.getRenderHFlip() ? 4 : -4) : 0;
+            NativePositionOps.writeXPosPreserveSubpixel(capturedPlayer, motion.x + dx);
+            NativePositionOps.writeYPosPreserveSubpixel(capturedPlayer, motion.y + (knuckles ? 2 : 0));
             capturedPlayer.setXSpeed((short) 0);
             capturedPlayer.setYSpeed((short) 0);
             capturedPlayer.setGSpeed((short) 0);
@@ -835,7 +840,7 @@ public class IczFreezerObjectInstance extends AbstractObjectInstance
         public void appendRenderCommands(List<GLCommand> commands) {
             PatternSpriteRenderer renderer = getRenderer(ART_KEY);
             if (renderer != null) {
-                renderer.drawFrameIndex(MAPPING_FRAME, getX(), getY(), false, false, PALETTE);
+                renderer.drawFrameIndex(MAPPING_FRAME, getX(), getY(), (spawn.renderFlags() & 1) != 0, false, PALETTE);
             }
         }
 

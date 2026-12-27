@@ -377,7 +377,9 @@ public final class Lbz2RobotnikShipInstance extends AbstractObjectInstance
         }
         if ((forcedOffscreen || !onScreen) && !finalBossSpawned) {
             spawnFinalBoss();
-            setDestroyedByOffscreen();
+            if (finalBossSpawned) {
+                setDestroyedByOffscreen();
+            }
         }
     }
 
@@ -543,10 +545,15 @@ public final class Lbz2RobotnikShipInstance extends AbstractObjectInstance
     }
 
     private void spawnFinalBoss() {
-        finalBossSpawned = true;
         releaseExhaustFlameForBossSpawn();
         LbzFinalBoss1Instance boss = spawnFreeChild(() -> new LbzFinalBoss1Instance(
                 new ObjectSpawn(FINAL_BOSS_X, FINAL_BOSS_Y, OBJ_LBZ_FINAL_BOSS_1, 0, 0, false, FINAL_BOSS_Y)));
+        // loc_8D4E4 (sonic3k.asm:193098-193105) returns on allocation failure.
+        // Keep the ship in FLY_AWAY to retry on its next turn.
+        if (boss.isDestroyed()) {
+            return;
+        }
+        finalBossSpawned = true;
         // The ROM's AllocateObject writes the boss into the free slot while this
         // ship still occupies its own SST entry. Obj_LBZFinalBoss1 then runs its
         // init routine on the next Process_Sprites pass, while the ship remains

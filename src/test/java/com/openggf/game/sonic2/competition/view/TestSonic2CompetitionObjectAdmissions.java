@@ -38,6 +38,32 @@ class TestSonic2CompetitionObjectAdmissions {
             assertFalse(Sonic2CompetitionObjectDisplay.adopted(owner));
         } finally {graphics.resetState();}
     }
+    @Test void mczLevelArtOwnersReachBothViewports() {
+        var graphics = GraphicsManager.getInstance();
+        graphics.initHeadless();
+        try {
+            var services = mock(ObjectServices.class);
+            org.mockito.Mockito.when(services.currentLevel()).thenReturn(mock(com.openggf.level.Level.class));
+            org.mockito.Mockito.when(services.romZoneId()).thenReturn(11);
+            var manager = new ObjectManager(List.of(), null, 0, null, null, graphics,
+                    mock(Camera.class), new StubObjectServices());
+            var spike = new com.openggf.game.sonic2.objects.SlidingSpikesObjectInstance(
+                    new ObjectSpawn(180, 80, 0x76, 0, 1, false, 0), "spike");
+            var platform = new com.openggf.game.sonic2.objects.SidewaysPformObjectInstance(
+                    new ObjectSpawn(200, 80, 0x7A, 0, 0, false, 0), "platform");
+            manager.addDynamicObjectAtSlot(spike, 40);
+            manager.addDynamicObjectAtSlot(platform, 41);
+            platform.setServices(services);
+            platform.update(1, null);
+            var list = Sonic2CompetitionObjectDisplay.admissions(manager, null);
+            assertEquals(List.of(40, 41), list.stream().map(Admission::slot).toList());
+            assertEquals(new Mapping(0x28F3A, 0), list.getFirst().occupant().mapping());
+            assertEquals(5, list.getFirst().occupant().renderFlags());
+            assertEquals(new Mapping(0x10256, 0), list.getLast().occupant().mapping());
+            assertEquals(platform.getX(), list.getLast().occupant().x());
+        } finally { graphics.resetState(); }
+    }
+
     private static void add(ObjectManager manager,int slot,int legacyBucket,int nativeBucket) {
         manager.addDynamicObjectAtSlot(new Probe(legacyBucket,nativeBucket),slot);
     }

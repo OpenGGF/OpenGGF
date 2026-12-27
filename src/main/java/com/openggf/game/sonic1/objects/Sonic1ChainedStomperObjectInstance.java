@@ -191,6 +191,7 @@ public class Sonic1ChainedStomperObjectInstance extends AbstractObjectInstance
 
     // Y velocity (obVelY, 16-bit signed)
     private int yVelocity;
+    private boolean carryingBlock;
 
     // Behavior type (low nybble of subtype, 0-6)
     private int behaviorType;
@@ -333,6 +334,10 @@ public class Sonic1ChainedStomperObjectInstance extends AbstractObjectInstance
         updateDynamicSpawn(x, y);
     }
 
+    void markCarryingBlock() {
+        carryingBlock = true;
+    }
+
     @Override
     public int getX() {
         return x;
@@ -367,6 +372,9 @@ public class Sonic1ChainedStomperObjectInstance extends AbstractObjectInstance
         // Main block behavior: loc_B798 (routine 2)
         // bsr.w CStom_Types
         updateBehavior(vIntRunCount, player);
+        // CStom_MainBlock (_incObj/31 MZ Chained Stompers.asm:131-133) writes
+        // a fresh height. PushB_Action sets the flag again if the block is still on it.
+        carryingBlock = false;
 
         // Update all sub-object positions based on current yOffset
         updatePositions();
@@ -500,13 +508,15 @@ public class Sonic1ChainedStomperObjectInstance extends AbstractObjectInstance
      * Rise block (Type 0 switch-controlled rise).
      * <pre>
      * subi.w #$80,objoff_32(a0)
-     * bcc.s  CStom_Restart            ; if not past 0, continue
+     * bcc.s  CStom_UpdateBlockY      ; a partial rise keeps the falling speed
      * move.w #0,objoff_32(a0)         ; clamp to 0
      * move.w #0,obVelY(a0)
      * </pre>
      */
     private void riseBlock(int vIntRunCount) {
-        if (yOffset <= 0) {
+        // CStom_SwitchActivated (_incObj/31 MZ Chained Stompers.asm:215-245)
+        // compares the integer byte, including the half-pixel turn at $1080.
+        if (yOffset == 0 || (carryingBlock && (yOffset >> 8) == CRUSH_THRESHOLD)) {
             yVelocity = 0;
             return;
         }
@@ -517,8 +527,8 @@ public class Sonic1ChainedStomperObjectInstance extends AbstractObjectInstance
         yOffset -= RISE_SPEED;
         if (yOffset < 0) {
             yOffset = 0;
+            yVelocity = 0;
         }
-        yVelocity = 0;
     }
 
     /**

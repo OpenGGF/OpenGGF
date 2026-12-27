@@ -160,6 +160,8 @@ public class CPZBossGunk extends AbstractObjectInstance implements TouchResponse
             if ((renderFlags & 1) != 0) {
                 x -= 0x18;
             }
+            // Obj5D_Gunk_Droplets (s2.asm:63006-63017) edits the integer words.
+            syncDropletOrigin();
             yRadius = 4;
             isDroplet = true;
             mappingFrame = 9;
@@ -174,6 +176,11 @@ public class CPZBossGunk extends AbstractObjectInstance implements TouchResponse
         }
 
         updateDropletMove();
+    }
+
+    private void syncDropletOrigin() {
+        xFixed = (x << 16) | (xFixed & 0xffff);
+        yFixed = (y << 16) | (yFixed & 0xffff);
     }
 
     private void updateDropletMove() {

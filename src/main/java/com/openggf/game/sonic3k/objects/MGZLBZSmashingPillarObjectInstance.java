@@ -1,7 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.debug.DebugRenderContext;
-import com.openggf.game.DamageCause;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
@@ -231,21 +230,11 @@ public class MGZLBZSmashingPillarObjectInstance extends AbstractObjectInstance
         // Bits 2/3 of d6's high word are set by SolidObjectFull on ceiling-crush
         // paths - the solid's bottom edge collided with the player's top. In the
         // engine pipeline that is SolidContact.touchBottom().
-        if (playerEntity == null || !contact.touchBottom() || playerEntity.getInvulnerable()) {
+        if (playerEntity == null || !contact.touchBottom()) {
             return;
         }
 
-        int sourceX = getX();
-        if (playerEntity.isCpuControlled()) {
-            playerEntity.applyHurt(sourceX);
-            return;
-        }
-
-        boolean hadRings = playerEntity.getRingCount() > 0;
-        if (hadRings && !playerEntity.hasShield()) {
-            services().spawnLostRings(playerEntity, frameCounter);
-        }
-        playerEntity.applyHurtOrDeath(sourceX, DamageCause.NORMAL, hadRings);
+        S3kSolidContactDamage.hurt(services(), playerEntity, getX(), frameCounter);
     }
 
     @Override

@@ -58,6 +58,24 @@ public final class OrbinautBadnikInstance extends AbstractS3kBadnikInstance impl
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // loc_85B02 (sonic3k.asm:180391-180393) only restores the continuation.
+        return movementEnableDelay == 0;
+    }
+
+    @Override
+    public int getCollisionFlags() {
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (publishesTouchResponseListEntryThisFrame()) {
+            super.appendRenderCommands(commands);
+        }
+    }
+
+    @Override
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
         if (isDestroyed()) {
             return;

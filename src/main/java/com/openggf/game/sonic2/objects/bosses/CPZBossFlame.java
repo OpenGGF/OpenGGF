@@ -87,6 +87,8 @@ public class CPZBossFlame extends AbstractObjectInstance implements RewindRecrea
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        // Obj5D_Flame exits through loc_2E9A8 (s2.asm:63122-63152) on defeat.
+        if (mainBoss == null || mainBoss.isBossDefeated()) return;
         ObjectRenderManager renderManager = services().renderManager();
         if (renderManager == null) {
             return;

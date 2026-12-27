@@ -677,6 +677,12 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
      * delayed draw finishes (sonic3k.asm:107622-107647).
      */
     private void advanceRefreshStageToTransitionGate() {
+        // CNZ1BGE_FGRefresh2 (sonic3k.asm:107627-107637) calls
+        // CNZ1_ScrollToYStart (sonic3k.asm:107907-107918) before each row.
+        int ceiling = Math.min(camera().getY() & 0xFFFF, 0x380);
+        if (ceiling > (camera().getMinY() & 0xFFFF)) {
+            camera().setMinY((short) ceiling);
+        }
         if (!consumePostBossRefreshRow(BG_FG_REFRESH_2)) {
             return;
         }

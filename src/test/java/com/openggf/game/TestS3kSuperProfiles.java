@@ -1,5 +1,12 @@
 package com.openggf.game;
 
+import com.openggf.game.sonic3k.S3kFormTier;
+import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.sonic3k.Sonic3kSuperStateController;
+import com.openggf.sprites.playable.Knuckles;
+import com.openggf.sprites.playable.SuperState;
+import com.openggf.sprites.playable.SuperStateController;
+import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,6 +44,28 @@ class TestS3kSuperProfiles {
         assertEquals(0x18, p.runAccel(), "Super Tails accel");
         assertEquals(0xC0, p.runDecel(), "Super Tails decel");
         assertEquals(0x680, p.jump(), "Super Tails jump");
+    }
+
+    @Test
+    void knucklesWaitsTwoPassesAfterReleaseForHisFirstPoweredColour() {
+        TestEnvironment.configureGameModuleFixture(new Sonic3kGameModule());
+        var knuckles = new Knuckles("knuckles", (short) 0, (short) 0);
+        knuckles.addRings(60);
+        knuckles.setSuperSonic(true);
+        var controller = new Sonic3kSuperStateController(knuckles);
+        knuckles.setSuperStateController(controller);
+        controller.restoreRewindState(new SuperStateController.RewindState(
+                SuperState.TRANSFORMING, 60, 1, 0, 15, 0,
+                S3kFormTier.HYPER.ordinal(), -1L, -1L));
+        for (int pass = 0; pass < 16; pass++) controller.update();
+        assertEquals(SuperState.SUPER, controller.getState());
+        assertEquals(0, controller.captureRewindState().paletteFrame());
+        assertEquals(1, controller.captureRewindState().paletteTimer());
+        controller.update();
+        assertEquals(0, controller.captureRewindState().paletteFrame());
+        controller.update();
+        assertEquals(6, controller.captureRewindState().paletteFrame());
+        assertEquals(2, controller.captureRewindState().paletteTimer());
     }
 
     @Test

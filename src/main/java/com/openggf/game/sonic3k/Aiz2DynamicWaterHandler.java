@@ -45,15 +45,27 @@ public class Aiz2DynamicWaterHandler implements WaterShakeTimerLifecycle {
     /** Trigger index in Level_trigger_array checked by this handler (entry 0). */
     private static final int TRIGGER_INDEX = 0;
 
-    /** Whether the water-raise + shake has already been applied this session. */
-    private boolean waterRaised;
+    private final boolean knuckles;
 
     public Aiz2DynamicWaterHandler() {
-        this.waterRaised = false;
+        this(false);
+    }
+
+    Aiz2DynamicWaterHandler(boolean knuckles) {
+        this.knuckles = knuckles;
     }
 
     @Override
     public void update(WaterSystem.DynamicWaterState state, int cameraX, int cameraY) {
+        // DynamicWaterHeight_AIZ2 (sonic3k.asm:8680-8687). Seamless entry
+        // retains water even on the normally dry Knuckles route.
+        if (knuckles) {
+            var camera = GameServices.cameraOrNull();
+            if (cameraX >= 0x3B60 || (camera != null && camera.getMaxYTarget() == 0x820)) {
+                return;
+            }
+        }
+
         // Phase 1: Before first threshold, if at initial level -> drop water
         // ROM loc_6DF6: cmpi.w #$2440,(Camera_X_pos).w / bhs.s loc_6E14
         if (cameraX < FIRST_THRESHOLD_X) {
@@ -85,12 +97,11 @@ public class Aiz2DynamicWaterHandler implements WaterShakeTimerLifecycle {
             return; // Already at target
         }
 
-        // Screen shake only if camera < $2900 and not already started
+        // The target above is the only latch, including after rewind.
         // ROM: cmpi.w #$2900,(Camera_X_pos).w / bhs.s loc_6E52
-        if (!waterRaised && cameraX < SKIP_SHAKE_X) {
+        if (cameraX < SKIP_SHAKE_X) {
             state.setShakeTimer(SHAKE_DURATION);
         }
-        waterRaised = true;
 
         // ROM loc_6E52: move.w #$618,(Target_water_level).w
         // ROM does NOT change Water_speed here — it inherits the last-set speed
@@ -127,7 +138,6 @@ public class Aiz2DynamicWaterHandler implements WaterShakeTimerLifecycle {
      * Reset handler state for level reload.
      */
     public void reset() {
-        this.waterRaised = false;
         Sonic3kLevelTriggerManager.clearBit(TRIGGER_INDEX, 0);
         Sonic3kLevelTriggerManager.clearBit(TRIGGER_INDEX, 7);
     }

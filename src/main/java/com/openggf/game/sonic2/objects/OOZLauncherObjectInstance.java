@@ -361,10 +361,7 @@ public class OOZLauncherObjectInstance extends AbstractObjectInstance
         }
 
         // ROM: Skip Tails if flying (CPU routine 4)
-        // The engine doesn't expose Tails CPU routine directly, but this check
-        // prevents capturing Tails while they're in flight mode
-        if (player.isCpuControlled()
-                && player.getAir() && !player.getRolling()) {
+        if (player.getCpuController() != null && player.getCpuController().isInRomFlySwimCpuRoutine()) {
             return 0;
         }
 

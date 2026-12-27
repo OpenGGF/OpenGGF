@@ -100,9 +100,9 @@ public class HtzFireProjectileObjectInstance extends AbstractObjectInstance
         currentX = xFixed >> 16;
         currentY = yFixed >> 16;
 
-        // Off-screen check: destroy if below camera + screen height
+        // loc_2315A (s2.asm:49011-49018) uses the unsigned bottom limit, not the viewport.
         // ROM: move.w (Camera_Max_Y_pos).w,d0 / addi.w #screen_height,d0
-        if (!isOnScreen(128)) {
+        if ((currentY & 0xFFFF) > ((services().camera().getMaxY() + 224) & 0xFFFF)) {
             setDestroyed(true);
             return;
         }

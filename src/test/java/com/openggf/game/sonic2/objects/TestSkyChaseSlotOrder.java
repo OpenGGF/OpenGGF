@@ -17,6 +17,7 @@ import com.openggf.level.objects.AnimalObjectInstance;
 import com.openggf.level.objects.ExplosionObjectInstance;
 import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
@@ -37,6 +38,7 @@ class TestSkyChaseSlotOrder {
     private final Camera camera = new Camera(SonicConfigurationService.createStandalone());
     private final ParallaxManager parallax = new ParallaxManager();
     private final ObjectRenderManager render = new ObjectRenderManager(new Sonic2ObjectArtProvider());
+    private TestablePlayableSprite currentPlayer;
     private final ObjectManager objects = new ObjectManager(List.of(), new Sonic2ObjectRegistry(), 0,
             null, null, null, camera, new StubObjectServices() {
                 @Override public Camera camera() { return camera; }
@@ -44,7 +46,7 @@ class TestSkyChaseSlotOrder {
                 @Override public ObjectRenderManager renderManager() { return render; }
                 @Override public ObjectManager objectManager() { return objects; }
                 @Override public ParallaxManager parallaxManager() { return parallax; }
-            });
+            }.withPlayerQuery(new ObjectPlayerQuery(() -> currentPlayer, List::of)));
 
     @AfterEach
     void resetBounds() {
@@ -212,6 +214,34 @@ class TestSkyChaseSlotOrder {
         return assertInstanceOf(BadnikProjectileInstance.class, NativeSstSlotAccess.currentOwner(objects, 22));
     }
 
+    @Test
+    void jetsLoadThenHoldTheFirstMappingForTwoPasses() throws Exception {
+        start(0);
+        placeBalkiry(16, 0x100);
+        placeTurtloid(0xA0);
+        for (int pass = 1; pass <= 5; pass++) {
+            step(pass);
+            if (pass == 1) {
+                for (int slot : List.of(17, 23)) {
+                    var jet = NativeSstSlotAccess.currentOwner(objects, slot);
+                    var loaded = jet.captureRewindState();
+                    jet.update(2, null);
+                    assertExhaustFrame(slot, slot == 17 ? 8 : 6);
+                    jet.restoreRewindState(loaded);
+                }
+            }
+            assertExhaustFrame(17, pass == 1 ? -1 : pass < 4 ? 8 : 9);
+            assertExhaustFrame(23, pass == 1 ? -1 : pass < 4 ? 6 : 7);
+        }
+    }
+
+    private void assertExhaustFrame(int slot, int expected) throws Exception {
+        var jet = NativeSstSlotAccess.currentOwner(objects, slot);
+        var frame = jet.getClass().getDeclaredField("animFrame");
+        frame.setAccessible(true);
+        assertEquals(expected, frame.getInt(jet));
+    }
+
     private void start(int x) {
         camera.resetState();
         camera.setX((short) x);
@@ -233,6 +263,7 @@ class TestSkyChaseSlotOrder {
     }
 
     private void step(int frame, TestablePlayableSprite player) {
+        currentPlayer = player;
         objects.update(camera.getX(), player, List.of(), frame, false);
         objects.refreshPostCameraRenderState();
     }

@@ -4,6 +4,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameDataSource;
 import com.openggf.game.GameModule;
 import com.openggf.game.patch.DelegatingGameModule;
+import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.save.RuntimeSaveCapture;
 import com.openggf.game.save.SaveManager;
 import com.openggf.game.save.SaveReason;
@@ -53,6 +54,41 @@ class TestNoSaveGameplaySession {
 
     private GameplayModeContext open(GameModule module, SaveSessionContext save) {
         return SessionManager.openGameplaySession(stock, module, source, save);
+    }
+
+    @Test void hostedRestartRebuildsEveryCapturedFieldAndRewiresTheCpuPartner() {
+        var selected = new SelectedTeam("sonic", List.of("tails"));
+        var mode = open(stock, SaveSessionContext.noSave("s2", selected, 0, 0));
+        GameplaySessionFactory.attachManagers(mode, EngineServices.current());
+        var config = EngineServices.current().configuration();
+        var sprites = mode.getSpriteManager();
+        var original = GameplayTeamBootstrap.registerActiveTeam(stock, sprites, config);
+        var freshMain = original.mainSprite().captureRewindState();
+        var freshCpu = original.sidekicks().getFirst().captureRewindState();
+        mode.getGameStateManager().addLife();
+        int lives = mode.getGameStateManager().getLives();
+        for (var actor : List.of(original.mainSprite(), original.sidekicks().getFirst())) {
+            actor.setAir(true);
+            actor.captureOnObjectAtFrameStart();
+            actor.setRenderFlips(true, true);
+            actor.setYSpeed((short) -512);
+            actor.setHurt(true);
+            actor.getAnimationManager().captureGroundMovementAnimSpeed((short) 1024);
+        }
+        GameplayTeamBootstrap.restartHostedAct(mode, config);
+
+        var main = sprites.getMainPlayable();
+        var cpu = sprites.getSidekicks().getFirst();
+        assertSame(main, mode.getCamera().getFocusedSprite());
+        assertSame(main, cpu.getCpuController().getLeader());
+        assertEquals(lives, mode.getGameStateManager().getLives());
+        assertEquals(List.of(), RewindSnapshotDiff.diffKey("main", freshMain, main.captureRewindState()));
+        assertEquals(List.of(), RewindSnapshotDiff.diffKey("cpu", freshCpu, cpu.captureRewindState()));
+        // These frame-local caches are outside the rewind snapshot.
+        for (var actor : List.of(main, cpu)) {
+            assertFalse(actor.getAirAtFrameStart());
+            assertFalse(actor.getAnimationManager().hasGroundMovementAnimSpeed());
+        }
     }
 
     @Test void nullContextGetsAnExplicitLaunchLocalNoSaveTeamWithoutInheritingTheOldSlot() {

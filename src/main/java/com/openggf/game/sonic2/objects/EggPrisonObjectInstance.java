@@ -343,7 +343,9 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
         // Switch to opening animation (anim=1)
         bodyAnim = 1;
         bodyAnimFrame = FRAME_BODY_CLOSED;
-        bodyAnimTimer = ANIM_FRAME_DELAY;
+        // AnimateSprite (s2.asm:30422-30439) loads pose zero on this pass.
+        // Account for the immediate decrement in updateBodyAnimation.
+        bodyAnimTimer = ANIM_FRAME_DELAY + 1;
 
         // Spawn 8 initial animals with staggered delays
         spawnInitialAnimals();
@@ -375,7 +377,7 @@ public class EggPrisonObjectInstance extends AbstractObjectInstance
         }
 
         bodyAnimTimer--;
-        if (bodyAnimTimer <= 0) {
+        if (bodyAnimTimer < 0) {
             bodyAnimTimer = ANIM_FRAME_DELAY;
             bodyAnimFrame++;
             // Clamp to max frame (hold on frame 3)

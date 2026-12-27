@@ -52,7 +52,8 @@ public final class StarPointerBadnikInstance extends AbstractS3kBadnikInstance i
     private static final int CHILD_COUNT = 4;
     private static final int WAIT_OFFSCREEN_HALF_SIZE = 0x20;
 
-    private boolean waitOffscreenComplete;
+    private OffscreenWait wait = OffscreenWait.PLACED;
+    private boolean bodyPublished;
     private boolean activeRoutineReady;
     private boolean releaseChildren;
 
@@ -71,11 +72,8 @@ public final class StarPointerBadnikInstance extends AbstractS3kBadnikInstance i
         AbstractPlayableSprite player = playerEntity instanceof AbstractPlayableSprite sprite
                 ? sprite : null;
 
-        if (!waitOffscreenComplete) {
-            if (!isWithinRenderSpriteBounds(WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE)) {
-                return;
-            }
-            waitOffscreenComplete = true;
+        if (wait != OffscreenWait.RESTORED) {
+            wait = wait.dispatch();
             return;
         }
 
@@ -90,7 +88,33 @@ public final class StarPointerBadnikInstance extends AbstractS3kBadnikInstance i
         }
 
         moveWithVelocity();
+        // The first tail that draws and publishes is loc_8BE74 (sonic3k.asm:190877-190898).
+        bodyPublished = true;
         updateReleaseLatch(player);
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (wait != OffscreenWait.RESTORED) {
+            wait = wait.afterDraw(isWithinRenderSpriteBounds(WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE));
+        }
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return bodyPublished;
+    }
+
+    @Override
+    public int getCollisionFlags() {
+        return bodyPublished ? super.getCollisionFlags() : 0;
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands) {
+        if (bodyPublished) {
+            super.appendRenderCommands(commands);
+        }
     }
 
     boolean shouldReleaseChildren() {
@@ -367,7 +391,7 @@ public final class StarPointerBadnikInstance extends AbstractS3kBadnikInstance i
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (isDestroyed()) {
+            if (!touchListPublishedThisFrame || isDestroyed()) {
                 return;
             }
             ObjectRenderManager renderManager = services().renderManager();

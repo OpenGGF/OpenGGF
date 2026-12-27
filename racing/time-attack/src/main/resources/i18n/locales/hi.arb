@@ -5004,5 +5004,13 @@
       "sourceHash": "c0cabba95a57b0aee8452f5af3801bc3e4f41145a97528db3df243357800f790",
       "reviewed": false
     }
+  },
+  "menu.playfield": "सभी मूल स्क्रीन चौड़ाई पर रेस करते हैं।",
+  "@menu.playfield": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bf04b72fcf8e75c9e0b03b54b19d6aec5c1f8bc319a3cc6e84605941feabd44b",
+      "reviewed": false
+    }
   }
 }

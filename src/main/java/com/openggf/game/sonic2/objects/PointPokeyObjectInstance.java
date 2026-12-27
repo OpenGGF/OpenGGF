@@ -93,7 +93,6 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
     private static final int BOMB_ANGLE_INCREMENT = 0x90;
 
     // Prize spawn radius - ROM CalcSine returns ~256, divided by 2 = 128 pixels
-    private static final int PRIZE_RADIUS = 0x80;  // 128 pixels (from s2.asm line 58631-58638)
 
     // State tracking
     private int playerState = STATE_IDLE;
@@ -128,6 +127,7 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
     private int secondCountdown;
     private boolean secondOccupied;
     private boolean secondUsesRideState;
+    private int secondSidekickIndex = -1;
     @com.openggf.game.rewind.RewindTransient(reason = "object-pass selector; always restored to P1 before returning")
     private int nativePlayerSlotBeingUpdated;
     private int prizeOwnerNativeSlot = -1;
@@ -141,6 +141,9 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
     }
 
     private void swapCaptureBanks() {
+        int index = capturedSidekickIndex;
+        capturedSidekickIndex = secondSidekickIndex;
+        secondSidekickIndex = index;
         int state = playerState; playerState = secondPlayerState; secondPlayerState = state;
         int timer = countdown; countdown = secondCountdown; secondCountdown = timer;
         boolean occupied = playerOccupied; playerOccupied = secondOccupied; secondOccupied = occupied;
@@ -174,6 +177,25 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
 
     @Override
     public void releasePlayersForVisualDirection() {
+        releaseBank();
+        if (secondOccupied) {
+            swapCaptureBanks();
+            nativePlayerSlotBeingUpdated = 1;
+            try {
+                releaseBank();
+            } finally {
+                swapCaptureBanks();
+                nativePlayerSlotBeingUpdated = 0;
+            }
+        }
+        if (!playerOccupied && !secondOccupied) {
+            mappingFrame = FRAME_IDLE;
+            nativeLastAnimationActive = false;
+            animationTimer = 0;
+        }
+    }
+
+    private void releaseBank() {
         if (!playerOccupied) return;
         var main = services().playerQuery().mainPlayerOrNull();
         var player = capturedPlayerFor(main instanceof AbstractPlayableSprite sprite ? sprite : null);
@@ -187,7 +209,7 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
 
     @Override public int getOnScreenHalfWidth() {
         // ObjD6_Init (s2.asm:59141-59149) writes width_pixels=$18.
-        return nativeRoster() != null ? 0x18 : super.getOnScreenHalfWidth();
+        return 0x18;
     }
 
     @Override
@@ -230,6 +252,8 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
         var roster = nativeRoster();
         int slot = roster != null && playerEntity instanceof AbstractPlayableSprite actor ? roster.slotOf(actor) : -1;
         if (roster != null && slot < 0) return;
+        if (roster == null && !isLinkedMode && playerEntity instanceof AbstractPlayableSprite sprite
+                && sidekickIndexFor(sprite) >= 0) slot = 1;
         if (slot == 1) swapCaptureBanks();
         try { onSolidContactSingle(playerEntity, contact, frameCounter); }
         finally { if (slot == 1) swapCaptureBanks(); }
@@ -263,8 +287,11 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
         var roster = nativeRoster();
         // loc_2BBF8 (s2.asm:59183-59191): the shared in-use latch rejects
         // a second linked capture before touching the actor or either state bank.
-        if (roster != null && (player.isObjectControlled()
-                || (isLinkedMode && getSlotMachineManager().isInUse()))) return;
+        if (player.isObjectControlled()) return;
+        if (isLinkedMode) {
+            slotMachineManager = getSlotMachineManager();
+            if (slotMachineManager != null && slotMachineManager.isInUse()) return;
+        }
         if (roster != null) prizeOwnerNativeSlot = roster.slotOf(player);
         // Force rolling state FIRST - this changes player height from 38 to 28.
         // Must be done before setCentreY, otherwise the center calculation uses
@@ -300,7 +327,7 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
 
         // Switch to appropriate state based on mode
         nativeCageAnimationActive = true;
-        if (roster == null) {
+        if (roster == null && isLinkedMode) {
             mappingFrame = FRAME_ACTIVE;
             animationTimer = 0;
         }
@@ -308,7 +335,6 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
 
         if (isLinkedMode) {
             // Linked mode: try to trigger slot machine
-            slotMachineManager = getSlotMachineManager();
             if (slotMachineManager != null && slotMachineManager.isAvailable()) {
                 slotMachineManager.activate();
                 if (roster != null) {
@@ -318,12 +344,12 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
                     nativeBombRemaining = 0xFFFF;
                 }
                 playerState = STATE_WAITING_SLOT;
-            } else if (nativeRoster() != null) {
+            } else if (slotMachineManager != null || nativeRoster() != null) {
                 // loc_2BC0C captures during the initial reel roll too, but only
                 // starts a new spin / sets InUse when routine is already $18.
                 playerState = STATE_WAITING_SLOT;
             } else {
-                // Slot machine busy - use simple countdown instead
+                // A custom level with no slot controller uses the simple countdown.
                 playerState = STATE_OCCUPIED;
                 countdown = COUNTDOWN_FRAMES;
             }
@@ -333,9 +359,7 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
             countdown = COUNTDOWN_FRAMES;
         }
 
-        // loc_2BC0C (s2.asm:59190-59216) does not play a capture sound.
-        // Ordinary campaign behavior stays with its existing path.
-        if (roster == null) playCasinoBonusSound();
+        // loc_2BC0C (s2.asm:59190-59216) leaves the sound to the occupied routine.
     }
 
     /**
@@ -375,8 +399,10 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
         // and SlotMachineInUse only after this timer expires.
         playerState = STATE_RELEASE_COOLDOWN;
         countdown = 0x1E;
+        // loc_2BE2E (s2.asm:59336-59345) clears the shared anim byte even
+        // when the other actor still owns a countdown.
         nativeCageAnimationActive = false;
-        if (nativeRoster() == null) {
+        if (nativeRoster() == null && isLinkedMode) {
             mappingFrame = FRAME_IDLE;
             animationTimer = 0;
         }
@@ -398,13 +424,14 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
      */
     private void resetCageState() {
         playerState = STATE_IDLE;
-        nativeCageAnimationActive = false;
-        if (nativeRoster() == null) {
+        if (playerOccupied) nativeCageAnimationActive = false;
+        if (nativeRoster() == null && isLinkedMode) {
             mappingFrame = FRAME_IDLE;
             animationTimer = 0;
         }
         playerOccupied = false;
         capturedPlayerUsesRideState = false;
+        capturedSidekickIndex = -1;
 
         // Clear the cage ownership latch without stopping the reels. ROM
         // ObjD6 clears SlotMachineInUse here, while LevEvents_CNZ keeps
@@ -431,25 +458,39 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         var roster = nativeRoster();
         if (roster != null) {
-            updateNativePlayers(roster, vIntRunCount);
+            updatePair(roster.player(0), roster.player(1), vIntRunCount);
+            return;
+        }
+        if (!isLinkedMode && playerEntity instanceof AbstractPlayableSprite lead
+                && services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite partner
+                && lead != partner) {
+            updatePair(lead, partner, vIntRunCount);
             return;
         }
         updateSingle(vIntRunCount, playerEntity);
+        if (!isLinkedMode) flushNativeCageAnimation();
     }
 
-    private void updateNativePlayers(com.openggf.game.competition.NativeCompetitionRoster roster, int vIntRunCount) {
+    private void updatePair(AbstractPlayableSprite lead, AbstractPlayableSprite partner, int vIntRunCount) {
         for (int slot = 0; slot < 2; slot++) {
             nativePlayerSlotBeingUpdated = slot;
             if (slot == 1) swapCaptureBanks();
             try {
-                var actor = roster.player(slot);
+                var actor = slot == 0 ? lead : partner;
                 if (playerState == STATE_IDLE) {
                     // loc_2BBF8 guards BEFORE its SingleCharacter solid call.
                     // P1 can set InUse before P2 reaches this same check.
-                    if (actor.isObjectControlled()
-                            || (isLinkedMode && getSlotMachineManager().isInUse())) continue;
-                    var result = services().solidExecution().resolveSolidNowOnly(actor);
-                    if (capturesFromSolidReturn(result)) capturePlayer(actor, result);
+                    if (slot == 1 && nativeRoster() == null) {
+                        // Extra campaign followers can use the second bank while it is free.
+                        var participants = services().playerQuery().playersFor(
+                                ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED);
+                        for (var follower : participants) {
+                            if (follower != lead && follower instanceof AbstractPlayableSprite candidate
+                                    && tryCapture(candidate)) break;
+                        }
+                    } else {
+                        tryCapture(actor);
+                    }
                 } else updateSingle(vIntRunCount, actor);
             } finally {
                 if (slot == 1) swapCaptureBanks();
@@ -458,6 +499,14 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
         }
         // ObjD6_Main animates once after BOTH player routines.
         flushNativeCageAnimation();
+    }
+
+    private boolean tryCapture(AbstractPlayableSprite actor) {
+        if (actor.isObjectControlled() || (isLinkedMode && getSlotMachineManager().isInUse())) return false;
+        var result = services().solidExecution().resolveSolidNowOnly(actor);
+        if (!capturesFromSolidReturn(result)) return false;
+        capturePlayer(actor, result);
+        return true;
     }
 
     private void updateSingle(int vIntRunCount, PlayableEntity playerEntity) {
@@ -551,8 +600,7 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
         // DO NOT update here - that would cause 2x speed reels!
 
         // Check if slot machine is done
-        if (slotMachineManager != null && (nativeRoster() != null
-                ? !slotMachineManager.isRunning() : slotMachineManager.isComplete())) {
+        if (slotMachineManager != null && !slotMachineManager.isRunning()) {
             // ROM ObjD6 branches to prize/release handling as soon as
             // SlotMachine_Routine returns to $18; reward 0 immediately ejects
             // (s2.asm:58727-58731, 58628-58638).
@@ -609,10 +657,8 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
             updateWaitingSlot(player, vIntRunCount);
             return;
         }
-        // Keep player locked
+        if (releaseIfOccupiedOffScreen(player)) return;
         keepPlayerLocked(player);
-
-        // Animate cage (Bug fix #2: toggle between frames 0 and 1)
         updateCageAnimation();
 
         runPayoutPass(player, vIntRunCount);
@@ -727,14 +773,9 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
     }
 
     private boolean releaseIfOccupiedOffScreen(AbstractPlayableSprite player) {
-        // ROM ObjD6 occupied routine tests render_flags.on_screen before the
-        // simple countdown or linked-slot handling. If bit 7 is clear, it jumps
-        // directly to loc_2BE2E and releases the player (s2.asm:59334-59338).
-        // loc_2BDF8 (s2.asm:59315-59318) reads the retained render bit,
-        // not a fresh geometric query after either camera has moved.
-        boolean onScreen = nativeRoster() != null
-                ? isWithinSolidContactBounds() : isWithinOnScreenRenderBounds();
-        if (onScreen) return false;
+        // loc_2BDF8 (s2.asm:59315-59317) reads the previous sprite pass.
+        // BuildSprites_ApproxYCheck (s2.asm:30603-30611) uses a 32px band.
+        if (isWithinSolidContactBounds()) return false;
         ejectPlayer(player);
         return true;
     }
@@ -793,7 +834,7 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
      * This creates the two-color flashing effect from Ani_objD6 animation 1.
      */
     private void updateCageAnimation() {
-        if (nativeRoster() == null) animateCageOnce();
+        if (nativeRoster() == null && isLinkedMode) animateCageOnce();
     }
 
     private void flushNativeCageAnimation() {
@@ -914,17 +955,9 @@ public class PointPokeyObjectInstance extends BoxObjectInstance
         // return before spending reward, angle or active count when AllocateObject fails.
         if (nativeMode && reservedSlot < 0) return false;
 
-        // Calculate spawn position using sin/cos
-        // ROM uses angle 0-255 format, we convert to radians
-        double radians = (prizeAngle / 256.0) * 2.0 * Math.PI;
-        int offsetX = (int) (Math.sin(radians) * PRIZE_RADIUS);
-        int offsetY = (int) (Math.cos(radians) * PRIZE_RADIUS);
-        if (nativeMode) {
-            // loc_2BD4E (s2.asm:59289-59300): CalcSine d1=cos -> X,
-            // d0=sin -> Y; ASR rounds negative values down, not toward zero.
-            offsetX = com.openggf.physics.TrigLookupTable.cosHex(prizeAngle & 0xFF) >> 1;
-            offsetY = com.openggf.physics.TrigLookupTable.sinHex(prizeAngle & 0xFF) >> 1;
-        }
+        // loc_2BD4E (s2.asm:59291-59301) uses cosine for X, sine for Y.
+        int offsetX = com.openggf.physics.TrigLookupTable.cosHex(prizeAngle & 0xFF) >> 1;
+        int offsetY = com.openggf.physics.TrigLookupTable.sinHex(prizeAngle & 0xFF) >> 1;
 
         int startX = spawn.x() + offsetX;
         int startY = spawn.y() + offsetY;

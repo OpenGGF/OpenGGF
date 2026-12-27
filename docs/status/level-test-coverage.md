@@ -5,14 +5,58 @@ check the displayed slope, steelwork and skyline in both Sonic 2 acts. Act 1
 also checks the ripple through Emerald Hill, the title screen and Level Select,
 and compares player pixels as the Native widescreen margin opens.
 
+S3K contact tests cover Angel Island switch walls, Carnival Night tubes,
+the trap door and triangle bumper, Marble Garden spikes, smashing pillars,
+flipped hazards, Hydrocity attacks, Snale Blaster and the raised Launch Base
+boss. The Mushroom Hill rewind test rebuilds two nearby shards and checks
+which one the splinter follows on the next two interrupts. Fatal hits
+retire both on even and odd interrupts. A hit on the raised Launch Base
+boss resumes the flash that paused at the end of its rise.
+
+[Badnik movement](../../src/test/java/com/openggf/game/sonic3k/objects/badniks/TestS3kBadnikMovement.java)
+covers Mega Chopper capture and release, Tunnelbot after vertical scroll,
+Batbot at the screen edge and after rewind, Snale Blaster during a screen
+attack, Sparkle's drift and the two hop directions. Rhinobot and Penguinator
+use controlled floor probes. Other checks cover a full object table during
+Tunnelbot drilling, wide screens, a ledge turn, a detached Buggernaut baby
+and the last frame of the Bubbles chain animation. [Entry tests](../../src/test/java/com/openggf/game/sonic3k/objects/badniks/TestS3kBadnikRetirement.java)
+check four Launch Base enemies, Snale Blaster's choice between two players,
+Star Pointer's first movement and Mushmeanie on an X tie. These checks do
+not cover every placement, full collision lists or every terrain shape.
+
+Rider tests cover the Carnival Night cylinder, cannon and bumper clock,
+Hydrocity hand, vortex, loop and water column, Launch Base grapples, cup and
+bosses, Marble Garden loop, top and stomp bridge, Mushroom Hill bar and
+IceCap freezer, rope and ordinary bridge. A second cannon ride keeps
+the return angle. Third-player cases exercise engine extensions.
+Full routes, donor rosters and viewport combinations remain open.
+
 The [IceCap rider check](../architecture/validation/levels/s3k-icz-act1.md#hosted-rider-on-the-snowboard)
 follows a hosted player picture from Sonic to the board and back.
+
+The Carnival Night bumper check covers hits ten and eleven after the
+camera returns, then repeats them after restoring an unloaded snapshot.
+It leaves full routes, donor and viewport combinations open.
 
 The [Doomsday flight check](../architecture/validation/levels/s3k-ddz.md#hosted-player-in-flight)
 covers changing player pictures, powered colours and scripted spins.
 
+[TestS3kEventLimits](../../src/test/java/com/openggf/game/sonic3k/events/TestS3kEventLimits.java)
+checks Angel Island's fire and battleship during death, both battleship art
+queues, water after restore and the Knuckles water gates. It also checks
+Carnival Night's second tunnel refresh, control returning after the Knuckles
+scene crosses its entry boundary and Marble Garden's retreat from the
+drill, left camera limit and both vertical platform speeds. The checks stage
+the event states. They do not establish how often a run reaches them.
+
 A [fast restart after the forest catches fire](../architecture/validation/levels/s3k-aiz1-sonic.md#hosted-restart-after-the-fire)
 must return a hosted run to the Angel Island Act 1 entrance.
+
+The [Sonic 1 camera return checks](../../src/test/java/com/openggf/game/sonic1/objects/TestSonic1ObjectRetirement.java)
+revisit a Spring Yard 1 bumper after nine payouts and both the Labyrinth 1
+vertical door and Labyrinth 3 sliding door after opening and closing.
+They drive switches and contacts directly. Natural backtracking and
+other door placements remain open.
 
 The [December five-game replay sweep](../architecture/validation/trace/2026-12-14-five-game-trace-validation.md)
 counts each installed recording once. The [disc matrix](../architecture/validation/levels/scd-stages.md)
@@ -28,10 +72,24 @@ and foreground priority on release. Blue Spheres checks cover delayed
 jumps, manual spring jumps and held input across entry and rewind.
 Donor and viewport combinations remain open.
 
+Sonic 2's boss checks cover the delayed Chemical Plant flood, partner
+injuries in Emerald Hill and Aquatic Ruin, Casino Night's approach wall and
+electric field, the Mystic Cave drill and capsule, the Oil Ocean wave chain
+and both Hill Top and Metropolis exit limits. `TestMetropolisBoss` restores
+a laser before its first update and checks the following two moves. Full
+team routes, wide views and rewind at the other transitions remain open.
+
 The cartridge checks cover [Sonic 2 level entry](../architecture/validation/levels/s2-cnz2-sonic-tails.md),
 [S3K bonus returns](../architecture/validation/levels/s3k-bonus-stage-transitions.md),
 [Lava Reef’s boss entry](../architecture/validation/levels/s3k-lrz-boss.md)
 and the [ending handoff](../architecture/validation/levels/s3k-ending.md).
+The Sonic 2 Death Egg checks now exercise thrown spike and sensor contact,
+rewind during bomb and reticle movement, the forearm fall and the first
+footstep. Wing Fortress checks cover laser timing and platform animation
+through rewind, plus explosions with a full object pool. Hill Top and
+Chemical Plant have focused boss animation checks. Full encounter rewind,
+all viewport sizes and alternate player combinations remain open.
+
 The [cartridge contact checks](trace-frontier-log.md#cartridge-contact-and-partner-status-16-december-2026)
 cover the Green Hill 3 walls, fatal Labyrinth 1 spike contact, Scrap
 Brain 2 trapdoors, teleporter and crumbling floor, and the Death Egg
@@ -328,6 +386,14 @@ The [Death Egg launch](../architecture/validation/levels/s3k-lbz-act2.md#rewindi
 now has repeated restores while the engines fire, during the explosions,
 as the ship rises and after the boss disappears.
 
+Sonic 3 & Knuckles contact checks cover the IceCap spike fall across
+rewind, shared Hydrocity air, fire and lightning shields on surfacing,
+the Lava Reef monitor and cloud, and one or both players touching the
+Sandopolis golem. Boss checks cover Hydrocity blade movement through
+rewind, Flying Battery arm travel and the last Launch Base miniboss
+step. The flame test checks all 40 damaging passes. These staged
+contacts leave full-route and multiplayer combinations open.
+
 The [Launch Base collapse and sign windows](../architecture/validation/levels/s3k-lbz-act1.md#collapse-and-signpost-allocation-16-december-2026)
 cover four entrances to the Act 1 fight with limited-space and rewind
 controls. [Mushroom Hill](../architecture/validation/levels/s3k-mhz-act1.md#sparkles-on-the-falling-sign-16-december-2026)
@@ -402,6 +468,9 @@ checks the orbit of all four stars twice and enters a Special Stage.
 It checks sidekick contact, expiry of the moving ball and removal of the
 original post separately. The Sonic 1 and Sonic 3 & Knuckles cases cover
 a turn of the ball and the restored bonus star type. They stop before entry.
+The Sonic 1 pole also checks debug placement and both signs of player
+control before activation. This uses a placed pole in the object manager.
+Later-zone approaches with donors and teams remain open.
 In the Knuckles Chemical Plant 2 recording, check the input immediately
 after the last level update too. The movie requests a Special Stage there.
 
@@ -558,6 +627,9 @@ in Palmtree Panic 1 Present. The mod's controller route reaches the next act.
 [Quartz Quadrant and Wacky Workbench riders](../architecture/validation/levels/scd-stages.md#quartz-quadrant-and-wacky-workbench-riders)
 check which object carries Sonic on bridges, platforms and seesaws.
 The same group checks release from the freezer and moving hazards.
+In Wacky Workbench 1 Present, `TestWwzDynamicRewind` also fills the object
+pool during the first and second steps of a snake path. It checks retirement,
+return and restart. A full recorded route under slot pressure remains open.
 
 The [Sonic CD results tally](../architecture/validation/levels/scd-stages.md#rewinding-the-results-tally) has a signpost restore check
 in Stardust Speedway and a live rewind through to Palmtree Panic act 2.
@@ -1507,6 +1579,13 @@ fragments whose head has left the screen and for segments waiting to
 disappear after a hit. Repeated captures must preserve each segment’s
 place in the chain and the update when its slot becomes free. These
 checks leave a partially allocated chain on REV00 open.
+
+In Sonic 1, `TestS1SwitchStomper` positions Sonic above the Marble 1 switch
+and checks the chain and block heights on both sides of a rewind.
+`TestS1MovingBlockHandoff` checks a short press during the fall and the
+first turn the Labyrinth 1 raft can take a rider. `TestTouchResponseManager`
+checks Star Light spikeball contacts on both sides. These checks leave
+full approaches, other characters and wider views open.
 
 The [Marble Zone 2 handoff](../architecture/validation/levels/s1-mz-block-handoff.md)
 checks which block carries Sonic as he crosses from a moving block

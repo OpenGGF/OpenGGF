@@ -118,6 +118,7 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
 
     // Movement subtype (low nybble of obSubtype, may change during gameplay)
     private int moveType;
+    private boolean hiddenRaft;
 
     // Visual properties
     private int activeWidth;   // obActWid
@@ -152,6 +153,7 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
 
         // andi.b #$F,obSubtype(a0) — mask to low nybble for movement type
         this.moveType = fullSubtype & 0x0F;
+        this.hiddenRaft = moveType == 7;
 
         this.x = spawn.x();
         this.y = spawn.y();
@@ -206,6 +208,13 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
     }
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
+        // MBlock_SecretLZ1Raft (_incObj/52 Moving Blocks.asm:215-227) skips both
+        // PlatformObject and DisplaySprite even on the turn the switch changes the type.
+        hiddenRaft = moveType == 7;
+        if (hiddenRaft) {
+            moveType07SwitchActivated();
+            return;
+        }
         // Solid_ResetFloor (_incObj/sub SolidObject.asm:353-370) clears
         // the old owner's standing bit and obSolid, but leaves obRoutine
         // intact. Plat_NoCheck (_incObj/sub PlatformObject & SlopeObject.asm:67-79)
@@ -257,6 +266,7 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (hiddenRaft) return;
         // A held short block can be drawn before its first movement step.
         PatternSpriteRenderer renderer = getRenderer(selectArtKey(services().romZoneId(), spawn.subtype() & 0xFF));
         if (renderer == null) return;
@@ -341,7 +351,7 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean isSolidFor(PlayableEntity playerEntity) {
-        return !isDestroyed();
+        return !hiddenRaft && !isDestroyed();
     }
 
     @Override
@@ -384,7 +394,6 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
             case 0x03 -> moveType03SlideRight();
             case 0x05 -> moveType05SlideRightThenFall();
             case 0x06 -> moveType06Falling();
-            case 0x07 -> moveType07SwitchActivated();
             case 0x08 -> moveType08VerticalOscillation();
             case 0x0A -> moveType0AShuttle();
         }
@@ -529,33 +538,10 @@ public class Sonic1MovingBlockObjectInstance extends AbstractObjectInstance
         }
     }
 
-    /**
-     * MBlock_Type07: Switch-activated — wait for switch 02, then change to type 04.
-     * <p>
-     * NOTE: This type manipulates the stack in the ROM (addq.l #4,sp) to skip
-     * back to MBlock_ChkDel instead of returning normally through MBlock_StandOn.
-     * In the engine, we handle this by checking out-of-range directly instead.
-     * <pre>
-     * MBlock_Type07:
-     *   tst.b   (f_switch+2).w
-     *   beq.s   MBlock_07_ChkDel
-     *   subq.b  #3,obSubtype(a0)   ; type 7 - 3 = type 4
-     * MBlock_07_ChkDel:
-     *   addq.l  #4,sp              ; skip return to MBlock_StandOn
-     *   out_of_range.w DeleteObject,mblock_origX(a0)
-     *   rts
-     * </pre>
-     */
     private void moveType07SwitchActivated() {
-        // f_switch+2 = switch index 2
         if (services().gameService(Sonic1SwitchManager.class).isPressed(2)) {
-            // subq.b #3,obSubtype(a0) — type 7 becomes type 4 (wait-for-stand)
             moveType = 0x04;
         }
-        // The stack manipulation (addq.l #4,sp) in the ROM makes this type
-        // skip the MvSonicOnPtfm2 call. In our engine, the platform physics
-        // are handled by the ObjectManager/SolidContacts system, so this
-        // difference is automatically managed.
     }
 
     /**

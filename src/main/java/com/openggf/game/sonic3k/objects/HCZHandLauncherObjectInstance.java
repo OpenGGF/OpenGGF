@@ -288,7 +288,8 @@ public class HCZHandLauncherObjectInstance extends AbstractObjectInstance
             AbstractPlayableSprite player,
             GrabState grabState) {
         if (grabState.grabbed) {
-            if (player.isJumpPressed()) {
+            // HCZHandLauncher_CheckPlayers reads the pressed logical pad for this slot.
+            if (player.isLogicalJumpPressActive()) {
                 escapePlayer(player, grabState);
             }
             return;

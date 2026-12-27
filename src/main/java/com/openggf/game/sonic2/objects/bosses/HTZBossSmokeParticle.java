@@ -84,7 +84,7 @@ public class HTZBossSmokeParticle extends AbstractObjectInstance implements Spaw
         // Update animation
         // ROM: s2.asm:64139-64142 - subq.b #1,anim_frame_duration(a0)
         animTimer--;
-        if (animTimer <= 0) {
+        if (animTimer < 0) {
             animTimer = ANIM_DELAY;
             animFrame++;
             if (animFrame >= FRAME_COUNT) {

@@ -10,6 +10,7 @@ import com.openggf.graphics.SolidWireCommands;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectRenderManager;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -29,7 +30,7 @@ import java.util.List;
  *   <li>Spirals inward toward cage center (1/16th distance per frame)</li>
  *   <li>When display delay expires, subtract 1 ring (Ring_Reduction)</li>
  *   <li>Plays spike sound when the shared payout-update counter reaches 5</li>
- *   <li>Destroyed when off-screen or display delay expires</li>
+ *   <li>Destroyed when the display delay expires</li>
  * </ol>
  */
 public class BombPrizeObjectInstance extends AbstractObjectInstance implements SpawnRewindRecreatable {
@@ -59,7 +60,9 @@ public class BombPrizeObjectInstance extends AbstractObjectInstance implements S
     }
 
     private void relinkPrizeCounter() {
-        if (recipientNativeSlot < 0 || parentObjectSlot < 0) return;
+        // ObjD3 (s2.asm:58832-58852) and ObjDC_Main (s2.asm:25470-25492) use the
+        // cage counter in both modes. Only the recipient needs a native roster.
+        if (parentObjectSlot < 0) return;
         var manager = services().objectManager();
         if (manager == null) return;
         for (var object : manager.getActiveObjects()) {
@@ -157,14 +160,11 @@ public class BombPrizeObjectInstance extends AbstractObjectInstance implements S
                 if (prizeCounter != null && prizeCounter.length > 0) {
                     prizeCounter[0] = recipientNativeSlot >= 0 ? (prizeCounter[0] - 1) & 0xFFFF : prizeCounter[0] - 1;
                 }
-                setDestroyed(true);
+                ObjectLifetimeOps.expireDynamic(this);
             }
         }
 
-        // Check if off-screen for cleanup
-        if (recipientNativeSlot < 0 && !isOnScreen(64)) {
-            setDestroyed(true);
-        }
+        // ObjD3 keeps moving off screen until the delay expires and releases the cage counter.
     }
 
     @Override

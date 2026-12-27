@@ -8,6 +8,7 @@ import com.openggf.graphics.SolidWireCommands;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.NullableSpawnCoordinateZeroScalarArgsRewindRecreatable;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -67,7 +68,9 @@ public class RingPrizeObjectInstance extends AbstractObjectInstance
     }
 
     private void relinkPrizeCounter() {
-        if (recipientNativeSlot < 0 || parentObjectSlot < 0) return;
+        // ObjD3 (s2.asm:58832-58852) and ObjDC_Main (s2.asm:25470-25492) use the
+        // cage counter in both modes. Only the recipient needs a native roster.
+        if (parentObjectSlot < 0) return;
         var manager = services().objectManager();
         if (manager == null) return;
         for (var object : manager.getActiveObjects()) {
@@ -146,7 +149,9 @@ public class RingPrizeObjectInstance extends AbstractObjectInstance
 
         if (!com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(services())) {
             if (!ringCollected && prizeCounter != null && prizeCounter.length > 0) prizeCounter[0] = recipientNativeSlot >= 0 ? (prizeCounter[0] - 1) & 0xFFFF : prizeCounter[0] - 1;
-            ringCollected = true; setDestroyed(true); return;
+            ringCollected = true;
+            ObjectLifetimeOps.expireDynamic(this);
+            return;
         }
 
         // Store frame counter for animation in render
@@ -163,10 +168,7 @@ public class RingPrizeObjectInstance extends AbstractObjectInstance
                 break;
         }
 
-        // Check if off-screen for cleanup (only in spiral state)
-        if (state == STATE_SPIRAL && recipientNativeSlot < 0 && !isOnScreen(64)) {
-            setDestroyed(true);
-        }
+        // ObjDC_Main keeps moving off screen until the delay expires and releases the cage counter.
     }
 
     /**
@@ -220,7 +222,7 @@ public class RingPrizeObjectInstance extends AbstractObjectInstance
         RingManager ringManager = services().ringManager();
         if (ringManager == null || sparkleStartVIntRunCount < 0) {
             // No sparkle available, destroy immediately
-            setDestroyed(true);
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
 
@@ -229,7 +231,7 @@ public class RingPrizeObjectInstance extends AbstractObjectInstance
 
         if (sparkleFrameCount <= 0) {
             // No sparkle animation, destroy immediately
-            setDestroyed(true);
+            ObjectLifetimeOps.expireDynamic(this);
             return;
         }
 
@@ -240,7 +242,7 @@ public class RingPrizeObjectInstance extends AbstractObjectInstance
         int sparkleFrameOffset = elapsed / frameDelay;
         if (sparkleFrameOffset >= sparkleFrameCount) {
             // Sparkle animation complete, destroy the ring
-            setDestroyed(true);
+            ObjectLifetimeOps.expireDynamic(this);
         }
     }
 

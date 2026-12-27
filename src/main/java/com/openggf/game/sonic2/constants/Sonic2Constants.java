@@ -912,6 +912,9 @@ public class Sonic2Constants {
     public static final int ART_NEM_OOZ_FAN_ADDR = 0x81254;  // ArtNem_OOZFanHoriz (verified via RomOffsetFinder)
 
     // LauncherBall (Object 0x48) - OOZ transporter ball
+    // PlrList_Ooz1 (s2.asm:89600-89610) and PlrList_Mtz1 (s2.asm:89495-89505).
+    public static final int ART_NEM_OILFALL2_ADDR = 0x804F2;
+    public static final int ART_NEM_BOLT_END_ROPE_ADDR = 0xF16EC;
     public static final int ART_NEM_LAUNCH_BALL_ADDR = 0x806E0;  // ArtNem_LaunchBall (verified via RomOffsetFinder)
 
     // Collapsing Platform art (Object 0x1F)

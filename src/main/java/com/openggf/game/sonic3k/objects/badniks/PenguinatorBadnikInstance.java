@@ -229,6 +229,9 @@ public final class PenguinatorBadnikInstance extends AbstractS3kBadnikInstance i
         state = State.WAIT;
         routineTimer = WAIT_BEFORE_JUMP;
         waitCallback = WaitCallback.JUMP;
+        // Penguinator_WaitBeforeHop (sonic3k.asm:190621-190630)
+        // falls through to the reversal. The direct hop bypasses it.
+        reverseDirection();
     }
 
     private void enterHop() {

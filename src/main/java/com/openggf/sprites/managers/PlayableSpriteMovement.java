@@ -1915,7 +1915,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				&& !hasScriptedNativeInput()) {
 			return false;
 		}
-		sprite.getTailsFlightController().activate();
+		sprite.getTailsFlightController().activateFromJump(romVisibleLevelFrameCounter());
 		tailsFlightActivatedThisFrame = true;
 		return true;
 	}
@@ -1938,6 +1938,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.getTailsFlightController().updateVertical(
 				inputJumpPress, carryingMainCharacter, romVisibleLevelFrameCounter());
 		tailsFlightVerticalUpdatedThisFrame = true;
+	}
+
+	boolean ranTailsFlightThisFrame() {
+		return tailsFlightVerticalUpdatedThisFrame;
 	}
 
 	private boolean isTailsFlightActive() {
@@ -2723,7 +2727,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			sprite.restoreDefaultRadii();
 			sprite.setAbilityMappingFrameControl(false);
 			sprite.setDoubleJumpFlag(0);
-			sprite.setDoubleJumpProperty((byte) 0);
+			// Knuckles_Wall_Climb.notMoving (sonic3k.asm:31446-31474) leaves the climb timer and requests no sound.
 			sprite.setForcedAnimationId(-1);
 
 			// ROM: bchg #Status_Facing — flip direction (jump AWAY from wall)
@@ -2744,7 +2748,6 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			sprite.applyRollingRadii(false);
 			NativePositionOps.writeXPosPreserveSubpixel(sprite, jumpX);
 			NativePositionOps.writeYPosPreserveSubpixel(sprite, jumpY);
-			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.JUMP, audioManager);
 			return;
 		}
 	}
@@ -5243,25 +5246,28 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		}
 	}
 
+	// Both landing paths reach Player_TouchFloor_Check_Spindash
+	// (sonic3k.asm:24344-24369). Walk replaces a forced HurtFall while
+	// unrelated object-controlled poses keep their own release conditions.
+	private boolean resetOnFloorAfterFall(AbstractPlayableSprite sprite) {
+		int hurtFall = sprite.resolveAnimationId(CanonicalAnimation.HURT_FALL);
+		boolean forcedHurtFall = hurtFall >= 0 && sprite.getForcedAnimationId() == hurtFall;
+		boolean publishedWalk = resetOnFloor();
+		if (forcedHurtFall) {
+			sprite.setForcedAnimationId(-1);
+		}
+		return publishedWalk;
+	}
+
 	/** Landing gSpeed calculation (s2.asm:37584) */
 	private void calculateLanding(AbstractPlayableSprite sprite) {
 		// ROM: Sonic_HurtStop — when landing from hurt state, zero all velocity.
 		// Must check before resetOnFloor() which clears the hurt flag via setAir(false).
 		boolean wasHurt = sprite.isHurt();
-		int hurtFallAnimationId = sprite.resolveAnimationId(CanonicalAnimation.HURT_FALL);
-		boolean forcedHurtFall = hurtFallAnimationId >= 0
-				&& sprite.getForcedAnimationId() == hurtFallAnimationId;
 		// Save doubleJumpFlag BEFORE resetOnFloor() clears it via setAir(false).
 		// ROM (s3.asm:21904-21914) tests the flag before clearing.
 		int savedDoubleJumpFlag = sprite.getDoubleJumpFlag();
-		boolean resetOwnedWalkPublication = resetOnFloor();
-		if (forcedHurtFall) {
-			// Object/event owners use the engine forced slot to retain a native
-			// HurtFall byte through the airborne player passes. Player_TouchFloor
-			// now owns anim=Walk, so release only that semantic override before
-			// this frame reaches Animate.
-			sprite.setForcedAnimationId(-1);
-		}
+		boolean resetOwnedWalkPublication = resetOnFloorAfterFall(sprite);
 		// Sonic_Floor writes id_Walk immediately after ResetOnFloor on every
 		// accepted floor landing, including a non-rolling fall that carried Wait
 		// through the air. Object/platform landings do not pass through this
@@ -5350,7 +5356,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
     private void calculateDirectFloorLanding(AbstractPlayableSprite sprite) {
         boolean wasHurt = sprite.isHurt();
         int savedDoubleJumpFlag = sprite.getDoubleJumpFlag();
-        boolean resetOwnedWalkPublication = resetOnFloor();
+        boolean resetOwnedWalkPublication = resetOnFloorAfterFall(sprite);
         if (!resetOwnedWalkPublication && !sprite.getPinballMode()) {
             setWalkAnimationAfterRollingLanding(sprite);
         }

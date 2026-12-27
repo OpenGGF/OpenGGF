@@ -40,7 +40,6 @@ import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
-import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.playable.SuperStateController;
@@ -453,14 +452,8 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
                 // Monitor_Give_Eggman (sonic3k.asm:40808-40810) dispatches this effect.
                 // sub_24280 (sonic3k.asm:49245-49262) gates damage before subtracting
                 // the current 8:8 y_vel from the full 16:16 y_pos.
-                if (!player.getInvulnerable()) {
-                    NativePositionOps.addYPos16_16(player, -(player.getYSpeed() << 8));
-                    if (player.isCpuControlled()) {
-                        player.applyHurt(sourceX);
-                    } else {
-                        player.applyHurtOrDeath(sourceX, false, player.getRingCount() > 0);
-                    }
-                }
+                var objects = services.objectManager();
+                S3kSolidContactDamage.hurt(services, player, sourceX, objects == null ? 0 : objects.getVblaCounter());
             }
             case ONE_UP -> {
                 services.gameState().addLife();

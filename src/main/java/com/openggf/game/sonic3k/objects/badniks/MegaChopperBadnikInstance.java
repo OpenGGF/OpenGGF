@@ -1,7 +1,6 @@
 package com.openggf.game.sonic3k.objects.badniks;
 
 import com.openggf.level.objects.ObjectVisualFacing;
-import com.openggf.game.mutators.PlayerFluidContextAccess;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
@@ -327,8 +326,10 @@ public final class MegaChopperBadnikInstance extends AbstractS3kBadnikInstance
             publishCarriedLogicalInput(capturedPlayer);
         }
 
-        syncCarryFacing(capturedPlayer);
+        // MegaChopper_CarrySyncPosition (sonic3k.asm:184455-184471) reads
+        // child_dx first. A turn changes the offset for the following pass.
         currentX = capturedPlayer.getCentreX() + childDx;
+        syncCarryFacing(capturedPlayer);
 
         int followDy = childDy;
         if (childDy < 0 && capturedPlayer.getAnimationId() == Sonic3kAnimationIds.DUCK.id()) {
@@ -378,10 +379,10 @@ public final class MegaChopperBadnikInstance extends AbstractS3kBadnikInstance
             return;
         }
 
-        if (isPlayerAttackingRom(player)) {
+        if (checkPlayerAttack(player)) {
             // MegaChopper_CheckCapture's Check_PlayerAttack arm sets bset #7,status(a0),
             // so Obj_MegaChopper falls through to MegaChopper_Defeated (sonic3k.asm:
-            // 184242-184244), which calls EnemyDefeated itself. The touch controller
+            // 184325-184337), which calls EnemyDefeated itself. The touch controller
             // cannot supply this bounce: ObjDat_MegaChopper's flags are $D7, the ROM's
             // Touch_Special route, so the engine's ENEMY-category bounce never runs.
             // y_pos(a0) is read after EnemyDefeat_Score, but that routine does not move
@@ -471,7 +472,9 @@ public final class MegaChopperBadnikInstance extends AbstractS3kBadnikInstance
         releaseMainControls();
         state = State.RELEASED;
         mappingFrame = FRAME_CARRY_ALT;
-        xVelocity = facingLeft ? -LEAP_SPEED_X : LEAP_SPEED_X;
+        // MegaChopper_StartReleasedFlight (sonic3k.asm:184491-184503)
+        // sends the fish away from the player, opposite its facing.
+        xVelocity = facingLeft ? LEAP_SPEED_X : -LEAP_SPEED_X;
         yVelocity = RELEASE_SPEED_Y;
         capturedPlayer = null;
     }
@@ -628,22 +631,6 @@ public final class MegaChopperBadnikInstance extends AbstractS3kBadnikInstance
         facingLeft = !facingLeft;
         carryFacingBit ^= 0x01;
         childDx = -childDx;
-    }
-
-    private boolean isPlayerAttackingRom(AbstractPlayableSprite player) {
-        if (player.getInvincibleFrames() > 0 || Sonic3kSpinContact.isRollOrCharge(player)) {
-            return true;
-        }
-
-        String code = player.getCode();
-        if ("tails".equals(code)) {
-            return player.getDoubleJumpFlag() != 0 && !PlayerFluidContextAccess.movementUnderwater(player);
-        }
-        if ("knuckles".equals(code)) {
-            int flag = player.getDoubleJumpFlag();
-            return flag == 1 || flag == 3;
-        }
-        return false;
     }
 
     private int clampSignedByte(int value) {

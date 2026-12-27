@@ -10,6 +10,9 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.TouchResponseResult;
 
 import com.openggf.level.objects.ObjectRenderManager;
+import com.openggf.level.objects.ExplosionObjectInstance;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -50,6 +53,7 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
     private static final int DETECT_RANGE_Y = 0x80;         // Player must be below within 128 pixels
 
     private enum State {
+        INIT,
         PATROL,         // State 0: Hunting for player
         DELAY,          // State 2: Wind-up before dive
         DIVING,         // State 4: Diving toward player
@@ -121,7 +125,7 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
         this.facingLeft = !xFlip;
         this.xVelocity = facingLeft ? -PATROL_VELOCITY : PATROL_VELOCITY;
 
-        this.state = State.PATROL;
+        this.state = State.INIT;
         this.patrolTimer = PATROL_TIMER_INIT;
         this.diveTimer = 0;
         this.delayTimer = 0;
@@ -201,7 +205,16 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
         spawnRomChildren();
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         switch (state) {
-            case PATROL -> updatePatrol(player);
+            // ObjA7_Init (s2.asm:76775-76795) sets up the three children and returns.
+            case INIT -> state = State.PATROL;
+            case PATROL -> {
+                var nearest = services().playerQuery().nearestByRomX(
+                    ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS, currentX);
+                if (nearest != null && nearest.player() instanceof AbstractPlayableSprite target) {
+                    player = target;
+                }
+                updatePatrol(player);
+            }
             case DELAY -> updateDelay(player);
             case DIVING -> updateDiving(player);
             case CARRYING -> updateCarrying();
@@ -288,9 +301,7 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
             // TouchResponse earlier in the frame, i.e. against the pre-ObjectMove
             // position -- so the check runs before the move below, exactly as it
             // does on every other diving frame.
-            if (player != null && checkGrabCollision(player)) {
-                pendingGrabPlayer = player;
-            }
+            pendingGrabPlayer = caughtPlayer(player);
             applyDiveMove();
         }
     }
@@ -322,9 +333,7 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
         }
 
         // Detect the legs touch overlap this frame; it is applied next frame.
-        if (player != null && checkGrabCollision(player)) {
-            pendingGrabPlayer = player;
-        }
+        pendingGrabPlayer = caughtPlayer(player);
 
         diveTimer--;
         if (diveTimer <= 0) {
@@ -340,6 +349,14 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
 
         // Move vertically using 16.8 fixed point math (ObjA7_Main's ObjectMove)
         applyDiveMove();
+    }
+
+
+    // loc_38F88 (s2.asm:76963-76993) gives the main player precedence on a tie.
+    private AbstractPlayableSprite caughtPlayer(AbstractPlayableSprite lead) {
+        if (lead != null && checkGrabCollision(lead)) return lead;
+        return services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite p
+                && checkGrabCollision(p) ? p : null;
     }
 
     private boolean checkGrabCollision(AbstractPlayableSprite player) {
@@ -363,7 +380,9 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
         // (s2.asm:85008-85010, 85077). The body aligns the legs at body_y + $10
         // via Obj_AlignChildXY (moveq #$10,d1 at s2.asm:76593-76595), matching
         // the legsY = currentY + 16 used elsewhere here.
-        if (player.getInvulnerable()) {
+        // The legs receive no contact while the character skips TouchResponse
+        // (s2.asm:36261-36263 and s2.asm:38997-38999), including catch-up flight.
+        if (player.getInvulnerable() || player.isTouchResponseSuppressedByObjectControl()) {
             return false;
         }
 
@@ -412,7 +431,7 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
         // Initialize timers per disassembly (ObjA7_GrabCharacter, lines 76240-76245)
         inputCheckTimer = INPUT_CHECK_INTERVAL;  // objoff_37 = $20 (check every 32 frames)
         blinkCount = BLINK_COUNT_INIT;           // objoff_2B = $10 (16 blinks before timeout)
-        blinkCounter = blinkCount;               // objoff_2A = objoff_2B (start with full interval)
+        blinkCounter = 1; // loc_38F2A (s2.asm:76908-76912) starts with a single tick.
         directionToggleCount = 0;                // objoff_38 = 0 (button press counter)
         inputDetectedThisCycle = false;          // objoff_31 = 0
         lastDirectionBits = 0;                   // objoff_36 = 0
@@ -608,8 +627,15 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
      */
     private void triggerDestruction() {
         state = State.DEATH;
+        // ObjA7_Poof (s2.asm:77185-77196) changes the body into Obj27.
+        // An occupied pool cannot prevent this replacement. There is no animal.
+        var context = tryServices();
+        if (context != null && context.objectManager() != null && getSlotIndex() >= 0) {
+            var explosion = new ExplosionObjectInstance(Sonic2ObjectIds.EXPLOSION,
+                    currentX, currentY, context.renderManager());
+            ObjectManagerInternalAccess.retypeSstInPlace(context.objectManager(), this, explosion);
+        }
         setDestroyed(true);
-        // Grabber transforms to explosion object (no animal spawned)
     }
 
     private void releasePlayer(boolean escaped) {
@@ -683,8 +709,8 @@ public class GrabberBadnikInstance extends AbstractBadnikInstance implements Spa
     }
 
     private void returnToPatrol() {
+        // loc_38ED6 (s2.asm:76874-76878) restores x velocity and keeps the patrol timer.
         state = State.PATROL;
-        patrolTimer = PATROL_TIMER_INIT;
         xVelocity = facingLeft ? -PATROL_VELOCITY : PATROL_VELOCITY;
         yVelocity = 0;
         animFrame = 0;

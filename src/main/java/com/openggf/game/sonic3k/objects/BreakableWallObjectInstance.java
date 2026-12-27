@@ -261,7 +261,8 @@ public class BreakableWallObjectInstance extends AbstractObjectInstance
 
     private void applyCheckpointContact(AbstractPlayableSprite player, PlayerSolidContactResult result,
             boolean playerOneLeg) {
-        if (player == null || result == null || broken || result.kind() == ContactKind.NONE) {
+        // loc_21568 and loc_21818 still resolve the solid, then test only the switch.
+        if (triggerControlled || player == null || result == null || broken || result.kind() == ContactKind.NONE) {
             return;
         }
 

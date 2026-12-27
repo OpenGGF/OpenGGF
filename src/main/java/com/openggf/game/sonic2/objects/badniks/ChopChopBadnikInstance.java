@@ -11,6 +11,8 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.BreathingBubbleInstance;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -23,7 +25,7 @@ import java.util.List;
  * A 4-state patrolling badnik that detects the player and charges at them.
  *
  * Behavior from disassembly (obj91.asm lines 73137-73302):
- * 1. PATROLLING: Move at speed 0x40, switch direction every 512 frames,
+ * 1. PATROLLING: Move at speed 0x40, reverse on timer underflow,
  *    spawn bubbles every 80 frames
  * 2. WAITING: Stop for 16 frames when player detected (mouth animation)
  * 3. CHARGING: Move toward player at 2 pixels/frame horizontal. Vertical speed
@@ -132,14 +134,6 @@ public class ChopChopBadnikInstance extends AbstractBadnikInstance implements Re
             return;
         }
 
-        // Apply velocity via ObjectMove-style subpixel integration.
-        // Obj91_Main calls JmpTo26_ObjectMove (s2.asm:73698), and ObjectMove
-        // integrates x_pos(32) += x_vel<<8 (s2.asm:30185-30199): the velocity's
-        // low byte accumulates into the sub-pixel and carries into the whole
-        // pixel. PATROL_SPEED=0x40 = 0.25px/frame, so a plain `>>8` would
-        // discard it entirely and the badnik would never advance.
-        applyXVelocitySubpixel();
-
         // ROM Obj91_Main pre-decrements the byte at Obj91_bubble_timer and
         // calls Obj91_MakeBubble when it reaches zero (s2.asm:73838-73920).
         bubbleTimer = (bubbleTimer - 1) & 0xFF;
@@ -147,17 +141,26 @@ public class ChopChopBadnikInstance extends AbstractBadnikInstance implements Re
             spawnPatrolBubble();
         }
 
-        // Decrement direction switch timer
+        // Obj91_Main (s2.asm:73837-73849) reverses before moving on underflow.
         moveTimer--;
-        if (moveTimer <= 0) {
+        if (moveTimer < 0) {
             // Switch direction
             facingLeft = !facingLeft;
             xVelocity = facingLeft ? -PATROL_SPEED : PATROL_SPEED;
             moveTimer = MOVE_TIMER_INIT;
         }
 
+        // Apply velocity via ObjectMove-style subpixel integration.
+        // Obj91_Main calls JmpTo26_ObjectMove (s2.asm:73837-73850), and ObjectMove
+        // integrates x_pos(32) += x_vel<<8 (s2.asm:30185-30199): the velocity's
+        // low byte accumulates into the sub-pixel and carries into the whole
+        // pixel. PATROL_SPEED=0x40 = 0.25px/frame, so a plain `>>8` would
+        // discard it entirely and the badnik would never advance.
+        applyXVelocitySubpixel();
+
         // Check for player detection
-        if (player != null && detectPlayer(player)) {
+        AbstractPlayableSprite target = nearestPlayer(player);
+        if (target != null && detectPlayer(target)) {
             // Player detected - transition to waiting state
             state = State.WAITING;
             waitTimer = WAIT_TIME;
@@ -165,6 +168,18 @@ public class ChopChopBadnikInstance extends AbstractBadnikInstance implements Re
             chargeLatched = false; // charge velocities re-latched at Waiting->Charge
         }
 
+    }
+
+    // Obj_GetOrientationToPlayer (s2.asm:72962-72988) selects by horizontal
+    // distance twice, once after patrol movement and again when the wait expires.
+    private AbstractPlayableSprite nearestPlayer(AbstractPlayableSprite player) {
+        var svc = tryServices();
+        if (svc == null) return player;
+        var players = new ObjectPlayerQuery(() -> player, svc.playerQuery()::sidekicks);
+        var nearest = players.nearestByRomX(
+                ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED,
+                currentX, candidate -> candidate instanceof AbstractPlayableSprite);
+        return (AbstractPlayableSprite) nearest.player();
     }
 
     private void spawnPatrolBubble() {
@@ -203,7 +218,7 @@ public class ChopChopBadnikInstance extends AbstractBadnikInstance implements Re
             // Waiting->Charge transition. It latches x_vel and (conditionally)
             // y_vel, then control falls into Obj91_Charge which from then on
             // only re-integrates those latched velocities via ObjectMove.
-            latchChargeVelocities(player);
+            latchChargeVelocities(nearestPlayer(player));
             state = State.CHARGING;
         }
     }
@@ -240,10 +255,8 @@ public class ChopChopBadnikInstance extends AbstractBadnikInstance implements Re
         // sign convention as detectPlayer: player to the object's left -> move
         // left. facingLeft was already aligned during detection, but re-derive
         // from the live orientation so the latch matches Obj_GetOrientationToPlayer.
-        if (player != null) {
-            facingLeft = currentX > player.getCentreX();
-        }
-        xVelocity = facingLeft ? -(CHARGE_SPEED_X << 8) : (CHARGE_SPEED_X << 8);
+        boolean moveLeft = player == null ? facingLeft : currentX >= player.getCentreX();
+        xVelocity = moveLeft ? -(CHARGE_SPEED_X << 8) : (CHARGE_SPEED_X << 8);
 
         // Vertical band gate (s2.asm:73669-73673). d3 = obj_y - player_y.
         // ROM writes the vertical speed only when the player is OUTSIDE the band:
@@ -272,7 +285,7 @@ public class ChopChopBadnikInstance extends AbstractBadnikInstance implements Re
         // Defensive: if somehow charging without a latch (e.g. restored state),
         // latch from the current orientation before integrating.
         if (!chargeLatched) {
-            latchChargeVelocities(player);
+            latchChargeVelocities(nearestPlayer(player));
         }
         applyXVelocitySubpixel();
 
@@ -345,22 +358,13 @@ public class ChopChopBadnikInstance extends AbstractBadnikInstance implements Re
 
     @Override
     protected void updateAnimation(int vIntRunCount) {
-        // Animation based on state and frame counter
-        // Frame 0 = mouth closed, Frame 1 = mouth open
-        switch (state) {
-            case PATROLLING -> {
-                // Slow animation during patrol
-                animFrame = ((vIntRunCount >> 3) & 1); // Toggle every 8 frames
-            }
-            case WAITING -> {
-                // Fast mouth animation during wait
-                animFrame = ((vIntRunCount >> 2) & 1); // Toggle every 4 frames
-            }
-            case CHARGING -> {
-                // Mouth open during charge
-                animFrame = 1;
-            }
+        // Obj91_Main returns without animating, including the detection pass.
+        if (state == State.PATROLLING || (state == State.WAITING && waitTimer == WAIT_TIME)) {
+            return;
         }
+        // Ani_obj91 (s2.asm:73962-73965) loops 0,1 with a delay byte of 4.
+        animFrame = animTimer / (ANIM_DELAY + 1);
+        animTimer = (animTimer + 1) % (2 * (ANIM_DELAY + 1));
     }
 
     @Override

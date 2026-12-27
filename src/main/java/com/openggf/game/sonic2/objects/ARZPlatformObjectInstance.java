@@ -212,7 +212,7 @@ public class ARZPlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean isSolidFor(PlayableEntity playerEntity) {
-        return !isDestroyed();
+        return routine != 6 && !isDestroyed();
     }
 
     @Override
@@ -366,8 +366,16 @@ public class ARZPlatformObjectInstance extends AbstractObjectInstance
         if (timer != 0) {
             timer--;
             if (timer == 0) {
-                if (player != null && isPlayerRiding()) {
-                    releasePlayer(player);
+                // Obj18_Fall (s2.asm:23466-23483) drops standing riders before gravity.
+                var manager = services().objectManager();
+                var roster = services().playerQuery().playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS);
+                for (var rider : Sonic2PlayerParticipants.prependIfAbsent(roster, player)) {
+                    if (rider instanceof AbstractPlayableSprite sprite && manager != null
+                            && manager.hasObjectStandingBit(sprite, this)) {
+                        manager.releaseRidingObject(sprite, this);
+                        sprite.setOnObject(false);
+                        releasePlayer(sprite);
+                    }
                 }
                 routine = 6;
             }

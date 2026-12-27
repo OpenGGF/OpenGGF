@@ -769,6 +769,14 @@ final class ObjectTouchResponseController {
                 if (instaShieldActive && player == currentPlayer) {
                     return;
                 }
+                // Touch_ChkHurt_NoPowerUp (sonic3k.asm:21057-21083) is a
+                // body contact, separate from the wider ShieldTouchResponse.
+                if (canBounceProjectile(touchProfile) && !player.hasShield()
+                        && player.getDoubleJumpFlag() == 1 && player.getInvincibleFrames() == 0
+                        && !player.isSuperSonic()
+                        && deflectProjectile(player, instance, provider)) {
+                    return;
+                }
             }
 
             // loc_206950 (r8/player_object_collide.asm:85-93) sends $40 to the layer check.
@@ -1001,11 +1009,7 @@ final class ObjectTouchResponseController {
     private boolean tryShieldDeflect(PlayableEntity player, ObjectInstance instance,
             TouchResponseProvider provider, TouchResponseProfile profile,
             int objectX, int objectY, int objectWidth, int objectHeight) {
-        if (player == null || !canDeflectShieldReactiveProjectile(player)) {
-            return false;
-        }
-        if (profile.shieldDeflectCapability() != TouchShieldDeflectCapability.SHIELD_DEFLECT
-                || (profile.shieldReactionFlags() & SHIELD_REACTION_BOUNCE_BIT) == 0) {
+        if (player == null || !player.hasShield() || !canBounceProjectile(profile)) {
             return false;
         }
 
@@ -1016,17 +1020,20 @@ final class ObjectTouchResponseController {
         if (!overlap) {
             return false;
         }
+        return deflectProjectile(player, instance, provider);
+    }
+
+    private boolean deflectProjectile(PlayableEntity player, ObjectInstance instance,
+            TouchResponseProvider provider) {
         boolean deflected = objectCallbacks.call(instance, () -> provider.onShieldDeflect(player));
         var policies = com.openggf.game.mutators.NativeObjectPolicyAccess.port(objectManager.services());
         if (deflected && policies != null) policies.projectileImpact(instance, player);
         return deflected;
     }
 
-    private boolean canDeflectShieldReactiveProjectile(PlayableEntity player) {
-        if (player.hasShield()) {
-            return true;
-        }
-        return false;
+    private static boolean canBounceProjectile(TouchResponseProfile profile) {
+        return profile.shieldDeflectCapability() == TouchShieldDeflectCapability.SHIELD_DEFLECT
+                && (profile.shieldReactionFlags() & SHIELD_REACTION_BOUNCE_BIT) != 0;
     }
 
     /**

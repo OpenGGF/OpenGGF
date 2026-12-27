@@ -473,6 +473,7 @@ final class DefaultObjectRewindPolicies {
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.SeesawObjectInstance", "standingPlayer1"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.SeesawObjectInstance", "standingPlayer2"), RewindFieldPolicy.CAPTURED),
             Map.entry(new FieldKey("com.openggf.game.sonic2.objects.SeesawObjectInstance", "extensionStandingPlayers"), RewindFieldPolicy.CAPTURED),
+            Map.entry(new FieldKey("com.openggf.game.sonic2.objects.GrabObjectInstance", "grips"), RewindFieldPolicy.CAPTURED),
             // Engine-extension sidekicks need independent durable Obj80 grab/cooldown state.
             // The map codec stores PlayableEntity keys as PlayerRefId values through the
             // ObjectManager identity context, preserving identity across recreated players.

@@ -44,7 +44,7 @@ public final class BatbotBadnikInstance extends AbstractS3kBadnikInstance implem
     private enum State { INIT, WAIT, CHASE }
 
     private State state = State.INIT;
-    private boolean waitingForOnscreen = true;
+    private OffscreenWait wait = OffscreenWait.PLACED;
     private boolean deleteCurrentSpriteMarker;
     private int parentAnimIndex;
     private int parentAnimTimer;
@@ -64,23 +64,14 @@ public final class BatbotBadnikInstance extends AbstractS3kBadnikInstance implem
             return;
         }
 
-        if (waitingForOnscreen) {
-            // Obj_WaitOffscreen installs Map_Offscreen with width/height $20
-            // and restores Obj_Batbot only after the temporary sprite has been
-            // drawn onscreen; the restored object op runs next frame
-            // (sonic3k.asm:180357-180388, 186359-186365).
-            if (isDeleteSpriteIfNotInRange()) {
-                // loc_85AD2 still owns the ordinary coarse-X deletion path
-                // while the placeholder waits. Without it, vertically distant
-                // Batbots leak their SST slots after the camera passes them.
+        if (wait != OffscreenWait.RESTORED) {
+            // loc_85AD2 (sonic3k.asm:180370-180387) tests visibility
+            // before the coarse X deletion window.
+            if (wait != OffscreenWait.VISIBLE && isDeleteSpriteIfNotInRange()) {
                 setDestroyedByOffscreen();
                 return;
             }
-            if (!isOnScreen(WAIT_OFFSCREEN_MARGIN)) {
-                updateDynamicSpawn(currentX, currentY);
-                return;
-            }
-            waitingForOnscreen = false;
+            wait = wait.dispatch();
             updateDynamicSpawn(currentX, currentY);
             return;
         }
@@ -99,6 +90,13 @@ public final class BatbotBadnikInstance extends AbstractS3kBadnikInstance implem
             // 179058-179134). CNZ2 slot-pressure guards depend on this marker
             // remaining occupied through the next low-slot allocation window.
             deleteCurrentSpriteMarker = true;
+        }
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (wait != OffscreenWait.RESTORED) {
+            wait = wait.afterDraw(isWithinRenderSpriteBounds(WAIT_OFFSCREEN_MARGIN, WAIT_OFFSCREEN_MARGIN));
         }
     }
 
@@ -207,8 +205,13 @@ public final class BatbotBadnikInstance extends AbstractS3kBadnikInstance implem
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return !deleteCurrentSpriteMarker && state != State.INIT;
+    }
+
+    @Override
     public int getCollisionFlags() {
-        return deleteCurrentSpriteMarker || waitingForOnscreen || state == State.INIT ? 0 : super.getCollisionFlags();
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
     }
 
     @Override
@@ -222,7 +225,7 @@ public final class BatbotBadnikInstance extends AbstractS3kBadnikInstance implem
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed()) {
+        if (isDestroyed() || !publishesTouchResponseListEntryThisFrame()) {
             return;
         }
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.CNZ_BATBOT);
@@ -242,13 +245,13 @@ public final class BatbotBadnikInstance extends AbstractS3kBadnikInstance implem
         }
         int objectCoarse = currentX & 0xFF80;
         int cameraCoarseBack = (svc.camera().getX() - 0x80) & 0xFF80;
-        return ((objectCoarse - cameraCoarseBack) & 0xFFFF) > 0x280;
+        return ((objectCoarse - cameraCoarseBack) & 0xFFFF) > coarseXCullRange();
     }
 
     @Override
     public String traceDebugDetails() {
         return String.format("state=%s waitOn=%s delMark=%s vx=%04X vy=%04X spawn=%04X,%04X",
-                state, waitingForOnscreen, deleteCurrentSpriteMarker, xVelocity & 0xFFFF, yVelocity & 0xFFFF,
+                state, wait != OffscreenWait.RESTORED, deleteCurrentSpriteMarker, xVelocity & 0xFFFF, yVelocity & 0xFFFF,
                 spawn.x() & 0xFFFF, spawn.y() & 0xFFFF);
     }
 

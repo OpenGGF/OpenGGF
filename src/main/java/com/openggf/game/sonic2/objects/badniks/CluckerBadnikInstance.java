@@ -155,14 +155,18 @@ public class CluckerBadnikInstance extends AbstractBadnikInstance implements Rew
      * ROM: Obj_GetOrientationToPlayer, addi.w #$80,d2, cmpi.w #$100,d2
      */
     private void updateCheckDistance(AbstractPlayableSprite player) {
+        var nearest = tryServices() == null ? null : services().playerQuery().nearestByRomX(
+                com.openggf.level.objects.ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS, currentX);
+        if (nearest != null && nearest.player() instanceof AbstractPlayableSprite target) {
+            player = target;
+        }
         if (player == null) {
             return;
         }
 
         int dx = currentX - player.getCentreX();
-        // ROM uses signed distance + $80, checks if < $100
-        // Equivalent: abs(dx) < $80
-        if (Math.abs(dx) < DETECT_RANGE) {
+        // loc_39488 (s2.asm:77485-77494) includes -$80 and excludes +$80.
+        if (dx >= -DETECT_RANGE && dx < DETECT_RANGE) {
             // Player is close enough - start rising
             // Don't set animFrame immediately; ROM advances routine then AnimateSprite
             // runs on the NEXT frame. Set index=-1 and duration=0 so advanceAnimation
@@ -181,7 +185,8 @@ public class CluckerBadnikInstance extends AbstractBadnikInstance implements Rew
         if (advanceAnimation(ANIM_RISE, ANIM_RISE_DURATION)) {
             // Animation complete ($FC = advance routine)
             // ROM: clr.l mapping_frame area, set mapping_frame=8, collision_flags=6
-            // Don't set animFrame immediately - let advanceAnimation load it next tick
+            // loc_394A2 (s2.asm:77506-77511) writes the first gun frame before enabling contact.
+            animFrame = 8;
             collisionEnabled = true;
             state = State.SHOOTING;
             animationIndex = -1;

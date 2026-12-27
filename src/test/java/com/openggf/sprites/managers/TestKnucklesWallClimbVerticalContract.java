@@ -221,6 +221,19 @@ class TestKnucklesWallClimbVerticalContract {
     }
 
     @Test
+    void wallJumpKeepsTheClimbTimerAndIsSilent() {
+        terrain.wall(13);
+        player.setForcedJumpPress(true);
+        GameServices.audio().commandTimeline().clear();
+        movement.handleMovement(true, false, false, false, true, false, false, false);
+        assertEquals(0, player.getDoubleJumpFlag());
+        assertEquals(-0x400, player.getXSpeed());
+        assertEquals(-0x380, player.getYSpeed());
+        assertEquals(1, player.getDoubleJumpProperty());
+        assertEquals(0, GameServices.audio().commandTimeline().entryCount());
+    }
+
+    @Test
     void reverseIdleStillUsesNormalWorldFloorAndFloorTail() {
         GameServices.gameState().setReverseGravityActive(true);
         terrain.put(0x120, 0x210, 15, 16, 0x21, 0x1000);

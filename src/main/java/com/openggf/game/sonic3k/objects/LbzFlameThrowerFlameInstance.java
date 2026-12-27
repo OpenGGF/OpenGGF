@@ -48,7 +48,8 @@ public final class LbzFlameThrowerFlameInstance extends AbstractObjectInstance
     private int y;
     private boolean hFlip;
     private int animationIndex;
-    private int animationTicks = ANIMATION_DELAY;
+    // Animate_Sprite (sonic3k.asm:36206-36223) loads frame 1 on this child's first dispatch.
+    private int animationTicks = ANIMATION_DELAY + 1;
 
     public LbzFlameThrowerFlameInstance(ObjectSpawn spawn) {
         super(spawn, "LBZFlameThrowerFlame");

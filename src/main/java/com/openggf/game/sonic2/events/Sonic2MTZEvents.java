@@ -106,14 +106,10 @@ public class Sonic2MTZEvents extends Sonic2ZoneEvents {
                 }
             }
             case 8 -> {
-                // ROM LevEvents_MTZ3_Routine5 (s2.asm:20574-20576):
-                //   move.w (Camera_X_pos).w,(Camera_Min_X_pos).w
-                //   rts
-                // A single, UNCONDITIONAL write of Camera_Min_X_pos = Camera_X_pos.
-                // There is no guard (min-X may follow the camera back) and no Tails
-                // bound write in this routine. During the boss the camera is pinned at
-                // $2AB0 (locked in Routine2), so in real play this is effectively a no-op.
-                camera().setMinX(bossWallX());
+                // LevEvents_MTZ3_Routine5 (s2.asm:20574-20578)
+                short wall = bossWallX();
+                camera().setMinX(wall);
+                setSidekickBounds((int) wall, (int) camera().getMaxX(), null);
             }
             default -> {
                 // No more routines

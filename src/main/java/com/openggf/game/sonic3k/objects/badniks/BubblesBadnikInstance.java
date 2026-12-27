@@ -230,10 +230,8 @@ public final class BubblesBadnikInstance extends AbstractS3kBadnikInstance imple
      */
     private void updatePogo() {
         boolean advanced = advanceAnimation(POGO_FRAMES, POGO_DELAYS, true);
-        if (state != State.POGO) {
-            // $F4 callback fired during advance; swing routine owns this frame now.
-            return;
-        }
+        // BubblesBadnik_ReturnToSwing (sonic3k.asm:184773-184776) changes the next
+        // routine. This pass still reaches BubblesBadnik_CheckTurn and MoveSprite2.
         if (advanced && animIndex == POGO_SFX_ANIM_INDEX) {
             services().playSfx(Sonic3kSfx.CHAIN_TICK.id);
         }

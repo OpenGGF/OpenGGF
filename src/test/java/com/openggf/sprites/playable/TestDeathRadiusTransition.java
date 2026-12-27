@@ -150,10 +150,31 @@ class TestDeathRadiusTransition {
         assertEquals(25, player.getRingCount());
     }
 
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"1,true", "2,true", "3,true", "4,true",
+            "1,false", "2,false", "3,false", "4,false"})
+    void timeOverBypassesProtectionAndPlaysTheNormalDeathCue(int game, boolean protectedPlayer) {
+        var sonic = player(game, "sonic");
+        if (protectedPlayer) {
+            sonic.giveShield();
+            sonic.setInvincibleFrames(60);
+        }
+        var audio = GameServices.audio().commandTimeline();
+        audio.clear();
+        assertTrue(sonic.applyHurtOrDeath(0, DamageCause.TIME_OVER, false));
+        assertTrue(sonic.getDead());
+        assertFalse(sonic.isHurt());
+        assertEquals(-0x700, sonic.getYSpeed());
+        var cue = assertInstanceOf(com.openggf.audio.rewind.AudioCommand.PlaySfx.class,
+                audio.entries().getLast().command());
+        assertEquals("HURT", cue.sfxName());
+    }
+
     private AbstractPlayableSprite player(int game, String character) {
         GameModule module = switch (game) {
             case 1 -> new Sonic1GameModule();
             case 2 -> new Sonic2GameModule();
+            case 4 -> new com.openggf.game.soniccd.SonicCdGameModule();
             default -> new Sonic3kGameModule();
         };
         TestEnvironment.configureGameModuleFixture(module);

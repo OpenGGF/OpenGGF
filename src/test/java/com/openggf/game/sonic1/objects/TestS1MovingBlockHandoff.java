@@ -7,6 +7,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.solid.DefaultSolidExecutionRegistry;
+import com.openggf.game.sonic1.Sonic1SwitchManager;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
@@ -17,6 +18,7 @@ import com.openggf.tests.TestablePlayableSprite;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -39,7 +41,12 @@ class TestS1MovingBlockHandoff {
         sonic.setGameRulesForTest(GameRules.SONIC_1);
         var camera = new Camera(SonicConfigurationService.createStandalone());
         camera.setFocusedSprite(sonic);
-        var services = new TestObjectServices().withCamera(camera).withGameModule(GameModuleRegistry.getCurrent())
+        var services = new TestObjectServices() {
+            @Override
+            public <T> T gameService(Class<T> type) {
+                return gameModule().getGameService(type);
+            }
+        }.withCamera(camera).withGameModule(GameModuleRegistry.getCurrent())
                 .withGameState(GameServices.gameState()).withSolidExecutionRegistry(new DefaultSolidExecutionRegistry());
         objects = new ObjectManager(List.of(), new Sonic1ObjectRegistry(), 0, null, null, null, camera, services);
         services.withDirectObjectManager(objects);
@@ -54,6 +61,42 @@ class TestS1MovingBlockHandoff {
         AbstractObjectInstance.resetCameraBoundsForTests();
         SessionManager.clear();
         GameModuleRegistry.reset();
+    }
+
+    @Test
+    void labyrinthRaftAcceptsARiderOnlyAfterTheSwitchTurn() {
+        var raft = objects.createDynamicObjectAtSlot(() -> new Sonic1MovingBlockObjectInstance(
+                new ObjectSpawn(128, 112, Sonic1ObjectIds.MOVING_BLOCK, 7, 0, false, 112)), 49);
+        raft.refreshPostCameraRenderState();
+        sonic.setCentreY((short) (112 - 8 - sonic.getYRadius()));
+        sonic.setYSpeed((short) 0x100);
+        sonic.setAir(true);
+        step(1, 128);
+        assertNull(objects.getRidingObject(sonic), "hidden raft");
+        GameServices.module().getGameService(Sonic1SwitchManager.class).setBit(2, 0);
+        step(2, 128);
+        assertNull(objects.getRidingObject(sonic), "switch changes the type but skips PlatformObject");
+        step(3, 128);
+        assertSame(raft, objects.getRidingObject(sonic));
+    }
+
+    @Test
+    void briefSwitchPressPreservesTheStompersFallSpeed() {
+        var chain = objects.createDynamicObjectAtSlot(() -> new Sonic1ChainedStomperObjectInstance(
+                new ObjectSpawn(128, 32, Sonic1ObjectIds.CHAINED_STOMPER, 0x80, 0, false, 32)), 35);
+        var switches = GameServices.module().getGameService(Sonic1SwitchManager.class);
+        switches.setBit(0, 0);
+        for (int i = 1; i <= 16; i++) step(i, 240);
+        switches.clearBit(0, 0);
+        for (int i = 17; i <= 20; i++) step(i, 240);
+        switches.setBit(0, 0);
+        step(21, 240);
+        assertEquals(32 + 106, chain.getY());
+        switches.clearBit(0, 0);
+        step(22, 240);
+        // Four falling turns added 4 * $70 to the velocity. The half-pixel rise
+        // keeps it, so the next turn advances from $6A20 to $6BE0.
+        assertEquals(32 + 107, chain.getY());
     }
 
     @ParameterizedTest

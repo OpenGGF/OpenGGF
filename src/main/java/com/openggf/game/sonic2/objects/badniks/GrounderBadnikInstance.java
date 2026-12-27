@@ -90,8 +90,8 @@ public class GrounderBadnikInstance extends AbstractBadnikInstance implements Re
     private static final int FRAME_WALK_2 = 3;
     private static final int FRAME_WALK_3 = 4;
 
-    // Animation duration for walking (duration 3)
-    private static final int WALK_ANIM_DURATION = 3;
+    // Ani_obj8D_a (s2.asm:73722-73724) holds each frame through timer zero.
+    private static final int WALK_ANIM_DURATION = 4;
 
     /**
      * State machine states matching disassembly routines.
@@ -322,7 +322,7 @@ public class GrounderBadnikInstance extends AbstractBadnikInstance implements Re
             target = player;
         }
         if (target != null) {
-            facingLeft = target.getCentreX() < currentX;
+            facingLeft = target.getCentreX() <= currentX;
         }
 
         // Set velocity
@@ -413,9 +413,9 @@ public class GrounderBadnikInstance extends AbstractBadnikInstance implements Re
                 animFrame = ((vIntRunCount / IDLE_ANIM_DURATION) % 2 == 0) ? FRAME_IDLE_1 : FRAME_IDLE_2;
             }
             case MOVEMENT_SETUP, MOVEMENT, ROCK_THROW -> {
-                // Walking animation: frames 2,3,4, duration 3
-                walkAnim.tick();
+                // Display the first walking frame on the first pass.
                 animFrame = FRAME_WALK_1 + walkAnim.getFrame();
+                walkAnim.tick();
             }
         }
     }
@@ -427,7 +427,8 @@ public class GrounderBadnikInstance extends AbstractBadnikInstance implements Re
 
     @Override
     public int getPriorityBucket() {
-        return RenderPriority.clamp(4);
+        // Obj8D_SubObjData (s2.asm:73712-73713) sets the body priority.
+        return RenderPriority.clamp(5);
     }
 
     @Override

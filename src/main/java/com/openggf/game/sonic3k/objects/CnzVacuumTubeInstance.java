@@ -13,6 +13,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.NativePlayableRoutine;
 
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -106,7 +107,8 @@ public final class CnzVacuumTubeInstance extends AbstractObjectInstance implemen
      * player toward the tube mouth while playing {@code sfx_TunnelBooster}.
      */
     private void processHorizontalMode(AbstractPlayableSprite player) {
-        if (player.isObjectControlled()) {
+        if (player.isObjectControlled()
+                || NativePlayableRoutine.resolve(player).byteValue() >= NativePlayableRoutine.HURT.byteValue()) {
             return;
         }
 
@@ -177,7 +179,8 @@ public final class CnzVacuumTubeInstance extends AbstractObjectInstance implemen
             return;
         }
 
-        if (player.isObjectControlled()) {
+        if (player.isObjectControlled()
+                || NativePlayableRoutine.resolve(player).byteValue() >= NativePlayableRoutine.HURT.byteValue()) {
             return;
         }
 

@@ -50,6 +50,11 @@ public final class TailsFlightController {
         applyAnimation(false);
     }
 
+    void activateFromJump(int levelFrame) {
+        activate();
+        applyAudio(levelFrame);
+    }
+
     public void updateVertical(boolean jumpPressed, boolean carryingMainCharacter,
                                int romVisibleLevelFrameCounter) {
         int flightTime = sprite.getDoubleJumpProperty() & 0xFF;

@@ -265,7 +265,10 @@ public final class MhzSwingBarVerticalObjectInstance extends AbstractObjectInsta
         releaseControl(player, state);
         player.setAir(true);
         player.setJumping(true);
+        // loc_3F190 changes the radii without moving y_pos.
+        int y = player.getCentreY();
         player.setRolling(true);
+        NativePositionOps.writeYPosPreserveSubpixel(player, y);
         player.setRollingJump(false);
         player.setAnimationId(Sonic3kAnimationIds.ROLL);
         player.setFlipAngle(0);

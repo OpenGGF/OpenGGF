@@ -9,6 +9,7 @@ import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.boss.BossExplosionObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
@@ -392,12 +393,11 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     }
 
     private void bounceAtBounds() {
+        // ObjC5_CaseBoundaryChk (s2.asm:81487-81508) reverses speed and keeps the overshoot.
         if (state.xVel < 0 && state.x < leftBound) {
             state.xVel = Math.abs(state.xVel);
             facingLeft = false;
         } else if (state.xVel >= 0 && state.x >= rightBound) {
-            state.x = rightBound;
-            state.xFixed = state.x << 16;
             state.xVel = -Math.abs(state.xVel);
             facingLeft = true;
         }
@@ -409,8 +409,6 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
      */
     private void stopAtBounds() {
         if (state.xVel >= 0 && state.x >= rightBound) {
-            state.x = rightBound;
-            state.xFixed = state.x << 16;
             state.xVel = 0;
         } else if (state.xVel < 0 && state.x < leftBound) {
             state.xVel = 0;
@@ -505,11 +503,12 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             return; // Keep waiting
         }
 
-        // ROM: ObjC5_CaseLaserSpeed - set velocity and timer
+        // ObjC5_CaseLaserSpeed (s2.asm:81567-81578) aims at the closest player.
         state.routine = ROUTINE_BOUNCE_WITH_LASER;
         actionTimer = LASER_BOUNCE_TIMER; // $80
-        if (player != null) {
-            if (player.getCentreX() <= state.x) {
+        var target = nearestPlayer(player);
+        if (target != null) {
+            if (target.getCentreX() <= state.x) {
                 state.xVel = -LASER_BOUNCE_SPEED;
             } else {
                 state.xVel = LASER_BOUNCE_SPEED;
@@ -530,6 +529,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         actionTimer--;
         if (actionTimer < 0) {
             state.routine = ROUTINE_RETRACT_SHOOTER;
+            retireLaser();
             actionTimer = SHOOTER_LOWER_TIMER;
             state.xVel = 0;
             return false;
@@ -545,16 +545,18 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
     // Routine $18: Retract shooter, delete laser, clear collision
     // ========================================================================
 
-    private void updateRetractShooter() {
-        // ROM: ObjC5_CaseStopLaserDelete runs first:
+    private void retireLaser() {
+        // ObjC5_CaseStopLaserDelete (s2.asm:81604-81616) runs on the expiry pass.
         // Deletes laser, clears collision, sets timer=$0E for shooter retract.
         // Then ObjC5_CaseLSUp: subq+beq with moveUp each frame.
         if (laser != null) {
-            laser.setDestroyed(true);
+            ObjectLifetimeOps.destroyLatched(laser);
             laser = null;
         }
         collisionActive = false;
+    }
 
+    private void updateRetractShooter() {
         // ROM: ObjC5_CaseLSUp - subq.w #1,objoff_2A / beq -> closing
         actionTimer--;
         if (actionTimer == 0) {
@@ -613,7 +615,8 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         }
 
         // Spawn explosions
-        if (defeatTimer % EXPLOSION_INTERVAL == 0) {
+        // ObjC5_CaseDefeated (s2.asm:81636-81643) calls Boss_LoadExplosion (s2.asm:61534-61537).
+        if (vIntRunCount % EXPLOSION_INTERVAL == 0) {
             spawnDefeatExplosion();
         }
     }
@@ -758,7 +761,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             return;
         }
 
-        renderer.drawFrameIndex(currentFrame, state.x, state.y, facingLeft, false);
+        renderer.drawFrameIndex(currentFrame, state.x, state.y, false, false);
     }
 
     // ========================================================================
@@ -967,7 +970,8 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         private boolean visibleThisFrame; // ROM objoff_2F display phase
 
         WFZLaserWall(Sonic2WFZBossInstance parent, int wallX, int wallY) {
-            super(parent, "Laser Wall", 4, Sonic2ObjectIds.WFZ_BOSS);
+            // ObjC5_SubObjData2/3 and ObjC6_SubObjData2 (s2.asm:82195-82202).
+            super(parent, "Laser Wall", 1, Sonic2ObjectIds.WFZ_BOSS);
             this.currentX = wallX;
             this.currentY = wallY;
             this.defeatSignaled = false;
@@ -1111,6 +1115,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
 
         private boolean startSignaled;
         private boolean started;
+        private boolean releasingExplosions;
         private boolean defeatSignaled;
         private int spawnTimer;
         private int platformCount;
@@ -1118,7 +1123,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         private int yFixed;
 
         WFZPlatformReleaser(Sonic2WFZBossInstance parent) {
-            super(parent, "Platform Releaser", 4, Sonic2ObjectIds.WFZ_BOSS);
+            super(parent, "Platform Releaser", 5, Sonic2ObjectIds.WFZ_BOSS);
             this.started = false;
             this.defeatSignaled = false;
             this.spawnTimer = 0;
@@ -1158,13 +1163,25 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             }
 
             if (defeatSignaled) {
-                // Spawn explosion then delete
-                setDestroyed(true);
+                // ObjC5_PlatformReleaserDestroyP (s2.asm:81796-81808) sets the
+                // platform signal and displays once before entering the burst loop.
+                if (!releasingExplosions) {
+                    releasingExplosions = true;
+                } else if (parent == null || parent.isDestroyed()) {
+                    ObjectLifetimeOps.destroyLatched(this);
+                } else if ((vIntRunCount & 7) == 0 && services().objectManager().hasFreeDynamicSlot()) {
+                    // Boss_LoadExplosion (s2.asm:61534-61554) draws one random word
+                    // only after a successful allocation.
+                    int random = services().rng().nextWord();
+                    var boss = (Sonic2WFZBossInstance) parent;
+                    spawnFreeChild(() -> new BossExplosionObjectInstance(
+                            currentX + ((random & 0xFF) >> 2) - 32,
+                            currentY + ((random >> 8 & 0xFF) >> 2) - 32,
+                            boss.getBossExplosionObjectId(), boss.getBossExplosionSfxId()));
+                }
                 return;
             }
 
-            // ObjC5_PlatformReleaserSetDown (s2.asm:81748-81752) arms
-            // the timer and returns. The first decrement is the next pass.
             if (!started && startSignaled) {
                 started = true;
                 moveDownTimer = MOVE_DOWN_TIMER;
@@ -1269,8 +1286,10 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         private int routineEntryX;
         private WFZPlatformHurt hurtChild;
 
+        private int platformTicks;
+
         WFZFloatingPlatform(Sonic2WFZBossInstance parent, int startX, int startY) {
-            super(parent, "Floating Platform", 4, Sonic2ObjectIds.WFZ_BOSS);
+            super(parent, "Floating Platform", 5, Sonic2ObjectIds.WFZ_BOSS);
             this.currentX = startX;
             this.currentY = startY;
             this.routineEntryX = startX;
@@ -1315,15 +1334,26 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
                 return;
             }
 
-            // Destroy platform and hurt child when boss is defeated
-            if (parent != null && parent.getState().defeated) {
+            // ObjC5_PlatformExplode (s2.asm:81880-81894) replaces the platform
+            // in place. It needs no free slot, even if the hurt child is absent.
+            if (parent instanceof Sonic2WFZBossInstance boss && boss.getState().defeated
+                    && (boss.platformReleaser == null || boss.platformReleaser.releasingExplosions)) {
                 if (hurtChild != null) {
-                    hurtChild.setDestroyed(true);
+                    ObjectLifetimeOps.destroyLatched(hurtChild);
                 }
-                setDestroyed(true);
+                int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
+                ObjectLifetimeOps.destroyLatched(this);
+                ObjectLifetimeOps.addReplacementAtTransferredSlot(services().objectManager(),
+                        new BossExplosionObjectInstance(currentX, currentY,
+                                boss.getBossExplosionObjectId(), boss.getBossExplosionSfxId()), slot);
                 return;
             }
             routineEntryX = currentX;
+            // ObjC5_Platform (s2.asm:81810-81818) animates after PlatformInit returns.
+            // byte_3CCD0 (s2.asm:82217) holds each of five mappings four calls.
+            if (phase != LOAD) {
+                platformTicks = platformTicks % 20 + 1;
+            }
 
             switch (phase) {
                 // ObjC5_Init (s2.asm:81364-81369) installs the subtype's
@@ -1406,7 +1436,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             if (renderer == null || !renderer.isReady()) {
                 return;
             }
-            renderer.drawFrameIndex(FRAME_PLATFORM, currentX, currentY, false, false);
+            renderer.drawFrameIndex(FRAME_PLATFORM + Math.max(0, platformTicks - 1) / 4, currentX, currentY, false, false);
         }
 
         // ROM: ObjC5_PlatformMakeSolid - PlatformObject with d1=$10, d2=8, d3=8
@@ -1690,7 +1720,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
                     // ROM: ObjC5_LaserFlash uses anim_frame_duration as a nested
                     // byte counter. Only when it underflows past -2 does anim_frame
                     // decrement; anim_frame==1 advances to the charge wait.
-                    forceHide = true;
+                    flickerToggle = true;
                     flashAnimFrameDuration = (flashAnimFrameDuration - 1) & 0xFF;
                     int durationSigned = signedByte(flashAnimFrameDuration);
                     if (durationSigned >= 0) {
@@ -1699,7 +1729,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
 
                     int flickerProbe = signedByte((flashAnimFrameDuration + 2) & 0xFF);
                     if (flickerProbe >= 0) {
-                        forceHide = false;
+                        flickerToggle = false;
                         break;
                     }
 
@@ -1708,8 +1738,8 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
                         // ROM: ObjC5_LaseNext
                         subState = STATE_WAIT_SHOOT;
                         waitTimer = CHARGE_WAIT_TIMER; // $40
-                        forceHide = false;
                     } else {
+                        flickerToggle = false;
                         flashAnimFrame = nextAnimFrame;
                         flashAnimFrameDuration = nextAnimFrame;
                     }
@@ -1722,9 +1752,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
                         currentY += 0x10;
                         subState = STATE_SHOOT;
                         shootStage = 0;
-                        // Set stage 0 mapping frame immediately so it's visible
-                        // before the first shootStage++ in STATE_SHOOT
-                        currentMappingFrame = LASER_MAPPING_FRAMES[0];
+                        // ObjC5_LaseStartShooting retains $0D.
                     }
                 }
                 case STATE_SHOOT -> {
@@ -1754,6 +1782,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             }
 
             // ROM: bchg #0,objoff_2F / bne -> skip display (flicker every other frame)
+            forceHide = flickerToggle;
             flickerToggle = !flickerToggle;
 
             updateDynamicSpawn();
@@ -1762,7 +1791,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         @Override
         public int getCollisionFlags() {
             // ROM keeps collision_flags(a0) live independent of the display flicker
-            // (bchg #0,objoff_2F only gates DisplaySprite, s2.asm:81811-81813), so the
+            // (bchg #0,objoff_2F only gates DisplaySprite, s2.asm:81958-81969), so the
             // beam hurts every frame it is set, even on flicker-hidden frames.
             if (isDestroyed()) {
                 return 0;
@@ -1797,7 +1826,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
                 return;
             }
             // ROM: bchg #0,objoff_2F / bne -> don't display
-            if (flickerToggle || forceHide) {
+            if (forceHide) {
                 return;
             }
             ObjectRenderManager renderManager =
@@ -1836,7 +1865,7 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         private int currentMappingFrame; // Frame to render
 
         WFZRobotnik(Sonic2WFZBossInstance parent) {
-            super(parent, "WFZ Robotnik", 4, Sonic2ObjectIds.WFZ_BOSS);
+            super(parent, "WFZ Robotnik", 5, Sonic2ObjectIds.WFZ_BOSS);
             this.currentX = ROBOTNIK_X;
             this.currentY = ROBOTNIK_Y;
             this.defeatSignaled = false;

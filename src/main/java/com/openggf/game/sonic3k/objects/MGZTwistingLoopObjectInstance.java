@@ -522,13 +522,10 @@ public class MGZTwistingLoopObjectInstance extends AbstractObjectInstance implem
         state.releaseFrames--;
         if (state.releaseFrames == 0) {
             player.releaseFromObjectControl(frameCounter);
-            return;
         }
-
-        int nextCenterX = player.getCentreX() + (player.getXSpeed() >> 8);
-        int nextCenterY = player.getCentreY() + (player.getYSpeed() >> 8);
-        player.setCentreX((short) nextCenterX);
-        player.setCentreY((short) nextCenterY);
+        // sub_33CAC falls through to loc_33CC6 on release. Add both velocities
+        // with their fractions before gravity changes the next step.
+        player.move(player.getXSpeed(), player.getYSpeed());
         player.setYSpeed((short) (player.getYSpeed() + JUMP_RELEASE_GRAVITY));
     }
 

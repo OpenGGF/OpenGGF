@@ -33,7 +33,6 @@ public final class RhinobotBadnikInstance extends AbstractS3kBadnikInstance impl
     private static final int PATROL_TOP_SPEED = 0x300;    // loc_86E7E d1 magnitude
     private static final int DASH_SPEED = 0x400;          // loc_86FCE
     private static final int CHARGE_PREP_FRAMES = 0x20;   // loc_86F92
-    private static final int DASH_TIMEOUT_FRAMES = 0x80;  // safety fallback in flat terrain
 
     private static final int FLOOR_PROBE_X = 4;           // sub_870CA d0
     private static final int Y_RADIUS = 0x10;             // loc_86E7E
@@ -213,7 +212,6 @@ public final class RhinobotBadnikInstance extends AbstractS3kBadnikInstance impl
         }
 
         state = State.CHARGE_DASH;
-        stateTimer = DASH_TIMEOUT_FRAMES;
         int dashSpeed = DASH_SPEED;
         if ((statusFlags & FLAG_FACING_RIGHT) == 0) {
             dashSpeed = -dashSpeed;
@@ -221,20 +219,13 @@ public final class RhinobotBadnikInstance extends AbstractS3kBadnikInstance impl
         xVelocity = dashSpeed;
     }
 
+    // Rhinobot_Dash (sonic3k.asm:182517-182520) ends through the
+    // floor callback. The preparation timer no longer governs movement.
     private void updateChargeDash() {
         if (!snapToFloorOrReverse()) {
             return;
         }
         moveWithVelocity();
-
-        stateTimer--;
-        if (stateTimer >= 0) {
-            return;
-        }
-
-        // Timeout fallback for long flat platforms: return to patrol acceleration.
-        state = State.PATROL;
-        xVelocity = accelStep;
     }
 
     private boolean shouldStartCharge(AbstractPlayableSprite updatePlayer) {

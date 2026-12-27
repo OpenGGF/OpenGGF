@@ -1,7 +1,14 @@
 package openggf.timeattack.mp;
 
 import com.openggf.audio.GameSound;
+import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.game.arena.RaceClock;
+import com.openggf.game.arena.RaceEventResult;
+import com.openggf.game.arena.RaceSignal;
+import com.openggf.game.arena.TrackGeometry;
+import com.openggf.mods.run.LevelStartCause;
 import com.openggf.mods.run.PlayerPose;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunInput;
@@ -10,6 +17,7 @@ import com.openggf.mods.run.RunStep;
 import com.openggf.mods.scene.SceneKeys;
 import com.openggf.net.ghost.GhostFrame;
 import com.openggf.net.ghost.GhostFrameCodec;
+import openggf.timeattack.AttemptInputRecording;
 import openggf.timeattack.GhostStore;
 import openggf.timeattack.TimeAttackLaunchRequest;
 import openggf.timeattack.TimeAttackRuntime;
@@ -19,6 +27,8 @@ import com.openggf.net.client.RaceClient;
 import com.openggf.net.protocol.ControlMessage;
 import com.openggf.net.protocol.GhostPackets;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
@@ -26,7 +36,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_JUMP;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 class TestMultiplayerRaceCoordinator {
     private static final class FakeTransport implements RaceTransport {
@@ -299,6 +312,165 @@ class TestMultiplayerRaceCoordinator {
             assertTrue(step(rig, keys(), 0, false, 10 + frame));
         }
         assertEquals(List.of("start 1", "frames 1@0+3"), rig.transport().wire);
+    }
+
+    private record KeyboardFrame(LogicalInputSnapshot input, boolean resumedAfterPause) implements RunInput {
+        @Override public boolean keyDown(int key) { return false; }
+        @Override public boolean keyPressed(int key) { return false; }
+    }
+
+    private static LogicalInputSnapshot sample(InputHandler keyboard) {
+        try (var pass = InputHandlerInternalAccess.openInputPass(keyboard)) {
+            keyboard.refreshLogicalSnapshot();
+            var snapshot = keyboard.logical();
+            keyboard.update();
+            return snapshot;
+        }
+    }
+
+    /** Keep the room's real admission logic and inspect the bytes handed to the finish listener. */
+    private static final class Capture implements TimeAttackRuntime.AttemptListener {
+        private final TimeAttackRuntime runtime;
+        private final InputHandler keyboard = new InputHandler();
+        private AttemptInputRecording recording;
+
+        Capture(TimeAttackRuntime runtime) {
+            this.runtime = runtime;
+            runtime.setAttemptListener(this);
+        }
+
+        @Override public void onAttemptBegan(int ordinal) { }
+        @Override public void onAttemptVoided(int ordinal) { }
+        @Override public void onFrameSampled(int ordinal, GhostFrame frame) { }
+        @Override public void onAttemptFinished(int ordinal, int time, int first, int last, byte[] hash,
+                                                AttemptInputRecording inputs) {
+            recording = AttemptInputRecording.decode(inputs.encode());
+        }
+
+        void play(boolean resumed, boolean finish) {
+            var pad = sample(keyboard);
+            assertTrue(runtime.admitStep(new KeyboardFrame(pad, resumed)));
+            int held = runtime.holdsPlayerInput() ? 0 : pad.player1().heldMask();
+            var clock = runtime.arena() ? new RaceClock(!finish, 1, finish ? 1 : 0, RaceClock.Failure.NONE)
+                    : RaceClock.ACT;
+            runtime.afterStep(new RunStep(0, held, false, new PlayerPose(100, 100, 0, false, false, 2, false),
+                    finish, -1, false, clock, RaceSignal.NONE, RaceEventResult.NONE));
+        }
+
+        void pressLeftAndJump() {
+            keyboard.handleKeyEvent(GLFW_KEY_LEFT, GLFW_PRESS);
+            keyboard.handleKeyEvent(GLFW_KEY_SPACE, GLFW_PRESS);
+        }
+
+        void assertHeldWithoutPress(int frame) {
+            assertEquals(5, recording.encode()[0]);
+            assertEquals(INPUT_JUMP | INPUT_LEFT, recording.heldMaskAt(frame));
+            assertEquals(0, recording.pressedMaskAt(frame));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void jumpHeldThroughGoHasNoPressWhenPlayStarts(boolean room, @TempDir Path root) {
+        Rig rig = rig(root, room);
+        var run = new Capture(rig.runtime());
+        if (room) {
+            var config = new ControlMessage.RoundConfig("s3k", 0, 0, 60, "OPEN", null);
+            rig.session().onControl(new ControlMessage.RoundStart(config, now + 3000, now + 63000));
+            levelReady(run.runtime);
+        } else {
+            run.runtime.onLevelReady(new RunLevelStart(run.runtime.runSpec(), "fp", false, 4096, 1024, true));
+            run.play(false, false); // Fast restart has one recorded lead-in step.
+        }
+        run.pressLeftAndJump();
+        for (int i = 0; i < TimeAttackRuntime.RESTART_COUNTDOWN_FRAMES; i++) {
+            assertFalse(run.runtime.admitStep(new KeyboardFrame(sample(run.keyboard), false)));
+        }
+        now += 3000;
+        run.play(false, false);
+        run.play(false, true);
+        assertEquals(room ? 2 : 3, run.recording.frameCount());
+        run.assertHeldWithoutPress(room ? 0 : 1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void jumpPressedDuringPauseIsHeldOnResume(boolean room, @TempDir Path root) {
+        var run = new Capture(rig(root, room).runtime());
+        levelReady(run.runtime);
+        run.play(false, false);
+        run.pressLeftAndJump();
+        assertEquals(INPUT_JUMP | INPUT_LEFT, sample(run.keyboard).player1().pressedMask());
+        run.play(true, false);
+        run.play(false, true);
+        run.assertHeldWithoutPress(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void jumpHeldThroughRaceMenuStaysHeldOnClose(boolean room, @TempDir Path root) {
+        var run = new Capture(room ? arenaRig(root, 0).runtime() : armedRuntime(root));
+        if (!room) run.runtime.armForLaunch(TimeAttackLaunchRequest.soloArena(1, "sonic", List.of(), 1, false));
+        run.runtime.onLevelReady(new RunLevelStart(run.runtime.runSpec(), "fp", false, 4096, 512,
+                LevelStartCause.LAUNCH, new TrackGeometry(1024, 0, 64, 1)));
+        run.keyboard.handleKeyEvent(GLFW_KEY_ENTER, GLFW_PRESS);
+        run.pressLeftAndJump();
+        run.play(false, false);
+        assertTrue(run.runtime.holdsPlayerInput());
+        run.keyboard.handleKeyEvent(GLFW_KEY_ENTER, GLFW_RELEASE);
+        run.play(false, false);
+        run.keyboard.handleKeyEvent(GLFW_KEY_ENTER, GLFW_PRESS);
+        run.play(false, false);
+        assertFalse(run.runtime.holdsPlayerInput());
+        run.play(false, true);
+        assertEquals(0, run.recording.heldMaskAt(0));
+        assertEquals(0, run.recording.heldMaskAt(1));
+        run.assertHeldWithoutPress(2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void firstStepAfterRespawnUsesThePhysicalPress(boolean pressAgain, @TempDir Path root) {
+        var run = new Capture(armedRuntime(root));
+        run.runtime.armForLaunch(new TimeAttackLaunchRequest("s2", 0, 0, "sonic", List.of(),
+                com.openggf.mods.run.TrackKind.ACT, openggf.timeattack.CompetitionRoomSettings.Mode.COMPETITION,
+                com.openggf.game.arena.MonitorRule.OFF, false));
+        levelReady(run.runtime);
+        if (pressAgain) run.pressLeftAndJump();
+        run.play(false, false);
+        if (pressAgain) {
+            run.keyboard.handleKeyEvent(GLFW_KEY_SPACE, GLFW_RELEASE);
+            run.keyboard.handleKeyEvent(GLFW_KEY_LEFT, GLFW_RELEASE);
+            sample(run.keyboard);
+            run.pressLeftAndJump();
+        } else {
+            run.pressLeftAndJump();
+            sample(run.keyboard); // Press during the reload.
+        }
+        run.runtime.onLevelReady(new RunLevelStart(run.runtime.runSpec(), "fp", false, 4096, 512,
+                LevelStartCause.CHECKPOINT_RESPAWN, TrackGeometry.ACT));
+        run.play(false, false);
+        run.play(false, true);
+        assertEquals(3, run.recording.frameCount());
+        assertEquals(INPUT_JUMP | INPUT_LEFT, run.recording.heldMaskAt(1));
+        assertEquals(5, run.recording.encode()[0]);
+        assertEquals(pressAgain ? INPUT_JUMP | INPUT_LEFT : 0, run.recording.pressedMaskAt(1));
+    }
+
+    @Test
+    void jumpHeldIntoTheNextActDoesNotJumpAtSpawn(@TempDir Path root) {
+        var run = new Capture(armedRuntime(root));
+        levelReady(run.runtime);
+        run.pressLeftAndJump();
+        run.play(false, false);
+        run.play(false, true);
+        assertEquals(4, run.recording.encode()[0]);
+        run.runtime.armForLaunch(new TimeAttackLaunchRequest("s3k", 0, 1, "sonic", List.of()));
+        levelReady(run.runtime);
+        run.play(false, false);
+        run.play(false, true);
+        assertEquals(1, run.recording.start().act());
+        run.assertHeldWithoutPress(0);
     }
 
     @Test

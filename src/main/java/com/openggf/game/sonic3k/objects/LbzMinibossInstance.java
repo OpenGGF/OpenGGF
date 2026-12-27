@@ -250,7 +250,8 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         if (hitCount == 0) {
             // ROM Touch_Enemy: the final hit sets status bit 7 on the boss, and
             // loc_7289A starts the defeat without playing sfx_BossHit again.
-            startDefeat();
+            defeated = true;
+            pendingDefeatDispatch = true;
             return;
         }
         // Touch_Enemy (sonic3k.asm:20945-20958) closes the body immediately.
@@ -269,6 +270,13 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
                 // loc_72584 leaves the Knuckles body pending deletion for one pass.
                 ObjectLifetimeOps.expireDynamic(this);
                 return;
+            }
+            if (pendingDefeatDispatch) {
+                // loc_72542 (sonic3k.asm:151567-151570) moves before testing for defeat.
+                trackPlayer(playerEntity);
+                moveSprite2();
+                animateOpeningFrame();
+                startDefeat();
             }
             updateDefeat();
             updateDynamicSpawn(getX(), getY());
@@ -690,8 +698,6 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
     }
 
     private void startDefeat() {
-        defeated = true;
-        collisionFlags = 0;
         hitReactionTimer = 0;
         restoreBossFlashColor();
         services().gameState().addScore(1000);
@@ -704,7 +710,6 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
             }
         }
         defeatWaitTimer = DEFEAT_WAIT_FRAMES;
-        pendingDefeatDispatch = true;
         if (independentChildren) {
             // loc_7289A (sonic3k.asm:151900-151907) creates a worker that
             // continues even after the body becomes the sign controller.
@@ -1132,6 +1137,8 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
             // ROM loc_728C8 (subtype 0) / loc_72902 (others): a marked panel
             // detaches, marking the next link so the chain unravels one panel
             // per frame.
+            // loc_725F4 (sonic3k.asm:151641-151652) positions each link before release.
+            updateLinkedArmRoutine();
             if (index == 0 && !markedForDetach) {
                 if (defeated || (parentBit0 && secondRing)) {
                     markedForDetach = true;
@@ -1139,9 +1146,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
             }
             if (markedForDetach) {
                 detachAndPropagate();
-                return;
             }
-            updateLinkedArmRoutine();
         }
 
         private void updateLinkedArmRoutine() {

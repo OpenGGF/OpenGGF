@@ -58,6 +58,25 @@ class TestHostedRunController {
     private final HostedRunController controller = new HostedRunController(mock(SonicConfigurationService.class));
 
     @Test
+    void failedRaceRestoresTheViewportAndPositionedRunsKeepIt() {
+        var config = SonicConfigurationService.createStandalone();
+        var draw = SonicConfiguration.WIDESCREEN_DRAW_MODE;
+        config.setConfigValue(draw, "EDGE");
+        var runs = new HostedRunController(config);
+        var policy = GameplayRunPolicy.competition();
+        runs.begin(new RunSpec("s2", 0, 0, "sonic", policy), new RunHost() { });
+        assertEquals("NATIVE", config.getString(draw));
+        runs.end(RunEndReason.LOAD_FAILED);
+        assertFalse(config.hasSessionOverride(draw));
+        assertEquals("EDGE", config.getString(draw));
+
+        var area = com.openggf.mods.run.RunArea.entryAt(128, 128);
+        runs.begin(new RunSpec("s2", 0, 0, "sonic", policy, area), new RunHost() { });
+        assertEquals("EDGE", config.getString(draw));
+        runs.end(RunEndReason.LEFT);
+    }
+
+    @Test
     void lobbyReacquiresAudioAfterProducerResetAndSurvivesPreparationFailure() {
         var audio = AudioManagerInternalAccess.createDeviceFreePresentation();
         var player = mock(com.openggf.sprites.playable.AbstractPlayableSprite.class);

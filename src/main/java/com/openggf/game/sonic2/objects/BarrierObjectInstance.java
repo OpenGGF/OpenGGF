@@ -193,9 +193,8 @@ public class BarrierObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        // Check if character is not dead/disabled (obj_control bit 7 clear)
-        // In our engine, we check if the player is controllable/alive
-        if (character.getDead()) {
+        // Obj2D_CheckCharacter (s2.asm:24410-24411) tests the sign bit of obj_control.
+        if (character.getDead() || character.isTouchResponseSuppressedByObjectControl()) {
             return;
         }
 

@@ -232,23 +232,33 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        if ((behaviorBits & BIT_BREAK_TOP) != 0 && playerStandingOnRock && player != null) {
-            if (savedPreContactAnimationId == Sonic3kAnimationIds.ROLL.id()) {
-                enterRollingLaunch(player);
-                player.setYSpeed((short) -0x300);
-                player.setAir(true);
-                player.setOnObject(false);
-                breakRock(batch, defaultDebrisVelocities());
-                playerStandingOnRock = false;
-                playerPushingSide = false;
-                return;
-            }
+        if ((behaviorBits & BIT_BREAK_TOP) != 0 && playerStandingOnRock && bounceStandingRollers(batch)) {
+            breakRock(batch, defaultDebrisVelocities());
+            playerStandingOnRock = false;
+            playerPushingSide = false;
+            return;
         }
 
         playerStandingOnRock = false;
         playerPushingSide = false;
 
         updateDynamicSpawn(currentX, currentY);
+    }
+
+    private boolean bounceStandingRollers(SolidCheckpointBatch batch) {
+        // AIZLRZEMZRock_CheckStandingPlayers (sonic3k.asm:43998-44055)
+        // reads the pre-contact animation of each rider independently.
+        boolean breakTop = false;
+        for (var entry : batch.perPlayer().entrySet()) {
+            var contact = entry.getValue();
+            if (entry.getKey() instanceof AbstractPlayableSprite rider && contact.standingNow()
+                    && contact.preContact().animationId() == Sonic3kAnimationIds.ROLL.id()) {
+                enterRollingLaunch(rider);
+                rider.setYSpeed((short) -0x300);
+                breakTop = true;
+            }
+        }
+        return breakTop;
     }
 
     private void applyCheckpointContact(AbstractPlayableSprite player, PlayerSolidContactResult result,

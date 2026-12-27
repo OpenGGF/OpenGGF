@@ -60,6 +60,7 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
         boolean reverseGravity = gameState != null && gameState.isReverseGravityActive();
         int respawnYOffset = reverseGravity ? RESPAWN_Y_OFFSET : -RESPAWN_Y_OFFSET;
         sidekick.setCentreYPreserveSubpixel((short) (leader.getCentreY() + respawnYOffset));
+        sidekick.setHighPriority(true); // TailsCPU_Respawn (s2.asm:39122-39132)
         SidekickCpuRules rules = sidekickCpuRulesOrNull(sidekick);
         boolean catchUpMarker = rules != null && rules.sidekickRespawnEntersCatchUpFlight();
         if (catchUpMarker) {

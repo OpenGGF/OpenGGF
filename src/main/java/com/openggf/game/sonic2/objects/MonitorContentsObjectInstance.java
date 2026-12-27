@@ -90,7 +90,7 @@ public final class MonitorContentsObjectInstance extends AbstractMonitorObjectIn
 
     @Override
     protected void applyPowerup(PlayableEntity player) {
-        MonitorObjectInstance.applyMonitorPowerup(subtype, player, services());
+        MonitorObjectInstance.applyMonitorPowerup(subtype, player, services(), getX());
     }
 
     @Override

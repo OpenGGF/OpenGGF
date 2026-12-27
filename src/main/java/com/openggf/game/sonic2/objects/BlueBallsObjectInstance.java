@@ -593,9 +593,7 @@ public class BlueBallsObjectInstance extends AbstractObjectInstance implements T
         if (renderer != null) {
             int drawX = currentX >> 8;
             int drawY = currentY >> 8;
-            boolean hFlip = xFlipped;
-            boolean vFlip = (spawn.renderFlags() & 0x02) != 0;
-            renderer.drawFrameIndex(0, drawX, drawY, hFlip, vFlip);
+            renderer.drawFrameIndex(0, drawX, drawY, false, false);
         }
     }
 

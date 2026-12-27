@@ -2,16 +2,23 @@ package com.openggf.game.sonic1.objects;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic1.Sonic1SwitchManager;
+import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.TouchCategory;
+import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Exercise the counter-based unload pass with the actual REV01 placements and moving children. */
@@ -43,6 +50,93 @@ class TestSonic1ObjectRetirement {
                 .map(Sonic1LZConveyorObjectInstance.class::cast)
                 .filter(platform -> platform.getSpawn().subtype() >> 4 == group)
                 .toList();
+    }
+
+    @Test
+    void tenthBumperRewardSurvivesCameraReturn() {
+        loadWindow(SYZ, 0, 0x400);
+        var bumper = firstBumper();
+        int initial = GameServices.gameState().getScore();
+        bounce(bumper, 9);
+        assertEquals(initial + 90, GameServices.gameState().getScore());
+        leaveAndReturn(0x400, bumper);
+        var returned = firstBumper();
+        assertNotSame(bumper, returned);
+        bounce(returned, 2);
+        assertEquals(initial + 100, GameServices.gameState().getScore());
+    }
+
+    @Test
+    void untrackedBumperPaysOnEveryHit() {
+        loadWindow(SYZ, 0, 0x400);
+        var bumper = objects.createDynamicObject(() -> new Sonic1BumperObjectInstance(
+                new ObjectSpawn(0x480, 0xF0, 0x47, 0, 0, false, 0)));
+        int initial = GameServices.gameState().getScore();
+        bounce(bumper, 11);
+        assertEquals(initial + 110, GameServices.gameState().getScore());
+    }
+
+    private void leaveAndReturn(int startX, ObjectInstance original) {
+        for (int dx : new int[]{0x80, 0x100, 0x180, 0x200, 0x180, 0x100, 0x80, 0}) {
+            fixture.camera().setX((short) (startX + dx));
+            objects.postCameraPlacementUpdate(startX + dx);
+            executeAt(startX + dx);
+            if (dx == 0x200) assertFalse(objects.getActiveObjects().contains(original));
+        }
+    }
+
+    private Sonic1BumperObjectInstance firstBumper() {
+        return objects.activeObjectsOfType(Sonic1BumperObjectInstance.class).stream()
+                .filter(b -> b.getX() == 0x480).findFirst().orElseThrow();
+    }
+
+    private void bounce(Sonic1BumperObjectInstance bumper, int hits) {
+        var hit = new TouchResponseResult(0x17, 8, 8, TouchCategory.SPECIAL);
+        for (int i = 0; i < hits; i++) {
+            bumper.onTouchResponse(fixture.sprite(), hit, tick);
+            bumper.update(++tick, fixture.sprite());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,0xE0,0x608,0x1A0,32", "2,0xF0,0x6C0,0x570,64"})
+    void labyrinthDoorsRememberBothEndsOfTheirTravel(int act, int subtype, int x, int y, int steps) {
+        int cameraX = (x & ~0x7F) - 0x80;
+        loadWindow(LZ, act, cameraX);
+        var door = door(subtype);
+        int closedX = door.getX(), closedY = door.getY();
+        var switches = GameServices.module().getGameService(Sonic1SwitchManager.class);
+        switches.setBit(0, 0);
+        door.update(++tick, fixture.sprite());
+        switches.clearBit(0, 0);
+        for (int i = 0; i < steps; i++) door.update(++tick, fixture.sprite());
+        assertEquals(x, door.getX());
+        assertEquals(y, door.getY());
+
+        leaveAndReturn(cameraX, door);
+        var reopened = door(subtype);
+        assertNotSame(door, reopened);
+        assertEquals(x, reopened.getX());
+        assertEquals(y, reopened.getY());
+
+        var open = objects.rewindSnapshottable().capture();
+        switches.setBit(0, 7);
+        reopened.update(++tick, fixture.sprite());
+        switches.clearBit(0, 7);
+        for (int i = 0; i < steps; i++) reopened.update(++tick, fixture.sprite());
+        leaveAndReturn(cameraX, reopened);
+        assertEquals(closedX, door(subtype).getX());
+        assertEquals(closedY, door(subtype).getY());
+
+        objects.rewindSnapshottable().restore(open);
+        leaveAndReturn(cameraX, door(subtype));
+        assertEquals(x, door(subtype).getX());
+        assertEquals(y, door(subtype).getY());
+    }
+
+    private Sonic1FloatingBlockObjectInstance door(int subtype) {
+        return objects.activeObjectsOfType(Sonic1FloatingBlockObjectInstance.class).stream()
+                .filter(d -> d.getSpawn().subtype() == subtype).findFirst().orElseThrow();
     }
 
     @Test

@@ -45,7 +45,7 @@ import java.util.logging.Logger;
  *   <li>WAIT_CLEAR (4): Non-firing blades wait for fire signal to clear,
  *       then shift down (subtype -= 2) and return to WAIT_FIRE.
  *       The blade that becomes subtype 0 spawns a replacement at subtype 4.</li>
- *   <li>PRE_LAUNCH (6): Briefly spin attached for 3 frames before detaching.</li>
+ *   <li>PRE_LAUNCH (6): Spin for four passes before launching, or shift for eight.</li>
  *   <li>FALL (8): Horizontal + gravity fall with water level check.</li>
  *   <li>UNDERWATER_FALL (A): Continue falling underwater with floor check.</li>
  *   <li>SPIN_DOWN (C): Animate_RawGetFaster to rest, then explode + delete.</li>
@@ -98,13 +98,13 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
     // =========================================================================
     // PRE_LAUNCH timing (ROM: loc_6B622, $2E = 3)
     // =========================================================================
-    /** Frames to remain attached (spinning) before launching. */
+    /** Pre-launch countdown, including the update at zero. */
     private static final int PRE_LAUNCH_WAIT = 3;
 
     // =========================================================================
     // WAIT_CLEAR shift timing (ROM: loc_6B658, $2E = 7)
     // =========================================================================
-    /** Frames the non-firing blades wait during shift animation. */
+    /** Shift countdown, including the update at zero. */
     private static final int SHIFT_WAIT = 7;
 
     // =========================================================================
@@ -130,6 +130,8 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
      * Mutable — shifts down by 2 after each blade fires.
      */
     private int subtype;
+    /** Routine 6 keeps the callback chosen on entry even if the parent signal changes. */
+    private boolean shifting;
     /** X offset from boss center when attached (pixels, signed). */
     private int xOffset;
     /** Y offset from boss center when attached (pixels). */
@@ -176,15 +178,6 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
         }
         return RenderPriority.fromS3kWord(PRIORITY_WORDS_BY_SUBTYPE[slot]);
     }
-
-    // =========================================================================
-    // Subtype-to-offset mapping (ROM: ChildObjDat_6BD8A)
-    // =========================================================================
-    private static final int[][] SUBTYPE_OFFSETS = {
-        {0x23, 0x12},  // subtype 0 (bottom)
-        {0x1B, 0x0A},  // subtype 2 (middle)
-        {0x13, 0x0A},  // subtype 4 (top)
-    };
 
     // =========================================================================
     // Constructor
@@ -308,7 +301,7 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
                 // Bottom blade: transition to PRE_LAUNCH (ROM: loc_6B622)
                 routine = ROUTINE_PRE_LAUNCH;
                 waitTimer = PRE_LAUNCH_WAIT;
-                // ROM: $40=1, $41=0 (rotation speed — cosmetic, we just tick animation)
+                // ROM: $40=1, $41=0 (one pixel horizontally per update)
             }
         }
     }
@@ -318,7 +311,7 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
      * ROM (loc_6B644): Refresh_ChildPositionAdjusted + wait for bit 1 cleared.
      * When cleared (loc_6B658):
      *   - subtype -= 2 (shift down one slot)
-     *   - Wait 7 frames, then transition back to WAIT_FIRE
+     *   - Wait eight updates, then transition back to WAIT_FIRE
      *   - If the blade became subtype 0 (new bottom): spawn replacement at top
      */
     private void updateWaitClear() {
@@ -337,16 +330,9 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
         // ROM HCZEndBossBomb_StartDropWait: bsr.w HCZEndBossBomb_SetPriorityBySubtype after the
         // subtype shift (sonic3k.asm:141499), so the blade moves one bucket forward.
         priority = bladePriorityBucket(subtype);
-        // Update offsets to match new position
-        int slotIndex = subtype / 2;
-        if (slotIndex >= 0 && slotIndex < SUBTYPE_OFFSETS.length) {
-            xOffset = SUBTYPE_OFFSETS[slotIndex][0];
-            yOffset = SUBTYPE_OFFSETS[slotIndex][1];
-        }
+        shifting = true;
 
-        // ROM: $2E = 7 (wait 7 frames), $34 = loc_6B694, then routine = 6
-        // We use a simple timer in the same routine since the visual behavior
-        // during the shift is just following parent position.
+        // Obj_Wait underflows after eight updates.
         waitTimer = SHIFT_WAIT;
         routine = ROUTINE_PRE_LAUNCH;  // reuse PRE_LAUNCH for the wait, but with shift callback
     }
@@ -357,8 +343,8 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
      *
      * <p>Used for two purposes:
      * <ul>
-     *   <li>Bottom blade pre-launch: 3-frame wait before launching</li>
-     *   <li>Non-firing blade shift: 7-frame wait after shifting down</li>
+     *   <li>Bottom blade pre-launch: four updates before launching</li>
+     *   <li>Non-firing blade shift: eight updates after shifting down</li>
      * </ul>
      *
      * <p>The callback differs based on which path entered this state:
@@ -369,11 +355,11 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
      * </ul>
      */
     private void updatePreLaunch() {
-        // loc_6B678 adds $40 (1 for the firing blade) to child_dx before
-        // Refresh_ChildPositionAdjusted on every Obj_Wait dispatch.
-        if (subtype == 0 && boss.isBladeFireSignal()) {
-            xOffset++;
-        }
+        // HCZEndBossBomb_Wait (sonic3k.asm:141504-141510) applies the drift
+        // before refreshing the child. HCZEndBossBomb_DriftBytes
+        // (sonic3k.asm:141744-141746) gives only the lower shift a Y step.
+        xOffset++;
+        if (shifting && subtype == 0) yOffset++;
         // Track boss position (ROM: Refresh_ChildPositionAdjusted)
         int dx = boss.isFacingRight() ? -xOffset : xOffset;
         currentX = boss.getState().x + dx;
@@ -387,11 +373,12 @@ public class HczEndBossBlade extends AbstractBossChild implements TouchResponseP
         }
 
         // Timer expired — determine callback based on context
-        if (subtype == 0 && boss.isBladeFireSignal()) {
+        if (!shifting) {
             // This is the bottom blade launching (ROM: loc_6B6BA callback)
             launchBlade();
         } else {
             // This is a shifted blade returning to WAIT_FIRE (ROM: loc_6B694 callback)
+            shifting = false;
             onShiftComplete();
         }
     }

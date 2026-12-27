@@ -809,21 +809,12 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
             return false;
         }
 
-        // ROM: tst.b object_control(a2) — check if player is controlled
-        if (sprite.isObjectControlled()) {
-            // ROM: tst.b (a0,d4.w) — is THIS column grabbing this player?
-            if (!isGrabbed) {
-                // Another object has control. Fall through to range check
-                // (ROM falls through to loc_6BA32). But since we don't own
-                // this player, just skip.
-                return false;
-            }
-            // We own this player — go to carry logic (loc_6BA6C)
+        if (sprite.isObjectControlled() && isGrabbed) {
             doCarry(sprite, playerIndex, sprayX, sprayY, rangeWordOffset);
             return true;
         }
 
-        // Player is NOT object-controlled — range check + initial grab (loc_6BA32)
+        // Unlatched players still go through HCZEndBossColumn_CheckPlayerBounds.
         int idx = Math.min(segmentCount, GRAB_ZONES.length - 1);
         int wordIndex = idx * 2 + rangeWordOffset;
 
@@ -846,8 +837,11 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
             return false;
         }
 
-        // In range — initial grab (sub_6BADA)
-        doInitialGrab(sprite, playerIndex);
+        // HCZEndBossColumn_CheckPlayerBounds pushes a controlled rider
+        // but skips HCZEndBossColumn_CapturePlayer if someone else owns them.
+        if (!sprite.isObjectControlled()) {
+            doInitialGrab(sprite, playerIndex);
+        }
 
         // Immediately enter carry logic this frame (ROM falls through to loc_6BA6C)
         doCarry(sprite, playerIndex, sprayX, sprayY, rangeWordOffset);

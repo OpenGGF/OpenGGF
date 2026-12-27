@@ -474,9 +474,6 @@ public class Sonic2HTZEvents extends Sonic2ZoneEvents {
                 }
             }
             case 18 -> {
-                // Routine 9: Boss end / camera extend (LevEvents_HTZ2_Routine9)
-                // LevEvents_HTZ2_Routine9 (s2.asm:21293-21309).
-                syncSidekickBoundsToCamera();
                 if (!gameState().isBossDefeatedFlag()) {
                     // ROM: tst.b (Boss_defeated_flag).w / beq.s ++ (s2.asm:21293-21295).
                     return;
@@ -485,10 +482,10 @@ public class Sonic2HTZEvents extends Sonic2ZoneEvents {
                 // ROM: Camera_Min_X_pos follows Camera_X_pos after boss defeat.
                 short cameraX = bossWallX();
                 camera().setMinX(cameraX);
+                setSidekickBounds((int) cameraX, (int) camera().getMaxX(), null);
 
-                // LevEvents_HTZ2_Routine9 (s2.asm:21293-21309) raises the
-                // camera for the climb to the capsule. A hosted runway that
-                // repeats the grass bank in place of that climb stays low.
+                // LevEvents_HTZ2_Routine9 (s2.asm:21293-21309) raises the camera for the
+                // climb to the capsule. A hosted runway replacing that climb stays low.
                 if (cameraX >= HTZ2_CAPSULE_CLIMB_X
                         && !LevelFrameRuntimeAccess.runwayCoversBlockEdge(levelManager(), HTZ2_CAPSULE_CLIMB_X)) {
                     if (camera().getMinY() >= 0x428) {

@@ -58,6 +58,8 @@ public class RexonBadnikInstance extends AbstractBadnikInstance
     private static final int DETECT_ANGLE_RANGE = 0x100;  // ROM cmpi.w #$100,d2 / bhs out-of-range
 
     private enum State {
+        INIT,
+        INITIALIZED,
         WAIT_FOR_PLAYER,    // Routine 2 - Patrol and detect
         READY_TO_CREATE,    // Routine 4 - About to spawn heads
         POST_CREATE_HEAD    // Routine 6 - Heads spawned, act as platform
@@ -78,7 +80,7 @@ public class RexonBadnikInstance extends AbstractBadnikInstance
         this.xVelocity = X_VELOCITY;
         this.patrolTimer = PATROL_TIMER;
         this.motionState = new SubpixelMotion.State(spawn.x(), spawn.y(), 0, 0, 0, 0);
-        this.state = State.WAIT_FOR_PLAYER;
+        this.state = State.INIT;
 
         // Initial flip from spawn
         this.xFlipFlag = (spawn.renderFlags() & 0x01) != 0;
@@ -96,7 +98,12 @@ public class RexonBadnikInstance extends AbstractBadnikInstance
     protected void updateMovement(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         switch (state) {
-            case WAIT_FOR_PLAYER -> updatePatrol(player);
+            // Obj94_Init (s2.asm:74356-74361) returns before patrol, solid and display.
+            case INIT -> state = State.INITIALIZED;
+            case INITIALIZED, WAIT_FOR_PLAYER -> {
+                state = State.WAIT_FOR_PLAYER;
+                updatePatrol(player);
+            }
             case READY_TO_CREATE -> createHeads();
             case POST_CREATE_HEAD -> updateAsAnchor();
         }
@@ -286,6 +293,11 @@ public class RexonBadnikInstance extends AbstractBadnikInstance
     }
 
     @Override
+    public boolean isSolidFor(PlayableEntity player) {
+        return state != State.INIT && state != State.INITIALIZED;
+    }
+
+    @Override
     public SolidObjectParams getSolidParams() {
         return SolidObjectParams.of(SOLID_HALF_WIDTH, SOLID_AIR_HALF_HEIGHT, SOLID_GROUND_HALF_HEIGHT);
     }
@@ -297,7 +309,7 @@ public class RexonBadnikInstance extends AbstractBadnikInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed()) {
+        if (isDestroyed() || state == State.INIT || state == State.INITIALIZED) {
             return;
         }
 

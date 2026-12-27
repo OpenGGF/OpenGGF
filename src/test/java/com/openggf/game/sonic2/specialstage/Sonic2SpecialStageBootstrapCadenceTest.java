@@ -379,10 +379,10 @@ class Sonic2SpecialStageBootstrapCadenceTest {
         assertEquals(before.trackAnimator.speedChangePending(),
                 after.trackAnimator.speedChangePending());
         assertEquals(before.trackAnimator.stageComplete(), after.trackAnimator.stageComplete());
-        assertEquals(before.trackAnimator.orientationFlipped(),
-                after.trackAnimator.orientationFlipped());
-        assertEquals(before.trackAnimator.lastOrientationFrame(),
-                after.trackAnimator.lastOrientationFrame());
+        assertEquals(before.trackAnimator.nativeOrientationFlipped(),
+                after.trackAnimator.nativeOrientationFlipped());
+        assertEquals(before.trackAnimator.perspectiveFrame(),
+                after.trackAnimator.perspectiveFrame());
         assertEquals(Sonic2SpecialStageIntro.Phase.MESSAGE_FLYOUT,
                 after.intro.currentPhase());
         assertTrue(after.intro.specialStageStarted(),

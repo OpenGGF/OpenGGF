@@ -119,7 +119,8 @@ final class ShieldAnimationArtLifecycle
 
     /** The early returns in the three elemental shield Main routines precede animation. */
     static boolean elementalAnimationFrozen(com.openggf.sprites.playable.AbstractPlayableSprite player) {
-        return player.getInvincibleFrames() > 0 || player.getAnimationId() == 0x1C;
+        // Sonic_Transform (sonic3k.asm:23545-23546) sets Status_Invincible with no pickup timer.
+        return player.isSuperSonic() || player.getInvincibleFrames() > 0 || player.getAnimationId() == 0x1C;
     }
 
     void stepAnimation() {

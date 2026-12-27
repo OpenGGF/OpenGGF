@@ -172,11 +172,7 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
      * Triggers when player is 0-127 pixels to the left (Turtloid is slightly ahead/right).
      */
     private void updateMoving(AbstractPlayableSprite player) {
-        // Rider is the attack/shooting behavior. Once destroyed, keep base as
-        // a moving platform and skip the attack state machine.
-        if (rider == null) {
-            return;
-        }
+        // loc_379A0 (s2.asm:75029-75038) checks distance even after the rider dies.
 
         if (player == null) {
             return;
@@ -236,9 +232,7 @@ public class TurtloidBadnikInstance extends AbstractBadnikInstance
      * ROM: loc_37AF2 - allocates Obj98 projectile.
      */
     private void fireProjectile() {
-        if (rider == null) {
-            return;
-        }
+        // loc_379CA (s2.asm:75042-75049) fires from the body. Only the sprite write needs the rider.
 
         int shotX = currentX + SHOT_X_OFFSET;
         // loc_37AF2 (s2.asm:75175-75187) offsets the parent's position.

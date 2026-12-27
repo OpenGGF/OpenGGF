@@ -1,6 +1,9 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.sonic2.S2SpriteDataLoader;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.ObjectServices;
+import com.openggf.level.render.SpriteMappingFrame;
 
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.graphics.GLCommand;
@@ -32,10 +35,27 @@ import java.util.List;
  * No collision/physics (pure scenery).
  */
 public class BridgeStakeObjectInstance extends AbstractObjectInstance implements RewindRecreatable, ObjectVisualFacing.NonDirectional {
+    private transient SpriteMappingFrame groundEdge;
+
     // Obj1C is a scenery stake; placement mirroring preserves its native attachment geometry.
 
     public BridgeStakeObjectInstance(ObjectSpawn spawn, String name) {
         super(spawn, name);
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        int subtype = spawn.subtype() & 0xFF;
+        if ((subtype == 7 || subtype == 8) && services != null) {
+            // Obj1C_MapUnc_113D6 (s2.asm:24171) uses the mounted level patterns.
+            try {
+                var frames = S2SpriteDataLoader.loadStockMappingFrames(services.romReader(), 0x113D6);
+                groundEdge = frames.get(subtype - 7);
+            } catch (java.io.IOException failure) {
+                throw new java.io.UncheckedIOException(failure);
+            }
+        }
     }
 
     @Override
@@ -62,16 +82,34 @@ public class BridgeStakeObjectInstance extends AbstractObjectInstance implements
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        int subtype = spawn.subtype() & 0xFF;
+        if (subtype == 7 || subtype == 8) {
+            // Obj1C_InitData (s2.asm:24030-24031) uses palette 2 and resident level art.
+            var graphics = services().graphicsManager();
+            if (graphics != null && groundEdge != null) {
+                Sonic2LevelArtRenderer.draw(graphics, groundEdge, spawn.x(), spawn.y(), 2,
+                        (spawn.renderFlags() & 1) != 0, (spawn.renderFlags() & 2) != 0);
+            }
+            return;
+        }
+
         ObjectRenderManager renderManager = services().renderManager();
         if (renderManager == null) {
             return;
         }
 
-        int subtype = spawn.subtype() & 0xFF;
         PatternSpriteRenderer renderer;
         int frame;
 
         switch (subtype) {
+            case 0, 1, 3 -> {
+                renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.MTZ_BOLT_ROPE);
+                frame = subtype == 3 ? 2 : subtype;
+            }
+            case 0xA, 0xB, 0xC, 0xD, 0xE, 0xF, 0x10, 0x11, 0x12, 0x13, 0x14 -> {
+                renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.OOZ_OILFALL);
+                frame = subtype - 0xA;
+            }
             case 4 -> {  // HTZ left stake
                 renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.HTZ_LIFT);
                 frame = 3;
@@ -82,10 +120,6 @@ public class BridgeStakeObjectInstance extends AbstractObjectInstance implements
             }
             case 6 -> {  // HTZ connector (spawned by lift)
                 renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.HTZ_LIFT);
-                frame = 1;
-            }
-            case 7, 8 -> {  // Ground edge level-art stand-in until direct level-art mappings are available
-                renderer = renderManager.getBridgeRenderer();
                 frame = 1;
             }
             default -> {  // EHZ bridge stake (subtype 2) and others
@@ -100,6 +134,6 @@ public class BridgeStakeObjectInstance extends AbstractObjectInstance implements
 
         boolean hFlip = (spawn.renderFlags() & 0x1) != 0;
         boolean vFlip = (spawn.renderFlags() & 0x2) != 0;
-        renderer.drawFrameIndex(frame, spawn.x(), spawn.y(), hFlip, vFlip);
+        renderer.drawFrameIndex(frame, spawn.x(), spawn.y(), hFlip, vFlip, subtype == 3 ? 1 : -1);
     }
 }

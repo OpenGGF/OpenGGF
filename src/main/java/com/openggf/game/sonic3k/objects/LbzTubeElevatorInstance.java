@@ -276,7 +276,9 @@ public final class LbzTubeElevatorInstance extends AbstractObjectInstance
     }
 
     private void updateWaitPlayer() {
-        if (anyStateInPhase(2)) {
+        // LBZTubeElevator_WaitPlayer (sonic3k.asm:57977-57986) admits
+        // $0200 and $0202. A companion can board first but cannot start the tube.
+        if (p1.phase == 2 && (p2.phase == 0 || p2.phase == 2)) {
             state = STATE_START_SPIN;
             playRollingSfx();
             updateStartSpin();

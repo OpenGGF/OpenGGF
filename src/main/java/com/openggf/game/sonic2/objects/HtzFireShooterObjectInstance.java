@@ -13,14 +13,13 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 import java.util.logging.Logger;
 
 /**
  * HTZ Fire Shooter (Obj20, routines 0-6).
- * ROM Reference: s2.asm lines 48436-48535
+ * Obj20_Init through loc_23136 (s2.asm:48919-49001)
  *
  * A stationary fire source that periodically shoots paired fireballs.
  * Subtype encoding:
@@ -31,7 +30,7 @@ import java.util.logging.Logger;
  * ANIMATING (routine 2) -> FIRING (routine 4) -> COOLDOWN (routine 6) -> ANIMATING
  *
  * Animation script (Ani_obj20 anim 0): delay $B, frames 2, 3, then $FC (advance routine).
- * After firing, anim continues with frame 4, then changes to anim 1 (frame 5 looping).
+ * Frame 4 spans the shot, then $FD selects anim 1 (frame 5 looping).
  * On cooldown expiry, resets to anim 0.
  */
 public class HtzFireShooterObjectInstance extends AbstractObjectInstance implements RewindRecreatable, ObjectVisualFacing.Container {
@@ -42,7 +41,7 @@ public class HtzFireShooterObjectInstance extends AbstractObjectInstance impleme
     private static final int PRIORITY = 3;
 
     // Animation constants from Ani_obj20
-    private static final int ANIM_DELAY = 0x0B; // 11 ticks per frame in anim 0
+    private static final int ANIM_DELAY = 0x0B; // 12 ticks per frame including the load
     private static final int FIRE_TRIGGER_DURATION = 5; // ROM: cmpi.b #5,anim_frame_duration
 
     private enum State {
@@ -60,19 +59,13 @@ public class HtzFireShooterObjectInstance extends AbstractObjectInstance impleme
     private int animFrame;
     private int animTimer;
     private int cooldownTimer;
-    private boolean hasFired;
-
-    // Animation sequence tracking
-    // Anim 0: frames 2, 3, then advance state
-    // Anim 0 continued in FIRING: frame 4, then anim 1 (frame 5 looping)
-    private int animSequenceIndex;
 
     public HtzFireShooterObjectInstance(ObjectSpawn spawn) {
         super(spawn, "Fire Shooter");
         this.currentX = spawn.x();
         this.currentY = spawn.y();
 
-        // Decode subtype: ROM s2.asm:48464-48474
+        // Decode subtype from Obj20_Init (s2.asm:48930-48942)
         int subtype = spawn.subtype() & 0xFF;
         int vel = (subtype << 3) & 0x780;
         this.projectileVel = -vel;
@@ -85,10 +78,9 @@ public class HtzFireShooterObjectInstance extends AbstractObjectInstance impleme
         // Start in ANIMATING state (routine 2)
         this.state = State.ANIMATING;
         this.animFrame = 2;
-        this.animTimer = ANIM_DELAY;
+        // Obj20_Init falls through to loc_23076 and loads pose 2 on the first update.
+        this.animTimer = ANIM_DELAY + 1;
         this.cooldownTimer = reloadTime;
-        this.hasFired = false;
-        this.animSequenceIndex = 0;
     }
 
     @Override
@@ -98,7 +90,6 @@ public class HtzFireShooterObjectInstance extends AbstractObjectInstance impleme
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         switch (state) {
             case ANIMATING -> updateAnimating();
             case FIRING -> updateFiring();
@@ -106,73 +97,45 @@ public class HtzFireShooterObjectInstance extends AbstractObjectInstance impleme
         }
     }
 
-    /**
-     * Routine 2: Play anim 0 (frames 2, 3) then advance to FIRING.
-     */
     private void updateAnimating() {
-        animTimer--;
-        if (animTimer < 0) {
+        if (--animTimer >= 0) return;
+        if (animFrame == 2) {
+            animFrame = 3;
             animTimer = ANIM_DELAY;
-            animSequenceIndex++;
-            if (animSequenceIndex == 1) {
-                animFrame = 3;
-            } else {
-                // $FC in anim script: advance routine to FIRING
-                state = State.FIRING;
-                animFrame = 4;
-                animTimer = ANIM_DELAY;
-                hasFired = false;
-            }
+        } else {
+            // Anim_End_FC (s2.asm:30482-30489) advances the routine alone.
+            state = State.FIRING;
+            animTimer = 0;
         }
     }
 
-    /**
-     * Routine 4: Continue animation, fire projectiles when anim_frame_duration == 5.
-     * ROM: s2.asm:48483-48503
-     */
     private void updateFiring() {
-        // Check trigger condition: ROM checks anim_frame_duration == 5
-        if (!hasFired && animTimer == FIRE_TRIGGER_DURATION) {
+        // loc_23084 (s2.asm:48949-48968) tests the duration before animation.
+        if (animTimer == FIRE_TRIGGER_DURATION) {
             fireProjectiles();
-            hasFired = true;
-            // Advance to COOLDOWN (routine += 2)
             state = State.COOLDOWN;
             cooldownTimer = reloadTime;
-            // Switch to anim 1: frame 5 looping with delay $7F
-            animFrame = 5;
-            animTimer = 0x7F;
-            return;
         }
-
-        // Continue animation (frame 4 display)
-        animTimer--;
-        if (animTimer < 0) {
-            // Frame 4 done, switch to anim 1 (frame 5 looping)
-            animFrame = 5;
-            animTimer = 0x7F;
+        if (--animTimer < 0) {
+            animFrame = 4;
+            animTimer = ANIM_DELAY;
         }
     }
 
-    /**
-     * Routine 6: Countdown timer, then return to ANIMATING.
-     * ROM: s2.asm:48525-48535
-     */
     private void updateCooldown() {
-        // Continue anim 1 (frame 5 looping)
-        animTimer--;
-        if (animTimer < 0) {
-            animTimer = 0x7F;
-            // Frame stays at 5 (anim 1 loops)
-        }
-
-        cooldownTimer--;
-        if (cooldownTimer < 0) {
-            // Return to routine 2 with anim 0
-            // ROM: move.b #2,routine / move.w #(0<<8)|(1<<0),anim
+        // loc_2311E (s2.asm:48991-49001) restarts anim 0 on the underflow pass.
+        if (--cooldownTimer < 0) {
             state = State.ANIMATING;
             animFrame = 2;
             animTimer = ANIM_DELAY;
-            animSequenceIndex = 0;
+        } else if (animFrame == 4) {
+            // Anim_End_FD (s2.asm:30475-30481) selects script 1 on underflow.
+            // The following call loads pose 5, which loops until reload.
+            if (animTimer < 0) {
+                animFrame = 5;
+            } else {
+                animTimer--;
+            }
         }
     }
 

@@ -24,6 +24,61 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Whole ROM pieces, captured owner outputs and fixed H32 capacity, without GL. */
 class TestSonic2SpecialStageSpriteAssembly {
+    @Test
+    void ringAndShadowUseTheSameSignedOriginOnOppositeTurns() throws Exception {
+        // SSTrackSetOrientation sees $12 twice on successive straights, then flips for $84.
+        var layout = org.mockito.Mockito.mock(Sonic2SpecialStageDataLoader.class);
+        byte[] segments = new byte[16];
+        segments[1] = 14;
+        segments[3] = 16;
+        segments[14] = 3;
+        segments[15] = (byte) 0x84;
+        org.mockito.Mockito.when(layout.getLevelLayouts()).thenReturn(segments);
+        var track = new Sonic2TrackAnimator(layout);
+        track.initialize(0);
+
+        // One asymmetric ellipse. Feed the byte through the normal table decoder.
+        byte[] data = new byte[120];
+        for (int offset = 1; offset < 112; offset += 2) data[offset] = 112;
+        data[113] = 1;
+        data[114] = 96;
+        data[115] = (byte) 0xF8;
+        data[116] = (byte) 145;
+        data[117] = (byte) 182;
+        org.mockito.Mockito.when(layout.getPerspectiveData()).thenReturn(data);
+        var perspective = new Sonic2PerspectiveData();
+        perspective.load(layout);
+        var pool = new Sonic2SpecialStageSlotPool();
+        var objects = new Sonic2SpecialStageManager.Sonic2SpecialStageObjectManager(loader, pool);
+        var ring = new Sonic2SpecialStageRing();
+        ring.initialize(1, 0x40);
+        ring.attachNativeSlot(pool, pool.allocate(Kind.RING, 0x60, 3, 0, null));
+        ring.initializeNativeOwner();
+        objects.getActiveObjects().add(ring);
+        var renderer = assembly(32);
+        for (int i = 0; i <= 17; i++) {
+            track.drawTrackFrame(0);
+            track.drawTrackFrame(4);
+            boolean flipped = track.getEffectiveFlipState();
+            if (i == 0 || i == 17) {
+                ring.updateScreenPosition(perspective, track.getPerspectiveFrame(), flipped);
+                var groups = renderer.assemble(objects.nativeRenderStates(), TEAM, List.of(), 0, 0);
+                assertTrue(groups.stream().anyMatch(g -> !g.shadow()));
+                assertTrue(groups.stream().anyMatch(Sonic2SpecialStageSpriteAssembly.Group::shadow));
+                for (var group : groups) {
+                    var family = group.shadow() ? Sonic2SpecialStageRomMappings.Family.SHADOW
+                            : Sonic2SpecialStageRomMappings.Family.RING;
+                    int frame = group.shadow() ? ring.getNativeShadowMappingFrame() : ring.getMappingFrame();
+                    var mapping = loader.getNativeSpriteFrame(family, frame).pieces().getFirst();
+                    var drawn = group.geometry().getFirst().piece();
+                    // Angle $40 gives zero cosine and full sine. loc_35202 widens the shadow by 1/4.
+                    assertEquals(32 + (i == 0 ? 96 : 160) + mapping.xOffset(), drawn.x());
+                    assertEquals((group.shadow() ? 219 : 174) + mapping.yOffset(), drawn.y());
+                }
+            }
+        }
+    }
+
     private static Sonic2SpecialStageDataLoader loader;
     private static Rom sourceRom;
     private static final Sonic2SpecialStageSpriteAssembly.ArtBases ART =

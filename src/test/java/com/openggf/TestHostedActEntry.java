@@ -2,6 +2,7 @@ package com.openggf;
 
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
+import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.sonic2.OilSurfaceManager;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.graphics.GraphicsManager;
@@ -11,12 +12,15 @@ import com.openggf.mods.run.RunHost;
 import com.openggf.mods.run.RunInput;
 import com.openggf.mods.run.RunLevelStart;
 import com.openggf.mods.run.RunSpec;
+import com.openggf.mods.run.RunStep;
 import com.openggf.mods.scene.ModScene;
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneContext;
 import com.openggf.mods.scene.SceneKeys;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.tools.PresentationOffscreenTestContext;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import openggf.timeattack.TimeAttackRuntime;
 import openggf.timeattack.mp.LobbyAreas;
 import openggf.timeattack.ui.ViewInput;
@@ -35,6 +39,44 @@ import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 class TestHostedActEntry extends BossRushSceneFixture {
     private RunHandle handle;
     private boolean ready;
+
+    @Test @RequiresRom(SonicGame.SONIC_2)
+    void isolatedActRetryStartsOnTheFreshWalkFrame() throws Exception {
+        boot(false, List.of("s2"));
+        input.handleKeyEvent(right, GLFW_PRESS);
+        var starts = new java.util.ArrayList<Integer>();
+        var host = new RunHost() {
+            @Override public void afterStep(RunStep step) {
+                if (step.ordinal() == 0) starts.add(step.player().mappingFrame());
+            }
+        };
+        launch(new ModScene() {
+            @Override public void enter(SceneContext ctx) {
+                handle = ctx.gameplay().launch(new RunSpec("s2", 0, 0, "sonic",
+                        GameplayRunPolicy.isolatedAct()), host);
+            }
+            @Override public void draw(SceneContext ctx, SceneCanvas canvas) {}
+            @Override public void update(SceneContext ctx) {}
+        }, () -> !starts.isEmpty());
+        for (int i = 0; i < 35; i++) tick();
+        input.handleKeyEvent(jump, GLFW_PRESS);
+        tick();
+        assertTrue(player().getAir());
+        input.handleKeyEvent(jump, GLFW_RELEASE);
+        handle.retry();
+        advanceUntil(() -> starts.size() == 2, 200, "ordinary act retry");
+        assertEquals(List.of(15, 15), starts);
+    }
+
+    @Test @RequiresRom(SonicGame.SONIC_3K)
+    void launchBaseDeathReloadDropsTheOldFacingBeforeTheFirstStep() throws Exception {
+        var policy = TimeAttackRuntime.runPolicy();
+        start(new RunSpec("s3k", 6, 0, "sonic", policy));
+        steerStop(com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT);
+        advanceUntil(() -> player().getRenderHFlip(), 120, "face left");
+        new GameLoopContinueCoordinator(loop).startRespawn(policy, () -> fail("unexpected stock restart"));
+        assertFalse(player().getRenderHFlip());
+    }
 
     private void start(RunSpec spec) throws Exception {
         boot(false, List.of(spec.gameId()));

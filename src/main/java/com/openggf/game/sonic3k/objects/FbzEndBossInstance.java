@@ -355,7 +355,8 @@ public final class FbzEndBossInstance extends AbstractBossInstance
         attackRoundsLeft--;
         if (attackRoundsLeft >= 0) {
             armTrigger = true;
-            if (target != null) facingRight = (short) target.getCentreX() >= (short) state.x;
+            // Find_SonicTails (sonic3k.asm:178339-178361) leaves d0 zero on equality.
+            if (target != null) facingRight = (short) (state.x - target.getCentreX()) < 0;
         }
         if (attackRoundsLeft >= 0) return;
         timer = rotationTimer(resolveCharacter());

@@ -145,6 +145,26 @@ public class TestSuperStateController {
         }
     }
 
+    @Test
+    void anotherTransformationKeepsTheRemainingRingDelay() {
+        var sonic = new Sonic("sonic", (short) 100, (short) 100) {
+            int rings = 1;
+            @Override public int getRingCount() { return rings; }
+            @Override public void addRings(int delta) { rings += delta; }
+        };
+        var controller = new EligibleController(sonic, false);
+        assertTrue(controller.startTeamTransformation());
+        controller.update();
+        assertFalse(controller.isSuper(), "first drain used the last ring");
+
+        sonic.addRings(50);
+        assertTrue(controller.startTeamTransformation());
+        for (int frame = 0; frame < 60; frame++) controller.update();
+        assertEquals(50, sonic.getRingCount());
+        controller.update();
+        assertEquals(49, sonic.getRingCount());
+    }
+
     private static final class EligibleController extends SuperStateController {
         private final boolean airAbility;
         EligibleController(AbstractPlayableSprite player, boolean airAbility) {

@@ -104,10 +104,11 @@ class TestNativeCompetitionObjectStreaming {
                 lifetime(ObjectRoutineLifetime.Tail.MARK_OBJ_GONE_P1, 0x900, 0));
         var original = (Actor) f.manager.getActiveObjects().iterator().next();
         int respawn = original.getRespawnStateIndex();
+        ObjectManagerInternalAccess.writeSpawnLowBits(f.manager, original.getSpawn(), 0xFF, 9);
         original.centreX = 0x841;
         f.at(0, 0);
         assertTrue(f.manager.getActiveObjects().isEmpty());
-        assertEquals(0, f.manager.rewindSnapshottable().capture().placement().objState()[respawn] & 0x80);
+        assertEquals(9, f.manager.rewindSnapshottable().capture().placement().objState()[respawn] & 0xFF);
         for (int block = 1; block <= 3; block++) f.at(block, block);
         for (int block = 2; block >= 0; block--) f.at(block, block);
         assertEquals(1, f.manager.getActiveObjects().size());

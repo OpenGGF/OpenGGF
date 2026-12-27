@@ -537,6 +537,7 @@ public final class S3kCompetitionNativeHost implements S3kCompetitionScreen.Host
         players = List.copyOf(restored);
         players.forEach(player -> {
             player.setAnimator(animator);
+            player.bindMovementSound(this::playSfx);
             int slot = player.slot();
             player.setNativeDustWrites(new S3kCompetitionPlayer.NativeDustWrites() {
                 @Override public void setAnimation(int value) {

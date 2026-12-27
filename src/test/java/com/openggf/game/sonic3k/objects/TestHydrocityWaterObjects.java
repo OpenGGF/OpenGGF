@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestHydrocityWaterObjects {
     private final int savedBarBits = HCZBreakableBarState.getState();
     private TestablePlayableSprite player;
+    private List<TestablePlayableSprite> companions = List.of();
     private final Camera camera = new Camera(SonicConfigurationService.createStandalone());
     private final HCZWaterTunnelHandler.Snapshot saved = HCZWaterTunnelHandler.snapshot();
     private ObjectManager objects;
@@ -35,7 +36,7 @@ class TestHydrocityWaterObjects {
         HCZBreakableBarState.setState(0);
         var services = new TestObjectServices() {
             @Override public ObjectPlayerQuery playerQuery() {
-                return new ObjectPlayerQuery(() -> player, List::of);
+                return new ObjectPlayerQuery(() -> player, () -> companions);
             }
         }.withCamera(camera).withWaterSystem(new WaterSystem() {
             @Override public boolean hasWater(int zoneId, int actId) { return true; }
@@ -218,6 +219,32 @@ class TestHydrocityWaterObjects {
         step(1);
         assertNull(owner(12));
         assertTrue(fan.isDestroyedRespawnable());
+    }
+
+    @Test
+    void oneLargeBubbleRefillsBothPlayersOnTheSamePass() {
+        player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        var tails = new TestablePlayableSprite("tails", (short) 0, (short) 0);
+        companions = List.of(tails);
+        for (var actor : List.of(player, tails)) {
+            actor.setInWater(true);
+            actor.setCentreX((short) 128);
+            actor.setCentreY((short) 104);
+            actor.setXSpeed((short) 0x100);
+        }
+        var spawn = new ObjectSpawn(128, 128, 0x54, 2, 0, false, 128);
+        var bubble = objects.createDynamicObjectAtSlot(() -> new BubblerObjectInstance(spawn), 12);
+        for (int tick = 0; tick < 60; tick++) {
+            objects.update(0, player, companions, tick, false);
+            objects.refreshPostCameraRenderState();
+        }
+        assertEquals(96, bubble.getY());
+        assertEquals(0x100, tails.getXSpeed());
+        objects.update(0, player, companions, 60, false);
+        for (var actor : List.of(player, tails)) {
+            assertEquals(0, actor.getXSpeed());
+            assertEquals(35, actor.getMoveLockTimer());
+        }
     }
 
     @Test

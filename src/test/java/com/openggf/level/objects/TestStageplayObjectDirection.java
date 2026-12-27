@@ -142,7 +142,12 @@ class TestStageplayObjectDirection {
                     setField(field.get(object), "grabbed", true);
                 }
                 case "pole" -> { setField(object, "poleGrabbed", true); setField(object, "controlledPlayer", player); }
-                case "grab" -> setField(object, "player1Grabbed", true);
+                case "grab" -> {
+                    when(player.getCentreX()).thenReturn((short) 100);
+                    when(player.getCentreY()).thenReturn((short) 80);
+                    object.update(0, player);
+                    verify(player).setAnimationId(com.openggf.game.sonic2.constants.Sonic2AnimationIds.HANG2);
+                }
                 case "spring" -> {
                     var type = Class.forName(object.getClass().getName() + "$PlayerState");
                     var ctor = type.getDeclaredConstructor(); ctor.setAccessible(true);

@@ -250,8 +250,9 @@ public final class MushmeanieBadnikInstance extends AbstractS3kBadnikInstance
                 target = mainPlayer;
             }
         }
-        xVelocity = target != null && target.getCentreX() < currentX
-                ? -JUMP_X_SPEED : JUMP_X_SPEED;
+        // Set_VelocityXTrackSonic (sonic3k.asm:179418-179429) keeps negative d4 on an X tie.
+        facingLeft = target != null && (short) (currentX - target.getCentreX()) >= 0;
+        xVelocity = facingLeft ? -JUMP_X_SPEED : JUMP_X_SPEED;
     }
 
     private void updateJumping() {

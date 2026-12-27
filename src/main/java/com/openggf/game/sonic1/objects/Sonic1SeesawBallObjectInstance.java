@@ -481,16 +481,23 @@ public class Sonic1SeesawBallObjectInstance extends AbstractObjectInstance
         return 0;
     }
 
-    // ---- Position ----
+    // See_Spikeball_Setup (_incObj/5E SLZ Seesaw.asm:139-155) sets a 16x16
+    // hurt box. React_CheckHitboxOverlap (_incObj/Sonic ReactToItem.asm:136-166)
+    // centres it on obX/obY, including the position saved at frame start.
 
     @Override
     public int getX() {
-        return (xPos >> 16) - WIDTH_PIXELS;
+        return xPos >> 16;
     }
 
     @Override
     public int getY() {
-        return (yPos >> 16) - 0x0C;
+        return yPos >> 16;
+    }
+
+    @Override
+    public int getOnScreenHalfWidth() {
+        return WIDTH_PIXELS;
     }
 
     // ---- Rendering ----

@@ -230,13 +230,10 @@ public final class BuggernautBabyInstance extends AbstractObjectInstance impleme
         state = State.FREE_FLY;
         parentSlot = -1;
 
-        // Determine direction: fly AWAY from Player_1
-        int playerX = Integer.MAX_VALUE;
-        if (playerEntity instanceof AbstractPlayableSprite player && !player.getDead()) {
-            playerX = player.getCentreX();
-        }
-
-        if (currentX >= playerX) {
+        // Buggernaut_Baby_Flee (sonic3k.asm:183876-183888) compares P1's X word
+        // even on the death pass. Equality selects the rightward escape.
+        if (playerEntity instanceof AbstractPlayableSprite player
+                && (currentX & 0xFFFF) >= (player.getCentreX() & 0xFFFF)) {
             // Baby is to the right of or at player → fly right (positive X)
             xVelocity = FLEE_SPEED;
             facingLeft = false; // bset #0 → face right in ROM render_flags bit 0

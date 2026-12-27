@@ -14,6 +14,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnCoordinateZeroPairRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableArchetype;
 
 import java.util.List;
 
@@ -189,7 +190,14 @@ public class BubbleObjectInstance extends AbstractObjectInstance
         wobbleAngle = (wobbleAngle + 1) & 0xFF;
         displayX = baseX + (byte) romByte(fixedRomAddress(WOBBLE_DATA_ADDRESS) + wobbleIndex);
         // Native collect precedes ObjectMove AND the render-bit delete gate.
-        if (player != null && isBreathable()) checkPlayerCollision(player);
+        if (isBreathable()) {
+            // loc_1FB02 (s2.asm:45415-45422) tests both slots even if P1 started the pop.
+            if (player != null) checkPlayerCollision(player);
+            if (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite partner
+                    && partner != player) {
+                checkPlayerCollision(partner);
+            }
+        }
         if (routine == 6) {
             animateSprite();
             displayOrDelete(observedRomRenderOnScreen);
@@ -325,8 +333,7 @@ public class BubbleObjectInstance extends AbstractObjectInstance
      * but within 16 pixels. This is a downward-only collision box.
      */
     private void checkPlayerCollision(AbstractPlayableSprite player) {
-        // Only interact if player is underwater
-        if (!player.isInWater()) {
+        if (player.isTouchResponseSuppressedByObjectControl()) {
             return;
         }
 
@@ -354,12 +361,12 @@ public class BubbleObjectInstance extends AbstractObjectInstance
         if (playerX > bubbleLeft && playerX <= bubbleRight &&
             playerY > displayY && playerY <= displayY + COLLISION_HALF_HEIGHT) {
 
-            // Player touched the bubble - restore air
-            player.replenishAir();
-
-            // ROM also clears player velocity and locks movement for 35 frames
-            // (lines 44966-44998), but this requires additional player state access
-            // which we defer to replenishAir() for minimal invasiveness
+            // loc_1FBA8 (s2.asm:45450-45463) restores Tails' radii but retains Roll.
+            if (PlayableArchetype.isTails(player)) {
+                player.replenishAirPreservingRollingStatus();
+            } else {
+                player.replenishAir();
+            }
 
             // Play inhaling sound
             try {

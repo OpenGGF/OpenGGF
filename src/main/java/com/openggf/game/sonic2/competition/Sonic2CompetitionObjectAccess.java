@@ -7,7 +7,7 @@ import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.audio.Sonic2SmpsConstants;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
-import com.openggf.sprites.NativePositionOps;
+import com.openggf.game.sonic2.objects.MonitorObjectInstance;
 
 /** Internal native object consumers; ordinary campaign awards never pass through this port. */
 public final class Sonic2CompetitionObjectAccess {
@@ -38,7 +38,7 @@ public final class Sonic2CompetitionObjectAccess {
         int lives = session.gameState(slot).getLives();
         session.awardMonitor(slot, content);
         switch (content) {
-            case 0, 3 -> hurtFromMonitor(services, player, sourceX, vIntRunCount);
+            case 0, 3 -> MonitorObjectInstance.hurtFromMonitor(services, player, sourceX, vIntRunCount);
             case 1, 2 -> services.playMusic(GameMusic.EXTRA_LIFE);
             case 4 -> {
                 // REV01 super_ring reaches ChkPlayer_1up instead of the ring mailbox at a threshold.
@@ -65,17 +65,5 @@ public final class Sonic2CompetitionObjectAccess {
             case 8 -> host(services).requestTeleport(session);
             default -> { }
         }
-    }
-
-    private static void hurtFromMonitor(ObjectServices services, AbstractPlayableSprite player,
-                                        int sourceX, int vIntRunCount) {
-        // Touch_ChkHurt2 (s2.asm:29494-29516) gates routine >=4 before undoing
-        // this tick's Y step. HurtCharacter owns shield/rings/death and knockback.
-        if (player.getInvulnerable() || player.getDead() || player.isDrowningPreDeath()) return;
-        NativePositionOps.addYPos16_16(player, -(player.getYSpeed() << 8));
-        boolean hadRings = player.getRingCount() > 0;
-        if (hadRings && !player.hasShield() && !player.suppressesLostRingSpawnOnHurt())
-            services.spawnLostRings(player, vIntRunCount);
-        player.applyHurtOrDeath(sourceX, false, hadRings);
     }
 }

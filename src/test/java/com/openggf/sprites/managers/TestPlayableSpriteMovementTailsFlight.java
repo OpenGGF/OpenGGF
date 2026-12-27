@@ -44,6 +44,27 @@ class TestPlayableSpriteMovementTailsFlight {
         prepareReleasedAirJump(tails);
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {7, 8})
+    void jumpActivationUsesCurrentSoundTick(int frame) throws Exception {
+        var sprites = com.openggf.game.GameServices.sprites();
+        sprites.setFrameCounter(frame);
+        tails.setCentreX((short) 100);
+        tails.setCentreY((short) 100);
+        tails.setYSpeed((short) -0x180);
+        var timeline = com.openggf.game.GameServices.audio().commandTimeline();
+        timeline.clear();
+
+        repressJump(movement);
+
+        assertEquals(240, tails.getDoubleJumpProperty() & 0xFF);
+        assertEquals(frame == 8 ? 1 : 0, timeline.entryCount());
+        if (frame == 8) {
+            var sound = (com.openggf.audio.rewind.AudioCommand.PlaySfx) timeline.entries().get(0).command();
+            assertEquals(com.openggf.audio.GameSound.TAILS_FLYING.name(), sound.sfxName());
+        }
+    }
+
     @Test
     void nativeS3kMainTailsActivatesFlightOnAirborneJumpRepress() throws Exception {
         repressJump(movement);

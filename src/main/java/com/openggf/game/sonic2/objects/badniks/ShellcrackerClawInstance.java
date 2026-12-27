@@ -153,7 +153,7 @@ public class ShellcrackerClawInstance extends AbstractObjectInstance
         }
         // ROM: loc_381AC checks parent alive before processing sub-states
         if (state != State.FALLING && !checkParentAlive()) {
-            // Parent died - now in FALLING state, process it
+            return; // loc_381D0 (s2.asm:75812-75815) only installs the new routine.
         }
         switch (state) {
             case INITIAL_DELAY -> updateInitialDelay();
@@ -252,9 +252,10 @@ public class ShellcrackerClawInstance extends AbstractObjectInstance
      * Routine 4 (loc_38280): Parent died - fall with gravity and delete.
      */
     private void updateFalling() {
+        // ObjectMoveAndFall (s2.asm:30164-30180) moves before adding gravity.
         // ObjectMoveAndFall
-        yVelocity += GRAVITY;
         applyVelocity();
+        yVelocity += GRAVITY;
 
         timer--;
         if (timer < 0) {

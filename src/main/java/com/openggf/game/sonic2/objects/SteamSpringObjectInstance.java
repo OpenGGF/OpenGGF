@@ -268,12 +268,12 @@ public class SteamSpringObjectInstance extends AbstractObjectInstance
         player.setAnimationId(Sonic2AnimationIds.SPRING);
 
         // ROM: move.b #2,routine(a1)
-        // Engine handles this through state management
+        // loc_26798 (s2.asm:52605-52636) exits hurt and writes inertia only on a twirl.
+        player.setHurt(false);
 
         // ROM: move.b #0,spindash_flag(a1)
         player.setSpindash(false);
 
-        player.setGSpeed((short) 0);
         player.setSpringing(SpringBounceHelper.CONTROL_LOCK_FRAMES);
 
         // ROM: move.b subtype(a0),d0 / bpl.s + / move.w #0,x_vel(a1)

@@ -18,6 +18,19 @@ import java.util.function.Supplier;
 
 /** Internal native gameplay seams; deliberately outside the creator API. */
 public final class ObjectManagerInternalAccess {
+    /**
+     * Object-owned bits for the original placement, or zero if untracked.
+     * Moving objects must pass their placement spawn, not a live position copy.
+     */
+    public static int readSpawnLowBits(ObjectManager manager, ObjectSpawn spawn) {
+        return manager == null ? 0 : manager.placement.readSpawnLowBits(spawn);
+    }
+
+    /** Replace only selected object bits. The spawner owns bit 7. */
+    public static void writeSpawnLowBits(ObjectManager manager, ObjectSpawn spawn, int mask, int value) {
+        if (manager != null) manager.placement.writeSpawnLowBits(spawn, mask, value);
+    }
+
     /** An admission whose animation starts without clearing a previous first step. */
     public interface AnimationStepReceiver {
         void inheritAnimationStep(int remainingTicks);
@@ -276,6 +289,12 @@ public final class ObjectManagerInternalAccess {
         manager.executeObjectPass(cameraX, player, sidekicks, touchFrameCounter,
                 enableTouchResponses, false, false, null);
     }
+
+    /** Full-solid underside behaviour once the vertical collision axis has won. */
+    public enum GroundedSquash { KILL_TO_EDGE }
+
+    /** A wall whose bottom contact only stops upward motion, even for a grounded player. */
+    public interface NonCrushingUnderside {}
 
     /** An ordinary world can replace the dynamic slots' routines with retained display. */
     @FunctionalInterface

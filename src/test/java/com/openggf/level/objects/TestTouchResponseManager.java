@@ -12,6 +12,7 @@ import com.openggf.game.sonic3k.objects.CnzMinibossSparkInstance;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import com.openggf.game.rules.GameRules;
+import com.openggf.game.sonic1.objects.Sonic1SeesawBallObjectInstance;
 import com.openggf.game.sonic2.objects.bosses.Sonic2MCZBossInstance;
 import com.openggf.game.sonic3k.objects.AizEndBossInstance;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
@@ -1016,6 +1017,25 @@ public class TestTouchResponseManager {
     }
 
     @Test
+    void starLightSpikeballHurtsAtItsRightEdgeAndMissesBeyondTheLeftEdge() {
+        setupTableSize(0x0B, 8, 8);
+        var ball = new Sonic1SeesawBallObjectInstance(null, 120, 112, false);
+        objectManager.addDynamicObject(ball);
+        ball.snapshotTouchResponseState();
+        ball.refreshPostCameraRenderState();
+        assertEquals(112, ball.getPreUpdateCollisionY());
+        assertEquals(112, ball.getCollisionY());
+        when(player.getGameRules()).thenReturn(GameRules.SONIC_1);
+        when(player.getCentreX()).thenReturn((short) 140);
+        var controller = new ObjectTouchResponseController(objectManager, table);
+        controller.update(player, 1, true);
+        verify(player, never()).applyHurtOrDeath(anyInt(), any(DamageCause.class), anyBoolean());
+        when(player.getCentreX()).thenReturn((short) 170);
+        controller.update(player, 2, false);
+        verify(player).applyHurtOrDeath(eq(160), any(DamageCause.class), anyBoolean());
+    }
+
+    @Test
     public void testPlayerHurtWhenNotAttacking() {
         when(player.getRolling()).thenReturn(false);
         when(player.getSpindash()).thenReturn(false);
@@ -1125,6 +1145,19 @@ public class TestTouchResponseManager {
         objectManager.update(0, player, List.of(), 1);
 
         verify(player, never()).applyHurtOrDeath(anyInt(), any(DamageCause.class), anyBoolean());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"1,164,true", "1,180,false", "3,164,false"})
+    void unshieldedGlideReflectsOnlyOnBodyContact(int flag, int x, boolean expected) {
+        Knuckles knuckles = mockKnucklesTouchPlayer(GameRules.SONIC_3K);
+        when(knuckles.getDoubleJumpFlag()).thenReturn(flag);
+        var shot = new MockShieldTouchObject(x, 112, 0x98, 8);
+        setupTableSize(0x18, 4, 4);
+        objectManager.addDynamicObject(shot);
+        objectManager.update(0, knuckles, List.of(), 1);
+        assertEquals(expected, shot.wasShieldDeflected);
+        if (expected) verify(knuckles, never()).applyHurtOrDeath(anyInt(), any(DamageCause.class), anyBoolean());
     }
 
     @Test

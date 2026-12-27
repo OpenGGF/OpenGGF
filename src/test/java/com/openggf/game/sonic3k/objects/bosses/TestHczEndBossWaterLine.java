@@ -20,6 +20,41 @@ class TestHczEndBossWaterLine {
     }
 
     @Test
+    void remainingBladesDriftOnePixelPerPassThroughRewind() {
+        var harness = RewindRoundTripHarness.build(GameId.S3K);
+        var objects = harness.objectManager();
+        var boss = objects.createDynamicObject(() -> new HczEndBossInstance(
+                new ObjectSpawn(0x4080, 0x770, Sonic3kObjectIds.HCZ_END_BOSS, 0, 0, false, 0)));
+        var middle = objects.createDynamicObject(() -> new HczEndBossBlade(boss, 2, 27, 10));
+        var top = objects.createDynamicObject(() -> new HczEndBossBlade(boss, 4, 19, 10));
+        for (var blade : List.of(middle, top)) blade.update(1, null);
+        boss.setBladeFireSignal(true);
+        for (var blade : List.of(middle, top)) blade.update(2, null);
+        boss.clearBladeFireSignal();
+        for (var blade : List.of(middle, top)) blade.update(3, null);
+        int direction = boss.isFacingRight() ? -1 : 1;
+        int x = boss.getState().x;
+        int y = boss.getState().y;
+        int middleSlot = middle.getSlotIndex();
+        for (int i = 1; i <= 8; i++) {
+            if (i == 5) {
+                harness.roundTrip();
+                var blades = objects.activeObjectsOfType(HczEndBossBlade.class);
+                assertEquals(2, blades.size());
+                middle = blades.stream().filter(b -> b.getSlotIndex() == middleSlot).findFirst().orElseThrow();
+                top = blades.stream().filter(b -> b.getSlotIndex() != middleSlot).findFirst().orElseThrow();
+            }
+            middle.update(3 + i, null);
+            top.update(3 + i, null);
+            assertEquals(x + direction * (27 + i), middle.getX());
+            assertEquals(y + 10 + i, middle.getY());
+            assertEquals(x + direction * (19 + i), top.getX());
+            assertEquals(y + 10, top.getY());
+        }
+        assertEquals(3, objects.activeObjectsOfType(HczEndBossBlade.class).size());
+    }
+
+    @Test
     void onlyTheBottomChuteCreatesWaterLineChildrenAndTheyFollowItsLifetime() {
         var harness = RewindRoundTripHarness.build(GameId.S3K);
         var objects = harness.objectManager();

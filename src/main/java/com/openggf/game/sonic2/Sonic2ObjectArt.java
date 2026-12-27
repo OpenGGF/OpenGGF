@@ -460,6 +460,20 @@ public class Sonic2ObjectArt {
         return new ObjectSpriteSheet(patterns, mappings, 0, 1);
     }
 
+    // Obj1C_InitData (s2.asm:24022-24043) uses both oil tables in subtype order.
+    ObjectSpriteSheet loadOilfallSheet() {
+        Pattern[] patterns = safeLoadNemesisPatterns(Sonic2Constants.ART_NEM_OILFALL2_ADDR, "Oilfall2");
+        if (patterns.length == 0) return null;
+        var frames = new ArrayList<>(loadMappingFrames(address(reader, 0x11406), 6));
+        frames.addAll(loadMappingFrames(address(reader, 0x114AE), 5));
+        return new ObjectSpriteSheet(patterns, frames, 2, 1);
+    }
+
+    ObjectSpriteSheet loadBoltRopeSheet() {
+        return buildArtSheetFromRom(Sonic2Constants.ART_NEM_BOLT_END_ROPE_ADDR,
+                address(reader, 0x11552), 2, 1, 3);
+    }
+
     public ObjectSpriteSheet loadBridgeSheet() {
         return buildArtSheetFromRom(Sonic2Constants.ART_NEM_BRIDGE_ADDR,
                 address(reader, Sonic2Constants.MAP_UNC_BRIDGE_ADDR), 2, 1);
@@ -1967,7 +1981,7 @@ public class Sonic2ObjectArt {
         if (patterns.length == 0) {
             return null;
         }
-        List<SpriteMappingFrame> mappings = loadMappingFrames(Sonic2Constants.MAP_UNC_MTZ_FLOOR_SPIKE_ADDR);
+        List<SpriteMappingFrame> mappings = S2SpriteDataLoader.loadStockMappingFrames(reader, Sonic2Constants.MAP_UNC_MTZ_FLOOR_SPIKE_ADDR);
         // Palette line 1: make_art_tile(ArtTile_ArtNem_MtzSpike,1,0)
         return new ObjectSpriteSheet(patterns, mappings, 1, 1);
     }
@@ -1983,7 +1997,7 @@ public class Sonic2ObjectArt {
         if (patterns.length == 0) {
             return null;
         }
-        List<SpriteMappingFrame> mappings = loadMappingFrames(Sonic2Constants.MAP_UNC_MTZ_FLOOR_SPIKE_ADDR);
+        List<SpriteMappingFrame> mappings = S2SpriteDataLoader.loadStockMappingFrames(reader, Sonic2Constants.MAP_UNC_MTZ_FLOOR_SPIKE_ADDR);
         // Palette line 3: make_art_tile(ArtTile_ArtNem_MtzSpikeBlock,3,0)
         return new ObjectSpriteSheet(patterns, mappings, 3, 1);
     }
@@ -1994,14 +2008,8 @@ public class Sonic2ObjectArt {
      * Frames 0-3 from Map_obj68: directional spikes (Up, Right, Down, Left).
      */
     public ObjectSpriteSheet loadMTZSpikeSheet() {
-        Pattern[] patterns = safeLoadNemesisPatterns(
-                Sonic2Constants.ART_NEM_MTZ_SPIKE_ADDR, "MtzSpike");
-        if (patterns.length == 0) {
-            return null;
-        }
-        List<SpriteMappingFrame> mappings = loadMappingFrames(address(reader, Sonic2Constants.MAP_UNC_MTZ_SPIKE_ADDR));
-        // Palette line 1: make_art_tile(ArtTile_ArtNem_MtzSpike,1,0)
-        return new ObjectSpriteSheet(patterns, mappings, 1, 1);
+        // Obj68_Init (s2.asm:53728-53746) shares Obj6D's spike art and directional maps.
+        return loadMTZFloorSpikeSheet();
     }
 
     /**
@@ -2394,8 +2402,11 @@ public class Sonic2ObjectArt {
         // Anim 2: Raised - spring visually moves up when player passes below in tube
         // ROM: byte_29777: dc.b $5, 1, 2, 2, 2, 4, $FD, 0
         // Frames 1 and 2 show the spring at Y offset -32 (16 pixels higher than normal)
-        set.addScript(2, new SpriteAnimationScript(0x05, List.of(1, 2, 2, 2, 4),
-                SpriteAnimationEndAction.SWITCH, 0));
+        // Ani_obj7B (s2.asm:56617-56626) shares one script between both requests.
+        var raised = new SpriteAnimationScript(0x05, List.of(1, 2, 2, 2, 4),
+                SpriteAnimationEndAction.SWITCH, 0);
+        set.addScript(2, raised);
+        set.addScript(3, raised);
 
         return set;
     }
@@ -3116,16 +3127,15 @@ public class Sonic2ObjectArt {
         int eggpodOffset = Sonic2Constants.ART_TILE_EGGPOD_4 - Sonic2Constants.ART_TILE_MTZ_BOSS;
 
         // Create combined array
+        // PlrList_MtzBoss (s2.asm:89849-89852) loads the
+        // two four-tile exhaust frames immediately after the pod.
+        Pattern[] jets = safeLoadNemesisPatterns(Sonic2Constants.ART_NEM_EGGPOD_JETS_ADDR, "EggpodJets");
+        int jetOffset = Sonic2Constants.ART_TILE_EGGPOD_JETS_2 - Sonic2Constants.ART_TILE_MTZ_BOSS;
         int combinedSize = Math.max(bossPatterns.length, eggpodOffset + eggpodPatterns.length);
-        Pattern[] combined = new Pattern[combinedSize];
-
-        // Copy MTZ boss patterns at base
+        Pattern[] combined = new Pattern[Math.max(combinedSize, jetOffset + jets.length)];
+        System.arraycopy(eggpodPatterns, 0, combined, eggpodOffset, eggpodPatterns.length);
         System.arraycopy(bossPatterns, 0, combined, 0, bossPatterns.length);
-
-        // Copy Eggpod patterns at offset $184 (388)
-        for (int i = 0; i < eggpodPatterns.length && (eggpodOffset + i) < combinedSize; i++) {
-            combined[eggpodOffset + i] = eggpodPatterns[i];
-        }
+        System.arraycopy(jets, 0, combined, jetOffset, jets.length);
 
         List<SpriteMappingFrame> mappings = loadMappingFrames(address(reader, Sonic2Constants.MAP_UNC_MTZ_BOSS_ADDR));
         return new ObjectSpriteSheet(combined, mappings, 0, 0);

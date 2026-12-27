@@ -147,6 +147,8 @@ public final class BlasterBadnikInstance extends AbstractS3kBadnikInstance
             xVelocity = 0;
             state = State.WAIT_TURN;
             waitTimer = 0x20;
+            // loc_89512 (sonic3k.asm:186560-186565) still runs Obj_Wait after the ledge callback.
+            updateTurnWait();
             return;
         }
         currentY += floor.distance();
@@ -287,7 +289,7 @@ public final class BlasterBadnikInstance extends AbstractS3kBadnikInstance
 
     private void finishCoarseCull() {
         if (tryServices() != null && services().camera() != null
-                && isCoarseXOutOfRange(currentX, services().camera().getX(), 0x280)) {
+                && isCoarseXOutOfRange(currentX, services().camera().getX(), coarseXCullRange())) {
             ObjectLifetimeOps.destroyRespawnableOffscreen(this);
         }
     }

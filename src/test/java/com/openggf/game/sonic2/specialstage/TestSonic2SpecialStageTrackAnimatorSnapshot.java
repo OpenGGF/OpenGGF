@@ -48,8 +48,8 @@ class TestSonic2SpecialStageTrackAnimatorSnapshot {
         set(animator, "speedFactor", 9);
         set(animator, "speedChangePending", true);
         set(animator, "stageComplete", true);
-        set(animator, "orientationFlipped", true);
-        set(animator, "lastOrientationFrame", 12);
+        set(animator, "nativeOrientationFlipped", true);
+        set(animator, "perspectiveFrame", 12);
 
         Sonic2SpecialStageSnapshot.TrackAnimatorSnapshot snapshot =
                 animator.captureRewindSnapshot();
@@ -63,8 +63,8 @@ class TestSonic2SpecialStageTrackAnimatorSnapshot {
         set(animator, "speedFactor", 1);
         set(animator, "speedChangePending", false);
         set(animator, "stageComplete", false);
-        set(animator, "orientationFlipped", false);
-        set(animator, "lastOrientationFrame", -1);
+        set(animator, "nativeOrientationFlipped", false);
+        set(animator, "perspectiveFrame", -1);
 
         animator.restoreRewindSnapshot(snapshot);
 
@@ -77,8 +77,8 @@ class TestSonic2SpecialStageTrackAnimatorSnapshot {
         assertEquals(9, get(animator, "speedFactor"));
         assertEquals(true, get(animator, "speedChangePending"));
         assertEquals(true, get(animator, "stageComplete"));
-        assertEquals(true, get(animator, "orientationFlipped"));
-        assertEquals(12, get(animator, "lastOrientationFrame"));
+        assertEquals(true, get(animator, "nativeOrientationFlipped"));
+        assertEquals(12, get(animator, "perspectiveFrame"));
 
         byte[] liveLayout = (byte[]) get(animator, "stageLayout");
         assertArrayEquals(snapshot.stageLayout(), liveLayout);

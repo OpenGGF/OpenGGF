@@ -351,10 +351,10 @@ public abstract class SuperStateController {
 
     /**
      * Initial value of the ROM-owned ring-drain counter when transformation starts.
-     * S2 leaves its counter untouched, so the reset value of zero is authoritative.
+     * S2 leaves the counter untouched, including the value held after reversion.
      */
     protected int getInitialRingDrainCounter() {
-        return 0;
+        return ringDrainCounter;
     }
 
     /**
@@ -454,11 +454,10 @@ public abstract class SuperStateController {
         // instead left the transform frame on the normal constants, an ordinary
         // $18 step rather than the ROM's $60.
         PlayableSpriteInternalAccess.installSuperPhysicsProfile(player, this, getSuperProfile());
-        // S2 Sonic_CheckGoSuper does NOT write Super_Sonic_frame_count, so the
-        // first Sonic_Super pass decrements whatever it already held -- zero --
-        // and drains a ring on the transformation frame itself before reloading
-        // 60 (:37510-37512). Other games override the ROM-owned seed when their
-        // transform routine explicitly writes the counter.
+        // Sonic_CheckGoSuper (s2.asm:37456-37505) leaves the existing countdown alone.
+        // Sonic_Super (s2.asm:37506-37517) drains immediately on the first transformation
+        // from zero. A later transformation can inherit the 60 reloaded on the last ring.
+        // Games that write a seed override the initial value.
         ringDrainCounter = getInitialRingDrainCounter();
     }
 

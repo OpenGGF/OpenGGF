@@ -1076,6 +1076,9 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
         int camMaxY = camera.getMaxY() & 0xFFFF;
         if ((camera.getY() & 0xFFFF) == camMaxY && (camera.getMinY() & 0xFFFF) != camMaxY) {
             camera.setMinY((short) camMaxY);
+            // loc_515B4 (sonic3k.asm:106745-106751) arms the release.
+            // It waits at $1E0 until retreat writes $1DF.
+            quakeCeiling = QuakeCeiling.RELEASE;
         }
         int camMinX = camera.getMinX() & 0xFFFF;
         if ((camera.getX() & 0xFFFF) > camMinX) {
@@ -2234,12 +2237,9 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
             advanceChunkEventMutation();
             return;
         }
-        camera().setMinX((short) DEFAULT_CAMERA_MIN_X);
-        camera().setMinXTarget((short) DEFAULT_CAMERA_MIN_X);
+        // MGZ2_ChunkEvent2_3 (sonic3k.asm:106909-106916) releases
+        // only the right edge. The quake still owns the left edge.
         camera().setMaxX((short) DEFAULT_CAMERA_MAX_X);
-        camera().setMaxXTarget((short) DEFAULT_CAMERA_MAX_X);
-        gradualUnlockDirection = GRADUAL_UNLOCK_NONE;
-        gradualUnlockAccumulator = 0;
         chunkEventRoutine = CHUNK_EVENT_DONE;
     }
 

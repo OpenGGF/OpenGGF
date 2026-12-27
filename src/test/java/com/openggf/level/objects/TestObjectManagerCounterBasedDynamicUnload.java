@@ -193,6 +193,22 @@ public class TestObjectManagerCounterBasedDynamicUnload {
     }
 
     @Test
+    void maskedUpdatesKeepTheLiveCounterAndIgnoreUntrackedNeighbours() {
+        var loose = new ObjectSpawn(0x100, 0x100, 0x56, 0, 0, false, 0x0100, 0);
+        var saved = new ObjectSpawn(0x120, 0x100, 0x56, 0, 0, true, 0x0100, 1);
+        startCounterLayout(List.of(loose, saved));
+        ObjectManagerInternalAccess.writeSpawnLowBits(objectManager, saved, 0xFF, 0x42);
+        ObjectManagerInternalAccess.writeSpawnLowBits(objectManager, saved, 0x0F, 0x09);
+        ObjectManagerInternalAccess.writeSpawnLowBits(objectManager, loose, 0xFF, 0xFF);
+        assertEquals(0, ObjectManagerInternalAccess.readSpawnLowBits(objectManager, loose));
+        assertEquals(0x49, ObjectManagerInternalAccess.readSpawnLowBits(objectManager, saved));
+        assertTrue(objectManager.isSpawnStateBitSet(saved, 7));
+        objectManager.postCameraPlacementUpdate(0x200);
+        objectManager.postCameraPlacementUpdate(0x180);
+        assertEquals(0x49, ObjectManagerInternalAccess.readSpawnLowBits(objectManager, saved));
+    }
+
+    @Test
     void returningToTheOriginDoesNotLoadTheFirstEntryTwice() {
         var origin = new ObjectSpawn(0, 0x0100, 0x5C, 0, 0, false, 0x0100, 0);
         var next = new ObjectSpawn(1, 0x0100, 0x56, 0, 0, false, 0x0100, 1);

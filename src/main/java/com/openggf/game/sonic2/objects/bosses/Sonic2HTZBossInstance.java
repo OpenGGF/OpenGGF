@@ -90,22 +90,14 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
     // Animation frame indices (from ROM Ani_obj52 / Obj52_MapUnc_302BC)
     /** Main boss body frame (ROM: frame 1) */
     private static final int FRAME_BODY = 1;
-    /** Eye frame 1 - open (ROM: frame 2, tile $83) */
-    private static final int FRAME_EYE_OPEN = 2;
-    /** Eye frame 2 - closed (ROM: frame 3, tile $85) */
-    private static final int FRAME_EYE_CLOSED = 3;
     /** Defeated body frame (ROM: frame 16, smaller cockpit top) */
     private static final int FRAME_DEFEATED = 16;
 
-    // Eye animation constants (ROM: Boss_AnimationArray - frames 2,3 with delay 6)
-    private static final int EYE_ANIM_DELAY = 6;
-
-    // Flame spreading animation (ROM: Ani_obj52 chain anim 1→2→3→4)
-    // Mapping frames 4-11 show the flame progressively extending from the nozzle.
+    // Ani_obj52 (s2.asm:64814-64831) starts the single child with frames 2 and 3.
     // Each pair has increasing duration (speed+1 ticks per frame).
-    private static final int[] FLAME_FRAMES =    {4,  5,  6,  7,  8,  9, 10, 11};
-    private static final int[] FLAME_DURATIONS = {3,  3,  4,  4,  5,  5,  6,  6};
-    private static final int FLAME_LOOP_START = 6; // Loop back to frames 10,11
+    private static final int[] FLAME_FRAMES =    {2,  3,  4,  5,  6,  7,  8,  9, 10, 11};
+    private static final int[] FLAME_DURATIONS = {2,  2,  3,  3,  4,  4,  5,  5,  6,  6};
+    private static final int FLAME_LOOP_START = 8; // Loop back to frames 10,11
 
     // Internal state
     private int actionTimer;
@@ -113,10 +105,6 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
     private int sineCounter;
     private int currentVIntRunCount;
     private boolean defeatFleeStarted;
-
-    // Child sprite state for eye animation (ROM: sub2_* fields, Boss_AnimationArray)
-    private int eyeAnimTimer;
-    private int eyeFrame;
 
     // Flame spreading animation state
     private boolean flameActive;
@@ -159,11 +147,6 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
         defeatTimer = 0;
         defeatFleeStarted = false;
 
-        // Initialize eye animation (ROM: Boss_AnimationArray, sub2_mapframe)
-        // ROM: move.b #2,sub2_mapframe(a0) - starts with eye open
-        eyeFrame = FRAME_EYE_OPEN;
-        eyeAnimTimer = EYE_ANIM_DELAY;
-
         // Flame starts inactive
         flameActive = false;
         flameAnimIndex = 0;
@@ -180,17 +163,6 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
         if (state.routineSecondary == INITIALIZE) {
             state.routineSecondary = SUB0_RISING;
             return;
-        }
-
-        // Update eye animation (ROM: Boss_AnimationArray cycles frames 2,3 with delay 6)
-        // ROM: s2.asm:63671-63676 - Boss_AnimationArray setup
-        if (!state.defeated) {
-            eyeAnimTimer--;
-            if (eyeAnimTimer <= 0) {
-                eyeAnimTimer = EYE_ANIM_DELAY;
-                // Toggle between eye open (frame 2) and closed (frame 3)
-                eyeFrame = (eyeFrame == FRAME_EYE_OPEN) ? FRAME_EYE_CLOSED : FRAME_EYE_OPEN;
-            }
         }
 
         switch (state.routineSecondary) {
@@ -258,7 +230,7 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
         if (!flameActive) {
             flameActive = true;
             flameAnimIndex = 0;
-            flameAnimTimer = FLAME_DURATIONS[0];
+            flameAnimTimer = FLAME_DURATIONS[0] + 1;
         }
 
         updateFlameAnimation();
@@ -285,10 +257,7 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
         // ROM: move.b #0,(Boss_CollisionRoutine).w - disable collision
         // (Collision is disabled via getCollisionFlags() for this state)
 
-        // Continue flame animation during the hover-before-descent phase
-        if (flameActive) {
-            updateFlameAnimation();
-        }
+        flameActive = false; // Obj52_Mobile_BeginLower clears the child count
 
         // Decrement timer
         actionTimer--;
@@ -356,18 +325,20 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
      * ROM: Obj52_Mobile_Defeated (s2.asm:64620-64685)
      */
     private void updateDefeated() {
+        // Obj52_Mobile_Defeated (s2.asm:64685-64712) checks the decremented
+        // timer for the damaged picture but uses the VInt clock for both effects.
         defeatTimer--;
 
         if (defeatTimer >= 0) {
             // Explosion phase
-            if (defeatTimer % 8 == 0) {
+            if ((currentVIntRunCount & 7) == 0) {
                 spawnDefeatExplosion();
             }
 
             // Switch to explosion frame at 30 frames remaining
             // ROM: cmpi.w #$1E,(Boss_Countdown).w
-            if (defeatTimer <= 0x1E) {
-                // Show explosion frame
+            if (defeatTimer <= 0x1E && (currentVIntRunCount & 31) == 0) {
+                spawnDefeatSmoke();
             }
             return;
         }
@@ -649,26 +620,19 @@ public class Sonic2HTZBossInstance extends AbstractBossInstance implements Rewin
         // Left side = flipped (facing right), right side = not flipped (facing left)
         boolean flipped = (getCustomFlag(OBJOFF_SIDE_FLAG) == 0);
 
-        // ROM renders as multi-sprite: main body + eye overlay
-        // ROM: s2.asm:63663-63665 - sub2_x_pos, sub2_y_pos, sub2_mapframe
-        // ROM: mainspr_childsprites = 1 during flamethrower phase
-
-        if (state.defeated) {
+        // Obj52_Mobile_Flamethrower (s2.asm:64351-64361) enables one child.
+        // Obj52_Mobile_BeginLower (s2.asm:64397-64401) clears it on entry.
+        if (state.defeated && defeatTimer <= 0x1E) {
             // Frame 16: Defeated body (smaller cockpit, no eye animation)
             renderer.drawFrameIndex(FRAME_DEFEATED, state.x, state.y, flipped, false);
         } else {
             // Render main boss body (frame 1)
             renderer.drawFrameIndex(FRAME_BODY, state.x, state.y, flipped, false);
 
-            // Render eye overlay as child sprite (frames 2-3)
-            // ROM: sub2_x_pos = x_pos, sub2_y_pos = y_pos (same position, different mapping)
-            // Eye frames have offset built into their mappings (-$28, -$21)
-            renderer.drawFrameIndex(eyeFrame, state.x, state.y, flipped, false);
-
-            // Render flame spreading (frames 4-11) during flamethrower phase
+            // Ani_obj52 starts with frames 2 and 3 on the single child.
             // ROM: AnimateBoss renders this as a child sprite using the body's art_tile,
             // so tile indices in frames 4-11 map directly to our combined pattern array.
-            if (flameActive) {
+            if (flameActive && !state.defeated) {
                 int flameFrame = FLAME_FRAMES[flameAnimIndex];
                 renderer.drawFrameIndex(flameFrame, state.x, state.y, flipped, false);
             }

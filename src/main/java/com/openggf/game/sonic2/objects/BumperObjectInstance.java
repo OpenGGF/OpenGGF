@@ -6,6 +6,7 @@ import com.openggf.game.PlayableEntity;
 
 import com.openggf.audio.GameSound;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
@@ -134,9 +135,6 @@ public class BumperObjectInstance extends AbstractObjectInstance
     /** Frame 1: Hit/compressed state */
     private static final int FRAME_HIT = 1;
 
-    /** Duration of hit animation in frames */
-    private static final int ANIM_DURATION = 8;
-
     // ========================================================================
     // Instance State
     // ========================================================================
@@ -158,14 +156,8 @@ public class BumperObjectInstance extends AbstractObjectInstance
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         processPendingBounce(playerEntity, vIntRunCount);
 
-        // Return to idle frame after animation
-        if (animTimer > 0) {
-            animTimer--;
-            if (animTimer == 0) {
-                animFrame = FRAME_IDLE;
-            }
-        }
-
+        animFrame = CnzHitAnimation.frame(animTimer, FRAME_IDLE, FRAME_HIT);
+        if (animTimer > 0) animTimer--;
     }
 
     private void processPendingBounce(PlayableEntity playerEntity, int vIntRunCount) {
@@ -240,14 +232,20 @@ public class BumperObjectInstance extends AbstractObjectInstance
         // Obj44 writes only x_vel/y_vel and state bits here; inertia is
         // preserved by the ROM routine (s2.asm:44669-44689).
 
-        // Trigger animation
-        animFrame = FRAME_HIT;
-        animTimer = ANIM_DURATION;
+        // AnimateSprite only restarts when the animation changes.
+        if (animTimer == 0) animTimer = CnzHitAnimation.PASSES;
 
         // Play sound
         services().playSfx(GameSound.BUMPER);
 
-        // Award 10 points and spawn points display (ROM: lines 44675-44683)
+        // Obj44_BumpCharacter (s2.asm:45139-45155) skips the limit on
+        // untracked entries. The eleventh hit still bounces and plays sound.
+        if (spawn.respawnTracked()) {
+            var manager = services().objectManager();
+            int hits = ObjectManagerInternalAccess.readSpawnLowBits(manager, spawn);
+            if (hits >= 10) return;
+            ObjectManagerInternalAccess.writeSpawnLowBits(manager, spawn, 0x7F, hits + 1);
+        }
         Sonic2ObjectScore.award(services(), player, 10);
         spawnFreeChild(() -> new PointsObjectInstance(
                 new ObjectSpawn(spawn.x(), spawn.y(), 0x29, 0, 0, false, 0),

@@ -126,14 +126,6 @@ public class TiltingPlatformObjectInstance extends AbstractObjectInstance
         // in Init with no solid collision and no active timer. Sub-routine stays 0
         // until the first update advances it.
         this.subRoutine = 0;
-
-        // Behavior type 4 (player-triggered) starts directly at sub 0 and has no
-        // init-then-advance pattern, so it doesn't need the initFrame delay.
-        // Behavior type 6 (vertical countdown) needs mapping_frame=2 set on init,
-        // but that also happens in the first-frame advance.
-        if (behaviorType == BEHAVIOR_PLAYER_TRIGGERED) {
-            initFrame = false;
-        }
     }
 
     @Override
@@ -154,27 +146,18 @@ public class TiltingPlatformObjectInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        // Fix #3: One-frame-early initialization for behavior types 0, 2, and 6.
-        // ROM: ObjB6_Init returns after setting routine. On the NEXT frame, the object
-        // enters its behavior routine and hits sub 0 (loc_3B61C) which advances to sub 2
-        // and initializes the timer. This first frame has no solid collision.
+        // ObjB6_Init (s2.asm:79996-80004) selects the behaviour and returns.
         if (initFrame) {
             initFrame = false;
-            switch (behaviorType) {
-                case BEHAVIOR_TIMED_TILT, BEHAVIOR_COUNTDOWN_FIRE -> {
-                    // loc_3B61C: addq.b #2,routine_secondary -> sub 2
-                    // then loc_3B77E: set timer from subtype upper nibble
-                    subRoutine = 2;
-                    initTimerFromSubtype();
-                }
-                case BEHAVIOR_VERTICAL_COUNTDOWN -> {
-                    // loc_3B756: set initial mapping frame to 2 (vertical)
-                    // then loc_3B77E: set timer from subtype upper nibble
-                    subRoutine = 2;
-                    mappingFrame = 2;
-                    initTimerFromSubtype();
-                }
+            return;
+        }
+        if (subRoutine == 0 && behaviorType != BEHAVIOR_PLAYER_TRIGGERED) {
+            // loc_3B61C starts the timer. loc_3B756 also sets the vertical frame.
+            subRoutine = 2;
+            if (behaviorType == BEHAVIOR_VERTICAL_COUNTDOWN) {
+                mappingFrame = 2;
             }
+            initTimerFromSubtype();
             return;
         }
 
