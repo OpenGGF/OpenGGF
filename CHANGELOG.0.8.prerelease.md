@@ -87,6 +87,7 @@ under the matching area heading; see the
 - **Wing Fortress plating in Sonic 2** shows its first broken piece before cycling the remaining frames.
 - **Hill Top fire shooters in Sonic 2** hold their firing pose as the shot leaves.
 - **Sonic 2 seesaw balls** face the lead player when a teammate is present.
+- **Chemical Plant droplets in Sonic 2** keep the same artwork as they change direction.
 - **Sonic CD enemies and platforms:** outside Palmtree Panic they switch to a new
   area's art on a game step. With in-between frames on, one could show the wrong
   tiles for a moment as the camera crossed into the next area.
