@@ -242,8 +242,6 @@ public final class HyperSonicStarsObjectInstance extends AbstractObjectInstance
     @Override public void setVisible(boolean visible) { }
     @Override public boolean isInvincibilityStars() { return true; }
     @Override public PlayableEntity boundPlayer() { return owner; }
-    int orbitingStarCount() { return 4; }
-    int visibleSparkCount() { return sparksActive ? 4 : 0; }
 
     private int delay(int i){return switch(i){case 0->delay0;case 1->delay1;case 2->delay2;default->delay3;};}
     private void setDelay(int i,int v){switch(i){case 0->delay0=v;case 1->delay1=v;case 2->delay2=v;default->delay3=v;}}

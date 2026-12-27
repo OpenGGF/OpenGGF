@@ -96,8 +96,6 @@ public final class SszFloatingPlatformObjectInstance extends AbstractObjectInsta
     @Override public int getOnScreenHalfWidth() { return 0x20; }
     @Override public int getOnScreenHalfHeight() { return 0x11; }
 
-    int dipForTest() { return dip; }
-
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         PatternSpriteRenderer renderer =

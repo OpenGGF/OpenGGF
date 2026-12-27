@@ -337,7 +337,6 @@ public final class SszArrivalControllerObjectInstance extends AbstractObjectInst
     }
 
     public int phaseForTest() { return phase; }
-    public int riseRemainingForTest() { return riseRemaining; }
     public TeleporterBeamObjectInstance beamForTest() { return beam; }
 
     @Override public int getX() { return x; }

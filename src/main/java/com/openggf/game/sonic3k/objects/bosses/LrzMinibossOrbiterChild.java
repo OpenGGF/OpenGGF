@@ -159,14 +159,7 @@ final class LrzMinibossOrbiterChild extends LrzMinibossRingChildBase implements 
         return staggerElapsed ? -1 : waitTimer;
     }
 
-    boolean isStaggerElapsed() {
-        return staggerElapsed;
-    }
 
-    /** The resolved {@code parent3}, for the ring-identity test. */
-    BossChildComponent previousLinkForTest() {
-        return LrzMinibossRingChild.predecessorOf(parent, this);
-    }
 
     @Override public int ringSubtype() { return childSubtype; }
     @Override public boolean ringMirrored() { return mirrored; }

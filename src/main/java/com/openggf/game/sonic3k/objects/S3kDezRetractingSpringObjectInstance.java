@@ -393,14 +393,7 @@ public final class S3kDezRetractingSpringObjectInstance extends AbstractObjectIn
         return entity instanceof AbstractPlayableSprite sprite ? sprite : null;
     }
 
-    /** Test accessors. */
-    public int extensionForTest() {
-        return extension;
-    }
 
-    public int animIdForTest() {
-        return animationState.getAnimId();
-    }
 
     public int mappingFrameForTest() {
         return animationState.getMappingFrame();

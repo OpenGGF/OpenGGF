@@ -241,15 +241,6 @@ public final class LrzRockSpriteRenderer {
         return entryYOffset[spriteIndex];
     }
 
-    /**
-     * {@code loc_1CADE}'s full scan from the list head, independent of the incremental walk. A
-     * routine-2 frame must land on the same pair.
-     */
-    public int[] fullScanWindow(int cameraX) {
-        int frontKey = windowFrontKey(cameraX);
-        int front = lowerBoundFrom(0, frontKey);
-        return new int[] {front, lowerBoundFrom(front, (frontKey + WINDOW_WIDTH) & 0xFFFF)};
-    }
 
     private void drawRock(GraphicsManager graphics, int spriteIndex, int worldX, int worldY) {
         if (spriteIndex < 0 || spriteIndex >= ROCK_SPRITE_ENTRY_COUNT) {

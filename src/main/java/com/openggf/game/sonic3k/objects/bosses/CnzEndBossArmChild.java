@@ -266,8 +266,6 @@ final class CnzEndBossArmChild extends AbstractObjectInstance
 
     int frameForTest() { return frame; }
     int angleForTest() { return angle; }
-    int angularStepForTest() { return angularStep; }
-    boolean isRealigningForTest() { return motionPhase == MotionPhase.REALIGN; }
     int xVelocityForTest() { return xVelocity; }
     int yVelocityForTest() { return yVelocity; }
     boolean visibleForTest() { return !scattered || S3kBossFlickerMove.isVisible(flickerCounter); }

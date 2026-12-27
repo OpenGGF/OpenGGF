@@ -294,10 +294,8 @@ public final class SszElevatorBarObjectInstance extends AbstractObjectInstance
     @Override public int getOnScreenHalfWidth() { return 0x30; }
     @Override public int getOnScreenHalfHeight() { return 4; }
 
-    public boolean holdingForTest(int slot) { return holding(slot); }
     public int cooldownForTest(int slot) { return cooldown(slot); }
     public int priorityWordForTest() { return priorityWord; }
-    int swingSpeedForTest() { return swingSpeed; }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {

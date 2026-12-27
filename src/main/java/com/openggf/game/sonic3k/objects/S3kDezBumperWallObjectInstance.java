@@ -233,14 +233,7 @@ public final class S3kDezBumperWallObjectInstance extends AbstractObjectInstance
         return RenderPriority.fromS3kWord(PRIORITY_WORD);
     }
 
-    /** Test accessors. */
-    public boolean isPostForTest() {
-        return isPost();
-    }
 
-    public boolean isGateForTest() {
-        return isGate();
-    }
 
     public boolean isOpenForTest() {
         return isGate() && panelBits() == ALL_PANELS;

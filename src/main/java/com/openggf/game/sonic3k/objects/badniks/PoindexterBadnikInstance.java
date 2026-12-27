@@ -268,11 +268,5 @@ public final class PoindexterBadnikInstance extends AbstractS3kBadnikInstance im
         return xVelocity;
     }
 
-    boolean isWaitingForOnscreenForTest() {
-        return waitingForOnscreen;
-    }
 
-    boolean isInitializedForTest() {
-        return initialized;
-    }
 }

@@ -362,28 +362,12 @@ public final class S3kDezEnergyBridgeObjectInstance extends AbstractObjectInstan
                 : fallbackFrameCounter;
     }
 
-    /** Test accessors. */
-    public boolean isOnForTest() {
-        return on;
-    }
 
-    public int onFramesLeftForTest() {
-        return onFramesLeft;
-    }
 
     public int mappingFrameForTest() {
         return mappingFrame;
     }
 
-    public int periodMaskForTest() {
-        return periodMask();
-    }
 
-    public int phaseOffsetForTest() {
-        return phaseOffset();
-    }
 
-    public int onDurationForTest() {
-        return onDuration();
-    }
 }

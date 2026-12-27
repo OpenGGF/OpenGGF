@@ -182,18 +182,6 @@ public final class LbzTriggerBridgeInstance extends AbstractObjectInstance
         }
     }
 
-    int currentRoutineForTest() {
-        return routine;
-    }
-
-    int currentMappingFrameForTest() {
-        return mappingFrame;
-    }
-
-    int currentTimerForTest() {
-        return timer;
-    }
-
     private static int tableIndex(int subtype, boolean childInit) {
         int selector = subtype & SUBTYPE_MASK;
         if (!childInit && Sonic3kLevelTriggerManager.testAny(subtype & TRIGGER_INDEX_MASK)) {

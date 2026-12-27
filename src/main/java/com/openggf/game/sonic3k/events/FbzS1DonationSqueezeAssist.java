@@ -75,13 +75,6 @@ final class FbzS1DonationSqueezeAssist {
         }
     }
 
-    static boolean isFullSolidGapSafe(int gap, int defaultYRadius,
-                                      int currentYRadius) {
-        // Locked-on SolidObject_cont loc_1DFD6: the +4 overlap bias means
-        // contact remains live while gap < default_y_radius+y_radius-4.
-        return gap >= defaultYRadius + currentYRadius - 4;
-    }
-
     static Decision resolve(S1DonationSqueezeAssistState state,
                             boolean donationActive, boolean spindashEnabled,
                             boolean exactEpisodeActive,

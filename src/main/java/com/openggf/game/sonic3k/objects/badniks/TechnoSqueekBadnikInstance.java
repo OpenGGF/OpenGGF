@@ -227,7 +227,6 @@ public final class TechnoSqueekBadnikInstance extends AbstractS3kBadnikInstance
 
     boolean verticalMotion() { return verticalMotion; }
     boolean verticalPresentation() { return renderYFlip; }
-    int maximumVelocity() { return MAX_VELOCITY; }
     int acceleration() { return ACCELERATION; }
     boolean fallingEntry() { return fallingEntry; }
     int xVelocityRaw() { return xVelocity; }

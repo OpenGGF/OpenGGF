@@ -74,7 +74,6 @@ public final class SszMechaDebris extends AbstractObjectInstance implements Spaw
     @Override public int getOnScreenHalfWidth() { return 4; }
     @Override public int getOnScreenHalfHeight() { return 8; }
     boolean visibleForTest() { return visible; }
-    boolean flippedForTest() { return flipped; }
     @Override public void appendRenderCommands(List<GLCommand> commands) {
         if (!visible || isDestroyed()) return;
         var renderer = getRenderer(Sonic3kObjectArtKeys.MECHA_SONIC_PIECES);

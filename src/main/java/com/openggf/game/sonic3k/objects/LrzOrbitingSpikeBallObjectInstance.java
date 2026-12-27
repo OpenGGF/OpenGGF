@@ -247,10 +247,6 @@ public final class LrzOrbitingSpikeBallObjectInstance extends AbstractObjectInst
         return phase;
     }
 
-    /** True when the placement's subtype bit 0 selected the 32x32 ball. */
-    public boolean isLarge() {
-        return large;
-    }
 
     /** {@code status(a0)} bit 0. */
     public boolean isReversed() {

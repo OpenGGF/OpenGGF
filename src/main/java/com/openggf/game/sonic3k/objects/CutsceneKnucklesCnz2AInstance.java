@@ -137,9 +137,6 @@ public class CutsceneKnucklesCnz2AInstance extends AbstractObjectInstance
         return phase != Phase.INIT && !isDestroyed();
     }
 
-    public CutsceneKnuxCnz2WallInstance getSpawnedWallForTest() {
-        return blockingWall;
-    }
 
     void rewindAttachBlockingWall(CutsceneKnuxCnz2WallInstance wall) {
         blockingWall = wall;
@@ -153,9 +150,6 @@ public class CutsceneKnucklesCnz2AInstance extends AbstractObjectInstance
         clearActiveInstance();
     }
 
-    public static void setActiveInstanceForTests(CutsceneKnucklesCnz2AInstance instance) {
-        activeInstance = instance;
-    }
 
     @Override
     public boolean isPersistent() {

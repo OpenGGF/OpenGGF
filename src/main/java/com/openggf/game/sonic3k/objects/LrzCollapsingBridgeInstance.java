@@ -412,14 +412,7 @@ public final class LrzCollapsingBridgeInstance extends AbstractObjectInstance
         return armed;
     }
 
-    boolean isCollapsedForTest() {
-        return collapsed;
-    }
 
-    int getWidthPixelsForTest() {
-        resolveParams();
-        return widthPixels;
-    }
 
     int getMappingFrameForTest() {
         resolveParams();
@@ -536,9 +529,6 @@ public final class LrzCollapsingBridgeInstance extends AbstractObjectInstance
             renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false);
         }
 
-        int getHoldTimerForTest() {
-            return holdTimer;
-        }
 
         int getMappingFrameForTest() {
             return mappingFrame;

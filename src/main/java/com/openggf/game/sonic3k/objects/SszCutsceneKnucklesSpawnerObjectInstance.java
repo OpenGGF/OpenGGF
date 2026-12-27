@@ -115,7 +115,6 @@ public final class SszCutsceneKnucklesSpawnerObjectInstance extends AbstractObje
     }
 
     int delayForTest() { return delay; }
-    CutsceneKnucklesSszInstance knucklesForTest() { return knuckles; }
 
     @Override public int getX() { return x; }
     @Override public int getY() { return KNUCKLES_BASE_Y; }

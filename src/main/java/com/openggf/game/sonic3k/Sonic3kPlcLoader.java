@@ -252,7 +252,6 @@ public final class Sonic3kPlcLoader {
         }
     }
 
-    public static int fbzEndBossPlcId() { return 0x6F; }
     private static final Logger LOG = Logger.getLogger(Sonic3kPlcLoader.class.getName());
 
     private Sonic3kPlcLoader() {}

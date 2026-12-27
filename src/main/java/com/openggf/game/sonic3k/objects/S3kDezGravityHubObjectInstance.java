@@ -281,9 +281,6 @@ public final class S3kDezGravityHubObjectInstance extends AbstractObjectInstance
         return (playerOne ? playerOneState : playerTwoState).state;
     }
 
-    public int poseCounterForTest(boolean playerOne) {
-        return (playerOne ? playerOneState : playerTwoState).poseCounter;
-    }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {

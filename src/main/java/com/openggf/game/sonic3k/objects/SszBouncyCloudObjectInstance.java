@@ -502,10 +502,7 @@ public final class SszBouncyCloudObjectInstance extends AbstractObjectInstance
     @Override public int getOnScreenHalfWidth() { return 0x20; }
     @Override public int getOnScreenHalfHeight() { return 0x10; }
 
-    public int bounceCounterForTest() { return bounceCounter; }
     public int stateForTest(int slot) { return slot == 0 ? p1State : p2State; }
-    public int sagForTest(int slot) { return slot == 0 ? p1Sag : p2Sag; }
-    public int recoilIndexForTest(int slot) { return slot == 0 ? p1RecoilIndex : p2RecoilIndex; }
     int mappingFrameForTest() { return mappingFrame; }
 
     @Override

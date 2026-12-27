@@ -251,9 +251,6 @@ public final class S3kPostCreditsObjectInstance extends AbstractObjectInstance i
     }
     @Override public boolean stopsSparks(){return phase==7&&childStage!=0;}
     @Override public boolean sparkFlipX(){return false;}
-    /** Native dispatches that actually call terminalHold and consume held Start. */
-    public boolean terminalInputReady(){return phase==4||phase==6
-            ||(phase==5&&childStage==3)||(phase==7&&childStage==5);}
     private void reveal(int palette) {
         fadeAddress=palette; fadeWait=5; fadeSteps=7;
         S3kEndingPalette.targetLine(services(),1,palette); S3kEndingPalette.blackLine(services(),1);
@@ -346,8 +343,6 @@ public final class S3kPostCreditsObjectInstance extends AbstractObjectInstance i
     }
     void finishMechaCharge(){if(phase==7&&childStage==6)childStage=8;}
     int mappingFrame(){return frame;}
-    int mechaStage(){return childStage;}
-    int mechaAnimationTimer(){return animation.animFrameTimer;}
     private void terminalHold() {
         if (timer==0x40) ending().setFlag(2);
         if (ending().startHeld() || (timer=(short)(timer-1))<0) finish();

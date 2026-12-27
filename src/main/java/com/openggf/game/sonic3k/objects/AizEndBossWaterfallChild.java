@@ -237,9 +237,6 @@ public final class AizEndBossWaterfallChild extends AbstractObjectInstance
         return true;
     }
 
-    public boolean isDroppingForTest() {
-        return routine == STATE_DROP;
-    }
 
     public int getYVelocityForTest() {
         return yVelocity;

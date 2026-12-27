@@ -19,7 +19,6 @@ public final class FbzPropellerObjectInstance extends AbstractObjectInstance
     coarseXCullViewport(spawn.x());
   }
   int mappingFrame() { return frame; }
-  int[] collisionCycle() { return FLAGS.clone(); }
   public int getCollisionFlags() { return flags; }
   public int getCollisionProperty() { return 0; }
   public int getPriorityBucket() { return 5; }

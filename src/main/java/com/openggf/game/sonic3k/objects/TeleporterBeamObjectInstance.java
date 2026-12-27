@@ -288,8 +288,6 @@ public final class TeleporterBeamObjectInstance extends AbstractObjectInstance i
     // loc_45908 replaces the HPZ word with make_art_tile(...,3,0).
     @Override public boolean isHighPriority() { return Sonic3kObjectArtKeys.SSZ_TELEPORTER.equals(artKey); }
 
-    int spawnYForTest() { return spawnY; }
-    int segmentCountForTest() { return segmentCount; }
     int phaseForTest() { return phase; }
 
     private boolean usesFlatY() {

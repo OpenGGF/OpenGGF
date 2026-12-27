@@ -29,8 +29,6 @@ public final class MgzEndBossRenderChild extends AbstractBossChild implements Re
     public static final int ROLE_FLAME_FRONT = 6;
     public static final int ROLE_FLAME_BACK = 7;
     public static final int ROLE_PILOT = 8;
-    public static final int ROLE_FIRST = ROLE_STATIC_BACK;
-    public static final int ROLE_LAST = ROLE_PILOT;
     /** Post-defeat escape thruster flame ({@code Child1_MakeRoboShipFlame} -> {@code Obj_RobotnikShipFlame}). */
     public static final int ROLE_SHIP_FLAME = 9;
     /** Post-defeat ship-owned explosion controller ({@code Child6_CreateBossExplosion} subtype 4). */

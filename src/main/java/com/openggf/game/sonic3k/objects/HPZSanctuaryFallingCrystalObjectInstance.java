@@ -191,21 +191,9 @@ public final class HPZSanctuaryFallingCrystalObjectInstance extends AbstractObje
         }
     }
 
-    boolean midpointPublishedForTest() {
-        return midpointPublished;
-    }
 
-    boolean publishedForTest() {
-        return published;
-    }
 
-    int landingTimerForTest() {
-        return landingTimer;
-    }
 
-    int rawAnimationTimerForTest() {
-        return rawAnimationTimer;
-    }
 
     boolean shouldDrawForTest(int frameCounter) {
         return !isDestroyed() && (frameCounter & 1) == 0;
