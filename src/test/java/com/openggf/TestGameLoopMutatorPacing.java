@@ -215,6 +215,15 @@ class TestGameLoopMutatorPacing {
         return new Fixture(loop, input, pacing, policy, audio, fade);
     }
 
+    @Test void observerMenusStayOutsideTheHostedHudFade() throws Exception {
+        var probe = new PresentationProbe();
+        var f = fixture("s2", 100, false, null, probe);
+        Engine.renderOverlayAndFade(f.loop, null);
+        assertEquals(0, probe.draws);
+        f.loop.renderWorldPolicyOverlay();
+        assertEquals(1, probe.draws);
+    }
+
     @Test void observerGetsOneEligiblePresentationAcrossZeroAndMultipleNativeTicks() throws Exception {
         var probe=new PresentationProbe();
         Fixture f=fixture("s3k",25,false,null,probe);
@@ -237,6 +246,7 @@ class TestGameLoopMutatorPacing {
         assertEquals(com.openggf.game.GameplayObservation.Phase.PAUSED,probe.phases.getLast());
         assertEquals(0,f.pacing.capture().remainder());
     }
+
     @Test void parkedWorldDoesNotDrawOverTheHubAndResumesItsOverlay() {
         EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
         var probe = new PresentationProbe();
@@ -251,24 +261,24 @@ class TestGameLoopMutatorPacing {
         TestEnvironment.configureGameModuleFixture(module);
         GameLoop loop = new GameLoop(new InputHandler());
         loop.setGameMode(GameMode.LEVEL);
-        loop.renderHostedRunOverlay();
+        loop.renderWorldPolicyOverlay();
         assertEquals(1, probe.draws);
 
         var oldMode = loop.suspension.park();
         assertEquals(GameMode.MASTER_TITLE_SCREEN, loop.getCurrentGameMode());
-        loop.renderHostedRunOverlay();
+        loop.renderWorldPolicyOverlay();
         assertEquals(1, probe.draws, "the suspended world still exists but its overlay belongs to the game");
 
         loop.suspension.unpark(oldMode);
-        loop.renderHostedRunOverlay();
+        loop.renderWorldPolicyOverlay();
         assertEquals(2, probe.draws);
     }
 
     private static final class PresentationProbe implements com.openggf.game.session.WorldSessionPolicyState,
             com.openggf.game.rewind.RewindSnapshottable<Boolean> {
+        boolean held;final List<com.openggf.game.GameplayObservation.Phase> phases=new ArrayList<>();
         int draws;
         @Override public void drawOverlay(com.openggf.mods.ui.PixelCanvas canvas) { draws++; }
-        boolean held;final List<com.openggf.game.GameplayObservation.Phase> phases=new ArrayList<>();
         public <T>T getService(Class<T>type){return null;}
         public com.openggf.game.rewind.RewindSnapshottable<?> rewindAdapter(){return this;}
         public String key(){return "presentation-probe";}

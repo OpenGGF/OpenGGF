@@ -1,6 +1,7 @@
 package com.openggf.mods.scene.host;
 
 import com.openggf.graphics.OrthoMatrix;
+import com.openggf.graphics.PaletteFadePresentation;
 import com.openggf.mods.scene.SceneDraw;
 import com.openggf.mods.scene.SceneImage;
 import com.openggf.platform.gl.GL;
@@ -52,10 +53,15 @@ class TestSceneRenderer {
     }
 
     private ByteBuffer render(RecordingCanvas canvas, int width, int height, int outputWidth, int outputHeight) {
+        return render(canvas, width, height, outputWidth, outputHeight, null);
+    }
+
+    private ByteBuffer render(RecordingCanvas canvas, int width, int height, int outputWidth, int outputHeight,
+                              PaletteFadePresentation fade) {
         glViewport(0, 0, outputWidth, outputHeight);
         glClear(GL_COLOR_BUFFER_BIT);
         renderer.render(canvas.ops(), OrthoMatrix.ortho2D(0, width, 0, height), width, height,
-                new int[] {0, 0, outputWidth, outputHeight});
+                new int[] {0, 0, outputWidth, outputHeight}, fade);
         ByteBuffer pixels = MemoryUtil.memAlloc(outputWidth * outputHeight * 4);
         glReadPixels(0, 0, outputWidth, outputHeight, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
         assertEquals(GL_NO_ERROR, glGetError());
@@ -65,6 +71,46 @@ class TestSceneRenderer {
     private static int rgb(ByteBuffer pixels, int x, int y) {
         int i = ((H - 1 - y) * W + x) * 4;
         return (pixels.get(i) & 255) << 16 | (pixels.get(i + 1) & 255) << 8 | (pixels.get(i + 2) & 255);
+    }
+
+    @Test void overlayTexelsFollowAllNativeColoursAndFadeStepsWithoutTintingLaterMenus() {
+        var canvas = new RecordingCanvas(W, H, null);
+        int[] colours = new int[512];
+        for (int i = 0; i < colours.length; i++) {
+            int r = (i >> 6) * 255 / 7, g = ((i >> 3) & 7) * 255 / 7, b = (i & 7) * 255 / 7;
+            colours[i] = 0xff000000 | r << 16 | g << 8 | b;
+        }
+        canvas.draw(new SceneImage(W, colours.length / W, colours), 0, 0);
+        canvas.fill(0, 12, 1, 1, 0xff284cfa);
+        var fade = new PaletteFadePresentation();
+        for (var mode : PaletteFadePresentation.Mode.values()) {
+            if (mode == PaletteFadePresentation.Mode.NONE) continue;
+            for (int step = 0; step <= PaletteFadePresentation.COLOR_STEPS; step++) {
+                fade.set(mode, step, PaletteFadePresentation.ALL_LINES);
+                ByteBuffer image = render(canvas, W, H, W, H, fade);
+                try {
+                    for (int i = 0; i < colours.length; i++) {
+                        int c = colours[i];
+                        int expected = fade.fadeRgb((c >>> 16) & 255, (c >>> 8) & 255, c & 255);
+                        int actual = rgb(image, i % W, i / W);
+                        if (actual != expected) {
+                            fail("%s step %d, colour %06x expected %06x, got %06x"
+                                    .formatted(mode, step, c, expected, actual));
+                        }
+                    }
+                    assertEquals(fade.fadeRgb(0x28, 0x4c, 0xfa), rgb(image, 0, 12));
+                    assertEquals(0, rgb(image, 0, 15), "untouched background");
+                } finally {
+                    MemoryUtil.memFree(image);
+                }
+            }
+        }
+        ByteBuffer menu = render(canvas);
+        try {
+            assertEquals(0x284cfa, rgb(menu, 0, 12), "a normal scene must reset the fade");
+        } finally {
+            MemoryUtil.memFree(menu);
+        }
     }
 
     @Test void hundredsOfClippedFillsTilesAndGlyphsShareOneUploadAndDraw() {

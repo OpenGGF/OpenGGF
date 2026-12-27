@@ -472,6 +472,11 @@ public class GameLoop {
         GameLoopWorldPolicyPresentation.renderOverlay(this, engineServices);
     }
 
+    /** Non-hosted gameplay observers own a separate, post-fade layer. */
+    public void renderWorldPolicyOverlay() {
+        GameLoopWorldPolicyPresentation.renderWorldOverlay(this, engineServices);
+    }
+
     public boolean shouldSuppressUserRecordingSceneRendering() {
         return !isPaused() && userRecordingControls.shouldSuppressSceneRendering()
                 && !recordingReplayDiagnostics.detailsVisible();
