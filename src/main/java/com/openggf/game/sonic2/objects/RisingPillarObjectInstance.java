@@ -17,8 +17,7 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
-import com.openggf.level.objects.SolidContact;
-import com.openggf.level.objects.SolidObjectListener;
+import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.render.SpriteMappingFrame;
@@ -52,7 +51,7 @@ import java.util.logging.Logger;
  * </ul>
  */
 public class RisingPillarObjectInstance extends AbstractObjectInstance
-        implements SolidObjectProvider, SolidObjectListener, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SolidObjectProvider, RewindRecreatable, ObjectVisualFacing.NonDirectional {
     // Obj2B owns pillar/debris geometry; fragment velocities are not body facing.
 
     private static final Logger LOGGER = Logger.getLogger(RisingPillarObjectInstance.class.getName());
@@ -149,6 +148,7 @@ public class RisingPillarObjectInstance extends AbstractObjectInstance
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         if (routine == 2) {
             updateMain(player);
+            releasePlayerAndBreak(player);
         } else if (routine == 4) {
             updateDebris();
         }
@@ -164,8 +164,7 @@ public class RisingPillarObjectInstance extends AbstractObjectInstance
             case 0 -> updateWaitForTrigger(player);
             case 2 -> updateRising();
             case 4 -> {
-                // Extended state - solid contact triggers break
-                // The actual break is triggered in onSolidContact
+                // Extended. Remain solid until a player lands.
             }
         }
     }
@@ -175,7 +174,7 @@ public class RisingPillarObjectInstance extends AbstractObjectInstance
      * Corresponds to loc_25B3C in disassembly.
      */
     private void updateWaitForTrigger(AbstractPlayableSprite player) {
-        // loc_25B3C (s2.asm:51898-51900) returns before testing either player's position.
+        // loc_25B3C (s2.asm:51898-51914) checks both players outside debug placement.
         if (player == null || LevelDebugPlacement.blocksObjectInteractions(tryServices())) {
             return;
         }
@@ -246,7 +245,7 @@ public class RisingPillarObjectInstance extends AbstractObjectInstance
      * The pillar itself becomes the first debris piece.
      * Corresponds to loc_25ACE and loc_25BF6 in disassembly.
      */
-    private void releasePlayerAndBreak(AbstractPlayableSprite player) {
+    private void launchRider(AbstractPlayableSprite player) {
         // ROM loc_25AF6 (s2.asm:51864-51876) does: bset rolling; move.b #$E,y_radius;
         // move.b #7,x_radius; set Roll anim; bset in_air; bclr on_object; routine=2.
         // ROM y_pos is the CENTRE, so the y_radius change does not move the centre.
@@ -262,7 +261,7 @@ public class RisingPillarObjectInstance extends AbstractObjectInstance
             player.setCentreYPreserveSubpixel(centreYBeforeCurl);
         }
         player.setAir(true);
-        player.setOnObject(false); // ROM loc_25AF6 s2.asm:51401 bclr #status.player.on_object,status(a1)
+        player.setOnObject(false); // loc_25AF6 (s2.asm:51871-51881) clears on_object.
 
         // Clear riding state so the stale-riding-state recovery in PlayableSpriteMovement
         // (which fires before inline solid contacts on the next frame) does not re-ground
@@ -270,10 +269,35 @@ public class RisingPillarObjectInstance extends AbstractObjectInstance
         // is set, SolidObject no longer treats the player as riding this object.
         ObjectManager om = services().objectManager();
         if (om != null) {
-            om.clearRidingObject(player);
+            om.releaseRidingObject(player, this);
         }
 
-        // Play slow smash sound effect
+    }
+
+    @Override
+    public SolidExecutionMode solidExecutionMode() {
+        return SolidExecutionMode.MANUAL_CHECKPOINT;
+    }
+
+    private void releasePlayerAndBreak(AbstractPlayableSprite player) {
+        // Obj2B_Main (s2.asm:51834-51867) completes both SolidObject calls
+        // before testing standing_mask. A per-player callback would turn the
+        // pillar into debris before the second landing was even considered.
+        var batch = services().solidExecution().resolveSolidNowAll();
+        var owner = services().objectManager();
+        var roster = services().playerQuery().playersFor(
+                com.openggf.level.objects.ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS);
+        boolean occupied = false;
+        for (var candidate : Sonic2PlayerParticipants.prependIfAbsent(roster, player)) {
+            if (!(candidate instanceof AbstractPlayableSprite rider)) continue;
+            var result = batch.perPlayer().get(rider);
+            if ((result != null && result.standingNow())
+                    || (owner != null && owner.hasObjectStandingBit(rider, this))) {
+                launchRider(rider);
+                occupied = true;
+            }
+        }
+        if (!occupied) return;
         services().playSfx(GameSound.SLOW_SMASH);
 
         // NOTE: We do NOT call markRemembered here. The original game uses MarkObjGone
@@ -457,21 +481,6 @@ public class RisingPillarObjectInstance extends AbstractObjectInstance
     @Override
     public boolean isTopSolidOnly() {
         return false;
-    }
-
-    @Override
-    public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        // Only handle solid contact in main routine
-        if (routine != 2) {
-            return;
-        }
-
-        // ROM (Obj2B_Main, line 51369): checks standing_mask REGARDLESS of
-        // routine_secondary. If any player is standing, break the pillar.
-        if (contact.standing()) {
-            releasePlayerAndBreak(player);
-        }
     }
 
     @Override
