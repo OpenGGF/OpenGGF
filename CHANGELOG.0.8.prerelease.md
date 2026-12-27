@@ -69,6 +69,7 @@ under the matching area heading; see the
 - **Casino Night in Sonic 2** checks your crouching height against bumpers and sends you the right way on a centre hit or shallow approach.
   Hexagonal bumpers use the original angle table for diagonal hits.
 - **Metropolis in Sonic 2** brings floor spikes back up on the level clock.
+- **Wing Fortress tilting platforms** wait until the tick after loading to start their countdown.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
