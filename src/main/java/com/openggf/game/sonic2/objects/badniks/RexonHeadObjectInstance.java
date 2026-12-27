@@ -250,7 +250,8 @@ public class RexonHeadObjectInstance extends AbstractObjectInstance
 
     private void updateInitialWait() {
         waitTimer--;
-        if (waitTimer <= 0) {
+        // Obj97_InitialWait (s2.asm:74482-74486) starts raising on underflow.
+        if (waitTimer < 0) {
             // Start rising - Obj97_StartRaise always writes -$120, regardless of x_flip
             // (docs/s2disasm/s2.asm:73831). x_flip only changes the initial X offset.
             xVelocity = -0x120;
@@ -267,8 +268,15 @@ public class RexonHeadObjectInstance extends AbstractObjectInstance
         // Obj97_RaiseHead always adds +$10 to x_vel (docs/s2disasm/s2.asm:74512).
         xVelocity += 0x10;
 
-        // Decrement raise timer (s2.asm:73847)
-        raiseTimer--;
+        // Obj97_RaiseHead (s2.asm:74510-74525) branches before ObjectMove.
+        if (--raiseTimer < 0) {
+            xVelocity = 0;
+            yVelocity = 0;
+            baseX = currentX;
+            baseY = currentY;
+            state = State.NORMAL;
+            return;
+        }
 
         // Apply velocity via ObjectMove (s2.asm:73857)
         int xPos32 = (currentX << 8) | (xSubpixel & 0xFF);
@@ -279,17 +287,6 @@ public class RexonHeadObjectInstance extends AbstractObjectInstance
         currentY = yPos32 >> 8;
         xSubpixel = xPos32 & 0xFF;
         ySubpixel = yPos32 & 0xFF;
-
-        // Transition to NORMAL when timer expires (s2.asm:73848 bmi.s Obj97_StartNormalState)
-        if (raiseTimer < 0) {
-            // Stop movement via Obj_MoveStop (s2.asm:73864)
-            xVelocity = 0;
-            yVelocity = 0;
-            // Store current position as base for oscillation
-            baseX = currentX;
-            baseY = currentY;
-            state = State.NORMAL;
-        }
     }
 
     private void updateNormal(int vIntRunCount) {
@@ -548,8 +545,9 @@ public class RexonHeadObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        // Don't render during initial wait
-        if (state == State.INIT || state == State.INITIAL_WAIT) {
+        // Obj97_Init returns, but Obj97_InitialWait already reaches MarkObjGone.
+        if (state == State.INIT || (state == State.INITIAL_WAIT
+                && waitTimer == INITIAL_WAIT_TIMES[headNumber])) {
             return;
         }
 

@@ -1,0 +1,37 @@
+package com.openggf.game.sonic2.objects.badniks;
+
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.TestObjectServices;
+import com.openggf.level.render.PatternSpriteRenderer;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+class TestRexonCycle {
+    @Test
+    void tipWaitsForUnderflowAndTakesExactlyThirtySteps() {
+        var spawn = new ObjectSpawn(0x1140, 0x5B8, 0x96, 0x0E, 0, true, 0x85B8);
+        var renderer = mock(PatternSpriteRenderer.class);
+        var tip = new RexonHeadObjectInstance(spawn, new RexonBadnikInstance(spawn),
+                spawn.x(), spawn.y(), 8, false) {
+            @Override protected PatternSpriteRenderer getRenderer(String key) { return renderer; }
+        };
+        tip.setServices(new TestObjectServices());
+        tip.update(0, null);
+        tip.appendRenderCommands(java.util.List.of());
+        verifyNoInteractions(renderer);
+        tip.update(1, null);
+        tip.appendRenderCommands(java.util.List.of());
+        verify(renderer).drawFrameIndex(0, 0x1128, 0x5C8, false, false);
+        for (int tick = 2; tick <= 7; tick++) tip.update(tick, null);
+        assertEquals(0x5C8, tip.getY());
+        tip.update(8, null);
+        assertEquals(0x5C6, tip.getY());
+        for (int tick = 9; tick <= 38; tick++) tip.update(tick, null);
+        assertEquals(0x58C, tip.getY());
+        assertEquals(0x1123, tip.getX());
+    }
+}
