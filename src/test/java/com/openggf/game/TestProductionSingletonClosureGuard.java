@@ -1048,11 +1048,7 @@ public class TestProductionSingletonClosureGuard {
     private static void scanRawGetInstanceCalls(Path srcMain, Path file, List<String> violations) {
         try {
             String relative = srcMain.relativize(file).toString().replace('\\', '/');
-            String text = Files.readString(file);
-            if (!text.contains("getInstance")) {
-                return;
-            }
-            String source = stripComments(text);
+            String source = stripComments(Files.readString(file));
             Matcher matcher = RAW_GET_INSTANCE_PATTERN.matcher(source);
             while (matcher.find()) {
                 Receiver receiver = receiverBefore(source, matcher.start());
