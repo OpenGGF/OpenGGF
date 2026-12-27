@@ -101,7 +101,7 @@ def dependency_failures(references, guarded_dex):
 def check_shader_batch(batch, work):
     # Without -l glslang compiles each source independently, even when several
     # shaders in this batch declare main() for the same stage.
-    result = subprocess.run(["glslangValidator", *(path.name for _, path in batch)], cwd=work,
+    result = subprocess.run(["glslangValidator", *(str(path.absolute()) for _, path in batch)],
                             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if result.returncode == 0:
         return {}

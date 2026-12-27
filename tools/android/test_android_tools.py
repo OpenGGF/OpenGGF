@@ -1,6 +1,7 @@
 """Run with python3 -m unittest discover -s tools/android."""
 
 import base64
+from contextlib import chdir
 import hashlib
 import json
 import os
@@ -896,6 +897,18 @@ class PortabilityTest(unittest.TestCase):
                 archive.writestr("shaders/last.frag", "void main(){unknown();}")
             failures = shader_failures(jar, work)
             self.assertEqual([key.split()[1] for key in failures], ["shaders/last.frag"])
+
+    @unittest.skipUnless(os.name == "posix" and shutil.which("glslangValidator"), "Requires POSIX glslangValidator")
+    def test_shader_batch_finds_compiler_on_relative_path(self):
+        compiler = Path(shutil.which("glslangValidator")).absolute()
+        with tempfile.TemporaryDirectory() as directory, chdir(directory), patch.dict(os.environ, PATH="."):
+            Path("glslangValidator").symlink_to(compiler)
+            work = Path("output")
+            work.mkdir()
+            jar = work / "shaders.jar"
+            with ZipFile(jar, "w") as archive:
+                archive.writestr("shaders/ok.frag", "void main(){}")
+            self.assertEqual({}, shader_failures(jar, work))
 
     def test_shader_batch_failure_without_reproducible_error_is_fatal(self):
         with tempfile.TemporaryDirectory() as directory:
