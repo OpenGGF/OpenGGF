@@ -31,6 +31,8 @@ under the matching area heading; see the
   Sonic takes her no longer repeats the chase. The scenery stops cycling colours
   as the final boss scene fades to white. The Tidal Tempest geyser also
   sets its water colours when it appears.
+- **Sonic CD special stages** offer another time UFO if the clock drops
+  below 20 seconds again after you break the first one.
 - **Sonic CD** now sends you to the good future boss if you win the seventh
   Time Stone at the end of act 2. Holding A after the cloud cheat no longer
   crashes the title screen.
