@@ -163,9 +163,9 @@ descriptor_pins() {
 actual_pins() {
     ref=$1
     if [ "$ref" = INDEX ]; then
-        git ls-files --cached | grep "^$MOD_API_PIN_PREFIX.*\.txt$" || true
+        git ls-files --cached -- "${MOD_API_PIN_PREFIX%/*}" | grep "^$MOD_API_PIN_PREFIX.*\.txt$" || true
     elif [ "$ref" != EMPTY ]; then
-        git ls-tree -r --name-only "$ref" | grep "^$MOD_API_PIN_PREFIX.*\.txt$" || true
+        git ls-tree -r --name-only "$ref" -- "${MOD_API_PIN_PREFIX%/*}" | grep "^$MOD_API_PIN_PREFIX.*\.txt$" || true
     fi
 }
 
@@ -176,6 +176,10 @@ current_api_value() {
 }
 
 contains_mod_api_annotation() {
+    case "$1" in
+        *ModApi*) ;;
+        *) return 1 ;;
+    esac
     printf '%s\n' "$1" | grep -Eq '^[[:space:]]*@(com\.openggf\.game\.)?ModApi([.([:space:]]|$)'
 }
 
@@ -358,41 +362,55 @@ mod_api_surface_text() {
     }'
 }
 
+is_signature_pin_path() {
+    case "$1" in
+        "$MOD_API_PIN_PREFIX"*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 validate_mod_api_coupling() {
     old_ref=$1
     new_ref=$2
     diff_args=$3
     status_file=$(mktemp)
-    # shellcheck disable=SC2086 -- diff_args is an intentionally split revision argument.
-    git diff --cached --name-status -M >"$status_file" 2>/dev/null || true
-    if [ "$new_ref" != INDEX ]; then
-        # shellcheck disable=SC2086
+    if [ "$new_ref" = INDEX ]; then
+        git diff --cached --name-status -M >"$status_file" 2>/dev/null || true
+    else
+        # shellcheck disable=SC2086 -- diff_args is an intentionally split revision argument.
         git diff --name-status -M $diff_args >"$status_file"
     fi
 
-    candidate=$(descriptor_pins "$new_ref" | awk -F/ '/mod-api-signatures-[0-9]+\.[0-9]+\.txt$/ { print; exit }')
-    publication=
-    if blob_text "$new_ref" "$MOD_API_DESCRIPTOR" | grep -Fxq 'currentStatus=published'; then
-        publication="$MOD_API_PIN_PREFIX$(current_api_value "$new_ref").txt"
-        if ! descriptor_pins "$new_ref" | grep -Fxq "$publication" ||
-            actual_pins "$old_ref" | grep -Fxq "$publication"; then
-            publication=
-        fi
-    fi
+    pins_loaded=0
     descriptor_changed=0 current_changed=0 api_delta=0 candidate_content=0 published_content=0 pin_structural=0 transition_pin=0
-    while IFS="$(printf '\t')" read -r status first second; do
+    while IFS='	' read -r status first second; do
         [ -n "$status" ] || continue
         paths=$first
         [ -n "${second:-}" ] && paths="$paths
 $second"
-        printf '%s\n' "$paths" | while IFS= read -r path; do :; done
-        if printf '%s\n' "$paths" | grep -Fxq "$MOD_API_DESCRIPTOR"; then descriptor_changed=1; fi
-        if printf '%s\n' "$paths" | grep -Fxq "$MOD_API_VERSION"; then
+        if [ "$first" = "$MOD_API_DESCRIPTOR" ] || [ "$second" = "$MOD_API_DESCRIPTOR" ]; then
+            descriptor_changed=1
+        fi
+        if [ "$first" = "$MOD_API_VERSION" ] || [ "$second" = "$MOD_API_VERSION" ]; then
             old_current=$(current_api_value "$old_ref")
             new_current=$(current_api_value "$new_ref")
             [ "$old_current" != "$new_current" ] && current_changed=1
         fi
-        if printf '%s\n' "$paths" | grep -q "^$MOD_API_PIN_PREFIX"; then
+        if is_signature_pin_path "$first" || is_signature_pin_path "$second"; then
+            # Only pin operations need to know which name is current. A Java
+            # surface change still fails below when no matching pin was touched.
+            if [ "$pins_loaded" -eq 0 ]; then
+                candidate=$(descriptor_pins "$new_ref" | awk -F/ '/mod-api-signatures-[0-9]+\.[0-9]+\.txt$/ { print; exit }')
+                publication=
+                if blob_text "$new_ref" "$MOD_API_DESCRIPTOR" | grep -Fxq 'currentStatus=published'; then
+                    publication="$MOD_API_PIN_PREFIX$(current_api_value "$new_ref").txt"
+                    if ! descriptor_pins "$new_ref" | grep -Fxq "$publication" ||
+                        actual_pins "$old_ref" | grep -Fxq "$publication"; then
+                        publication=
+                    fi
+                fi
+                pins_loaded=1
+            fi
             if printf '%s\n' "$first" | grep -Eq "^$MOD_API_PIN_PREFIX[0-9]+\.[0-9]+\.[0-9]+\.txt$" &&
                 [ "${status#A}" = "$status" ]; then
                 published_content=1
@@ -452,6 +470,10 @@ $second"
     fi
     if [ "$pin_structural" -eq 1 ] && [ "$descriptor_changed" -ne 1 ]; then
         append_error "signature-pin additions, deletions, and renames require a descriptor publication or promotion edit."
+    fi
+    # Neither of the inventory checks below can fire for an ordinary edit.
+    if [ "$descriptor_changed" -eq 0 ] && [ "$pin_structural" -eq 0 ]; then
+        return 0
     fi
     old_pins=$(descriptor_pins "$old_ref" | sort)
     new_pins=$(descriptor_pins "$new_ref" | sort)
@@ -956,15 +978,13 @@ validate_content_candidates() {
             fi
         fi
 
-        if baseline_has_path "$baseline" "$path" &&
-                path_has_grandfather_prefix "# rotated-prefix" "$path" &&
-                ! grandfather_prefix_is_valid "# rotated-prefix" "$source" "$commit" "$path"; then
-            # Rotated away from its verified history: no allowance applies.
-            whole_blob_machine_local_home_check
-            continue
-        fi
-
         if baseline_has_path "$baseline" "$path"; then
+            if path_has_grandfather_prefix "# rotated-prefix" "$path" &&
+                    ! grandfather_prefix_is_valid "# rotated-prefix" "$source" "$commit" "$path"; then
+                # Rotated away from its verified history: no allowance applies.
+                whole_blob_machine_local_home_check
+                continue
+            fi
             if path_has_grandfather_prefix "# baseline-prefix" "$path" &&
                     ! grandfather_prefix_is_valid "# baseline-prefix" "$source" "$commit" "$path"; then
                 append_error "\`$path\` does not preserve its verified historic prefix byte-for-byte."
@@ -1480,6 +1500,7 @@ validate_tip_tree_links() {
 validate_content_commit_list() {
     content_list_commits=$1
     tip=$2
+    content_base=${3:-}
     # The reviewed release snapshot bounds inherited history. Audit every
     # delivered entry once, then retain the existing per-commit checks for
     # every subsequent change (even one removed again before the tip).
@@ -1505,6 +1526,11 @@ validate_content_commit_list() {
             die "release snapshot audit rejected $tip."
     fi
     for content_cutover in "$@"; do
+        # A base..tip range already excludes all ancestors of its base.
+        # New remote refs have no such base and still take the full path.
+        if [ -n "$content_base" ] && git merge-base --is-ancestor "$content_cutover" "$content_base" 2>/dev/null; then
+            continue
+        fi
         if git merge-base --is-ancestor "$content_cutover" "$tip" 2>/dev/null; then
             legacy_commits=$(git rev-list "$content_cutover") ||
                 die "could not enumerate reviewed resource history."
@@ -1525,7 +1551,11 @@ validate_content_commit_list() {
         validate_commit_content "$commit"
     done
     IFS=$content_commit_list_ifs
-    validate_tip_tree_links "$tip"
+    # The full release audit already validated modes, object ids and link
+    # targets across the same tip. Retain the shell check for older histories.
+    if [ "$content_audit_snapshot" -eq 0 ]; then
+        validate_tip_tree_links "$tip"
+    fi
 }
 
 commits_in_range() {
@@ -1550,7 +1580,7 @@ validate_content_range() {
     base=$1
     head=$2
     commits=$(commits_in_range "$base" "$head")
-    validate_content_commit_list "$commits" "$head"
+    validate_content_commit_list "$commits" "$head" "$base"
 }
 
 validate_ci_pr() {
@@ -1589,13 +1619,16 @@ validate_ci_commit_range() {
     # Trailer debt never changes the independent resource-policy boundary.
     if [ -n "$RELEASE_RANGE_BASE" ]; then
         release_content_commits=$(commits_in_range "$RELEASE_RANGE_BASE" "$head_sha")
-        validate_content_commit_list "$release_content_commits" "$head_sha"
+        validate_content_commit_list "$release_content_commits" "$head_sha" "$RELEASE_RANGE_BASE"
     else
-        validate_content_commit_list "$commits" "$head_sha"
+        validate_content_commit_list "$commits" "$head_sha" "$effective_base"
     fi
 
     trailer_commits=$commits
     for trailer_baseline in "$NEXT_ROLLOVER_TRAILER_BASELINE" "$PUBLISHED_RELEASE_TRAILER_BASELINE" "$SHARED_DEVELOPMENT_TRAILER_BASELINE"; do
+        if git merge-base --is-ancestor "$trailer_baseline" "$effective_base" 2>/dev/null; then
+            continue
+        fi
         if git merge-base --is-ancestor "$trailer_baseline" "$head_sha" 2>/dev/null; then
             reviewed_trailer_commits=$(git rev-list "$trailer_baseline") ||
                 die "could not enumerate reviewed rollover trailer history."
