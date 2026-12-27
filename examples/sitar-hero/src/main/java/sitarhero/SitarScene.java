@@ -845,7 +845,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
             }
             if (context.keyPressed(SceneKeys.ESCAPE)) { pause(); return; }
         } else {
-            var frames = controls.accept(input);
+            var frames = controls.accept(input, difficulty.lanes());
             boolean touch = session2 == null && controls.touchActive(input);
             if (!touch) touchTargets.clear();
             var pointer = context.mouse();

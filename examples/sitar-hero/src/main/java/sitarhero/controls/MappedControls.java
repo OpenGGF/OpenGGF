@@ -33,6 +33,13 @@ public final class MappedControls {
     }
 
     public List<Frame> accept(PhysicalInput input) {
+        return accept(input, 5);
+    }
+
+    public List<Frame> accept(PhysicalInput input, int melodicLanes) {
+        // An angled strum can also press left or right. Only real frets
+        // participate in highest-fret matching. Drums always include kick.
+        int touchMask = (1 << (drums ? 5 : melodicLanes)) - 1;
         bindings();
         var observations = reducer.accept(input);
         List<Frame> frames = new ArrayList<>(observations.size());
@@ -53,7 +60,7 @@ public final class MappedControls {
                 else if (TouchPad.button(events.get(i))) {
                     while (true) {
                         var event = events.get(i);
-                        presses |= touch.change(event);
+                        presses |= touch.change(event) & touchMask;
                         if (event.pressed()) {
                             strum |= event.code() == BUTTON_DPAD_UP || event.code() == BUTTON_DPAD_DOWN;
                             pause |= event.code() == BUTTON_START;
@@ -63,7 +70,7 @@ public final class MappedControls {
                         i++;
                     }
                 }
-                frets |= touch.held();
+                frets |= touch.held() & touchMask;
             }
             var mapped = new Frame(frame.timestampNanos(), frets, presses,
                     strum, frame.pressed("8"), pause, frame.amount("7"));
