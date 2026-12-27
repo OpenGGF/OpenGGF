@@ -143,12 +143,11 @@ public final class CatalogueClient {
         Path state = mods.resolve(".official");
         var host = PlatformRuntime.host();
         var feed = host == null ? null : host.marketplaceFeed();
-        if (feed != null) {
-            return new CatalogueClient(state, CatalogueSource.https(feed.url(), feed.redirectHosts()),
-                    new CatalogueVerifier(feed.list()::test, feed.code()::test, state), Clock.systemUTC(), reserved, manual);
-        }
-        if (!manual) return null;
+        if (feed == null && !manual) return null;
         try {
+            if (feed != null) return new CatalogueClient(state,
+                    CatalogueSource.store(feed.url(), String.join(",", feed.redirectHosts())),
+                    new CatalogueVerifier(feed.list()::test, feed.code()::test, state), Clock.systemUTC(), reserved, manual);
             return rehearsal(mods, reserved, officialSettings());
         } catch (IllegalArgumentException | IOException invalid) {
             LOG.log(Level.WARNING, "Invalid official store configuration. Its mods stay off.", invalid);
@@ -170,7 +169,7 @@ public final class CatalogueClient {
             throw new IllegalArgumentException("Expected one official source, a list key and a code key");
         String hosts = settings.getProperty("redirectHosts", "").strip();
         var source = url.isEmpty() ? CatalogueSource.directory(Path.of(directory))
-                : CatalogueSource.https(url, hosts.isEmpty() ? Set.of() : Set.of(hosts.split(",")));
+                : CatalogueSource.store(url, hosts);
         return new CatalogueClient(state, source, new CatalogueVerifier(anyOf(listKeys), anyOf(codeKeys), state),
                 Clock.systemUTC(), reserved, true);
     }
