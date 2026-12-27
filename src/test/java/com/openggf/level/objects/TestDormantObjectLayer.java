@@ -128,6 +128,26 @@ class TestDormantObjectLayer {
         assertTrue(emissions(5).isEmpty());
     }
 
+    @Test void probingStationaryObjectsDoesNotAllocateFreshPriorityListsEveryTick() {
+        var threads = java.lang.management.ManagementFactory.getThreadMXBean();
+        if (!(threads instanceof com.sun.management.ThreadMXBean allocations)
+                || !allocations.isThreadAllocatedMemoryEnabled()) return;
+        int count = DormantObjectLayer.SLICE_UPDATES / DormantObjectLayer.MAX_LOOP_UPDATES;
+        var layout = java.util.stream.IntStream.range(0, count).mapToObj(i -> spawn(980 + i, i)).toList();
+        bake(layout, registry(s -> new Still(s, 3)));
+        long least = Long.MAX_VALUE;
+        for (int i = 0; i < 5; i++) {
+            objects.dormantLayer.reset();
+            long before = allocations.getCurrentThreadAllocatedBytes();
+            objects.prepareDormantPresentation(rewind);
+            least = Math.min(least, allocations.getCurrentThreadAllocatedBytes() - before);
+            assertTrue(objects.dormantLayer.bakeComplete());
+            assertEquals(count, emissions(3).size(), "each saved pose keeps its own entries");
+        }
+        long bytes = least / DormantObjectLayer.SLICE_UPDATES;
+        assertTrue(bytes < 1500, "bytes allocated per stationary probe update: " + bytes);
+    }
+
     @Test void nestedBucketDoesNotForgetSurvivingChildrenInTheOuterPass() {
         var first = spawn(980, 0);
         var occupied = spawn(990, 1);

@@ -3,6 +3,7 @@ package com.openggf.game;
 import com.openggf.i18n.UiMessages;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
+import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.PixelFont;
 import com.openggf.platform.text.Graphemes;
 import com.openggf.graphics.text.HostText;
@@ -45,6 +46,8 @@ public final class MenuDetailsScreen {
     private long laidText=-1, laidLanguage=-1;
     private InputHandler input;
     private int ticks;
+    private Object layoutKey;
+    private record Page(Object layout, int scroll, String title) { }
 
     public MenuDetailsScreen(String title, String text) {
         this(new Content(title,"",text,Tone.INFO,List.of(),"",List.of(),""));
@@ -106,19 +109,12 @@ public final class MenuDetailsScreen {
         if(this.width!=laidWidth||expanded!=laidExpanded||text!=laidText||language!=laidLanguage) {
             layout();laidWidth=this.width;laidExpanded=expanded;laidText=text;laidLanguage=language;
         }
-        MenuChrome.page(font,this.width,MenuStyle.pageText(content.title().toUpperCase(UiMessages.locale()),this.width-24,1,ticks),null,null);
-        for (var line:lines) {
-            int y=line.y()-scroll;
-            if(y-MenuChrome.compactMetrics().above()<TOP || y+MenuChrome.compactMetrics().cellHeight()+MenuChrome.compactMetrics().below()>bodyBottom)continue;
-            if(line.result()) {
-                var icon=switch(content.tone()){case SUCCESS->MenuChrome.Icon.CHECK;case ERROR,WARNING->MenuChrome.Icon.WARNING;
-                    case INFO->MenuChrome.Icon.INFO;};
-                MenuChrome.icon(font,icon,15,y,toneColor());
-            }
-            float[] color=line.result()?toneColor():line.heading()?MenuChrome.CYAN:line.dim()?MenuChrome.DIM:MenuChrome.TEXT;
-            MenuChrome.compact(font,line.text(),line.x(),y,color);
+        String title=MenuStyle.pageText(content.title().toUpperCase(UiMessages.locale()),this.width-24,1,ticks);
+        if (font instanceof MenuPixelFont menu) {
+            menu.drawStaticPage(new Page(layoutKey, scroll, title), () -> drawPage(font, title));
+        } else {
+            drawPage(font, title);
         }
-        if(maxScroll>0) MenuChrome.scrollbar(font,this.width-8,TOP,bodyBottom-TOP,scroll,bodyBottom-TOP,maxScroll+bodyBottom-TOP);
         if(moreOffset()!=0) {
             if(selected==0)MenuChrome.focus(font,12,moreY,this.width-24,buttonHeight(),ticks);
             MenuChrome.compact(font,UiMessages.text("menu.details.more_toggle", java.util.Map.of("expanded", expanded ? "yes" : "no")),16,moreY+2,
@@ -139,6 +135,22 @@ public final class MenuDetailsScreen {
         MenuChrome.footer(font,this.width,null,hints,MenuChrome.controller(input),ticks);
     }
 
+    private void drawPage(PixelFont font, String title) {
+        MenuChrome.page(font, width, title, null, null);
+        for (var line:lines) {
+            int y=line.y()-scroll;
+            if(y-MenuChrome.compactMetrics().above()<TOP || y+MenuChrome.compactMetrics().cellHeight()+MenuChrome.compactMetrics().below()>bodyBottom)continue;
+            if(line.result()) {
+                var icon=switch(content.tone()){case SUCCESS->MenuChrome.Icon.CHECK;case ERROR,WARNING->MenuChrome.Icon.WARNING;
+                    case INFO->MenuChrome.Icon.INFO;};
+                MenuChrome.icon(font,icon,15,y,toneColor());
+            }
+            float[] color=line.result()?toneColor():line.heading()?MenuChrome.CYAN:line.dim()?MenuChrome.DIM:MenuChrome.TEXT;
+            MenuChrome.compact(font,line.text(),line.x(),y,color);
+        }
+        if(maxScroll>0) MenuChrome.scrollbar(font,this.width-8,TOP,bodyBottom-TOP,scroll,bodyBottom-TOP,maxScroll+bodyBottom-TOP);
+    }
+
     private float[] toneColor() {
         return switch(content.tone()){case SUCCESS->MenuChrome.GREEN;case WARNING->MenuChrome.AMBER;case ERROR->MenuChrome.RED;
             case INFO->MenuChrome.CYAN;};
@@ -148,6 +160,7 @@ public final class MenuDetailsScreen {
     private static int linePitch() { return Math.max(PITCH, MenuChrome.compactLineHeight()+1); }
 
     private void layout() {
+        layoutKey = new Object();
         var placed=new ArrayList<Button>();int x=15,row=0;
         for(int i=0;i<actions.size();i++) {
             int w=Math.min(width-30,Math.max(56,MenuChrome.compactWidth(actions.get(i).label())+16));

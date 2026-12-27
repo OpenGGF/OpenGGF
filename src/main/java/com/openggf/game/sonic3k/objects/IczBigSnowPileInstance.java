@@ -185,18 +185,25 @@ public final class IczBigSnowPileInstance extends AbstractObjectInstance
         int endY = alignDown(currentY + RENDER_BOTTOM_OFFSET);
         int offset = events.getIcz1BigSnowOffset();
 
-        for (int y = startY; y <= endY; y += Pattern.PATTERN_HEIGHT) {
-            int sourceY = y - SNOW_BG_SOURCE_Y_DELTA + offset;
-            for (int x = startX; x <= endX; x += Pattern.PATTERN_WIDTH) {
-                int sourceX = x - SNOW_BG_SOURCE_X_DELTA;
-                int descriptor = levelManager.getBackgroundTileDescriptorAtWorld(sourceX, sourceY);
-                if ((descriptor & 0x07FF) == 0) {
-                    continue;
+        // ICZ1BGE_SnowFall (sonic3k.asm:110257-110267) draws the shifted BG.
+        // Finish each submission on its own target (colour or priority mask).
+        graphicsManager.beginPatternBatch();
+        try {
+            for (int y = startY; y <= endY; y += Pattern.PATTERN_HEIGHT) {
+                int sourceY = y - SNOW_BG_SOURCE_Y_DELTA + offset;
+                for (int x = startX; x <= endX; x += Pattern.PATTERN_WIDTH) {
+                    int sourceX = x - SNOW_BG_SOURCE_X_DELTA;
+                    int descriptor = levelManager.getBackgroundTileDescriptorAtWorld(sourceX, sourceY);
+                    if ((descriptor & 0x07FF) == 0) {
+                        continue;
+                    }
+                    renderDesc.set(descriptor);
+                    graphicsManager.renderPatternWithId(renderDesc.getPatternIndex(), renderDesc, x, y);
+                    drawn++;
                 }
-                renderDesc.set(descriptor);
-                graphicsManager.renderPatternWithId(renderDesc.getPatternIndex(), renderDesc, x, y);
-                drawn++;
             }
+        } finally {
+            graphicsManager.flushPatternBatch();
         }
         return drawn;
     }

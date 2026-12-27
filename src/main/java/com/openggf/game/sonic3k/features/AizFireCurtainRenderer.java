@@ -70,14 +70,21 @@ final class AizFireCurtainRenderer {
         GraphicsManager graphicsManager = GameServices.graphics();
         int cameraX = camera.getX();
         int cameraY = camera.getY();
-        for (ColumnRenderPlan column : plan.columns()) {
-            for (TileDraw draw : column.draws()) {
-                reusableDesc.set(draw.descriptor());
-                graphicsManager.renderPatternWithId(draw.renderPatternId(),
-                        reusableDesc,
-                        cameraX + draw.screenX(),
-                        cameraY + draw.screenY());
+        // AIZ1BGE_FireTransition (sonic3k.asm:104690-104701) scrolls one plane.
+        // Keep column order and finish the curtain before the HUD shader switch.
+        graphicsManager.beginPatternBatch();
+        try {
+            for (ColumnRenderPlan column : plan.columns()) {
+                for (TileDraw draw : column.draws()) {
+                    reusableDesc.set(draw.descriptor());
+                    graphicsManager.renderPatternWithId(draw.renderPatternId(),
+                            reusableDesc,
+                            cameraX + draw.screenX(),
+                            cameraY + draw.screenY());
+                }
             }
+        } finally {
+            graphicsManager.flushPatternBatch();
         }
     }
 

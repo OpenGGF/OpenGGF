@@ -1,5 +1,7 @@
 package com.openggf.graphics;
 
+import com.openggf.game.SpecialStageViewport;
+import com.openggf.game.sonic2.specialstage.Sonic2SpecialStageRenderer;
 import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
 import com.openggf.tests.TestEnvironment;
@@ -8,7 +10,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
+import java.nio.FloatBuffer;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -68,6 +73,104 @@ class TestGraphicsManagerPatternAtlasPageOrdering {
         assertEquals(List.of("InstancedBatchCommand", "PatternRenderCommand", "InstancedBatchCommand"),
                 manager.commands.stream().map(c -> c.getClass().getSimpleName()).toList());
         assertEquals(List.of(0, 1, 0), queuedAtlasPages());
+    }
+
+    @Test
+    void repeatedTrackReusesStripGeometryButRechecksAtlasResidencyAndWords() throws Exception {
+        class CountingAtlas extends PatternAtlas {
+            int reads;
+            CountingAtlas() { super(32, 32); }
+            @Override public Entry getEntry(int id) {
+                reads++;
+                return super.getEntry(id);
+            }
+        }
+        var patterns = new CountingAtlas();
+        patterns.cachePatternHeadless(new Pattern(), 1);
+        patterns.cachePatternHeadless(new Pattern(), 2);
+        setField(manager, "patternAtlas", patterns);
+        var track = new com.openggf.game.sonic2.specialstage.Sonic2SpecialStageRenderer(manager);
+        int[] cells = new int[28 * 128];
+        java.util.Arrays.fill(cells, 1);
+        track.renderTrack(0, cells);
+        patterns.reads = 0;
+        track.renderTrack(0, cells.clone());
+        assertEquals(1, patterns.reads, "check the one live tile once across all the strips");
+        assertEquals(commandField(manager.commands.getFirst(), "instanceBuffer"),
+                commandField(manager.commands.getLast(), "instanceBuffer"));
+
+        track.setSpecialStageViewport(com.openggf.game.SpecialStageViewport.fromLogicalWidth(400));
+        track.renderTrack(0, cells);
+        assertEquals(72f, ((java.nio.FloatBuffer) commandField(manager.commands.getLast(), "instanceBuffer")).get(0));
+        track.setSpecialStageViewport(com.openggf.game.SpecialStageViewport.nativeViewport());
+        cells[0] = 0x9802;
+        track.renderTrack(0, cells);
+        assertNotEquals(commandField(manager.commands.getFirst(), "instanceBuffer"),
+                commandField(manager.commands.getLast(), "instanceBuffer"));
+        patterns.removeEntry(1);
+        track.renderTrack(0, cells);
+        assertEquals(1, commandField(manager.commands.getLast(), "instanceCount"));
+        assertEquals(cells.length, commandField(manager.commands.getFirst(), "instanceCount"));
+        manager.discardQueuedCommands();
+    }
+
+    @Test
+    void stripGridMatchesOrdinary() throws Exception {
+        var patterns = new PatternAtlas(256, 256);
+        for (int i = 1; i <= 300; i++) patterns.cachePatternHeadless(new Pattern(), i);
+        setField(manager, "patternAtlas", patterns);
+        var track = new Sonic2SpecialStageRenderer(manager);
+        var bank = Sonic2SpecialStageRenderer.class.getDeclaredMethod("useNativeIntensity", int.class, boolean.class);
+        bank.setAccessible(true);
+        var random = new Random(7);
+        int[] cells = new int[28 * 128];
+        for (int frame = 0; frame < 400; frame++) {
+            // Hold the same words across changes to the palette banks, origin, mask and residency.
+            if (frame % 3 == 0) {
+                for (int i = 0; i < cells.length; i++) {
+                    boolean blank = random.nextInt(5) == 0;
+                    int flags = random.nextInt(32) << 11;
+                    cells[i] = blank ? flags : flags | (1 + random.nextInt(frame % 50 == 0 ? 330 : 300));
+                }
+            }
+            if (random.nextInt(3) == 0) bank.invoke(track, random.nextInt(4) * 4, random.nextBoolean());
+            if (random.nextInt(4) == 0) {
+                track.setSpecialStageViewport(SpecialStageViewport.fromLogicalWidth(320 + 8 * random.nextInt(20)));
+            }
+            if (random.nextInt(4) == 0) manager.setCurrentSpriteTileOcclusionPaletteMask(random.nextInt(16));
+            if (random.nextInt(5) == 0) {
+                int id = 1 + random.nextInt(300);
+                patterns.removeEntry(id);
+                if (random.nextBoolean()) patterns.cachePatternHeadless(new Pattern(), id);
+            }
+            if (frame % 4 == 0) {
+                for (int i = 1; i <= 300; i++) {
+                    if (patterns.getEntry(i) == null) patterns.cachePatternHeadless(new Pattern(), i);
+                }
+            }
+            track.renderTrack(0, cells);
+            var grid = drainInstances();
+            // One unused trailing word forces the ordinary strip path over exactly the same visible cells.
+            track.renderTrack(0, Arrays.copyOf(cells, cells.length + 1));
+            var ordinary = drainInstances();
+            assertEquals(ordinary.size(), grid.size(), "batch count at frame " + frame);
+            for (int i = 0; i < ordinary.size(); i++) {
+                assertArrayEquals(ordinary.get(i), grid.get(i), "frame " + frame + ", batch " + i);
+            }
+        }
+    }
+
+    private List<float[]> drainInstances() {
+        try {
+            return manager.commands.stream().map(command -> {
+                var buffer = ((FloatBuffer) commandField(command, "instanceBuffer")).duplicate();
+                float[] instances = new float[(int) commandField(command, "floatCount")];
+                buffer.rewind().get(instances);
+                return instances;
+            }).toList();
+        } finally {
+            manager.discardQueuedCommands();
+        }
     }
 
     @Test

@@ -135,6 +135,16 @@ under the matching area heading; see the
 
 ## Android
 
+- **Sonic 2’s half-pipe** reuses the track and shadow geometry while the same
+  view stays on screen. Ice Cap’s falling snow and Angel Island’s fire curtain
+  draw their tiles in batches to cut down on stalls. Native widescreen mode
+  reuses temporary drawing lists when loading levels, including after a
+  Sonic CD time warp.
+- **Legal Notice and help pages** reuse the background and text on the
+  graphics card while the page stays the same. Prompts still animate.
+- **Sonic CD** can play disc music and sound effects on the audio thread
+  while the game draws the picture. Video playback keeps its own timing.
+
 - On Android, skip excess audio still waiting in the engine after a stall.
   Drop stale sound when another app takes audio focus.
 - Show static text until Android presents the first picture. The setup guide

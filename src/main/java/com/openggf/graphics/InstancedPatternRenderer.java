@@ -335,6 +335,26 @@ public class InstancedPatternRenderer {
         return true;
     }
 
+    boolean acceptsStripGrid(int cells) {
+        return batchActive && batchAtlasIndex == 0 && instanceCount == 0 && cells <= MAX_PATTERNS_PER_BATCH;
+    }
+
+    int batchHeight() { return batchDisplayHeight; }
+
+    float[] copyStripGrid(float[] destination) {
+        int size = instanceCount * FLOATS_PER_INSTANCE;
+        if (destination == null || destination.length < size) {
+            destination = new float[instanceData.length];
+        }
+        System.arraycopy(instanceData, 0, destination, 0, size);
+        return destination;
+    }
+
+    void restoreStripGrid(float[] source, int count) {
+        System.arraycopy(source, 0, instanceData, 0, count * FLOATS_PER_INSTANCE);
+        instanceCount = count;
+    }
+
     void appendAdmittedStripPattern(PatternAtlas.Entry entry, int paletteIndex, boolean hFlip, boolean vFlip,
             boolean piecePriority, int x, int y, int stripIndex) {
         // Display height resolved once per batch in beginBatch() (FBO-aware)

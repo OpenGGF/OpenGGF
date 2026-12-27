@@ -1134,6 +1134,18 @@ public class GraphicsManager {
 		return true;
 	}
 
+    // A whole grid has no callbacks between strips. Keep the ordinary admission
+    // path for custom managers, palette replay, and non-instanced batches.
+    InstancedPatternRenderer stripGridRenderer(int cells) {
+        if (getClass() != GraphicsManager.class || !presentationMaskIsPerInstance()
+                || spritePresentationSubject.paletteReplay() != null || spriteSatCollectionActive
+                || patternAtlas == null || PreparedLevelGraphics.hasActiveBuild()
+                || resolveEffectivePatternPaletteTextureId() == null
+                || !instancedPatternRenderer.acceptsStripGrid(cells)) return null;
+        ensurePatternAtlas();
+        return instancedPatternRenderer;
+    }
+
 	private boolean tryAddInstancedStrip(PatternAtlas.Entry entry, int paletteIndex, PatternDesc desc, int x, int y, int stripIndex) {
 		InstancedPatternRenderer renderer = instancedPatternRenderer;
 		if (!renderer.admitPattern(entry)) return false;

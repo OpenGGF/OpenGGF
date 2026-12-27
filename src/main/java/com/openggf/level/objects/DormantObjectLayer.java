@@ -181,6 +181,7 @@ final class DormantObjectLayer {
     private LiveLayout liveLayoutScratch = new LiveLayout();
     private final Map<Object, Frame> lastStates = new HashMap<>();
     private final List<GLCommand> scratch = new ArrayList<>();
+    private ProbeBuckets probeBuckets;
     private List<ObjectSpawn> bakedFor;
     private boolean baking;
     /** Presentation clock for baked loops; advances once per frame boundary, never read by gameplay. */
@@ -403,14 +404,20 @@ final class DormantObjectLayer {
     }
 
     private Object renderSignature(ObjectInstance instance, GraphicsManager graphics) {
-        var buckets = buckets(instance);
-        List<Integer> entries = new ArrayList<>();
+        // A slice can compare hundreds of outputs. Only the immutable signature escapes
+        // each comparison. Saved poses and unloaded objects still own separate buckets.
+        if (probeBuckets == null) probeBuckets = new ProbeBuckets();
+        var buckets = probeBuckets.unified;
+        List<Integer> entries = new ArrayList<>(1);
         SpritePresentation.Frame frame;
         try {
+            ObjectRenderParts.addToRenderBuckets(instance, buckets, probeBuckets.low, probeBuckets.high);
             frame = SpritePresentation.prepare(graphics, 0, 0, () -> {
                 for (int i = 0; i < BUCKET_COUNT; i++) {
                     int bucket = i + RenderPriority.MIN;
-                    for (var entry : buckets[i]) {
+                    var parts = buckets[i];
+                    for (int j = 0; j < parts.size(); j++) {
+                        var entry = parts.get(j);
                         entries.add(i << 1 | (entry.high() ? 1 : 0));
                         manager.runObjectCallback(instance,
                                 () -> ObjectRenderParts.appendRenderCommands(entry, scratch, bucket));
@@ -418,25 +425,37 @@ final class DormantObjectLayer {
                 }
             }, DESCRIPTORS);
         } finally {
+            probeBuckets.clear();
             scratch.clear();
         }
         // Primitive geometry has no value equality; such an object keeps a frozen pose.
         return frame.primitives().isEmpty() ? new RenderSignature(List.copyOf(entries), frame) : null;
     }
 
-    private static List<ObjectRenderParts.RenderEntry>[] buckets(ObjectInstance instance) {
-        @SuppressWarnings("unchecked")
-        List<ObjectRenderParts.RenderEntry>[] unified = new List[BUCKET_COUNT];
-        @SuppressWarnings("unchecked")
-        List<ObjectRenderParts.RenderEntry>[] low = new List[BUCKET_COUNT];
-        @SuppressWarnings("unchecked")
-        List<ObjectRenderParts.RenderEntry>[] high = new List[BUCKET_COUNT];
-        for (int i = 0; i < BUCKET_COUNT; i++) {
-            unified[i] = new ArrayList<>();
-            low[i] = new ArrayList<>();
-            high[i] = new ArrayList<>();
+    private static final class ProbeBuckets {
+        final List<ObjectRenderParts.RenderEntry>[] unified = newBuckets();
+        final List<ObjectRenderParts.RenderEntry>[] low = newBuckets();
+        final List<ObjectRenderParts.RenderEntry>[] high = newBuckets();
+
+        void clear() {
+            for (int i = 0; i < BUCKET_COUNT; i++) {
+                unified[i].clear();
+                low[i].clear();
+                high[i].clear();
+            }
         }
-        ObjectRenderParts.addToRenderBuckets(instance, unified, low, high);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<ObjectRenderParts.RenderEntry>[] newBuckets() {
+        List<ObjectRenderParts.RenderEntry>[] buckets = new List[BUCKET_COUNT];
+        for (int i = 0; i < BUCKET_COUNT; i++) buckets[i] = new ArrayList<>();
+        return buckets;
+    }
+
+    private static List<ObjectRenderParts.RenderEntry>[] buckets(ObjectInstance instance) {
+        var unified = newBuckets();
+        ObjectRenderParts.addToRenderBuckets(instance, unified, newBuckets(), newBuckets());
         return unified;
     }
 

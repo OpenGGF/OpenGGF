@@ -5,6 +5,7 @@ import com.openggf.GameLoop;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.AudioMutatorAccess;
+import com.openggf.audio.GameSound;
 import com.openggf.audio.HostAudioBackend;
 import com.openggf.audio.presentation.AudioPresentationFrameView;
 import com.openggf.audio.output.AudioPresentationSink;
@@ -15,6 +16,11 @@ import com.openggf.game.session.EngineServices;
 import com.openggf.game.sonic1.audio.Sonic1Music;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
+import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.game.soniccd.audio.CdSubCpuAudio;
+import com.openggf.game.soniccd.audio.SonicCdAudioProfile;
 import com.openggf.tests.ModMusicFixture;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestEnvironment;
@@ -68,6 +74,65 @@ class TestAudioPresentationThread {
         Session one = play(sonic2(), false, true);
         assertNotEquals(play(sonic2(), false, false).packets, one.packets, "the mod is heard");
         assertSame(one, play(sonic2(), true, true));
+    }
+
+    @Test
+    void sonicCdLendsDiscAndDriverAudioButKeepsProgramPcmOnTheHost() throws Exception {
+        Session one = playCd(false);
+        Session two = playCd(true);
+        assertEquals(0, one.awayFromHost);
+        assertTrue(two.awayFromHost > 150, "CD packets presented on the second thread: " + two.awayFromHost);
+        assertTrue(one.audible);
+        assertEquals(one.packets, two.packets);
+        assertEquals(one.game, two.game, "direct rewind reads see the completed disc transport");
+    }
+
+    private static Session playCd(boolean secondThread) throws Exception {
+        TestEnvironment.resetAll();
+        var services = EngineContext.fromLegacySingletonsForBootstrap();
+        var config = services.configuration();
+        config.setSessionOverride(SonicConfiguration.AUDIO_ENABLED, true);
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var boot = new HeadlessGameBoot(320, 224, services, new NoWindow(services))) {
+            var loop = boot.boot(disc, new SonicCdGameModule(), 0, 0);
+            var session = new Session();
+            var audio = services.audio();
+            audio.setBackend(new HostAudioBackend(config, services.profiler(), audio, audio, null) {
+                @Override public AudioPresentationSink createPresentationSink(Consumer<Throwable> failure, Consumer<String> warning) {
+                    return session;
+                }
+            });
+            var subCpu = ((SonicCdAudioProfile) audio.getAudioProfile()).subCpuAudio();
+            audio.playMusic(CdSubCpuAudio.commandId("SCMD_R1AMUS"));
+            AudioManagerInternalAccess.setPresentationThread(audio, secondThread);
+            try {
+                for (int i = 0; i < 180; i++) {
+                    if (i == 20) audio.playSfx(GameSound.SPRING);
+                    if (i == 50) audio.playMusic(CdSubCpuAudio.commandId("SCMD_FUTURESFX"));
+                    if (i == 120) subCpu.beginProgramPcm();
+                    if (i == 135) subCpu.endProgramPcm();
+                    GameServices.level().skipPendingInitialTitleCardPresentation();
+                    loop.step();
+                    int previous = session.awayFromHost;
+                    Engine.presentOuterAudioFrame(loop, false, false);
+                    // No intervening AudioManager call. The direct snapshot must recover ownership.
+                    var state = subCpu.rewindAdapter().capture();
+                    var player = GameServices.sprites().getMainPlayable();
+                    session.game.add(player.getCentreX() + "," + player.getCentreY() + "," + state.cdda());
+                    if (i >= 120 && i < 135) assertEquals(previous, session.awayFromHost, "program PCM");
+                }
+                try (var movement = audio.openMovementAudio(GameServices.sprites().getMainPlayable())) {
+                    org.junit.jupiter.api.Assertions.assertNotNull(movement);
+                    int before = session.awayFromHost;
+                    Engine.presentOuterAudioFrame(loop, false, false);
+                    AudioManagerInternalAccess.takePresentationBack(audio);
+                    assertEquals(before, session.awayFromHost, "a second overlay needs the host");
+                }
+            } finally {
+                AudioManagerInternalAccess.setPresentationThread(audio, false);
+            }
+            return session;
+        }
     }
 
     private static Game sonic2() {

@@ -138,6 +138,16 @@ public final class CdFmSoundRequestService implements AudioRequestService, GameP
     }
 
     @Override
+    public void bindPresentationBarrier(Runnable takeBack) {
+        subCpu.bindPresentationBarrier(takeBack);
+    }
+
+    @Override
+    public boolean canPresentAwayFromHost() {
+        return subCpu.canPresentAwayFromHost();
+    }
+
+    @Override
     public void bindOutputRate(int sampleRate) {
         subCpu.bindOutputRate(sampleRate);
     }
