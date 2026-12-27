@@ -93,6 +93,16 @@ public final class CrossGameFeatureInternalAccess {
         return donation.loadLifeArt(character);
     }
 
+    /** The four face tiles matching a borrowed player's palette, or null for host art or a donor without an icon. */
+    public static com.openggf.level.Pattern[] borrowedFace(AbstractPlayableSprite player) throws java.io.IOException {
+        if (!donatedArt(player) || !player.characterKey().isBuiltin()) return null;
+        var donor = player.currentCrossGameFeatures();
+        String character = player.characterKey().persisted();
+        if (!donor.hasLifeArt() || !donor.suppliesCharacter(player.characterKey())) return null;
+        var tiles = donor.loadLifeArt(character);
+        return tiles.length < 4 ? null : java.util.Arrays.copyOf(tiles, 4);
+    }
+
     /** Whether the donor owns this built-in sheet; otherwise native followers retain host art. */
     public static boolean suppliesCharacter(CrossGameFeatureProvider donation, CharacterKey character) {
         return donation.suppliesCharacter(character);

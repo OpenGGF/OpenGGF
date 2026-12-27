@@ -161,6 +161,41 @@ For background on running mods in a separate process, see the
 and [startup scene measurements](../docs/architecture/validation/performance/2026-12-21-android-isolated-scenes.md).
 Both reports describe experiments.
 
+## Prepared game code
+
+A freshly installed Android app runs interpreted until the system has watched
+it for a while, which leaves slow devices short of full speed for minutes.
+Every non-debuggable build therefore carries a list of the methods play uses.
+Gradle compiles `app/gameplay-profile.txt` against the app's final code and
+stops when over 5% of the classes it names are gone. `build_apk.py` then
+rejects an APK whose profiles are missing, compressed or made for other code.
+To check a finished or signed APK:
+
+```sh
+python3 tools/android/gameplay_profile.py check PATH
+```
+
+Android 15 and later read the list during any installation. Earlier versions
+only accept it from an installer app, so there `ProfileInstall` offers to
+install the same APK again with the list beside it. It asks on the first
+start, and after an update only if the player accepted before. The same step
+stays under Advanced → Speed up this device until Android has used the list.
+Devices that are already prepared see neither.
+
+Android closes the app to replace it and does not let it reopen itself. OpenGGF
+cannot be opened until Android has compiled the code. That took 3.5 seconds on
+a fast emulator and about a minute with every core slowed to 10%, and adds about
+50 MB to the installed size. Android then records OpenGGF as its own installer.
+
+Collect the list again after moving or renaming many classes, or when a new
+game or mode should start fast. Log play on the desktop with
+`-XX:+PrintCompilation`, for example `TraceBenchmarkTool --mode full` over each
+zone's trace, then run:
+
+```sh
+python3 tools/android/gameplay_profile.py collect --apk APK LOG...
+```
+
 ## Run in an emulator window
 
 Start an API 29 or later phone AVD in Android Studio's Device Manager. You can

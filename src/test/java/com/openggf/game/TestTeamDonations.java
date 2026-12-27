@@ -403,8 +403,72 @@ class TestTeamDonations {
         assertEquals(normal, sonicBlues());
     }
 
+    /** The intro's fade ends on S3K Sonic's blues, which are in a different order in Sonic 1's palette. */
+    @ParameterizedTest
+    @ValueSource(strings = {"s1+moves=s3k", "s2+moves=s3k"})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void theAngelIslandIntroHandsBackABorrowedSonicsOwnColours(String choices) {
+        GameServices.configuration().setSessionOverride(SonicConfiguration.S3K_SKIP_INTROS, false);
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic"), choices);
+        var own = fixture.sprite().getSpriteRenderer().getRenderContext().getPalette(0);
+        assertNotSame(GameServices.level().getCurrentLevel().getPalette(0), own);
+        var normal = blues(own);
+        assertNotEquals(sonicBlues(), normal, "the two games order Sonic's blues differently");
+        boolean faded = false;
+        for (int i = 0; i < 2_400 && AizPlaneIntroInstance.getActiveIntroInstance() != null; i++) {
+            fixture.stepIdleFrames(1);
+            faded |= !blues(own).equals(normal);
+        }
+        assertNull(AizPlaneIntroInstance.getActiveIntroInstance(), "the intro ends");
+        for (int i = 0; i < 60; i++) {
+            fixture.stepIdleFrames(1);
+            faded |= !blues(own).equals(normal);
+        }
+        assertTrue(faded, "the fade reaches the player's own palette");
+        assertEquals(normal, blues(fixture.sprite().getSpriteRenderer().getRenderContext().getPalette(0)));
+    }
+
+    /** A borrowed leader's face is drawn with the donor's palette, so it must be the donor's face. */
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void theLivesIconAfterAHeroesSwitchMatchesABorrowedTailsInSonic2() throws Exception {
+        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_2, "sonic", "s2", "tails", "s3k");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"tails, s2", "sonic, s1"})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void theLivesIconAfterAHeroesSwitchMatchesTheBorrowedPaletteInSonic3k(String character, String donor) throws Exception {
+        assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_3K, "knuckles", "s3k", character, donor);
+    }
+
+    private void assertBorrowedFace(MasterTitleScreen.GameEntry game, String first, String host,
+                                    String character, String donor) throws Exception {
+        var fixture = boot(game, List.of(first, character), host + "," + donor);
+        assertEquals(host, GameServices.module().getGameId().code());
+        fixture.stepIdleFrames(12);
+        var heroes = fixture.gameplayMode().getHeroesMode();
+        heroes.requestSwitch(1);
+        fixture.stepIdleFrames(2);
+        var leader = GameServices.sprites().getMainPlayable();
+        assertEquals(character, leader.characterKey().persisted());
+        assertEquals(donor, leader.currentCrossGameFeatures().getDonorGameId());
+        var art = com.openggf.level.LevelHudCoverAccess.staticArt(GameServices.level());
+        int face = art.livesFrame().pieces().getFirst().tileIndex();
+        var expected = CrossGameFeatureInternalAccess.loadLifeArt(leader.currentCrossGameFeatures(), character);
+        for (int tile = 0; tile < 4; tile++) {
+            for (int pixel = 0; pixel < 64; pixel++) {
+                assertEquals(expected[tile].getPixel(pixel % 8, pixel / 8),
+                        art.patterns()[face + tile].getPixel(pixel % 8, pixel / 8), "tile " + tile + " pixel " + pixel);
+            }
+        }
+    }
+
     private static List<Integer> sonicBlues() {
-        var line = GameServices.level().getCurrentLevel().getPalette(0);
+        return blues(GameServices.level().getCurrentLevel().getPalette(0));
+    }
+
+    private static List<Integer> blues(com.openggf.level.Palette line) {
         return java.util.stream.IntStream.rangeClosed(2, 4)
                 .mapToObj(i -> PaletteWriteSupport.segaWordFromColor(line.getColor(i))).toList();
     }

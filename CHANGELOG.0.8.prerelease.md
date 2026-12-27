@@ -6,6 +6,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Hub music on Android** now plays when you turn it on in Settings.
+  It comes back when you return to OpenGGF from another app. If you unplug
+  your headphones, the music stops until you select another game or launch one.
+
 - **Sonic 1 and Sonic 2 save slots** now open the act you reached, not the
   one you just finished. This also covers Scrap Brain's fall into act 3,
   the way up to Final Zone, giant ring special stages, the Tornado
@@ -15,10 +19,20 @@ under the matching area heading; see the
   without crashing the game. Hyper Sonic’s stars also appear in both games.
 - **Tails** has his two tails again when Sonic 2 borrows him from
   Sonic 3 & Knuckles.
+- **A borrowed Sonic** keeps his own colours after Angel Island's plane intro.
+  Sonic 1's Sonic with Sonic 3 & Knuckles moves used to come out of it
+  slightly paler.
+- **Heroes mode** draws the lives icon in the right colours when you switch to
+  a character from another game. Borrowed Tails had a red face in Sonic 2.
 
 - **The startup notice** waits five seconds only once a day. After your
   first visit, tick **Don't show again** and continue to skip it on future
   launches. You can turn it back on in Settings.
+- **Android** prepares the games' code while it installs OpenGGF, so slower
+  phones and tablets run them faster from the first minute. Android 15 and
+  later do this by themselves. On Android 10 to 14, OpenGGF offers to install
+  itself again once. If you choose **Not now**, you can find it later under
+  **Advanced → Speed up this device**.
 - **Angel Island's plane intro** draws the level correctly when you play as
   MICA, as MICA and TALON, or as another mod character who plays like Sonic.
   Their sprites used to replace the scenery with garbled tiles.
@@ -36,7 +50,8 @@ under the matching area heading; see the
 - **Mutators** keep your existing preferences file if it cannot be read.
   Changes still work for the current session.
 - **Boss Rush** keeps the floor under you if you reach the Casino Night
-  capsule before Eggman leaves.
+  capsule before Eggman leaves. You can also Spin Dash and jump between
+  fights without getting stuck on an endless stretch of floor.
 - **Time Attack and Boss Rush** save new settings and custom routes separately
   if the original file is damaged or too large to read. Your next edit can
   replace a damaged recovery file without touching the original. Removing
@@ -65,6 +80,8 @@ under the matching area heading; see the
   when there is no space before the next word.
 - **Fullscreen startup** now shows the game window with exclusive fullscreen
   saved on macOS and Wayland. This also fixes borderless startup on Wayland.
+- **Palmtree Panic** no longer shows a strip of bare background past the end
+  of the level on wide screens.
 - **Sonic CD** can rewind while the big door opens in Tidal Tempest 2
   without crashing. The floor door in Palmtree Panic 2 closes on the
   same frame after a rewind.
@@ -164,6 +181,10 @@ under the matching area heading; see the
 - **The Typing of the Hedgehog** saves progress separately if your profile
   is damaged and brings those scores back when you restore the original.
   A temporary read failure keeps results waiting for the next visit.
+- **Playable mods** now have their own cards. Start Tractor Factor or
+  Eggman’s Sky directly, or pick a Sonic game to play it as usual. Open
+  **All cards** with L or the right bumper and pin the ones you play most.
+  Character mods and mutators still apply to the original games.
 
 ## Multiplayer
 
@@ -195,6 +216,8 @@ under the matching area heading; see the
   with `--sheet`.
 - **The FM capture validator test** uses a fresh folder each time and
   leaves earlier results alone.
+- **Android portability checks** compile bundled shaders in batches and
+  rerun a failed batch one file at a time to identify each error.
 - **Sonic 2 pressure checks** can retry a failed TraceChaser extraction
   without picking up partial files from the previous attempt.
 - **Promo audio** rejects WAV files with the wrong sample width before
