@@ -83,12 +83,13 @@ public final class StartingPointPictures {
 
     private void collect() {
         if (work == null || !work.isDone()) return;
-        if (work.isCompletedExceptionally()) {
-            LOGGER.log(java.util.logging.Level.WARNING, "No picture of " + wanted, work.exceptionNow());
+        try {
+            var made = work.join();
+            source = made.source();
+            kept.put(wanted, made.shown());
+        } catch (java.util.concurrent.CompletionException failed) {
+            LOGGER.log(java.util.logging.Level.WARNING, "No picture of " + wanted, failed.getCause());
             kept.put(wanted, new Shown(null, null));
-        } else {
-            source = work.resultNow().source();
-            kept.put(wanted, work.resultNow().shown());
         }
         work = null;
     }

@@ -274,11 +274,13 @@ public final class SpriteStudioWorkspace {
         var all = lookable.values().stream().map(parts -> new Lookable(parts.getFirst().key(), name(parts.getFirst()), parts.getFirst().character())).toList();
         // Six springs that are all called "Spring" are told apart by what the game calls their pictures.
         return lookables = all.stream().map(each -> all.stream().filter(other -> other.name().equals(each.name())).count() == 1 ? each
-                : new Lookable(each.key(), plain(ZONE.matcher(EditorStockObjectPalette.displayName(each.key())).replaceFirst(zone -> zone.group().toUpperCase(Locale.ROOT))),
-                        each.character())).toList();
+                : new Lookable(each.key(), plain(capitalZone(EditorStockObjectPalette.displayName(each.key()))), each.character())).toList();
     }
 
     private static final Pattern ZONE = Pattern.compile("^[A-Z][a-z]z\\b");
+    private static String capitalZone(String name) {
+        return ZONE.matcher(name).find() ? name.substring(0, 3).toUpperCase(Locale.ROOT) + name.substring(3) : name;
+    }
 
     /** The ones for Sonic 3 & Knuckles say so in their names, which tells a creator nothing. */
     private static String plain(String name) {

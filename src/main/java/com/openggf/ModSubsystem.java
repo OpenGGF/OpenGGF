@@ -371,13 +371,13 @@ public final class ModSubsystem implements AutoCloseable {
     /** The engine frame that entered the fault boundary, read while the boundary is on the stack. */
     private static String callbackSite() {
         String boundary = com.openggf.mods.code.ModFaultBoundary.class.getName();
-        return java.util.Arrays.stream(new Throwable().getStackTrace())
-                .dropWhile(frame -> !frame.getClassName().startsWith(boundary))
-                .dropWhile(frame -> frame.getClassName().startsWith(boundary))
-                .findFirst()
-                .map(frame -> frame.getClassName().substring(frame.getClassName().lastIndexOf('.') + 1)
-                        + "." + frame.getMethodName() + "(" + frame.getFileName() + ":" + frame.getLineNumber() + ")")
-                .orElse(null);
+        boolean reached = false;
+        for (var frame : new Throwable().getStackTrace()) {
+            if (frame.getClassName().startsWith(boundary)) reached = true;
+            else if (reached) return frame.getClassName().substring(frame.getClassName().lastIndexOf('.') + 1)
+                    + "." + frame.getMethodName() + "(" + frame.getFileName() + ":" + frame.getLineNumber() + ")";
+        }
+        return null;
     }
 
     /** Publishes one launch-preparation failure batch and pending-disables its owners. */
