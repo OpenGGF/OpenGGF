@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -41,6 +42,20 @@ class TestSonic3kSpecialStageWidescreen {
         assertSame(viewport, provider.getSpecialStageViewport());
         assertSame(viewport, manager.getSpecialStageViewport());
         assertEquals(104, manager.getSpecialStageViewport().outerOriginX());
+    }
+
+    @Test
+    void rasterClipPhysicalBoxMatchesCentredNativeRasterAcrossAspectWidths() {
+        assertArrayEquals(new int[] {40, 0, 360, 224},
+                S3kSpecialStageRasterClip.physicalBox(new int[] {0, 0, 400, 224}, 400, 40));
+        assertArrayEquals(new int[] {104, 0, 424, 224},
+                S3kSpecialStageRasterClip.physicalBox(new int[] {0, 0, 528, 224}, 528, 104));
+        assertArrayEquals(new int[] {240, 0, 560, 224},
+                S3kSpecialStageRasterClip.physicalBox(new int[] {0, 0, 800, 224}, 800, 240));
+        assertArrayEquals(new int[] {128, 0, 1152, 720},
+                S3kSpecialStageRasterClip.physicalBox(new int[] {0, 0, 1280, 720}, 400, 40));
+        assertArrayEquals(new int[] {211, 24, 1389, 744},
+                S3kSpecialStageRasterClip.physicalBox(new int[] {64, 24, 1472, 720}, 400, 40));
     }
 
     private static void assertShifted(List<RenderCall> nativeCalls,
