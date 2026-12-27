@@ -73,6 +73,7 @@ public class Sonic2SpecialStageBomb extends Sonic2SpecialStageObject {
     private void updateExplosionAnimation() {
         if (!effectAnimationStarted) {
             effectAnimationStarted = true;
+            animIndex = EXPLOSION_ANIM;
             animFrame = 0;
             animTimer = EXPLOSION_DELAY;
         } else if (--animTimer < 0) {
@@ -91,9 +92,8 @@ public class Sonic2SpecialStageBomb extends Sonic2SpecialStageObject {
             return false;
         }
 
+        // Routine 6 installs effect art on the next pass (loc_34F6A, s2.asm:70844-70852).
         state = State.EXPLODING;
-        animIndex = EXPLOSION_ANIM;
-        animFrame = 0;
         animTimer = 0;
         effectAnimationStarted = false;
         return true;
@@ -121,7 +121,7 @@ public class Sonic2SpecialStageBomb extends Sonic2SpecialStageObject {
      * @return The mapping frame index (0-12)
      */
     public int getMappingFrame() {
-        if (state == State.EXPLODING) {
+        if (isExploding()) {
             // Explosion animation - mapping frames 10-12
             return 10 + Math.min(animFrame, 2);
         }
@@ -134,7 +134,7 @@ public class Sonic2SpecialStageBomb extends Sonic2SpecialStageObject {
      * Returns true if this bomb is showing the explosion animation.
      */
     public boolean isExploding() {
-        return state == State.EXPLODING;
+        return state == State.EXPLODING && effectAnimationStarted;
     }
 
     @Override

@@ -87,6 +87,7 @@ public class Sonic2SpecialStageRing extends Sonic2SpecialStageObject {
     private void updateSparkleAnimation() {
         if (!effectAnimationStarted) {
             effectAnimationStarted = true;
+            animIndex = SPARKLE_ANIM;
             animFrame = 0;
             animTimer = SPARKLE_ANIM_DELAY;
         } else if (--animTimer < 0) {
@@ -104,10 +105,8 @@ public class Sonic2SpecialStageRing extends Sonic2SpecialStageObject {
             return false;
         }
 
+        // Routine 6 installs effect art on the next pass (loc_35010, s2.asm:70906-70914).
         state = State.COLLECTED;
-        animIndex = SPARKLE_ANIM;
-        animFrame = 0;
-        animTimer = 0;
         effectAnimationStarted = false;
         return true;
     }
@@ -134,7 +133,7 @@ public class Sonic2SpecialStageRing extends Sonic2SpecialStageObject {
      * @return The mapping frame index (0-32)
      */
     public int getMappingFrame() {
-        if (state == State.COLLECTED) {
+        if (isSparkle()) {
             // Sparkle animation - mapping frames 30-32
             return 30 + Math.min(animFrame, 2);
         }
@@ -154,7 +153,7 @@ public class Sonic2SpecialStageRing extends Sonic2SpecialStageObject {
      * Returns true if this ring is showing the sparkle animation.
      */
     public boolean isSparkle() {
-        return state == State.COLLECTED;
+        return state == State.COLLECTED && effectAnimationStarted;
     }
 
     @Override
