@@ -27,7 +27,7 @@ non-saving session with no mod content, so ghost times stay comparable across pl
 
 ## Playing and existing data
 
-Open **Extras > Time Attack**. The same mod provides Solo, Host LAN, Join LAN and Browse,
+Start the **Time Attack** card on the games shelf, or open **Extras > Time Attack**. The same mod provides Solo, Host LAN, Join LAN and Browse,
 with short-code joining through the configured master. Room creation offers Public or
 password-protected Private access. Private rooms are unlisted, and an invite never
 bypasses their password. The [configuration guide](../CONFIGURATION.md#time-attack-bundled-mod)

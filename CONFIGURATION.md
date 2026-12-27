@@ -619,14 +619,14 @@ The per-game **Playback** action opens the same browser filtered to that game.
 Automatic test mode locks the browser to traces. Bare BK2 files without recorded
 launch metadata show **Needs setup**; invalid files and source errors retain details. Help is also
 available directly from the hub footer (`F1` or the controller north button). Each enabled mod may add one
-entry of its own under the **Extras** tab, including when only one mod contributes
+entry of its own, which its card and the **Extras** tab both open, including when only one mod contributes
 an entry; existing function-key shortcuts remain optional accelerators. Global
 display and capture shortcuts remain available while the game card is focused,
 but yield to the other hub rows and child pages so typing or rebinding a key
 cannot change unrelated settings. Playback shortcuts do not run on the master title.
 
 In **Playback**, a recording has a separate options page for the target frame, pause-on-desync,
-fast-forward, playback, and full recording details. The Time Attack example adds its own entry under **Extras**.
+fast-forward, playback, and full recording details. The Time Attack example has its own card on the games shelf and an entry under **Extras**.
 See the [Time Attack example](#time-attack-bundled-mod). Mods exposes **Details**, **Order**, **Notices**, and
 **Apply**, with paginated findings and confirmations. Trace replay lists,
 loading/failure pages, standalone New Game/Continue, and help share the same
@@ -1007,7 +1007,7 @@ Audio: headless capture installs `HeadlessSmpsAudioBackend`, a true no-device SM
 ## Time Attack (bundled mod)
 
 The **Time Attack** example includes multiplayer racing and starts enabled on desktop.
-Open it through **Extras → Time Attack**. Switch it off or on in **Mods**.
+Open its card on the games shelf, or **Extras → Time Attack**. Switch it off or on in **Mods**.
 The engine no longer owns `timeAttack.*` settings. On its first opening, the mod imports
 previous retry, network and minimap preferences from `config.yaml` or legacy `config.json`,
 including the engine's `.bak` and numbered backup files, if it has no `settings.txt` yet.

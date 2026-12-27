@@ -33191,11 +33191,27 @@
       "reviewed": false
     }
   },
-  "menu.mods.discover.extras": "เมื่อเปิดแล้ว ให้ไปที่ส่วนเพิ่มเติม",
-  "@menu.mods.discover.extras": {
+  "menu.mods.discover.card": "หลังกดนำไปใช้ หาการ์ดได้ที่ชั้นวางเกมหรือในการ์ดทั้งหมด",
+  "@menu.mods.discover.card": {
     "x-openggf": {
-      "sourceHash": "1f4b2564161691f38d57094dbb4a3013012f5997801380bda7e14ffc4363e970",
-      "origin": "gemini-4-neon",
+      "sourceHash": "42735526904afb93cd65587b2a2a49a4191b518bc4e1b49bc695cd6f28aa6b28",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.card_ready": "การ์ดอยู่ที่ชั้นวางเกมหรือในการ์ดทั้งหมด",
+  "@menu.mods.discover.card_ready": {
+    "x-openggf": {
+      "sourceHash": "7f27bd156bf73d0e9798a8acfddd3c9f2f97ee5c48937a52d134654c068ea3bc",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.show_card": "ดูการ์ด",
+  "@menu.mods.discover.show_card": {
+    "x-openggf": {
+      "sourceHash": "a6373c226259fe89387451cb145d3ada66acc27ee5bd6a9f97313e9bf2e9d7da",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

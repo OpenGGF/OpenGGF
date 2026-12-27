@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "计时挑战",
-  "mod.description": "在任意精选关卡中挑战你的最佳幽灵，支持即时重试、分段计时和导入幽灵，也可通过局域网或主服务器与其他玩家竞速。随 OpenGGF 内置；从“额外内容 > 计时挑战”打开。",
+  "mod.description": "在任意精选关卡中挑战你的最佳幽灵，支持即时重试、分段计时和导入幽灵，也可通过局域网或主服务器与其他玩家竞速。随 OpenGGF 内置。",
   "mod.title_entry": "计时挑战",
   "common.on": "开",
   "common.off": "关",
@@ -640,7 +640,7 @@
   "@mod.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "sourceHash": "961ce6e7711362d2ca8b9d32d0978faea55ca288a237923509dcf9121424e08c",
       "reviewed": false
     }
   },

@@ -184,6 +184,7 @@ under the matching area heading; see the
 - **Playable mods** now have their own cards. Start Tractor Factor or
   Eggman’s Sky directly, or pick a Sonic game to play it as usual. Open
   **All cards** with L or the right bumper and pin the ones you play most.
+  **Show card** in a mod’s details takes you to it.
   Character mods and mutators still apply to the original games.
 
 ## Multiplayer

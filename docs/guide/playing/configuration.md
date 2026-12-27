@@ -137,7 +137,7 @@ debug:
     levelSelectOnStartup: true
 ```
 
-After initial setup, a normal launch opens level select. A startup scene can take priority.
+After initial setup, a normal launch opens level select. A mod's card opens that mod instead.
 
 ## How do I play as Tails?
 

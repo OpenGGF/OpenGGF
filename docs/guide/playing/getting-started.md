@@ -211,7 +211,7 @@ and on Start, with set-for-this-game values in amber.
 | From the game card | Reaches |
 |---|---|
 | Down | **Start**, **Game Setup** and **Playback** for stock games. Hosted games have the first two actions. Standalone games have **Start**. |
-| Up | **Mods**, **Settings**, **Extras**, **Advanced** and **Quit**. Look in **Extras** for **Blue Spheres** and the **Time Attack** example. |
+| Up | **Mods**, **Settings**, **Extras**, **Advanced** and **Quit**. Look in **Extras** for **Blue Spheres**. |
 | Back | Asks whether to quit (from any other row, Back returns to the game card) |
 
 The footer shows only the keys that work on the focused row, as key caps or your
@@ -221,6 +221,7 @@ Opening Mods from Game Setup shows mods for that game, including shared mods. Th
 header Mods tab shows the full catalog. Choose [**Discover**](../../modding/installing-mods.md#mods-bundled-with-openggf)
 to browse bundled examples by category when your build includes them.
 **Show in Mods** selects the example so you can enable it and choose **Apply**.
+A playable mod then has [its own card](../../modding/installing-mods.md#playing-a-mod) on the games shelf.
 Choose **Online mods** to
 [install and update data packs](../../modding/installing-mods.md#discover-a-data-pack)
 from WebZone when available. Builds with an official feed show downloads

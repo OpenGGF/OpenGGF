@@ -111,6 +111,10 @@ final class TitleGameLibrary {
         return catalog.stream().filter(card -> card.gameId().equals(id)).findFirst().orElse(null);
     }
 
+    java.util.Set<String> mods() {
+        return orderedMods.stream().map(MasterTitleEntry::gameId).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
     boolean hasMods() { return catalog.stream().anyMatch(TitleGameLibrary::isMod); }
     MasterTitleEntry selected() { return filtered().isEmpty() ? null : filtered().get(selected); }
 

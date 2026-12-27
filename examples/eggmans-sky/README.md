@@ -26,8 +26,8 @@ python3 examples/build_example.py eggmans-sky          # compile, validate and p
 python3 examples/build_example.py eggmans-sky --run    # ...then launch the engine with it as a development mod
 ```
 
-To install it, copy the jar into `mods/` and enable and trust it in the Mod Manager; then choose
-**Sonic 3 & Knuckles** on the master title. The mod plays at 16:9 (400×224). Back (B, X,
+To install it, copy the jar into `mods/` and enable and trust it in the Mod Manager; then start the
+**Eggman's Sky** card on the games shelf. The mod plays at 16:9 (400×224). Back (B, X,
 Backspace or a right click) on its title returns to the stock game; holding Escape returns to the
 master title.
 

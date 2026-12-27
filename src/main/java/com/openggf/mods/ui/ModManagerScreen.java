@@ -125,6 +125,7 @@ public final class ModManagerScreen {
     private String lastDiscoveredId;
     private Map<String, Boolean> cartridgeAvailability = Map.of();
     private String locateRomRequest;
+    private String cardRequest;
     private String gameFilter;
     private int selectedIndex;
     private int scrollOffset;
@@ -611,6 +612,7 @@ public final class ModManagerScreen {
                             toggleSelected();
                     }
                 }
+                case CARD -> cardRequest = item.id();
                 case LOCATE -> locateRomRequest = item.entry().needs();
                 case BUILT_IN -> {
                     discover = new ModDiscoverScreen(List.of(item.local()), item.id());
@@ -1366,6 +1368,17 @@ public final class ModManagerScreen {
     /** Only cartridge codes the title can locate are present. No paths or ROM bytes enter the browser. */
     public void setCartridgeAvailability(Map<String, Boolean> availability) {
         cartridgeAvailability = Map.copyOf(availability);
+    }
+
+    /** The mods with a card on the title now. Details can open one. */
+    public void setModCards(Set<String> ids) {
+        if (shelf != null) shelf.cards(ids);
+    }
+
+    public String consumeCardRequest() {
+        String id = cardRequest;
+        cardRequest = null;
+        return id;
     }
 
     public String consumeLocateRomRequest() {

@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Sfida a tempo",
-  "mod.description": "Corri in qualsiasi atto selezionato contro il tuo miglior fantasma, con riavvio istantaneo, parziali e fantasmi importati, oppure gareggia con altri giocatori in LAN o su un server master. Incluso con OpenGGF; si apre da Extra > Sfida a tempo.",
+  "mod.description": "Corri in qualsiasi atto selezionato contro il tuo miglior fantasma, con riavvio istantaneo, parziali e fantasmi importati, oppure gareggia con altri giocatori in LAN o su un server master. Incluso con OpenGGF.",
   "mod.title_entry": "Sfida a tempo",
   "common.on": "Acceso",
   "common.off": "Spento",
@@ -640,7 +640,7 @@
   "@mod.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "sourceHash": "961ce6e7711362d2ca8b9d32d0978faea55ca288a237923509dcf9121424e08c",
       "reviewed": false
     }
   },

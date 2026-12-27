@@ -140,9 +140,9 @@ Open **Mods → Discover** on the game shelf. Swipe left and right to change
 category or up and down to browse. Tap an example to read its description, then
 tap **Show in Mods**. Tap its row to switch it on and choose **Apply**.
 The app remembers your choices.
-For example, **Act Practice** appears under **Extras**. **Flappy Tails**
-launches when you open Sonic 3 & Knuckles. Try one startup replacement at a
-time for each game. Mods still require their usual games and play settings.
+Playable mods such as **Flappy Tails** and **Act Practice** then have their own
+cards on the games shelf, or under **All cards** when the shelf is full. You can
+leave several switched on. Mods still require their usual games and play settings.
 
 In mod scenes, steer with the directional pad and use **A**, **B**, **C**
 and **Start**. Tap or drag on the picture for mouse controls. Android Back

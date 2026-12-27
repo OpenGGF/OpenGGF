@@ -103,7 +103,8 @@ trace and time-attack modes can exclude external mods.
 
 ## Playing a mod
 
-After **Apply**, select the mod’s card and press Start. You can leave several
+After **Apply**, select the mod’s card and press Start. **Show card** in the mod’s
+details takes you to it. You can leave several
 playable mods enabled. Each card runs with its required mods. The Sonic cards
 still start the original games with your character mods and mutators. A mod
 that adds both a menu and a character or other changes keeps those changes

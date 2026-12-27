@@ -6226,9 +6226,17 @@
   "@menu.mods.discover.category_caps": {
     "description": "Left and right switch category in the mod browser."
   },
-  "menu.mods.discover.extras": "Once enabled, open Extras.",
-  "@menu.mods.discover.extras": {
-    "description": "How to find a mod that adds an entry under Extras on the game shelf."
+  "menu.mods.discover.card": "After Apply, find its card on the games shelf or in All cards.",
+  "@menu.mods.discover.card": {
+    "description": "Where to find a mod with its own card after it is turned on. Use the exact captions of the Apply button and the All cards page."
+  },
+  "menu.mods.discover.card_ready": "Its card is on the games shelf or in All cards.",
+  "@menu.mods.discover.card_ready": {
+    "description": "Details of a mod that is on. Its card is on the title or on the All cards page."
+  },
+  "menu.mods.discover.show_card": "Show card",
+  "@menu.mods.discover.show_card": {
+    "description": "Button in the details of a mod that is on. Closes Mods and selects its card on the title. Keep it short."
   },
   "menu.mods.discover.players": "Once enabled, choose a player in Game Setup.",
   "@menu.mods.discover.players": {

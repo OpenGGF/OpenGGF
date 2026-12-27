@@ -45,6 +45,38 @@ class TestMasterTitleStandaloneEntries {
     }
 
     @Test
+    void theModManagerCanOpenAModsCardOnTheShelfOrInAllCards() {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        var entries = new ArrayList<MasterTitleEntry>();
+        entries.add(new MasterTitleEntry.Stock(MasterTitleScreen.GameEntry.SONIC_2));
+        for (int i = 0; i < 6; i++) entries.add(new MasterTitleEntry.ModGame("mod-" + i, "Mod " + i, "any", true, java.util.Set.of()));
+        for (String wanted : List.of("mod-1", "mod-5")) {
+            var screen = new MasterTitleScreen(config, new LaunchProfileStore(config), entries);
+            var launched = new ArrayList<String>();
+            var offered = new ArrayList<String>();
+            screen.setModTitleOpener(launched::add);
+            screen.setModManagerScreenFactory(font -> new MasterTitleScreen.ModManagerView() {
+                @Override public void setModCards(java.util.Set<String> ids) { offered.addAll(ids); }
+                @Override public String consumeCardRequest() { return wanted; }
+                @Override public void update(InputHandler input) { }
+                @Override public void render() { }
+                @Override public boolean consumeCloseRequested() { return false; }
+                @Override public void suppressInputUntilNeutral() { }
+            });
+            screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
+            screen.openModManager();
+            assertEquals(6, offered.size());
+            screen.update(new InputHandler());
+            assertFalse(screen.isModManagerOpenForTest());
+            assertEquals(wanted, screen.getSelectedGameId());
+            assertTrue(launched.isEmpty(), "the player starts it");
+            screen.update(new InputHandler()); // The press which opened it must not start it.
+            press(screen, GLFW_KEY_ENTER);
+            assertEquals(List.of(wanted), launched);
+        }
+    }
+
+    @Test
     void entryListIsDefensivelyCopiedAndDrivesSelection() {
         SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
         List<MasterTitleEntry> supplied = new ArrayList<>(List.of(
