@@ -75,6 +75,7 @@ under the matching area heading; see the
 - **Oil Ocean and Metropolis in Sonic 2** now show the oil streams, bolt ends and rope from each stage’s art.
 - **Metropolis tubes in Sonic 2** keep flashing until the rider leaves.
 - **Sonic 2 checkpoints** keep the spinner visible for the full turn and start the post blinking on red.
+- **Hill Top lifts and speed boosters in Sonic 2** time their clicks and flashes from the stage clock.
 - **Sonic CD enemies and platforms:** outside Palmtree Panic they switch to a new
   area's art on a game step. With in-between frames on, one could show the wrong
   tiles for a moment as the camera crossed into the next area.
