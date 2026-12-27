@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 2 and Sonic 3 & Knuckles** no longer crash when you return to the
+  title after playing a competition stage. This includes using Back on
+  Sonic 2's 2P level select after a game over.
 - **Linux on Wayland** now opens the game window when you start with
   borderless or exclusive fullscreen saved.
 - **Sonic 3 & Knuckles** can start a new act after you leave a demo while
