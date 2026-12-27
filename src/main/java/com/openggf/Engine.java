@@ -3535,7 +3535,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				reshape(windowWidth, windowHeight);
 			}
 			// Work, capture backpressure and swap time count against this absolute deadline.
-			waitForFrameDeadline(liveFrames.iterate().wakeAtNanos());
+			waitForFrameDeadline(liveFrames.iterate());
 			if (diagnostics != null) reportIteration(diagnostics, (int) Math.round(frameRate));
 		}
 		if (schedulingRegistry != null) schedulingRegistry.deregisterPostRestoreCallback("live-scheduling");
@@ -3771,9 +3771,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * can reach a scene. All GLFW calls stay on the window thread. This is an observation
 	 * cadence, not a hardware timestamp guarantee: rendering and OS scheduling can delay
 	 * a poll. Only the final quarter-millisecond retains the existing precision spin.
-	 * An unfocused window waits here too, on the runtime's longer deadline.
+	 * A window paused by focus loss can instead wake on events until its next device service.
 	 */
-	private void waitForFrameDeadline(long deadlineNanos) {
+	private void waitForFrameDeadline(LiveFrameRuntime.Iteration frame) {
+		long deadlineNanos = frame.wakeAtNanos();
+		if (frame.waitingForFocus() && window instanceof HostWindow.EventWaiter waiter) {
+			waitForWindowActivation(waiter, deadlineNanos);
+			return;
+		}
 		while (!window.shouldClose()) {
 			long remainingNanos = deadlineNanos - System.nanoTime();
 			if (remainingNanos <= 0) return;
@@ -3793,6 +3798,20 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (hostSuspended()) return;
 			inputHandler.pollPhysicalGamepads();
 			com.openggf.audio.AudioManagerInternalAccess.serviceDevice(audioManager);
+		}
+	}
+
+	/** Unrelated events must neither extend the deadline nor trigger a full device poll. */
+	private void waitForWindowActivation(HostWindow.EventWaiter waiter, long deadlineNanos) {
+		while (paused && !hostSuspended() && !window.shouldClose() && !Thread.currentThread().isInterrupted()) {
+			long remainingNanos = deadlineNanos - System.nanoTime();
+			if (remainingNanos <= 0) return;
+			try {
+				waiter.waitEvents(remainingNanos);
+			} finally {
+				textInputWindow.endEvents();
+			}
+			gameLoop.modSceneHost.flushClipboardWrites();
 		}
 	}
 

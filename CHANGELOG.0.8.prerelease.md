@@ -21,6 +21,9 @@ under the matching area heading; see the
   cancels the hold.
 - **Linux on Wayland** now opens the game window when you start with
   borderless or exclusive fullscreen saved.
+- **Switching away from the desktop window** reduces controller polling
+  while the game is paused in the background. Multiplayer runs that keep
+  playing retain their normal input rate.
 - **Sonic 3 & Knuckles** can start a new act after you leave a demo while
   enemy art is still loading. The previous act could fill the queue and
   crash the game at the next title card.

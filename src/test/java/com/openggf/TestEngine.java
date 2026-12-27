@@ -39,6 +39,7 @@ import com.openggf.game.EngineSettingsScreen;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplaySessionFactory;
+import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSession;
@@ -48,6 +49,10 @@ import com.openggf.tools.PresentationOffscreenTestContext;
 import static com.openggf.platform.gl.GL.*;
 import com.openggf.camera.Camera;
 import com.openggf.level.LevelManager;
+import com.openggf.mods.run.RunEndReason;
+import com.openggf.mods.run.RunHost;
+import com.openggf.mods.run.RunSpec;
+import com.openggf.mods.run.TrackKind;
 import com.openggf.sprites.playable.Knuckles;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.game.RomDetectionService;
@@ -85,6 +90,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
@@ -99,6 +105,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE;
+import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
+import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 @Isolated
 class TestEngine {
@@ -199,6 +208,107 @@ class TestEngine {
         assertNull(loop.getNativeMenuScreen());
         verify(screen).reset();
         verify(title, never()).initialize();
+    }
+
+    private static HostWindow.Events attachWindow(Engine engine, HostWindow.EventWaiter window) throws Exception {
+        when(window.textInput(any())).thenReturn(mock(HostWindow.TextInput.class));
+        setPrivateField(engine, "window", window);
+        invokePrivateMethod(engine, "installEditorTextInputCallback", new Class<?>[]{});
+        return (HostWindow.Events) invokePrivateMethod(engine, "windowEvents", new Class<?>[]{});
+    }
+
+    @Test
+    void competitionAndArenasKeepActivePollingWhenTheWindowLosesFocus() throws Exception {
+        var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), mock(GraphicsManager.class));
+        engine.setInputHandler(new InputHandler());
+        var events = attachWindow(engine, mock(HostWindow.EventWaiter.class));
+        var runtime = engine.createLiveFrameRuntime(new Engine.LiveEndpoints(picture -> { }, () -> { },
+                interval -> { }, () -> DisplayOutput.UNKNOWN, () -> false, () -> 0));
+        var runs = engine.getGameLoop().hostedRuns;
+        for (var spec : List.of(new RunSpec("s2", 0, 0, "sonic", GameplayRunPolicy.competition()),
+                new RunSpec("s2", 0, 0, "sonic", GameplayRunPolicy.isolatedAct(), null, TrackKind.ARENA))) {
+            runs.begin(spec, new RunHost() { });
+            try {
+                events.focused(false);
+                assertFalse(runtime.iterate().waitingForFocus());
+                events.iconified(true);
+                assertFalse(runtime.iterate().waitingForFocus());
+                events.iconified(false);
+                events.focused(true);
+            } finally {
+                runs.end(RunEndReason.LEFT);
+            }
+        }
+        events.focused(false);
+        assertTrue(runtime.iterate().waitingForFocus(), "the same window can pause after leaving multiplayer");
+    }
+
+    @Test
+    void inactiveWaitDispatchesTheRegainBatchWithoutPollingPadsOnUnrelatedEvents() throws Exception {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        var engine = newTestEngine(config, mock(GraphicsManager.class));
+        var input = new InputHandler(InputBindingFactory.supplier(config), () -> {
+            throw new AssertionError("The next outer iteration owns the next pad sample");
+        });
+        engine.setInputHandler(input);
+        var window = mock(HostWindow.EventWaiter.class);
+        var events = attachWindow(engine, window);
+        events.focused(false);
+        var waits = new AtomicInteger();
+        doAnswer(call -> {
+            switch (waits.incrementAndGet()) {
+                case 1 -> events.pointerMoved(12, 15);
+                case 2 -> {
+                    events.focused(true);
+                    events.key(GLFW_KEY_SPACE, GLFW_PRESS, 0);
+                    events.key(GLFW_KEY_SPACE, GLFW_RELEASE, 0);
+                }
+                default -> throw new AssertionError("Focus must end the wait immediately");
+            }
+            return null;
+        }).when(window).waitEvents(anyLong());
+
+        // A distant deadline keeps this callback-driven test independent of host scheduling.
+        var idle = new LiveFrameRuntime.Iteration(0, false, System.nanoTime() + 5_000_000_000L, true);
+        invokePrivateMethod(engine, "waitForFrameDeadline", new Class<?>[]{LiveFrameRuntime.Iteration.class}, idle);
+        assertEquals(2, waits.get());
+        assertFalse(engine.getGameLoop().isPaused());
+        var tap = input.capturePhysicalInput().events();
+        assertEquals(2, tap.size());
+        assertTrue(tap.getFirst().pressed());
+        assertTrue(tap.getLast().released());
+        assertTrue(input.capturePhysicalInput().events().isEmpty());
+    }
+
+    @Test
+    void inactiveWaitStopsOnInterruptionExpiryCloseOrSuspension() throws Exception {
+        var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), mock(GraphicsManager.class));
+        engine.setInputHandler(new InputHandler());
+        var window = mock(HostWindow.EventWaiter.class);
+        var events = attachWindow(engine, window);
+        events.focused(false);
+        var signature = new Class<?>[]{LiveFrameRuntime.Iteration.class};
+        var expired = new LiveFrameRuntime.Iteration(0, false, System.nanoTime() - 1, true);
+        invokePrivateMethod(engine, "waitForFrameDeadline", signature, expired);
+        var idle = new LiveFrameRuntime.Iteration(0, false, System.nanoTime() + 5_000_000_000L, true);
+        try {
+            Thread.currentThread().interrupt();
+            invokePrivateMethod(engine, "waitForFrameDeadline", signature, idle);
+            assertTrue(Thread.currentThread().isInterrupted());
+        } finally {
+            Thread.interrupted();
+        }
+        when(window.shouldClose()).thenReturn(true, false);
+        invokePrivateMethod(engine, "waitForFrameDeadline", signature, idle);
+        verify(window, never()).waitEvents(anyLong());
+
+        doAnswer(call -> {
+            events.lifecycle(HostWindow.Lifecycle.SURFACE_LOST);
+            return null;
+        }).doThrow(new AssertionError("Suspension must return to the lifecycle owner"))
+                .when(window).waitEvents(anyLong());
+        invokePrivateMethod(engine, "waitForFrameDeadline", signature, idle);
+        verify(window).waitEvents(anyLong());
     }
 
     @Test

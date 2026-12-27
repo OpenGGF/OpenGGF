@@ -34,7 +34,7 @@ named host policy, not fitted gameplay constants.
 liveFrames = new LiveFrameRuntime(createLiveOwner(), System::nanoTime);
 while (!glfwWindowShouldClose(window)) {
     pollHostAndApplyWindowChanges();
-    waitForFrameDeadline(liveFrames.iterate().wakeAtNanos());   // slices poll input + service audio
+    waitForFrameDeadline(liveFrames.iterate());   // absolute deadline and whether to wait for focus
 }
 ```
 
@@ -367,8 +367,17 @@ Two independent candidates (Opus, Sol) converged on exclusive wall/display caden
   consumes the forced request, so the pre-draw sample would read as a second change.
 - `isSpeakerRateRegulated()` is a public member of `@ModApi` `AudioManager`, so the 0.7
   candidate signature pin gains its line. Unit 2 replaces the placeholder body only.
-- `waitForFrameDeadline` no longer exits while unfocused; the runtime's 33 ms unfocused
-  deadline goes through the same 2 ms polling slices, replacing the separate sleep.
+- `Iteration.waitingForFocus` follows the runtime's effective focus gate. A desktop window
+  paused by focus loss waits for events up to the existing 33 ms deadline. It dispatches
+  text input and flushes clipboard writes on each wake. Unrelated events leave the deadline
+  in place. The outer pass still samples controllers, checks display changes and services
+  the audio device. Focus regain, close and lifecycle suspension end the wait early.
+  GLFW's Win32 timeout uses whole milliseconds, so the adapter rounds up there. The null
+  backend parks the thread because it has no event queue. An interrupt flag is preserved
+  and checked before each wait. A Java interrupt during a native wait can take the rest
+  of the idle interval to return.
+  Focused play, user pause, hosted runs that continue without focus and hosts without
+  timed event waits retain the 2 ms input and audio checks and final precision spin.
 - Removing the init `glfwSwapInterval(1)` lowers the `Engine#init` dispatcher ratchet from
   159 to 156 lines. The source guard pins one `glfwSwapInterval` reference in `Engine`.
 

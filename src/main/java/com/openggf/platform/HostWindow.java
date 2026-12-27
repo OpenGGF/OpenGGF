@@ -55,6 +55,11 @@ public interface HostWindow extends AutoCloseable {
     default boolean visibleOnDisplay() { return false; }
     /** Dispatch queued events, even during suspension. A regained surface must be current before dispatch. */
     void pollEvents();
+    /** Optional window-thread wait that dispatches events as they arrive. The timeout is positive
+     * and subject to the host timer's resolution. The caller rechecks the deadline after each wake. */
+    interface EventWaiter extends HostWindow {
+        void waitEvents(long timeoutNanos);
+    }
     /** Park the engine thread while suspended until a lifecycle or exit event arrives. */
     default void waitWhileSuspended() {
         try {
