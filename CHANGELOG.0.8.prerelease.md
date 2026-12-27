@@ -20,6 +20,10 @@ under the matching area heading; see the
   their state through rewind. Stageplay reports the right carried items
   when seeking to a checkpoint where the holder was visible.
   Reloading a mod also lets go of its old classes in the rewind cache.
+- **Screenshots** now capture the whole game picture when the window has
+  black bars. F12 skips empty frames while the window is minimised.
+  Saving settings keeps an unreadable number in the file so
+  a mistyped music volume no longer becomes a permanent mute.
 
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
@@ -178,6 +182,8 @@ under the matching area heading; see the
 ## Multiplayer
 
 - **Time Attack** lets you use the lobby menu and leave the room while the title card is showing.
+- **Relay rooms** now close a failed connection and report the error if the
+  client cannot send its first message. Joining used to hang.
 
 - **Racing master** repairs damaged recordings on upload and keeps the job
   leased if saving its verdict fails. A failed maintenance tick no longer stops
@@ -220,8 +226,29 @@ under the matching area heading; see the
 - **Flying Battery captures** protect accepted images and receipts. You can
   retry a rejected capture in the same folder. The previous rejection goes
   into a `rejected` subfolder beside the new receipt.
+- **Crash reports** can open the issue form even with a long list of mods.
+  Closing a ROM now reports a read error to any remaining readers.
+
+- Sonic CD rechecks failed CHD blocks one at a time after a parallel read,
+  even when several fail together. If a block fails twice, the launch screen names
+  the file, block and codec and points to **Settings → Files**. In 0.8.20261226
+  it said **ROM NOT FOUND** even when it had found the disc.
+- **Opening a JAR with an older Java version** now tells you which version
+  opened it and offers a link to Java 25. This works with Java 8 to 24 for
+  both the standard and all-mods JARs. The Windows launcher used to say only
+  "A Java Exception has occurred."
+
+## Modding and tools
+
+- **Mods** that return no frame decision or player input now go through the
+  usual mod error handler, which identifies and disables the faulty mod.
+
+- **Scene images** over 4,096 pixels on either side are rejected before decoding.
+
 - **Route editing** keeps a stopped repair with its own route. Finishing
   a save no longer overwrites goals you changed while it was running.
+  Large repairs now reach the editor, and the one-hour limit also covers
+  workers that stop reading or sending data.
 
 - **Hello Scene** lets the runner come to a stop when you click at the edge of the screen.
 - **Act Practice** keeps your ghost across retries and clears it when you switch games.
