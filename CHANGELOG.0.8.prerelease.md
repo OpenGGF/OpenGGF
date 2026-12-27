@@ -77,6 +77,7 @@ under the matching area heading; see the
 - **Pipe springs in Sonic 2** rise for your partner and accept landings
   once the first raised frame ends.
 - **Oil Ocean launchers** accept an airborne partner unless they are flying or swimming.
+- **Chemical Plant in Sonic 2** keeps the boss’s pump in place as the pipe retracts.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
