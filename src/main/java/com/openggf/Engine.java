@@ -3775,11 +3775,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 */
 	private void waitForFrameDeadline(LiveFrameRuntime.Iteration frame) {
 		long deadlineNanos = frame.wakeAtNanos();
-		if (frame.waitingForFocus() && window instanceof HostWindow.EventWaiter waiter) {
-			waitForWindowActivation(waiter, deadlineNanos);
-			return;
-		}
+		var focusWaiter = frame.waitingForFocus() && window instanceof HostWindow.EventWaiter waiter ? waiter : null;
 		while (!window.shouldClose()) {
+			// A release or chord can end before the activation sample. Keep polling only
+			// until the View press that earned progress before focus loss ends.
+			if (focusWaiter != null && !gameLoop.getEscapeToMasterTitleController().hasPendingViewHold(inputHandler)) {
+				waitForWindowActivation(focusWaiter, deadlineNanos);
+				return;
+			}
 			long remainingNanos = deadlineNanos - System.nanoTime();
 			if (remainingNanos <= 0) return;
 			if (remainingNanos <= 250_000) {
@@ -3795,7 +3798,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 			pollWindowEvents();
 			gameLoop.modSceneHost.flushClipboardWrites();
-			if (hostSuspended()) return;
+			if (hostSuspended() || (focusWaiter != null && !paused)) return;
 			inputHandler.pollPhysicalGamepads();
 			com.openggf.audio.AudioManagerInternalAccess.serviceDevice(audioManager);
 		}

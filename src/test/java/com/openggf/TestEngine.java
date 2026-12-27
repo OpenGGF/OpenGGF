@@ -74,6 +74,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
@@ -84,6 +85,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongConsumer;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -110,6 +113,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_A;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_BACK;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_START;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
@@ -340,6 +345,82 @@ class TestEngine {
         } finally {
             loop.closePresence();
             audio.destroy();
+        }
+    }
+
+    private enum ViewInterruption { CHORD, RELEASE, OTHER_PAD }
+
+    @ParameterizedTest
+    @EnumSource(ViewInterruption.class)
+    void pendingViewHoldObservesBriefInterruptionsWhileWaitingForFocus(ViewInterruption interruption) throws Exception {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        var engine = newTestEngine(config, new GraphicsManager());
+        var loop = engine.getGameLoop();
+        var nanos = new AtomicLong();
+        boolean[] first = new boolean[GLFW_GAMEPAD_BUTTON_BACK + 1];
+        boolean[] second = new boolean[first.length];
+        var input = new InputHandler(InputBindingFactory.supplier(config), () -> List.of(
+                GamepadStateSource.DeviceState.connected(0, "Xbox", first, 0, 0),
+                GamepadStateSource.DeviceState.connected(1, "DualSense", second, 0, 0)), nanos::get);
+        engine.setInputHandler(input);
+        var window = mock(HostWindow.EventWaiter.class);
+        var events = attachWindow(engine, window);
+        second[GLFW_GAMEPAD_BUTTON_BACK] = true;
+        tickView(loop, nanos, 59);
+        var controller = loop.getEscapeToMasterTitleController();
+        assertEquals(59 / 60.0, controller.progress());
+        events.focused(false);
+        assertTrue(loop.isPaused());
+        input.pollPhysicalGamepads();
+
+        // The pad changes at 4 and 12 ms without waking the window. Focus returns at 20 ms.
+        // Only the engine's polls can observe the interruption before the activation sample.
+        long start = nanos.get();
+        LongConsumer advance = delay -> {
+            long elapsed = Math.min(20_000_000L, nanos.get() - start + delay);
+            nanos.set(start + elapsed);
+            boolean during = elapsed >= 4_000_000L && elapsed < 12_000_000L;
+            first[GLFW_GAMEPAD_BUTTON_A] = during && interruption == ViewInterruption.OTHER_PAD;
+            second[GLFW_GAMEPAD_BUTTON_A] = during && interruption == ViewInterruption.CHORD;
+            second[GLFW_GAMEPAD_BUTTON_BACK] = !during || interruption != ViewInterruption.RELEASE;
+            if (elapsed == 20_000_000L) events.focused(true);
+        };
+        doAnswer(call -> { advance.accept(2_000_000L); return null; }).when(window).pollEvents();
+        doAnswer(call -> { advance.accept(call.getArgument(0)); return null; }).when(window).waitEvents(anyLong());
+        var idle = new LiveFrameRuntime.Iteration(0, false, System.nanoTime() + 5_000_000_000L, true);
+        invokePrivateMethod(engine, "waitForFrameDeadline", new Class<?>[]{LiveFrameRuntime.Iteration.class}, idle);
+
+        assertFalse(loop.isPaused());
+        var changes = input.capturePhysicalInput().events();
+        tickView(loop, nanos, 1);
+        assertEquals(interruption == ViewInterruption.OTHER_PAD, controller.transitionStarted(),
+                "return to the shelf on the first resumed tick");
+        assertEquals(2, changes.size(), "the scene still sees both physical edges");
+        if (interruption == ViewInterruption.OTHER_PAD) return;
+
+        verify(window).waitEvents(anyLong()); // Back to idle as soon as the original hold ends.
+        if (interruption == ViewInterruption.CHORD) {
+            tickView(loop, nanos, 60);
+            assertFalse(controller.transitionStarted(), "a chord cancels until release");
+            second[GLFW_GAMEPAD_BUTTON_BACK] = false;
+            tickView(loop, nanos, 1);
+            second[GLFW_GAMEPAD_BUTTON_BACK] = true;
+            tickView(loop, nanos, 1);
+        }
+        tickView(loop, nanos, 58);
+        assertFalse(controller.transitionStarted());
+        tickView(loop, nanos, 1);
+        assertTrue(controller.transitionStarted(), "a fresh hold can still return to the shelf");
+    }
+
+    private static void tickView(GameLoop loop, AtomicLong nanos, int frames) {
+        var input = loop.getInputHandler();
+        input.pollPhysicalGamepads();
+        for (int i = 0; i < frames; i++) {
+            nanos.addAndGet(16_666_667L);
+            input.refreshLogicalSnapshot();
+            loop.getEscapeToMasterTitleController().update(loop.getCurrentGameMode(), input);
+            input.update();
         }
     }
 

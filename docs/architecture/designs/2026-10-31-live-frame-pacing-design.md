@@ -372,6 +372,10 @@ Two independent candidates (Opus, Sol) converged on exclusive wall/display caden
   text input and flushes clipboard writes on each wake. Unrelated events leave the deadline
   in place. The outer pass still samples controllers, checks display changes and services
   the audio device. Focus regain, close and lifecycle suspension end the wait early.
+  If a View hold has already earned progress, the window keeps the ordinary 2 ms
+  polling slices while that same press remains eligible. A release or chord can begin
+  and end between idle polls. Once the press ends or is cancelled, the window waits
+  for events for the rest of the interval. A new press in the background has no progress.
   When focus or window restoration resumes the game, the activation callback samples
   controllers once before clearing pending gameplay input. Buttons already down become
   the baseline. The event batch then delivers any new key presses and releases.
