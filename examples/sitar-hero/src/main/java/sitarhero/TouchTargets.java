@@ -4,7 +4,9 @@ import sitarhero.controls.MappedControls.Frame;
 
 /** Taps on the strike line supplement the independent fingers on the virtual pad. */
 final class TouchTargets {
-    static final int WIDTH = 224;
+    // Leave a thumb on either side of the 400-pixel scene. The highway
+    // renderer, lane labels and hit tests must use the same width.
+    static final int WIDTH = 160;
     private int lane;
     private boolean bend;
 

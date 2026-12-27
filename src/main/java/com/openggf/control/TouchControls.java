@@ -91,7 +91,22 @@ public final class TouchControls implements GamepadStateSource {
             Side secondary = preferences.onRight(Control.PAUSE) ? east : west;
             Side history = preferences.onRight(Control.REWIND) ? east : west;
             int padding = Math.max(2, (int) Math.round(2 * mm));
-            if (scene) padding = Math.min(padding, (bottom - top) / 48);
+            int lift = Math.max(margin, (int) Math.round(3 * mm));
+            int minAction = (int) Math.ceil(4 * mm); // 8 mm diameter
+            int maxStart = Math.min(18, (int) Math.round(5.5 * mm * 1.25));
+            if (scene) {
+                // Reduce the gaps before cutting into 8 mm touch targets.
+                // Budget one extra unit of radius for the large setting.
+                int rows = movement == action ? 4 : 3;
+                int spare = bottom - top - 2 * rows * (minAction + 1) - 2 * rows;
+                if (movement == action) spare -= lift;
+                maxStart = Math.min(maxStart, Math.max(12, spare / 2));
+                // Each gap includes both hit areas. The last action also
+                // needs clearance from the footer when it ends the column.
+                int edges = movement == action ? 8 : 7;
+                padding = Math.clamp((spare - 2 * maxStart) / edges, 0,
+                        Math.min(padding, (bottom - top) / 48));
+            }
             int gap = 2 * padding + 2;
             int heightLimit = (bottom - top) / 4;
 
@@ -100,7 +115,7 @@ public final class TouchControls implements GamepadStateSource {
             boolean showRewind = rewindAllowed && context.rewind;
             boolean paired = showPause && showRewind && secondary == history;
             int smallLimit = paired ? (secondary.width() - gap) / 4 : secondary.width() / 2;
-            if (scene) smallLimit = Math.min(smallLimit, 16);
+            if (scene) smallLimit = Math.min(smallLimit, Math.min(16, maxStart));
             int smallRadius = radius(4.5 * mm * size, smallLimit, heightLimit / 2);
             int rewindRadius = paired ? smallRadius : radius(4.5 * mm * size, history.width() / 2, heightLimit / 2);
             Disc pause = new Disc(secondary.x(smallRadius, 0), top + smallRadius, showPause ? smallRadius : 0);
@@ -110,41 +125,51 @@ public final class TouchControls implements GamepadStateSource {
             int padTop = top;
             if (showPause && secondary == movement) padTop = pause.y() + pause.radius() + 2;
             if (showRewind && history == movement) padTop = rewind.y() + rewind.radius() + 2;
-            int lift = Math.max(margin, (int) Math.round(3 * mm));
             int padHeightLimit = Math.max(0, movement.bottom - padTop) / 2;
             int padRadius = context.pad
                     ? radius(13.5 * mm * size, movement.width() / 2, Math.min(heightLimit, padHeightLimit)) : 0;
             int jumpRadius = context.primary != NONE ? radius(9.5 * mm * size, action.width() / 2, heightLimit) : 0;
-            int padBase = movement.bottom - lift;
+            int padInset = margin;
             int jumpBottom = action.bottom - lift;
             SceneButtons buttons = null;
             if (scene) {
                 // Keep the middle of the picture available for scenes with pointer targets.
                 Side startSide = secondary == west ? east : west;
-                int r = radius(5.5 * mm * size, startSide.width() / 2, Math.min(18, heightLimit / 2));
+                int r = radius(5.5 * mm * size, startSide.width() / 2, Math.min(maxStart, heightLimit / 2));
                 Disc start = new Disc(startSide.x(r, 0), top + r, r);
                 padTop = top + 2 * Math.max(r, smallRadius) + gap;
+                // Keep the original bottom anchors. On narrow screens use
+                // the outer margin first, then limit the stick to its side
+                // of the central 40% reserved for picture interaction.
+                int stickWidth = movement.width();
+                if (framebufferWidth * 9L < framebufferHeight * 16L) {
+                    int outside = movement == west ? left : (int) Math.ceil(width - right);
+                    stickWidth = Math.min(stickWidth, Math.max(0, (int) (width * .30) - outside - padding - 1));
+                }
+                // Size all three preferences against the same available space.
+                // Allow the large setting to use the spare lift above the footer.
+                int maxTop = top + 2 * maxStart + gap;
+                int space = Math.max(0, bottom - padding - maxTop - 2 * gap);
+                int actionLimit = space / 6;
+                int stickLimit = Math.min(heightLimit + 1, (movement.bottom - lift - maxTop) / 2);
                 if (movement == action) {
-                    padRadius = Math.min(padRadius, Math.max(0, (jumpBottom - padTop - 3 * gap) / 5));
-                    jumpBottom -= 2 * padRadius + gap;
+                    // Prefer a stick twice the button diameter, sharing the
+                    // column evenly if needed to keep the buttons usable.
+                    space = Math.max(0, space - gap - (lift - padding));
+                    actionLimit = Math.min(space / 8, Math.max(space / 10, minAction + 1));
+                    stickLimit = (space - 6 * actionLimit) / 2;
                 }
-                jumpRadius = radius(6.5 * mm * size, action.width() / 2, (jumpBottom - padTop - 2 * gap) / 6);
-                // Standalone scenes use the lower centre of the picture for
-                // taps. On tablets lift the stick clear of that strip and
-                // tuck the action column against the safe edge first.
-                int inset = margin;
-                if (movement != action) {
-                    int edge = (int) (width - 224) / 2 - padding - 1;
-                    int stickRoom = edge - (movement == west ? left : (int) Math.ceil(width - right));
-                    if (2 * padRadius + margin > stickRoom) {
-                        padBase = Math.min(padBase, (int) ((height - 224) / 2) + 149 - padding);
-                        padRadius = Math.min(padRadius, Math.max(0, padBase - padTop) / 2);
-                    }
-                    int buttonRoom = edge - (action == west ? left : (int) Math.ceil(width - right));
-                    jumpRadius = Math.min(jumpRadius, Math.max(smallRadius, buttonRoom / 2));
-                    inset = Math.clamp(buttonRoom - 2 * jumpRadius, 0, margin);
-                }
-                int x = action.x(jumpRadius, inset);
+                padRadius = sceneRadius(13.5 * mm, size, heightLimit,
+                        Math.min(stickWidth / 2, stickLimit));
+                padInset = Math.clamp(stickWidth - 2 * padRadius, 0, margin);
+                if (movement == action) jumpBottom -= 2 * padRadius + gap;
+                int normalTop = top + 2 * Math.min(maxStart, (int) Math.round(5.5 * mm)) + gap;
+                int normalLimit = movement == action ? actionLimit
+                        : Math.max(minAction, (action.bottom - lift - normalTop - 2 * gap) / 6);
+                jumpRadius = sceneRadius(6.5 * mm, size, normalLimit,
+                        Math.min(action.width() / 2, actionLimit));
+                jumpBottom = Math.max(jumpBottom, padTop + 6 * jumpRadius + 2 * gap);
+                int x = action.x(jumpRadius, margin);
                 int step = 2 * jumpRadius + gap;
                 buttons = new SceneButtons(new Disc(x, jumpBottom - jumpRadius - step, jumpRadius),
                         new Disc(x, jumpBottom - jumpRadius - 2 * step, jumpRadius), start);
@@ -161,10 +186,9 @@ public final class TouchControls implements GamepadStateSource {
                 jumpBottom -= 2 * padRadius + separation;
                 padTop = jumpBottom + 2;
             }
-            Disc pad = new Disc(movement.x(padRadius, margin),
-                    Math.max(padTop + padRadius, padBase - padRadius), padRadius);
-            int jumpX = scene ? buttons.b().x() : action.x(jumpRadius, margin);
-            Disc jump = new Disc(jumpX, jumpBottom - jumpRadius, jumpRadius);
+            Disc pad = new Disc(movement.x(padRadius, padInset),
+                    Math.max(padTop + padRadius, movement.bottom - lift - padRadius), padRadius);
+            Disc jump = new Disc(action.x(jumpRadius, margin), jumpBottom - jumpRadius, jumpRadius);
             if (context.startButton()) {
                 // Mod levels can distinguish all three actions (e.g. Survey and Cancel
                 // in Putt-Putt). Keep jump and the floating stick at gameplay size.
@@ -220,6 +244,13 @@ public final class TouchControls implements GamepadStateSource {
 
         public boolean secondaryAt(double x, double y) {
             return pause.contains(x, y, hitPadding);
+        }
+
+        private static int sceneRadius(double desired, double size, int normalLimit, int limit) {
+            // Reserve one unit for enlargement even if all three requested
+            // sizes would otherwise saturate the same physical bound.
+            double normal = Math.min(desired, Math.min(normalLimit, Math.max(1, limit - 1)));
+            return radius(normal * size, limit, limit);
         }
 
         private static int radius(double desired, int widthLimit, int heightLimit) {

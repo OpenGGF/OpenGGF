@@ -191,17 +191,35 @@ class TestTouchControls {
         }
     }
 
+    @Test
+    void sceneStickKeepsItsNaturalHeightOnWidescreenAndAtTabletSizes() {
+        var phone = TouchControls.Layout.fit(1280, 720, 0, 1280, 720, HostWindow.Insets.NONE,
+                294 / 25.4, TouchControlContext.SCENE, false, TouchPreferences.DEFAULT);
+        assertEquals(145, phone.pad().y());
+        for (int size : TouchPreferences.SIZES) {
+            var layout = TouchControls.Layout.fit(2048, 1536, 0, 2048, 1434, HostWindow.Insets.NONE,
+                    264 / 25.4, TouchControlContext.SCENE, false, new TouchPreferences(size, 100, false, true));
+            assertEquals(layout.bottom() - 5, layout.pad().y() + layout.pad().radius());
+        }
+    }
+
     @ParameterizedTest
-    @CsvSource({"960,720", "720,720"})
-    void sceneSteeringLeavesTheBottomOfThePictureFreeForLaneTaps(int width, int height) {
-        for (var prefs : List.of(TouchPreferences.DEFAULT, TouchPreferences.DEFAULT.swapSides())) {
-            var layout = TouchControls.Layout.fit(width, height, 0, width, width * 224 / 320,
-                    HostWindow.Insets.NONE, 280 / 25.4, TouchControlContext.SCENE, false, prefs);
-            double top = (layout.height() - 224) / 2;
-            for (int y = 150; y < 190; y++) {
-                for (int x = 48; x < 272; x++) {
-                    assertFalse(layout.contains(x, top + y, false), layout::toString);
+    @CsvSource({"1280,720,720,294", "960,720,538,280", "720,720,504,294", "720,720,404,280",
+            "1280,720,720,320", "720,720,504,400"})
+    void sceneSizesRemainDistinctAndUsable(int width, int height, int viewportHeight, int dpi) {
+        for (boolean swapped : List.of(false, true)) {
+            int pad = 0, action = 0;
+            for (int size : TouchPreferences.SIZES) {
+                var layout = TouchControls.Layout.fit(width, height, 0, width, viewportHeight,
+                        HostWindow.Insets.NONE, dpi / 25.4, TouchControlContext.SCENE, false,
+                        new TouchPreferences(size, 100, swapped, true));
+                assertTrue(layout.pad().radius() > pad, layout::toString);
+                for (var disc : List.of(layout.jump(), layout.scene().b(), layout.scene().c())) {
+                    assertTrue(disc.radius() > action, layout::toString);
+                    if (size == 100) assertTrue(2 * disc.radius() * layout.scale() >= 8 * dpi / 25.4, layout::toString);
                 }
+                pad = layout.pad().radius();
+                action = layout.jump().radius();
             }
         }
     }
