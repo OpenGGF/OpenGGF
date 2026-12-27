@@ -100,7 +100,9 @@ final class S3kSaveProgressions {
         }
         SelectedTeam team = SavePayloadReader.readTeam(payload);
         int clearState = Math.max(0, clearStateForPayload(payload));
-        return Math.max(0, maxSelectableIndex(team, clearState));
+        // loc_D4D0 (sonic3k.asm:16949-16981) bounds the playable list.
+        // The initial completed-file card is one position beyond it.
+        return maxSelectableIndex(team, clearState) + 1;
     }
 
     static int clearRestartSelectionCount(Map<String, Object> payload) {
@@ -112,7 +114,7 @@ final class S3kSaveProgressions {
         if (isKnuckles(team)) {
             return 11;
         }
-        return clearState >= 2 ? 13 : 12;
+        return !"tails".equalsIgnoreCase(team.mainCharacter()) && clearState >= 2 ? 13 : 12;
     }
 
     private static DataSelectDestination destinationForIndex(int index, SelectedTeam team) {
@@ -174,6 +176,20 @@ final class S3kSaveProgressions {
             0x000, 0x100, 0x200, 0x300, 0x500, 0x600, 0x700, 0x400, 0x800, 0x900, 0x1601, 0xA00, 0xB00, 0xC00
     };
 
+    static int nextLevelCode(int zone, int act) {
+        return zone >= 0 && zone < SAVE_GAME_NEXT_LEVEL.length / 2
+                ? SAVE_GAME_NEXT_LEVEL[zone * 2 + (act & 1)] : 0;
+    }
+
+    // loc_C464 through loc_C4AE (sonic3k.asm:15907-15941). At code $D
+    // Sonic with all seven Chaos Emeralds still has Doomsday to play.
+    static int endingGrade(int code, SelectedTeam team, int chaos, int supers) {
+        int finish = isKnuckles(team) ? 12
+                : "tails".equalsIgnoreCase(team.mainCharacter()) || chaos < 7 ? 13 : 14;
+        if (code < finish) return 0;
+        return chaos < 7 ? 1 : supers < 7 ? 2 : 3;
+    }
+
     /**
      * Load destination SaveGame stores at {@code Current_zone_and_act}: the code from
      * {@code SaveGame_NextLevel}, loaded through data select {@code sub_DA4E}
@@ -183,11 +199,7 @@ final class S3kSaveProgressions {
      * completed file, whose loads use the clear-restart list instead of this code.
      */
     static java.util.Optional<DataSelectDestination> saveGameNextLevel(int zone, int act, SelectedTeam team) {
-        int index = zone * 2 + (act & 1);
-        if (zone < 0 || index >= SAVE_GAME_NEXT_LEVEL.length) {
-            return java.util.Optional.empty();
-        }
-        int code = SAVE_GAME_NEXT_LEVEL[index];
+        int code = nextLevelCode(zone, act);
         if (code == 0 || code >= LEVEL_LIST.length) {
             return java.util.Optional.empty();
         }

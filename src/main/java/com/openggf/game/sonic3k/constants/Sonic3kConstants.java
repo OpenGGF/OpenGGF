@@ -2810,7 +2810,7 @@ public class Sonic3kConstants {
     public static final int PAL_SAVE_FINISH_CARD_SIZE = 0x20;
     public static final int PAL_SAVE_FINISH_CARD_COUNT = 3;
     public static final int PAL_SAVE_ZONE_CARD_SIZE = 0x20;
-    public static final int PAL_SAVE_ZONE_CARD_COUNT = 15;
+    public static final int PAL_SAVE_ZONE_CARD_COUNT = 18;
     public static final int PAL_SAVE_S3_ZONE_CARD_8_SIZE = 0x20;
     public static final int SAVE_SCREEN_STATIC_LAYOUT_COUNT = 4;
 

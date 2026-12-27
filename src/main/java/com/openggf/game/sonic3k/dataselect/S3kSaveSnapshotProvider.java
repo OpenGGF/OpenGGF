@@ -37,6 +37,29 @@ public final class S3kSaveSnapshotProvider implements SaveSnapshotProvider, Part
         };
     }
 
+    private static int fullSaveCode(RuntimeSaveContext context) {
+        return context.zoneKey() instanceof ZoneKey.Stock && Boolean.TRUE.equals(context.capturedFields().get(SAVE_GAME_FIELD))
+                ? S3kSaveProgressions.nextLevelCode(context.currentZone(), context.currentAct()) : 0;
+    }
+
+    @Override
+    public Update updateFor(SaveReason reason, RuntimeSaveContext context) {
+        if (context.isClear() && context.zoneKey() instanceof ZoneKey.Stock) {
+            if (reason == SaveReason.CLEAR_RESTART_COMMIT) {
+                return Update.only(Set.of("lives", "continues", "collectedSpecialRings"));
+            }
+            if (reason == SaveReason.PROGRESSION_SAVE) {
+                int next = fullSaveCode(context);
+                // SaveGame (sonic3k.asm:15899-15905) branches directly to
+                // loc_C4B4 on a lower code. Only the life count is saved.
+                return new Update(Set.of("lives"), previous -> next == 0 ||
+                        Boolean.TRUE.equals(previous.get("clear"))
+                                && next < S3kSaveProgressions.progressCodeForPayload(previous));
+            }
+        }
+        return PartialSaveFields.super.updateFor(reason, context);
+    }
+
     @Override
     public boolean restoreProgress(
             GameStateManager gameState, int lives, int continues, Map<String, Object> payload) {
@@ -181,12 +204,20 @@ public final class S3kSaveSnapshotProvider implements SaveSnapshotProvider, Part
         // cursor unchanged, so saving it cannot advance the chaos rotation.
         payload.put("collectedSpecialRings", RuntimeSaveCapture.collectedSpecialRings(context) & 0xFFFF);
         payload.put("currentSpecialStageIndex", RuntimeSaveCapture.currentSpecialStageIndex(context));
-        payload.put("clear", clear);
-        payload.put("progressCode", zoneKey instanceof ZoneKey.Stock
-                ? S3kSaveProgressions.progressCodeForState(
-                        zone, act, context.selectedTeam(), clear, superEmeralds)
-                : 1);
-        payload.put("clearState", clear ? (S3kSaveProgressions.hasAllSuperEmeralds(superEmeralds) ? 2 : 1) : 0);
+        int next = fullSaveCode(context);
+        int code = zoneKey instanceof ZoneKey.Stock
+                ? S3kSaveProgressions.progressCodeForState(zone, act, context.selectedTeam(), next == 0 && clear, superEmeralds)
+                : 1;
+        int grade = clear ? (S3kSaveProgressions.hasAllSuperEmeralds(superEmeralds) ? 2 : 1) : 0;
+        if (next != 0) {
+            // SaveGame uses the outgoing act, before resolving the load destination.
+            grade = S3kSaveProgressions.endingGrade(next, context.selectedTeam(),
+                    chaosEmeralds.size(), superEmeralds.size());
+            if (grade != 0) code = next;
+        }
+        payload.put("clear", grade != 0);
+        payload.put("progressCode", code);
+        payload.put("clearState", grade);
         return payload;
     }
 	private static List<Integer> readIntList(Object raw) {
