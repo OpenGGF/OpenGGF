@@ -1932,12 +1932,6 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                     continue;
                 }
 
-                // For bombs only: also skip during player-owned post-hit invulnerability.
-                // Rings CAN be collected during invulnerability
-                if (obj.isBomb() && player.isInvulnerable()) {
-                    continue;
-                }
-
                 // Original game compares angles, not screen coordinates
                 // Check if player angle is within ±threshold of object angle
                 int playerAngle = player.getAngle() & 0xFF;
@@ -2011,16 +2005,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             player.triggerHit();
             // Original game plays SndID_SlowSmash for bomb explosion
             GameServices.audio().playSfx(GameSound.SLOW_SMASH);
-            // SSPlayer_Collision only plays SndID_RingSpill and enters the hurt
-            // state here; it never touches the ring count. The rings are taken
-            // by Obj5B_Init, and Obj5B is not created until SSHurt_Animation
-            // sees ss_hurt_timer reach 8 -- one RunObjects pass later
-            // (s2.asm:69154-69171, 71266-71298). See applyPendingRingSpills.
-            if (player.getRings() > 0) {
-                GameServices.audio().playSfx(GameSound.RING_SPILL);
-            }
-            LOGGER.fine("Hit bomb! Rings pending spill. Current: " +
-                    objectManager.getRingsCollected());
+            // SSPlayer_Collision (s2.asm:69625-69649) can reject the hit on the next pass.
+            // The bomb still explodes during the player's blink.
             return true;
         }
         return false;

@@ -958,6 +958,11 @@ public class Sonic2SpecialStagePlayer {
             setSwapPositionsFlag(false);
         }
 
+        // SSPlayer_Collision (s2.asm:69625-69649) plays the sound after accepting
+        // the hit. Obj5B removes the rings later, when the hurt timer reaches 8.
+        if (rings > 0) {
+            GameServices.audio().playSfx(GameSound.RING_SPILL);
+        }
         routineSecondary = 2;
         ssHurtTimer = 0;
     }

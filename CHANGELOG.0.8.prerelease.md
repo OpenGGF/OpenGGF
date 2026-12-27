@@ -69,6 +69,7 @@ under the matching area heading; see the
 - **Sonic 2 special stages** restore the right colours when rewinding across the entrance.
 - **Sonic 2 checkpoint rainbows** continue their colour cycle at the next special stage checkpoint.
 - **Sonic 2 special stage stars** glitter again and keep their colour cycle through rewind.
+- **Bombs in Sonic 2 special stages** burst when a blinking player touches them. The ring loss sound waits for an accepted hit.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
   time period. Most stages left them invisible or drew them from the wrong tiles.
   The same fix restores spikes, floating blocks, springs and the splashes around

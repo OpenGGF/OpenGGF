@@ -1,6 +1,11 @@
 package com.openggf.game.sonic2.specialstage;
 
+import com.openggf.audio.AudioManager;
+import com.openggf.audio.GameSound;
+import com.openggf.game.GameServices;
 import org.junit.jupiter.api.Test;
+
+import static org.mockito.Mockito.*;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -226,6 +231,50 @@ class Sonic2SpecialStageStreamedObjectCadenceTest {
         assertEquals(1, objectManager.getRingsCollected(),
                 "Obj61_TestCollision clears collision on the first successful player");
         assertEquals(Sonic2SpecialStageObject.State.COLLECTED, ring.getState());
+    }
+
+    @Test
+    void blinkingPlayerConsumesBombWithoutTakingAnotherHit() throws Exception {
+        var manager = new Sonic2SpecialStageManager();
+        var objects = new Sonic2SpecialStageManager.Sonic2SpecialStageObjectManager(null);
+        var sonic = initializedPlayer(Sonic2SpecialStagePlayer.PlayerType.SONIC, true);
+        sonic.setSwapPositionsOwner(manager);
+        set(manager, "objectManager", objects);
+        set(manager, "players", new ArrayList<>(List.of(sonic)));
+        sonic.triggerHit();
+        for (int i = 0; i < 40; i++) sonic.update(0, 0);
+        assertFalse(sonic.isHurt());
+        assertTrue(sonic.isInvulnerable());
+        var bomb = new Sonic2SpecialStageBomb();
+        bomb.initialize(4, sonic.getAngle());
+        set(bomb, "animIndex", 8);
+        objects.getActiveObjects().add(bomb);
+        sonic.collectRing();
+        var audio = mock(AudioManager.class);
+        try (var game = mockStatic(GameServices.class)) {
+            game.when(GameServices::audio).thenReturn(audio);
+            invoke(manager, "checkObjectCollisions");
+            assertEquals(Sonic2SpecialStageObject.State.EXPLODING, bomb.getState());
+            verify(audio).playSfx(GameSound.SLOW_SMASH);
+            sonic.update(0, 0);
+            assertFalse(sonic.isHurt());
+            verify(audio, never()).playSfx(GameSound.RING_SPILL);
+
+            // The next accepted hit plays its sound on the player's following pass.
+            for (int i = 0; i < 32; i++) sonic.update(0, 0);
+            assertFalse(sonic.isInvulnerable());
+            var next = new Sonic2SpecialStageBomb();
+            next.initialize(4, sonic.getAngle());
+            set(next, "animIndex", 8);
+            objects.getActiveObjects().add(next);
+            invoke(manager, "checkObjectCollisions");
+            verify(audio, times(2)).playSfx(GameSound.SLOW_SMASH);
+            verify(audio, never()).playSfx(GameSound.RING_SPILL);
+            sonic.update(0, 0);
+            assertTrue(sonic.isHurt());
+            verify(audio).playSfx(GameSound.RING_SPILL);
+            assertEquals(1, sonic.getRings());
+        }
     }
 
     @Test
