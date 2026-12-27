@@ -22,6 +22,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
 import static org.mockito.Mockito.mock;
 
@@ -102,6 +103,17 @@ class TestGameLoopTitleCardPause {
     @AfterEach
     void cleanup() {
         TestEnvironment.resetAll();
+    }
+
+    @Test
+    void startStillPausesAnOrdinaryTitleCard() {
+        TestEnvironment.configureGameModuleFixture(new Sonic2GameModule());
+        InputHandler input = new InputHandler();
+        GameLoop loop = new GameLoop(input);
+        loop.setGameMode(GameMode.TITLE_CARD);
+        input.handleKeyEvent(com.openggf.mods.scene.SceneKeys.ENTER, GLFW_PRESS);
+        loop.step();
+        assertTrue(loop.isUserPaused());
     }
 
     @Test

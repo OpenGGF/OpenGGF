@@ -8,6 +8,8 @@ under the matching area heading; see the
 
 - **Linux on Wayland** now opens the game window when you start with
   borderless or exclusive fullscreen saved.
+- **Pausing a game** now hides its overlays on the main menu. Chaos Mode banners no longer cover the menu buttons.
+- **Japanese recording and playback details** can wrap after a Latin name even when there is no space before the next word.
 
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
@@ -156,6 +158,8 @@ under the matching area heading; see the
 ## Android
 
 ## Multiplayer
+
+- **Time Attack** lets you use the lobby menu and leave the room while the title card is showing.
 
 - **Racing master** repairs damaged recordings on upload and keeps the job
   leased if saving its verdict fails. A failed maintenance tick no longer stops
