@@ -421,11 +421,30 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                         familyAnimationIds.getOrDefault(CanonicalAnimation.WATER_SLIDE, -1));
                 if (slide >= 0) translated.setSlideAnimId(slide);
             }
+            if ("sonic".equalsIgnoreCase(characterCode)) donorArt = withUprightHang(donorArt, characterCaps);
             return new SpriteArtSet(donorArt.artTiles(), donorArt.mappingFrames(),
                     donorArt.dplcFrames(), donorArt.paletteIndex(), donorArt.basePatternIndex(),
                     donorArt.frameDelay(), donorArt.bankSize(), translated, scripts);
         }
         return donorArt;
+    }
+
+    /** Sonic 3 & Knuckles writes hanging poses straight to the sprite. Earlier sheets lack them. */
+    private SpriteArtSet withUprightHang(SpriteArtSet art, DonorCapabilities caps) {
+        if (!active || GameServices.module().getGameId() != GameId.S3K || art.animationSet() == null) return art;
+        for (var pose : List.of(CanonicalAnimation.HANG2, CanonicalAnimation.HANG)) {
+            for (var family : caps.getAnimationFamilies().entrySet()) {
+                var script = family.getValue().animation() == pose
+                        ? art.animationSet().getScript(family.getKey()) : null;
+                // Sonic CD's grip is blank on the ordinary sheet: only Tidal Tempest's disc file draws it.
+                if (script != null && script.frames().stream().noneMatch(
+                        frame -> art.mappingFrames().get(frame).pieces().isEmpty())) {
+                    return com.openggf.sprites.art.UprightHangArt.extend(art, script.frames(),
+                            pose == CanonicalAnimation.HANG);
+                }
+            }
+        }
+        return art;
     }
 
     private void validateTailsFlightArtContract(String characterCode, SpriteArtSet donorArt) {

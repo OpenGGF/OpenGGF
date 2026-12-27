@@ -22,6 +22,11 @@ made for 0.8 need no changes.
 - **Mods** that fail while you play are switched off on Android 10 to 13, as
   they are elsewhere. The error could close the app instead.
 
+## Borrowed characters
+
+- **Sonic 1's and Sonic 2's Sonics** hang by their hands from the vines and bars
+  in **Sonic 3 & Knuckles**. The last update drew them lying sideways.
+
 # OpenGGF 0.8.20261227
 
 27 December 2026. Fixes crashes and lost saves in 0.8, reduces the work each
