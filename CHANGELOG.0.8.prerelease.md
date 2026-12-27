@@ -15,6 +15,11 @@ under the matching area heading; see the
   without crashing the game. Hyper Sonic’s stars also appear in both games.
 - **Tails** has his two tails again when Sonic 2 borrows him from
   Sonic 3 & Knuckles.
+- **A borrowed Sonic** keeps his own colours after Angel Island's plane intro.
+  Sonic 1's Sonic with Sonic 3 & Knuckles moves used to come out of it
+  slightly paler.
+- **Heroes mode** draws the lives icon in the right colours when you switch to
+  a character from another game. Borrowed Tails had a red face in Sonic 2.
 
 - **The startup notice** waits five seconds only once a day. After your
   first visit, tick **Don't show again** and continue to skip it on future

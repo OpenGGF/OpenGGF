@@ -1546,6 +1546,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
      * @param startFrame byte offset into PalCycle_SuperSonic to start the backwards fade from
      */
     public void beginPaletteRevert(int startFrame) {
+        // The intro turns only level line 0 gold. A player with a palette of their own still has
+        // their normal colours here; the fade's last entry holds S3K Sonic's, in S3K's order.
+        if (!recoloursLevelLine()) captureNormalPalette();
         paletteState = 2;
         paletteFrame = startFrame;
         paletteTimer = 3;
