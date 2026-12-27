@@ -22,7 +22,7 @@ public interface PlatformHost {
     default CatalogueFeed catalogueFeed() { return null; }
     /**
      * OpenGGF's own signed mods, separate from the data packs above. No released build has one yet.
-     * The list key lists and withdraws. Only the code key can introduce code.
+     * The list keys list and withdraw. Only the code keys can introduce code.
      */
     record MarketplaceFeed(String url, java.util.Set<String> redirectHosts,
                            java.util.function.BiPredicate<byte[], byte[]> list,

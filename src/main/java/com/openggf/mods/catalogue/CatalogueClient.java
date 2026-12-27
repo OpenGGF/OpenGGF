@@ -19,6 +19,7 @@ import com.openggf.mods.marketplace.ModShelf.ShelfException;
 import com.openggf.mods.marketplace.ModShelf.Transfer;
 import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.image.PixelImage;
+import com.openggf.version.AppVersion;
 
 import java.io.FilterInputStream;
 import java.io.IOException;
@@ -130,44 +131,70 @@ public final class CatalogueClient {
         }
     }
 
+    /** Whether this build was made to rehearse the store. Every other build knows one store only. */
+    static boolean storeTest = AppVersion.engineBuild().storeTest();
+
     /**
      * The store for OpenGGF's own signed mods, or null while this build's settings for it are empty.
-     * Setting any property replaces all of them, so a rehearsal can never mix its keys with a real feed.
+     * Any build can turn it off with an empty address. Only a build made for rehearsals, which says so in its
+     * version, reads other settings. They replace all of its own, so test keys never mix with a real feed.
      */
     public static CatalogueClient official(Path mods, Set<String> reserved, boolean manual) {
         Path state = mods.resolve(".official");
         var host = PlatformRuntime.host();
+        var feed = host == null ? null : host.marketplaceFeed();
+        if (feed != null) {
+            return new CatalogueClient(state, CatalogueSource.https(feed.url(), feed.redirectHosts()),
+                    new CatalogueVerifier(feed.list()::test, feed.code()::test, state), Clock.systemUTC(), reserved, manual);
+        }
+        if (!manual) return null;
         try {
-            var feed = host == null ? null : host.marketplaceFeed();
-            if (feed != null) {
-                return new CatalogueClient(state, CatalogueSource.https(feed.url(), feed.redirectHosts()),
-                        new CatalogueVerifier(feed.list()::test, feed.code()::test, state), Clock.systemUTC(), reserved, manual);
-            }
-            if (!manual) return null;
-            var settings = officialSettings();
-            String url = settings.getProperty("url", "").strip(), directory = settings.getProperty("directory", "").strip();
-            String listKey = settings.getProperty("listKey", "").strip(), codeKeys = settings.getProperty("codeKeys", "").strip();
-            if (url.isEmpty() && directory.isEmpty() && listKey.isEmpty() && codeKeys.isEmpty()) return null;
-            if (url.isEmpty() == directory.isEmpty() || listKey.isEmpty() || codeKeys.isEmpty())
-                throw new IllegalArgumentException("Expected one official source, a list key and a code key");
-            String hosts = settings.getProperty("redirectHosts", "").strip();
-            var source = url.isEmpty() ? CatalogueSource.directory(Path.of(directory))
-                    : CatalogueSource.https(url, hosts.isEmpty() ? Set.of() : Set.of(hosts.split(",")));
-            var code = new ArrayList<CatalogueVerifier.Key>();
-            for (String key : codeKeys.split(",")) code.add(CatalogueVerifier.ed25519(publicKey(key)));
-            return new CatalogueClient(state, source, new CatalogueVerifier(CatalogueVerifier.ed25519(publicKey(listKey)),
-                    CatalogueVerifier.anyOf(code), state), Clock.systemUTC(), reserved, true);
-        } catch (IllegalArgumentException | GeneralSecurityException | IOException invalid) {
+            return rehearsal(mods, reserved, officialSettings());
+        } catch (IllegalArgumentException | IOException invalid) {
             LOG.log(Level.WARNING, "Invalid official store configuration. Its mods stay off.", invalid);
             return null;
         }
     }
 
+    /**
+     * A store with exactly these settings, for the tools which check a feed before it is published.
+     *
+     * @return null when they are all empty
+     */
+    public static CatalogueClient rehearsal(Path mods, Set<String> reserved, Properties settings) {
+        Path state = mods.resolve(".official");
+        String url = settings.getProperty("url", "").strip(), directory = settings.getProperty("directory", "").strip();
+        String listKeys = settings.getProperty("listKeys", "").strip(), codeKeys = settings.getProperty("codeKeys", "").strip();
+        if (url.isEmpty() && directory.isEmpty() && listKeys.isEmpty() && codeKeys.isEmpty()) return null;
+        if (url.isEmpty() == directory.isEmpty() || listKeys.isEmpty() || codeKeys.isEmpty())
+            throw new IllegalArgumentException("Expected one official source, a list key and a code key");
+        String hosts = settings.getProperty("redirectHosts", "").strip();
+        var source = url.isEmpty() ? CatalogueSource.directory(Path.of(directory))
+                : CatalogueSource.https(url, hosts.isEmpty() ? Set.of() : Set.of(hosts.split(",")));
+        return new CatalogueClient(state, source, new CatalogueVerifier(anyOf(listKeys), anyOf(codeKeys), state),
+                Clock.systemUTC(), reserved, true);
+    }
+
+    private static CatalogueVerifier.Key anyOf(String keys) {
+        var pinned = new ArrayList<CatalogueVerifier.Key>();
+        try {
+            for (String key : keys.split(",")) pinned.add(CatalogueVerifier.ed25519(publicKey(key)));
+        } catch (GeneralSecurityException invalid) {
+            throw new IllegalArgumentException("Invalid store key", invalid);
+        }
+        return CatalogueVerifier.anyOf(pinned);
+    }
+
     private static Properties officialSettings() throws IOException {
         var settings = new Properties();
-        for (String name : List.of("url", "directory", "listKey", "codeKeys", "redirectHosts")) {
+        for (String name : List.of("url", "directory", "listKeys", "codeKeys", "redirectHosts")) {
             String value = System.getProperty(OFFICIAL + name);
             if (value != null) settings.setProperty(name, value);
+        }
+        if (!storeTest) {
+            if (settings.equals(Map.of("url", ""))) return settings;
+            if (!settings.isEmpty()) LOG.warning("This build ignores openggf.marketplace settings other than an empty address");
+            settings.clear();
         }
         if (settings.isEmpty()) try (var stream = CatalogueClient.class.getResourceAsStream(OFFICIAL_PINS)) {
             if (stream != null) settings.load(stream);

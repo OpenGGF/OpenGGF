@@ -11,28 +11,32 @@ def keystorePath = setting('openggfKeystorePath', 'OPENGFF_KEYSTORE_PATH').orNul
 def catalogueUrl = setting('openggfCatalogueUrl', 'OPENGGF_CATALOGUE_URL').orElse('').get()
 def catalogueKey = setting('openggfCatalogueKey', 'OPENGGF_CATALOGUE_KEY').orElse('').get()
 def hasCatalogue = !catalogueUrl.isEmpty() || !catalogueKey.isEmpty()
-// OpenGGF's own signed mods. Every build reads one checked-in file. A test build replaces all of it.
-def marketplace = ['Url', 'ListKey', 'CodeKeys', 'RedirectHosts'].collectEntries {
-    [it, providers.gradleProperty('openggfMarketplace' + it).orElse('').get()]
+def appVersionName = setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.8.0-prerelease').get()
+// OpenGGF's own signed mods. Every build reads one checked-in file, through one parser which refuses anything unclear.
+// Only a build whose version says it is a rehearsal may replace the settings, and then it replaces all of them.
+def marketplaceNames = ['url', 'listKeys', 'codeKeys', 'redirectHosts']
+def testStore = marketplaceNames.collectEntries {
+    [it, providers.gradleProperty('openggfMarketplace' + it.capitalize()).orElse('').get()]
 }
-if (marketplace.values().every { it.isEmpty() }) {
-    def pins = new Properties()
-    rootProject.file('../src/main/resources/META-INF/openggf/marketplace.properties').withInputStream { pins.load(it) }
-    marketplace = marketplace.collectEntries { name, value -> [name, pins.getProperty(name.uncapitalize(), '').strip()] }
+def isTestStore = testStore.values().any { !it.isEmpty() }
+if (isTestStore && !appVersionName.endsWith('-store-test')) {
+    throw new GradleException('Only a version name ending in -store-test may use openggfMarketplace settings.')
 }
+def settingsReader = providers.exec {
+    commandLine System.getProperty('os.name').startsWith('Windows') ? 'python' : 'python3',
+            rootProject.file('../tools/modding/marketplace/settings.py').path,
+            *(isTestStore ? ['--test', testStore.collect { name, value -> "$name=$value" }.join('\n')] : [])
+    ignoreExitValue = true
+}
+if (settingsReader.result.get().exitValue != 0) {
+    throw new GradleException(settingsReader.standardError.asText.get().strip())
+}
+def marketplace = new groovy.json.JsonSlurper().parseText(settingsReader.standardOutput.asText.get()).subMap(marketplaceNames)
 def hasMarketplace = marketplace.values().any { !it.isEmpty() }
 def hasFeed = hasCatalogue || hasMarketplace
 def checkedKey = { String key ->
     java.security.KeyFactory.getInstance('Ed25519')
             .generatePublic(new java.security.spec.X509EncodedKeySpec(key.decodeBase64())).encoded.encodeBase64().toString()
-}
-if (hasMarketplace) {
-    def location = new URI(marketplace.Url)
-    if (location.scheme != 'https' || !location.host || marketplace.ListKey.isEmpty() || marketplace.CodeKeys.isEmpty()) {
-        throw new GradleException('Supply a marketplace HTTPS directory, a list key and a code key together.')
-    }
-    marketplace.ListKey = checkedKey(marketplace.ListKey)
-    marketplace.CodeKeys = marketplace.CodeKeys.split(',').collect(checkedKey).join(',')
 }
 if (hasCatalogue) {
     def location = new URI(catalogueUrl)
@@ -66,7 +70,7 @@ android {
             buildConfigField 'String', 'CATALOGUE_KEY', groovy.json.JsonOutput.toJson(catalogueKey)
         }
         versionCode setting('openggfVersionCode', 'OPENGFF_VERSION_CODE').orElse('1').get().toInteger()
-        versionName setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.8.0-prerelease').get()
+        versionName appVersionName
     }
 
     lint {
