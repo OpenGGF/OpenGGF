@@ -186,7 +186,8 @@ under the matching area heading; see the
 - **Bundled mods** keep their own classes and resources when two project
   folders share a name.
 - **The PowerShell character sample** writes the runner image inside the
-  copied project even after you change folders with `Set-Location`.
+  copied project even after you change folders with `Set-Location`. Both
+  sample scripts refuse an existing output folder to protect your edits.
 - **Zone analysis** keeps introductory notes and fenced examples when you
   normalise a spec. Repeating the command keeps the same file contents.
   A failed write leaves the original in place.

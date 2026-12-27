@@ -24,6 +24,18 @@ try {
     if ([Convert]::ToBase64String($actual) -ne $expected.Trim()) {
         throw 'The selected output did not receive the expected runner'
     }
+    $runner = "$destination/out/src/main/mod/runner.png"
+    [IO.File]::WriteAllText($runner, 'edited')
+    $refused = $false
+    try {
+        & $build engine.jar sdk.jar out
+    } catch {
+        $refused = $true
+    }
+    if (-not $refused -or (Test-Path -LiteralPath "$destination/out/project") -or
+            [IO.File]::ReadAllText($runner) -ne 'edited') {
+        throw 'The sample build must refuse an existing output before copying anything'
+    }
 } finally {
     Pop-Location
     [Environment]::CurrentDirectory = $original
