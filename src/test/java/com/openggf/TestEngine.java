@@ -7,6 +7,7 @@ import com.openggf.game.session.EngineContext;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.MasterTitleScreen;
+import com.openggf.game.TitleCardProvider;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.audio.AudioManager;
@@ -30,7 +31,9 @@ import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
+import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.TouchControlContext;
 import com.openggf.control.TouchControls;
 import com.openggf.game.nativemenu.NativeExtra;
@@ -69,6 +72,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
@@ -105,6 +110,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_START;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
 import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
@@ -247,18 +253,23 @@ class TestEngine {
     void inactiveWaitDispatchesTheRegainBatchWithoutPollingPadsOnUnrelatedEvents() throws Exception {
         var config = SonicConfigurationService.createStandalone(tempDir);
         var engine = newTestEngine(config, mock(GraphicsManager.class));
+        var polls = new AtomicInteger();
         var input = new InputHandler(InputBindingFactory.supplier(config), () -> {
-            throw new AssertionError("The next outer iteration owns the next pad sample");
+            polls.incrementAndGet();
+            return List.of();
         });
         engine.setInputHandler(input);
         var window = mock(HostWindow.EventWaiter.class);
         var events = attachWindow(engine, window);
         events.focused(false);
+        events.iconified(true);
         var waits = new AtomicInteger();
         doAnswer(call -> {
             switch (waits.incrementAndGet()) {
                 case 1 -> events.pointerMoved(12, 15);
                 case 2 -> {
+                    assertEquals(0, polls.get(), "pointer motion must not trigger a controller scan");
+                    events.iconified(false);
                     events.focused(true);
                     events.key(GLFW_KEY_SPACE, GLFW_PRESS, 0);
                     events.key(GLFW_KEY_SPACE, GLFW_RELEASE, 0);
@@ -272,12 +283,64 @@ class TestEngine {
         var idle = new LiveFrameRuntime.Iteration(0, false, System.nanoTime() + 5_000_000_000L, true);
         invokePrivateMethod(engine, "waitForFrameDeadline", new Class<?>[]{LiveFrameRuntime.Iteration.class}, idle);
         assertEquals(2, waits.get());
+        assertEquals(1, polls.get(), "sample the controllers once on activation");
         assertFalse(engine.getGameLoop().isPaused());
         var tap = input.capturePhysicalInput().events();
         assertEquals(2, tap.size());
         assertTrue(tap.getFirst().pressed());
         assertTrue(tap.getLast().released());
         assertTrue(input.capturePhysicalInput().events().isEmpty());
+        try (var pass = InputHandlerInternalAccess.openInputPass(input)) {
+            input.refreshLogicalSnapshot();
+            assertEquals(InputActionMasks.ACTION_A, input.logical().player1().actionPressedMask());
+        }
+    }
+
+    @ParameterizedTest(name = "Start down on return = {0}, down at first frame = {1}")
+    @CsvSource({"true, false", "true, true", "false, false", "false, true"})
+    void titleCardPausesOnlyForANewStartPressAfterFocusReturns(boolean downAtRegain, boolean downAtFrame)
+            throws Exception {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        var audio = AudioManagerInternalAccess.createDeviceFreePresentation();
+        var engine = newTestEngine(config, new GraphicsManager(), audio);
+        var loop = engine.getGameLoop();
+        try {
+            var gameplay = SessionManager.openGameplaySession(new Sonic2GameModule());
+            GameplaySessionFactory.attachManagers(gameplay, EngineServices.current());
+            loop.setGameplayMode(gameplay);
+            loop.setGameMode(GameMode.TITLE_CARD);
+            var title = mock(TitleCardProvider.class);
+            when(title.shouldAdvanceVblankClockDuringLockedPhase()).thenReturn(true);
+            TitleCardLifecycleTestAccess.provider(loop, title);
+
+            boolean[] buttons = new boolean[GLFW_GAMEPAD_BUTTON_START + 1];
+            var input = new InputHandler(InputBindingFactory.supplier(config),
+                    () -> List.of(GamepadStateSource.DeviceState.connected(0, "Pad", buttons, 0, 0)));
+            engine.setInputHandler(input);
+            var window = mock(HostWindow.EventWaiter.class);
+            var events = attachWindow(engine, window);
+            events.focused(false);
+            input.pollPhysicalGamepads();
+            doAnswer(call -> {
+                buttons[GLFW_GAMEPAD_BUTTON_START] = downAtRegain;
+                events.focused(true);
+                return null;
+            }).when(window).waitEvents(anyLong());
+
+            var idle = new LiveFrameRuntime.Iteration(0, false, System.nanoTime() + 5_000_000_000L, true);
+            invokePrivateMethod(engine, "waitForFrameDeadline", new Class<?>[]{LiveFrameRuntime.Iteration.class}, idle);
+            // Start is down at the first outer poll. It may be released before the next tick.
+            buttons[GLFW_GAMEPAD_BUTTON_START] = true;
+            input.pollPhysicalGamepads();
+            buttons[GLFW_GAMEPAD_BUTTON_START] = downAtFrame;
+            input.pollPhysicalGamepads();
+            engine.advanceFrame();
+
+            assertEquals(!downAtRegain, loop.isUserPaused());
+        } finally {
+            loop.closePresence();
+            audio.destroy();
+        }
     }
 
     @Test

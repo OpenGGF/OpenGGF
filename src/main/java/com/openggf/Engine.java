@@ -897,16 +897,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				if (textInputWindow != null) textInputWindow.focus(focused);
 				if (editorChrome != null) editorChrome.focus(focused);
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
-				paused = applyWindowActivation(focused || gameLoop.hostedRuns.continuesWithoutFocus(), inputHandler,
-						gameLoop::pause, gameLoop::resume, () -> gameLoop.modSceneHost.windowFocusChanged(focused),
+				paused = applyWindowActivation(focused || gameLoop.hostedRuns.continuesWithoutFocus(),
+						() -> gameLoop.modSceneHost.windowFocusChanged(focused),
 						() -> sceneFocusPresentation.withdraw(window::swapBuffers));
 			}
 			public void iconified(boolean iconified) {
 				observeWindowActivation();
 				if (textInputWindow != null) textInputWindow.focus(!iconified && window.focused());
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
-				paused = applyWindowActivation(!iconified || gameLoop.hostedRuns.continuesWithoutFocus(), inputHandler,
-						gameLoop::pause, gameLoop::resume, () -> gameLoop.modSceneHost.windowIconifyChanged(iconified),
+				paused = applyWindowActivation(!iconified || gameLoop.hostedRuns.continuesWithoutFocus(),
+						() -> gameLoop.modSceneHost.windowIconifyChanged(iconified),
 						() -> sceneFocusPresentation.withdraw(window::swapBuffers));
 			}
 			public void key(int key, int action, int modifiers) {
@@ -4364,12 +4364,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 *
 	 * @return the engine's new paused state
 	 */
-	static boolean applyWindowActivation(boolean active, InputHandler inputHandler,
-			Runnable pause, Runnable resume, Runnable notifyScene, Runnable withdrawScene) {
+	private boolean applyWindowActivation(boolean active, Runnable notifyScene, Runnable withdrawScene) {
+		if (active && paused && window instanceof HostWindow.EventWaiter && inputHandler != null) {
+			// A timed wait can miss the start of a press. Sample held buttons before
+			// clearKeyState() discards background edges and endEvents() delivers new keys.
+			inputHandler.pollPhysicalGamepads();
+		}
 		notifyScene.run();
-		boolean paused = applyWindowActivation(active, inputHandler, pause, resume);
-		if (paused) withdrawScene.run();
-		return paused;
+		boolean nextPaused = applyWindowActivation(active, inputHandler, gameLoop::pause, gameLoop::resume);
+		if (nextPaused) withdrawScene.run();
+		return nextPaused;
 	}
 
 	static boolean applyWindowActivation(boolean active, InputHandler inputHandler,

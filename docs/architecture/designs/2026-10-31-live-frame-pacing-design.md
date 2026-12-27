@@ -372,6 +372,9 @@ Two independent candidates (Opus, Sol) converged on exclusive wall/display caden
   text input and flushes clipboard writes on each wake. Unrelated events leave the deadline
   in place. The outer pass still samples controllers, checks display changes and services
   the audio device. Focus regain, close and lifecycle suspension end the wait early.
+  When focus or window restoration resumes the game, the activation callback samples
+  controllers once before clearing pending gameplay input. Buttons already down become
+  the baseline. The event batch then delivers any new key presses and releases.
   GLFW's Win32 timeout uses whole milliseconds, so the adapter rounds up there. The null
   backend parks the thread because it has no event queue. An interrupt flag is preserved
   and checked before each wait. A Java interrupt during a native wait can take the rest
