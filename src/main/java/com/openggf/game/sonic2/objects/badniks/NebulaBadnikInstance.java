@@ -115,6 +115,13 @@ public class NebulaBadnikInstance extends AbstractBadnikInstance implements Rewi
         }
 
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
+        // loc_377E8 (s2.asm:74908-74917) and loc_3781C (s2.asm:74930-74939)
+        // each ask for the closest horizontal target.
+        var nearest = services().playerQuery().nearestByRomX(
+                com.openggf.level.objects.ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS, currentX);
+        if (nearest != null && nearest.player() instanceof AbstractPlayableSprite target) {
+            player = target;
+        }
         switch (state) {
             case FLYING -> updateFlying(player);
             case BOMBING -> updateBombing(player);
