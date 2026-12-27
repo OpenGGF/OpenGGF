@@ -417,7 +417,7 @@
   "@menu.subtitle.empty": {
     "description": "Subtitle when no game ROMs are installed yet."
   },
-  "menu.playfield": "All racers get 320 px. The rest is scenery.",
+  "menu.playfield": "Everyone races on the original screen width.",
   "@menu.playfield": {
     "description": "One line on the race setup page. Everyone uses the same 320-pixel playfield. Any extra width only shows scenery."
   },

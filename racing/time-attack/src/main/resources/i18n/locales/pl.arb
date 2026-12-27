@@ -5005,11 +5005,11 @@
       "reviewed": false
     }
   },
-  "menu.playfield": "320 px dla wszystkich. Reszta to tło.",
+  "menu.playfield": "Wszyscy jadą w oryginalnej szerokości ekranu.",
   "@menu.playfield": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "b5158225ed6037372c87204562b80cc6897edb1044817a86f0b9e14c466d367e",
+      "sourceHash": "bf04b72fcf8e75c9e0b03b54b19d6aec5c1f8bc319a3cc6e84605941feabd44b",
       "reviewed": false
     }
   }
