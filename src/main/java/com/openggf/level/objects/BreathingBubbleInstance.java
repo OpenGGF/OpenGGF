@@ -503,13 +503,6 @@ public class BreathingBubbleInstance extends AbstractObjectInstance implements R
     }
 
     /**
-     * Returns whether this is a countdown bubble.
-     */
-    public boolean isCountdownBubble() {
-        return countdownNumber >= 0;
-    }
-
-    /**
      * Returns the countdown number (-1 if regular bubble).
      */
     public int getCountdownNumber() {

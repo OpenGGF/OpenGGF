@@ -1189,10 +1189,6 @@ final class PaletteTextureOwner {
 		underwaterDerivedRowRecomputeCount++;
 	}
 
-	int getUnderwaterDerivedRowRecomputeCount() {
-		return underwaterDerivedRowRecomputeCount;
-	}
-
 	private void writeUnderwaterContentKeyInt(int value) {
 		writeUnderwaterContentKeyByte((byte) (value >>> 24));
 		writeUnderwaterContentKeyByte((byte) (value >>> 16));

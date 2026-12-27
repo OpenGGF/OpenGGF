@@ -164,28 +164,6 @@ public record TraceCharacterState(
         return statusByte;
     }
 
-    public static TraceCharacterState parseCsvColumns(String[] parts, int offset) {
-        boolean present = !parts[offset].trim().equals("0");
-        if (!present) {
-            return absent();
-        }
-        return new TraceCharacterState(
-            true,
-            (short) Integer.parseInt(parts[offset + 1].trim(), 16),
-            (short) Integer.parseInt(parts[offset + 2].trim(), 16),
-            parseSignedShortHex(parts[offset + 3].trim()),
-            parseSignedShortHex(parts[offset + 4].trim()),
-            parseSignedShortHex(parts[offset + 5].trim()),
-            (byte) Integer.parseInt(parts[offset + 6].trim(), 16),
-            !parts[offset + 7].trim().equals("0"),
-            !parts[offset + 8].trim().equals("0"),
-            Integer.parseInt(parts[offset + 9].trim()),
-            Integer.parseInt(parts[offset + 10].trim(), 16),
-            Integer.parseInt(parts[offset + 11].trim(), 16),
-            Integer.parseInt(parts[offset + 12].trim(), 16),
-            Integer.parseInt(parts[offset + 13].trim(), 16),
-            Integer.parseInt(parts[offset + 14].trim(), 16));
-    }
 
     /** Parse the symmetric 17-column character block introduced by CSV v7. */
     public static TraceCharacterState parseV7CsvColumns(String[] parts, int offset) {

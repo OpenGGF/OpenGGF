@@ -79,27 +79,6 @@ public class CompressionTestTool {
     }
 
     /**
-     * Test if decompressed data matches reference data (from disassembly file).
-     */
-    public CompressionTestResult testDecompressionWithReference(long offset, CompressionType type,
-                                                                  byte[] referenceData) throws IOException {
-        CompressionTestResult result = testDecompression(offset, type);
-
-        if (!result.isSuccess()) {
-            return result;
-        }
-
-        byte[] decompressed = result.getDecompressedData();
-        if (!Arrays.equals(decompressed, referenceData)) {
-            return CompressionTestResult.failure(type, offset,
-                    String.format("Data mismatch: expected %d bytes, got %d bytes",
-                            referenceData.length, decompressed.length));
-        }
-
-        return result;
-    }
-
-    /**
      * Search for a matching decompression starting from a given offset range.
      * Tries to find where in the ROM the compressed version of referenceData exists.
      */
@@ -196,13 +175,6 @@ public class CompressionTestTool {
             }
         }
         return true;
-    }
-
-    /**
-     * Search the entire ROM for a matching compressed version of the reference data.
-     */
-    public CompressionTestResult searchEntireRom(CompressionType type, byte[] referenceData) throws IOException {
-        return searchForMatch(type, referenceData, 0, getRomData().length, 1);
     }
 
     private CompressionTestResult testNemesis(long offset, byte[] chunk) throws IOException {

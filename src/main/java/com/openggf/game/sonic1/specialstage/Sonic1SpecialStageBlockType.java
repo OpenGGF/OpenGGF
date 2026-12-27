@@ -210,12 +210,6 @@ public final class Sonic1SpecialStageBlockType {
         return true;
     }
 
-    /**
-     * Returns true if a block ID represents a collectible item (ring, emerald, 1UP).
-     */
-    public static boolean isCollectible(int blockId) {
-        return blockId == 0x3A || blockId == 0x28 || (blockId >= 0x3B && blockId <= 0x40);
-    }
 
     /**
      * Gets the wall rotation frame (0-15) from the current angle.

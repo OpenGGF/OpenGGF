@@ -318,10 +318,6 @@ public class SwScrlDez extends AbstractZoneScrollHandler implements ScrollProjec
         this.shakeTimer = Math.max(0, frames);
     }
 
-    public int getDezShakeTimer() {
-        return shakeTimer;
-    }
-
     @Override
     public short getVscrollFactorFG() {
         return composer.getVscrollFactorFG();
@@ -340,15 +336,6 @@ public class SwScrlDez extends AbstractZoneScrollHandler implements ScrollProjec
     @Override
     public int getShakeOffsetY() {
         return shakeOffsetY;
-    }
-
-    // ==================== Test Access Methods ====================
-
-    /**
-     * Get the current TempArray values for testing.
-     */
-    public int[] getTempArray() {
-        return tempArray.clone();
     }
 
     @Override

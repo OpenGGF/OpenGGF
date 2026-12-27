@@ -147,27 +147,6 @@ public final class Sonic2CompetitionPlaneDraw {
         return List.copyOf(writes);
     }
 
-    /**
-     * Draw_BG1 / Draw_BG2 (docs/s2disasm/s2.asm:18708-18831) and Draw_BG3, for the three
-     * competition zones. Copies/flags are supplied by their actual native owner.
-     * CPZ's advanced camera-section path is deliberately outside this producer.
-     */
-    public List<CellWrite> backgroundUpdates(CameraCopy background, int flags,
-            CameraCopy background2, int flags2, CameraCopy background3, int flags3) {
-        Objects.requireNonNull(background, "background");
-        Objects.requireNonNull(background2, "background2"); Objects.requireNonNull(background3, "background3");
-        var writes = new ArrayList<CellWrite>();
-        edges(writes, BACKGROUND, Layout.BACKGROUND, background, flags);
-        if ((flags & 0x10) != 0) row(writes, BACKGROUND, Layout.BACKGROUND, background, 0, -16, 32, true, false);
-        if ((flags & 0x20) != 0) row(writes, BACKGROUND, Layout.BACKGROUND, background, 0, 224, 32, true, false);
-        if ((flags & 0x40) != 0) row(writes, BACKGROUND, Layout.BACKGROUND, background, -16, -16, 32, false, false);
-        if ((flags & 0x80) != 0) row(writes, BACKGROUND, Layout.BACKGROUND, background, -16, 224, 32, false, false);
-        if ((flags2 & 1) != 0) column(writes, BACKGROUND, Layout.BACKGROUND, background2, -16, 112, 3);
-        if ((flags2 & 2) != 0) column(writes, BACKGROUND, Layout.BACKGROUND, background2, 320, 112, 3);
-        if ((flags3 & 1) != 0) column(writes, BACKGROUND, Layout.BACKGROUND, background3, -16, 64, 3);
-        if ((flags3 & 2) != 0) column(writes, BACKGROUND, Layout.BACKGROUND, background3, 320, 64, 3);
-        return List.copyOf(writes);
-    }
 
     private void edges(List<CellWrite> writes, PlaneId table, Layout layout, CameraCopy camera, int flags) {
         if ((flags & 1) != 0) row(writes, table, layout, camera, -16, -16, 22, false, false);

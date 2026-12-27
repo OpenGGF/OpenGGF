@@ -571,21 +571,6 @@ public final class AudioParityJsonl {
         return result;
     }
 
-    /** Parses the shared golden's {events,state} payload without inventing an expected Java string. */
-    public static AudioParityTick parseCanonicalPayload(String json, int ordinal) {
-        ObjectNode payload = object(parseTree(json), "canonical payload");
-        exactFields(payload, Set.of("events", "state"), Set.of("events", "state"), "canonical payload");
-        payload.put("type", AudioParitySchema.TICK_TYPE);
-        payload.put("ordinal", ordinal);
-        return parseTick(payload.toString());
-    }
-
-    public static String canonicalGatingJson(AudioParityTick tick) {
-        ObjectNode tree = JsonNodeFactory.instance.objectNode();
-        tree.set("events", eventsTree(tick.events()));
-        tree.set("state", stateTree(tick));
-        return canonicalJson(tree);
-    }
 
     public static JsonNode metadataTree(AudioParityMetadata metadata) {
         ObjectNode root = JsonNodeFactory.instance.objectNode();

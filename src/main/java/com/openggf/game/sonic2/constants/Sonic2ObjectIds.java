@@ -36,7 +36,6 @@ public final class Sonic2ObjectIds {
 
     // MTZ Badniks
     public static final int SHELLCRACKER = 0x9F;   // Shellcracker (crab badnik)
-    public static final int SHELLCRACKER_CLAW = 0xA0; // Shellcracker's claw (spawned dynamically)
     public static final int SLICER = 0xA1;         // Slicer (praying mantis badnik)
     public static final int SLICER_PINCERS = 0xA2; // Slicer's thrown pincers (projectile)
     public static final int ASTERON = 0xA4;
@@ -229,7 +228,6 @@ public final class Sonic2ObjectIds {
     public static final int CNZ_BIG_BLOCK = 0xD4;   // CNZ Big Block (ObjD4) - large 64x64 oscillating platform
     public static final int CNZ_ELEVATOR = 0xD5;    // CNZ Elevator (ObjD5) - vertical platform that moves when stood on
     public static final int POINT_POKEY = 0xD6;     // CNZ Point Pokey (ObjD6) - cage that captures player and awards points
-    public static final int BOMB_PRIZE = 0xD3;     // CNZ Bomb Prize (ObjD3) - bomb/spike prize from slot machine
     public static final int RING_PRIZE = 0xDC;     // CNZ Ring Prize (ObjDC) - ring prize from slot machine
 
     private Sonic2ObjectIds() {

@@ -13,8 +13,6 @@ public final class RewindAllowance {
                     || perTurn != 1 && perTurn != 3 && perTurn != -1)
                 throw new IllegalArgumentException("Rewinds: hole off/3/5/*, turn 1/3/*");
         }
-        public String holeLabel() { return perHole == 0 ? "OFF" : label(perHole); }
-        public String turnLabel() { return label(perTurn); }
         public static String label(int value) { return value < 0 ? "*" : Integer.toString(value); }
     }
     public record State(Rules rules, List<Integer> usedPerHole, GolfMatch.ShotId last, int usedPerTurn) {

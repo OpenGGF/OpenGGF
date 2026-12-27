@@ -185,10 +185,6 @@ public final class HeroesModeRuntime {
                 ? context.getEffectivePaletteLine(fallback) : fallback;
     }
 
-    /** Why the HUD kept the starting character's icon at the last leader change, or null. */
-    String lifeIconRefusal() {
-        return iconRefusal;
-    }
 
     // ------------------------------------------------------------------
     // Team Super
@@ -294,25 +290,12 @@ public final class HeroesModeRuntime {
         if (frontFirst) drawBody.run();
     }
 
-    /** Logged switch presses that a replayed frame could re-apply, for tests. */
-    int loggedPressesForTest() {
-        return pressLog.size();
-    }
 
     /** The session ended: the gold shield returns its private palette rows. */
     void release() {
         teamShield.release();
     }
 
-    /** Whether the gold shield holds private palette rows, for tests. */
-    boolean teamShieldHoldsRowsForTest() {
-        return teamShield.holdsRows();
-    }
-
-    /** The gold shield's composed palette line 0, for tests; null before it first draws. */
-    com.openggf.graphics.PaletteView teamShieldPaletteForTest() {
-        return teamShield.composedLine();
-    }
 
     /** A member with the team's Super invincibility but no Super form of its own. */
     static boolean joinedWithoutForm(AbstractPlayableSprite body) {

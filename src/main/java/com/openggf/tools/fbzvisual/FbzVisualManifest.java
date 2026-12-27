@@ -89,10 +89,6 @@ public final class FbzVisualManifest {
         return sha256;
     }
 
-    public Set<String> checkpointIds() {
-        return new LinkedHashSet<>(recipes.keySet());
-    }
-
     public List<Recipe> recipes() {
         return new ArrayList<>(recipes.values());
     }

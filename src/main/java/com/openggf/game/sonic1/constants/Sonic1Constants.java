@@ -24,7 +24,6 @@ public final class Sonic1Constants {
     public static final int ZONE_SYZ  = 0x04; // Spring Yard Zone
     public static final int ZONE_SBZ  = 0x05; // Scrap Brain Zone
     public static final int ZONE_ENDZ = 0x06; // Ending / Final Zone
-    public static final int ZONE_SS   = 0x07; // Special Stage
 
     // ---- Level data ----
     public static final int LEVEL_HEADERS_ADDR    = 0x1DD16; // 16 bytes per zone header
@@ -59,7 +58,6 @@ public final class Sonic1Constants {
     // PalPointers table: 8 bytes per entry (dc.l addr, dc.w ramDest, dc.w count-1)
     public static final int PALETTE_TABLE_ADDR = 0x2168;
     public static final int SONIC_PALETTE_ADDR = 0x23A0; // Pal_Sonic (palette ID 3)
-    public static final int GHZ_PALETTE_ADDR   = 0x2400; // palid_GHZ = 4
 
     // ---- Pattern Load Cues (PLC) ----
     // ArtLoadCues pointer table: word offsets to PLC lists, indexed by PLC ID.
@@ -74,10 +72,6 @@ public final class Sonic1Constants {
 
     // ---- Block / tile sizes (Sonic 1 uses 256x256 blocks, not 128x128) ----
     public static final int BLOCK_WIDTH_PX  = 256;
-    public static final int BLOCK_HEIGHT_PX = 256;
-    public static final int CHUNKS_PER_BLOCK_SIDE = 16; // 16x16 chunks in a 256x256 block
-    public static final int CHUNK_SIZE_PX   = 16;       // Each chunk is 16x16 pixels
-    public static final int PATTERN_SIZE_PX = 8;        // Each pattern is 8x8 pixels
 
     // Solid tile data sizes
     public static final int SOLID_TILE_MAP_SIZE   = 0x1000;
@@ -319,9 +313,6 @@ public final class Sonic1Constants {
 
     // ---- Title screen VRAM tile indices (from Constants.asm) ----
     public static final int ARTTILE_TITLE_FOREGROUND   = 0x200;
-    public static final int ARTTILE_TITLE_SONIC        = 0x300;
-    public static final int ARTTILE_TITLE_TRADEMARK    = 0x510;
-    public static final int ARTTILE_SONIC_TEAM_FONT    = 0x0A6;
 
     // ---- HUD art ----
     // Art_Hud: Uncompressed HUD digit tiles (0-9 + colon), each digit = 2 tiles (top/bottom)
@@ -502,15 +493,9 @@ public final class Sonic1Constants {
     // Verified by RomOffsetFinder --game s1 search Pylon
     public static final int ART_NEM_SLZ_PYLON_ADDR = 0x33E84;
 
-    // ArtTile_SLZ_Pylon VDP tile index (from Constants.asm)
-    public static final int ARTTILE_SLZ_PYLON = 0x3CC;
-
     // Nem_Fan: Nemesis-compressed SLZ fan art (579 bytes, ArtTile_SLZ_Fan = $3A0)
     // Verified by RomOffsetFinder --game s1 search Fan
     public static final int ART_NEM_SLZ_FAN_ADDR = 0x33BDE;
-
-    // ArtTile_SLZ_Fan VDP tile index (from Constants.asm)
-    public static final int ARTTILE_SLZ_FAN = 0x3A0;
 
     // Nem_SlzCannon: Nemesis-compressed SLZ fireball launcher / lava thrower art
     // Loaded via PLC_SLZ: plcm Nem_SlzCannon, ArtTile_SLZ_Fireball_Launcher
@@ -706,7 +691,6 @@ public final class Sonic1Constants {
     public static final int ART_NEM_FZ_EGGMAN_ADDR = 0x5F462;
     // FZ boss VRAM tile addresses (from Constants.asm)
     public static final int ART_TILE_FZ_BOSS             = 0x300;
-    public static final int ART_TILE_FZ_EGGMAN_FLEEING   = 0x3A0;
     public static final int ART_TILE_FZ_EGGMAN_NO_VEHICLE = 0x470;
     // FZ boss arena constants
     public static final int BOSS_FZ_X   = 0x2450;
@@ -727,13 +711,6 @@ public final class Sonic1Constants {
     // PLC: Nem_Sbz2Eggman -> ArtTile_FZ_Eggman_No_Vehicle ($470) — used by Map_SEgg
     public static final int ART_NEM_SBZ2_EGGMAN_ADDR = 0x5E4CE;
 
-    // ---- SBZ2 cutscene art tile addresses (from PLC_EggmanSBZ2) ----
-    // ArtTile_Eggman = $400 — SBZ2 Eggman VRAM base (palette line 0)
-    public static final int ARTTILE_SBZ2_EGGMAN = 0x400;
-    // ArtTile_Eggman_Button = $4A4 — button sprite base (loaded at $4A0, but $4A4 used for mapping)
-    public static final int ARTTILE_SBZ2_BUTTON = 0x4A4;
-    // ArtTile_Eggman_Trap_Floor = $518 — false floor block art
-    public static final int ARTTILE_SBZ2_TRAP_FLOOR = 0x518;
     // Boss arena constants for SBZ2 cutscene
     public static final int BOSS_SBZ2_X = 0x2050;
     public static final int BOSS_SBZ2_Y = 0x510;
@@ -786,13 +763,6 @@ public final class Sonic1Constants {
 
     // SS_LayoutIndex: 6 longword pointers to Enigma-compressed stage layouts
     public static final int SS_LAYOUT_INDEX_ADDR = 0x1BE02;
-    // Individual layout ROM offsets (verified via RomOffsetFinder)
-    public static final int SS_LAYOUT_1_ADDR = 0x65432;
-    public static final int SS_LAYOUT_2_ADDR = 0x656AC;
-    public static final int SS_LAYOUT_3_ADDR = 0x65ABE;
-    public static final int SS_LAYOUT_4_ADDR = 0x65E1A;
-    public static final int SS_LAYOUT_5_ADDR = 0x662F4;
-    public static final int SS_LAYOUT_6_ADDR = 0x667A4;
 
     // SS_StartLoc: 6 entries x 4 bytes (word X, word Y) immediately after SS_LayoutIndex
     public static final int SS_START_LOC_ADDR = 0x1BE1A;
@@ -854,7 +824,6 @@ public final class Sonic1Constants {
     public static final int ART_NEM_SS_ZONE6_ADDR      = 0x2F110; // 207 bytes
     public static final int ART_NEM_SS_ZONE6_SIZE      = 207;
     public static final int ART_NEM_SS_RESULT_EM_ADDR  = 0x2F74A; // 382 bytes
-    public static final int ART_NEM_SS_RESULT_EM_SIZE  = 382;
 
     // Background art (Nemesis compressed)
     public static final int ART_NEM_SS_BG_CLOUD_ADDR   = 0x2E48A; // 1268 bytes
@@ -869,7 +838,6 @@ public final class Sonic1Constants {
     public static final int ENI_SS_BG2_SIZE            = 768;
 
     // ---- Special Stage ArtTile bases (from Constants.asm) ----
-    public static final int ARTTILE_SS_BG_CLOUDS       = 0x000;
     public static final int ARTTILE_SS_BG_FISH         = 0x051;
     public static final int ARTTILE_SS_WALL            = 0x142;
     public static final int ARTTILE_SS_BUMPER          = 0x23B;
@@ -933,9 +901,6 @@ public final class Sonic1Constants {
     // Verified by RomOffsetFinder --game s1 search LzWheel
     public static final int ART_NEM_LZ_WHEEL_ADDR = 0x319A8;
 
-    // ArtTile_LZ_Conveyor_Belt VDP tile index (from Constants.asm)
-    public static final int ARTTILE_LZ_CONVEYOR_BELT = 0x3F6;
-
     // Nem_Bubbles: Nemesis-compressed LZ bubble & countdown art (1622 bytes)
     // ArtTile_LZ_Bubbles = $348, loaded via PLC_LZ
     // Verified by RomOffsetFinder --game s1 search Bubbles
@@ -958,16 +923,12 @@ public final class Sonic1Constants {
     // ---- Underwater palette ROM addresses (verified by RomOffsetFinder --game s1) ----
     // Pal_LZWater: 128 bytes (4 palette lines), all underwater palette lines for LZ
     public static final int PAL_LZ_UNDERWATER_ADDR      = 0x2460;
-    public static final int PAL_LZ_UNDERWATER_SIZE      = 128;
     // Pal_SBZ3Water: 128 bytes (4 palette lines), underwater palette lines for SBZ3
     public static final int PAL_SBZ3_UNDERWATER_ADDR    = 0x27A0;
-    public static final int PAL_SBZ3_UNDERWATER_SIZE    = 128;
     // Pal_LZSonWater: 32 bytes (1 palette line), Sonic's underwater palette for LZ
     public static final int PAL_LZ_SONIC_UNDERWATER_ADDR  = 0x2820;
-    public static final int PAL_LZ_SONIC_UNDERWATER_SIZE  = 32;
     // Pal_SBZ3SonWat: 32 bytes (1 palette line), Sonic's underwater palette for SBZ3
     public static final int PAL_SBZ3_SONIC_UNDERWATER_ADDR = 0x2840;
-    public static final int PAL_SBZ3_SONIC_UNDERWATER_SIZE = 32;
 
     // ---- Special Stage physics constants (from Obj09) ----
     public static final int SS_ACCEL           = 0x0C;   // movement acceleration
