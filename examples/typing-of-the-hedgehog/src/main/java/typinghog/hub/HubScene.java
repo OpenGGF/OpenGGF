@@ -17,6 +17,7 @@ import typinghog.hub.model.StoryBook;
 import typinghog.play.CourseAssets;
 import typinghog.save.ActResult;
 import typinghog.save.LaunchIntent;
+import typinghog.save.ProfileStore;
 
 /**
  * The hub: Typing of the Hedgehog's startup scene. Title, main menu, the story's chapter map
@@ -61,6 +62,8 @@ public final class HubScene implements ModScene, DebuggableScene {
     long leaveTick;
     private Handoff.Pending pendingStart;
     private boolean pendingResult;
+    private String waitingResult;
+    private ProfileStore store;
     private long pendingAt;
     private String injected = "";
     private boolean injectedAccept;
@@ -104,7 +107,10 @@ public final class HubScene implements ModScene, DebuggableScene {
 
     @Override public void enter(SceneContext ctx) {
         this.ctx = ctx;
-        profile = readProfile(ctx.storage());
+        loadProfile(ctx.storage());
+        pendingResult = false;
+        waitingResult = null;
+        if (store.hasImports()) save();
         readKeyboard();
         try {
             story = StoryBook.parse(files.story());
@@ -134,6 +140,9 @@ public final class HubScene implements ModScene, DebuggableScene {
                 retireResult();
                 go(title);
                 return;
+            }
+            if (!store.writable()) {
+                waitingResult = result.encode() + "\n" + (launched == null ? "" : launched.encode());
             }
             sessionPerfectCombo = result.perfectCombo();
             ResultMerge.Outcome outcome = ResultMerge.merge(profile, result, launched);
@@ -209,13 +218,14 @@ public final class HubScene implements ModScene, DebuggableScene {
     /** The screen's stable name, for tests and tools. */
     public String screen() { return screen.name(); }
 
-    static Profile readProfile(com.openggf.mods.scene.SceneStorage storage) {
-        return Profile.load(storage::read, storage::list);
+    void loadProfile(com.openggf.mods.ModStorage storage) {
+        store = new ProfileStore(storage);
+        profile = store.profile();
     }
 
     void save() {
         if (ctx == null) return;
-        if (!profile.save(ctx.storage()::write)) {
+        if (!store.save(profile)) {
             toast(msg("toast.save_failed"), Gfx.RED);
         } else if (pendingResult) {
             retireResult();
@@ -395,7 +405,16 @@ public final class HubScene implements ModScene, DebuggableScene {
     private boolean start(LaunchIntent.Mode mode, String g, int zone, int act, int bossStars, boolean mayRelaunch,
                           boolean demo) {
         if (pendingResult) {
-            save();
+            // Keep result.txt until a new launch needs the handoff slot.
+            if (waitingResult != null) {
+                if (!store.defer(waitingResult)) {
+                    refuse(msg("toast.save_failed"));
+                    return false;
+                }
+                retireResult();
+            } else {
+                save();
+            }
             if (pendingResult) return false;
         }
         if (!available(g)) {

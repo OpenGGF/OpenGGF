@@ -7,13 +7,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.function.BiPredicate;
-import java.util.function.Function;
-import java.util.function.Supplier;
 import typinghog.save.LaunchIntent;
 
 /**
@@ -95,29 +91,30 @@ public final class Profile {
     private int bestPerfectCombo;
     private final Map<String, String> unknown = new LinkedHashMap<>();
 
-    private String saveFile = FILE;
+    /** Receipts are written atomically with progress, before the source files are removed. */
+    private final Map<String, String> imports = new LinkedHashMap<>();
 
-    /** Keep the selected destination for the whole visit, including retries.
-     * A listed but unreadable profile may still contain recoverable scores. */
-    public static Profile load(Function<String, Optional<String>> read, Supplier<List<String>> list) {
-        var primary = read.apply(FILE);
-        if (primary.isPresent()) return decode(primary.get());
-        var files = Set.copyOf(list.get());
-        if (!files.contains(FILE)) return decode(null);
-
-        // Skip a damaged recovery file too. The first unused name ends the search.
-        for (int n = 1; ; n++) {
-            String file = "profile-recovered-" + n + ".txt";
-            var stored = read.apply(file);
-            if (stored.isEmpty() && files.contains(file)) continue;
-            var profile = decode(stored.orElse(null));
-            profile.saveFile = file;
-            return profile;
-        }
+    public boolean beginImport(String file, String id) {
+        return !id.equals(imports.put(file, id));
     }
 
-    public boolean save(BiPredicate<String, String> write) {
-        return write.test(saveFile, encode());
+    /** Recovery starts empty, so its counts are additional plays. Keep the original options. */
+    public void mergeProgress(Profile other) {
+        other.records.forEach((table, rows) -> rows.forEach(row -> file(table, row)));
+        other.cleared.forEach((game, acts) -> cleared.computeIfAbsent(game, k -> new TreeSet<>()).addAll(acts));
+        other.emeralds.forEach((game, acts) -> emeralds.computeIfAbsent(game, k -> new TreeSet<>()).addAll(acts));
+        other.stars.forEach((key, value) -> stars.merge(key, value, Math::max));
+        other.grades.forEach(this::recordGrade);
+        other.unknown.forEach(unknown::putIfAbsent);
+        keyHits.addAll(other.keyHits);
+        keyMisses.addAll(other.keyMisses);
+        addTyping(other.lifeChars, other.lifeErrors, other.lifeWords, other.lifeMinutes);
+        actsPlayed += other.actsPlayed;
+        actsCleared += other.actsCleared;
+        launches += other.launches;
+        demos += other.demos;
+        recordPerfectCombo(other.bestPerfectCombo);
+        if (other.mergedSeed != null) mergedSeed = other.mergedSeed;
     }
 
     // ---- codec ------------------------------------------------------------------------------
@@ -174,7 +171,8 @@ public final class Profile {
             case "life.cleared" -> actsCleared = Math.max(0, Long.parseLong(value));
             case "best.perfectCombo" -> bestPerfectCombo = Math.max(0, Integer.parseInt(value));
             default -> {
-                if (key.startsWith("cleared.")) cleared.put(key.substring(8), acts(value));
+                if (key.startsWith("import.")) imports.put(key.substring(7), value);
+                else if (key.startsWith("cleared.")) cleared.put(key.substring(8), acts(value));
                 else if (key.startsWith("emeralds.")) emeralds.put(key.substring(9), acts(value));
                 else if (key.startsWith("stars.")) stars.put(key.substring(6), Math.max(0, Integer.parseInt(value)));
                 else if (key.startsWith("record.")) records.put(key.substring(7), entries(value));
@@ -248,6 +246,7 @@ public final class Profile {
         put(out, "life.acts", actsPlayed);
         put(out, "life.cleared", actsCleared);
         if (bestPerfectCombo > 0) put(out, "best.perfectCombo", bestPerfectCombo);
+        imports.forEach((k, v) -> put(out, "import." + k, v));
         unknown.forEach((k, v) -> put(out, k, v));
         return out.toString();
     }

@@ -116,7 +116,7 @@ under the matching area heading; see the
 
 ## Mods
 
-- **The Typing of the Hedgehog** keeps your score if the result or profile fails to save. If the profile is unreadable, it saves progress separately so you can start another act. Endless remains endless after a retry, and the pause menu respects arrow keys after typing.
+- **The Typing of the Hedgehog** keeps your score if the result or profile fails to save. If the profile is damaged, it saves progress separately and brings those scores back when you restore the original. A temporary read failure keeps results waiting for the next visit. Endless remains endless after a retry, and the pause menu respects arrow keys after typing.
 - **Starfall Frontier** keeps saves made just as enemies fall and preserves backup data after a read error. Menu and toolbar clicks now follow the displayed controls. Treasure rooms no longer bury shrines.
 - **Eggman’s Sky** recovers expeditions with a stranded Starpost, saves your current position, and leaves cargo that does not fit at the wreck. Failed saves keep the menu open for another try.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.

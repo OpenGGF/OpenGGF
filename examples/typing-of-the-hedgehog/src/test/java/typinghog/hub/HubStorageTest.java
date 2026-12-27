@@ -14,19 +14,22 @@ import typinghog.hub.model.WordMenu;
 import typinghog.play.CourseAssets;
 import typinghog.rails.SectionPlan;
 import typinghog.save.LaunchIntent;
+import typinghog.save.ProfileStore;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HubStorageTest {
     private final Map<String, String> files = new java.util.HashMap<>();
     private String reject = "";
+    private byte[] rawProfile = {(byte) 0xff};
     private boolean launched;
     private boolean acceptLaunch;
     private final SceneStorage storage = (SceneStorage) Proxy.newProxyInstance(getClass().getClassLoader(),
             new Class<?>[]{SceneStorage.class}, (proxy, call, args) -> switch (call.getName()) {
                 case "read" -> args[0].equals(Profile.FILE) && reject.equals("read")
                         ? Optional.empty() : Optional.ofNullable(files.get(args[0]));
+                case "readBytes" -> Optional.ofNullable(rawProfile);
                 case "list" -> List.copyOf(files.keySet());
-                case "delete" -> files.remove(args[0]) != null;
+                case "delete" -> !reject.equals(args[0]) && files.remove(args[0]) != null;
                 case "write" -> {
                     if (reject.equals(args[0])) yield false;
                     files.put((String) args[0], (String) args[1]);
@@ -65,7 +68,7 @@ class HubStorageTest {
                 Map.of(), Map.of(plan.key(), plan)), new HubAssets("", "", "", "",
                 "= A\n" + "#####\n".repeat(9), ""));
         set(hub, "ctx", context);
-        hub.profile = Profile.decode(null);
+        hub.loadProfile(storage);
         hub.games = List.of("s1");
         hub.audio = new HubAudio(null, "s1", null);
         return hub;
@@ -75,7 +78,7 @@ class HubStorageTest {
         HubScene hub = hub();
         files.put(Profile.FILE, "unreadable");
         reject = "read";
-        hub.profile = HubScene.readProfile(storage);
+        hub.loadProfile(storage);
         hub.profile.keyboardConfirmed(true);
         hub.save();
         assertEquals("unreadable", files.get(Profile.FILE));
@@ -97,12 +100,127 @@ class HubStorageTest {
             assertTrue(hub.play(LaunchIntent.Mode.STORY, "s1", 0, 0, 1));
             assertFalse(files.containsKey(typinghog.save.ActResult.FILE));
             assertEquals("unreadable", files.get(Profile.FILE));
-            var saved = HubScene.readProfile(storage);
+            var saved = new ProfileStore(storage).profile();
             assertEquals(visit, saved.actsPlayed());
             var records = saved.records(Profile.actTable("s1", 0, 0, intent.difficulty()));
             assertEquals(visit, records.size());
             assertEquals(result.score(), records.getFirst().score());
         }
+    }
+
+    private static final String RECOVERY = "profile-recovered-1.txt";
+
+    private Profile recovered() {
+        var recovered = Profile.decode(null);
+        recovered.countAct(true);
+        recovered.file("one", new Profile.Entry(300, "B", 40));
+        recovered.file("two", new Profile.Entry(400, "A", 50));
+        recovered.clear("s1", 0, 0);
+        recovered.markMerged(123);
+        files.put(RECOVERY, recovered.encode());
+        return recovered;
+    }
+
+    @Test void removedOriginalKeepsRecoveredProgress() throws Exception {
+        recovered();
+        var hub = hub();
+        hub.enter(context);
+        assertEquals(1, hub.profile.actsPlayed());
+        hub.save();
+        assertEquals(1, new ProfileStore(storage).profile().actsPlayed());
+    }
+
+    @Test void restoredOriginalGetsRecoveredScoresOnceEvenIfCleanupFails() throws Exception {
+        recovered();
+        var original = Profile.decode(null);
+        original.countAct(false);
+        original.file("one", new Profile.Entry(500, "A", 60));
+        original.file("two", new Profile.Entry(200, "C", 30));
+        original.difficulty(LaunchIntent.Difficulty.HARD);
+        files.put(Profile.FILE, original.encode());
+        files.put("profile-recovered-2.txt", "bad data");
+        reject = Profile.FILE;
+        var hub = hub();
+        hub.enter(context);
+        hub.save();
+        assertEquals(original.encode(), files.get(Profile.FILE));
+        assertTrue(files.containsKey(RECOVERY));
+        reject = RECOVERY;
+        hub.save();
+        assertEquals(2, Profile.decode(files.get(Profile.FILE)).actsPlayed());
+        assertTrue(files.containsKey(RECOVERY));
+        reject = "";
+        var next = hub();
+        next.enter(context);
+        next.save();
+        assertFalse(files.containsKey(RECOVERY));
+        assertEquals("bad data", files.get("profile-recovered-2.txt"));
+        var saved = new ProfileStore(storage).profile();
+        assertEquals(2, saved.actsPlayed());
+        assertTrue(saved.isCleared("s1", 0, 0));
+        assertEquals(500, saved.records("one").getFirst().score());
+        assertEquals(400, saved.records("two").getFirst().score());
+        assertEquals(LaunchIntent.Difficulty.HARD, saved.difficulty());
+    }
+
+    @Test void temporaryReadFailureKeepsResultUntilTheOriginalCanBeRead() throws Exception {
+        var original = Profile.decode(null);
+        original.countAct(false);
+        files.put(Profile.FILE, original.encode());
+        reject = "read";
+        rawProfile = null;
+        acceptLaunch = true;
+        var result = new typinghog.save.ActResult(LaunchIntent.Mode.STORY, "s1", 0, 0, true, 5000, 40.0,
+                0.95, 12, 30, 1, 2, 9, "B", 1000, false, "a:100,b:100", "q:10");
+        var intent = Handoff.intent(result.mode(), "s1", 0, 0, original, 1, 123L);
+        files.put(Handoff.LAUNCHED, intent.encode());
+        files.put(typinghog.save.ActResult.FILE, result.encode());
+        var hub = hub();
+        hub.enter(context);
+        assertEquals(result.encode(), files.get(typinghog.save.ActResult.FILE));
+        assertTrue(hub.play(LaunchIntent.Mode.ARCADE, "s1", 0, 0, 1));
+        assertFalse(files.containsKey(RECOVERY));
+        assertEquals(original.encode(), files.get(Profile.FILE));
+        reject = "";
+        var next = hub();
+        next.enter(context);
+        next.save();
+        var saved = new ProfileStore(storage).profile();
+        assertEquals(2, saved.actsPlayed());
+        assertEquals(5000, saved.bestForAct("s1", 0, 0).score());
+    }
+
+    @Test void validBytesAfterTextReadFailureDoNotStartARecovery() throws Exception {
+        files.put(Profile.FILE, Profile.decode(null).encode());
+        rawProfile = files.get(Profile.FILE).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        reject = "read";
+        var hub = hub();
+        hub.enter(context);
+        hub.save();
+        assertFalse(files.containsKey(RECOVERY));
+    }
+
+    @Test void textOverTheTextLimitCanRecoverWhenTheBytesAreAvailable() throws Exception {
+        rawProfile = new byte[SceneStorage.MAX_TEXT_BYTES + 1];
+        files.put(Profile.FILE, "oversized");
+        reject = "read";
+        var hub = hub();
+        hub.enter(context);
+        hub.profile.countAct(true);
+        hub.save();
+        assertEquals("oversized", files.get(Profile.FILE));
+        assertEquals(1, new ProfileStore(storage).profile().actsPlayed());
+    }
+
+    @Test void changedRecoveryIsNotDeletedOrCommittedFromAStaleRead() {
+        files.put(Profile.FILE, Profile.decode(null).encode());
+        var first = recovered();
+        var store = new ProfileStore(storage);
+        first.countAct(false);
+        files.put(RECOVERY, first.encode());
+        assertFalse(store.save(store.profile()));
+        assertEquals(first.encode(), files.get(RECOVERY));
+        assertEquals(0, Profile.decode(files.get(Profile.FILE)).actsPlayed());
     }
 
     @Test void failedProfileWriteKeepsResultAndDifficultyUntilRetry() throws Exception {
@@ -121,7 +239,7 @@ class HubStorageTest {
         assertFalse(launched);
         reject = "";
         hub.save();
-        assertEquals(1, HubScene.readProfile(storage).actsPlayed());
+        assertEquals(1, new ProfileStore(storage).profile().actsPlayed());
         assertFalse(files.containsKey(typinghog.save.ActResult.FILE));
         assertFalse(files.containsKey(Handoff.LAUNCHED));
         // Simulate a restart after committing the profile but before deleting the handoff.
