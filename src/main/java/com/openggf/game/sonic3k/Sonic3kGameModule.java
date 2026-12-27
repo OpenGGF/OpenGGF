@@ -1262,7 +1262,14 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         }
     }
 
-    private static final class Sonic3kCrossGameDonorProvider implements CrossGameDonorProvider, com.openggf.game.internal.DonorLifeArt {
+    private static final class Sonic3kCrossGameDonorProvider implements CrossGameDonorProvider,
+            com.openggf.game.internal.DonorLifeArt, com.openggf.game.internal.DonorEffectArt {
+        @Override
+        public ObjectArtProvider loadEffectArt(Rom rom, com.openggf.sprites.render.ShieldPatternBanks shieldBanks)
+                throws IOException {
+            return Sonic3kObjectArtProvider.donorEffects(rom, shieldBanks);
+        }
+
         @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
                 throws java.io.IOException { return Sonic3kCharacterFont.title(rom); }
         @Override public int lifeArtAddress(RomByteReader reader, String character) {

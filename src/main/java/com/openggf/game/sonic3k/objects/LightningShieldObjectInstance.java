@@ -1,9 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.internal.CarriedShieldAnimation;
-import com.openggf.game.GameModule;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.ObjectArtProvider;
 import com.openggf.game.ShieldType;
 import com.openggf.level.objects.ShieldObjectInstance;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -189,10 +187,7 @@ public class LightningShieldObjectInstance extends ShieldObjectInstance implemen
     }
 
     private Sonic3kObjectArtProvider getS3kArtProvider() {
-        GameModule module = services().gameModule();
-        if (module == null) return null;
-        ObjectArtProvider provider = module.getObjectArtProvider();
-        return (Sonic3kObjectArtProvider.of(provider) instanceof Sonic3kObjectArtProvider s3k) ? s3k : null;
+        return BorrowedFormArt.shieldProvider(services(), (AbstractPlayableSprite) getPlayer());
     }
 
     /**

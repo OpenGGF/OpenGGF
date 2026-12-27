@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Super Tails** can now call his four Flickies in Sonic 1 and Sonic 2
+  without crashing the game. Hyper Sonic’s stars also appear in both games.
+
 - **The startup notice** waits five seconds only once a day. After your
   first visit, tick **Don't show again** and continue to skip it on future
   launches. You can turn it back on in Settings.
