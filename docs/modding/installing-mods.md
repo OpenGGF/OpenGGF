@@ -105,7 +105,13 @@ trace and time-attack modes can exclude external mods.
 
 After **Apply**, select the mod’s card and press Start. You can leave several
 playable mods enabled. Each card runs with its required mods. The Sonic cards
-still start the original games with your character mods and mutators.
+still start the original games with your character mods and mutators. A mod
+that adds both a menu and a character or other changes keeps those changes
+active on the original game.
+
+To start Sonic Survivors or Putt Putt Paradise as Tails, choose Tails as
+the leader in Sonic 2’s **Game Setup**. Infinite Sonic requires Sonic alone.
+Starting any of these cards leaves your saved team intact.
 
 Press **L**, press the **right bumper** or tap **All cards** to see every
 card. Move with the arrows or D-pad, or swipe to see more. To keep a mod on

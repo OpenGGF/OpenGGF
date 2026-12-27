@@ -18,10 +18,12 @@ import java.util.function.Predicate;
 public final class ModCardCatalog {
     // These released 0.8 games replace a stock game's rules with an ordinary GamePatch.
     // That registration on its own is indistinguishable from a modifier.
-    private static final Map<String, String> PATCH_GAMES = Map.of(
-            "infinite-sonic", "infinite.InfiniteSonicMod",
-            "putt-putt-paradise", "paradise.PuttPuttParadiseMod",
-            "sonic-survivors", "survivors.SurvivorsMod");
+    // Mirror their activatesFor predicates. Each starts solo, including both S2 leaders.
+    private record PatchGame(String entrypoint, Set<String> leaders) { }
+    private static final Map<String, PatchGame> PATCH_GAMES = Map.of(
+            "infinite-sonic", new PatchGame("infinite.InfiniteSonicMod", Set.of("sonic")),
+            "putt-putt-paradise", new PatchGame("paradise.PuttPuttParadiseMod", Set.of("sonic", "tails")),
+            "sonic-survivors", new PatchGame("survivors.SurvivorsMod", Set.of("sonic", "tails")));
 
     private final EffectiveModCatalog enabled;
     private final Map<String, MasterTitleEntry.ModGame> games = new HashMap<>();
@@ -29,6 +31,8 @@ public final class ModCardCatalog {
 
     public ModCardCatalog(EffectiveModCatalog enabled, ModRuntime runtime) {
         this.enabled = enabled;
+        // A title-only owner can still be a library required by an ordinary patch.
+        Set<String> eligible = new LinkedHashSet<>();
         for (ModDescriptor descriptor : enabled.orderedEnabled()) {
             var manifest = descriptor.manifest();
             String id = manifest.id();
@@ -36,15 +40,25 @@ public final class ModCardCatalog {
             if (com.openggf.catalog.StockGameCatalog.isStockCode(id) || manifest.type() != ModType.PATCH
                     || runtime.runtimeDisabledOwners().contains(id)
                     || descriptor.containsCode() && plan == null) continue;
-            boolean title = runtime.titleEntries().stream().anyMatch(entry -> entry.ownerModId().equals(id));
-            if (plan != null && (title || plan.startupScene() != null
-                    || !plan.explicitPatches().isEmpty() && PATCH_GAMES.containsKey(id)
-                    && PATCH_GAMES.get(id).equals(manifest.entrypoint()))) {
-                games.put(id, new MasterTitleEntry.ModGame(id, descriptor.displayName(), manifest.baseGame(), title));
-            } else if (manifest.dependencies().stream().map(ModDependency::id).allMatch(stock::contains)) {
+            boolean title = plan != null && runtime.titleEntries().stream().anyMatch(entry -> entry.ownerModId().equals(id));
+            PatchGame game = PATCH_GAMES.get(id);
+            boolean takeover = game != null && game.entrypoint().equals(manifest.entrypoint())
+                    && plan != null && !plan.explicitPatches().isEmpty();
+            boolean startup = plan != null && plan.startupScene() != null;
+            if (title || startup || takeover) {
+                games.put(id, new MasterTitleEntry.ModGame(id, descriptor.displayName(), manifest.baseGame(),
+                        title, takeover ? game.leaders() : Set.of()));
+            }
+            if (startup || takeover
+                    || !manifest.dependencies().stream().map(ModDependency::id).allMatch(eligible::contains)) continue;
+            eligible.add(id);
+            if (!title || plan.hasContent() || !plan.explicitPatches().isEmpty()
+                    || !manifest.audioOverrides().isEmpty() || !manifest.artOverrides().isEmpty()
+                    || manifest.patternWindows().isPresent() || manifest.campaign() != null || manifest.insertAfter() != null) {
                 stock.add(id);
             }
         }
+        includeDependencies(stock);
     }
 
     public boolean stockOwner(String id) { return stock.contains(id); }
@@ -56,12 +70,16 @@ public final class ModCardCatalog {
         if (selected == null) return Set.copyOf(stock);
         Set<String> result = new LinkedHashSet<>();
         result.add(selected);
+        includeDependencies(result);
+        return Set.copyOf(result);
+    }
+
+    private void includeDependencies(Set<String> result) {
         for (var descriptor : enabled.orderedEnabled().reversed()) {
             var manifest = descriptor.manifest();
             if (result.contains(manifest.id()))
                 manifest.dependencies().forEach(dependency -> result.add(dependency.id()));
         }
-        return Set.copyOf(result);
     }
 
     /** The hub queries stock teams from the discovery pass, before the first launch. */

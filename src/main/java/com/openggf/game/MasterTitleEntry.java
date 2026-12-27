@@ -1,6 +1,7 @@
 package com.openggf.game;
 
 import java.util.Objects;
+import java.util.Set;
 
 /** Immutable master-title selection model for stock, hosted-media and standalone games, and a suspended one. */
 public sealed interface MasterTitleEntry
@@ -46,8 +47,11 @@ public sealed interface MasterTitleEntry
         @Override default String gameId() { return owner(); }
     }
 
-    record ModGame(String owner, String displayName, String baseGame, boolean titleScene) implements ModCard {
+    /** An empty leader set means the scene supplies its own team. */
+    record ModGame(String owner, String displayName, String baseGame, boolean titleScene,
+                   Set<String> hostLeaders) implements ModCard {
         public ModGame {
+            hostLeaders = Set.copyOf(hostLeaders);
             owner = ModKeySyntax.requireManifestId(owner);
             Objects.requireNonNull(displayName, "displayName");
             if (!"any".equals(baseGame)) MasterTitleScreen.GameEntry.fromGameId(baseGame);

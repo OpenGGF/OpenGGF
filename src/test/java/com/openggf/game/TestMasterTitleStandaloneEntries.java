@@ -21,7 +21,7 @@ class TestMasterTitleStandaloneEntries {
         var config = SonicConfigurationService.createStandalone(tempDir);
         var entries = new ArrayList<MasterTitleEntry>();
         entries.add(new MasterTitleEntry.Stock(MasterTitleScreen.GameEntry.SONIC_2));
-        for (int i = 0; i < 16; i++) entries.add(new MasterTitleEntry.ModGame("mod-" + i, "Mod " + i, "any", true));
+        for (int i = 0; i < 16; i++) entries.add(new MasterTitleEntry.ModGame("mod-" + i, "Mod " + i, "any", true, java.util.Set.of()));
         var screen = new MasterTitleScreen(config, new LaunchProfileStore(config), entries);
         var launched = new ArrayList<String>();
         screen.setModTitleOpener(launched::add);

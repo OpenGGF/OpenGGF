@@ -67,6 +67,53 @@ class TestModRegistrationRuntime {
         }
     }
 
+    @Test
+    void stockKeepsMixedTitleModsAndRequiredTitleOnlyLibraries() throws Exception {
+        var character = descriptor("hero-menu", TitleCharacter.class, List.of());
+        var patch = descriptor("patch-menu", TitlePatch.class, List.of());
+        var title = descriptor("only-menu", TitleEntrypoint.class, List.of());
+        var library = descriptor("library", TitleEntrypoint.class, List.of());
+        var dependent = descriptor("dependent", GoodEntrypoint.class,
+                List.of(new ModDependency("library", VersionRange.parse("*"))));
+        var catalog = new EffectiveModCatalog(List.of(character, patch, title, library, dependent));
+        var factory = new ModClassLoaderFactory(getClass().getClassLoader(),
+                (descriptor, snapshot) -> new ModValidationReport(List.of()));
+        try (var runtime = factory.create(catalog, Set.of("hero-menu", "patch-menu", "only-menu", "library", "dependent"))) {
+            runtime.installFaultBoundary(new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
+                    owners -> new ModStateSaveResult.Saved(), owners -> { }));
+            var all = runtime.newRegistrationPlan();
+            var cards = new ModCardCatalog(catalog, runtime);
+            for (String id : List.of("hero-menu", "patch-menu", "only-menu", "library")) {
+                assertTrue(cards.game(id).titleScene());
+                assertEquals(Set.of(id), cards.owners(id));
+            }
+            assertNull(cards.game("dependent"));
+            assertEquals(Set.of("hero-menu", "patch-menu", "library", "dependent"), cards.owners(null));
+            runtime.selectLaunchOwners(cards.owners(null));
+            var stock = runtime.newRegistrationPlan();
+            assertEquals(cards.stockPlan(all).ownerDependencies(), stock.ownerDependencies());
+            assertEquals(cards.owners(null), runtime.registrationPlans().keySet());
+            assertTrue(runtime.registrationPlans().get("hero-menu").characters()
+                    .containsKey(com.openggf.game.CharacterKey.mod("hero-menu", "hero")));
+            assertEquals(List.of("hero-menu:content", "patch-menu:extra", "dependent:content", "dependent:extra"),
+                    stock.registrations().stream().map(RegisteredPatch::namespacedId).toList());
+        }
+    }
+
+    public static final class TitleCharacter implements GgfMod {
+        @Override public void register(ModContext context) {
+            new TitleEntrypoint().register(context);
+            registerHero(context);
+        }
+    }
+
+    public static final class TitlePatch implements GgfMod {
+        @Override public void register(ModContext context) {
+            new TitleEntrypoint().register(context);
+            context.registerGamePatch(new Patch("extra", context.baseGameId()));
+        }
+    }
+
     public static final class TitleEntrypoint implements GgfMod {
         @Override public void register(ModContext context) {
             context.registerTitleEntry("Play", () -> { throw new AssertionError("Discovery opened a scene"); });
@@ -510,15 +557,19 @@ class TestModRegistrationRuntime {
     public static final class StandaloneEntrypoint implements GgfMod {
         @Override public void register(ModContext context) {
             context.registerGameModule(new StandaloneModule(context.ownerModId()));
-            com.openggf.game.CharacterKey key = com.openggf.game.CharacterKey.mod(
-                    context.ownerModId(), "hero");
-            context.registerCharacter("hero", new com.openggf.game.CharacterDefinition(
-                    key, "Hero", (code, x, y) -> {
-                        throw new IllegalStateException("character callback");
-                    }, null, com.openggf.game.PlayerCharacter.SONIC_ALONE,
-                    com.openggf.sprites.playable.SecondaryAbility.NONE, false,
-                    code -> org.mockito.Mockito.mock(com.openggf.sprites.art.SpriteArtSet.class)));
+            registerHero(context);
         }
+    }
+
+    private static void registerHero(ModContext context) {
+        com.openggf.game.CharacterKey key = com.openggf.game.CharacterKey.mod(
+                context.ownerModId(), "hero");
+        context.registerCharacter("hero", new com.openggf.game.CharacterDefinition(
+                key, "Hero", (code, x, y) -> {
+                    throw new IllegalStateException("character callback");
+                }, null, com.openggf.game.PlayerCharacter.SONIC_ALONE,
+                com.openggf.sprites.playable.SecondaryAbility.NONE, false,
+                code -> org.mockito.Mockito.mock(com.openggf.sprites.art.SpriteArtSet.class)));
     }
 
     public static final class ThrowingStandaloneEntrypoint implements GgfMod {

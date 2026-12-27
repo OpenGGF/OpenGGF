@@ -5,12 +5,30 @@ import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.game.GameMode;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.GameId;
+import com.openggf.game.MasterTitleEntry;
+import com.openggf.game.MasterTitleScreen.GameEntry;
+import com.openggf.game.launch.DonationPlan;
+import com.openggf.game.launch.LaunchProfile;
+import com.openggf.game.launch.LaunchProfileStore;
+import com.openggf.game.launch.MasterTitleLaunchCoordinator;
+import com.openggf.game.launch.SuspendedSettings;
+import com.openggf.game.patch.GameplayLaunchRequest;
 import com.openggf.game.GameServices;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static com.openggf.control.PhysicalGamepad.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,7 +44,7 @@ class TestViewToMasterTitle {
                     GamepadStateSource.DeviceState.connected(2, "DualSense", second, 0, 0)), () -> nanos);
     private boolean blocked;
     private int returns;
-    private final EscapeToMasterTitleController controller =
+    private EscapeToMasterTitleController controller =
             new EscapeToMasterTitleController(() -> blocked, () -> returns++);
 
     private void tick(GameMode mode, int count) {
@@ -41,6 +59,55 @@ class TestViewToMasterTitle {
             controller.update(mode, input);
             input.update();
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void returningFromCardRestoresSavedTeamAndBorrowedMoves(boolean resume, @TempDir Path home) throws Exception {
+        var config = SonicConfigurationService.createStandalone(home);
+        var game = GameEntry.SONIC_1;
+        var team = List.of("tails", "knuckles");
+        var moves = "s2+charge=scd,s3k;steer=scd";
+        var saved = LaunchProfile.stockFor(game).withDonations(DonationPlan.parse(GameId.S1, team, moves));
+        var store = new LaunchProfileStore(config);
+        store.save(game, saved);
+        var file = home.resolve("config.yaml");
+        String yaml = Files.readString(file);
+        var launch = new MasterTitleLaunchCoordinator(config);
+        var card = new MasterTitleEntry.ModGame("infinite-sonic", "Infinite Sonic", "s1", false, Set.of("sonic"));
+        launch.prepareModExit("s1", card);
+        var solo = new GameplayLaunchRequest("s1", "sonic", List.of());
+        assertEquals(solo, GameplayLaunchRequest.fromConfig(config, "s1"));
+        assertEquals("", config.getString(SonicConfiguration.CROSS_GAME_DONATIONS));
+        config.saveConfig();
+        assertEquals(yaml, Files.readString(file));
+
+        if (resume) {
+            var parked = new AtomicReference<SuspendedSettings>();
+            controller = new EscapeToMasterTitleController(() -> false,
+                    () -> parked.set(SuspendedSettings.suspend(config)));
+            first[BUTTON_BACK] = true;
+            tick(GameMode.LEVEL, 61);
+            assertNotNull(parked.get());
+            assertEquals(saved, store.load(game));
+            assertFalse(config.hasSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE));
+            parked.get().resume(config, game, true);
+            assertEquals(solo, GameplayLaunchRequest.fromConfig(config, "s1"));
+            assertEquals("", config.getString(SonicConfiguration.CROSS_GAME_DONATIONS));
+            config.saveConfig();
+            assertEquals(yaml, Files.readString(file));
+        }
+
+        launch.returnToMasterTitle();
+        for (var key : List.of(SonicConfiguration.MAIN_CHARACTER_CODE, SonicConfiguration.SIDEKICK_CHARACTER_CODE,
+                SonicConfiguration.CROSS_GAME_DONATIONS)) assertFalse(config.hasSessionOverride(key));
+        launch.prepareExit("s1", false);
+        assertEquals(new GameplayLaunchRequest("s1", "tails", List.of("knuckles")),
+                GameplayLaunchRequest.fromConfig(config, "s1"));
+        assertEquals(moves, config.getString(SonicConfiguration.CROSS_GAME_DONATIONS));
+        config.saveConfig();
+        assertEquals(yaml, Files.readString(file));
+        assertEquals(saved, new LaunchProfileStore(SonicConfigurationService.createStandalone(home)).load(game));
     }
 
     @Test

@@ -1544,8 +1544,13 @@ public class MasterTitleScreen {
 
     private boolean missingTeamMedia(MasterTitleEntry entry) {
         var stock = stockOf(entry);
-        if (stock == null) return false;
-        var plan = launchProfileStore.load(stock.game()).donations();
+        LaunchProfile profile;
+        if (entry instanceof MasterTitleEntry.ModGame card && !card.hostLeaders().isEmpty()) {
+            profile = new LaunchProfileStore(configService).loadForCard(GameEntry.fromGameId(card.baseGame()), card);
+        } else if (stock != null) {
+            profile = launchProfileStore.load(stock.game());
+        } else return false;
+        var plan = profile.donations();
         if (plan == null) return false;
         var available = availableTeamMedia();
         var missing = plan.donors().stream().filter(id -> !available.contains(id))

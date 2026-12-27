@@ -2000,9 +2000,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var launch = masterTitleScreen == null ? null : masterTitleScreen.getSelectedLaunch();
 		if (launch != null && launch.entry() instanceof com.openggf.game.MasterTitleEntry.ModGame card) {
 			selectModCard(card.owner());
-			configService.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
-			configService.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
-			configService.setSessionOverride(SonicConfiguration.CROSS_GAME_DONATIONS, "");
 		}
 		refreshLaunchSessionCachedConfig();
 		applyResolvedDisplayDimensions();
