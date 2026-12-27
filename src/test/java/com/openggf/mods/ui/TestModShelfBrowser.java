@@ -327,6 +327,96 @@ class TestModShelfBrowser {
         }
     }
 
+    /** Starts a change which fails, after which the shelf cannot be read either. */
+    private void failUnread(Action action, Exception failure) throws Exception {
+        clearInvocations(store);
+        open(new Snapshot(List.of(entry(State.INSTALLED)), false, false));
+        if (action == Action.REFRESH) doThrow(failure).when(store).refresh(any());
+        if (action == Action.REMOVE) doThrow(failure).when(store).remove(any());
+        if (action == Action.SCREENSHOTS) doThrow(failure).when(store).screenshot(any(), any());
+        doThrow(new ShelfException(Failure.BUSY, "in use")).when(store).current();
+        if (action == Action.REMOVE) enter(page.actions().indexOf(action));
+        else {
+            if (action == Action.SCREENSHOTS) enter(page.actions().indexOf(Action.INFO));
+            else {
+                back();
+                page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false);
+            }
+        }
+        enter(page.actions().indexOf(action));
+        assertEquals(Result.NONE, finish());
+    }
+
+    /** Leaves the page for good, as repeated Back does. */
+    private Result leave() throws InterruptedException {
+        for (int i = 0; i < 1000; i++, Thread.sleep(1)) {
+            Result result = back();
+            if (result != Result.NONE) return result;
+        }
+        throw new AssertionError("Back does not leave");
+    }
+
+    @Test void aShelfWhichStaysUnreadableIsReadAFewTimesAndLeavingReloads() throws Exception {
+        for (var failure : List.of(new ShelfException(Failure.BUSY, "in use"), new IllegalStateException("broken"))) {
+            for (var action : List.of(Action.REFRESH, Action.REMOVE)) {
+                failUnread(action, failure);
+                assertTrue(String.join(" ", page.lines()).startsWith(failure instanceof ShelfException
+                        ? "Another program is using this mod." : "Could not complete the request."), page.lines().toString());
+                for (int i = 0; i < 3000; i++) {
+                    assertEquals(Result.NONE, page.update(MenuInput.NEUTRAL, false, 0, 0, false, false, false));
+                    if (i % 5 == 0) Thread.sleep(1);
+                }
+                int first = action == Action.REMOVE && failure instanceof ShelfException ? 1 : 0;
+                verify(store, times(first + 6)).current();
+                assertEquals(Result.RELOAD, leave());
+            }
+        }
+    }
+
+    @Test void whatCannotHaveChangedAnythingNeedsNoReload() throws Exception {
+        failUnread(Action.REFRESH, new ShelfException(Failure.CANCELLED, "Cancelled"));
+        assertEquals(Result.CLOSE, leave());
+        failUnread(Action.SCREENSHOTS, new ShelfException(Failure.OFFLINE, "no picture"));
+        assertEquals(Result.CLOSE, leave());
+        verify(store, never()).current();
+    }
+
+    /** The reload reads the store too, so it waits for a read which is already running. */
+    @Test void leavingDuringAReadWaitsForItsAnswer() throws Exception {
+        var had = entry(State.INSTALLED);
+        for (var after : List.of(entry(State.WITHDRAWN), had)) {
+            failUnread(Action.REFRESH, new ShelfException(Failure.BUSY, "in use"));
+            var reading = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            doAnswer(call -> {
+                reading.countDown();
+                assertTrue(release.await(5, TimeUnit.SECONDS));
+                return new Snapshot(List.of(after), false, false);
+            }).when(store).current();
+            back(); // The message.
+            for (int i = 0; i < 30; i++) page.update(MenuInput.NEUTRAL, false, 0, 0, false, false, false);
+            assertTrue(reading.await(5, TimeUnit.SECONDS));
+            try {
+                for (int i = 0; i < 10; i++) assertEquals(Result.NONE, back());
+            } finally { release.countDown(); }
+            Result result = Result.NONE;
+            for (int i = 0; i < 1000 && result == Result.NONE; i++, Thread.sleep(1))
+                result = page.update(MenuInput.NEUTRAL, false, 0, 0, false, false, false);
+            assertEquals(after == had ? Result.CLOSE : Result.RELOAD, result);
+        }
+    }
+
+    @Test void aMessageIsReadBeforeALaterReadReloads() throws Exception {
+        failUnread(Action.REMOVE, new ShelfException(Failure.STORAGE, "internal"));
+        doReturn(EMPTY).when(store).current();
+        for (int i = 0; i < 1000 && !page.actions().equals(List.of(Action.BACK)) | page.selected() != null; i++, Thread.sleep(1))
+            assertEquals(Result.NONE, page.update(MenuInput.NEUTRAL, false, 0, 0, false, false, false));
+        assertNull(page.selected());
+        assertEquals(List.of(Action.BACK), page.actions());
+        assertTrue(page.lines().getFirst().startsWith("Could not complete"), page.lines().toString());
+        assertEquals(Result.RELOAD, back());
+    }
+
     @Test void emptyCanRefreshOrImportAndSpaceFailureStaysTranslated() throws Exception {
         Path file = Path.of("local.jar");
         when(store.importFile(eq(file), any())).thenThrow(new ShelfException(Failure.NOT_ENOUGH_SPACE, "internal", 2048, null));

@@ -94,6 +94,14 @@ final class ModShelfBrowser implements AutoCloseable {
     private String leftOut = "";
     /** The title must load what changed before or despite {@link #error}. */
     private boolean reloadAfter;
+
+    private static final int REREADS = 6, FIRST_REREAD_TICKS = 15;
+    /** A change ended without showing what is on the device now. Until a read does, leaving reloads the title. */
+    private boolean unread;
+    private FutureTask<Snapshot> rereading;
+    private int rereads, rereadWait;
+    /** Where the player asked to go while that read was running. A reload must not meet it at the store's lock. */
+    private Result leaving;
     private int choice, offset, shot;
     private PixelImage image;
     private FutureTask<Completion> task;
@@ -209,6 +217,7 @@ final class ModShelfBrowser implements AutoCloseable {
             default -> new Transfer();
         };
         reset();
+        rereading = null; // This change ends with a newer read.
         cancelGuard = CANCEL_GUARD_TICKS;
         busy = action;
         transfer = request;
@@ -225,7 +234,7 @@ final class ModShelfBrowser implements AutoCloseable {
                 try {
                     return new Completion(store.current(), null, Map.of(), failure);
                 } catch (ShelfException unreadable) {
-                    throw failure;
+                    throw failure; // finish() then keeps the read pending.
                 }
             }
         });
@@ -274,6 +283,7 @@ final class ModShelfBrowser implements AutoCloseable {
                 show(done.snapshot(), initialId);
                 return Result.CACHED;
             }
+            unread = false;
             // Refresh can withdraw an installed copy even though the player did not install anything.
             boolean reload = !installedState(snapshot).equals(installedState(done.snapshot()));
             if (done.problem() != null && done.failed().isEmpty() && !reload) {
@@ -299,12 +309,50 @@ final class ModShelfBrowser implements AutoCloseable {
             var reason = failed.getCause() instanceof ShelfException cause ? cause
                     : new ShelfException(Failure.STORAGE, "Unexpected store failure");
             if (reason.failure() != Failure.CANCELLED) error = reason;
+            // A refresh can only be cancelled before it changes anything.
+            if (busy != Action.SCREENSHOTS && busy != Action.CURRENT
+                    && !(busy == Action.REFRESH && reason.failure() == Failure.CANCELLED)) {
+                unread = true;
+                rereads = 0;
+                rereadWait = FIRST_REREAD_TICKS;
+            }
             return Result.NONE;
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             return Result.CLOSE;
         } finally {
             clearTask();
+        }
+    }
+
+    /** Reads the shelf again on the worker, up to {@link #REREADS} times, each after twice the wait. */
+    private Result reread() {
+        if (rereading == null) {
+            if (rereads < REREADS && --rereadWait <= 0) {
+                rereading = new FutureTask<>(store::current);
+                EngineThreads.start("mod-shelf", rereading);
+            }
+            return Result.NONE;
+        }
+        if (!rereading.isDone()) return Result.NONE;
+        try {
+            Snapshot now = rereading.get();
+            unread = false;
+            if (installedState(snapshot).equals(installedState(now))) return leaving == null ? Result.NONE : leaving;
+            var reason = error;
+            show(now, selected() == null ? null : selected().id());
+            if (reason == null) return Result.RELOAD;
+            error = reason;
+            reloadAfter = true; // Once the player has read why.
+            return Result.NONE;
+        } catch (ExecutionException stillUnread) {
+            rereadWait = FIRST_REREAD_TICKS << ++rereads;
+            return leaving == null ? Result.NONE : Result.RELOAD;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return Result.RELOAD;
+        } finally {
+            rereading = null;
         }
     }
 
@@ -336,6 +384,18 @@ final class ModShelfBrowser implements AutoCloseable {
     }
 
     Result update(MenuInput input, boolean touch, int dx, int dy, boolean accept, boolean options, boolean back) {
+        if (unread && !busy()) {
+            Result result = reread();
+            if (result != Result.NONE || leaving != null) return result;
+        }
+        Result result = respond(input, touch, dx, dy, accept, options, back);
+        if (!unread || Set.of(Result.NONE, Result.CACHED, Result.IMPORT, Result.LOCATE).contains(result)) return result;
+        if (rereading == null) return Result.RELOAD; // It checks every mod again before one can start.
+        leaving = result;
+        return Result.NONE;
+    }
+
+    private Result respond(MenuInput input, boolean touch, int dx, int dy, boolean accept, boolean options, boolean back) {
         int x = input.pointerX(), y = input.pointerY();
         boolean click = input.pointerClick();
         if (busy()) {

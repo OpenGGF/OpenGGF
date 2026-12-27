@@ -591,6 +591,98 @@ class TestCatalogueShelf {
         assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
     }
 
+    /**
+     * Another program holds the store's lock just as a cancelled import ends, so the page cannot read that the import
+     * withdrew a mod. The title must still reload: by itself once the lock is free, or else when the player leaves.
+     */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
+    void aWithdrawalWhichAnotherProgramHidesStillReloadsTheTitle(boolean released) throws Exception {
+        installFirst();
+        Package other = pack("other", 1, "s3k", Kind.GAME, "");
+        publish(2, other, List.of(first.release().sha256()));
+        Path file = download(other);
+        feed.clear();
+        var importing = new CountDownLatch(1);
+        var cancelled = new CountDownLatch(1);
+        var holder = new java.util.concurrent.CompletableFuture<Process>();
+        var picked = new com.openggf.platform.PickedModPackage() {
+            @Override public Path file() {
+                importing.countDown();
+                try {
+                    assertTrue(cancelled.await(15, TimeUnit.SECONDS));
+                } catch (InterruptedException interrupted) { throw new AssertionError(interrupted); }
+                return file;
+            }
+            @Override public void close() { // After the import, before the page reads the shelf again.
+                try {
+                    var process = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx32m", "-cp",
+                            System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")),
+                            LockHolder.class.getName(), state.resolve("catalogue.lock").toString())
+                            .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+                    assertEquals('L', process.getInputStream().read());
+                    holder.complete(process);
+                } catch (Throwable failed) { holder.completeExceptionally(failed); }
+            }
+        };
+        var catalog = new ModCatalog(List.of(), EffectiveModCatalog.EMPTY, Map.of());
+        var editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(), new ModStateStore(mods));
+        var screen = new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), null);
+        screen.connectShelf(shelf, shelf.current(), new PixelFont(),
+                () -> java.util.concurrent.CompletableFuture.completedFuture(picked));
+        MenuInput right = new MenuInput() { @Override public boolean menuRight() { return true; } };
+        MenuInput back = new MenuInput() { @Override public boolean menuBack() { return true; } };
+        try {
+            for (MenuInput press : List.of(right, // Discover
+                    new MenuInput() { @Override public boolean menuDetails() { return true; } }, right, // More, Import
+                    new MenuInput() { @Override public boolean menuAccept() { return true; } })) {
+                screen.update(press);
+                screen.update(MenuInput.NEUTRAL);
+            }
+            assertTrue(importing.await(15, TimeUnit.SECONDS));
+            screen.update(back);
+            screen.update(MenuInput.NEUTRAL);
+            cancelled.countDown();
+            Process process = holder.get(15, TimeUnit.SECONDS);
+            fails(Failure.BUSY, shelf::current);
+
+            if (released) {
+                for (int i = 0; i < 50; i++, Thread.sleep(5)) screen.update(MenuInput.NEUTRAL);
+                assertFalse(screen.consumeActivationRequested(), "the player has not left");
+                process.destroyForcibly().waitFor();
+            }
+            boolean reload = false;
+            for (int i = 0; i < 2000 && !reload; i++, Thread.sleep(5)) {
+                screen.update(!released && i % 2 == 0 ? back : MenuInput.NEUTRAL);
+                reload = screen.consumeActivationRequested();
+                assertFalse(screen.consumeCloseRequested(), "left without a reload");
+            }
+            assertTrue(reload);
+            if (!released) {
+                assertTrue(process.isAlive());
+                assertTrue(shelf.launchable().stream().noneMatch(ModDescriptor.class::isInstance), "nothing starts unchecked");
+                process.destroyForcibly().waitFor();
+            }
+            assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
+        } finally {
+            cancelled.countDown();
+            holder.thenAccept(Process::destroyForcibly);
+            screen.close();
+        }
+    }
+
+    /** Another program: holds the lock file it is given until it is stopped. */
+    static final class LockHolder {
+        public static void main(String[] args) throws Exception {
+            try (var file = java.nio.channels.FileChannel.open(Path.of(args[0]), java.nio.file.StandardOpenOption.WRITE)) {
+                if (file.tryLock() == null) return;
+                System.out.write('L');
+                System.out.flush();
+                System.in.read(); // Ends with the test, too.
+            }
+        }
+    }
+
     /** One file which release_artifacts.py accepts too. Its test names this one. It is text, with public keys only. */
     @Test void theFileWhichTheReleaseCheckAcceptsCanBeImported() throws Exception {
         var pins = new java.util.Properties();
