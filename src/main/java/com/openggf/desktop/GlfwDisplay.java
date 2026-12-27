@@ -75,7 +75,13 @@ final class GlfwDisplay implements Desktop {
         glfwSetWindowAttrib(window, GLFW_AUTO_ICONIFY, borderless ? GLFW_FALSE : GLFW_TRUE);
         glfwSetWindowAttrib(window, GLFW_DECORATED, borderless ? GLFW_FALSE : GLFW_TRUE);
         // Wayland requires compositor fullscreen: ordinary windows cannot position themselves.
-        boolean attach = !borderless || glfwGetPlatform() == GLFW_PLATFORM_WAYLAND;
+        boolean wayland = glfwGetPlatform() == GLFW_PLATFORM_WAYLAND;
+        // GLFW ignores show requests once a monitor is attached. A hidden Wayland
+        // window still needs its shell surface before it can request fullscreen.
+        if (wayland && glfwGetWindowAttrib(window, GLFW_VISIBLE) == GLFW_FALSE) {
+            glfwShowWindow(window);
+        }
+        boolean attach = !borderless || wayland;
         glfwSetWindowMonitor(window, attach ? monitor.handle() : NULL,
                 monitor.x(), monitor.y(), monitor.width(), monitor.height(), monitor.refreshRate());
     }

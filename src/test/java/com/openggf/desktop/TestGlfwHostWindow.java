@@ -15,6 +15,22 @@ import static org.mockito.Mockito.never;
 
 class TestGlfwHostWindow {
     @Test
+    void waylandMapsTheHiddenStartupWindowBeforeAttachingEitherFullscreenMode() {
+        var monitor = new DisplayWindowController.Monitor(2, 0, 0, 1366, 768, 60);
+        for (var mode : new DisplayWindowController.Mode[] {
+                DisplayWindowController.Mode.BORDERLESS, DisplayWindowController.Mode.FULLSCREEN }) {
+            try (var glfw = mockStatic(GLFW.class)) {
+                glfw.when(GLFW::glfwGetPlatform).thenReturn(GLFW.GLFW_PLATFORM_WAYLAND);
+                new GlfwDisplay(1).fullscreen(mode, monitor);
+
+                var order = inOrder(GLFW.class);
+                order.verify(glfw, () -> GLFW.glfwShowWindow(1));
+                order.verify(glfw, () -> GLFW.glfwSetWindowMonitor(1, 2, 0, 0, 1366, 768, 60));
+            }
+        }
+    }
+
+    @Test
     void keyNamesSkipUnmappedPositionsAndRespectTheCurrentLayout() {
         var window = mock(GlfwHostWindow.class, CALLS_REAL_METHODS);
         try (var glfw = mockStatic(GLFW.class)) {
