@@ -63,6 +63,7 @@ under the matching area heading; see the
   The platforms turn into explosions and the dispenser keeps bursting until the case disappears.
 - **Hill Top in Sonic 2** changes the boss to its damaged picture when the smoke starts.
   The nozzle appears only during the flame attack and starts with the first two frames.
+- **Chemical Plant in Sonic 2** switches the container floor animation as soon as the script ends.
 - **Super partners:** a Sonic or Knuckles partner no longer turns Super on its own
   and uses up your rings. Only you can, as in the original games. Heroes mode teams
   still transform together.
