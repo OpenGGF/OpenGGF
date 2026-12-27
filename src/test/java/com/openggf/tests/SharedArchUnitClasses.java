@@ -15,6 +15,9 @@ import java.util.Set;
  * <p>Importing {@code target/classes} directly via {@link ClassFileImporter#importPath}
  * avoids scanning third-party classpath JARs and reuses the production graph across
  * guards in the same JVM while allowing the GC to reclaim it under heap pressure.
+ * Keep the two soft references independent. Several guards inspect production
+ * and test code in sequence, so evicting one on an import of the other would
+ * rebuild both graphs on each such pass.
  */
 public final class SharedArchUnitClasses {
 
@@ -28,8 +31,6 @@ public final class SharedArchUnitClasses {
     public static synchronized JavaClasses production() {
         JavaClasses cached = productionRef.get();
         if (cached == null) {
-            // Release test graph before importing production if heap is tight.
-            testRef = new SoftReference<>(null);
             cached = new ClassFileImporter()
                     .importPath(TestSessionOutputPaths.compiledClasses());
             productionRef = new SoftReference<>(cached);
@@ -41,8 +42,6 @@ public final class SharedArchUnitClasses {
     public static synchronized JavaClasses testsOnly() {
         JavaClasses cached = testRef.get();
         if (cached == null) {
-            // Release production graph before importing tests to keep peak heap bounded.
-            productionRef = new SoftReference<>(null);
             cached = new ClassFileImporter()
                     .importPath(TestSessionOutputPaths.compiledTestClasses());
             testRef = new SoftReference<>(cached);
