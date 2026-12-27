@@ -2,15 +2,51 @@ package com.openggf.tools;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
- * Tests for {@link ZoneSpecNormalizerTool}. JUnit 5 / Jupiter only. No ROM, filesystem, or
- * OpenGL dependency — exercises the pure {@code normalize(String)} function directly.
+ * Tests for {@link ZoneSpecNormalizerTool}. Covers normalization and CLI file errors.
  */
 class TestZoneSpecNormalizerTool {
+
+    @Test
+    void preservesNotesBeforeAndAfterTheTitleAndWithoutHeadings() {
+        String normalized = ZoneSpecNormalizerTool.normalize("Before\n# Zone\nCorrections\n## Summary\nDetails");
+        assertTrue(normalized.startsWith("# Zone\n"));
+        for (String note : new String[]{"Before", "Corrections", "Details"}) {
+            assertEquals(2, normalized.split(note, -1).length, note);
+        }
+        assertTrue(ZoneSpecNormalizerTool.normalize("Only a note").contains("Only a note"));
+    }
+
+    @Test
+    void fencedExamplesCannotSupplyTheTitleOrMoveSections() {
+        String opening = "~~~~text\n# sample\n~~~\n## Summary\n~~~~~";
+        String body = "```sh\n# comment\n## Objects\n```";
+        String normalized = ZoneSpecNormalizerTool.normalize(opening + "\n# Zone\n## Events\n" + body
+                + "\n## Tests\nAfter");
+        assertTrue(normalized.startsWith("# Zone\n"));
+        assertTrue(normalized.contains(opening));
+        assertTrue(normalized.contains("### Events\n" + body));
+        assertTrue(normalized.contains("### Tests\nAfter"));
+    }
+
+    @Test
+    void reportsReadAndWriteFailures(@TempDir Path root) throws IOException {
+        Path input = root.resolve("spec.md");
+        assertThrows(IOException.class, () -> ZoneSpecNormalizerTool.main(new String[]{input.toString()}));
+        Files.writeString(input, "Notes");
+        assertThrows(IOException.class, () -> ZoneSpecNormalizerTool.main(
+                new String[]{input.toString(), "-o", root.toString()}));
+    }
 
     /** Canonical section headings in the exact order the normalizer must emit them. */
     private static final String[] CANONICAL_ORDER = {

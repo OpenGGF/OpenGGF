@@ -174,6 +174,8 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Zone analysis** keeps introductory notes and fenced examples when you
+  normalise a spec. Read and write errors now fail the command.
 - **Flying Battery captures** refuse to replace earlier images and receipts.
   Use fresh output paths when repeating a checkpoint.
 - **Route editing** keeps a stopped repair with its own route. Finishing
