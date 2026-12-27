@@ -56,8 +56,6 @@ public final class ModSettingsValues {
 
     public Map<String, Object> asMap() { return values; }
 
-    public MutatorOptions toMutatorOptions() { return mutatorOptions; }
-
     /** Serializes into canonical {@link VersionedSettings} text ({@code formatVersion=1}). */
     public String serialize(ModSettingsSchema schema) {
         Objects.requireNonNull(schema, "schema");

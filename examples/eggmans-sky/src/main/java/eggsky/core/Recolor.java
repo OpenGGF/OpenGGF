@@ -37,11 +37,6 @@ public final class Recolor {
         return hueShift;
     }
 
-    /** This scheme with a different hue rotation (skies often differ from the ground). */
-    public Recolor withHue(float hue) {
-        return new Recolor(hue, saturation, brightness, tint, tintAmount);
-    }
-
     public Recolor darker(float factor) {
         return new Recolor(hueShift, saturation, brightness * factor, tint, tintAmount);
     }

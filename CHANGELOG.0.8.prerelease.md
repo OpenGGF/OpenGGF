@@ -6,6 +6,13 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **The startup notice** waits five seconds only once a day. After your
+  first visit, tick **Don't show again** and continue to skip it on future
+  launches. You can turn it back on in Settings.
+- **Hold View** (Back, Share or Select) on any controller for one second
+  to return to the games shelf, just like holding Escape. Pressing another
+  button, pulling a trigger or moving either stick past halfway on that pad
+  cancels the hold.
 - **Linux on Wayland** now opens the game window when you start with
   borderless or exclusive fullscreen saved.
 - **Sonic 3 & Knuckles** can start a new act after you leave a demo while
@@ -143,7 +150,9 @@ under the matching area heading; see the
 ## Installation
 
 - **Crash reports** can open the issue form even with a long list of mods.
-  Closing a ROM now reports a read error to any remaining readers.
+  The crash screen also shows the full button labels in every language,
+  even in a 4:3 window.
+- Closing a ROM now reports a read error to any remaining readers.
 - Sonic CD reads several blocks of a CHD together to shorten the wait when
   loading an act or travelling through time.
 

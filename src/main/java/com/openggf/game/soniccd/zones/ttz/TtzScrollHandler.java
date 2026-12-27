@@ -124,10 +124,6 @@ public final class TtzScrollHandler extends AbstractZoneScrollHandler implements
         return level != null && level.getGame() instanceof SonicCdGame game ? game.currentImage() : null;
     }
 
-    /** True for R41A, the one stage whose background has parallax layers. */
-    public boolean isLayered() {
-        return layered;
-    }
 
     // ---------------------------------------------------------------------------------------------
     // Level start: InitScroll
@@ -408,13 +404,4 @@ public final class TtzScrollHandler extends AbstractZoneScrollHandler implements
         return bgY;
     }
 
-    /** {@code bg_water_deform}, the wobble phase word, for tests. */
-    public int waterDeformWord() {
-        return waterDeform;
-    }
-
-    /** Background word of one screen line on the last frame, for tests. */
-    public short lineWord(int line) {
-        return lines[line];
-    }
 }

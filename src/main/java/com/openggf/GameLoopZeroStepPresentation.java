@@ -44,7 +44,7 @@ final class GameLoopZeroStepPresentation {
                 return;
             }
             if (!overlayOwnsPause) {
-                escape.update(mode, input);
+                if (escape.update(mode, input)) return;
                 recordingInput.run();
             }
             boolean nextPaused = GameLoopPauseInput.nextUserPaused(mode, input, config, paused,

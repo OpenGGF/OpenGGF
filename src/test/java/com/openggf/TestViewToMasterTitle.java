@@ -1,0 +1,246 @@
+package com.openggf;
+
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.control.GamepadStateSource;
+import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
+import com.openggf.game.GameMode;
+import com.openggf.game.GameServices;
+import com.openggf.tests.TestEnvironment;
+import com.openggf.trace.replay.TraceReplaySessionBootstrap;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static com.openggf.control.PhysicalGamepad.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
+
+class TestViewToMasterTitle {
+    private final boolean[] first = new boolean[BUTTON_DPAD_LEFT + 1];
+    private final boolean[] second = new boolean[first.length];
+    private final float[] axes = {0, 0, 0, 0, -1, -1};
+    private long nanos;
+    private final InputHandler input = new InputHandler(InputBindingFactory.standaloneSupplier(),
+            () -> List.of(GamepadStateSource.DeviceState.connected(1, "Xbox", first, axes),
+                    GamepadStateSource.DeviceState.connected(2, "DualSense", second, 0, 0)), () -> nanos);
+    private boolean blocked;
+    private int returns;
+    private final EscapeToMasterTitleController controller =
+            new EscapeToMasterTitleController(() -> blocked, () -> returns++);
+
+    private void tick(GameMode mode, int count) {
+        tick(mode, count, 16_666_667L);
+    }
+
+    private void tick(GameMode mode, int count, long nanosPerStep) {
+        input.pollPhysicalGamepads();
+        for (int i = 0; i < count; i++) {
+            nanos += nanosPerStep;
+            input.refreshLogicalSnapshot();
+            controller.update(mode, input);
+            input.update();
+        }
+    }
+
+    @Test
+    void fastForwardCannotTurnATapIntoAReturnOrFillTheMeterEarly() {
+        first[BUTTON_BACK] = true;
+        tick(GameMode.LEVEL, 90, 1_800_000);
+        assertFalse(controller.visible());
+        first[BUTTON_BACK] = false;
+        tick(GameMode.LEVEL, 1);
+        assertEquals(0, returns);
+
+        first[BUTTON_BACK] = true;
+        tick(GameMode.LEVEL, 125, 4_000_000);
+        assertEquals(0.5, controller.progress());
+        tick(GameMode.LEVEL, 125, 3_999_999);
+        assertEquals(0, returns);
+        tick(GameMode.LEVEL, 1, 125);
+        assertEquals(1, returns);
+    }
+
+    @Test
+    void escapeStillCountsStepsDuringFastForward() {
+        input.handleKeyEvent(GLFW_KEY_ESCAPE, GLFW_PRESS);
+        tick(GameMode.LEVEL, 60, 1_800_000);
+        assertEquals(1, returns);
+    }
+
+    @Test
+    void movementPastHalfwayOnEitherStickCancelsUntilReleaseButDriftDoesNot() {
+        for (int axis = AXIS_LEFT_X; axis <= AXIS_RIGHT_Y; axis++) {
+            first[BUTTON_BACK] = true;
+            tick(GameMode.LEVEL, 30);
+            axes[axis] = axis % 2 == 0 ? 0.51f : -0.51f;
+            input.pollPhysicalGamepads();
+            axes[axis] = 0;
+            tick(GameMode.LEVEL, 65);
+            assertEquals(0, returns, "axis " + axis);
+            assertFalse(controller.visible());
+            first[BUTTON_BACK] = false;
+            tick(GameMode.LEVEL, 1);
+        }
+        axes[AXIS_LEFT_X] = 0.08f;
+        axes[AXIS_RIGHT_Y] = -0.5f;
+        first[BUTTON_BACK] = true;
+        tick(GameMode.LEVEL, 60);
+        assertEquals(1, returns);
+    }
+
+    @Test
+    void viewCompletesThroughTraceTeardownAndRestoresPlayerSettings() throws Exception {
+        TestEnvironment.resetEngineOnly();
+        var loop = new GameLoop(input);
+        var saved = TraceReplaySessionBootstrap.snapshotGameplayConfig();
+        var session = new TraceSessionLauncher(null, null, List.of(), null, saved);
+        try {
+            session.beginTitleCardPresentation(new TraceSessionLauncher.TitleCardPresentation() {
+                @Override public boolean prepareLevel() { return true; }
+                @Override public void enterTitleCard() { loop.setGameMode(GameMode.TITLE_CARD); }
+            });
+            var config = GameServices.configuration();
+            var key = SonicConfiguration.S3K_SKIP_INTROS;
+            config.setConfigValue(key, !config.getBoolean(key));
+            assertNotEquals(saved.s3kSkipIntros(), config.getConfigValue(key));
+            first[BUTTON_BACK] = true;
+            input.pollPhysicalGamepads();
+            for (int i = 1; i < 60; i++) {
+                nanos += 16_666_667L;
+                input.refreshLogicalSnapshot();
+                loop.getEscapeToMasterTitleController().update(GameMode.TITLE_CARD, input);
+                input.update();
+            }
+            assertSame(session, TraceSessionLauncher.active());
+            nanos = 1_000_000_000L;
+            long frame = InputHandlerInternalAccess.acknowledgedFrames(input);
+            loop.step();
+            assertNull(TraceSessionLauncher.active());
+            assertEquals(saved.s3kSkipIntros(), config.getConfigValue(key));
+            assertEquals(frame + 1, InputHandlerInternalAccess.acknowledgedFrames(input));
+        } finally {
+            if (TraceSessionLauncher.active() == session) session.requestEarlyExit();
+            loop.closePresence();
+            TestEnvironment.resetEngineOnly();
+        }
+    }
+
+    @Test
+    void secondaryPadUsesItsOwnPromptAndTheSameFadeGate() {
+        second[BUTTON_BACK] = true;
+        tick(GameMode.LEVEL, 30);
+        assertEquals(0.5, controller.progress());
+        assertEquals("Share", controller.key());
+        blocked = true;
+        tick(GameMode.TITLE_CARD, 31);
+        assertEquals(0, returns);
+        blocked = false;
+        tick(GameMode.TITLE_CARD, 20);
+        assertEquals(1, returns);
+        assertEquals(1, controller.progress());
+    }
+
+    @Test
+    void aTapIsQuietAndBothKindsOfModInputStillSeeThePress() {
+        tick(GameMode.MOD_SCENE, 1);
+        first[BUTTON_BACK] = true;
+        input.refreshLogicalSnapshot();
+        controller.update(GameMode.MOD_SCENE, input);
+        assertTrue(input.isGamepadBackButtonPressed());
+        var physical = input.capturePhysicalInput();
+        assertTrue(physical.buttonDown(1, BUTTON_BACK));
+        assertTrue(physical.events().stream().anyMatch(event -> event.code() == BUTTON_BACK && event.pressed()));
+        input.update();
+        first[BUTTON_BACK] = false;
+        tick(GameMode.MOD_SCENE, 1);
+        assertFalse(controller.visible());
+        assertEquals(0, returns);
+    }
+
+    @Test
+    void evenAShortChordBetweenTicksCancelsUntilRelease() {
+        first[BUTTON_BACK] = true;
+        tick(GameMode.LEVEL, 59);
+        assertTrue(controller.visible());
+        assertEquals("View", controller.key());
+        first[BUTTON_RIGHT_THUMB] = true;
+        input.pollPhysicalGamepads();
+        first[BUTTON_RIGHT_THUMB] = false;
+        input.pollPhysicalGamepads();
+        tick(GameMode.LEVEL, 65);
+        assertFalse(controller.visible());
+        assertEquals(0, returns);
+        first[BUTTON_BACK] = false;
+        tick(GameMode.LEVEL, 1);
+        first[BUTTON_BACK] = true;
+        tick(GameMode.LEVEL, 59);
+        assertEquals(0, returns);
+        tick(GameMode.LEVEL, 1);
+        assertEquals(1, returns);
+    }
+
+    @Test
+    void aChordOnOnePadCannotMaskAnotherPadsHoldOrRearmOnHandoff() {
+        first[BUTTON_BACK] = true;
+        first[BUTTON_A] = true;
+        tick(GameMode.LEVEL, 1);
+        first[BUTTON_A] = false;
+        second[BUTTON_BACK] = true;
+        tick(GameMode.LEVEL, 30);
+        assertEquals("Share", controller.key());
+        assertEquals(0.5, controller.progress());
+        second[BUTTON_BACK] = false;
+        tick(GameMode.LEVEL, 65);
+        assertEquals(0, returns);
+        assertFalse(controller.visible());
+    }
+
+    @Test
+    void buttonsOrTriggersHeldFirstAlsoCancel() {
+        for (int button = 0; button <= BUTTON_DPAD_LEFT; button++) {
+            if (button == BUTTON_BACK) continue;
+            first[button] = true;
+            first[BUTTON_BACK] = true;
+            tick(GameMode.LEVEL, 1);
+            first[button] = false;
+            tick(GameMode.LEVEL, 60);
+            first[BUTTON_BACK] = false;
+            tick(GameMode.LEVEL, 1);
+            assertEquals(0, returns, "button " + button);
+        }
+        axes[AXIS_RIGHT_TRIGGER] = 1;
+        first[BUTTON_BACK] = true;
+        tick(GameMode.LEVEL, 1);
+        axes[AXIS_RIGHT_TRIGGER] = -1;
+        tick(GameMode.LEVEL, 60);
+        assertEquals(0, returns);
+    }
+
+    @Test
+    void noProgressCarriesBetweenDevicesOrIntoEscape() {
+        first[BUTTON_BACK] = true;
+        tick(GameMode.LEVEL, 40);
+        first[BUTTON_BACK] = false;
+        second[BUTTON_BACK] = true;
+        tick(GameMode.LEVEL, 40);
+        input.handleKeyEvent(GLFW_KEY_ESCAPE, GLFW_PRESS);
+        tick(GameMode.LEVEL, 40);
+        assertEquals("Esc", controller.key());
+        assertEquals(0, returns);
+        tick(GameMode.LEVEL, 20);
+        assertEquals(1, returns);
+    }
+
+    @Test
+    void excludedModesAndSuppressedPadsCannotRunTheHold() {
+        first[BUTTON_BACK] = true;
+        for (var mode : List.of(GameMode.LEGAL_DISCLAIMER, GameMode.EDITOR, GameMode.MASTER_TITLE_SCREEN)) {
+            tick(mode, 61);
+            assertFalse(controller.visible());
+        }
+        InputHandlerInternalAccess.suppressGamepad(input, true);
+        tick(GameMode.LEVEL, 61);
+        assertEquals(0, returns);
+    }
+}

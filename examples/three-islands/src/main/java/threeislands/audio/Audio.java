@@ -33,7 +33,6 @@ public final class Audio {
     public static final int SFX_BOSS_HIT = 0x6E;
     public static final int SFX_RUMBLE = 0x6F;
     public static final int SFX_SUPER = 0x9F;
-    public static final int SFX_WARP = 0xAF;
     public static final int SFX_REGISTER = 0xB0;
     public static final int SFX_SPRING = 0xB1;
     public static final int SFX_ERROR = 0xB2;

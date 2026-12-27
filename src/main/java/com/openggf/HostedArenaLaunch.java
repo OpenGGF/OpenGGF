@@ -64,8 +64,6 @@ final class HostedArenaLaunch implements NativeMenuScreen {
         // Presentation remains a capability of the native session, not a gameplay update.
         if (presented) session.draw();
     }
-    /** Whether draw presents the native arena: only after its first executed step. */
-    boolean presentsNativeFrame() { return presented; }
     @Override public void setClearColor() {
         if (!presented) com.openggf.platform.gl.GL.glClearColor(0, 0, 0, 1);
     }

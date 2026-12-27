@@ -254,10 +254,6 @@ final class ForegroundLayoutBaseline {
         undrawnColumns.clear(cellX);
     }
 
-    int undrawnColumnCount() {
-        return undrawnColumns.cardinality();
-    }
-
     /**
      * The undrawn cell column nearest {@code focusCellX} (ties go right), or -1 when
      * every column is drawn.

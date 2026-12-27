@@ -30,9 +30,6 @@ public final class TitleCardLifecycleTestAccess {
     static PostTitleCardDestination destination(GameLoop loop) {
         return owner(loop).destination();
     }
-    public static void bonusDestination(GameLoop loop, boolean bonus) {
-        destination(loop, bonus ? PostTitleCardDestination.BONUS_STAGE : PostTitleCardDestination.LEVEL);
-    }
     static LevelFrameResult result(GameLoop loop) {
         return owner(loop).releaseResult();
     }

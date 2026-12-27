@@ -749,28 +749,8 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
         return slideAnimId;
     }
 
-    public int getDrownAnimId() {
-        return drownAnimId;
-    }
-
     public int getAirAnimId() {
         return airAnimId;
-    }
-
-    public int getBalanceAnimId() {
-        return balanceAnimId;
-    }
-
-    public int getBalance2AnimId() {
-        return balance2AnimId;
-    }
-
-    public int getBalance3AnimId() {
-        return balance3AnimId;
-    }
-
-    public int getBalance4AnimId() {
-        return balance4AnimId;
     }
 
     public int getRunSpeedThreshold() {

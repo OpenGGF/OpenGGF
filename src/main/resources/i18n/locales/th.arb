@@ -20623,6 +20623,14 @@
       "reviewed": false
     }
   },
+  "legal.dont_show_again": "ไม่ต้องแสดงอีก",
+  "@legal.dont_show_again": {
+    "x-openggf": {
+      "sourceHash": "deeb2bd4b37a337ee6acd8b3608b4dd06bf45e0a681bc96f915c385129a00ae3",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "legal.fan_project": "โปรเจกต์แฟน ๆ",
   "@legal.fan_project": {
     "x-openggf": {
@@ -24087,7 +24095,7 @@
       "reviewed": false
     }
   },
-  "crash.action.return": "กลับไปยังเกม",
+  "crash.action.return": "กลับไปยังรายการเกม",
   "@crash.action.return": {
     "x-openggf": {
       "sourceHash": "53b8a0a4792ae92b8253d751c604253d7f1f10d4bbe40a41f74cdace1bf3d49a",
@@ -24119,7 +24127,7 @@
       "reviewed": false
     }
   },
-  "crash.caption.rewind": "MICA พันเข้ากับเทปแล้ว",
+  "crash.caption.rewind": "MICA พันกับเทปจนยุ่ง",
   "@crash.caption.rewind": {
     "x-openggf": {
       "sourceHash": "93a4758487b709e6168d472c49f328dde5dcd911547540076728f46835f1921e",

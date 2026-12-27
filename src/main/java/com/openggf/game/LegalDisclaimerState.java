@@ -7,7 +7,7 @@ package com.openggf.game;
  * Phases:
  * <ol>
  *   <li>{@link Phase#FADE_IN} — fade-from-black animation is playing. Input
- *       ignored. Transitions to {@link Phase#READING} when
+ *       ignored. Enters {@link Phase#READING} (or goes straight to Continue for a repeat visit) when
  *       {@link #onFadeInComplete()} is called.</li>
  *   <li>{@link Phase#READING} — Continue is dimmed while its meter fills.
  *       Dismissal is ignored until {@link Phase#DISMISSIBLE} after
@@ -29,6 +29,16 @@ public final class LegalDisclaimerState {
         READING,
         DISMISSIBLE,
         EXITING
+    }
+
+    private final boolean repeatToday;
+
+    public LegalDisclaimerState() {
+        this(false);
+    }
+
+    LegalDisclaimerState(boolean repeatToday) {
+        this.repeatToday = repeatToday;
     }
 
     private Phase phase = Phase.FADE_IN;
@@ -62,7 +72,7 @@ public final class LegalDisclaimerState {
 
     public void onFadeInComplete() {
         if (phase == Phase.FADE_IN) {
-            phase = Phase.READING;
+            phase = repeatToday ? Phase.DISMISSIBLE : Phase.READING;
             readingFrameCounter = 0;
         }
     }

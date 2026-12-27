@@ -1,9 +1,14 @@
 package com.openggf.game;
 
-import com.openggf.i18n.UiMessages;
-import com.openggf.control.InputActionMasks;
+import com.openggf.configuration.ConfigurationPersistence;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.configuration.StartupNoticeHistory;
+import com.openggf.control.ControllerPromptStyle;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
+import com.openggf.control.PhysicalGamepad;
 import com.openggf.graphics.MenuPixelFont;
 import com.openggf.control.PlayerInputState;
 import com.openggf.graphics.FadeManager;
@@ -11,14 +16,20 @@ import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.PngTextureLoader;
 import com.openggf.graphics.TexturedQuadRenderer;
 import com.openggf.graphics.SolidColorTexture;
+import com.openggf.i18n.UiMessages;
+import com.openggf.mods.scene.SceneKeys;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.ToIntFunction;
 import java.util.logging.Logger;
 
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 import static com.openggf.platform.gl.GL.GL_BLEND;
 import static com.openggf.platform.gl.GL.GL_ONE_MINUS_SRC_ALPHA;
 import static com.openggf.platform.gl.GL.GL_SRC_ALPHA;
@@ -27,7 +38,7 @@ import static com.openggf.platform.gl.GL.glEnable;
 
 /**
  * Legal disclaimer screen shown on engine startup before the master title
- * screen. Shows the five-second wait on Continue and chains entry/exit
+ * screen. Shows the daily five-second wait on Continue and chains entry/exit
  * fades through {@link FadeManager}.
  */
 public class LegalDisclaimerScreen {
@@ -56,6 +67,9 @@ public class LegalDisclaimerScreen {
 
     /** Dismiss prompt baseline Y. Body must not extend past this. */
     static final int PROMPT_Y = MenuChrome.FOOTER_Y;
+
+    private static final int ROW_Y = PROMPT_Y - 24;
+    private static final int PAGE_BUTTON_W = 64;
 
     /** Pulse cycle period (frames). 90 frames = 1.5 s at 60 fps. */
     static final int PROMPT_PULSE_PERIOD_FRAMES = 90;
@@ -88,10 +102,15 @@ public class LegalDisclaimerScreen {
     private boolean controller;
 
     private final FadeManager fadeManager;
-    private final com.openggf.configuration.SonicConfigurationService config;
+    private final SonicConfigurationService config;
+    private final StartupNoticeHistory history;
+    private final boolean repeatToday;
+    private final boolean offerOptOut;
+    private boolean optOut;
+    private String toggleKey = "Tab";
     private LanguagePickerScreen languagePicker;
     private String languageKey = "F1";
-    private final LegalDisclaimerState state = new LegalDisclaimerState();
+    private final LegalDisclaimerState state;
 
     private TexturedQuadRenderer renderer;
     private PixelFont font;
@@ -104,9 +123,19 @@ public class LegalDisclaimerScreen {
     }
 
     public LegalDisclaimerScreen(FadeManager fadeManager,
-                                 com.openggf.configuration.SonicConfigurationService config) {
+                                 SonicConfigurationService config) {
+        this(fadeManager, config, StartupNoticeHistory.forPlayer());
+    }
+
+    LegalDisclaimerScreen(FadeManager fadeManager, SonicConfigurationService config, StartupNoticeHistory history) {
         this.fadeManager = Objects.requireNonNull(fadeManager, "fadeManager");
         this.config = config;
+        this.history = history;
+        // A fresh install creates config.yaml before this screen. Only a settled guide
+        // proves that an older build already got as far as the shelf.
+        offerOptOut = config != null && (history.seenBefore() || SetupGuidePreset.settled(config));
+        repeatToday = config != null && history.seenToday();
+        state = new LegalDisclaimerState(repeatToday);
     }
 
     public void initialize() {
@@ -117,7 +146,7 @@ public class LegalDisclaimerScreen {
             font.init("pixel-font.png", renderer);
             solidWhiteTextureId = SolidColorTexture.createWhite();
             refreshLocalizedBody();
-            fadeManager.startFadeFromBlack(state::onFadeInComplete);
+            startFadeIn();
             LOGGER.info("Legal disclaimer screen initialized");
         } catch (IOException e) {
             LOGGER.severe("Failed to initialize legal disclaimer screen: " + e.getMessage());
@@ -125,36 +154,67 @@ public class LegalDisclaimerScreen {
         }
     }
 
+    void startFadeIn() {
+        fadeManager.startFadeFromBlack(state::onFadeInComplete);
+    }
+
     public void update(InputHandler inputHandler) {
+        update(inputHandler, MenuInput.pointer(inputHandler, logicalWidth, SCREEN_H));
+    }
+
+    void update(InputHandler input, MenuInput.Pointer pointer) {
         refreshLocalizedBody();
         if (languagePicker != null) {
-            if (languagePicker.update(inputHandler)) languagePicker = null;
-            state.tick(false);
+            if (languagePicker.update(input)) languagePicker = null;
             return;
         }
-        languageKey = MenuInput.detailsLabel(inputHandler);
-        if (config != null && MenuInput.details(inputHandler)) {
+        languageKey = MenuInput.detailsLabel(input);
+        confirmKey = MenuInput.confirmLabel(input);
+        controller = MenuInput.controller(input);
+        toggleKey = controller ? ControllerPromptStyle.forMenu(input).button(PhysicalGamepad.BUTTON_BACK) : "Tab";
+        if (state.getPhase() == LegalDisclaimerState.Phase.FADE_IN
+                || state.getPhase() == LegalDisclaimerState.Phase.EXITING) return;
+        if (config != null && MenuInput.details(input)) {
             languagePicker = new LanguagePickerScreen(
-                    config.getString(com.openggf.configuration.SonicConfiguration.UI_LANGUAGE),
-                    tag -> UiLanguageSettings.save(config, tag));
-            state.tick(false);
+                    config.getString(SonicConfiguration.UI_LANGUAGE), tag -> UiLanguageSettings.save(config, tag));
             return;
         }
-        confirmKey = MenuInput.confirmLabel(inputHandler);
-        controller = MenuInput.controller(inputHandler);
-        PlayerInputState p1 = inputHandler.logical().player1();
-        boolean p1LogicalDismiss = (p1.actionPressedMask() & InputActionMasks.ACTION_ALL) != 0
-                || p1.startPressed();
-        boolean keyPressed = MenuInput.accept(inputHandler) || inputHandler.isAnyKeyJustPressed()
-                || p1LogicalDismiss || MenuInput.pointer(inputHandler, SCREEN_W, SCREEN_H).leftPressed();
-        boolean movedBack = bodyPage > 0 && (MenuInput.left(inputHandler) || MenuInput.up(inputHandler));
-        if (movedBack) { bodyPage--; keyPressed = false; }
-        if (keyPressed && hasNextPage()) {
+
+        boolean click = pointer.leftPressed() && pointer.inside();
+        int x = nativeOriginForWidth(logicalWidth) + 12;
+        PlayerInputState p1 = input.logical().player1();
+        // Only edges count here. Menu directional repeat must never page through or dismiss the notice.
+        boolean back = input.isPhysicalKeyPressed(SceneKeys.LEFT) || input.isPhysicalKeyPressed(SceneKeys.UP)
+                || (p1.pressedMask() & (INPUT_LEFT | INPUT_UP)) != 0;
+        boolean padPress = InputHandlerInternalAccess.menuPadPressed(input);
+        boolean advance = MenuInput.accept(input) || input.isAnyKeyJustPressed() || p1.pressedMask() != 0
+                || p1.startPressed() || padPress || click;
+        if (offerOptOut && (input.isPhysicalKeyPressed(SceneKeys.TAB)
+                || input.isGamepadBackButtonPressed() && padPress
+                || click && pointer.over(x, ROW_Y, toggleWidth(), PROMPT_Y - ROW_Y))) {
+            optOut = !optOut;
+            advance = false;
+        } else if (canBrowse() && (back || input.isPhysicalKeyPressed(SceneKeys.RIGHT)
+                || (p1.pressedMask() & INPUT_RIGHT) != 0
+                || click && pointer.over(x + toggleWidth(), ROW_Y, PAGE_BUTTON_W + 4, PROMPT_Y - ROW_Y))) {
+            bodyPage = Math.floorMod(bodyPage + (back ? -1 : 1), bodyPages.size());
+            advance = false;
+        } else if (back && bodyPage > 0) {
+            bodyPage--;
+            advance = false;
+        } else if (advance && hasNextPage()) {
             bodyPage++;
-            keyPressed = false;
+            advance = false;
         }
-        boolean enteredExiting = state.tick(keyPressed);
-        if (enteredExiting) {
+        if (state.tick(advance)) {
+            if (config != null) history.continued();
+            if (optOut) {
+                try {
+                    ConfigurationPersistence.apply(config, Map.of(SonicConfiguration.SHOW_LEGAL_DISCLAIMER_ON_STARTUP, false));
+                } catch (IOException | SecurityException failure) {
+                    LOGGER.warning("Could not save startup notice preference: " + failure.getMessage());
+                }
+            }
             fadeManager.startFadeToBlack(state::onFadeOutComplete);
         }
     }
@@ -187,7 +247,7 @@ public class LegalDisclaimerScreen {
         MenuChrome.header(font, backdropWidthForWidth(logicalWidth), UiMessages.text("legal.header"), UiMessages.text("legal.fan_project"));
         int origin = nativeOriginForWidth(logicalWidth);
         MenuChrome.descriptionBox(font, origin + 12, BODY_START_Y - 6, SCREEN_W - 24,
-                PROMPT_Y - BODY_START_Y - 1, List.of(), List.of());
+                PROMPT_Y - BODY_START_Y - 1 - reservedHeight(), List.of(), List.of());
 
         refreshLocalizedBody();
 
@@ -206,12 +266,46 @@ public class LegalDisclaimerScreen {
             bodyY += bodyLineHeight();
         }
 
+        if (offerOptOut) drawOptOut(origin + 12);
         drawFooter();
         font.endMegaBatch();
     }
 
+    private int reservedHeight() {
+        // Five clear pixels between the panel and the checkbox, leaving twelve English lines.
+        return offerOptOut ? PROMPT_Y - ROW_Y - 2 : 0;
+    }
+
+    // A repeat visit can continue from any page. Leave the entire notice available to read.
+    private boolean canBrowse() {
+        return repeatToday && bodyPages.size() > 1;
+    }
+
+    private int toggleWidth() {
+        return SCREEN_W - 24 - (canBrowse() ? PAGE_BUTTON_W + 4 : 0);
+    }
+
+    private void drawOptOut(int x) {
+        int width = toggleWidth();
+        int y = ROW_Y + 10;
+        MenuChrome.panel(font, x, ROW_Y, width, 20);
+        MenuChrome.outline(font, x + 7, y - 6, 12, 12, optOut ? MenuChrome.GREEN : MenuChrome.MUTED, 1f, 1);
+        if (optOut) MenuChrome.icon(font, MenuChrome.Icon.CHECK, x + 10, y - 3, MenuChrome.GREEN);
+        MenuChrome.compact(font, UiMessages.text("legal.dont_show_again"), x + 25,
+                y - MenuChrome.compactLineHeight() / 2 + MenuChrome.compactMetrics().above(), MenuChrome.TEXT);
+        if (!TouchMenuFooter.labelsOnly()) {
+            MenuChrome.keyCap(font, x + width - MenuChrome.keyCapWidth(toggleKey) - 7, y - 5, toggleKey, controller);
+        }
+        if (canBrowse()) {
+            int pageX = x + width + 4;
+            MenuChrome.panel(font, pageX, ROW_Y, PAGE_BUTTON_W, 20);
+            MenuChrome.keyCap(font, pageX + 7, y - 5, MenuChrome.ARROWS_LR, false);
+            MenuChrome.compact(font, (bodyPage + 1) + "/" + bodyPages.size(), pageX + 34, y - 4, MenuChrome.TEXT);
+        }
+    }
+
     private boolean hasNextPage() {
-        return bodyPage + 1 < bodyPages.size();
+        return !repeatToday && bodyPage + 1 < bodyPages.size();
     }
 
     private void drawFooter() {
@@ -253,7 +347,7 @@ public class LegalDisclaimerScreen {
         long metrics = com.openggf.graphics.text.HostTextContext.revision();
         if (font == null || locale == localeRevision && metrics == textRevision && wrappedBodyLines != null) return;
         if (!(font instanceof MenuPixelFont) && wrappedBodyLines != null) {
-            bodyPages = paginateBody(wrappedBodyLines, bodyLineHeight());
+            bodyPages = paginateBody(wrappedBodyLines, bodyLineHeight(), reservedHeight());
             localeRevision = locale;
             textRevision = metrics;
             return;
@@ -261,7 +355,7 @@ public class LegalDisclaimerScreen {
         wrappedBodyLines = com.openggf.graphics.text.HostText.shared().wrap(UiMessages.text("legal.body"),
                 BODY_MAX_WIDTH, com.openggf.graphics.text.TextFace.COMPACT,
                 com.openggf.graphics.text.HostTextContext.current());
-        bodyPages = paginateBody(wrappedBodyLines, bodyLineHeight());
+        bodyPages = paginateBody(wrappedBodyLines, bodyLineHeight(), reservedHeight());
         bodyPage = Math.clamp(bodyPage, 0, bodyPages.size() - 1);
         localeRevision = locale;
         textRevision = metrics;
@@ -272,7 +366,11 @@ public class LegalDisclaimerScreen {
      * would run over the end of a page starts the next one instead when it fits there whole.
      */
     static List<List<String>> paginateBody(List<String> lines, int lineHeight) {
-        int available = PROMPT_Y - BODY_START_Y - Math.max(8, lineHeight);
+        return paginateBody(lines, lineHeight, 0);
+    }
+
+    private static List<List<String>> paginateBody(List<String> lines, int lineHeight, int reserved) {
+        int available = PROMPT_Y - BODY_START_Y - reserved - Math.max(8, lineHeight);
         List<List<String>> pages = new ArrayList<>();
         List<String> page = new ArrayList<>();
         int height = 0;

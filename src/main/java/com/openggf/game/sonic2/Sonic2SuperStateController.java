@@ -612,11 +612,6 @@ public class Sonic2SuperStateController extends SuperStateController
         }
     }
 
-    /** Returns the current palette state (0=off, 1=fading in, -1=cycling, 2=fading out). */
-    public int getPaletteState() {
-        return paletteState;
-    }
-
     /** Returns the current palette frame byte offset. */
     public int getPaletteFrame() {
         return paletteFrame;

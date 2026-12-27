@@ -49,14 +49,6 @@ public final class CdSpecialStageView {
     public int yawSin() { return yawSin; }
     public int yawCos() { return yawCos; }
 
-    /** Sets the sines directly (a native view read back for comparison). */
-    void setSines(int pitchSin, int pitchCos, int yawSin, int yawCos) {
-        this.pitchSin = (short) pitchSin;
-        this.pitchCos = (short) pitchCos;
-        this.yawSin = (short) yawSin;
-        this.yawCos = (short) yawCos;
-    }
-
     State capture() { return new State(cameraX, cameraY, cameraZ, pitch, yaw, pitchSin, pitchCos, yawSin, yawCos); }
     void restore(State s) {
         cameraX = s.cameraX();
