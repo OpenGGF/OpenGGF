@@ -1,5 +1,10 @@
 # Level test coverage backlog
 
+The S3K rider checks exercise the Carnival Night cannon and cylinder,
+Hydrocity hand and vortex, Launch Base grapples, Marble Garden loop and
+stomp bridge, Mushroom Hill bar and an IceCap rope with only P2 standing.
+They leave full-route, viewport and donor coverage open.
+
 S3K contact checks cover Angel Island switch walls, both Carnival Night
 tube modes, the trap door and triangle bumper, Marble Garden side spikes,
 smashing pillars, flipped hidden hazards, Hydrocity attacks, Snale Blaster

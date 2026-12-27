@@ -309,8 +309,8 @@ public final class LbzRideGrappleInstance extends AbstractObjectInstance impleme
             updateHeldPlayer(state, player);
             return;
         }
-        if (state.releaseCooldown > 0) {
-            state.releaseCooldown--;
+        // loc_267A4 reaches the grab window on the decrement to zero.
+        if (state.releaseCooldown > 0 && --state.releaseCooldown != 0) {
             return;
         }
         if (isInGrabWindow(player)) {

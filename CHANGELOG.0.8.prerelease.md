@@ -6,6 +6,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Carnival Night cannons** finish firing before they turn back.
+  Hydrocity's hand waits for a fresh jump press, Marble Garden loops
+  carry your momentum through release and IceCap ropes follow the rider
+  even when Tails is on his own.
+
 - **Sonic 3 & Knuckles** keeps Angel Island switch walls intact until
   triggered. Carnival Night tubes and triangle bumpers leave hurt players
   alone. Flying Tails can attack Jawz and Blastoid at point-blank range.

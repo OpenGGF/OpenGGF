@@ -332,6 +332,8 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
         boolean wasPlayerOnBridge = playerOnBridge;
         playerOnBridge = playerEntity != null && objectManager != null
                 && objectManager.isAnyPlayerRiding(this);
+        boolean leaderOnRope = v == Variant.ICZ_ROPE && playerOnBridge
+                && objectManager.isRidingObject(playerEntity, this);
         int nextPlayerSegmentIndex = playerSegmentIndex;
         PlayableEntity nativeSidekick = services().playerQuery().nativeP2OrNull();
         boolean sidekickOnBridge = nativeSidekick != null
@@ -344,8 +346,10 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
                 // anchor or calculating sub_38D74. Unlike the normal bridge's
                 // sub_38A88 tail, the rope therefore publishes both riders'
                 // current segments in this same dispatch before bending.
-                nextPlayerSegmentIndex = segmentIndexFor(playerEntity);
-                playerSegmentIndex = nextPlayerSegmentIndex;
+                if (leaderOnRope) {
+                    nextPlayerSegmentIndex = segmentIndexFor(playerEntity);
+                    playerSegmentIndex = nextPlayerSegmentIndex;
+                }
                 if (sidekickOnBridge) {
                     sidekickSegmentIndex = segmentIndexFor(nativeSidekick);
                 }
@@ -389,7 +393,7 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
 
         // ICZ per-segment animation (sub_38C12)
         if (segmentFrames != null) {
-            updateIczAnimation(playerEntity);
+            updateIczAnimation(leaderOnRope ? playerEntity : null, sidekickOnBridge ? nativeSidekick : null);
         }
 
         // Update slope data for collision
@@ -487,12 +491,13 @@ public class TensionBridgeObjectInstance extends AbstractObjectInstance
 
     // --- ICZ per-segment animation (sub_38C12) ---
 
-    private void updateIczAnimation(PlayableEntity player) {
-        // Start animation on player's segment when walking (x_vel != 0)
-        if (playerOnBridge && player != null && player.getXSpeed() != 0) {
-            if (segmentFrames[playerSegmentIndex] == 0) {
-                segmentFrames[playerSegmentIndex] = 1; // move.b #1,(a1,d0.w)
-            }
+    private void updateIczAnimation(PlayableEntity player, PlayableEntity sidekick) {
+        // sub_38C12 starts each standing rider's segment before the common advance.
+        if (player != null && player.getXSpeed() != 0 && segmentFrames[playerSegmentIndex] == 0) {
+            segmentFrames[playerSegmentIndex] = 1;
+        }
+        if (sidekick != null && sidekick.getXSpeed() != 0 && segmentFrames[sidekickSegmentIndex] == 0) {
+            segmentFrames[sidekickSegmentIndex] = 1;
         }
 
         // Advance all animating segments
