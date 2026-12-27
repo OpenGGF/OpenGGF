@@ -6,9 +6,6 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- **Widescreen** hides the point where your character stops after running
-  off the screen at the end of an act in Sonic 1, Sonic 2 and Sonic CD.
-
 - **Linux on Wayland** now opens the game window when you start with
   borderless or exclusive fullscreen saved.
 

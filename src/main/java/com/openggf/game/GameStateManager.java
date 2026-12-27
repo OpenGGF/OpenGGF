@@ -192,11 +192,13 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * Game-agnostic act-completion notification. Set when the act's end-of-level
      * sequence begins (signpost passed / capsule opened), regardless of game.
      * <p>
-     * Run hosts and the widescreen mask observe this signal. It never changes
-     * physics, camera movement or player bounds. S3K's {@link #endOfLevelActive} is a real
+     * This is NOT a ROM flag and is deliberately NOT consumed by any physics,
+     * camera, or level-boundary code. S3K's {@link #endOfLevelActive} is a real
      * ROM flag ({@code Level_end_flag}) that shared physics reads (e.g. the strict
      * right-boundary clamp), so S1/S2 must not set it — their ROMs keep the player
-     * running past the signpost with no such clamp. Cleared on level load via
+     * running past the signpost with no such clamp. This separate signal lets
+     * game-agnostic consumers such as a run host observe act completion across all
+     * three games without perturbing physics. Cleared on level load via
      * {@link #resetForLevel()} and captured/restored across rewind snapshots by
      * the {@code act-completion-signal} adapter.
      */
@@ -995,7 +997,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
     /**
      * Whether the game-agnostic act-completion signal is set (see
      * {@link #actCompletionSignalActive}). Consumed by act-completion observers
-     * such as Time Attack and widescreen presentation. Never gates player movement.
+     * such as time attack; never read by physics/boundary code.
      */
     public boolean isActCompletionSignalActive() { return actCompletionSignalActive; }
 
