@@ -412,6 +412,10 @@ class TestCatalogueShelf {
         entry = only(shelf.refresh(new Transfer()));
         assertEquals(State.NOT_ON_THIS_DEVICE, entry.state());
         assertEquals("Needs a mouse", entry.needs());
+        assertNull(entry.offered());
+        Entry unsupported = entry;
+        fails(Failure.CHANGED, () -> shelf.install(unsupported, new Transfer())); // There is no offer to take.
+        fails(Failure.NOT_SUPPORTED, () -> shelf.importFile(download(first), new Transfer()));
 
         publish(3, pack(ID, 1, "s2", Kind.GAME, ""), List.of());
         entry = only(shelf.refresh(new Transfer()));

@@ -100,7 +100,8 @@ For desktop, choose one of the two options below. Native packages need no Java i
    the game ROMs each mod requires.
 
    Did you use `OpenGGF-universal-all-mods.jar`? Switch to any package above and keep
-   your settings and `saves/` folder. Open **Mods** and choose **Get all** to download
+   your `config.yaml` and your `saves/` and `mods/` folders. OpenGGF remembers which
+   mods you had switched on in `mods/`. Open **Mods** and choose **Get all** to download
    the mods you had switched on. Without a connection, choose **Import** there and pick
    `OpenGGF-mods.zip` from the same release page. It has every mod in one file.
    Second Strike and Post Two Ambush aren't finished, so they aren't there yet. Keep
@@ -118,7 +119,7 @@ For desktop, choose one of the two options below. Native packages need no Java i
    or scan a folder; filenames need not match the defaults.
 
 **Upgrading from an earlier release?** Close OpenGGF and back up your
-`config.yaml` and `saves/` folder first. To try the beta alongside the
+`config.yaml` and your `saves/` and `mods/` folders first. To try the beta alongside the
 old version, extract it to a new folder and copy those backups there
 before starting. Keep the old install for rollback. If your old install
 has only `config.json`, copy that file for automatic migration. Check

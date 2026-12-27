@@ -139,7 +139,7 @@ under the matching area heading; see the
 ## Mods
 
 - **The OpenGGF Marketplace** is open. **Mods → Discover** shows our mods with
-  covers and screenshots, and gets, updates and removes them on Windows,
+  covers and descriptions, and gets, updates and removes them on Windows,
   macOS, Linux, Java and Android. Every mod there is made and signed by us,
   and the game checks it before it runs.
   - Time Attack, Boss Rush and MICA & TALON still come with every download.

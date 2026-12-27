@@ -287,7 +287,9 @@ Every release needs filled-in [marketplace settings](../../src/main/resources/ME
 because players get most of our mods from the marketplace. It also carries `OpenGGF-mods.zip`: every mod the
 marketplace offers, in one signed file for players without a connection. The workflow downloads it from the live
 marketplace, and `release_artifacts.py` stops a release without the settings or the file, with a mod missing from
-it, or with one which `mods.json` holds back.
+it, or with one which `mods.json` holds back. On every platform the workflow also runs the packaged game with
+`--check-marketplace`, which gets, runs and removes one mod from the live marketplace. If two tries fail, the
+Windows and Linux builds stop; on a Mac it is only a warning.
 
 The `all-builtin-mods` profile lists Time Attack, Boss Rush and the top-level projects
 under `examples/`. No release package uses it. The Marketplace and the local Android
