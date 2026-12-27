@@ -271,8 +271,9 @@ final class ModShelfBrowser implements AutoCloseable {
         return result;
     }
 
+    /** Downloads on this device. The list names the game's own copies only once it has been fetched. */
     private static List<Entry> installed(Snapshot snapshot) {
-        return snapshot.entries().stream().filter(e -> e.installed() != null).toList();
+        return snapshot.entries().stream().filter(e -> e.installed() != null && !e.usesBuiltIn()).toList();
     }
 
     private Result back() {
