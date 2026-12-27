@@ -1,8 +1,8 @@
 # Justified `throw` statements inside recreateForRewind scopes (method body + private
 # helpers it calls in the same file). Enforced by TestRewindRecreateLinkToleranceGuard.
 #
-# Every entry below is CATEGORY 3 (argument-validation / framework-wiring): a reflective
-# "no matching/unique constructor" failure raised by a shared recreate keystone
+# Every entry below is CATEGORY 3 (argument validation or framework wiring). Most are reflective
+# "no matching/unique constructor" failures raised by a shared recreate keystone
 # interface when an implementing class is wired incorrectly. These signal a code mistake
 # to fix at compile/wiring time, NOT a legitimately-absent game-state link, so they stay.
 #
@@ -39,3 +39,8 @@ src/main/java/com/openggf/level/objects/ZeroScalarArgsRewindRecreatable.java=1
 # closed instead of guessing (s3k-implement-object rom-pitfalls: "Recreation probes do not
 # supply structural art selectors"; TestTeleporterBeamRendering proves the negative).
 src/main/java/com/openggf/game/sonic3k/objects/TeleporterBeamObjectInstance.java=1
+
+# CATEGORY 3. CdFixedObjects and SonicCdLevelInitProfile install each CdHud in
+# its Kind's reserved slot (2, 3 or 5). An unknown captured slot is an invalid
+# kind selector, independent of any parent or sibling still being alive.
+src/main/java/com/openggf/game/soniccd/objects/common/CdHud.java=1

@@ -21,6 +21,8 @@ final class GameLoopWorldPolicyPresentation {
 
     /** Observer menus and diagnostics remain readable after the gameplay fade. */
     static void renderWorldOverlay(GameLoop loop, EngineContext engineServices) {
+        // A parked game keeps its world published for resume. Its last HUD belongs to that game.
+        if (loop.suspension.parked()) return;
         var context = loop.resolveGameplayModeContext();
         var world = context == null ? SessionManager.getCurrentWorldSession() : context.getWorldSession();
         if (!WorldSessionPolicyAccess.hasPolicies(world)) return;

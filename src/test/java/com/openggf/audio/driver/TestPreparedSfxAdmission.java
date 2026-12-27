@@ -461,6 +461,25 @@ class TestPreparedSfxAdmission {
     }
 
     @Test
+    void ordinaryRingLossExtendsThePendingSkidByAnExtraLoop() {
+        SmpsDriver driver = SmpsDriverTestAccess.create(48_000);
+        SmpsSequencer skid = sequencer(driver, 0xBC, admissionConfig(), track(2, 1));
+        driver.addSequencer(skid, true);
+        driver.startContinuousSfx(0xBC, 1);
+        assertTrue(driver.extendContinuousSfx(0xBC, 1));
+
+        SmpsSequencer loss = sequencer(driver, 0xB9, admissionConfig(), track(4, 1), track(5, 2));
+        PreparedSfxAdmission next = driver.prepareNewSfxAdmission(loss, 0, 2);
+        loss.beginSfxAdmission();
+        driver.commitSfxAdmission(next);
+
+        assertEquals(0xBC, driver.captureSnapshot().continuousSfxId());
+        assertTrue(driver.isContinuousSfxFlagSet());
+        assertFalse(driver.decrementContSfxLoopCnt());
+        assertTrue(driver.decrementContSfxLoopCnt());
+    }
+
+    @Test
     void zeroTrackContinuousExtensionSkipsSequencerStart() {
         SmpsDriver driver = SmpsDriverTestAccess.create(48_000);
         AtomicInteger starts = new AtomicInteger();
@@ -481,6 +500,21 @@ class TestPreparedSfxAdmission {
         assertEquals(0, starts.get());
         assertTrue(driver.isContinuousSfxFlagSet());
         assertEquals(0, driver.captureSnapshot().contSfxLoopCnt());
+    }
+
+    @Test
+    void stopSfxCommandRetainsTheIdEvenWithoutALiveTrack() {
+        SmpsDriver driver = SmpsDriverTestAccess.create(48_000);
+        SmpsSequencer turbine = sequencer(driver, 0xD4, admissionConfig(), track(2, 1));
+        driver.addSequencer(turbine, true);
+        driver.startContinuousSfx(0xD4, 1);
+        driver.stopAllSfxWithoutRestoreWrites();
+
+        assertTrue(driver.extendContinuousSfx(0xD4, 1));
+        assertTrue(driver.sequencersForTesting().isEmpty());
+        assertTrue(driver.isContinuousSfxFlagSet());
+        assertEquals(1, driver.captureSnapshot().contSfxLoopCnt());
+        assertNull(driver.prepareContinuousSfxExtension(0xD5, 1));
     }
 
     @Test

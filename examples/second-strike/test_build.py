@@ -1,5 +1,6 @@
 """Bounded launcher/publisher safety checks; fake commands never start the engine or Maven."""
 import contextlib
+import json
 import importlib.util
 from pathlib import Path
 import subprocess
@@ -59,6 +60,26 @@ class BuildSafety(unittest.TestCase):
                     build.main()
                 self.assertEqual(2, error.exception.code); command.assert_not_called()
             self.assertEqual("user: settings\n", config.read_text()); self.assertEqual(b"user save", save.read_bytes())
+
+    def test_new_profile_uses_config_catalog_paths(self):
+        def publish(command, **kwargs):
+            if "com.openggf.tools.modsdk.GgfModCli" in command:
+                Path(command[command.index("--out") + 1]).write_bytes(b"validated replacement")
+
+        rom = self.root / "non-default input.gen"
+        rom.touch()
+        for character, solo, partner in [("knuckles", False, ""), ("sonic", False, "tails"), ("sonic", True, "")]:
+            profile = self.root / f"{character}-{solo}"
+            args = ["build.py", "--run", "--rom", str(rom), "--profile", str(profile), "--character", character]
+            if solo:
+                args.append("--solo")
+            with patch.object(build.sys, "argv", args), patch.object(build.subprocess, "run", publish):
+                build.main()
+            config = json.loads((profile / "config.yaml").read_text())
+            self.assertEqual(str(rom.resolve()), config["roms"]["sonic3k"])
+            self.assertFalse(config["debug"]["startup"]["s3kSkipIntros"])
+            self.assertEqual({"main": character, "sidekick": partner}, config["characters"])
+            self.assertEqual({"mainCharacter": character, "sidekick": partner}, config["launch"]["s3k"])
 
     def test_existing_profile_without_overrides_is_preserved_and_used(self):
         profile = self.root / "player"; profile.mkdir()

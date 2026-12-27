@@ -8,7 +8,7 @@ import argparse,json
 from pathlib import Path
 from PIL import Image,ImageFilter
 from s3k_wink_continuity import inputs
-from s3k_hand_ownership import points_from_spans
+from s3k_hand_ownership import TITLE_ART, points_from_spans
 
 def rebuild(generation,root):
     plane,_,contract=inputs(root);palette=plane.getpalette();ox,oy=contract['origin'];owned=points_from_spans(contract['ownership_rows']);mask=Image.new('L',(320,224))
@@ -24,4 +24,4 @@ def rebuild(generation,root):
         frame.save(root/f's3k-sprite-{selector}.png',bits=4)
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--generation',type=Path,required=True);parser.add_argument('--art',type=Path,default=Path(__file__).parent);args=parser.parse_args();rebuild(args.generation,args.art)
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--generation',type=Path,required=True);parser.add_argument('--art',type=Path,default=TITLE_ART);args=parser.parse_args();rebuild(args.generation,args.art)

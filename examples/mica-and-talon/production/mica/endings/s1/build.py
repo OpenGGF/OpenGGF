@@ -8,13 +8,13 @@ from pathlib import Path
 from PIL import Image,ImageDraw
 HERE=Path(__file__).resolve().parent
 s=importlib.util.spec_from_file_location('reference',HERE/'reference.py');r=importlib.util.module_from_spec(s);s.loader.exec_module(r)
-ROOT=r.ROOT;ART=r.ART;COLORS=json.loads((ART/'palette.yaml').read_text())['colors']
+ROOT=r.ROOT;ART=r.ART;COLORS=r.b.COLORS
 
 def indexed(size):return r.b.indexed(size)
 
 def native_pose(im,file,folder):
  """Replay approved GPT redraw rows; no native/reference pixels are retained."""
- source=Path(__file__).resolve().parent / 'native-pose.json'
+ source=folder/'native-pose.json'
  if not source.exists():return im
  frame=json.loads(source.read_text())['frames'].get(file)
  if frame is None:return im

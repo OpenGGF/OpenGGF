@@ -345,24 +345,28 @@ public class S3kDataSelectRenderer {
             return;
         }
 
-        boolean iconChanged = selectedSlotIcon.iconIndex() != lastCachedIconIndex
+        boolean portrait = selectedSlotIcon.finishCard() && selectedSlotIcon.mappingFrame() == 0x23;
+        // Static finish frames already have their own tiles. Keep their cache
+        // key distinct from portrait 14 even when both use cursor 14.
+        int artIndex = portrait ? selectedSlotIcon.paletteIndex()
+                : selectedSlotIcon.finishCard() ? -1 : selectedSlotIcon.iconIndex();
+        boolean iconChanged = artIndex != lastCachedIconIndex
                 || selectedSlotIcon.finishCard() != lastCachedIconFinishCard;
         boolean paletteChanged = iconChanged
                 || selectedSlotIcon.paletteIndex() != lastCachedIconPaletteIndex;
 
         // Re-upload patterns only when the icon changes (expensive GPU upload)
         if (iconChanged) {
-            lastCachedIconIndex = selectedSlotIcon.iconIndex();
+            lastCachedIconIndex = artIndex;
             lastCachedIconFinishCard = selectedSlotIcon.finishCard();
-            Pattern[] patterns = assets.getSlotIconPatterns(selectedSlotIcon.iconIndex());
-            if (patterns.length == 0) {
-                return;
+            Pattern[] patterns = artIndex < 0 ? null : assets.getSlotIconPatterns(artIndex);
+            if (patterns != null && patterns.length > 0) {
+                int patternBase = DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_MISC
+                        + (portrait ? 0x27D : 0x31B);
+                cachePatterns(graphics,
+                        java.util.Arrays.copyOf(patterns, Math.min(patterns.length, SELECTED_ICON_DMA_TILE_COUNT)),
+                        patternBase);
             }
-            int patternBase = DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_MISC
-                    + (selectedSlotIcon.finishCard() ? 0x27D : 0x31B);
-            cachePatterns(graphics,
-                    java.util.Arrays.copyOf(patterns, Math.min(patterns.length, SELECTED_ICON_DMA_TILE_COUNT)),
-                    patternBase);
         }
 
         // Rebuild palette object only when palette source changes; re-upload to
@@ -375,7 +379,7 @@ public class S3kDataSelectRenderer {
             if (selectedPalette != null) {
                 cachedIconPalette = selectedPalette.deepCopy();
             } else {
-                byte[] paletteBytes = selectedSlotIcon.finishCard()
+                byte[] paletteBytes = selectedSlotIcon.finishCard() && !portrait
                         ? paletteAt(assets.getFinishCardPalettes(), selectedSlotIcon.paletteIndex())
                         : selectedIconZonePaletteBytes(assets, selectedSlotIcon.paletteIndex());
                 cachedIconPalette = paletteFromBytes(paletteBytes, 0);

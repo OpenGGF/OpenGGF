@@ -225,10 +225,10 @@ public record Rail(String game, int zone, int act, String team, int validated, S
         int[] runMasks = masks.stream().mapToInt(Integer::intValue).toArray();
         int total = 0;
         for (int f : runFrames) total = Math.addExact(total, f);
-        if (!Set.of("forward-v1", "forward-v2").contains(policy)) throw new IllegalArgumentException("Unsupported policy " + policy);
+        if (policy == null || !Set.of("forward-v1", "forward-v2").contains(policy)) throw new IllegalArgumentException("Unsupported policy " + policy);
         if (!"live-restore-v1".equals(combat)) throw new IllegalArgumentException("Unsupported combat mode " + combat);
-        if (!Set.of("regular", "boss-only", "pilot").contains(kind)) throw new IllegalArgumentException("Unknown course kind " + kind);
-        if (!Set.of("native-spindash", "native-run-roll", "held-run").contains(launch)) throw new IllegalArgumentException("Unknown launch " + launch);
+        if (kind == null || !Set.of("regular", "boss-only", "pilot").contains(kind)) throw new IllegalArgumentException("Unknown course kind " + kind);
+        if (launch == null || !Set.of("native-spindash", "native-run-roll", "held-run").contains(launch)) throw new IllegalArgumentException("Unknown launch " + launch);
         // S1 _incObj/01 Sonic.asm: son_maxspeed = $600; held-run launches cannot exceed it.
         if (launch.equals("held-run") ? !game.equals("s1") || burst <= 0 || burst > 0x600 : burst != 0) {
             throw new IllegalArgumentException("Invalid launch burst " + burst);

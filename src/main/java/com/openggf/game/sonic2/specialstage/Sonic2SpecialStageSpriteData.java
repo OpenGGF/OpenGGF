@@ -155,10 +155,10 @@ public class Sonic2SpecialStageSpriteData {
      *
      * Animation data from Ani_obj5B_obj60:
      * - Animations 0-9 are perspective sizes
-     * - Each has frames: size, size+$A, size+$14, size+$A, size (5 frame cycle)
+     * - Each has frames: size, size+$A, size+$14, size+$A (four entries)
      *
      * @param animIndex Perspective size (0-9) or 10 for sparkle
-     * @param spinFrame Spin frame index (0-4) for normal, or sparkle frame
+     * @param spinFrame Spin frame index (0-3) for normal, or sparkle frame
      * @return Mapping frame index
      */
     public static int getRingMappingFrame(int animIndex, int spinFrame) {
@@ -168,14 +168,13 @@ public class Sonic2SpecialStageSpriteData {
         }
 
         // Normal perspective animation
-        // Spin offsets: 0, $A, $14, $A, 0 (indices 0, 10, 20, 10, 0)
+        // Ani_obj5B_obj60 (s2.asm:72727-72757) uses four entries.
         int baseFrame = animIndex;
-        switch (spinFrame % 5) {
+        switch (spinFrame % 4) {
             case 0: return baseFrame;
             case 1: return baseFrame + 10;
             case 2: return baseFrame + 20;
             case 3: return baseFrame + 10;
-            case 4: return baseFrame;
             default: return baseFrame;
         }
     }

@@ -42,8 +42,13 @@ final class Sonic2RunwayBackground {
         var plane = rasterize(level, tiles, width, height, backdrop);
         var scroll = Sonic2ScrollHandlerProvider.detached(rom);
         var stream = scroll.prepareDetachedDynamicArt(rom, level.getZoneIndex(), patterns);
-        var clock = level.getZoneIndex() == Sonic2ZoneConstants.ROM_ZONE_CPZ
-                ? PreparedRunwayBackground.Clock.VINT : PreparedRunwayBackground.Clock.LEVEL_FRAME;
+        // SwScrl_CNZ (s2.asm:17038-17042) and SwScrl_OOZ (s2.asm:16351-16355)
+        // sample Vint_runcount for the same ripple phase as their live handlers.
+        var clock = switch (level.getZoneIndex()) {
+            case Sonic2ZoneConstants.ROM_ZONE_CPZ, Sonic2ZoneConstants.ROM_ZONE_CNZ,
+                    Sonic2ZoneConstants.ROM_ZONE_OOZ -> PreparedRunwayBackground.Clock.VINT;
+            default -> PreparedRunwayBackground.Clock.LEVEL_FRAME;
+        };
         if (stream == null) return new PreparedRunwayBackground(plane, height, scroll, null, clock);
         return new PreparedRunwayBackground(plane, height, scroll, cameraX -> {
             stream.accept(cameraX);

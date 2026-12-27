@@ -57,6 +57,21 @@ public final class MmzPlayerProfile implements CdZonePlayerProfile {
     }
 
     @Override
+    public long planeRevision() {
+        return signals.planeRevision();
+    }
+
+    @Override
+    public boolean planeBlockCleared(int x, int y) {
+        return signals.planeBlockCleared(x, y);
+    }
+
+    @Override
+    public void afterScroll(com.openggf.camera.Camera camera) {
+        signals.retainPlaneBlocksWithin(MmzStageSignals.PlaneWindow.of(camera));
+    }
+
+    @Override
     public Object captureSignals(com.openggf.game.soniccd.level.CdLevel level) {
         return signals.capture();
     }

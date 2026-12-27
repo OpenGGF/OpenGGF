@@ -7,6 +7,7 @@ from pathlib import Path
 import signal
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import unittest
@@ -113,6 +114,41 @@ class RuntimeBindingTests(unittest.TestCase):
         provenance = json.loads(next(self.task.glob('run-*/provenance.json')).read_text())
         self.assertEqual(self.prepared['runtime_binding'], provenance['prepared']['runtime_binding'])
         self.assertEqual(0, provenance['run_preflight']['command']['exit_code'])
+
+    def test_failed_archives_do_not_reserve_the_stage_or_leave_partial_sources(self):
+        task = self.root / 'new task'
+        task.mkdir()
+        stage = task / 'tracechaser'
+        with patch.object(probe, 'build_activity_slot', return_value=contextlib.nullcontext(())), \
+                patch.object(probe, 'agent_lease', return_value=14), \
+                patch.object(probe.subprocess, 'check_output') as archive:
+            archive.side_effect = subprocess.CalledProcessError(1, 'git archive')
+            with self.assertRaises(subprocess.CalledProcessError):
+                probe.prepare(task, self.home, time.monotonic())
+            self.assertFalse(stage.exists())
+
+            # The first file extracts before the invalid link in the same archive.
+            data = io.BytesIO()
+            with tarfile.open(fileobj=data, mode='w') as files:
+                files.addfile(tarfile.TarInfo('partial'))
+                link = tarfile.TarInfo('outside')
+                link.type = tarfile.SYMTYPE
+                link.linkname = '../../outside'
+                files.addfile(link)
+            archive.side_effect = None
+            archive.return_value = data.getvalue()
+            with self.assertRaises(tarfile.FilterError):
+                probe.prepare(task, self.home, time.monotonic())
+            self.assertEqual([], list(task.iterdir()))
+
+            data = io.BytesIO()
+            with tarfile.open(fileobj=data, mode='w') as files:
+                files.addfile(tarfile.TarInfo('complete'))
+            archive.return_value = data.getvalue()
+            with patch.object(probe, 'runtime_binding', side_effect=RuntimeError('stop before build')):
+                with self.assertRaisesRegex(RuntimeError, 'stop before build'):
+                    probe.prepare(task, self.home, time.monotonic())
+            self.assertEqual([stage / 'complete'], list(stage.iterdir()))
 
     def test_fresh_prepare_does_not_inject_absent_mono_search_directory(self):
         self.host.unlink(); (self.binary / 'ShadowingDependency.dll').unlink(); self.binary.rmdir()

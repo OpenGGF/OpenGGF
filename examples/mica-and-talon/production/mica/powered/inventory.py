@@ -74,7 +74,7 @@ def export_references(out, rows):
     """Render mapped/DPLC comparison inputs and count identical pixel geometry."""
     from PIL import Image
     native = load('tools/modding/playable_art/native_pose.py', 'powered_native')
-    ending = load('examples/mica-and-talon/art/mica/endings/s3k/build.py', 'powered_s3k')
+    ending = load('examples/mica-and-talon/production/mica/endings/s3k/build.py', 'powered_s3k')
     maps = ending.r.mapping(ending.MAP, 'Map_SuperSonic_')
     normal_maps = ending.r.mapping(ending.MAP, 'Map_Sonic_')
     plcs = ending.r.dplc(ending.DPLC, 'PLC_SuperSonic_')
@@ -142,7 +142,7 @@ def export_references(out, rows):
 def compare_shared_poses(out):
     """Compare shared-script silhouettes at the native hotspot; no native pixels enter Git."""
     from PIL import Image
-    ending = load('examples/mica-and-talon/art/mica/endings/s3k/build.py', 'identity_ending')
+    ending = load('examples/mica-and-talon/production/mica/endings/s3k/build.py', 'identity_ending')
     native = load('tools/modding/playable_art/native_pose.py', 'identity_native')
     maps = ending.r.mapping(ending.MAP, 'Map_Sonic_')
     plcs = ending.r.dplc(ending.DPLC, 'PLC_Sonic_')

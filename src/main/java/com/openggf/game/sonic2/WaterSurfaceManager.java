@@ -2,6 +2,7 @@ package com.openggf.game.sonic2;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.GameServices;
+import com.openggf.game.sonic2.objects.WaterSurfaceObjectInstance;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Pattern;
 import com.openggf.level.WaterSystem;
@@ -168,9 +169,10 @@ public class WaterSurfaceManager {
      * this by only rendering even or odd segments based on the frame counter.
      *
      * @param camera       The camera
-     * @param frameCounter Current frame number for animation and alternation
+     * @param frameCounter Current frame number for segment alternation
+     * @param surface      First Obj04 slot, advanced only on object updates
      */
-    public void render(Camera camera, int frameCounter) {
+    public void render(Camera camera, int frameCounter, WaterSurfaceObjectInstance surface) {
         if (!initialized || !shouldRenderWaterSurface()) {
             return;
         }
@@ -202,12 +204,7 @@ public class WaterSurfaceManager {
         startX = (startX / SEGMENT_WIDTH_PIXELS) * SEGMENT_WIDTH_PIXELS; // Align to segment boundary
         int endX = cameraX + cameraWidth + SEGMENT_WIDTH_PIXELS;
 
-        // Determine animation frame based on frame counter
-        // Water surface animates slowly - change frame every 16 frames (matches
-        // original game)
-        // Animation uses ping-pong pattern: 0-1-2-1-0-1-2-1... (bounces back instead of
-        // looping)
-        int animFrame = animationFrameForCounter(frameCounter);
+        int animFrame = animationFrameForSurface(surface);
 
         // Alternate which segments are drawn each frame (even/odd based on
         // frameCounter)
@@ -262,18 +259,10 @@ public class WaterSurfaceManager {
         return zoneId == ZONE_ARZ;
     }
 
-    int animationFrameForCounter(int frameCounter) {
-        int mappingFrameCount = (zoneId == ZONE_CPZ) ? cpzSheet.getFrameCount() : arzSheet.getFrameCount();
-        if (mappingFrameCount <= 1) {
-            return 0;
-        }
-
-        int cycleLength = (mappingFrameCount - 1) * 2;
-        int position = (frameCounter / 16) % cycleLength;
-        if (position < mappingFrameCount) {
-            return position;
-        }
-        return cycleLength - position;
+    private int animationFrameForSurface(WaterSurfaceObjectInstance surface) {
+        int count = (zoneId == ZONE_CPZ) ? cpzSheet.getFrameCount() : arzSheet.getFrameCount();
+        int frame = surface.mappingFrame();
+        return frame < count ? frame : 0;
     }
 
     boolean shouldDrawSegment(int frameCounter, int segmentIndex) {

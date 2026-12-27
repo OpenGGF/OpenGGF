@@ -134,10 +134,15 @@ class TestSmpsDriverSession {
         var oneUp = new AudioPresentationCommand.PushMusicOverride(
                 replacement(s3kActivation(0x2A)).music());
         apply(session, registry, oneUp);
-        assertEquals(8, session.captureSnapshot().speedMultiplier(),
-                "the ordinary-load fix must not change existing override speed semantics");
+        assertEquals(1, session.captureLogicalSnapshot().sequencers().getFirst()
+                .snapshot().speedMultiplier(), "the extra life plays at normal speed");
+        assertEquals(1, registry.snapshot().speedMultiplier());
+        apply(session, registry, new AudioPresentationCommand.SetSpeedMultiplier(1));
         apply(session, registry, new AudioPresentationCommand.RestoreMusicOverride());
         assertEquals(8, session.captureSnapshot().speedMultiplier());
+        assertEquals(8, registry.snapshot().speedMultiplier());
+        assertEquals(8, session.captureLogicalSnapshot().sequencers().getFirst()
+                .snapshot().speedMultiplier());
         apply(session, registry, oneUp);
         apply(session, registry, replacement(s3kActivation(0x1C)));
         apply(session, registry, new AudioPresentationCommand.RestoreMusicOverride());
@@ -359,6 +364,35 @@ class TestSmpsDriverSession {
         assertEquals(64, session.renderFrames(pcm, 0, 64));
         assertEquals(1, session.renderInvocationCountForTesting());
         assertEquals(64, session.renderedStereoFramesForTesting());
+    }
+
+    @Test
+    void s2BossFadeKeepsTheFadingTempoButClearsShoesForTheNextSong() {
+        var physical = com.openggf.game.sonic2.audio.Sonic2SmpsCompatibilityPolicy.INSTANCE;
+        var stateful = com.openggf.game.sonic2.audio.Sonic2StatefulCommandPolicy.INSTANCE;
+        var config = com.openggf.game.sonic2.audio.Sonic2SmpsSequencerConfig.CONFIG;
+        var settings = SmpsSessionTestFixtures.settings();
+        try (var session = new SmpsDriverSession(settings, physical,
+                new SmpsSessionTestFixtures.RecordingObserver(),
+                new SmpsSessionProfileFingerprint("sonic2", 7, physical.identity(), settings, stateful.identity()),
+                new SmpsDriverSessionConfiguration(stateful))) {
+            session.install();
+            session.queueActivation(activation(0x8F, false, false, true, 0, config));
+            session.applyCommand(new SmpsSessionCommand.SetSpeedShoes(true));
+            session.applyCommand(new SmpsSessionCommand.FadeMusic(0x28, 3));
+            assertFalse(session.speedShoesEnabled());
+            var fading = session.captureLogicalSnapshot().sequencers().getFirst().snapshot();
+            assertFalse(fading.speedShoes());
+            assertEquals(0xF0, fading.tempoWeight());
+            var saved = session.prepareRestore(session.captureSnapshot(), session.captureLogicalSnapshot(),
+                    ignored -> SmpsSessionTestFixtures.dac());
+            session.commitRestore(saved);
+            assertEquals(0xF0, session.captureLogicalSnapshot().sequencers().getFirst().snapshot().tempoWeight(),
+                    "rewinding the fade must preserve the outgoing tempo");
+            session.queueActivation(activation(0x8D, false, false, true, 0, config));
+            var boss = session.captureLogicalSnapshot().sequencers().getFirst().snapshot();
+            assertEquals(boss.normalTempo(), boss.tempoWeight());
+        }
     }
 
     @Test

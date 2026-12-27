@@ -2207,7 +2207,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		@Override public void fadeMusic() { audioManager.fadeOutMusic(); }
 		@Override public com.openggf.graphics.RgbaImage captureViewportThumbnail() {
-			return ScreenshotCapture.captureFramebufferRegion(viewportX, viewportY, viewportWidth, viewportHeight);
+			return captureGameViewport();
 		}
 		@Override public int thumbnailWidth() { return (int) projectionWidth; }
 		@Override public int thumbnailHeight() { return (int) realHeight; }
@@ -4419,20 +4419,29 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return new CaptureViewport(viewportX, viewportY, viewportWidth, viewportHeight);
 	}
 
+	com.openggf.graphics.RgbaImage captureGameViewport() {
+		return ScreenshotCapture.captureFramebufferRegion(viewportX, viewportY, viewportWidth, viewportHeight);
+	}
+
 	private void captureScreenshotIfRequested() {
 		if (!screenshotRequested) {
 			return;
 		}
 		screenshotRequested = false;
+		// A minimised window can have no framebuffer area to read.
+		if (viewportWidth <= 0 || viewportHeight <= 0) {
+			return;
+		}
 		try {
 			String timestamp = java.time.LocalDateTime.now()
 					.format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
 			Path path = PlatformRuntime.storage().screenshots().resolve("screenshot_" + timestamp + ".png");
 			if (!screenshotWriter.captureAndSubmit(path,
-					() -> ScreenshotCapture.captureFramebuffer(viewportWidth, viewportHeight))) {
+					this::captureGameViewport)) {
 				LOGGER.warning("Screenshot skipped: writer is busy or closed");
 			}
-		} catch (Exception e) {
+		} catch (java.nio.file.InvalidPathException | SecurityException
+				| java.util.concurrent.RejectedExecutionException e) {
 			LOGGER.warning("Screenshot failed: " + e.getMessage());
 		}
 	}

@@ -173,7 +173,12 @@ final class HostedRunController {
                 || spec.policy().deathRestart() == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT);
     }
 
+    private boolean menuHoldsControls() {
+        return host != null && overlay != null && controlsHeld;
+    }
+
     boolean ownsStart(com.openggf.game.GameMode mode) {
+        if (mode == com.openggf.game.GameMode.TITLE_CARD) return menuHoldsControls();
         return host != null && (mode == com.openggf.game.GameMode.LEVEL || mode == com.openggf.game.GameMode.COMPETITION)
                 && (overlay != null || spec.kind() == com.openggf.mods.run.TrackKind.ARENA || spec.policy().deathRestart()
                 == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT);
@@ -455,6 +460,13 @@ final class HostedRunController {
         com.openggf.control.InputHandlerInternalAccess.discardOrderedGameplayInput(input);
     }
     void suspendInput() { inputSuspended = true; }
+
+    /** Updates the menu without an act step and reports a leave waiting for a free fade. */
+    boolean updateMenuDuringTitleCard(InputHandler input) {
+        if (!menuHoldsControls()) return false;
+        if (leaveReason == null) guarded(() -> overlay.update(input));
+        return leaveReason != null;
+    }
 
     /** Asks the host whether this frame's step may run; false holds the run. */
     boolean admitStep(InputHandler input) {

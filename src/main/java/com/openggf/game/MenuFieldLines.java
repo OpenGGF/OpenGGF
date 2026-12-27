@@ -1,14 +1,16 @@
 package com.openggf.game;
 
 import com.openggf.graphics.PixelFont;
+import com.openggf.graphics.text.HostTextContext;
 import com.openggf.platform.text.Graphemes;
 
+import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Label/value reading lines for details and diagnostic pages. Values wrap by measured
- * {@link MenuChrome#compactWidth} at spaces or path punctuation, never at a fixed
+ * {@link MenuChrome#compactWidth} at spaces, Japanese line breaks or path punctuation, never at a fixed
  * character count. Every drawable character survives: joining a field's lines in order
  * reproduces its value, less explicit newlines, which only end a line.
  */
@@ -66,6 +68,12 @@ public final class MenuFieldLines {
     public static List<String> wrap(String text, int width) {
         List<String> lines = new ArrayList<>();
         StringBuilder line = new StringBuilder();
+        var locale = HostTextContext.current().locale();
+        BreakIterator breaks = null;
+        if (text != null && locale.getLanguage().equals("ja")) {
+            breaks = BreakIterator.getLineInstance(locale);
+            breaks.setText(text);
+        }
         for (int i = 0; i < (text == null ? 0 : text.length());) {
             int c = text.codePointAt(i);
             int next = Graphemes.next(text, i);
@@ -80,6 +88,14 @@ public final class MenuFieldLines {
                 // A whole identifier moves to the next line at the last space; only an identifier
                 // wider than the whole value column breaks inside, after its own punctuation.
                 int cut = line.lastIndexOf(" ") + 1;
+                // A Latin name can run straight into Japanese text. Prefer a later
+                // language break there, without changing the rules for path punctuation.
+                if (breaks != null) {
+                    int boundary = breaks.preceding(i);
+                    int candidate = boundary - (i - line.length());
+                    if (candidate > cut && (japanese(text.codePointAt(boundary))
+                            || japanese(text.codePointBefore(boundary)))) cut = candidate;
+                }
                 if (!Graphemes.isBoundary(line.toString(), cut)) cut = 0;
                 for (int j = line.length() - 1; cut == 0 && j > 0; j--) {
                     if (BREAK_AFTER.indexOf(line.charAt(j - 1)) >= 0 && Graphemes.isBoundary(line.toString(), j)) cut = j;
@@ -91,5 +107,12 @@ public final class MenuFieldLines {
         }
         if (line.length() > 0 || lines.isEmpty()) lines.add(line.toString());
         return lines;
+    }
+
+    private static boolean japanese(int codePoint) {
+        return switch (Character.UnicodeScript.of(codePoint)) {
+            case HAN, HIRAGANA, KATAKANA -> true;
+            default -> false;
+        };
     }
 }

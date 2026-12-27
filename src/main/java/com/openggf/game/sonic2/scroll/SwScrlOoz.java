@@ -1,5 +1,7 @@
 package com.openggf.game.sonic2.scroll;
 
+import com.openggf.game.GameServices;
+import com.openggf.game.session.EngineTiming;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
 import com.openggf.level.scroll.ScrollProjectionContext;
 import com.openggf.level.scroll.ScrollProjectionPhase;
@@ -146,7 +148,8 @@ public class SwScrlOoz extends AbstractZoneScrollHandler implements ScrollProjec
         // ==================== Step 3: Update heat-haze phase ====================
         // Phase decrements every 8 frames: move.b (Vint_runcount+3).w,d1 / andi.w #7,d1 reads
         // the counter's low byte, so it decrements when the count is a multiple of 8.
-        updateHeatHazePhase(frameCounter);
+        updateHeatHazePhase(!projectsEntry && GameServices.hasRuntime()
+                ? (int) EngineTiming.vIntRunCounter().value() : frameCounter);
 
         compose(composer, bgScrollValues, cameraX, cameraBgXPos, cameraBgYPos, heatHazePhaseCounter,
                 tables == null ? null : tables::getRippleSigned,

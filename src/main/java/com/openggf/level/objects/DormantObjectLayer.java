@@ -199,7 +199,11 @@ final class DormantObjectLayer {
     /** NATIVE draw mode on a display wider than the 320-pixel simulation window. */
     boolean active() {
         Camera camera = manager.camera();
-        return camera != null && CameraPresentationAccess.hasMargin(camera) && style() != WidescreenDormantStyle.HIDDEN;
+        if (camera == null || !CameraPresentationAccess.hasMargin(camera)) return false;
+        // One-shot placement has no camera-streamed objects waiting to enter the view.
+        // Only admitted slots may run these routines, even for the first pose
+        // (loc_1B720, sonic3k.asm:37499-37526). Skip the entire probe, including construction.
+        return !manager.nativeCompetitionStreaming().upfrontActive() && style() != WidescreenDormantStyle.HIDDEN;
     }
 
     private WidescreenDormantStyle style() {

@@ -1,12 +1,28 @@
 package com.openggf.game;
 
+import com.openggf.graphics.text.HostTextContext;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestMenuFieldLines {
+    @Test
+    void japaneseFieldsCanBreakAfterAnEnglishNameWithoutSplittingIt() {
+        var before = HostTextContext.current();
+        try {
+            HostTextContext.activate(Locale.JAPANESE);
+            String title = "Sonic the Hedgehog";
+            assertEquals(List.of(title, "を選択"), MenuFieldLines.wrap(title + "を選択", MenuChrome.compactWidth(title)));
+            assertEquals(List.of("OpenGGF のメニュー", "とエディタ"),
+                    MenuFieldLines.wrap("OpenGGF のメニューとエディタ", MenuChrome.compactWidth("OpenGGF のメニュー")));
+        } finally {
+            HostTextContext.activate(before);
+        }
+    }
+
     @Test
     void wrapsAtWordsByMeasuredWidthAndKeepsEveryCharacter() {
         String text = "hardware_timing.jsonl row 1882: kind VDP_DMA does not match the prepared production job";

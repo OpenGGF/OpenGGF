@@ -74,6 +74,58 @@ class TestTimeAttackSettingsPersistence {
     }
 
     @Test
+    void editingAfterDamagedSettingsPersistsWithoutReplacingTheOriginal() throws Exception {
+        var storage = com.openggf.mods.scene.host.ModStorageFactory.forOwner(root, "time-attack");
+        byte[] damaged = {(byte) 0xff};
+        assertTrue(storage.writeBytes(TimeAttackSettings.FILE_NAME, damaged));
+        var scene = new TimeAttackScene(root.resolve("ghosts"), root.resolve("identity"));
+        var context = context(storage, 0, false);
+        scene.enter(context);
+        try {
+            scene.settings().setRetryKey(SceneKeys.F6);
+            changed(scene);
+        } finally {
+            scene.exit(context);
+        }
+        assertArrayEquals(damaged, storage.readBytes(TimeAttackSettings.FILE_NAME).orElseThrow());
+        assertEquals(SceneKeys.F6, TimeAttackSettings.load(storage).retryKey());
+        byte[] oversized = new byte[SceneStorage.MAX_TEXT_BYTES + 1];
+        assertTrue(storage.writeBytes("settings-recovered.txt", oversized));
+        var fresh = TimeAttackSettings.load(storage);
+        fresh.setRetryKey(SceneKeys.F6);
+        assertTrue(fresh.save(storage));
+        assertEquals(SceneKeys.F6, TimeAttackSettings.load(storage).retryKey());
+        assertArrayEquals(damaged, storage.readBytes(TimeAttackSettings.FILE_NAME).orElseThrow());
+        assertTrue(storage.delete(TimeAttackSettings.FILE_NAME));
+        Files.writeString(root.resolve("config.json"), "{\"TIME_ATTACK_NET_DISPLAY_NAME\":\"Legacy\"}");
+        assertEquals(SceneKeys.F6, LegacyTimeAttackSettings.loadOrImport(storage, root).retryKey());
+        assertFalse(storage.list().contains(TimeAttackSettings.FILE_NAME));
+        assertTrue(storage.write(TimeAttackSettings.FILE_NAME, "displayName=Ray\n"));
+        assertEquals("Ray", TimeAttackSettings.load(storage).displayName());
+    }
+
+    @Test
+    void oversizedOriginalStillAllowsSavingSettings() throws Exception {
+        var storage = com.openggf.mods.scene.host.ModStorageFactory.forOwner(root, "time-attack");
+        var dir = Files.createDirectories(root.resolve("mods/time-attack"));
+        var original = Files.write(dir.resolve(TimeAttackSettings.FILE_NAME), new byte[SceneStorage.MAX_BINARY_BYTES + 1]);
+        var fresh = TimeAttackSettings.load(storage);
+        fresh.setRetryKey(SceneKeys.F6);
+        assertTrue(fresh.save(storage));
+        assertEquals(SceneKeys.F6, TimeAttackSettings.load(storage).retryKey());
+        assertEquals(SceneStorage.MAX_BINARY_BYTES + 1, Files.size(original));
+
+        var recovery = Files.copy(original, dir.resolve("settings-recovered.txt"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        var another = TimeAttackSettings.load(storage);
+        another.setDisplayName("Ray");
+        assertTrue(another.save(storage));
+        assertEquals("Ray", TimeAttackSettings.load(storage).displayName());
+        assertEquals(SceneStorage.MAX_BINARY_BYTES + 1, Files.size(recovery));
+        Files.delete(original);
+        assertEquals("Ray", TimeAttackSettings.load(storage).displayName());
+    }
+
+    @Test
     void failedReadDoesNotAuthorizeReplacingTheWholeProfile() throws Exception {
         Storage storage = new Storage();
         String original = "displayName=Ray\nretryKey=294\n";
@@ -124,7 +176,7 @@ class TestTimeAttackSettingsPersistence {
         }
     }
 
-    private static SceneContext context(Storage storage, int pressed, boolean down) {
+    private static SceneContext context(SceneStorage storage, int pressed, boolean down) {
         SceneGameplay gameplay = new SceneGameplay() {
             public List<String> availableGames() { return List.of("s2"); }
             public Optional<String> determinismFingerprint(String game) { return Optional.empty(); }

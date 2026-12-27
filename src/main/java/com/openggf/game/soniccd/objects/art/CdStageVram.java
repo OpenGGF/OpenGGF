@@ -1,13 +1,10 @@
 package com.openggf.game.soniccd.objects.art;
 
-import com.openggf.data.compression.NemesisReader;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.level.Pattern;
 import com.openggf.level.resources.PlcParser;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.nio.channels.Channels;
 import java.util.Arrays;
 
 /**
@@ -34,8 +31,7 @@ public final class CdStageVram {
     public void loadPlc(CdStageImage image, int plcLists, int plcId) throws IOException {
         var definition = PlcParser.parse(image.reader(), plcLists, plcId);
         for (var entry : definition.entries()) {
-            byte[] data = NemesisReader.decompress(Channels.newChannel(
-                    new ByteArrayInputStream(image.tail(image.offsetOf(entry.romAddr())))));
+            byte[] data = image.nemesis(image.offsetOf(entry.romAddr()));
             write(entry.tileIndex(), data);
         }
     }

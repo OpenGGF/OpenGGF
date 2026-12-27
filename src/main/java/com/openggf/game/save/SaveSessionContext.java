@@ -1,5 +1,7 @@
 package com.openggf.game.save;
 
+import com.openggf.game.internal.PartialSaveFields;
+
 import java.io.IOException;
 import java.util.Objects;
 import java.util.OptionalInt;
@@ -106,8 +108,8 @@ public final class SaveSessionContext {
         // Every provider receives the same persistence projection, so game-specific snapshot
         // implementations cannot accidentally serialize a destination-forced launch team.
         RuntimeSaveContext durableContext = context.withSaveSession(durableProjection());
-        Set<String> fields = snapshotProvider instanceof com.openggf.game.internal.PartialSaveFields policy
-                ? policy.partialFields(reason) : Set.of();
+        var fields = snapshotProvider instanceof PartialSaveFields policy
+                ? policy.updateFor(reason, durableContext) : PartialSaveFields.Update.only(Set.of());
         saveManager.writeSnapshot(gameCode, activeSlot, snapshotProvider.capture(reason, durableContext), fields, async);
     }
 

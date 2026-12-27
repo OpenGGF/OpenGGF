@@ -5,7 +5,7 @@ package com.openggf.game.sonic2.specialstage;
  *
  * Bomb animation (from Ani_obj61):
  * - 10 perspective sizes (animation indices 0-9)
- * - Each size is a single frame with delay $0B (11 frames)
+ * - Each size is a single frame with delay $0B (12 frames)
  * - Animation $A: Explosion sequence when hit
  *
  * Bombs are collidable only when animIndex == 8 (closest perspective size
@@ -59,11 +59,11 @@ public class Sonic2SpecialStageBomb extends Sonic2SpecialStageObject {
             return;
         }
 
-        // Bomb has a simple idle animation (single frame per size)
-        // The animTimer counts up but doesn't change the frame
-        animTimer++;
-        if (animTimer >= ANIM_DELAY) {
-            animTimer = 0;
+        // loc_3539E (s2.asm:71303-71340), fixBugs=0: size changes do not
+        // force a script read as they do in the fixed branch.
+        if (--animTimer < 0) {
+            animTimer = ANIM_DELAY;
+            animFrame = calculateAnimIndex();
         }
     }
 
@@ -73,6 +73,7 @@ public class Sonic2SpecialStageBomb extends Sonic2SpecialStageObject {
     private void updateExplosionAnimation() {
         if (!effectAnimationStarted) {
             effectAnimationStarted = true;
+            animIndex = EXPLOSION_ANIM;
             animFrame = 0;
             animTimer = EXPLOSION_DELAY;
         } else if (--animTimer < 0) {
@@ -91,9 +92,8 @@ public class Sonic2SpecialStageBomb extends Sonic2SpecialStageObject {
             return false;
         }
 
+        // Routine 6 installs effect art on the next pass (loc_34F6A, s2.asm:70844-70852).
         state = State.EXPLODING;
-        animIndex = EXPLOSION_ANIM;
-        animFrame = 0;
         animTimer = 0;
         effectAnimationStarted = false;
         return true;
@@ -121,20 +121,20 @@ public class Sonic2SpecialStageBomb extends Sonic2SpecialStageObject {
      * @return The mapping frame index (0-12)
      */
     public int getMappingFrame() {
-        if (state == State.EXPLODING) {
+        if (isExploding()) {
             // Explosion animation - mapping frames 10-12
             return 10 + Math.min(animFrame, 2);
         }
 
         // Normal perspective - single frame per size
-        return Math.min(animIndex, 9);
+        return animFrame;
     }
 
     /**
      * Returns true if this bomb is showing the explosion animation.
      */
     public boolean isExploding() {
-        return state == State.EXPLODING;
+        return state == State.EXPLODING && effectAnimationStarted;
     }
 
     @Override
