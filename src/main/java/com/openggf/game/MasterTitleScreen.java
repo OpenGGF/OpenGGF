@@ -720,7 +720,7 @@ public class MasterTitleScreen {
             openRecordings();
             return;
         }
-        if (inputHandler.isKeyPressed(GLFW_KEY_TAB) || inputHandler.isGamepadBackButtonPressed()) {
+        if (inputHandler.isKeyPressed(GLFW_KEY_TAB) || com.openggf.control.ViewHold.setupPressed(inputHandler)) {
             if (!openLaunchOptions(null)) showActionError(UiMessages.text("hub.ui.game_setup"));
             return;
         }

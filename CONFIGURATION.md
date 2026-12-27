@@ -1521,7 +1521,12 @@ size, opacity and vibration in the app's device preferences.
 | `CONTROLLER_PLAYER1` | `input.controller.player1` | `"auto"` | auto | Physical controller assignment for Player 1 (`auto` or `none`). The on-screen pad always controls Player 1. |
 | `CONTROLLER_PLAYER2` | `input.controller.player2` | `"auto"` | auto | Controller assignment for Player 2 (`auto` or `none`). |
 
-The gamepad Back/Select/View button on the primary connected pad is a hardcoded (not remappable, no config key) stand-in for the keyboard `Tab` key on the main-menu game-select screen (`MasterTitleScreen`) and its per-game options panel (`LaunchConfigPanel`): it opens the options panel for the selected game and closes it again, mirroring `Tab`'s role in that specific flow only. It has no effect on `Tab`'s other keyboard uses elsewhere (level editor toggle, Special Stage entry, art viewer), which are unrelated screens/modes.
+On the games shelf, View (Back, Share or Select) on the primary pad opens
+Game Setup and saves and closes it, like Tab. In play, hold View alone for
+one second on any pad to return to the shelf, even during fast-forward.
+Pressing another button, pulling a trigger or moving either stick past halfway
+on the same pad cancels the hold until View is released. Release View
+before pressing it to open Game Setup. These shortcuts are fixed.
 
 | `PAUSE_KEY` | `input.pause` | `257` | Enter | Pause / unpause the game (`userPaused`): shows the top-right `PAUSE` plate and halts audio. Live Player 1 Start can also toggle this pause. In campaign levels with the cartridge slow-motion cheat unlocked, both bindings enter the cartridge pause loop, where A exits to title, held B plays every other frame, C advances one frame, and Start resumes. |
 | `FRAME_STEP_KEY` | `debug.keys.frameStep` | `81` | Q | Advance one frame while paused. The gamepad right bumper (RB/R1) on the primary connected pad also steps a frame, unconditionally (not remappable). |
