@@ -137,9 +137,12 @@ final class LevelScrollPresentation {
             var state = level.boundaryGameState();
             boolean locked = rules.levelBoundaryLockUsesScreenLockFlag()
                     ? state.isScreenLocked() : state.isBossFightActive();
-            // S1/S2 permit another $40 pixels in ordinary play. Do not conceal
-            // playable space merely because the camera itself stops earlier.
-            if (!locked && !state.isEndOfLevelActive()) {
+            // In play the extra space is reachable. After a signpost or capsule it lets the
+            // player run out of the native picture, then stop beyond it. Keep the mask at
+            // the native edge during that exit without tightening the movement bounds.
+            // Sonic_LevelBound (_incObj/01 Sonic.asm:1070-1079, s2.asm:37244-37251)
+            // and ObjSonic_LevelBound (Level/_Objects/Sonic/Main.asm:1686-1694).
+            if (!locked && !state.isEndOfLevelActive() && !state.isActCompletionSignalActive()) {
                 currentMaxX += 64;
             }
         }
