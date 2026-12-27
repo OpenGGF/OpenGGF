@@ -74,6 +74,8 @@ under the matching area heading; see the
 - **Sonic 2 spirals** now accept riders arriving from another object.
 - **Sonic 2 springboards and steam springs** preserve your momentum on a
   normal bounce. Steam springs also let you recover from a hit on launch.
+- **Pipe springs in Sonic 2** rise for your partner and accept landings
+  once the first raised frame ends.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the

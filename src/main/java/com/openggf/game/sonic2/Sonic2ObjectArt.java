@@ -2394,8 +2394,11 @@ public class Sonic2ObjectArt {
         // Anim 2: Raised - spring visually moves up when player passes below in tube
         // ROM: byte_29777: dc.b $5, 1, 2, 2, 2, 4, $FD, 0
         // Frames 1 and 2 show the spring at Y offset -32 (16 pixels higher than normal)
-        set.addScript(2, new SpriteAnimationScript(0x05, List.of(1, 2, 2, 2, 4),
-                SpriteAnimationEndAction.SWITCH, 0));
+        // Ani_obj7B (s2.asm:56617-56626) shares one script between both requests.
+        var raised = new SpriteAnimationScript(0x05, List.of(1, 2, 2, 2, 4),
+                SpriteAnimationEndAction.SWITCH, 0);
+        set.addScript(2, raised);
+        set.addScript(3, raised);
 
         return set;
     }
