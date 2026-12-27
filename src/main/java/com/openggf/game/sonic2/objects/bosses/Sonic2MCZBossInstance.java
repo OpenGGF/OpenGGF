@@ -7,10 +7,8 @@ import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.game.sonic2.Sonic2Rng;
-import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.resources.Sonic2PlcRequests;
-import com.openggf.game.sonic2.objects.EggPrisonObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -623,8 +621,7 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
         } else {
             // Check if off screen
             if (!isOnScreen()) {
-                // Spawn egg prison and delete self
-                spawnEggPrison();
+                // Obj57_Main_SubC (s2.asm:66466-66499) only deletes the boss. MCZ2 places Obj3E in the layout.
                 setDestroyed(true);
                 return;
             }
@@ -834,18 +831,6 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
     /** Returns true when Screen_Shaking_Flag is active (descent phases). */
     public boolean isScreenShaking() {
         return !initDispatchPending && screenShaking;
-    }
-
-    private void spawnEggPrison() {
-        if (services().objectManager() == null) {
-            return;
-        }
-        ObjectSpawn prisonSpawn = new ObjectSpawn(
-                0x2180, 0x0660,
-                Sonic2ObjectIds.EGG_PRISON,
-                0, 0, false, 0
-        );
-        spawnChild(() -> new EggPrisonObjectInstance(prisonSpawn, "Egg Prison"));
     }
 
     @Override
