@@ -233,6 +233,8 @@ under the matching area heading; see the
 - **Zone analysis** keeps introductory notes and fenced examples when you
   normalise a spec. Repeating the command keeps the same file contents.
   A failed write leaves the original in place.
+- **Git hooks on Linux and macOS** read changed files in batches when
+  checking file sizes, local paths and changes to the Mod API.
 - **Flying Battery captures** protect accepted images and receipts. You can
   retry a rejected capture in the same folder. The previous rejection goes
   into a `rejected` subfolder beside the new receipt.
