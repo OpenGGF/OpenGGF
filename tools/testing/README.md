@@ -33,6 +33,7 @@ tools/testing/install-hooks.sh
 Add `--no-roms` to reproduce ROM-free CI locally (skips `@RequiresRom` tests
 without passing local `.gen`/`.chd` paths). Add `--display` only when
 running an explicit windowed diagnostic.
+For manual tests on Xvfb or a nested desktop, set `OPENGGF_DISCORD_PRESENCE=off` or pass `-Dopenggf.discord.presence=off` to Java to skip Discord without changing player settings.
 
 ### Focused Maven commands (pass-through)
 

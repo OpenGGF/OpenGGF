@@ -477,9 +477,13 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         return retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1);
     }
 
+    private final com.openggf.game.internal.UnofferedServices unofferedServices =
+            new com.openggf.game.internal.UnofferedServices();
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (unofferedServices.contains(type)) return null;
         if (type == UntrackedEntriesSpawnWhileLive.class) return type.cast(UNTRACKED_COPIES);
         if (type == com.openggf.game.internal.CampaignPauseControls.class) {
             // PauseGame (_inc/PauseGame.asm:6-40) reads f_slomocheat, independent of the placement flag.
@@ -587,7 +591,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         if (type == Sonic1FloatingBlockState.class) return (T) floatingBlockState;
         if (type == Sonic1PlcService.class) return (T) plcService;
         if (type == PlcLifecycleService.class) return (T) plcService;
-        return null;
+        return unofferedServices.record(type);
     }
 
     @Override
@@ -904,7 +908,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private static final class Sonic1CrossGameDonorProvider implements CrossGameDonorProvider, com.openggf.game.internal.DonorLifeArt {
         @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
                 throws java.io.IOException { return Sonic1CharacterFont.title(rom); }
-        @Override public int lifeArtAddress(String character) { return com.openggf.game.sonic1.constants.Sonic1Constants.ART_NEM_LIFE_ICON_ADDR; }
+        @Override public int lifeArtAddress(RomByteReader reader, String character) { return resolve(reader, Sonic1Constants.ART_NEM_LIFE_ICON_ADDR); }
 
         @Override
         public DonorCapabilities getDonorCapabilities() {

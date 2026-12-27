@@ -8,6 +8,7 @@ final class RingHuntScreen extends RealFestivalScreen {
     RingHuntScreen(FestivalSystem sys,Festival festival) { super(sys,festival); }
     String activity() { return "hunt"; }
     void result(ActResult result) {
+        if (result.reason() != com.openggf.game.ActExit.COMPLETED) { leave(); return; }
         int farmer=value(result,"rings"),champion=value(result,"champion");
         boolean won=RingHunt.farmerWins(farmer,champion);
         var lines=new ArrayList<String>();

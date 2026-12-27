@@ -72,18 +72,20 @@ public final class Weather {
             timer = stormActive ? rng.range(60 * 35, 60 * 80) + spec.storms * 600 : calmLength();
             if (stormActive) {
                 g.voice.cancel(VoiceLine.STORM_APPROACHING);
-                if (spec.biome.weather() != Biome.WEATHER_NONE) g.voice.say(switch (spec.biome.weather()) {
-                    case Biome.WEATHER_RAIN -> VoiceLine.RAINSTORM;
-                    case Biome.WEATHER_SNOW -> VoiceLine.BLIZZARD;
-                    case Biome.WEATHER_EMBERS -> VoiceLine.FIRESTORM;
-                    case Biome.WEATHER_SAND -> VoiceLine.SANDSTORM;
-                    case Biome.WEATHER_SPORES -> VoiceLine.SPORES;
-                    case Biome.WEATHER_ACID -> VoiceLine.ACID_RAIN;
-                    case Biome.WEATHER_ASH -> VoiceLine.ASH_STORM;
-                    default -> VoiceLine.ELECTRICAL_STORM;
-                });
-                g.toast(g.t("weather.active", Map.of("weather", Biome.weatherName(g.messages(), spec.biome.weather()))),
-                        0xFFFF7050);
+                if (spec.biome.weather() != Biome.WEATHER_NONE) {
+                    g.voice.say(switch (spec.biome.weather()) {
+                        case Biome.WEATHER_RAIN -> VoiceLine.RAINSTORM;
+                        case Biome.WEATHER_SNOW -> VoiceLine.BLIZZARD;
+                        case Biome.WEATHER_EMBERS -> VoiceLine.FIRESTORM;
+                        case Biome.WEATHER_SAND -> VoiceLine.SANDSTORM;
+                        case Biome.WEATHER_SPORES -> VoiceLine.SPORES;
+                        case Biome.WEATHER_ACID -> VoiceLine.ACID_RAIN;
+                        case Biome.WEATHER_ASH -> VoiceLine.ASH_STORM;
+                        default -> VoiceLine.ELECTRICAL_STORM;
+                    });
+                    g.toast(g.t("weather.active", Map.of("weather", Biome.weatherName(g.messages(), spec.biome.weather()))),
+                            0xFFFF7050);
+                }
             } else {
                 g.toast(VoiceLine.STORM_PASSED, g.t("weather.passed"), 0xFF80FF90);
             }

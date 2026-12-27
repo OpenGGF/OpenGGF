@@ -1,0 +1,296 @@
+package com.openggf.mods.catalogue;
+
+import com.openggf.mods.ModCatalogEntry;
+import com.openggf.mods.ModDescriptor;
+import com.openggf.mods.ModStateStore;
+import com.openggf.mods.catalogue.CatalogueStore.Checked;
+import com.openggf.mods.catalogue.ModCatalogue.Official;
+import com.openggf.mods.catalogue.ModCatalogue.Release;
+import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
+import com.openggf.mods.marketplace.ModShelf;
+import com.openggf.platform.image.PixelImage;
+
+import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.net.SocketTimeoutException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/** The official store and the reviewed data store as one shelf. An official mod hides a data pack with its ID. */
+public final class CatalogueShelf implements ModShelf {
+    private static final Logger LOG = Logger.getLogger(CatalogueShelf.class.getName());
+    private final CatalogueClient official;
+    private final CatalogueClient data;
+    private final Predicate<String> ownsGame;
+    private final Set<String> formerlyBundled;
+    private final ModStateStore preferences;
+    private volatile boolean online;
+
+    /**
+     * @param official         null when this build has no official feed
+     * @param data             null when this build has no reviewed data feed
+     * @param ownsGame         whether the player has added the stock game with this code
+     * @param formerlyBundled  IDs which older versions shipped inside the game
+     */
+    public CatalogueShelf(CatalogueClient official, CatalogueClient data, Path mods, Predicate<String> ownsGame,
+                   Set<String> formerlyBundled) {
+        this.official = official;
+        this.data = data;
+        this.ownsGame = Objects.requireNonNull(ownsGame, "ownsGame");
+        this.formerlyBundled = Set.copyOf(formerlyBundled);
+        preferences = new ModStateStore(mods);
+    }
+
+    @Override public Snapshot current() throws ShelfException {
+        return run(() -> {
+            var entries = new LinkedHashMap<String, Entry>();
+            boolean listed = false, expired = true;
+            for (var client : clients()) {
+                var shelf = client.shelf(!online);
+                listed |= shelf.index() != null;
+                expired &= shelf.expired();
+                for (Entry entry : entries(client, shelf)) entries.putIfAbsent(entry.id(), entry);
+            }
+            return new Snapshot(List.copyOf(entries.values()), !online, listed && expired);
+        });
+    }
+
+    @Override public Snapshot refresh(Transfer transfer) throws ShelfException {
+        run(() -> {
+            var lists = new LinkedHashMap<CatalogueClient, CatalogueClient.Fetched>();
+            for (var client : clients()) {
+                transfer.advance(0, 0);
+                try {
+                    lists.put(client, client.fetch());
+                } catch (IOException failure) {
+                    if (cancelled(failure)) throw failure;
+                    LOG.log(Level.FINE, "Catalogue refresh failed, keeping the signed copy", failure);
+                }
+            }
+            transfer.commit();
+            boolean accepted = false;
+            for (var list : lists.entrySet()) {
+                try {
+                    list.getKey().accept(list.getValue());
+                    accepted = true;
+                } catch (IOException refused) {
+                    LOG.log(Level.WARNING, "Refused a downloaded catalogue, keeping the signed copy", refused);
+                }
+            }
+            online = accepted;
+            return null;
+        });
+        return current();
+    }
+
+    @Override public Snapshot install(Entry shown, Transfer transfer) throws ShelfException {
+        run(() -> {
+            var client = client(shown);
+            var shelf = client.shelf(false);
+            Release offered = shelf.index() == null ? null : shelf.index().release(shown.id());
+            if (shown.offered() == null || offered == null || !shown.offered().sha256().equals(offered.sha256()))
+                throw new ShelfException(Failure.CHANGED, "Offer changed for " + shown.id());
+            client.install(offered, installed(shelf, shown), transfer);
+            return null;
+        });
+        return current();
+    }
+
+    @Override public Snapshot rollback(Entry shown) throws ShelfException {
+        run(() -> {
+            var client = client(shown);
+            var shelf = client.shelf(false);
+            Release installed = installed(shelf, shown);
+            Release previous = installed == null ? null : shelf.installed().get(shown.id()).previous();
+            if (shown.previous() == null || previous == null || !shown.previous().sha256().equals(previous.sha256()))
+                throw new ShelfException(Failure.CHANGED, "Previous version changed for " + shown.id());
+            client.rollback(installed, previous);
+            return null;
+        });
+        return current();
+    }
+
+    @Override public Snapshot remove(Entry shown) throws ShelfException {
+        run(() -> {
+            var client = client(shown);
+            Release installed = installed(client.shelf(false), shown);
+            if (installed == null) throw new ShelfException(Failure.CHANGED, "Not installed: " + shown.id());
+            client.remove(installed);
+            return null;
+        });
+        return current();
+    }
+
+    @Override public Snapshot importFile(Path file, Transfer transfer) throws ShelfException {
+        run(() -> {
+            if (official == null) throw new ShelfException(Failure.NOT_SUPPORTED, "No official store in this build");
+            official.importFile(file, transfer);
+            return null;
+        });
+        return current();
+    }
+
+    @Override public PixelImage screenshot(Screenshot screenshot, Transfer transfer) throws ShelfException {
+        return picture(screenshot, transfer, false);
+    }
+
+    @Override public PixelImage cachedCover(Screenshot shot, Transfer transfer) throws ShelfException {
+        return picture(shot, transfer, true);
+    }
+
+    private PixelImage picture(Screenshot screenshot, Transfer transfer, boolean offline) throws ShelfException {
+        return run(() -> {
+            transfer.advance(0, screenshot.size());
+            IOException failure = null;
+            for (var client : clients()) {
+                try {
+                    PixelImage image = client.preview(screenshot, offline);
+                    transfer.advance(screenshot.size(), screenshot.size());
+                    return image;
+                } catch (IOException missing) {
+                    if (cancelled(missing)) throw missing;
+                    if (failure == null || missing instanceof ShelfException) failure = missing;
+                }
+            }
+            throw new ShelfException(Failure.OFFLINE, "Picture unavailable", 0, failure);
+        });
+    }
+
+    @Override public List<ModCatalogEntry> launchable() {
+        var entries = new ArrayList<ModCatalogEntry>();
+        var ids = new HashSet<String>();
+        for (var client : clients()) {
+            for (var entry : client.scanInstalled())
+                if (!(entry instanceof ModDescriptor mod) || ids.add(mod.manifest().id())) entries.add(entry);
+        }
+        return List.copyOf(entries);
+    }
+
+    @Override public List<String> previouslyEnabledOfficialIds() throws ShelfException {
+        return run(() -> {
+            var present = official == null ? new HashSet<String>() : new HashSet<>(official.claimed());
+            if (official != null) for (Checked item : official.check()) present.add(item.release().id());
+            return preferences.load().state().entries().stream()
+                    .filter(entry -> entry.enabled() && formerlyBundled.contains(entry.id()) && !present.contains(entry.id()))
+                    .map(entry -> entry.id()).toList();
+        });
+    }
+
+    private List<CatalogueClient> clients() {
+        return Arrays.asList(official, data).stream().filter(Objects::nonNull).toList();
+    }
+
+    private CatalogueClient client(Entry shown) throws ShelfException {
+        var client = shown.source() == Source.OPENGGF ? official : data;
+        if (client == null) throw new ShelfException(Failure.CHANGED, "This build has no such store");
+        return client;
+    }
+
+    /** The installed copy the player was shown, or null when they were shown none. */
+    private static Release installed(CatalogueClient.Shelf shelf, Entry shown) throws ShelfException {
+        var installed = shelf.installed().get(shown.id());
+        if (installed == null ? shown.installed() != null : shown.installed() == null
+                || !shown.installed().sha256().equals(installed.current().sha256()))
+            throw new ShelfException(Failure.CHANGED, "Installed version changed for " + shown.id());
+        return installed == null ? null : installed.current();
+    }
+
+    private List<Entry> entries(CatalogueClient client, CatalogueClient.Shelf shelf) throws IOException {
+        Map<String, Checked> checked = CatalogueClient.byId(client.check());
+        Set<String> claimed = client.claimed();
+        var ids = new ArrayList<String>();
+        if (shelf.index() != null) shelf.index().releases().forEach(item -> ids.add(item.id()));
+        for (String id : shelf.installed().keySet()) if (!ids.contains(id)) ids.add(id);
+        var entries = new ArrayList<Entry>();
+        for (String id : ids) {
+            Entry entry = entry(client, shelf, id, checked, claimed.contains(id));
+            if (entry != null) entries.add(entry);
+        }
+        return entries;
+    }
+
+    private Entry entry(CatalogueClient client, CatalogueClient.Shelf shelf, String id, Map<String, Checked> installed,
+                        boolean claimed) throws IOException {
+        Checked checked = installed.get(id);
+        boolean code = client == official;
+        Release listed = shelf.index() == null ? null : shelf.index().release(id);
+        var have = shelf.installed().get(id);
+        Release shown = listed != null ? listed : have.current();
+        Official details = listed != null ? shelf.index().official(listed) : checked == null ? null : checked.official();
+        if (code && details == null) {
+            LOG.warning("Cannot describe the damaged copy of " + id + " until a new list arrives");
+            return null;
+        }
+        boolean playable = !claimed && checked != null && checked.entry() instanceof ModDescriptor;
+        Version offered = null;
+        State blocked = null;
+        String needs = "";
+        if (listed != null) {
+            if (code && details.unavailable().containsKey(client.device().platform())) {
+                blocked = State.NOT_ON_THIS_DEVICE;
+                needs = details.unavailable().get(client.device().platform());
+            } else if (client.device().runs(shelf.index(), listed)) {
+                String missing = client.missing(details, shelf.index(), installed);
+                if (missing == null) offered = version(listed);
+                else {
+                    blocked = State.NEEDS_MOD;
+                    needs = missing;
+                }
+            }
+            else if (!code || !client.device().newEnough(details)) {
+                blocked = State.NEEDS_NEWER_ENGINE;
+                needs = code ? details.minimumEngine() : listed.engineApiRange();
+            } else if (have == null) return null; // Made for an older engine line, so there is nothing to offer.
+        }
+        boolean game = shown.baseGame().equals("any") || ownsGame.test(shown.baseGame());
+        State state;
+        if (claimed) state = State.ID_CONFLICT;
+        else if (have == null) state = blocked != null ? blocked : game ? State.AVAILABLE : State.NEEDS_GAME;
+        else if (offered != null && (client.updates(listed, have.current())
+                || code && !playable && listed.equals(have.current()))) state = State.UPDATE_AVAILABLE;
+        else if (!playable) state = shelf.withdrawn(have.current()) ? State.WITHDRAWN : State.WAITING_FOR_UPDATE;
+        else state = game ? State.INSTALLED : State.NEEDS_GAME;
+        if (state == State.NEEDS_GAME) needs = shown.baseGame();
+        else if (state != blocked) needs = "";
+        if (have != null && state != State.UPDATE_AVAILABLE) offered = null;
+        Release previous = have == null || have.previous() == null || shelf.withdrawn(have.previous()) ? null : have.previous();
+        List<Screenshot> pictures = shelf.index() == null ? List.of() : shelf.index().listings().stream()
+                .filter(item -> item.id().equals(id)).findFirst().map(ModCatalogue.Listing::screenshots).orElse(List.of());
+        var requires = new ArrayList<Requirement>();
+        if (code) details.requires().forEach((mod, version) -> requires.add(new Requirement(mod, version)));
+        return new Entry(id, code ? Source.OPENGGF : Source.REVIEWED_DATA, Kind.valueOf(shown.kind().name()),
+                shown.name(), shown.description(), shown.authors(), shown.baseGame(), code ? details.cover() : null, pictures,
+                offered, have == null ? null : version(have.current()), previous == null ? null : version(previous),
+                state, playable && game, needs, requires, code ? details.whatsNew() : "");
+    }
+
+    private static Version version(Release release) {
+        return new Version(release.version(), release.size(), release.sha256());
+    }
+
+    private static boolean cancelled(IOException failure) {
+        return failure instanceof ShelfException known ? known.failure() == Failure.CANCELLED
+                : failure instanceof InterruptedIOException && !(failure instanceof SocketTimeoutException);
+    }
+
+    private static <T> T run(CatalogueVerifier.Operation<T> action) throws ShelfException {
+        try {
+            return action.run();
+        } catch (ShelfException known) {
+            throw known;
+        } catch (IOException | IllegalArgumentException | SecurityException failure) {
+            if (failure instanceof IOException io && cancelled(io)) throw new ShelfException(Failure.CANCELLED, "Cancelled");
+            throw new ShelfException(Failure.STORAGE, "Mod storage failed", 0, failure);
+        }
+    }
+}

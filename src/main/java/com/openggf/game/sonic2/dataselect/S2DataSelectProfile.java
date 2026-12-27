@@ -92,17 +92,19 @@ public final class S2DataSelectProfile implements DataSelectGameProfile {
     @Override
     public boolean isPayloadValid(Map<String, Object> payload) {
         if (payload == null) return false;
+        S2SavedZone saved;
         try {
-            S2SavedZone saved = S2SavedZone.read(payload);
-            Map<String, Object> normalized = payload;
-            if (!(payload.get("zone") instanceof Number)) {
-                normalized = new java.util.LinkedHashMap<>(payload);
-                normalized.put("zone", 0);
-            }
-            return DataSelectPayloadValidators.validateCommonPayload(normalized, Integer.MAX_VALUE, 7);
-        } catch (RuntimeException invalid) {
+            saved = S2SavedZone.read(payload);
+        } catch (IllegalArgumentException invalid) {
             return false;
         }
+        Map<String, Object> normalized = payload;
+        if (!(payload.get("zone") instanceof Number)) {
+            normalized = new java.util.LinkedHashMap<>(payload);
+            normalized.put("zone", 0);
+        }
+        return DataSelectPayloadValidators.validateCommonPayload(normalized, Integer.MAX_VALUE, 7,
+                saved.zoneKey() instanceof ZoneKey.Mod);
     }
 
     @Override
@@ -155,8 +157,15 @@ public final class S2DataSelectProfile implements DataSelectGameProfile {
             return new DataSelectDestination(0, 0);
         }
         ZoneKey.Mod mod = (ZoneKey.Mod) saved.zoneKey();
-        java.util.OptionalInt resolved = zones.get().resolveZoneKey(mod);
-        if (resolved.isPresent()) return new DataSelectDestination(resolved.getAsInt(), act);
+        ZoneRegistry registry = zones.get();
+        java.util.OptionalInt resolved = registry.resolveZoneKey(mod);
+        if (resolved.isPresent()) {
+            int zone = resolved.getAsInt();
+            if (act < registry.getActCount(zone)) return new DataSelectDestination(zone, act);
+            findings.accept(new S2SaveFinding(mod.ownerModId(), "S2_MOD_ACT_MISSING",
+                    "Saved act " + act + " is unavailable in " + mod.localName()));
+            return new DataSelectDestination(0, 0);
+        }
         findings.accept(new S2SaveFinding(mod.ownerModId(), "S2_MOD_ZONE_MISSING",
                 "Saved mod zone is unavailable: " + mod.ownerModId() + ":" + mod.localName()));
         return new DataSelectDestination(0, 0);

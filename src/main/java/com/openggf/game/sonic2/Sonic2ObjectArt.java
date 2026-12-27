@@ -2442,6 +2442,24 @@ public class Sonic2ObjectArt {
     }
 
     /**
+     * The results sheet as {@code PlrList_ResultsTails} fills it. {@code Load_EndOfAct}
+     * (s2.asm:34856-34861) picks that list for Tails alone; it differs from
+     * {@code PlrList_Results} only in loading {@code ArtNem_MiniTails} at
+     * {@code ArtTile_ArtNem_MiniCharacter}. The given sheet is left unchanged.
+     */
+    ObjectSpriteSheet withMiniTails(ObjectSpriteSheet results) {
+        Pattern[] miniTails = safeLoadNemesisPatterns(Sonic2Constants.ART_NEM_MINI_TAILS_ADDR, "MiniTails");
+        Pattern[] patterns = results.getPatterns().clone();
+        copyPatterns(patterns, miniTails,
+                Sonic2Constants.VRAM_BASE_MINI_CHARACTER - Sonic2Constants.VRAM_BASE_NUMBERS);
+        List<SpriteMappingFrame> frames = new ArrayList<>(results.getFrameCount());
+        for (int i = 0; i < results.getFrameCount(); i++) {
+            frames.add(results.getFrame(i));
+        }
+        return new ObjectSpriteSheet(patterns, frames, results.getPaletteIndex(), results.getFrameDelay());
+    }
+
+    /**
      * Creates a pattern array matching the fixed VRAM layout for the results
      * screen.
      * Each art chunk is placed at its exact VRAM tile base (relative to

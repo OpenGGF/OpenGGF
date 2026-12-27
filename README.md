@@ -7,7 +7,7 @@ Genesis games *Sonic the Hedgehog*, *Sonic the Hedgehog 2* and *Sonic 3 & Knuckl
 It is written in Java. You bring your own copies of the games, and OpenGGF does the rest.
 
 > [!NOTE]
-> [Download OpenGGF 0.8.20261226](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261226)
+> [Download OpenGGF 0.8.20261227](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261227)
 > or read the [release notes](docs/changelog/v0.8-release-summary.md).
 > [Game status](docs/guide/playing/game-status.md) lists what works and what doesn't yet.
 
@@ -81,7 +81,7 @@ things the original developers never had to plan for.
 - A level editor for all three games.
 - Stageplay, for making short films and cutscenes.
 - Mods, from music packs to completely new games.
-- Time Attack, with ghosts of your best runs and online racing.
+- The Time Attack example, with ghosts of your best runs and online racing.
 
 [See all features](docs/guide/features.md).
 
@@ -91,7 +91,11 @@ things the original developers never had to plan for.
 
 - A graphics driver with OpenGL 3.3 core or later on Windows and Linux, or
   OpenGL 4.1 core on macOS.
-- ROMs for the games you want to play. Our tests use these versions:
+- Your own game files. The [Sonic CD preview](docs/guide/playing/game-status.md#sonic-cd-development-preview)
+  needs the USA disc. Use a lossless CHD on Android. Desktop also accepts
+  the CUE sheet with its tracks.
+
+Our cartridge tests use these versions.
 
 | Game | Version | CRC32 | SHA-1 |
 |---|---|---|---|
@@ -99,8 +103,10 @@ things the original developers never had to plan for.
 | Sonic the Hedgehog 2 | World, Revision 01 | `7B905383` | `8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9` |
 | Sonic 3 & Knuckles | World, locked-on | `63522553` | `CFBF98C36C776677290A872547AC47C53D2761D6` |
 
-Other versions are untested and will probably not work correctly. The file names don't
-matter, because OpenGGF recognises each ROM by its contents. It also accepts
+OpenGGF also recognises World REV00 for Sonic 1 and Sonic 2. For automatic
+discovery, keep cartridge images directly in the scan folder. Any file name
+works as long as it ends in `.gen`, `.bin` or `.md`. The engine checks the
+contents. It also accepts
 lock-on dumps, and separate Sonic 3 and Sonic & Knuckles ROMs. See
 [ROM files](CONFIGURATION.md#rom-files).
 
@@ -118,18 +124,18 @@ lock-on dumps, and separate Sonic 3 and Sonic & Knuckles ROMs. See
 For the universal JAR, use Java 25. On macOS run
 `java -XstartOnFirstThread -jar OpenGGF-universal.jar`. On Windows or Linux
 run `java -jar OpenGGF-universal.jar`. Substitute `OpenGGF-universal-all-mods.jar`
-to get all the first-party mods. Mod authors can download the
+to get all the bundled examples. Mod authors can download the
 [Creator Kit](docs/modding/getting-started.md) from the same release.
 
 ### Build from source
 
-You need JDK 25, Python 3 and Maven.
+You need JDK 25, Maven and Python 3 with Pillow to package the example art.
 
 ```sh
-git clone --branch v0.8.20261226 https://github.com/OpenGGF/OpenGGF.git
+git clone --branch v0.8.20261227 https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 mvn -Dmse=off -DskipTests -Dopenggf.multiplayer.channel=master package
-java -jar target/OpenGGF-0.8.20261226-jar-with-dependencies.jar
+java -jar target/OpenGGF-0.8.20261227-jar-with-dependencies.jar
 ```
 
 On macOS, add `-XstartOnFirstThread` before `-jar`. If you plan to contribute, follow
@@ -147,6 +153,9 @@ repository's Git hooks.
 | Sonic the Hedgehog | Playable from start to finish, including bosses, special stages, the ending and credits. |
 | Sonic the Hedgehog 2 | Playable from start to finish, including all zones and bosses, special stages, the ending and credits. |
 | Sonic 3 & Knuckles | Most of the game is playable as Sonic, Tails and Knuckles, through to the endings. We are still testing every route and fixing differences from the original. |
+
+[Sonic CD](docs/guide/playing/game-status.md#sonic-cd-development-preview)
+is available as a development preview.
 
 Playable doesn't mean identical to the original everywhere. The
 [game status guide](docs/guide/playing/game-status.md) lists the known gaps, and
@@ -241,7 +250,7 @@ The universal JAR runs on all three platforms, including Intel Macs.
 See the [download table](docs/guide/playing/getting-started.md#option-a-download-a-release)
 for native packages and launch commands.
 
-The [experimental Android app](android/README.md) needs Android 10 or newer.
+The [experimental Android app](android/README.md) needs Android 10 or newer and OpenGL ES 3.0.
 It accepts touch, gamepad and keyboard input. Online racing remains desktop-only.
 
 Each release is a snapshot. Security updates for the libraries OpenGGF uses go into
@@ -299,7 +308,8 @@ goal is finishing and testing the three original games. See the
 
 | Release | Status | Main themes |
 |---|---|---|
-| [0.8.20261226](docs/changelog/v0.8-release-summary.md) | Latest release | Fixes for three crashes in 0.8: starting with two partners, going Super in some mods, and clearing Blue Spheres as Sonic. Four Sonic 2 bosses in Boss Rush no longer vanish or crash, and modified Sonic 2 ROMs start again. See the [0.8 changelog](CHANGELOG.0.8.md). |
+| [0.8.20261227](docs/changelog/v0.8-release-summary.md) | Latest release | Fixes for crashes in Sonic 2, Sonic CD, Slay the Robotnik and the level editor, and for saves and settings that could be lost. Less work per frame on Android, with a lighter setup choice and an optional performance report. Sonic CD draws its goal posts and robot generators in every zone. See the [0.8 changelog](CHANGELOG.0.8.md). |
+| [0.8.20261226](docs/changelog/v0.8-release-summary.md) | Released | Fixes for three crashes in 0.8: starting with two partners, going Super in some mods, and clearing Blue Spheres as Sonic. Four Sonic 2 bosses in Boss Rush no longer vanish or crash, and modified Sonic 2 ROMs start again. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.8.20261225](docs/changelog/v0.8-release-summary.md) | Released | [Sonic CD preview](docs/guide/playing/game-status.md#sonic-cd-development-preview) from your own USA disc image, the [experimental Android app](android/README.md), improved rewind, Competition racing, translated menus and mods, support for signed data pack catalogues, and the first published Mod API with a downloadable Creator Kit. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.7.20261105](docs/changelog/v0.7-release-summary.md) | Released | Most of Sonic 3 & Knuckles playable as Sonic, Tails and Knuckles through to the native endings, as a beta still being tested route by route. Knuckles in Sonic 2, a new start screen, widescreen, smoother frame pacing, the level editor for all three games, Stageplay, a rewind budget and Time Attack with online racing. Mods are included as a preview; the mod interface is published in 0.8. See the [0.7 changelog](CHANGELOG.0.7.md). |
 | [0.6.20260917](docs/changelog/v0.6-release-summary.md) | Released | Accurate play through Sonic 3 & Knuckles from Angel Island to Hydrocity, and most of Sonic 1 and 2. More accurate sound, a faster sound chip emulator, continue screens, rewind, and video capture. 0.6.20260917 is 0.6.20260911 with a fix for the native packages. See the [0.6 changelog](CHANGELOG.0.6.md). |
@@ -320,7 +330,7 @@ lets a mod that uses OpenGGF's mod interface, including engine types beyond the
 `@ModApi` set, be released under any terms, alone or with OpenGGF, as long as it
 doesn't copy engine code. `ggfmod init` adds no licence: what it writes is under
 [MIT No Attribution](LICENSES/MIT-0.txt), so a new project is yours to license or not.
-The example mods in `examples/`, the bundled Time Attack mod in `racing/time-attack/`
+The example mods in `examples/`, the Time Attack example in `racing/time-attack/`
 and the creator kit's sample campaign are under the [MIT License](examples/hello-scene/LICENSE),
 so you can copy and extend their code freely. Each one carries its own `LICENSE`
 file, and the creator kit exports it with the source. The one exception is

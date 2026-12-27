@@ -49,7 +49,7 @@ public final class CommonObjectArt {
         }
         if (art.entry().offset("floatBlockMappings") >= 0) {
             for (int tile : art.objectTileIds(TILE_ID_FLOAT_BLOCK)) {
-                art.register(FLOAT_BLOCK + tile, art.sheet(reader, art.entry().offset("floatBlockMappings"), tile));
+                art.registerSectionSheet(FLOAT_BLOCK + tile, art.entry().offset("floatBlockMappings"), tile);
             }
         }
         art.register(CHECKPOINT, art.sheet(reader, art.entry().offset("checkpointMappings"), CHECKPOINT_TILE));
@@ -67,8 +67,10 @@ public final class CommonObjectArt {
         registerLevelEnd(art, reader);
         int generatorTiles = art.entry().offset("robotGeneratorBaseTiles");
         if (generatorTiles >= 0 && art.entry().offset("robotGeneratorMappings") >= 0) {
-            art.register(ROBOT_GENERATOR, art.sheet(reader, art.entry().offset("robotGeneratorMappings"),
-                    robotGeneratorTile(art.image(), art.payload(), generatorTiles)));
+            // RobotTransportGfx is in the section lists (r5/gfx_lists_1a.asm:67; Palmtree Panic's PLC_Cam5_Full,
+            // Level/Palmtree Panic/Data (Act 1 Present).asm:155-160).
+            art.registerSectionSheet(ROBOT_GENERATOR, art.entry().offset("robotGeneratorMappings"),
+                    robotGeneratorTile(art.image(), art.payload(), generatorTiles));
         }
     }
 
@@ -97,6 +99,13 @@ public final class CommonObjectArt {
      * (Results/Main.asm:116-119); that act's results art loads at $5E40 (ResultsGfxList, r7/gfx_lists_3c.asm:55-58).
      */
     public static final int RESULTS_TILE_SSZ3 = 0x82F2;
+    /**
+     * Each of the four results tables holds five frames: the header, the counters and one line per act
+     * (Results/Data/Mappings.asm:7-33). They share their frames, so the lowest offset in a table is not its end:
+     * measured from the bytes, the good-future tables stop after two frames and lose the act lines, and the bad-future
+     * one can run a word into its neighbour.
+     */
+    static final int RESULTS_FRAMES = 5;
     /** ObjGameOver_Init: move.w #$8544,oTile(a0) (Game Over/Main.asm:35). */
     public static final int GAME_OVER_TILE = 0x8544;
     /** ObjGoalPost_Main: moveq #$12,d0; jmp LoadPLC (Level End/Main.asm:626-648). */
@@ -105,7 +114,9 @@ public final class CommonObjectArt {
     private static final int RESULTS_PLC = 0x10;
 
     /**
-     * Level-end sheets. The goal post's tile is in the level's art; the signpost and big ring
+     * Level-end sheets. The goal post's art is in the level's list, the title card's or the camera section's
+     * (GoalGfx: r8/gfx_lists_1a.asm:33, r5/gfx_lists_1a.asm:54, r7/gfx_lists_1a.asm:76), or in the list the goal
+     * post queues itself ({@link CdGoalPost#ownPlc}). The signpost and big ring
      * draw from PLC $12 and the results from PLC $10, which their owners queue at the level end
      * over tiles the level no longer needs, so those sheets read a VRAM copy with both decoded.
      * GAME OVER and TIME OVER are ShieldArtIndex entries 3 and 4 at tile $544 (Powerup/Main.asm:181-186).
@@ -113,11 +124,20 @@ public final class CommonObjectArt {
     private static void registerLevelEnd(CdObjectArtProvider art, RomByteReader reader) throws IOException {
         int goalTiles = art.entry().offset("goalPostTileIds");
         int signpostMaps = art.entry().offset("goalSignpostMappings");
-        if (goalTiles >= 0 && signpostMaps >= 0) {
-            art.register(GOAL_POST, art.sheet(reader, signpostMaps, goalPostTile(art.image(), art.payload(), goalTiles,
-                    art.payload().stage().period() == com.openggf.game.soniccd.CdPeriod.GOOD_FUTURE)));
-        }
         var stageEntry = CdStageCatalogue.entry(art.payload());
+        if (goalTiles >= 0 && signpostMaps >= 0) {
+            var stage = art.payload().stage();
+            int tile = goalPostTile(art.image(), art.payload(), goalTiles,
+                    stage.period() == com.openggf.game.soniccd.CdPeriod.GOOD_FUTURE);
+            int ownPlc = CdGoalPost.ownPlc(stage.zone().ordinal(), stage.actNumber() - 1, CdLevel.nativeTimeZone(stage.period()));
+            if (ownPlc < 0) {
+                art.registerSectionSheet(GOAL_POST, signpostMaps, tile);
+            } else {
+                CdStageVram own = art.vram().copy();
+                own.loadPlc(art.image(), stageEntry.plcLists(), ownPlc);
+                art.register(GOAL_POST, art.sheet(reader, signpostMaps, tile, own));
+            }
+        }
         CdStageVram end = art.vram().copy();
         // Act 3 stages have no goal post: their PLC index may end before $12 or $10.
         for (int plc : new int[] {SIGNPOST_PLC, RESULTS_PLC}) {
@@ -128,18 +148,20 @@ public final class CommonObjectArt {
         if (art.entry().offset("bigRingFlashMappings") >= 0) {
             art.register(BIG_RING_FLASH, art.sheet(reader, art.entry().offset("bigRingFlashMappings"), BIG_RING_FLASH_TILE, end));
         }
-        if (art.entry().offset("resultsBadMappings") >= 0) {
-            art.register(RESULTS_BAD, com.openggf.game.soniccd.objects.art.CdDonorNames.results(art.sheet(reader, art.entry().offset("resultsBadMappings"), RESULTS_TILE, end)));
-            art.register(RESULTS_GOOD, com.openggf.game.soniccd.objects.art.CdDonorNames.results(art.sheet(reader, art.entry().offset("resultsGoodMappings"), RESULTS_TILE, end)));
-        }
-        if (art.entry().offset("resultsBadSsz3Mappings") >= 0) {
-            art.register(RESULTS_BAD_SSZ3, com.openggf.game.soniccd.objects.art.CdDonorNames.results(art.sheet(reader, art.entry().offset("resultsBadSsz3Mappings"),
-                    RESULTS_TILE_SSZ3, end)));
-            art.register(RESULTS_GOOD_SSZ3, com.openggf.game.soniccd.objects.art.CdDonorNames.results(art.sheet(reader, art.entry().offset("resultsGoodSsz3Mappings"),
-                    RESULTS_TILE_SSZ3, end)));
-        }
+        registerResults(art, reader, RESULTS_BAD, "resultsBadMappings", RESULTS_TILE, end);
+        registerResults(art, reader, RESULTS_GOOD, "resultsGoodMappings", RESULTS_TILE, end);
+        registerResults(art, reader, RESULTS_BAD_SSZ3, "resultsBadSsz3Mappings", RESULTS_TILE_SSZ3, end);
+        registerResults(art, reader, RESULTS_GOOD_SSZ3, "resultsGoodSsz3Mappings", RESULTS_TILE_SSZ3, end);
         art.register(GAME_OVER, artIndexSheet(art, reader, art.entry().offset("gameOverMappings"), 3, GAME_OVER_TILE));
         art.register(TIME_OVER, artIndexSheet(art, reader, art.entry().offset("timeOverMappings"), 4, GAME_OVER_TILE));
+    }
+
+    private static void registerResults(CdObjectArtProvider art, RomByteReader reader, String key, String mappings,
+            int tile, CdStageVram end) throws IOException {
+        int table = art.entry().offset(mappings);
+        if (table < 0) return;
+        art.register(key, com.openggf.game.soniccd.objects.art.CdDonorNames.results(
+                art.sheet(reader, table, tile, end, RESULTS_FRAMES)));
     }
 
     /** ObjGoalPost_SetBaseTile (Level End/Main.asm:664-703): zone*16 + (act & 1)*8 + 2*time zone. */

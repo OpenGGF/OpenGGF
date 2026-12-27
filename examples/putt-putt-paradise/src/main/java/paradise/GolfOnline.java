@@ -18,6 +18,11 @@ final class GolfOnline implements AutoCloseable {
     private SceneViewPresenter presenter;
     private ScenePresentationFrame lastFrame;
     private GolfPacket.ShotId turn;
+    private GolfPacket.TurnOpened firstTurn, currentTurn;
+
+    GolfPacket.Finish guestFinish(GolfPacket.TurnCommitted result) {
+        return result.finish(firstTurn, currentTurn);
+    }
     private long revision, cue;
     private String error = "";
     private boolean completed;
@@ -55,6 +60,8 @@ final class GolfOnline implements AutoCloseable {
     void receive(GolfPacket packet, ObjectServices services) {
         if (packet instanceof GolfPacket.TurnOpened opened) {
             if (turn == null || !turn.equals(opened.id())) { accepted = null; shotStatus = null; }
+            if (turn == null || turn.hole() != opened.id().hole()) firstTurn = opened;
+            currentTurn = opened;
             turn = opened.id(); lastFrame = null; error = "";
         } else if (packet instanceof GolfPacket.ViewFrame frame) {
             try {

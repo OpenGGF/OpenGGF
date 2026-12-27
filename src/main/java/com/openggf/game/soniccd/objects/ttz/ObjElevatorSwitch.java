@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.objects.ttz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
@@ -12,7 +11,6 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
 import java.util.List;
 
 /** The elevator's pressure switch, distinct from the stage-wide flag switches. */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjElevatorSwitch extends TtzObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     static final int ID = 0x31; // ObjectIndex (r4/object_index_1a.asm:44-52)

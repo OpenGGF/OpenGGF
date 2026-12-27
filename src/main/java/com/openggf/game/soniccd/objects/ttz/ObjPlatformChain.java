@@ -22,7 +22,6 @@ import java.util.List;
  * ({@code sub_20EC52}). Tile $4340 ($4400 in act 3), priority 1 (platforms) or 3 (links, tile $4000 lower),
  * 64 pixels wide, 16 tall. Each piece deletes itself by the centre's chunk distance (:3-21).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjPlatformChain extends TtzObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** byte_20ED38 (byte_20ED38, objects/r4/platform_chain.asm:110-121): start angle and frame of each piece. */

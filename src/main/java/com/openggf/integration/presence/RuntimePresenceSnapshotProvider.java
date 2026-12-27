@@ -1,6 +1,7 @@
 package com.openggf.integration.presence;
 
 import com.openggf.GameLoop;
+import com.openggf.ModPresence;
 import com.openggf.NativeMenuPresentationAccess;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.BonusStageType;
@@ -44,21 +45,21 @@ public final class RuntimePresenceSnapshotProvider implements PresenceSnapshotPr
             return PresenceSnapshot.menu();
         }
 
-        String gameName = displayGameName(world.getGameModule());
         if (nativeStage != null) {
-            return PresenceSnapshot.stage(gameName, nativeStage.stage(), nativeStage.teamName());
+            return PresenceSnapshot.stage(gameName(mode, world, null), nativeStage.stage(), nativeStage.teamName());
         }
         String teamName = displayTeamName();
         if (mode == GameMode.SPECIAL_STAGE || mode == GameMode.SPECIAL_STAGE_RESULTS) {
-            return PresenceSnapshot.stage(gameName, specialStageName(mode), teamName);
+            return PresenceSnapshot.stage(gameName(mode, world, null), specialStageName(mode), teamName);
         }
         if (mode == GameMode.BONUS_STAGE
                 || (mode == GameMode.TITLE_CARD && gameLoop.isEnteringRecordedBonusStage())) {
-            return PresenceSnapshot.stage(gameName, bonusStageName(), teamName);
+            return PresenceSnapshot.stage(gameName(mode, world, null), bonusStageName(), teamName);
         }
 
-        String zoneName = world.getGameModule().getZoneRegistry()
-                .getZoneName(world.getCurrentZone());
+        var zones = world.getGameModule().getZoneRegistry();
+        String gameName = gameName(mode, world, zones);
+        String zoneName = zones.getZoneName(world.getCurrentZone());
         int actNumber = world.getApparentAct() + 1;
         LevelState levelState = resolveLevelState();
         String displayTime = levelState != null ? levelState.getDisplayTime() : null;
@@ -125,10 +126,17 @@ public final class RuntimePresenceSnapshotProvider implements PresenceSnapshotPr
         };
     }
 
-    private static String menuGameName(GameMode mode) {
+    private String gameName(GameMode mode, WorldSession world, com.openggf.game.ZoneRegistry zones) {
+        String mod = ModPresence.name(gameLoop, mode, world, zones);
+        return mod != null ? mod : displayGameName(world.getGameModule());
+    }
+
+    private String menuGameName(GameMode mode) {
         if (mode == GameMode.MASTER_TITLE_SCREEN || mode == GameMode.LEGAL_DISCLAIMER) {
             return null;
         }
+        String mod = ModPresence.name(gameLoop, mode, SessionManager.getCurrentWorldSession(), null);
+        if (mod != null) return mod;
         GameModule module = GameServices.currentOrBootstrapGameModule();
         return module != null ? displayGameName(module) : null;
     }

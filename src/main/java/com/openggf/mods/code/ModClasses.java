@@ -1,6 +1,7 @@
 package com.openggf.mods.code;
 
 import com.openggf.io.SnapshotModAssetRoot;
+import com.openggf.platform.HostModClasses;
 
 import java.io.Closeable;
 import java.io.IOException;
@@ -17,10 +18,7 @@ interface ModClasses extends Closeable {
      * owner's verified archive belong to it. No bytecode is loaded from the archive.
      */
     static ModClasses prelinked(ClassLoader app, SnapshotModAssetRoot archive) throws IOException {
-        Set<String> names = archive.validatedEntryNames().stream()
-                .filter(name -> name.endsWith(".class"))
-                .map(name -> name.substring(0, name.length() - ".class".length()).replace('/', '.'))
-                .collect(Collectors.toUnmodifiableSet());
+        Set<String> names = classNames(archive);
         return new ModClasses() {
             @Override public Class<?> loadClass(String binaryName) throws ClassNotFoundException {
                 if (!names.contains(binaryName)) throw new ClassNotFoundException(binaryName);
@@ -35,5 +33,31 @@ interface ModClasses extends Closeable {
 
             @Override public void close() { /* The application owns its loader. */ }
         };
+    }
+
+    /** A verified download in a loader of its own, which the host made from the archive's Android bytecode. */
+    static ModClasses downloaded(String mod, ClassLoader loader, SnapshotModAssetRoot archive) throws IOException {
+        Set<String> names = classNames(archive);
+        HostModClasses.open(mod, loader, names);
+        return new ModClasses() {
+            @Override public Class<?> loadClass(String binaryName) throws ClassNotFoundException {
+                if (!names.contains(binaryName)) throw new ClassNotFoundException(binaryName);
+                Class<?> type = Class.forName(binaryName, false, loader);
+                // The engine's loader is asked first, so a mod can never replace one of its classes.
+                if (!owns(type)) throw new ClassNotFoundException(binaryName);
+                return type;
+            }
+
+            @Override public boolean owns(Class<?> type) { return type.getClassLoader() == loader; }
+
+            @Override public void close() { HostModClasses.close(loader); }
+        };
+    }
+
+    private static Set<String> classNames(SnapshotModAssetRoot archive) throws IOException {
+        return archive.validatedEntryNames().stream()
+                .filter(name -> name.endsWith(".class"))
+                .map(name -> name.substring(0, name.length() - ".class".length()).replace('/', '.'))
+                .collect(Collectors.toUnmodifiableSet());
     }
 }

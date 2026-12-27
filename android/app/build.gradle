@@ -11,15 +11,31 @@ def keystorePath = setting('openggfKeystorePath', 'OPENGFF_KEYSTORE_PATH').orNul
 def catalogueUrl = setting('openggfCatalogueUrl', 'OPENGGF_CATALOGUE_URL').orElse('').get()
 def catalogueKey = setting('openggfCatalogueKey', 'OPENGGF_CATALOGUE_KEY').orElse('').get()
 def hasCatalogue = !catalogueUrl.isEmpty() || !catalogueKey.isEmpty()
+// OpenGGF's own signed mods. No released build sets these yet. Code keys and redirect hosts are comma-separated.
+def marketplace = ['Url', 'ListKey', 'CodeKeys', 'RedirectHosts'].collectEntries {
+    [it, providers.gradleProperty('openggfMarketplace' + it).orElse('').get()]
+}
+def hasMarketplace = marketplace.values().any { !it.isEmpty() }
+def hasFeed = hasCatalogue || hasMarketplace
+def checkedKey = { String key ->
+    java.security.KeyFactory.getInstance('Ed25519')
+            .generatePublic(new java.security.spec.X509EncodedKeySpec(key.decodeBase64())).encoded.encodeBase64().toString()
+}
+if (hasMarketplace) {
+    def location = new URI(marketplace.Url)
+    if (location.scheme != 'https' || !location.host || marketplace.ListKey.isEmpty() || marketplace.CodeKeys.isEmpty()) {
+        throw new GradleException('Supply a marketplace HTTPS directory, a list key and a code key together.')
+    }
+    marketplace.ListKey = checkedKey(marketplace.ListKey)
+    marketplace.CodeKeys = marketplace.CodeKeys.split(',').collect(checkedKey).join(',')
+}
 if (hasCatalogue) {
     def location = new URI(catalogueUrl)
     if (location.scheme != 'https' || !location.host || location.userInfo != null ||
             location.query != null || location.fragment != null || catalogueKey.isEmpty()) {
         throw new GradleException('Supply a catalogue HTTPS directory and a Base64 Ed25519 public key together.')
     }
-    def factory = java.security.KeyFactory.getInstance('Ed25519')
-    def key = factory.generatePublic(new java.security.spec.X509EncodedKeySpec(catalogueKey.decodeBase64()))
-    catalogueKey = key.encoded.encodeBase64().toString()
+    catalogueKey = checkedKey(catalogueKey)
 }
 
 android {
@@ -30,19 +46,22 @@ android {
     // Omit the desktop window icons bundled in the engine JAR.
     packaging.resources.excludes += 'icon/openggf-*.png'
     buildFeatures.buildConfig = true
-    sourceSets.main.java.srcDir(hasCatalogue ? 'src/catalogue/java' : 'src/offline/java')
+    sourceSets.main.java.srcDir(hasFeed ? 'src/catalogue/java' : 'src/offline/java')
 
     defaultConfig {
         applicationId 'com.openggf.android'
         minSdk 29
         targetSdk 37
         buildConfigField 'boolean', 'EXAMPLE_MODS', 'false'
-        if (hasCatalogue) {
+        if (hasFeed) {
+            marketplace.each { name, value ->
+                buildConfigField 'String', 'MARKETPLACE_' + name.toUpperCase(Locale.ROOT), groovy.json.JsonOutput.toJson(value)
+            }
             buildConfigField 'String', 'CATALOGUE_URL', groovy.json.JsonOutput.toJson(catalogueUrl)
             buildConfigField 'String', 'CATALOGUE_KEY', groovy.json.JsonOutput.toJson(catalogueKey)
         }
         versionCode setting('openggfVersionCode', 'OPENGFF_VERSION_CODE').orElse('1').get().toInteger()
-        versionName setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.8.20261226').get()
+        versionName setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.8.20261227').get()
     }
 
     lint {
@@ -65,6 +84,11 @@ android {
         }
     }
 
+    def trial = providers.gradleProperty('openggfPerfTrial').orElse('off').get()
+    if (!(trial in ['off', 'baseline', 'priority', 'adpf'])) {
+        throw new GradleException('openggfPerfTrial must be off, baseline, priority or adpf')
+    }
+    defaultConfig.buildConfigField 'String', 'PERF_TRIAL', '"off"'
     buildTypes {
         debug {
             applicationIdSuffix '.dev'
@@ -73,6 +97,7 @@ android {
         }
         localRelease {
             initWith debug
+            buildConfigField 'String', 'PERF_TRIAL', groovy.json.JsonOutput.toJson(trial)
             applicationIdSuffix '.dev'
             debuggable false
             signingConfig signingConfigs.debug
@@ -102,7 +127,7 @@ android {
         }
     }
 
-    if (hasCatalogue) {
+    if (hasFeed) {
         buildTypes.each { variant ->
             sourceSets.getByName(variant.name).manifest.srcFile('src/catalogue/AndroidManifest.xml')
         }
@@ -123,9 +148,14 @@ androidComponents.onVariants(androidComponents.selector().all()) { variant ->
     }
 }
 
+tasks.withType(Test).configureEach { useJUnitPlatform() }
+
 dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.3'
+
     // Android's platform Ed25519 signature provider requires API 33. Keep API 29 builds supported.
-    if (hasCatalogue) implementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
+    if (hasFeed) implementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
     debugImplementation files(engineJar)
     localReleaseImplementation files(engineJar)
     releaseImplementation files(engineJar)

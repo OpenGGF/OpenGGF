@@ -92,6 +92,7 @@ final class Effects {
     void clear() {
         bursts.clear();
         popups.clear();
+        shakeStrength = 0;
         shake = 0;
         flash = 0;
     }

@@ -820,7 +820,7 @@ public final class ObjectSolidContactController {
         // place instead of copying it into a second table.
         SolidContactResultMap perPlayer = new SolidContactResultMap();
         CollisionTrace trace = collisionTrace();
-        trace.onSolidCheckpointStart(instance.getClass().getSimpleName(), InitialObjectDispatchController.afterCallback(initialDispatch, instance.getX()), InitialObjectDispatchController.afterCallback(initialDispatch, instance.getY()));
+        trace.onSolidCheckpointStart(traceName(trace, instance), InitialObjectDispatchController.afterCallback(initialDispatch, instance.getX()), InitialObjectDispatchController.afterCallback(initialDispatch, instance.getY()));
         // One call's registers for every participant: the helper resolves P1,
         // then P2 and the extension sidekicks, from the same d1-d4.
         resolveCheckpointForPlayer(instance, player, perPlayer, compatibilityCallbacks, registers);
@@ -904,9 +904,14 @@ public final class ObjectSolidContactController {
         CollisionTrace trace = collisionTrace();
         String playerLabel = player.isCpuControlled() ? "sidekick" : "main";
         PlayerSolidContactResult result = perPlayer.get(player);
-        trace.onSolidCheckpointResult(instance.getClass().getSimpleName(), playerLabel,
+        trace.onSolidCheckpointResult(traceName(trace, instance), playerLabel,
                 result.kind().name(), result.standingNow(), result.standingLastFrame());
         currentPlayer = null;
+    }
+
+    /** Android rebuilds a class's simple name on every call, so ordinary play does not ask for it. */
+    private static String traceName(CollisionTrace trace, ObjectInstance instance) {
+        return trace == NoOpCollisionTrace.INSTANCE ? "" : instance.getClass().getSimpleName();
     }
 
     private CollisionTrace collisionTrace() {

@@ -10,6 +10,7 @@ import com.openggf.platform.PcmDevice;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.PlatformHost;
+import com.openggf.platform.PickedModPackage;
 import com.openggf.platform.StorageLocations;
 import com.openggf.platform.VorbisDecoder;
 import com.openggf.platform.text.FontShaper;
@@ -20,14 +21,44 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
-final class AndroidHost implements PlatformHost {
+final class AndroidHost implements PlatformHost, com.openggf.platform.PerformanceReport.Host {
+    private AudioTrackDevice liveDevice;
+    private Boolean savedReport;
+
+    @Override public AndroidPerformance openReport() {
+        return new AndroidPerformance(application, session, () -> liveDevice == null ? 0 : liveDevice.underrunCount(),
+                () -> savedReport = true);
+    }
+
+    @Override public boolean reportSaved() {
+        if (savedReport == null) savedReport = ReportProvider.latest(application) != null;
+        return savedReport;
+    }
+    @Override public com.openggf.platform.PerformanceReport.ShareOffer pauseOffer() {
+        return ReportProvider.OFFER;
+    }
+    @Override public void shareReport() { session.withActivity(ReportProvider::share); }
+
     private final AndroidSession session;
     private final Application application;
+    private AndroidDiagnostics diagnostics;
+
+    AndroidDiagnostics startDiagnostics(long created) {
+        if (!"off".equals(BuildConfig.PERF_TRIAL)) {
+            diagnostics = new AndroidDiagnostics(session, application, created);
+        }
+        return diagnostics;
+    }
+
+    @Override public AndroidDiagnostics diagnostics() { return diagnostics; }
     private final StorageLocations storage;
     private final CatalogueFeed catalogue = AndroidCatalogue.configured();
+    private final MarketplaceFeed marketplace = AndroidCatalogue.marketplace();
+    private final DownloadedCode downloadedCode;
     private final AtomicReference<Consumer<List<Path>>> pickerResult = new AtomicReference<>();
     private final SharedPreferences touchSettings;
     private volatile VorbisPcmCache vorbisPcmCache;
@@ -36,6 +67,7 @@ final class AndroidHost implements PlatformHost {
     AndroidHost(AndroidSession session, Application application) {
         this.session = session;
         this.application = application;
+        downloadedCode = new DownloadedCode(application.getCodeCacheDir());
         Path files = application.getFilesDir().toPath();
         try {
             // Android 10 aliases /data/user/0 to /data/data. Resolve only the OS-owned
@@ -68,8 +100,13 @@ final class AndroidHost implements PlatformHost {
 
     @Override public StorageLocations storage() { return storage; }
     @Override public CatalogueFeed catalogueFeed() { return catalogue; }
+    @Override public MarketplaceFeed marketplaceFeed() { return marketplace; }
+    @Override public ClassLoader modClasses(String sha256, byte[] code) throws IOException {
+        return downloadedCode.load(sha256, code);
+    }
     @Override public HostCapabilities capabilities() {
-        return new HostCapabilities(false, false, false, BuildConfig.EXAMPLE_MODS, false, false, true, catalogue != null);
+        return new HostCapabilities(false, false, false, BuildConfig.EXAMPLE_MODS, false, false, true,
+                catalogue != null || marketplace != null);
     }
     @Override public void touchPulse() {
         session.withActivity(MainActivity::touchPulse);
@@ -105,7 +142,18 @@ final class AndroidHost implements PlatformHost {
         return new AndroidWindow(session, application, events);
     }
     @Override public PcmDevice openPcmDevice(boolean isolated) {
-        return new AudioTrackDevice(application, session.ui);
+        var device = new AudioTrackDevice(application, session.ui);
+        if (!isolated) liveDevice = device;
+        return device;
+    }
+
+    final ModPackagePicker packages = new ModPackagePicker();
+
+    @Override public CompletableFuture<PickedModPackage> pickModPackage() {
+        var selection = packages.begin();
+        session.withActivity(activity -> packages.open(activity, selection),
+                () -> packages.finish(selection.code(), application, null));
+        return selection.result();
     }
 
     @Override public boolean pickGameFiles(boolean folder, Consumer<List<Path>> result) {

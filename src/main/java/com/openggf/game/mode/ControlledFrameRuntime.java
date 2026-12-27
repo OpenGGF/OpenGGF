@@ -15,7 +15,7 @@ public final class ControlledFrameRuntime {
 
     public static GameplayFrameController controller(GameplayModeContext context) {
         return context == null || !context.isGameplayRuntimeReady() ? null
-                : context.getWorldSession().getGameModule().gameplayFrameController();
+                : context.resolveFrameController();
     }
 
     public static LevelFrameResult step(GameplayModeContext context, InputHandler input,

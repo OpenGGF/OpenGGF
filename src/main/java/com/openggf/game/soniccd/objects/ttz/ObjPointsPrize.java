@@ -12,7 +12,6 @@ import java.util.List;
  * The points sprite a prize switch makes, object $41 ({@code PointsPrizeObject}, objects/r4/prize.asm:470-512): it rises
  * from {@code -$300} with gravity {@code $18} and deletes itself when it turns downward.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjPointsPrize extends TtzObject implements ObjectVisualFacing.NonDirectional,
         SpawnRewindRecreatable {
     static final int TILE = 0x036E;

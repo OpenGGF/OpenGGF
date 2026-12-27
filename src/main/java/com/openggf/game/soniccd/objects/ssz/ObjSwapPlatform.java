@@ -15,7 +15,6 @@ import com.openggf.level.objects.ReevaluatingSolidObject;
  * so it is never drawn (the platform piece is frame 1). The routine ends in {@code CheckObjectDespawn}
  * (:32-33). Acts 1 and 2 place it as $35 (r7/object_index_1_2.asm slot $34) and act 3 as well.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjSwapPlatform extends SszObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
     /** oVar2A: SolidObject reported a top or bottom contact on the last layer-set frame. */
     private boolean touching;

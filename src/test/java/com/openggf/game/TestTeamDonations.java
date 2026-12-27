@@ -35,6 +35,8 @@ import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.HeadlessGameBoot;
+import com.openggf.game.palette.PaletteWriteSupport;
+import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -118,6 +120,29 @@ class TestTeamDonations {
                 assertSame(request, portraits.request(game, key));
             }
         }
+    }
+
+    @Test
+    void sonic1PortraitIsTheSameFromBothRetailRevisions() throws Exception {
+        String rev00 = System.getProperty("sonic1.rev00.rom.path");
+        assumeTrue(rev00 != null, "Sonic 1 REV00 cartridge");
+        var config = GameServices.configuration();
+        var expected = sonic1Portrait(config);
+        config.setSessionOverride(RomGame.S1.configurationKey(), rev00);
+        var icon = sonic1Portrait(config);
+        assertNotNull(icon, "REV00 keeps its life icon at its own address");
+        for (int tile = 0; tile < 4; tile++) {
+            for (int pixel = 0; pixel < 64; pixel++) {
+                assertEquals(expected.tiles()[tile].getPixel(pixel % 8, pixel / 8),
+                        icon.tiles()[tile].getPixel(pixel % 8, pixel / 8), "tile " + tile + " pixel " + pixel);
+            }
+        }
+    }
+
+    private static com.openggf.game.internal.DonorLifeArt.Portrait sonic1Portrait(
+            com.openggf.configuration.SonicConfigurationService config) throws Exception {
+        return new TeamPortraits(config, com.openggf.data.RomImageCatalogue.forCurrentWorkingDirectory(config))
+                .request(GameId.S1, CharacterKey.SONIC).get(30, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     @Test
@@ -327,6 +352,28 @@ class TestTeamDonations {
             assertEquals(com.openggf.sprites.playable.SuperState.SUPER, controller.getState());
             assertEquals(scripts.getScriptCount(), player.getAnimationSet().getScriptCount());
         }
+    }
+
+    /** The level's own Sonic colours also draw the lives icon, whichever sheet or moves the player has. */
+    @ParameterizedTest
+    @ValueSource(strings = {"s3k", "s3k+sprites=s1", "s3k+moves=s2"})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void theAngelIslandIntroHandsBackTheLevelsSonicColours(String choices) {
+        GameServices.configuration().setSessionOverride(SonicConfiguration.S3K_SKIP_INTROS, false);
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic"), choices);
+        var normal = sonicBlues();
+        for (int i = 0; i < 1_200 && sonicBlues().equals(normal); i++) fixture.stepIdleFrames(1);
+        assertNotEquals(normal, sonicBlues(), "the intro turns Sonic gold");
+        for (int i = 0; i < 1_200 && AizPlaneIntroInstance.getActiveIntroInstance() != null; i++) fixture.stepIdleFrames(1);
+        assertNull(AizPlaneIntroInstance.getActiveIntroInstance(), "the intro ends");
+        fixture.stepIdleFrames(60);
+        assertEquals(normal, sonicBlues());
+    }
+
+    private static List<Integer> sonicBlues() {
+        var line = GameServices.level().getCurrentLevel().getPalette(0);
+        return java.util.stream.IntStream.rangeClosed(2, 4)
+                .mapToObj(i -> PaletteWriteSupport.segaWordFromColor(line.getColor(i))).toList();
     }
 
     @Test

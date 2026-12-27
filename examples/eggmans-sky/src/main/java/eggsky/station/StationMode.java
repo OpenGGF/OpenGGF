@@ -277,7 +277,7 @@ public final class StationMode implements Mode {
                     if (done != null) {
                         g.banner(VoiceLine.MISSION_COMPLETE, g.t("station.jobs.complete.title"), done, 0xFF80FF80);
                         g.sound.sfx(Sound.PERFECT);
-                    } else if (Missions.active(p) != null) {
+                    } else if (Missions.active(p) != null && !Missions.complete(g, Missions.active(p))) {
                         g.toast(VoiceLine.MISSION_INCOMPLETE, g.t("station.jobs.incomplete"), Ui.RED);
                         g.sound.sfx(Sound.ERROR, 4);
                     }

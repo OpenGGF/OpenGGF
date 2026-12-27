@@ -126,6 +126,24 @@ def shader_failures(bundle, work):
     return failures
 
 
+def catalog_failures(bundle):
+    failures = {}
+    with ZipFile(bundle) as archive:
+        names = set(archive.namelist())
+        raw = sorted(name for name in names
+                     if name == "i18n/catalogs.list"
+                     or (name.startswith("i18n/") and name.endswith(".arb")))
+        for name in raw:
+            failures[f"catalog raw {name}"] = (
+                "Android package must carry packed i18n/catalogs.json, not raw editable catalogs"
+            )
+        if "i18n/openggf-host-catalog.list" in names and "i18n/catalogs.json" not in names:
+            failures["catalog missing i18n/catalogs.json"] = (
+                "Android package with host catalog marker is missing packed i18n/catalogs.json"
+            )
+    return failures
+
+
 def compare_exceptions(failures, exceptions):
     if any(not isinstance(reason, str) or not reason.strip() for reason in exceptions.values()):
         raise ValueError("Every portability exception requires a reason")
@@ -181,6 +199,7 @@ def inspect_bundle(apk, min_api, inventory):
         failures = api_failures(references, work, min_api)
         failures.update(dependency_failures(references, guarded_dex))
         failures.update(shader_failures(apk or JAR, work))
+        failures.update(catalog_failures(apk or JAR))
     if not apk:
         # Only the unshrunk engine must retain every optional desktop font signature.
         missing = sorted(guarded_dex - {" ".join(ref) for ref in references})

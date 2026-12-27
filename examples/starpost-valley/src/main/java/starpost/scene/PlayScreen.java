@@ -80,6 +80,15 @@ public final class PlayScreen implements Screen {
         return out;
     }
 
+    /** Native town actions use the same live dig spots as the farm. */
+    public starpost.museum.DigSpot valleyDigAt(Game game, int x) {
+        for (Actor actor : actors) {
+            if (actor instanceof starpost.museum.DigSpot spot && spot.view() == Actor.VALLEY
+                    && Math.abs(spot.x() - x) <= spot.reach() && spot.live(game)) return spot;
+        }
+        return null;
+    }
+
     /** The action button near an actor: the nearest one within reach gets it. */
     private boolean interact(Shell shell, int view, float x, float y) {
         Actor best = null;

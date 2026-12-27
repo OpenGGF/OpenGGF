@@ -101,16 +101,10 @@ public final class CczObjectArt {
         art.zoneArt(CczObjectArt.class, () -> new CczObjectArt(art.payload())).registerAll(art, art.image(), art.image().reader());
     }
 
-    /** The renderer key of a sheet for the camera's section, or {@code null} when it is not loaded. */
-    public static String key(CdObjectArtProvider art, String kind, int tileWord, int cameraX) {
+    /** The renderer key of a sheet in the level's chosen section, or {@code null} when it is not loaded. */
+    public static String key(CdObjectArtProvider art, String kind, int tileWord) {
         CczObjectArt state = art == null ? null : art.zoneArt(CczObjectArt.class);
-        return state == null ? null : state.sheets.get(index(kind, tileWord, state.section(cameraX)));
-    }
-
-    /** The camera's section ({@code SectionRanges}, Section Art Load.asm:11-17); 0 before art is loaded. */
-    public static int section(CdObjectArtProvider art, int cameraX) {
-        CczObjectArt state = art == null ? null : art.zoneArt(CczObjectArt.class);
-        return state == null ? 0 : state.section(cameraX);
+        return state == null ? null : state.sheets.get(index(kind, tileWord, art.section()));
     }
 
     /** An animator over one of the Collision Chaos script tables, or {@code null} where the stage has none. */
@@ -146,6 +140,7 @@ public final class CczObjectArt {
             vram.loadPlc(stage, stageEntry.plcLists(), TITLE_CARD_PLC);
             sectionVram.add(vram);
         }
+        art.useSections(sectionVram, this::section);
         int act = loaded.name().charAt(2) - '1';
         sheet(art, reader, INTRO_SPIKES, "introSpikesMappings", INTRO_SPIKES_TILE, -1);
         sheet(art, reader, METAL_SONIC, "metalSonicMappings", METAL_SONIC_TILE, INTRO_PLC);

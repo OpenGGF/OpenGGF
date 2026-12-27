@@ -285,7 +285,7 @@ public class GameLoop {
                 this::doEnterLevelSelectFromTitleScreen, this::startLevelFromTitleScreenImmediate,
                 this::publishNativeGameplayMode, () -> inputHandler, () -> currentGameMode);
         this.liveRewindManager = new LiveRewindManager(
-                configService, audioManager, () -> currentGameMode);
+                configService, audioManager, () -> currentGameMode, this::isRewindBlocked);
         this.liveRewindBoundaryReporter = new GameLoopRewindBoundaryReporter(
                 liveRewindManager, () -> TraceSessionLauncher.active() == null);
         this.levelIterationAdmission = new LevelIterationAdmissionController(context ->
@@ -349,9 +349,11 @@ public class GameLoop {
         installLiveRewindBoundaryReporter();
     }
 
+    private final java.util.function.Supplier<InputHandler> inputHandlerSupplier = this::getInputHandler;
+
     void refreshRuntimeBindings() {
         GameplayModeContext currentGameplayMode = resolveGameplayModeContext();
-        liveRewindManager.bindOwner(TraceSessionLauncher.active() == null
+        liveRewindManager.refreshOwner(TraceSessionLauncher.active() == null
                         ? (suspension.parked() ? suspension.parkedOwner() : currentGameplayMode) : null,
                 suspension.parked(), currentGameMode);
         if (currentGameplayMode == null || !currentGameplayMode.isGameplayRuntimeReady()) {
@@ -379,7 +381,7 @@ public class GameLoop {
         }
         this.gameplayMode = currentGameplayMode;
         this.spriteManager = currentGameplayMode.getSpriteManager();
-        com.openggf.sprites.managers.SpriteManagerInternalAccess.bindLevelEntryController(spriteManager, this::getInputHandler);
+        com.openggf.sprites.managers.SpriteManagerInternalAccess.bindLevelEntryController(spriteManager, inputHandlerSupplier);
         this.camera = currentGameplayMode.getCamera();
         this.timerManager = currentGameplayMode.getTimerManager();
         this.levelManager = currentGameplayMode.getLevelManager();
@@ -2309,7 +2311,7 @@ public class GameLoop {
                 || GameLoopLevelDemo.find(currentGameMode, levelManager) != null;
     }
 
-    private boolean protectedInputSession() {
+    boolean protectedInputSession() {
         return demoOwnsInput() || TraceSessionLauncher.active() != null
                 || playbackDebugManager.hasActiveOrScheduledSession()
                 || userRecordingSessionLauncher.hasActiveRecordingSession();
@@ -2536,6 +2538,10 @@ public class GameLoop {
     /** Gameplay teardown shared by the master-title return and a hosted run's scene return. */
     void tearDownGameplayForReturn() {
         escapeToMasterTitleController.reset();
+        // A parked visit can resume. A discarded one must never release into the next game.
+        titleCardLifecycle.destination(PostTitleCardDestination.LEVEL);
+        bonusSession.retireForSessionReset();
+        endingSession.retireForSessionReset();
         levelIterationAdmission.reset();
         userRecordingSessionLauncher.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
         userRecordingSessionLauncher.endPlaybackSession();

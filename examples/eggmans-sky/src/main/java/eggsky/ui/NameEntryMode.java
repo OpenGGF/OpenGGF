@@ -34,7 +34,7 @@ public final class NameEntryMode implements Mode {
 
     @Override
     public void enter(Game g) {
-        text.append(g.displayName(planet.spec).toUpperCase());
+        text.append(g.displayName(planet.spec).toUpperCase(java.util.Locale.ROOT));
     }
 
     @Override

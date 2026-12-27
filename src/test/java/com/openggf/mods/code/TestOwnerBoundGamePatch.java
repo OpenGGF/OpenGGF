@@ -564,6 +564,9 @@ public class TestOwnerBoundGamePatch {
     public interface BridgeBinding { String bind(Object adapter, String owner, String localKey); }
     public interface PatchOwnershipBinding { GamePatch wrap(String owner,GamePatch patch,ModFaultBoundary boundary); }
     public interface StandaloneOwnershipBinding { GameModule wrap(String owner,GameModule module,ModFaultBoundary boundary); }
+    public interface ProviderProjection {
+        java.lang.reflect.InvocationHandler apply(java.lang.reflect.InvocationHandler dispatch, Object source, String owner);
+    }
     public interface CallbackConstruction {
         com.openggf.mods.runtime.OwnerBoundCallbacks create(String owner, ModFaultBoundary boundary, int limit,
                 java.util.Map<String,RewindSnapshottable<?>> adapters);
@@ -582,8 +585,7 @@ public class TestOwnerBoundGamePatch {
         public static PatchOwnershipBinding hiddenPatchOwner() { return com.openggf.mods.runtime.OwnerBoundGamePatch::wrap; }
         public static StandaloneOwnershipBinding hiddenStandaloneOwner() { return com.openggf.mods.runtime.OwnerBoundGamePatch::wrapStandaloneRewinds; }
         public static CallbackConstruction hiddenCallbacks() { return com.openggf.mods.runtime.OwnerBoundCallbacks::new; }
-        public static java.util.function.BiFunction<java.lang.reflect.InvocationHandler,Object,
-                java.lang.reflect.InvocationHandler> hiddenProviderProjection() {
+        public static ProviderProjection hiddenProviderProjection() {
             return com.openggf.game.internal.NativeProviderDispatch::authenticate;
         }
         public static java.util.function.Predicate<Object> hiddenTitleWorldProof() {
@@ -655,11 +657,9 @@ public class TestOwnerBoundGamePatch {
             assertDoesNotThrow(()->enginePatchOwner.wrap("engine-known",patch(base->base),fixture().boundary()));
             StandaloneOwnershipBinding engineStandaloneOwner=com.openggf.mods.runtime.OwnerBoundGamePatch::wrapStandaloneRewinds;
             assertDoesNotThrow(()->engineStandaloneOwner.wrap("engine-known",new com.openggf.game.sonic2.Sonic2GameModule(),fixture().boundary()));
-            @SuppressWarnings("unchecked") var hiddenProjection=(java.util.function.BiFunction<
-                    java.lang.reflect.InvocationHandler,Object,java.lang.reflect.InvocationHandler>)
-                    probe.getMethod("hiddenProviderProjection").invoke(null);
+            var hiddenProjection = (ProviderProjection) probe.getMethod("hiddenProviderProjection").invoke(null);
             assertThrows(SecurityException.class, () -> hiddenProjection.apply((proxy,method,args) -> null,
-                    new com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager()));
+                    new com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager(), "forged-owner"));
             @SuppressWarnings("unchecked") var hiddenTitleProof=(java.util.function.Predicate<Object>)
                     probe.getMethod("hiddenTitleWorldProof").invoke(null);
             assertThrows(SecurityException.class,()->hiddenTitleProof.test(new com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager()));

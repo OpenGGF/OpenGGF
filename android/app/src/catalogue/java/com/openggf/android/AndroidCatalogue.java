@@ -6,20 +6,36 @@ import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters;
 import org.bouncycastle.crypto.signers.Ed25519Signer;
 
 import java.util.Base64;
+import java.util.Set;
+import java.util.function.BiPredicate;
 
-/** Build-time pin. Use a verifier local to the request, without modifying the system provider list. */
+/** Build-time pins. Use a verifier local to the request, without modifying the system provider list. */
 final class AndroidCatalogue {
     private AndroidCatalogue() { }
 
     static PlatformHost.CatalogueFeed configured() {
+        return BuildConfig.CATALOGUE_URL.isEmpty() ? null
+                : new PlatformHost.CatalogueFeed(BuildConfig.CATALOGUE_URL, signedBy(BuildConfig.CATALOGUE_KEY));
+    }
+
+    static PlatformHost.MarketplaceFeed marketplace() {
+        if (BuildConfig.MARKETPLACE_URL.isEmpty()) return null;
+        String hosts = BuildConfig.MARKETPLACE_REDIRECTHOSTS;
+        BiPredicate<byte[], byte[]> code = (message, signature) -> false;
+        for (String key : BuildConfig.MARKETPLACE_CODEKEYS.split(",")) code = code.or(signedBy(key));
+        return new PlatformHost.MarketplaceFeed(BuildConfig.MARKETPLACE_URL,
+                hosts.isEmpty() ? Set.of() : Set.of(hosts.split(",")), signedBy(BuildConfig.MARKETPLACE_LISTKEY), code);
+    }
+
+    private static BiPredicate<byte[], byte[]> signedBy(String key) {
         // Gradle has already parsed and re-encoded this exact SPKI with the Ed25519 key factory.
-        var spki = SubjectPublicKeyInfo.getInstance(Base64.getDecoder().decode(BuildConfig.CATALOGUE_KEY));
+        var spki = SubjectPublicKeyInfo.getInstance(Base64.getDecoder().decode(key));
         var pin = new Ed25519PublicKeyParameters(spki.getPublicKeyData().getOctets());
-        return new PlatformHost.CatalogueFeed(BuildConfig.CATALOGUE_URL, (message, signature) -> {
+        return (message, signature) -> {
             var verifier = new Ed25519Signer();
             verifier.init(false, pin);
             verifier.update(message, 0, message.length);
             return verifier.verifySignature(signature);
-        });
+        };
     }
 }

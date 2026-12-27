@@ -35,6 +35,13 @@ public interface PcmDevice {
 
     QueueState update();
 
+    /**
+     * Stream focus loss retires native PCM and requests the same for the software queue.
+     * Return true throughout the interruption and once if it ended between pumps.
+     * Accepted frames remain in the consumed coordinate until an explicit flush.
+     */
+    default boolean discardInterruptedStream() { return false; }
+
     default boolean supportsPlaybackRate() { return false; }
 
     default void setPlaybackRate(double ratio) {

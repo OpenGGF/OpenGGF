@@ -883,6 +883,69 @@ class TestAudioPresentationSnapshotParity {
         assertEquals(expected.ringLeft(), actual.ringLeft());
     }
 
+    /** Sonic 2 unpacks a song for some frames before it plays; a rewind may end inside that time. */
+    @Test
+    void aRewindIntoTheLoadTimeOfASongReplaysWhatFollowed() {
+        var unpacking = new com.openggf.audio.smps.SmpsLoadReadiness() {
+            @Override public boolean immediate() { return false; }
+            @Override public int compressedByteCount() { return 1; }
+            @Override public int workUnitCount() { return 1; }
+            @Override public long minimumTStates(Context context) { return 10_000_000; }
+            @Override public Work begin(Context context) { return resume(context, minimumTStates(context)); }
+            @Override public Work resume(Context context, long remaining) {
+                return new Work() {
+                    @Override public boolean ready() { return false; }
+                    @Override public boolean advanceOnePresentation() { return false; }
+                    @Override public long remainingTStates() { return remaining; }
+                    @Override public Work copy() { return this; }
+                };
+            }
+            @Override public String provenance() { return "test-unpacking"; }
+        };
+        var music = new AudioTestFixtures.StubSmpsData("slow-music");
+        music.setId(0x81);
+        var loader = new com.openggf.audio.smps.SmpsLoader() {
+            @Override public AbstractSmpsData loadMusic(int id) { return id == 0x81 ? music : null; }
+            @Override public com.openggf.audio.smps.LoadedSmpsMusic loadMusicWithReadiness(int id) {
+                return id == 0x81 ? new com.openggf.audio.smps.LoadedSmpsMusic(music, unpacking) : null;
+            }
+            @Override public AbstractSmpsData loadSfx(int id) { return null; }
+            @Override public AbstractSmpsData loadSfx(String name) { return null; }
+            @Override public com.openggf.audio.smps.DacData loadDacData() {
+                return new AudioTestFixtures.StubSmpsLoader().loadDacData();
+            }
+        };
+        installAudio(audio, new AudioTestFixtures.StubAudioProfile(loader) {
+            @Override public com.openggf.audio.smps.SmpsSequencerConfig getSequencerConfig() {
+                return com.openggf.game.sonic2.audio.Sonic2SmpsSequencerConfig.CONFIG;
+            }
+            @Override public String presentationGameId() { return "s2"; }
+            @Override public AudioRequestService createAudioRequestService() {
+                return new com.openggf.game.sonic2.audio.Sonic2AudioProfile().createAudioRequestService();
+            }
+        });
+        audio.setRom(new Rom());
+        AudioKeyframeStore keyframes = new AudioKeyframeStore();
+        audio.beginCommandTimelineFrame(10);
+        audio.playMusic(0x81);
+        audio.presentFrame(PresentationMode.FORWARD);
+        keyframes.capture(10, audio);
+        AudioLogicalSnapshot loading = audio.captureLogicalSnapshot();
+        assertTrue(loading.presentation().smpsLogical().pendingService().readinessProvenance()
+                .startsWith(unpacking.provenance()));
+        audio.beginCommandTimelineFrame(11);
+        audio.resetRingSound();
+        audio.presentFrame(PresentationMode.FORWARD);
+
+        audio.beginReverseAudioPresentation();
+        assertEquals(1, keyframes.replayToLogicalState(audio, 11));
+        assertTrue(audio.commitDeferredReverseLogicalRestore());
+        audio.endReverseAudioPresentation();
+
+        assertEquals(loading.presentation().activeMusic(),
+                audio.captureLogicalSnapshot().presentation().activeMusic());
+    }
+
     @Test
     void heldReplayUsesPresentationStateWhileTheSourceBackendStaysIdle() {
         AudioTestFixtures.StubSmpsLoader loader =

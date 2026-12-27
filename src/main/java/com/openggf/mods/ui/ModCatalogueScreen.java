@@ -274,7 +274,7 @@ final class ModCatalogueScreen {
 
     private void paragraph(String value) { lines.addAll(MenuStyle.wrap(value, COPY, COMPACT)); }
 
-    private static String size(long bytes) {
+    static String size(long bytes) {
         if (bytes >= (1 << 20) && bytes % (1 << 20) == 0)
             return UiMessages.text("menu.mods.catalogue.megabytes", Map.of("amount", bytes >> 20));
         return UiMessages.text("menu.mods.catalogue.size", Map.of("amount", (bytes + 1023) / 1024));
@@ -333,16 +333,20 @@ final class ModCatalogueScreen {
         image = null;
         start(Action.PREVIEW, () -> {
             PixelImage decoded = client.preview(requested, cached);
-            byte[] rgba = new byte[decoded.pixels().length * 4];
-            int dest = 0;
-            for (int argb : decoded.pixels()) {
-                rgba[dest++] = (byte) (argb >> 16);
-                rgba[dest++] = (byte) (argb >> 8);
-                rgba[dest++] = (byte) argb;
-                rgba[dest++] = (byte) (argb >> 24);
-            }
-            return new Completion(client.shelf(cached), new Image(decoded.getWidth(), decoded.getHeight(), rgba), false);
+            return new Completion(client.shelf(cached), image(decoded), false);
         });
+    }
+
+    static Image image(PixelImage decoded) {
+        byte[] rgba = new byte[decoded.pixels().length * 4];
+        int dest = 0;
+        for (int argb : decoded.pixels()) {
+            rgba[dest++] = (byte) (argb >> 16);
+            rgba[dest++] = (byte) (argb >> 8);
+            rgba[dest++] = (byte) argb;
+            rgba[dest++] = (byte) (argb >> 24);
+        }
+        return new Image(decoded.getWidth(), decoded.getHeight(), rgba);
     }
 
     private void execute(Action action) {
@@ -552,6 +556,7 @@ final class ModCatalogueScreen {
             case MUSIC -> UiMessages.text("menu.mods.catalogue.music");
             case RESKIN -> UiMessages.text("menu.mods.catalogue.reskins");
             case CAMPAIGN -> UiMessages.text("menu.mods.catalogue.campaigns");
+            case GAME, CHALLENGE, CHARACTER -> throw new IllegalArgumentException("Not a data pack");
         };
     }
 
@@ -576,6 +581,7 @@ final class ModCatalogueScreen {
             case MUSIC -> MenuChrome.Icon.PLAY;
             case RESKIN -> MenuChrome.Icon.PUZZLE;
             case CAMPAIGN -> MenuChrome.Icon.GLOBE;
+            case GAME, CHALLENGE, CHARACTER -> throw new IllegalArgumentException("Not a data pack");
         };
         int iconScale = Math.min(4, Math.max(1, (cardHeight() - 10) / MenuChrome.ICON_SIZE));
         text.icon(icon, ICON_CENTRE - MenuChrome.ICON_SIZE * iconScale / 2, y + 6, iconScale, Tone.INFO);

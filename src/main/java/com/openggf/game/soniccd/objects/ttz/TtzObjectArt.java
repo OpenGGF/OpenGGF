@@ -151,10 +151,10 @@ public final class TtzObjectArt {
         state.registerAll(art, art.image());
     }
 
-    /** The renderer key of a sheet for the camera's section, or {@code null} when not loaded. */
-    public static String key(CdObjectArtProvider art, String kind, int tileWord, int cameraX) {
+    /** The renderer key of a sheet in the level's chosen section, or {@code null} when not loaded. */
+    public static String key(CdObjectArtProvider art, String kind, int tileWord) {
         TtzObjectArt state = art == null ? null : art.zoneArt(TtzObjectArt.class);
-        return state == null ? null : state.sheets.get(index(kind, tileWord, state.section(cameraX)));
+        return state == null ? null : state.sheets.get(index(kind, tileWord, art.section()));
     }
 
     /** An animator over one of the stage's script tables, or {@code null} before art is loaded. */
@@ -188,6 +188,7 @@ public final class TtzObjectArt {
             vram.loadPlc(stage, stageEntry.plcLists(), TITLE_CARD_PLC);
             sectionVram.add(vram);
         }
+        art.useSections(sectionVram, this::section);
         for (var shape : ObjVerticalMoveBlock.Shape.values()) {
             add(art, shape.sheet, TtzObjectCatalogue.offset(loaded, shape.mappingColumn), ObjVerticalMoveBlock.TILE);
         }
@@ -232,11 +233,5 @@ public final class TtzObjectArt {
         int section = 0;
         while (section < sectionBounds.length - 1 && (cameraX & 0xFFFF) >= sectionBounds[section]) section++;
         return Math.min(section, Math.max(0, sectionVram.size() - 1));
-    }
-
-    /** The camera's section; 0 before art is loaded. */
-    public static int section(CdObjectArtProvider art, int cameraX) {
-        TtzObjectArt state = art == null ? null : art.zoneArt(TtzObjectArt.class);
-        return state == null ? 0 : state.section(cameraX);
     }
 }

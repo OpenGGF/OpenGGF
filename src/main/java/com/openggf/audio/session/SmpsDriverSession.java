@@ -625,7 +625,7 @@ public final class SmpsDriverSession implements AutoCloseable {
             SmpsSessionProfileFingerprint profile,
             SmpsDriverSessionConfiguration configuration) {
         ownerThread = configuration.presentationOwner() != null
-                ? configuration.presentationOwner() : Thread.currentThread();
+                ? configuration.presentationOwner() : com.openggf.audio.presentation.AudioPresentationHandover.currentOwner();
         SmpsPhysicalDevice.Settings resolvedSettings =
                 Objects.requireNonNull(settings, "settings");
         this.policy = Objects.requireNonNull(policy, "policy");
@@ -2655,7 +2655,7 @@ public final class SmpsDriverSession implements AutoCloseable {
     }
 
     private void requireOwnerThread() {
-        if (Thread.currentThread() != ownerThread) {
+        if (com.openggf.audio.presentation.AudioPresentationHandover.currentOwner() != ownerThread) {
             throw new IllegalStateException(
                     "SMPS driver session accessed off its owner thread");
         }

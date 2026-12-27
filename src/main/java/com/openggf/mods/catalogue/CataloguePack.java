@@ -20,6 +20,7 @@ import com.openggf.mods.ModManifestException;
 import com.openggf.mods.ModManifestParser;
 import com.openggf.mods.ModMessageCatalog;
 import com.openggf.mods.ModType;
+import com.openggf.mods.VersionOperator;
 import com.openggf.mods.catalogue.ModCatalogue.Kind;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 import com.openggf.mods.code.ModCampaignDefinition;
@@ -28,7 +29,9 @@ import com.openggf.mods.code.ModLevelDefinition;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import static com.openggf.mods.DefaultModRepositoryScanner.MANIFEST_PATH;
 
@@ -54,21 +57,33 @@ public final class CataloguePack {
         return validate(assets, Check.INSTALL).release();
     }
 
+    /** Our own mods may contain code, so nothing in the package says what kind it is. */
+    public static Release inspectOfficial(PackedModAssetRoot assets, Kind kind) throws IOException {
+        return validate(assets, Check.INSTALL, java.util.Objects.requireNonNull(kind)).release();
+    }
+
     enum Check { INSTALL, BOOT }
     record Validated(Release release, ModManifest manifest) { }
 
     static Validated validate(PackedModAssetRoot assets, Check check) throws IOException {
+        return validate(assets, check, null);
+    }
+
+    /** @param official the signed kind when the package may contain code, otherwise null */
+    static Validated validate(PackedModAssetRoot assets, Check check, Kind official) throws IOException {
         try {
             ModManifest manifest = new ModManifestParser(LIMITS).parse(
                     assets.readBounded(MANIFEST_PATH, LIMITS.maxMetadataBytes()));
-            if (manifest.type() != ModType.PATCH || manifest.entrypoint() != null
-                    || manifest.insertAfter() != null || !manifest.dependencies().isEmpty())
-                throw new IOException("Catalogue packs must be self-contained data-only patches");
+            if (manifest.type() != ModType.PATCH || official == null && manifest.entrypoint() != null
+                    || manifest.insertAfter() != null || official == null && !manifest.dependencies().isEmpty())
+                throw new IOException(official == null ? "Catalogue packs must be self-contained data-only patches"
+                        : "Official mods must be patches");
+            requires(manifest);
 
             var allowed = new HashSet<>(Set.of(MANIFEST_PATH, "LICENSE", "README.md"));
-            Kind kind = inventory(assets, manifest, allowed);
+            Kind kind = official == null ? inventory(assets, manifest, allowed) : official;
             Set<String> entries = Set.copyOf(assets.validatedEntryNames());
-            for (String entry : entries) {
+            for (String entry : official == null ? entries : Set.<String>of()) {
                 // Validation below reads translations and rejects a pack with any finding.
                 if (!allowed.contains(entry) && !ModMessageCatalog.isDocument(entry)) throw new IOException("Unexpected catalogue package entry " + entry);
             }
@@ -97,7 +112,8 @@ public final class CataloguePack {
                 for (String path : manifest.artOverrides().values())
                     BakedSheetReader.read(assets.readBounded(path, LIMITS.maxAssetBytes()), LIMITS);
                 for (var track : checked.declaredTracks())
-                    ModAudioAssetValidation.decodeAndValidate(track, assets.readBounded(track.assetPath(), LIMITS.maxAssetBytes()), LIMITS);
+                    // Only our own mods may use sound-driver songs. The engine checks those when it loads them.
+                    if (!track.isSmpsPackage()) ModAudioAssetValidation.decodeAndValidate(track, assets.readBounded(track.assetPath(), LIMITS.maxAssetBytes()), LIMITS);
                 for (var sfx : checked.declaredSfx())
                     ModAudioAssetValidation.decodeAndValidate(sfx, assets.readBounded(sfx.assetPath(), LIMITS.maxAssetBytes()), LIMITS);
             }
@@ -108,6 +124,18 @@ public final class CataloguePack {
         } catch (ModManifestException | IllegalArgumentException | ArithmeticException invalid) {
             throw new IOException("Invalid catalogue package: " + invalid.getMessage(), invalid);
         }
+    }
+
+    /** The mods this one needs. The signed list holds only a lowest version, so nothing else may be asked for. */
+    public static Map<String, String> requires(ModManifest manifest) throws IOException {
+        var requires = new TreeMap<String, String>();
+        for (var dependency : manifest.dependencies()) {
+            var wanted = dependency.versionRange().constraints();
+            if (wanted.size() != 1 || wanted.getFirst().operator() != VersionOperator.GTE)
+                throw new IOException("Ask for " + dependency.id() + " by its lowest version only, such as >=1.0.0");
+            requires.put(dependency.id(), wanted.getFirst().version().toString());
+        }
+        return requires;
     }
 
     private static void checkExport(String path, ModLevelDefinition level, Set<String> entries, HostObjectKeyRegistry keys) {

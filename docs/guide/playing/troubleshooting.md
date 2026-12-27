@@ -5,6 +5,7 @@ Find your symptom, then follow its section.
 | Symptom | Check first |
 |---|---|
 | Black screen, crash or no window at startup | [ROM identity, Java and OpenGL](#black-screen-or-crash-on-startup) |
+| Sonic CD finds the disc but fails to start | [Disc read errors](#sonic-cd-finds-the-disc-but-fails-to-start) |
 | The crash page with MICA appears | [Crash page and reports](#the-crash-page-appears) |
 | Data Select cannot load a save | [Slot availability](#data-select-cannot-load-a-save) |
 | No sound | [`audio.enabled` and the audio device](#no-sound) |
@@ -30,10 +31,18 @@ in their original locations. The default scan reads the working directory;
 or clear a stale override in **Settings → Files** or `config.yaml`. See
 [Configuration](configuration.md#how-do-i-use-different-rom-filenames).
 
-**Java version too old.** JAR builds require Java 25 or later; native release
-executables do not need a separate Java installation. Run `java -version` to
-check the runtime used for a JAR. On macOS, launch it with
-`java -XstartOnFirstThread -jar <your-jar-file>`.
+**Java version too old.** Both universal JARs need Java 25 or later. If you
+see **Get Java 25**, choose it to open the [Java 25 download page](https://adoptium.net/temurin/releases/?version=25).
+Older releases may just say "A Java Exception has occurred." Native packages
+need no separate Java installation.
+
+Windows can still use an older Java when you double-click a JAR. In the
+[Temurin installer](https://adoptium.net/installation/windows/), leave the
+options to add Java to `PATH` and associate `.jar` files with Java selected.
+If double-clicking still opens the wrong version, open a new terminal in
+the JAR's folder. Check that `java -version` shows 25 or later and run
+`java -jar OpenGGF-universal-all-mods.jar` or `java -jar OpenGGF-universal.jar`.
+On macOS, add `-XstartOnFirstThread` before `-jar`.
 
 **OpenGL version too low.** Development builds need OpenGL 3.3 core or later
 on Windows and Linux, and 4.1 core on macOS. The 0.7 release requires 4.1 on
@@ -53,6 +62,26 @@ message, check the startup log for your driver version. Install driver
 [Intel's OpenGL fix](https://www.intel.com/content/www/us/en/support/articles/000033969/graphics.html)
 first shipped in package `15.33.47.5059`. The message clears after eight
 seconds. You can keep playing with your current settings.
+
+## Sonic CD finds the disc but fails to start
+
+OpenGGF can recognise a disc from its header before it reads all 35 tracks.
+If you see a FLAC or CRC error, check which file **Settings → Files → Sonic CD disc**
+points to. In 0.8.20261226 this error can appear under **ROM NOT FOUND**.
+
+Let the file transfer finish before trying again. If you use the Linux
+executable, try the same image with the universal JAR on Java 25. On desktop,
+you can also select the original USA `.cue` with all 35 track files beside
+it. If that works, you can [make a new CHD from that set](game-status.md#disc-setup).
+
+If the problem persists, report the OpenGGF version, operating system, which
+download you ran and the exact error, including the CHD hunk number (the block
+that failed) and codec if shown. A failure while checking the tracks also
+logs the track number, file size and SHA-256. If a compressed block won't
+decode, look for `CHD input for hunk` in the log. That line gives the offset,
+size and SHA-256 of the bytes read for that block. Include both lines if it
+failed twice, even if they look the same. You can leave out local paths and
+keep the disc image private.
 
 ## The crash page appears
 

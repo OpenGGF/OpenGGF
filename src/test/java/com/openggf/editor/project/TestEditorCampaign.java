@@ -43,6 +43,39 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestEditorCampaign {
     @TempDir Path directory;
 
+    private static void assertResultsAdvance(com.openggf.game.GameModule module, int zone) {
+        var level = org.mockito.Mockito.mock(com.openggf.level.LevelManager.class);
+        var camera = org.mockito.Mockito.mock(com.openggf.camera.Camera.class);
+        org.mockito.Mockito.when(level.getCurrentZone()).thenReturn(zone);
+        class Services extends com.openggf.level.objects.StubObjectServices {
+            int act;
+            boolean credits;
+            final com.openggf.game.GameStateManager state = new com.openggf.game.GameStateManager();
+            @Override public com.openggf.game.GameModule gameModule() { return module; }
+            @Override public com.openggf.level.LevelManager levelManager() { return level; }
+            @Override public com.openggf.camera.Camera camera() { return camera; }
+            @Override public com.openggf.game.GameStateManager gameState() { return state; }
+            @Override public int romZoneId() { return 64; }
+            @Override public int currentAct() { return act; }
+            @Override public void requestZoneAndAct(int target, int next, boolean freeze) {
+                assertEquals(zone, target);
+                assertTrue(freeze);
+                act = next;
+            }
+            @Override public void requestCreditsTransition() { credits = true; }
+        }
+        class Results extends com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance {
+            Results() { super(com.openggf.game.PlayerCharacter.SONIC_ALONE, 0); }
+            void finish(Services context) { setServices(context); onExitReady(); }
+        }
+        var services = new Services();
+        new Results().finish(services);
+        assertEquals(1, services.act);
+        assertFalse(services.credits);
+        new Results().finish(services);
+        assertTrue(services.credits);
+    }
+
     @Test void projectReferencesAreOrderedUniqueBoundedAndRelative() {
         var current = directory.resolve("first.ogfproject");
         assertEquals(List.of(current), EditorCampaign.EMPTY.resolve(current));
@@ -82,11 +115,23 @@ class TestEditorCampaign {
             var zones = effective.getZoneRegistry();
             int zone = zones.resolveZoneKey(ZoneKey.mod("authored-campaign", "campaign")).orElseThrow();
             assertEquals(2, zones.getActCount(zone));
+            var menu = effective.getDataSelectPresentationProvider().controller();
+            menu.loadAvailableTeams(null);
+            assertEquals(zone, menu.confirmSelection().zone());
+            if (game == GameId.S1) {
+                var payload = java.util.Map.<String, Object>of("savedZone",
+                        java.util.Map.of("mod", java.util.Map.of("owner", "authored-campaign", "local", "campaign")),
+                        "mainCharacter", "sonic", "sidekicks", List.of(), "act", 1);
+                assertTrue(menu.hostProfile().isPayloadValid(payload));
+                assertEquals(new com.openggf.game.dataselect.DataSelectDestination(zone, 1),
+                        menu.hostProfile().resolveLoadDestination(payload));
+            }
             assertEquals(new ZoneProgressionPlan.Successor(zone, 1),
                     zones.progressionPlan().next(zones.progressionTopology(), zone, 0));
             assertEquals(ZoneProgressionPlan.Credits.INSTANCE,
                     zones.progressionPlan().next(zones.progressionTopology(), zone, 1));
             assertEquals(zone, effective.getDataSelectHostProfile().newGameDestination().zone());
+            if (game == GameId.S3K) assertResultsAdvance(effective, zone);
             var acts = zones.getLevelDataForZone(zone);
             assertNotEquals(acts.getFirst().levelIndex(), acts.getLast().levelIndex());
             assertNotNull(zones.modZoneRuntimeContribution(acts.getLast().levelIndex()));

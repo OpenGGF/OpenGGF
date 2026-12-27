@@ -142,7 +142,7 @@ class TestS3kDataSelectPresentation {
     }
 
     @Test
-    void unreadableSlotsAreNotOfferedAsNewGames() throws Exception {
+    void unreadableSlotsCannotBeOverwrittenOrDeleted() throws Exception {
         SaveManager saveManager = new SaveManager(root);
         saveManager.writeSlot("s3k", 1, Map.of("zone", 2, "act", 0, "mainCharacter", "sonic",
                 "sidekicks", List.of(), "lives", 9, "chaosEmeralds", List.of(0, 1), "clear", false));
@@ -164,7 +164,17 @@ class TestS3kDataSelectPresentation {
         }
         controller.menuModel().setSelectedRow(1);
         assertEquals(DataSelectActionType.NONE, controller.confirmSelection().type());
+
+        InputHandler input = new InputHandler();
+        int confirm = EngineServices.current().configuration().getInt(SonicConfiguration.JUMP);
+        controller.menuModel().setSelectedRow(controller.deleteRowIndex());
+        pressAndRelease(input, confirm, presentation);
+        assertTrue(controller.menuModel().isDeleteMode());
+        controller.menuModel().setSelectedRow(1);
+        pressAndRelease(input, confirm, presentation);
+
         assertEquals(9, saveManager.readSlotSummary("s3k", 1).payload().get("lives"));
+        assertTrue(controller.menuModel().isDeleteMode());
     }
 
     @Test

@@ -270,6 +270,7 @@ public class MasterTitleScreen {
     private java.util.function.Supplier<ModSettingsHost> modSettingsHostSupplier = () -> ModSettingsHost.EMPTY;
     private float[] currentProjection;
     private boolean toolsOpen;
+    private ReportPage reportPage;
     private Runnable editorProjectsOpenHandler;
     Runnable contentImportOpenHandler;
 
@@ -1230,6 +1231,14 @@ public class MasterTitleScreen {
         return launchErrorTitle == null && selectedEntry() instanceof MasterTitleEntry.Stock stock ? stock : null;
     }
 
+    private String launchErrorHeading(MasterTitleEntry entry) {
+        if (launchErrorTitle != null) return launchErrorTitle;
+        // A hosted disc can pass discovery and fail the full check at launch.
+        return entry instanceof MasterTitleEntry.Hosted
+                ? UiMessages.text("hub.ui.check_files_in_engine_settings")
+                : UiMessages.text("hub.ui.rom_not_found_caps");
+    }
+
     /**
      * The error page's panel holds its content and nothing more: nine clear rows inside the edge,
      * the headline, the detail on a 10-row pitch, then (for a missing ROM) Locate ROM and the
@@ -1247,7 +1256,11 @@ public class MasterTitleScreen {
         String detail = launchErrorDetail;
         if (detail == null && entry instanceof MasterTitleEntry.Stock stock)
             detail = configService.getString(stock.game().romConfigKey);
-        if (detail == null || detail.isBlank()) detail = UiMessages.text("hub.ui.no_rom_path_configured");
+        if (detail == null || detail.isBlank()) {
+            detail = entry instanceof MasterTitleEntry.Hosted hosted
+                    ? UiMessages.text("hub.choose_game_disc", Map.of("game", localizedMenuLabel(hosted)))
+                    : UiMessages.text("hub.ui.no_rom_path_configured");
+        }
         int textW = viewportWidth - 2 * ERROR_TEXT_X;
         List<String> lines = MenuStyle.wrapPath(detail, textW, MenuStyle.COMPACT);
         int pitch = Math.max(ERROR_DETAIL_PITCH, MenuChrome.compactLineHeight());
@@ -1324,6 +1337,29 @@ public class MasterTitleScreen {
     }
 
     private void updateTools() {
+        if (reportPage != null) {
+            if (navigation.back() || backClicked()) {
+                reportPage = null;
+                playCancelSound();
+                return;
+            }
+            if (navigation.up()) reportPage.move(-1);
+            if (navigation.down()) reportPage.move(1);
+            boolean choose = navigation.accept();
+            int width = reportPage.rowWidth(viewportWidth);
+            for (int i = 0; pointer != null && i < reportPage.rows(); i++) {
+                if (pointer.over((viewportWidth - width) / 2, reportPage.top() + i * ReportPage.ROW, width, ReportPage.BUTTON)
+                        && (pointer.moved() || pointer.click())) {
+                    reportPage.select(i);
+                    choose |= pointer.click();
+                }
+            }
+            if (choose) {
+                if (reportPage.choose()) reportPage = null;
+                playConfirmSound();
+            }
+            return;
+        }
         if (navigation.back() || backClicked()) { toolsOpen = false; playCancelSound(); return; }
         int previous = toolIndex;
         if (navigation.up()) toolIndex = Math.max(0, toolIndex - 1);
@@ -1371,6 +1407,22 @@ public class MasterTitleScreen {
         actions.add(new ToolAction(UiMessages.text("hub.ui.controls_help"), UiMessages.text(
                 InputHandlerInternalAccess.touchPresentation(menuInput) ? "touch.help.summary" : "hub.ui.how_the_menus_and_shortcuts_work"),
                 MenuChrome.Icon.INFO, () -> helpOpen = true));
+        var host = com.openggf.platform.PerformanceReport.host();
+        if (host != null) actions.add(new ToolAction(UiMessages.text("performance.title"),
+                UiMessages.text("performance.note"), MenuChrome.Icon.INFO, () -> {
+                    toolsOpen = true;
+                    reportPage = new ReportPage(host);
+                }));
+        // Desktop players press P. A phone has no key for the same panel.
+        if (host != null) {
+            var overlay = GameServices.debugOverlay();
+            boolean shown = overlay.isEnabled(com.openggf.debug.DebugOverlayToggle.PERFORMANCE);
+            actions.add(new ToolAction(UiMessages.text("performance.panel"),
+                    UiMessages.text(shown ? "launch.ui.on" : "launch.ui.off"), MenuChrome.Icon.INFO, () -> {
+                        toolsOpen = true;
+                        overlay.setEnabled(com.openggf.debug.DebugOverlayToggle.PERFORMANCE, !shown);
+                    }));
+        }
         if (editorProjectsOpenHandler != null) actions.add(endingSuspendedFirst(new ToolAction(UiMessages.text("hub.ui.editor_projects"), UiMessages.text("hub.ui.create_open_and_edit_level_projects"), MenuChrome.Icon.FOLDER, editorProjectsOpenHandler)));
         if (contentImportOpenHandler != null) actions.add(endingSuspendedFirst(new ToolAction(UiMessages.text("hub.ui.import_content"), UiMessages.text("hub.ui.review_and_import_projects_or_mod_packages"), MenuChrome.Icon.DOWNLOAD, contentImportOpenHandler)));
         return actions;
@@ -1608,7 +1660,9 @@ public class MasterTitleScreen {
             modScreenshot = next;
         }
         int height = MenuStyle.footerTop() - 34 - Math.max(30, MenuChrome.compactLineHeight() + 17);
-        PreviewLayout layout = cardLogoLayout(next.width(), next.height(), 21, 34, SCREEN_W - 42, height);
+        PreviewLayout layout = modManagerScreen.showingCover()
+                ? cardLogoLayout(next.width(), next.height(), 13, 40, 104, 60)
+                : cardLogoLayout(next.width(), next.height(), 21, 34, SCREEN_W - 42, height);
         renderer.drawTexture(modScreenshotTexture, layout.x(), layout.y(), layout.width(), layout.height());
     }
 
@@ -1681,7 +1735,7 @@ public class MasterTitleScreen {
             ErrorPageLayout page = errorPageLayout();
             Rect panel = page.panel();
             MenuStyle.panel(font, panel.x(), panel.y(), panel.w(), panel.h());
-            MenuStyle.label(font, hubPageLabel(launchErrorTitle == null ? UiMessages.text("hub.ui.rom_not_found_caps") : launchErrorTitle, viewportWidth - 2 * ERROR_TEXT_X),
+            MenuStyle.label(font, hubPageLabel(launchErrorHeading(entry), viewportWidth - 2 * ERROR_TEXT_X),
                     ERROR_TEXT_X, page.headlineY(), viewportWidth - 2 * ERROR_TEXT_X, 1f, .35f, .35f);
             var reduction = reducibleTeam();
             boolean locatable = page.locate() != null && reduction == null;
@@ -2529,6 +2583,11 @@ public class MasterTitleScreen {
     private void drawToolsAndHelp() {
         int w = viewportWidth;
         font.beginMegaBatch();
+        if (reportPage != null) {
+            reportPage.draw(font, w, frameCounter, menuInput);
+            font.endMegaBatch();
+            return;
+        }
         MenuChrome.background(font, w);
         MenuChrome.header(font, w, toolsOpen ? UiMessages.text("hub.ui.advanced_caps") : UiMessages.text("hub.ui.controls_and_help_caps"), toolsOpen ? UiMessages.text("hub.ui.all_games_caps") : null);
         if (toolsOpen) {
@@ -2820,6 +2879,29 @@ public class MasterTitleScreen {
         teamReduction = null;
         launchErrorDetail = UiMessages.text("hub.ui.disabled_for_next_launch_caps");
         selectErrorGame(gameId);
+    }
+
+    /**
+     * A mod's code failed and the engine turned the mod off. Names the mod and where its report
+     * was saved; {@code reportLocation} is {@code null} when the report could not be written.
+     */
+    public void showModFault(String gameId, String modName, String reportLocation) {
+        errorPageTitle = UiMessages.text("hub.mod_fault.page_caps");
+        launchErrorTitle = UiMessages.text("hub.mod_fault.title_caps");
+        teamReduction = null;
+        launchErrorDetail = reportLocation == null
+                ? UiMessages.text("hub.mod_fault.detail_unsaved", java.util.Map.of("mod", modName))
+                : UiMessages.text("hub.mod_fault.detail", java.util.Map.of("mod", modName, "report", reportLocation));
+        selectErrorGame(gameId);
+    }
+
+    /** The last session ended on a fault the crash page could not show; names its saved report. */
+    public void showPreviousExit(String reportLocation) {
+        errorPageTitle = UiMessages.text("hub.previous_exit.page_caps");
+        launchErrorTitle = UiMessages.text("hub.previous_exit.title_caps");
+        teamReduction = null;
+        launchErrorDetail = UiMessages.text("hub.previous_exit.detail", java.util.Map.of("report", reportLocation));
+        selectErrorGame(null);
     }
 
     public void showTeamUnavailable(String gameId) {
@@ -3438,6 +3520,7 @@ public class MasterTitleScreen {
         hubMusic = null;
         settingsScreen = null;
         toolsOpen = false;
+        reportPage = null;
         helpOpen = false;
         modManagerScreen = null;
         state = State.INACTIVE;
@@ -3466,6 +3549,7 @@ public class MasterTitleScreen {
 
     public interface ModManagerView {
         default void close() { }
+        default boolean showingCover() { return false; }
         default Image screenshot() { return null; }
         default String reloadSelection() { return null; }
         default void focusInstalled(String id) { }

@@ -14,8 +14,10 @@ import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomManager;
 import com.openggf.sprites.art.SpindashDustArtProvider;
+import com.openggf.game.competition.NativeCompetitionRoster;
 import com.openggf.game.internal.HostedGameDonor;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.rules.CrossGamePolicyComposer;
 import com.openggf.game.rules.GamePolicies;
@@ -317,9 +319,12 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
 
     /**
      * Returns true if the cross-game feature provider is initialized and active.
+     * Sonic 2's two-player acts, including the title screen's first demo, always use the
+     * cartridge's own Sonic and Tails: their tile loads read the ROM's own frame tables.
      */
     public static boolean isActive() {
-        return instance != null && instance.active;
+        return instance != null && instance.active
+                && NativeCompetitionRoster.from(SessionManager.getCurrentWorldSession()) == null;
     }
 
     /**

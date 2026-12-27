@@ -23,7 +23,6 @@ import java.util.List;
  * <p>The player's position is written in routine 6: Y to the block's top (RotateBlockObject_1_Routine6, objects/r4/rotate_block.asm:166-190), X to the block's X
  * after the first step and to {@code x ± $10} after the second (objects/r4/rotate_block.asm:192-210).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjRotateBlock extends TtzObject implements ObjectVisualFacing.NonDirectional {
     /** byte_20ED42 (RotateBlockObject_1_Routine4, objects/r4/rotate_block.asm:158-162): frames of a turn without the player, $FF ends it. */
     private static final int[][] TURN = {{0, 4, 1, -1}, {1, 5, 2, -1}, {2, 5, 1, -1}, {3, 6, 2, -1}};

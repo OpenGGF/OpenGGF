@@ -23,20 +23,10 @@ public final class SurfaceHud {
     public static void draw(SurfaceMode s, Game g, SceneCanvas c) {
         Player p = g.player;
         Font f = g.font;
-        String lblHull = g.t("hud.vital.hull");
-        String lblShld = g.t("hud.vital.shld");
-        String lblLife = g.t("hud.vital.life");
-        String lblHaz = s.planet.spec.biome.hazardous()
-                ? Biome.hazardShortName(g.messages(), s.planet.spec.biome.climate()) : "";
-        String lblJets = g.t("hud.vital.jets");
-        String lblFuel = g.t("hud.vital.fuel");
-        int maxLblW = Math.max(f.width("MMMM"), Math.max(f.width(lblHull),
-                Math.max(f.width(lblLife), Math.max(f.width(lblJets), f.width(lblFuel)))));
-        if (p.maxShield() > 0) maxLblW = Math.max(maxLblW, f.width(lblShld));
-        if (!lblHaz.isEmpty()) maxLblW = Math.max(maxLblW, f.width(lblHaz));
-        int vPitch = Math.max(f.height() + 2, Math.max(f.lineHeight(lblHull), f.lineHeight(lblLife)));
-        int bx = 12 + maxLblW;
-        int panelW = Math.max(122, bx + 54);
+        var panel = vitals(s, g);
+        int vPitch = panel.pitch();
+        int bx = panel.barX();
+        int panelW = panel.width();
         // Currencies and vital systems, top left.
         Ui.panel(c, 3, 3, panelW, vitalsBottom(s, g, vPitch) - 3);
         SceneSprite ring = g.art.frame("ring", (int) ((g.ticks / 8) % 4));
@@ -48,17 +38,17 @@ public final class SurfaceHud {
         c.fill(77, 8, 3, 7, 0xFF80FFE0);
         f.draw(c, Ui.num(p.shards), 85, 9, 0xFF80FFE0);
         int y = 21;
-        y = vital(c, f, g, lblHull, bx, panelW - 2, vPitch, p.hull / p.maxHull(), 0xFFFF6040, y, p.hull < p.maxHull() * 0.25f);
+        y = vital(c, f, g, panel.hull(), bx, panelW - 2, vPitch, p.hull / p.maxHull(), 0xFFFF6040, y, p.hull < p.maxHull() * 0.25f);
         if (p.maxShield() > 0) {
-            y = vital(c, f, g, lblShld, bx, panelW - 2, vPitch, p.shield / p.maxShield(), 0xFF40E8FF, y, false);
+            y = vital(c, f, g, panel.shield(), bx, panelW - 2, vPitch, p.shield / p.maxShield(), 0xFF40E8FF, y, false);
         }
-        y = vital(c, f, g, lblLife, bx, panelW - 2, vPitch, p.life / p.maxLife(), 0xFF60FF80, y, p.life < p.maxLife() * 0.2f);
+        y = vital(c, f, g, panel.life(), bx, panelW - 2, vPitch, p.life / p.maxLife(), 0xFF60FF80, y, p.life < p.maxLife() * 0.2f);
         if (s.planet.spec.biome.hazardous()) {
-            y = vital(c, f, g, lblHaz, bx, panelW - 2, vPitch, p.hazard / p.maxHazard(),
+            y = vital(c, f, g, panel.hazard(), bx, panelW - 2, vPitch, p.hazard / p.maxHazard(),
                     hazardColour(s.planet.spec.biome.climate()), y, p.hazard < 20);
         }
-        y = vital(c, f, g, lblJets, bx, panelW - 2, vPitch, p.jet / p.maxJet(), 0xFFC0C0FF, y, false);
-        vital(c, f, g, lblFuel, bx, panelW - 2, vPitch, p.launchFuel / 100f, 0xFFFF9020, y, false);
+        y = vital(c, f, g, panel.jets(), bx, panelW - 2, vPitch, p.jet / p.maxJet(), 0xFFC0C0FF, y, false);
+        vital(c, f, g, panel.fuel(), bx, panelW - 2, vPitch, p.launchFuel / 100f, 0xFFFF9020, y, false);
         // Wanted stars, top centre.
         int stars = (int) s.wanted;
         if (s.wanted > 0.05f) {
@@ -297,18 +287,38 @@ public final class SurfaceHud {
     /** Bottom edge of the planet, climate and time lines at the top right. */
     static int locationBottom(SurfaceMode s, Game g) {
         int lines = showsSheltered(s) ? 4 : 3;
-        return 5 + (lines - 1) * (g.font.height() + 2) + g.font.height();
+        Font f = g.font;
+        String summary = s.planet.spec.summary(g.messages());
+        String tod = s.weather.timeOfDay(g.messages());
+        String status = s.weather.stormActive ? g.t("weather.status.storm", Map.of("time", tod)) : tod;
+        int lh = Math.max(f.height() + 2, Math.max(f.lineHeight(summary), f.lineHeight(status)));
+        return 5 + (lines - 1) * lh + f.height();
     }
 
-    /** Right edge of the top-left vitals panel. */
-    static final int VITALS_RIGHT = 125;
+    record Vitals(String hull, String shield, String life, String hazard, String jets, String fuel,
+                  int pitch, int barX, int width) {}
 
-    /** Bottom edge of the top-left vitals panel. */
-    static int vitalsBottom(SurfaceMode s, Game g) {
-        return vitalsBottom(s, g, g.font.height() + 2);
+    static Vitals vitals(SurfaceMode s, Game g) {
+        Player p = g.player;
+        Font f = g.font;
+        String lblHull = g.t("hud.vital.hull");
+        String lblShld = g.t("hud.vital.shld");
+        String lblLife = g.t("hud.vital.life");
+        String lblHaz = s.planet.spec.biome.hazardous()
+                ? Biome.hazardShortName(g.messages(), s.planet.spec.biome.climate()) : "";
+        String lblJets = g.t("hud.vital.jets");
+        String lblFuel = g.t("hud.vital.fuel");
+        int maxLblW = Math.max(f.width("MMMM"), Math.max(f.width(lblHull),
+                Math.max(f.width(lblLife), Math.max(f.width(lblJets), f.width(lblFuel)))));
+        if (p.maxShield() > 0) maxLblW = Math.max(maxLblW, f.width(lblShld));
+        if (!lblHaz.isEmpty()) maxLblW = Math.max(maxLblW, f.width(lblHaz));
+        int vPitch = Math.max(f.height() + 2, Math.max(f.lineHeight(lblHull), f.lineHeight(lblLife)));
+        int bx = 12 + maxLblW;
+        int panelW = Math.max(122, bx + 54);
+        return new Vitals(lblHull, lblShld, lblLife, lblHaz, lblJets, lblFuel, vPitch, bx, panelW);
     }
 
-    private static int vitalsBottom(SurfaceMode s, Game g, int pitch) {
+    static int vitalsBottom(SurfaceMode s, Game g, int pitch) {
         int rows = 4 + (s.planet.spec.biome.hazardous() ? 1 : 0) + (g.player.maxShield() > 0 ? 1 : 0);
         return 3 + 22 + rows * pitch;
     }

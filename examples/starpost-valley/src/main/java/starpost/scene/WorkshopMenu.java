@@ -22,7 +22,11 @@ final class WorkshopMenu implements Screen {
     private static final int ROW_H = 24;
 
     /** One row: what it makes, its price, and what happens when it is bought. */
-    private record Offer(String name, String icon, int rings, Map<String, Integer> inputs, Runnable effect, String text) {
+    private record Offer(String name, String icon, int rings, Map<String, Integer> inputs, Runnable effect, String text,
+            java.util.function.BooleanSupplier deliver) {
+        Offer(String name, String icon, int rings, Map<String, Integer> inputs, Runnable effect, String text) {
+            this(name, icon, rings, inputs, effect, text, () -> true);
+        }
     }
 
     private int cursor;
@@ -67,7 +71,7 @@ final class WorkshopMenu implements Screen {
             if (shell.catalog.hasItem(geode) && game.inventory.total(geode) > 0) {
                 out.add(new Offer(shell.t("workshop.crack", Map.of("item", starpost.core.Msg.itemName(m, game.item(geode)))),
                         geode, 25, inputs(geode, 1, "scrap", 0),
-                        () -> crack(shell, geode), shell.t("workshop.crack.desc")));
+                        () -> {}, shell.t("workshop.crack.desc"), () -> crack(shell, geode)));
             }
         }
         tool(out, shell, "fire_shield", 300, inputs("scrap", 5, "marble_chip", 0));
@@ -85,14 +89,15 @@ final class WorkshopMenu implements Screen {
                     ? shell.t("workshop.recipe_count", Map.of("item", starpost.core.Msg.itemName(m, product), "count", recipe.count()))
                     : starpost.core.Msg.itemName(m, product);
             out.add(new Offer(name, product.id(), recipe.rings(), recipe.inputs(),
-                    () -> game.inventory.add(product, recipe.count()), starpost.core.Msg.itemText(m, product)));
+                    () -> {}, starpost.core.Msg.itemText(m, product),
+                    () -> game.inventory.add(product, recipe.count()) == 0));
         }
         out.removeIf(o -> !o.inputs().keySet().stream().allMatch(shell.catalog::hasItem));
         return out;
     }
 
     /** What a geode holds: mostly ore, sometimes its band's gem, rarely an Emerald Shard. */
-    private static void crack(Shell shell, String geode) {
+    private static boolean crack(Shell shell, String geode) {
         Game game = shell.game;
         int roll = game.rng.nextInt(100);
         String gem = switch (geode) {
@@ -102,21 +107,21 @@ final class WorkshopMenu implements Screen {
         };
         String find = roll < 5 ? "emerald_shard" : roll < 40 ? gem : "marble_ore";
         int count = find.equals("marble_ore") ? 3 : 1;
-        if (shell.catalog.hasItem(find)) {
-            game.inventory.add(game.item(find), count);
+        if (shell.catalog.hasItem(find) && game.inventory.add(game.item(find), count) == 0) {
             shell.toast(shell.t("workshop.geode_inside", Map.of(
                     "count", count, "item", starpost.core.Msg.itemName(shell.messages(), game.item(find)))));
+            return true;
         }
+        return false;
     }
 
     private static void tool(List<Offer> out, Shell shell, String id, int rings, Map<String, Integer> inputs) {
         Game game = shell.game;
         if (game.inventory.total(id) == 0 && !game.flags.contains("built_" + id)) {
             Item item = game.item(id);
-            out.add(new Offer(starpost.core.Msg.itemName(shell.messages(), item), id, rings, inputs, () -> {
-                game.inventory.add(item, 1);
-                game.flags.add("built_" + id);
-            }, starpost.core.Msg.itemText(shell.messages(), item)));
+            out.add(new Offer(starpost.core.Msg.itemName(shell.messages(), item), id, rings, inputs,
+                    () -> game.flags.add("built_" + id), starpost.core.Msg.itemText(shell.messages(), item),
+                    () -> game.inventory.add(item, 1) == 0));
         }
     }
 
@@ -173,10 +178,26 @@ final class WorkshopMenu implements Screen {
                 shell.sfx(Sfx.ERROR);
                 return;
             }
-            game.rings -= offer.rings();
+            // Spending ingredients may free slots. Undo the exact stacks and geode roll on refusal.
+            var inv = game.inventory;
+            String[] ids = new String[inv.size()];
+            int[] counts = new int[inv.size()];
+            for (int i = 0; i < ids.length; i++) {
+                ids[i] = inv.id(i);
+                counts[i] = inv.count(i);
+            }
+            long seed = game.rng.snapshot();
             for (Map.Entry<String, Integer> e : offer.inputs().entrySet()) {
                 game.inventory.remove(e.getKey(), e.getValue());
             }
+            if (!offer.deliver().getAsBoolean()) {
+                for (int i = 0; i < ids.length; i++) inv.set(i, ids[i], counts[i]);
+                game.rng.restore(seed);
+                shell.toast(shell.t("shop.no_room"));
+                shell.sfx(Sfx.ERROR);
+                return;
+            }
+            game.rings -= offer.rings();
             offer.effect().run();
             shell.sfx(Sfx.REGISTER);
             shell.toast(shell.t("workshop.built", Map.of("name", offer.name())));

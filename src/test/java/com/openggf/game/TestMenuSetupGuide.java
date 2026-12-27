@@ -158,6 +158,34 @@ class TestMenuSetupGuide {
             return recorder;
         }
 
+        @Test void performanceIsOptInAndShowsTheStockCostBeforeATap() throws Exception {
+            ConfigurationPersistence.apply(config, Map.of(SonicConfiguration.AUDIO_FM_CORE, "accurate",
+                    SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9", SonicConfiguration.DISPLAY_INTERPOLATION, true,
+                    SonicConfiguration.FPS, 30, SonicConfiguration.DISPLAY_PACING, "EXACT",
+                    SonicConfiguration.LAUNCH_S2_ASPECT, "WIDE_16_10"));
+            var guide = atStyle(new SetupGuideSession(true));
+            assertEquals(SetupGuidePreset.KEEP, guide.styles().get(guide.focus()));
+            var page = draw(guide);
+            assertTrue(page.texts.stream().anyMatch(t -> t.text().contains("Accurate FM uses more CPU")));
+            var row = page.texts(t -> t.text().equals("Performance (Fast FM)")).getFirst();
+            guide.pointer(row.x(), row.y(), true, true, false, 0);
+            guide.update(input);
+            assertTrue(guide.promptOpen());
+            assertEquals("accurate", saved().getString(SonicConfiguration.AUDIO_FM_CORE));
+            key(guide, input, GLFW_KEY_RIGHT);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Step.READY, guide.step());
+            key(guide, input, GLFW_KEY_ENTER);
+            var file = saved();
+            assertEquals("fast", file.getString(SonicConfiguration.AUDIO_FM_CORE));
+            assertEquals("NATIVE_4_3", file.getString(SonicConfiguration.DISPLAY_ASPECT));
+            assertFalse(file.getBoolean(SonicConfiguration.LIVE_REWIND_ENABLED));
+            assertFalse(file.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION));
+            assertEquals("AUTO", file.getString(SonicConfiguration.FPS));
+            assertEquals("AUTO", file.getString(SonicConfiguration.DISPLAY_PACING));
+            assertEquals("WIDE_16_10", file.getString(SonicConfiguration.LAUNCH_S2_ASPECT));
+        }
+
         @Test void theSuggestedRatioIsPreviewedAndSavedOnlyOnFinish() throws Exception {
             ConfigurationPersistence.apply(config, Map.of(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9",
                     SonicConfiguration.LAUNCH_S2_ASPECT, "WIDE_16_10"));

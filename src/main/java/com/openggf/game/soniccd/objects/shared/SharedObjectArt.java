@@ -149,17 +149,17 @@ public final class SharedObjectArt {
             art.register(SPIKE_BALL, art.sheet(reader, spikeBall, SharedObjectCatalogue.offset(payload, "spikeBallTile"), vram));
         }
         // H door, its splash and the tunnel splash: sprite tiles from SetObjectSpriteTile indices $C and $D
-        // (objects/r1/h_door.asm:72, 152) and tunnel_splash.asm:22-25.
+        // (objects/r1/h_door.asm:72, 152) and tunnel_splash.asm:22-25. Palmtree Panic loads both splashes by section.
         int hDoor = SharedObjectCatalogue.offset(payload, "hDoorMappings");
         if (hDoor >= 0) {
             if (vram == null) vram = gameplayVram(art);
             for (int tile : art.objectTileIds(0xC)) art.register(H_DOOR + tile, art.sheet(reader, hDoor, tile, vram));
             int splash = SharedObjectCatalogue.offset(payload, "hDoorSplashMappings");
-            for (int tile : art.objectTileIds(0xD)) art.register(H_DOOR_SPLASH + tile, art.sheet(reader, splash, tile, vram));
+            for (int tile : art.objectTileIds(0xD)) art.registerSectionSheet(H_DOOR_SPLASH + tile, splash, tile);
             int tunnel = SharedObjectCatalogue.offset(payload, "tunnelSplashMappings");
             for (String column : new String[] {"tunnelSplashTilePresent", "tunnelSplashTilePast"}) {
                 int tile = SharedObjectCatalogue.offset(payload, column);
-                art.register(TUNNEL_SPLASH + tile, art.sheet(reader, tunnel, tile, vram));
+                art.registerSectionSheet(TUNNEL_SPLASH + tile, tunnel, tile);
             }
         }
         // Wacky Workbench's spike chain (SpikeChainSprites1 for the parent, SpikeChainSprites2 for the balls).

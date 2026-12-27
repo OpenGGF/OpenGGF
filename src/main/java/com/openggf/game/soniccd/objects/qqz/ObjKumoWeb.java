@@ -17,7 +17,6 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * ({@code KumoWebAnims}) and runs CheckObjectDespawn. The slot's {@code oSprFlags} are the spider's
  * (flip and the on-screen bit), kept here as the flip only.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjKumoWeb extends QqzObject implements TouchResponseListener, SpawnRewindRecreatable {
     private int velocity;          // oVar34, restored as captured state
     private boolean touched;

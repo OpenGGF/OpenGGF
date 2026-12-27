@@ -1,5 +1,7 @@
 package com.openggf;
 
+import com.openggf.platform.FrameDiagnostics;
+import com.openggf.platform.PerformanceReport;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.rewind.RewindPresentationProbeAccess;
 import com.openggf.game.nativemenu.NativeExtra;
@@ -183,6 +185,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private final ContentImportScreen contentImportScreen;
 	private final ContentImportScreenRenderer contentImportRenderer = new ContentImportScreenRenderer();
 	private final MediaCheckRenderer mediaCheckRenderer = new MediaCheckRenderer();
+	/** Saves mod-fault reports while this window owns the process; null for tests and tools. */
+	private AutoCloseable modFaultReports;
 	private final EngineCrashBoundary crashBoundary = new EngineCrashBoundary(this::crashSessionFacts,
 			this::copyToClipboard, com.openggf.util.ExternalBrowser.SYSTEM,
 			PlatformRuntime.storage().crashReports());
@@ -335,6 +339,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private int viewportX = 0;
 	private int viewportY = 0;
 	private boolean safeMenuViewport;
+	private boolean gameplayLaunchInProgress;
 	private int viewportWidth = 0;
 	private int viewportHeight = 0;
 
@@ -570,10 +575,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void finishPendingEdits() { editorInputHandler.finishPendingEdits(); }
 		});
 		this.contentImportScreen = new ContentImportScreen(new ContentImportService(PlatformRuntime.storage().mods(), () ->
-				ModSubsystem.current().processCatalog().scanned().stream()
-						.filter(com.openggf.mods.ModDescriptor.class::isInstance)
-						.map(com.openggf.mods.ModDescriptor.class::cast)
-						.map(descriptor -> descriptor.manifest().id()).collect(java.util.stream.Collectors.toSet())),
+				ModSubsystem.current().installedModIds()),
 				new ContentImportScreen.Host() {
 					public void openProject(EditorProjectDocument candidate) { editorProjects.openProject(candidate); }
 					@Override public void openNativeProject(com.openggf.editor.project.NativeEditorProjectPackage candidate) {
@@ -794,21 +796,33 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return performanceOverlayEnabled && !userRecordingSceneSuppressed;
 	}
 
-	private void init() {
-		com.openggf.configuration.PendingRestart.captureAtStart(configService);
+	private void openPresentation() {
+		var diagnostics = FrameDiagnostics.current();
+		if (diagnostics != null) diagnostics.startup("engine");
+		// Before boot content loads, so a mod that fails registration is reported too.
+		modFaultReports = com.openggf.game.crash.ModFaultReports.install(
+				PlatformRuntime.storage().crashReports(), crashBoundary::facts);
 		initializeExternalContentAtBoot();
+		if (diagnostics != null) diagnostics.startup("externalContent");
 		window = PlatformRuntime.host().openWindow(buildWindowTitle(), windowWidth, windowHeight, windowEvents());
 		PlatformRuntime.attachWindow(window);
 		stageplayWindowController = new StageplayWindowController(window);
 		window.applyDisplayMode(com.openggf.configuration.DisplaySettingsTrial.forConfig(configService).windowMode());
 		window.show();
+		if (diagnostics != null) diagnostics.startup("window");
 		DisplayDriverDiagnostics.reportCurrent(LOGGER, displayProfileToasts);
 
 		try {
 			initializePresentationGraphics();
+			if (diagnostics != null) diagnostics.startup("graphics");
 		} catch (IOException e) {
 			throw new RuntimeException(e);
 		}
+	}
+
+	private void init() {
+		com.openggf.configuration.PendingRestart.captureAtStart(configService);
+		openPresentation();
 		initializeEditorChrome();
 
 		initializeWindowInput();
@@ -1053,13 +1067,20 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (touchPauseSettings != null) {
 			touchPauseSettings.update(inputHandler);
 			if (touchPauseSettings.consumeApplied()) cancelTouch();
-			if (touchPauseSettings.consumeCloseRequested()) touchPauseSettings = null;
+			if (touchPauseSettings.consumeCloseRequested()) {
+				touchPauseSettings = null;
+				syncSafeMenuViewport();
+			}
 			return;
 		}
 		boolean preserveVisit = gameLoop.touchMenus.canPreservePausedVisit();
 		var action = touchPause.update(inputHandler, (int) projectionWidth, preserveVisit);
 		switch (action) {
 			case NONE -> { }
+			case SHARE -> {
+				var host = PerformanceReport.host();
+				if (host != null) host.shareReport();
+			}
 			case SETTINGS -> {
 				touchPulse();
 				touchPauseSettings = new EngineSettingsScreen(configService, menuOverlayTextRenderer.font(),
@@ -1067,6 +1088,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				// Touch resume continues the existing frame loop without reapplying the hub launch profile.
 				touchPauseSettings.setPausedGame(key -> SettingTiming.of(key) == SettingTiming.NOW
 						|| key == SonicConfiguration.LIVE_REWIND_ENABLED);
+				syncSafeMenuViewport();
 			}
 			case LEAVE, RESUME -> {
 				touchPulse();
@@ -1107,6 +1129,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				}
 			}
 			case CONTEXT_LOST -> {
+				PerformanceReport.contextLost();
 				contextLost = true;
 				LOGGER.warning("Graphics context lost. The engine must restart to rebuild its graphics resources.");
 			}
@@ -1571,6 +1594,17 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * exitMasterTitleScreen() after game selection.
 	 */
 	public void initializeGame() {
+		boolean previousLaunch = gameplayLaunchInProgress;
+		gameplayLaunchInProgress = true;
+		try {
+			restoreGameplayProjectionWidth();
+			initializeGameBody();
+		} finally {
+			gameplayLaunchInProgress = previousLaunch;
+		}
+	}
+
+	private void initializeGameBody() {
 		GameModule rootModule;
 		GameDataSource dataSource;
 		var hostedGame = com.openggf.game.launch.HostedMediaLaunch.hostedGame(
@@ -1637,7 +1671,19 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Detection-free boot for one effective standalone descriptor. */
 	void initializeStandaloneGame(com.openggf.mods.ModDescriptor descriptor) {
-		initializeStandaloneGame(descriptor, com.openggf.game.MasterTitleEntry.Action.NEW_GAME);
+		launchStandaloneGame(descriptor, com.openggf.game.MasterTitleEntry.Action.NEW_GAME);
+	}
+
+	private void launchStandaloneGame(com.openggf.mods.ModDescriptor descriptor,
+			com.openggf.game.MasterTitleEntry.Action action) {
+		boolean previousLaunch = gameplayLaunchInProgress;
+		gameplayLaunchInProgress = true;
+		try {
+			restoreGameplayProjectionWidth();
+			initializeStandaloneGame(descriptor, action);
+		} finally {
+			gameplayLaunchInProgress = previousLaunch;
+		}
 	}
 
 	void initializeStandaloneGame(com.openggf.mods.ModDescriptor descriptor,
@@ -1868,8 +1914,20 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (graphicsManager.isGlInitialized()) {
 			masterTitleScreen.initialize();
 		}
-		masterTitleScreen.showModLaunchError(selectedGameId);
+		if (!showPendingModFault(selectedGameId)) masterTitleScreen.showModLaunchError(selectedGameId);
 		gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
+	}
+
+	/**
+	 * Shows the oldest mod-fault notice the player has not seen on the games menu; false when none
+	 * is waiting. A {@code null} game keeps the menu's current card.
+	 */
+	private boolean showPendingModFault(String gameId) {
+		if (masterTitleScreen == null) return false;
+		var notice = com.openggf.game.crash.ModFaultReports.takeNotice();
+		notice.ifPresent(shown -> masterTitleScreen.showModFault(gameId, shown.modName(),
+				shown.reportLocation().orElse(null)));
+		return notice.isPresent();
 	}
 
 	void showStandaloneLaunchError() {
@@ -1938,34 +1996,41 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void exitMasterTitleForNativeExtra(NativeExtra extra) {
-		configService.clearSessionOverrides();
-		configService.resolveDisplayAspect();
-		refreshLaunchSessionCachedConfig();
-		applyResolvedDisplayDimensions();
-		retireMasterTitleForLaunch();
-
+		boolean previousLaunch = gameplayLaunchInProgress;
+		gameplayLaunchInProgress = true;
 		try {
-			var cartridge = extra.hostCartridge();
-			Rom rom = Rom.fromReader(romManager.openLogicalRom(cartridge), cartridge.toString());
-			romManager.setRom(rom);
-			GameModule module = romDetectionService.detectAndCreateModule(rom)
-					.orElseThrow(() -> new IOException("Unrecognized cartridge for " + extra.label()));
-			applyRequiredDisplayAspect(module);
-			if (preparePresentationForLaunch(module)) {
-				var gameplay = SessionManager.openGameplaySession(
-						module, module, StockGameDataSources.pinned(rom, module), null);
-				initializeGameplayRuntime(gameplay, false);
-				AudioManagerInternalAccess.installMatchedSource(
-						audioManager, rom, module.getAudioProfile(), module.getPolicies().audio());
-				gameLoop.openNativeExtra(extra);
-				return;
+			configService.clearSessionOverrides();
+			configService.resolveDisplayAspect();
+			refreshLaunchSessionCachedConfig();
+			applyResolvedDisplayDimensions();
+			retireMasterTitleForLaunch();
+			restoreGameplayProjectionWidth();
+
+			try {
+				var cartridge = extra.hostCartridge();
+				Rom rom = Rom.fromReader(romManager.openLogicalRom(cartridge), cartridge.toString());
+				romManager.setRom(rom);
+				GameModule module = romDetectionService.detectAndCreateModule(rom)
+						.orElseThrow(() -> new IOException("Unrecognized cartridge for " + extra.label()));
+				applyRequiredDisplayAspect(module);
+				if (preparePresentationForLaunch(module)) {
+					var gameplay = SessionManager.openGameplaySession(
+							module, module, StockGameDataSources.pinned(rom, module), null);
+					initializeGameplayRuntime(gameplay, false);
+					AudioManagerInternalAccess.installMatchedSource(
+							audioManager, rom, module.getAudioProfile(), module.getPolicies().audio());
+					gameLoop.openNativeExtra(extra);
+					return;
+				}
+			} catch (IOException failure) {
+				resetForGameplayFromMasterTitle();
+				showStartupRomError("Failed to open " + extra.label() + ": " + failure.getMessage(),
+						failure.getMessage());
 			}
-		} catch (IOException failure) {
-			resetForGameplayFromMasterTitle();
-			showStartupRomError("Failed to open " + extra.label() + ": " + failure.getMessage(),
-					failure.getMessage());
+			graphicsManager.getFadeManager().startFadeFromBlack(null);
+		} finally {
+			gameplayLaunchInProgress = previousLaunch;
 		}
-		graphicsManager.getFadeManager().startFadeFromBlack(null);
 	}
 
 	private void retireMasterTitleForLaunch() {
@@ -1998,7 +2063,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen = null;
 		}
 		resetForGameplayFromMasterTitle();
-		initializeStandaloneGame(descriptor, launch.action());
+		launchStandaloneGame(descriptor, launch.action());
 	}
 
 	private void requestApplicationExit() {
@@ -2073,6 +2138,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen = createMasterTitleScreen();
 			masterTitleScreen.initialize();
 			gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
+			if (window != null) com.openggf.game.crash.FatalExitReport.takeUnseen(PlatformRuntime.storage().crashReports())
+					.ifPresent(report -> masterTitleScreen.showPreviousExit(
+							com.openggf.game.crash.FatalExitReport.displayPath(report)));
 			if (developmentGame.isPresent() && launchDevelopmentGame(developmentGame.get())) {
 				return;
 			}
@@ -2196,6 +2264,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (graphicsManager.isGlInitialized()) {
 			masterTitleScreen.initialize();
 		}
+		showPendingModFault(null);
 		gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
 		// Counter the teardown's fade-to-black. Without this the screen
 		// stays fully black and the new master title never becomes
@@ -3336,7 +3405,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void reshape(int width, int height) {
-		int nativeW = (int) realWidth;   // 320
 		int nativeH = (int) realHeight;  // 224
 
 		displayScaling = configService.getString(SonicConfiguration.DISPLAY_SCALING);
@@ -3344,13 +3412,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		safeMenuViewport = edgeToEdge && usesSafeMenuViewport();
 		var safe = window == null || (edgeToEdge && !safeMenuViewport)
 				? HostWindow.Insets.NONE : window.safeArea();
-		int availableWidth = Math.max(1, width - safe.left() - safe.right());
-		int availableHeight = Math.max(1, height - safe.top() - safe.bottom());
-		boolean integer = !"FIT".equals(displayScaling);
-		var bounds = edgeToEdge ? DisplayViewport.fitEdgeToEdge(availableWidth, availableHeight, nativeW, nativeH, integer)
-				: DisplayViewport.fit(availableWidth, availableHeight, nativeW, nativeH, integer);
-		viewportX = safe.left() + bounds.x();
-		viewportY = safe.bottom() + bounds.y();
+		int logicalWidth = safeMenuViewport
+				? DisplayViewport.menuLogicalWidth(width, height, safe, (int) realWidth, nativeH)
+				: (int) realWidth;
+		projectionWidth = logicalWidth;
+		graphicsManager.setProjectionWidth(logicalWidth);
+		if (masterTitleScreen != null) {
+			masterTitleScreen.setViewportWidth(logicalWidth);
+		}
+		boolean integer = !safeMenuViewport && !"FIT".equals(displayScaling);
+		var bounds = DisplayViewport.fitInSafeArea(width, height, safe, logicalWidth, nativeH, integer, edgeToEdge);
+		viewportX = bounds.x();
+		viewportY = bounds.y();
 		viewportWidth = bounds.width();
 		viewportHeight = bounds.height();
 		glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
@@ -3363,8 +3436,39 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private boolean usesSafeMenuViewport() {
-		return touchPauseSettings != null || getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN
-				|| getCurrentGameMode() == GameMode.LEGAL_DISCLAIMER;
+		return touchPauseSettings != null
+				|| (!gameplayLaunchInProgress
+						&& (getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN
+								|| getCurrentGameMode() == GameMode.LEGAL_DISCLAIMER));
+	}
+
+	private void restoreGameplayProjectionWidth() {
+		projectionWidth = realWidth;
+		graphicsManager.setProjectionWidth((int) projectionWidth);
+		if (safeMenuViewport) {
+			if (window != null && surfaceAvailable && !contextLost) {
+				reshape(windowWidth, windowHeight);
+			} else {
+				safeMenuViewport = false;
+			}
+		}
+	}
+
+	private void syncSafeMenuViewport() {
+		if (window != null && window.edgeToEdge() && safeMenuViewport != usesSafeMenuViewport()) {
+			cancelTouch();
+			if (surfaceAvailable && !contextLost) {
+				reshape(windowWidth, windowHeight);
+			} else {
+				safeMenuViewport = usesSafeMenuViewport();
+				int logicalWidth = safeMenuViewport
+						? DisplayViewport.menuLogicalWidth(windowWidth, windowHeight, window.safeArea(),
+								(int) realWidth, (int) realHeight)
+						: (int) realWidth;
+				projectionWidth = logicalWidth;
+				graphicsManager.setProjectionWidth(logicalWidth);
+			}
+		}
 	}
 
 	static Integer computeIntegerScaleUpperBound(int nativeW, int nativeH, HostWindow.Size vidmode) {
@@ -3381,7 +3485,22 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return Math.max(1, Math.min(modeW / nativeW, modeH / nativeH));
 	}
 
+	/** Set by hosts whose sound device may be driven from a second thread. */
+	public static final String AUDIO_THREAD_PROPERTY = "openggf.audio.presentationThread";
+
 	private void loop() {
+		com.openggf.audio.AudioManagerInternalAccess.setPresentationThread(audioManager, Boolean.getBoolean(AUDIO_THREAD_PROPERTY));
+		try {
+			runLiveFrames();
+		} finally {
+			PerformanceReport.cancel();
+			com.openggf.audio.AudioManagerInternalAccess.setPresentationThread(audioManager, false);
+		}
+	}
+
+	private void runLiveFrames() {
+		var diagnostics = FrameDiagnostics.current();
+		if (diagnostics != null) diagnostics.restart(System.nanoTime());
 		liveFrames = createLiveFrameRuntime(new LiveEndpoints(this::renderScheduledFrame, window::swapBuffers,
 				window::swapInterval, () -> {
 					var output = window.output();
@@ -3393,7 +3512,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			gameLoop.modSceneHost.flushClipboardWrites();
 			if (window.shouldClose()) break;
 			if (hostSuspended()) {
+				var report = PerformanceReport.active();
+				if (report != null) report.play(false, 0);
 				window.waitWhileSuspended();
+				if (diagnostics != null) diagnostics.restart(System.nanoTime());
 				continue;
 			}
 			inputHandler.pollPhysicalGamepads();
@@ -3412,8 +3534,25 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 			// Work, capture backpressure and swap time count against this absolute deadline.
 			waitForFrameDeadline(liveFrames.iterate().wakeAtNanos());
+			if (diagnostics != null) reportIteration(diagnostics, (int) Math.round(frameRate));
 		}
 		if (schedulingRegistry != null) schedulingRegistry.deregisterPostRestoreCallback("live-scheduling");
+	}
+
+	private void reportIteration(FrameDiagnostics diagnostics, int hz) {
+		diagnostics.iteration(hz);
+		if (diagnostics.due(System.nanoTime())) {
+			var stats = liveFrames.statistics();
+			diagnostics.report(System.nanoTime(), "region=" + stats.regionHz()
+					+ " services=" + stats.services() + " pictures=" + stats.pictures()
+					+ " discardedWallNanos=" + stats.discardedWallNanos()
+					+ " width=" + (int) projectionWidth + " interpolation=" + stats.interpolation()
+					+ " fm=" + configService.getString(SonicConfiguration.AUDIO_FM_CORE)
+					+ " rewind=" + configService.getBoolean(SonicConfiguration.LIVE_REWIND_ENABLED)
+					+ " budget=" + configService.getString(SonicConfiguration.REWIND_BUDGET_SCOPE)
+					+ " scale=" + configService.getString(SonicConfiguration.DISPLAY_SCALING)
+					+ " " + com.openggf.audio.AudioManagerInternalAccess.speakerDiagnostics(audioManager));
+		}
 	}
 
 	/** Window, device and clock endpoints the live runtime drives; tests substitute fakes. */
@@ -3421,8 +3560,29 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			java.util.function.IntConsumer swapInterval, java.util.function.Supplier<DisplayOutput> output,
 			java.util.function.BooleanSupplier speakerRegulated, java.util.function.LongSupplier clock) { }
 
+	private void updateReportScene(PerformanceReport report, LiveEndpoints endpoints) {
+		boolean playing = getCurrentGameMode() == GameMode.LEVEL && !paused && !gameLoop.isPaused()
+				&& touchPause == null && levelManager != null;
+		if (playing && report.needsScene()) {
+			var mods = ModSubsystem.current();
+			var module = GameServices.module();
+			int zone = levelManager.getCurrentZone();
+			var registry = module.getZoneRegistry();
+			String name = registry != null && zone >= 0 && zone < registry.getZoneCount()
+					? registry.getZoneName(zone) : null;
+			report.scene(ReportScene.describe(module.getGameId(), name,
+					levelManager.getCurrentZone(), levelManager.getCurrentAct(),
+					(int) projectionWidth, (int) realHeight, viewportWidth, viewportHeight,
+					configService, mods == null ? "none" : mods.enabledModSummary()),
+					FrameRateResolver.simulation(configService), FrameRateResolver.presentation(configService,
+							endpoints.output().get().advertisedRefreshHz()));
+		}
+		report.play(playing, liveFrames.statistics().skippedPictures());
+	}
+
 	/** Same live coordinator for the window host and isolated production-path tests. */
 	LiveFrameRuntime createLiveFrameRuntime(LiveEndpoints endpoints) {
+		var diagnostics = FrameDiagnostics.current();
 		var render = endpoints.render();
 		var swap = endpoints.swap();
 		return new LiveFrameRuntime(new LiveFrameRuntime.Owner() {
@@ -3438,7 +3598,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						FrameRateResolver.automaticPresentation(configService));
 			}
 			public boolean tick(boolean interpolationActive) {
-				return runFrameWithFaultBoundary(() -> {
+				var report = PerformanceReport.active();
+				if (report != null) updateReportScene(report, endpoints);
+				long cpu = report == null ? 0 : report.cpu();
+				long start = diagnostics == null ? 0 : System.nanoTime();
+				boolean ok = runFrameWithFaultBoundary(() -> {
 					suspension.betweenFrames(suspensionEffects);
 					// Resource installation is a window-thread obligation even without a picture.
 					graphicsManager.runPendingRenderThreadTasks();
@@ -3453,6 +3617,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					graphicsManager.runPendingRenderThreadTasks();
 					observeLiveMotion(interpolationActive);
 				}, Engine.this::discardAbortedLiveFrame, gameLoop::returnToMasterTitle, Engine.this::captureEngineFault);
+				if (report != null) report.updated(cpu);
+				if (diagnostics != null) diagnostics.sample(FrameDiagnostics.Phase.UPDATE, System.nanoTime() - start);
+				return ok;
+			}
+			public int automaticBatchLimit() {
+				if (!isEmbedded()) return LiveFrameRuntime.MAX_TICKS_PER_BATCH;
+				if (gameLoop.protectedInputSession()) return 1;
+				return LiveFrameRuntime.MOBILE_BATCH;
 			}
 			public boolean requiresOwnPicture() {
 				return gameLoop.presentationModeForOuterFrame(liveFrame.displayInputConsumed(), liveFrame.frameStepRequested())
@@ -3465,15 +3637,30 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				return livePacedMotion.modulePicture();
 			}
 			public boolean draw(LivePictureRequest picture) {
+				var report = PerformanceReport.active();
+				long cpu = report == null ? 0 : report.beginDraw();
+				long start = diagnostics == null ? 0 : System.nanoTime();
 				liveSceneSubmissionsBefore = gameLoop.modSceneHost.renderedSubmissions();
-				return runFrameWithFaultBoundary(() -> {
+				boolean ok = runFrameWithFaultBoundary(() -> {
 					render.accept(picture);
 					liveStepPicturePending = false;
 				},
 						Engine.this::discardAbortedLiveFrame, gameLoop::returnToMasterTitle, Engine.this::captureEngineFault);
+				if (report != null) report.drawn(cpu);
+				if (diagnostics != null) diagnostics.sample(FrameDiagnostics.Phase.DRAW, System.nanoTime() - start);
+				return ok;
 			}
 			public void swap() {
+				var report = PerformanceReport.active();
+				if (report != null) report.beginSwap();
+				long start = diagnostics == null ? 0 : System.nanoTime();
 				sceneFocusPresentation.swapPrepared(swap, liveSceneSubmissionsBefore, gameLoop.modSceneHost.renderedSubmissions());
+				if (report != null) report.swapped(liveFrames.statistics().skippedPictures());
+				if (diagnostics != null) {
+					long now = System.nanoTime();
+					diagnostics.sample(FrameDiagnostics.Phase.SWAP, now - start);
+					diagnostics.swapCompleted(now);
+				}
 			}
 			public void swapInterval(int interval) { endpoints.swapInterval().accept(interval); }
 			public void serviceDevice() { com.openggf.audio.AudioManagerInternalAccess.serviceDevice(audioManager); }
@@ -3687,10 +3874,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void prepareWindowPicture() {
-		if (window != null && window.edgeToEdge() && safeMenuViewport != usesSafeMenuViewport()) {
-			cancelTouch();
-			reshape(windowWidth, windowHeight);
-		}
+		syncSafeMenuViewport();
 		syncEditorChromeViewport();
 
 		// Clear the matte before clipping the scene to its picture viewport.
@@ -3731,15 +3915,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * by pacing/recording/trace. Pictures never enter this operation.
 	 */
 	FrameAdvance advanceFrame() {
-		// Update fade via unified UI render pipeline — process fade state first so
-		// that callbacks (e.g. credits transition flags) are available to step()
-		// in the same frame, preventing 1-frame gaps where the overlay would drop.
-		var uiPipeline = graphicsManager.getUiRenderPipeline();
-		if (uiPipeline != null && editorQuitView == null
-				&& (gameLoop == null || !gameLoop.ownsGameplayFadeLifecycle())) {
-			uiPipeline.updateFade();
-		}
-
+		var uiPipeline = openFrame();
 		profiler.beginSection("update");
 		contentImportWindow.update();
 		processDisplayShaderPackRescan();
@@ -3761,6 +3937,20 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 		liveStepPicturePending |= frameStepPresentation;
 		return new FrameAdvance(uiPipeline, displayShaderPickerHandledInput, frameStepPresentation);
+	}
+
+	/** Owns the audio again, then advances the fade, before anything else in the frame. */
+	private com.openggf.graphics.pipeline.UiRenderPipeline openFrame() {
+		com.openggf.audio.AudioManagerInternalAccess.takePresentationBack(audioManager);
+		// Update fade via unified UI render pipeline — process fade state first so
+		// that callbacks (e.g. credits transition flags) are available to step()
+		// in the same frame, preventing 1-frame gaps where the overlay would drop.
+		var uiPipeline = graphicsManager.getUiRenderPipeline();
+		if (uiPipeline != null && editorQuitView == null
+				&& (gameLoop == null || !gameLoop.ownsGameplayFadeLifecycle())) {
+			uiPipeline.updateFade();
+		}
+		return uiPipeline;
 	}
 
 	private boolean routeHostMenuInput() {
@@ -4082,14 +4272,19 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			GameLoop loop,
 			boolean modalPicker,
 			boolean frameStepRequested) {
+		var report = PerformanceReport.active();
+		long cpu = report == null ? 0 : report.cpu();
 		long audioStartNanos = System.nanoTime();
 		try {
 			Objects.requireNonNull(loop, "loop").presentOuterFrame(
 					modalPicker, frameStepRequested);
 			GameServices.audio().update();
 		} finally {
-			GameServices.profiler().recordSectionTime(
-					"audio", System.nanoTime() - audioStartNanos);
+			if (report != null) report.sound(cpu);
+			long elapsed = System.nanoTime() - audioStartNanos;
+			GameServices.profiler().recordSectionTime("audio", elapsed);
+			var diagnostics = FrameDiagnostics.current();
+			if (diagnostics != null) diagnostics.sample(FrameDiagnostics.Phase.AUDIO, elapsed);
 		}
 	}
 
@@ -4255,6 +4450,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			liveCaptureInterruption = null;
 		}
 		if (!recording && liveCaptureInterruption == null) {
+			var report = PerformanceReport.active();
+			if ((report != null || PerformanceReport.notice()) && getCurrentGameMode() == GameMode.LEVEL
+					&& touchPause == null && !gameLoop.isPaused()) {
+				prepareOverlayState();
+				traceHudTextRenderer.setProjectionMatrix(getProjectionMatrixBuffer());
+				com.openggf.game.presentation.TransportHud.render(traceHudTextRenderer, graphicsManager,
+						(int) projectionWidth, report == null ? com.openggf.game.presentation.TransportHud.Placement.NOTICE
+								: com.openggf.game.presentation.TransportHud.Placement.COUNTDOWN,
+						ReportPage.plate(report == null ? 0 : report.remaining(), PerformanceReport.failed()));
+			}
 			return;
 		}
 		prepareOverlayState();
@@ -4886,21 +5091,22 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void drawMasterTitle() {
 		resetCameraForScreenSpaceIfPresent();
-		if (crashBoundary.render(getProjectionMatrixBuffer(), (int) realWidth)) return;
+		int width = (int) projectionWidth;
+		if (crashBoundary.render(getProjectionMatrixBuffer(), width)) return;
 		if (stageplay.menu().isOpen() || routeTapes.menu().isOpen()) {
-			editorProjectMenuRenderer.render(stageplay.menu().isOpen() ? stageplay.menu() : routeTapes.menu(), getProjectionMatrixBuffer(), (int) realWidth);
+			editorProjectMenuRenderer.render(stageplay.menu().isOpen() ? stageplay.menu() : routeTapes.menu(), getProjectionMatrixBuffer(), width);
 			return;
 		}
 		if (contentImportScreen.isOpen()) {
-			contentImportRenderer.render(contentImportScreen, getProjectionMatrixBuffer(), (int) realWidth);
+			contentImportRenderer.render(contentImportScreen, getProjectionMatrixBuffer(), width);
 			return;
 		}
 		if (editorProjects.menu().isOpen()) {
-			editorProjectMenuRenderer.render(editorProjects.menu(), getProjectionMatrixBuffer(), (int) realWidth);
+			editorProjectMenuRenderer.render(editorProjects.menu(), getProjectionMatrixBuffer(), width);
 			return;
 		}
 		if (masterTitleScreen != null) {
-			masterTitleScreen.setViewportWidth((int) realWidth);
+			masterTitleScreen.setViewportWidth(width);
 			masterTitleScreen.setProjectionMatrix(getProjectionMatrixBuffer());
 			masterTitleScreen.draw();
 		}
@@ -5315,6 +5521,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		cleanupStep("content import renderer", contentImportRenderer::close);
 		cleanupStep("media check renderer", mediaCheckRenderer::close);
 		cleanupStep("crash screen renderer", crashBoundary::close);
+		cleanupStep("mod fault reports", () -> {
+			try {
+				if (modFaultReports != null) modFaultReports.close();
+			} catch (Exception unreachable) {
+				throw new IllegalStateException(unreachable);
+			} finally {
+				modFaultReports = null;
+			}
+		});
 		cleanupStep("display shader picker", displayShaderPickerRenderer::close);
 		cleanupStep("trace HUD renderer", traceHudTextRenderer::cleanup);
 		cleanupStep("menu overlay renderer", menuOverlayTextRenderer::cleanup);
@@ -5374,6 +5589,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				System.setProperty("org.lwjgl.librarypath", libPath);
 			}
 		}
+		// Desktop only: a fault that ends the process saves a report the next launch shows.
+		com.openggf.game.crash.FatalExitReport.install(
+				PlatformRuntime.desktopHost().storage().crashReports(), Thread.currentThread());
 		run(PlatformRuntime.desktopHost());
 	}
 

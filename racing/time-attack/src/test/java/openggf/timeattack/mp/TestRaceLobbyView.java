@@ -1003,4 +1003,27 @@ class TestRaceLobbyView {
             now[0] = 1_000;
         }
     }
+
+    @Test
+    void nineLapTimesWrapWithinTheResultsPage() {
+        var laps = List.of(1200, 1260, 1320, 1380, 1440, 1500, 1560, 1140, 1620);
+        var row = new openggf.timeattack.CompetitionHudState.PlacementRow(1, "Tails", "tails",
+                laps.stream().mapToInt(Integer::intValue).sum(), 1140, laps,
+                openggf.timeattack.CompetitionHudState.Outcome.FINISHED, "",
+                openggf.timeattack.CompetitionHudState.VerifyState.VERIFIED, false, 0);
+        RaceLobbyView view = view(joinedSession(), false, null);
+        view.setCompetitionSource(() -> openggf.timeattack.ui.CompetitionSamples.results(List.of(row), false));
+        view.screen(320, 224);
+        input.tapDown(view::update);
+        input.tapEnter(view::update);
+        input.tapEnter(view::update);
+        for (int width : new int[]{320, 400}) {
+            view.draw(new RecordingSceneCanvas(width));
+            var lines = view.resultsVisibleLines().stream().filter(line -> line.startsWith("  ")).toList();
+            assertTrue(lines.size() > 1, lines::toString);
+            assertEquals(List.of("0'20\"00", "0'21\"00", "0'22\"00", "0'23\"00", "0'24\"00",
+                            "0'25\"00", "0'26\"00", "0'19\"00", "0'27\"00"),
+                    lines.stream().flatMap(line -> java.util.Arrays.stream(line.trim().split(" +"))).toList());
+        }
+    }
 }

@@ -237,7 +237,11 @@ final class AndroidWindow implements HostWindow {
     }
 
     @Override public void swapBuffers() {
-        if (presentationFailure != null || window == EGL_NO_SURFACE || eglSwapBuffers(display, window)) return;
+        if (presentationFailure != null || window == EGL_NO_SURFACE) return;
+        if (eglSwapBuffers(display, window)) {
+            session.presented();
+            return;
+        }
         int error = eglGetError();
         if (error == EGL_CONTEXT_LOST) {
             contextLost("present the game");

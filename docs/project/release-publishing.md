@@ -82,6 +82,15 @@ qualifying another candidate.
    [release rollover](release-rollover.md). Read the version from that commit's
    `pom.xml`. [Rebuild, review and commit the project atlas](#refresh-the-project-atlas-for-a-release)
    before fixing the final candidate SHA and running its release qualification.
+   Before each 0.8 update, decide whether gameplay has changed since 0.8.20261225.
+   If it has, set `RACING_BUILD` in
+   [`DeterminismFingerprint`](../../src/main/java/com/openggf/mods/run/DeterminismFingerprint.java)
+   to the new version. No test enforces this: a forgotten change lets players with
+   different gameplay into the same [official rooms](../../racing/deploy/README.md#official-rooms).
+   Only a dated version built from one unchanged commit reports `RACING_BUILD`, so
+   build every official package, and the signed APK, from a clean checkout of the
+   release commit. The release workflow fails if a desktop build recorded no commit
+   or any local change.
    Regenerate the website hero reels from that candidate with
    `python3 tools/media/hero_reels.py build --game all --out <task-dir>`
    ([hero reels](../../tools/media/README.md#website-hero-reels)), review the
@@ -289,7 +298,10 @@ these steps locally, run the all-mods profile above. The standard edition includ
 neither project. Installing a mod or using `ggfmod package` never runs this script.
 
 The `universal-jar` job fails unless the jar contains the manifest and every listed jar
-with its pinned size and hash. It checks the catalog and startup defaults for both editions. The native packaging smoke check
+with its pinned size and hash. It checks the catalog and startup defaults for both editions.
+It also runs each JAR on Java 8 in headless mode to check that the launcher reports
+the detected version, the required version and the Java 25 download link.
+The native packaging smoke check
 requires every manifest-listed jar and Community runtime notices on Windows,
 macOS and Linux. Each image also audits retained members and loads bundled Time
 Attack through normal Engine boot before packaging. To check the pipeline locally with a test payload:

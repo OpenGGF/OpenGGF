@@ -19,6 +19,12 @@ public final class PerformanceAudio {
     private final boolean[] audible = {true,true};
     private final long[] lastCue = {Long.MIN_VALUE,Long.MIN_VALUE};
     private boolean bandAudible = true;
+    private final float[] bend = new float[2];
+
+    public void whammy(int owner, float amount) {
+        bend[owner] = amount;
+        player.setWhammy(role.drums() ? 0 : Math.max(bend[0], bend[1]));
+    }
     /**
      * Star Power's arena echo: soft dotted-eighth repeats (three quarters of a beat) that fall in
      * time with the song and sit under the tune as atmosphere. Measured on Casino Night's sitar

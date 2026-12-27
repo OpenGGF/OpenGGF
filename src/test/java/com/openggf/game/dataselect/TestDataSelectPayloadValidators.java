@@ -78,6 +78,25 @@ class TestDataSelectPayloadValidators {
         assertTrue(DataSelectPayloadValidators.validateCommonPayload(payload, 6, 7));
     }
 
+    @Test
+    void fourthAuthoredActSurvivesSlotScanEvenWhenOwnerIsDisabled(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path root) throws Exception {
+        var saves = new com.openggf.game.save.SaveManager(root);
+        for (var profile : List.<DataSelectGameProfile>of(
+                new com.openggf.game.sonic2.dataselect.S2DataSelectProfile(),
+                new com.openggf.game.sonic3k.dataselect.S3kDataSelectProfile())) {
+            var data = payload();
+            data.put("act", 3);
+            assertFalse(profile.isPayloadValid(data));
+            data.remove("zone");
+            data.put("savedZone", Map.of("mod", Map.of("owner", "pack", "local", "campaign")));
+            saves.writeSlot(profile.gameCode(), 1, data);
+            var slot = saves.readSlotSummary(profile.gameCode(), 1, profile);
+            assertTrue(slot.isLoadable());
+            assertEquals(data, slot.payload());
+        }
+    }
+
     private static boolean valid(Map<String, Object> payload) {
         return DataSelectPayloadValidators.validateCommonPayload(payload, 6, 6);
     }

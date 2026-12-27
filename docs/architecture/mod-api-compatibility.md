@@ -1,7 +1,7 @@
 # Mod API compatibility surface
 
-Mod API `0.8.0` is the first published contract. OpenGGF `0.8.20261226`
-supports that version alone. The runtime-visible, type-only
+Mod API `0.8.0` is the first published contract. OpenGGF 0.8 supports that
+version alone, on `master` and `develop`. The runtime-visible, type-only
 `com.openggf.game.ModApi` annotation marks the API roots.
 
 If you built a code mod with the 0.7.0 candidate, rebuild it with the
@@ -321,10 +321,14 @@ checking. Master and published policies cannot have aliases, and a candidate API
 cannot lead either the primary or any aliased engine line. Feature-branch pushes
 validate the descriptor without a destination; pull requests check their base.
 
-The 0.8 release targets `master`. The descriptor reserves 0.9 for `develop`
-and 0.10 for `next` after rollover. The
+`develop` ships updates to 0.8 on master's line, so its descriptor names the same
+published API. `ModApiReleasePolicy` allows that only while `develop` has no
+candidate and lists no other API on the line. The published list must then match
+the engine exactly, and even an addition fails. API additions go to `next`,
+where 0.9 starts its own candidate. The
+[rollover guide](../project/release-rollover.md#updates-to-the-released-line) and
 [publication runbook](../project/v0.8-mod-api-publication-runbook.md)
-describes how to carry the published contract onto both branches.
+describe both branches.
 
 Manifest `formatVersion: 1` names a separate wire format. Use this range
 for mods rebuilt with the 0.8 SDK.
