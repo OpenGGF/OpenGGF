@@ -82,6 +82,19 @@ class TestModShelfScreen {
         assertEquals(CLOSE, screen.update(MenuInput.NEUTRAL, false, 0, 0, false, true));
     }
 
+    @Test void anUpdateThatCannotBeFetchedNowLeavesTheInstalledModLookingPlayable() {
+        var game = entry("other", State.UPDATE_AVAILABLE, FIRST);
+        for (var snapshot : List.of(new Snapshot(List.of(game), true, false), new Snapshot(List.of(game), false, true))) {
+            var item = new ModShelfScreen.Item(null, game);
+            assertEquals("Installed", item.row(false, snapshot, Map.of()).state());
+            assertEquals("On", item.row(true, snapshot, Map.of()).state());
+            assertEquals("Off", InstalledShelf.row(item, false, snapshot, Map.of()).state());
+            assertEquals("S3K ROM found", ModShelfScreen.header(snapshot, Map.of("s3k", true), 1, true).found());
+        }
+        var online = new Snapshot(List.of(game), false, false);
+        assertEquals("Update", new ModShelfScreen.Item(null, game).row(true, online, Map.of()).state());
+    }
+
     @Test void offlineDoesNotHideInstalledOrClaimNewDownloadsArePossible() {
         var pack = entry("flappy-tails", State.AVAILABLE, null);
         var game = entry("other", State.INSTALLED, FIRST);

@@ -71,9 +71,13 @@ final class ModShelfScreen implements AutoCloseable {
                     tone = CYAN;
                 }
             } else {
+                // An update that can't be fetched now doesn't stop the copy already here.
+                boolean playable = entry.state() == ModShelf.State.UPDATE_AVAILABLE
+                        && (snapshot.offline() || snapshot.expired());
                 label = switch (entry.state()) {
                     case INSTALLED -> text(enabled ? "launch.ui.on" : "menu.mods.catalogue.installed");
                     case AVAILABLE, UPDATE_AVAILABLE -> {
+                        if (playable) yield text(enabled ? "launch.ui.on" : "menu.mods.catalogue.installed");
                         if (snapshot.expired()) yield text("menu.mods.catalogue.expired");
                         if (snapshot.offline()) yield text("menu.mods.catalogue.offline");
                         yield text(entry.installed() == null ? "menu.mods.discover.get" : "menu.mods.catalogue.update");
@@ -86,7 +90,7 @@ final class ModShelfScreen implements AutoCloseable {
                     case ID_CONFLICT -> text("menu.mods.catalogue.conflict");
                     case WITHDRAWN -> text("menu.mods.catalogue.withdrawn");
                 };
-                if (entry.state() == ModShelf.State.INSTALLED) tone = GREEN;
+                if (entry.state() == ModShelf.State.INSTALLED || playable) tone = GREEN;
                 if (entry.state() == ModShelf.State.AVAILABLE && !snapshot.offline() && !snapshot.expired()) tone = CYAN;
                 if (entry.state() == ModShelf.State.WITHDRAWN) tone = RED;
             }
@@ -186,7 +190,7 @@ final class ModShelfScreen implements AutoCloseable {
     void render(PixelFont font, boolean touch, MenuInput input, Map<String, Boolean> games, int ticks) {
         var view = new DiscoverShelfView(touch);
         scroll(view.visible());
-        var header = header(snapshot, games, installedCount);
+        var header = header(snapshot, games, installedCount, false);
         var hints = new ArrayList<Hint>();
         if (items.size() > 1) hints.add(new Hint(input.verticalKey(), text("menu.mods.merge.choose")));
         hints.add(new Hint(input.horizontalKey(), text("hub.ui.tab_caps")));
@@ -204,13 +208,14 @@ final class ModShelfScreen implements AutoCloseable {
                 hints, input.controller(), ticks);
     }
 
-    static Header header(ModShelf.Snapshot snapshot, Map<String, Boolean> games, int installedCount) {
+    /** Installed reads the saved list without going online, so it can't say whether the player is offline. */
+    static Header header(ModShelf.Snapshot snapshot, Map<String, Boolean> games, int installedCount, boolean installed) {
+        boolean current = installed || !snapshot.offline() && !snapshot.expired();
         String found = games.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
                 .sorted().map(MenuChrome::gameBadgeText).collect(Collectors.joining(" · "));
-        String banner = snapshot.expired() ? text("menu.mods.catalogue.expired")
-                : snapshot.offline() ? text("menu.mods.catalogue.offline")
+        String banner = !current ? text(snapshot.expired() ? "menu.mods.catalogue.expired" : "menu.mods.catalogue.offline")
                 : found.isEmpty() ? text("menu.mods.catalogue.missing")
                 : text("menu.mods.discover.rom_found", Map.of("game", found));
-        return new Header(text("launch.item.mods"), installedCount, banner, !snapshot.offline() && !snapshot.expired());
+        return new Header(text("launch.item.mods"), installedCount, banner, current);
     }
 }

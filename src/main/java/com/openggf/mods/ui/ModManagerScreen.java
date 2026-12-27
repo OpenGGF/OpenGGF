@@ -1467,7 +1467,7 @@ public final class ModManagerScreen {
         }
         editor.setEnabled(id, !enabled);
         armedTrust = null;
-        statusMessage = UiMessages.text("menu.mods.toggled", java.util.Map.of("enabled", !enabled ? "yes" : "no", "id", id));
+        statusMessage = UiMessages.text("menu.mods.toggled", java.util.Map.of("enabled", !enabled ? "yes" : "no", "id", modName(id)));
         saveFailure = null;
         rebuildRows(id);
     }

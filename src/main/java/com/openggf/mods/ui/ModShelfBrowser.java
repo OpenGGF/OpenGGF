@@ -451,7 +451,7 @@ final class ModShelfBrowser implements AutoCloseable {
             paragraphs.add(text(snapshot.offline() ? "menu.mods.catalogue.noFeed" :
                     snapshot.expired() ? "menu.mods.catalogue.old" : more ? "menu.mods.merge.actions" : "menu.mods.discover.empty"));
         } else {
-            if (detail.state() == State.UPDATE_AVAILABLE)
+            if (detail.state() == State.UPDATE_AVAILABLE && !fromInstalled)
                 paragraphs.add(release(detail.installed(), detail.offered()));
             else if (detail.installed() != null) paragraphs.add(release(detail.installed()));
             else if (detail.offered() != null) paragraphs.add(release(detail.offered()));
@@ -462,8 +462,9 @@ final class ModShelfBrowser implements AutoCloseable {
             else if (detail.state() == State.NEEDS_MOD) paragraphs.add(text("menu.mods.missing_dependency", Map.of("id", detail.needs())));
             else if (detail.state() != State.NEEDS_GAME && !detail.needs().isBlank()) paragraphs.add(list.selected().row(false, snapshot, Map.of()).state() + " · " + detail.needs());
             else if (detail.state() == State.WAITING_FOR_UPDATE) paragraphs.add(text("menu.mods.discover.waiting"));
-            if (snapshot.expired()) paragraphs.add(text("menu.mods.catalogue.old"));
-            else if (snapshot.offline()) paragraphs.add(text("menu.mods.catalogue.offline"));
+            // Installed shows the saved list, which says nothing about being online.
+            if (snapshot.expired() && !fromInstalled) paragraphs.add(text("menu.mods.catalogue.old"));
+            else if (snapshot.offline() && !fromInstalled) paragraphs.add(text("menu.mods.catalogue.offline"));
             paragraphs.add(detail.summary());
         }
         return paragraphs.stream().flatMap(p -> MenuStyle.wrap(p, 284, COMPACT).stream()).toList();
@@ -472,7 +473,7 @@ final class ModShelfBrowser implements AutoCloseable {
     void render(PixelFont font, boolean touch, MenuInput input, Map<String, Boolean> games, int ticks) {
         if (browsing()) { list.render(font, touch, input, games, ticks); return; }
         String title = image == null ? text("menu.mods.discover.title") : detail.name();
-        if (image == null) DiscoverShelfView.header(font, ModShelfScreen.header(snapshot, games, installedCount), fromInstalled, ticks);
+        if (image == null) DiscoverShelfView.header(font, ModShelfScreen.header(snapshot, games, installedCount, fromInstalled), fromInstalled, ticks);
         else page(font, 320, MenuStyle.pageText(title, 296, 1, ticks), null, null);
         boolean scrollable = false;
         if (image != null) {

@@ -40,7 +40,7 @@ final class InstalledShelf {
         boolean ordinary = item.local() != null
                 ? !Boolean.FALSE.equals(item.local().cartridge(games)) && !item.local().row().badges().contains("BLOCKED")
                     && !item.local().row().badges().contains("PLAY BLOCKED")
-                : item.entry().state() == ModShelf.State.INSTALLED;
+                : item.entry().state() == ModShelf.State.INSTALLED || item.entry().state() == ModShelf.State.UPDATE_AVAILABLE;
         String genre = item.local() != null && !item.local().manifest().audioOverrides().isEmpty()
                 ? text("menu.mods.catalogue.music") : source.genre();
         return new Row(source.game(), source.name(), genre,
@@ -63,7 +63,7 @@ final class InstalledShelf {
                 : enabled == null ? text("menu.mods.merge.details")
                 : text(enabled ? "menu.mods.discover.turn_off" : "menu.mods.discover.turn_on")));
         hints.add(new Hint(input.detailsLabel(), text("hub.ui.more_caps")));
-        var header = ModShelfScreen.header(session.local(), games, size);
+        var header = ModShelfScreen.header(session.local(), games, size, true);
         if (!status.isBlank()) header = new DiscoverShelfView.Header(header.title(), header.installedCount(), status, false);
         view.render(session.font(), header, true, rows, index, first, session.installedPicture(selected),
                 text("menu.mods.catalogue.start"), hints, input.controller(), ticks);
