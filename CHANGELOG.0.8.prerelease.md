@@ -31,6 +31,8 @@ under the matching area heading; see the
   if the original file is damaged or too large to read. Your next edit can
   replace a damaged recovery file without touching the original. Removing
   the original keeps your recovered settings and routes available.
+- **Time Attack’s Competition menu** now uses less temporary memory by
+  reusing each game's track list while you choose a race.
 - **Sonic CD Metallic Madness act 3:** the opening boss doors clear the pipes
   from the arena wall again, as they do in the original. The pipes used to stay
   drawn in front of the fight. In widescreen the doors clear the whole visible
@@ -148,8 +150,7 @@ under the matching area heading; see the
 - **Super Sonic Bros** back throws launch behind you, buffered get-up
   attacks work, and pausing no longer repeats attack effects.
 - **Time Attack** lets you use the lobby menu and leave the room while the
-  title card is showing. The Competition menu now uses less temporary
-  memory by reusing each game's track list while you choose a race.
+  title card is showing.
 - **Relay rooms** now close a failed connection and report the error if the
   client cannot send its first message. Joining used to hang.
 
