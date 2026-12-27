@@ -13,6 +13,7 @@ public final class AppVersion {
     private static final String BASE_VERSION_PROPERTY = "app.baseVersion";
     private static final String COMMIT_PROPERTY = "app.commit";
     private static final String DIRTY_PROPERTY = "app.dirty";
+    private static final String STORE_TEST_PROPERTY = "app.storeTest";
     private static final String DEFAULT_VERSION = "dev";
     private static final BuildIdentity ENGINE_BUILD =
             loadIdentity(AppVersion.class.getResourceAsStream(RESOURCE_PATH));
@@ -43,6 +44,8 @@ public final class AppVersion {
 
     static BuildIdentity withReleaseName(BuildIdentity identity, String releaseName) {
         String name = trim(releaseName);
+        // A rehearsal build always says so.
+        if (identity.storeTest() && !name.endsWith(BuildIdentity.STORE_TEST)) name = "";
         return name.isEmpty() ? identity : new BuildIdentity(name, identity.commit(), identity.dirty());
     }
 
@@ -65,6 +68,8 @@ public final class AppVersion {
                     properties.getProperty(BASE_VERSION_PROPERTY),
                     properties.getProperty(VERSION_PROPERTY),
                     DEFAULT_VERSION);
+            if (Boolean.parseBoolean(filteredValue(properties.getProperty(STORE_TEST_PROPERTY))))
+                baseVersion += BuildIdentity.STORE_TEST;
             String commit = filteredValue(properties.getProperty(COMMIT_PROPERTY));
             String dirtyValue = filteredValue(properties.getProperty(DIRTY_PROPERTY));
             boolean dirty = Boolean.parseBoolean(dirtyValue);

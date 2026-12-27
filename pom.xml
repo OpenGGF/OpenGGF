@@ -69,6 +69,9 @@
         <openggf.multiplayer.channel>develop</openggf.multiplayer.channel>
         <openggf.multiplayer.defaultMaster></openggf.multiplayer.defaultMaster>
         <openggf.bundled.skip>false</openggf.bundled.skip>
+        <!-- true makes a build for store rehearsals: its version text ends in -store-test, and only
+             such a build accepts another store address or keys (openggf.marketplace.*). -->
+        <openggf.storeTest>false</openggf.storeTest>
         <openggf.bundled.embed.directory>${project.build.directory}/bundled-embed-disabled</openggf.bundled.embed.directory>
     </properties>
 
