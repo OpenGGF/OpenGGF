@@ -1179,7 +1179,8 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
         }
         int vortexY = getWaterEffectY();
         int checkY = vortexY - 0x20;
-        if (sprite.getY() < checkY) {
+        // sub_6A9B8 compares the two unsigned y_pos words.
+        if ((sprite.getCentreY() & 0xFFFF) < (checkY & 0xFFFF)) {
             return;
         }
 

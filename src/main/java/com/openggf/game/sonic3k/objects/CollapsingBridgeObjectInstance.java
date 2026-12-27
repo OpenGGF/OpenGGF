@@ -729,16 +729,19 @@ public class CollapsingBridgeObjectInstance extends AbstractObjectInstance
         if (mode == CollapseMode.MGZ_STOMP && state == 0 && !fragmented) {
             SolidCheckpointBatch batch = checkpointAll();
             ArrayList<AbstractPlayableSprite> standingPlayers = new ArrayList<>();
-            AbstractPlayableSprite stomper = null;
             for (PlayableEntity participant : collapseParticipants(player)) {
                 PlayerSolidContactResult result = batch.perPlayer().get(participant);
                 if (result != null && result.standingNow()
                         && participant instanceof AbstractPlayableSprite playable) {
                     standingPlayers.add(playable);
-                    if (stomper == null && playable.isWallCling()) {
-                        stomper = playable;
-                    }
                 }
+            }
+            // loc_209D0 tests P1 first when both native standing bits are set.
+            AbstractPlayableSprite stomper;
+            if (standingPlayers.contains(player)) {
+                stomper = player.isWallCling() ? player : null;
+            } else {
+                stomper = standingPlayers.stream().filter(AbstractPlayableSprite::isWallCling).findFirst().orElse(null);
             }
             if (stomper != null) {
                 performMgzStomp(stomper);

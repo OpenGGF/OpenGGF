@@ -29,7 +29,7 @@ import java.util.List;
  * The platform oscillates horizontally 1px/frame across a ±$50 pixel range
  * around its spawn X, and bobs vertically by the byte value at
  * {@code Oscillating_table+$12}. A 4-frame rotation animation cycles every
- * 8 frames. Collision uses {@code SolidObjectFull}; a player in contact
+ * 8 frames. Collision uses {@code SolidObjectFull}; a player touching the side
  * whose Y center is at or below {@code platform.Y - $28} receives spike
  * hurt via {@code sub_24280}.
  *
@@ -167,10 +167,8 @@ public class MGZMovingSpikePlatformObjectInstance extends AbstractObjectInstance
 
     @Override
     public void onSolidContact(PlayableEntity playerEntity, SolidContact contact, int frameCounter) {
-        // ROM: after SolidObjectFull, swap d6; andi.w #1|2,d6 — bits 0/1 of d6's high
-        // word are set whenever the player interacted with the solid. In the engine,
-        // onSolidContact firing is the equivalent signal.
-        if (playerEntity == null || playerEntity.getInvulnerable()) {
+        // loc_34764 masks the two side bits after swapping d6.
+        if (!contact.touchSide() || playerEntity == null || playerEntity.getInvulnerable()) {
             return;
         }
         // ROM: move.w y_pos(a1),d0; sub.w y_pos(a0),d0; addi.w #$28,d0; bmi.s skip.

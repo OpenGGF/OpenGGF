@@ -293,7 +293,9 @@ public final class LbzLoweringGrappleObjectInstance extends AbstractObjectInstan
     private void releaseJumpingPlayer(AbstractPlayableSprite player, int slot, int vIntRunCount, int input) {
         boolean left = (input & AbstractPlayableSprite.INPUT_LEFT) != 0;
         boolean right = (input & AbstractPlayableSprite.INPUT_RIGHT) != 0;
-        int releaseCooldown = (left || right) ? DIRECTIONAL_RELEASE_COOLDOWN : NEUTRAL_RELEASE_COOLDOWN;
+        // sub_290F2 uses the entire direction nibble for the lockout.
+        boolean vertical = (input & (AbstractPlayableSprite.INPUT_UP | AbstractPlayableSprite.INPUT_DOWN)) != 0;
+        int releaseCooldown = (left || right || vertical) ? DIRECTIONAL_RELEASE_COOLDOWN : NEUTRAL_RELEASE_COOLDOWN;
         clearGrab(player, slot, vIntRunCount, releaseCooldown);
 
         if (left) {

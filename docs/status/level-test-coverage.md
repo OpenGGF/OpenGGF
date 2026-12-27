@@ -5,6 +5,21 @@ check the displayed slope, steelwork and skyline in both Sonic 2 acts. Act 1
 also checks the ripple through Emerald Hill, the title screen and Level Select,
 and compares player pixels as the Native widescreen margin opens.
 
+S3K contact tests cover Angel Island switch walls, Carnival Night tubes,
+the trap door and triangle bumper, Marble Garden spikes, smashing pillars,
+flipped hazards, Hydrocity attacks, Snale Blaster and the raised Launch Base
+boss. The Mushroom Hill rewind test rebuilds two nearby shards and checks
+which one the splinter follows on the next two interrupts. Fatal hits
+retire both on even and odd interrupts. A hit on the raised Launch Base
+boss resumes the flash that paused at the end of its rise.
+
+Rider tests cover the Carnival Night cylinder, cannon and bumper clock,
+Hydrocity hand, vortex, loop and water column, Launch Base grapples, cup and
+bosses, Marble Garden loop, top and stomp bridge, Mushroom Hill bar and
+IceCap freezer, rope and ordinary bridge. A second cannon ride keeps
+the return angle. Third-player cases exercise engine extensions.
+Full routes, donor rosters and viewport combinations remain open.
+
 The [IceCap rider check](../architecture/validation/levels/s3k-icz-act1.md#hosted-rider-on-the-snowboard)
 follows a hosted player picture from Sonic to the board and back.
 

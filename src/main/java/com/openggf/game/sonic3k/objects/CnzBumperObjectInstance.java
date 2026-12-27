@@ -216,7 +216,8 @@ public class CnzBumperObjectInstance extends AbstractObjectInstance
     }
 
     private void processPendingTouches(int vIntRunCount) {
-        int levelFrameCounter = resolveLevelFrameCounterForBounce(vIntRunCount);
+        // loc_32E7E and sub_32F56 read the low and high bytes of the same word.
+        int levelFrameCounter = resolveLevelFrameCounter(vIntRunCount);
         AbstractPlayableSprite primary = pendingPrimaryTouch;
         AbstractPlayableSprite sidekick = pendingSidekickTouch;
         pendingPrimaryTouch = null;
@@ -228,20 +229,6 @@ public class CnzBumperObjectInstance extends AbstractObjectInstance
         if (sidekick != null) {
             applyBounce(sidekick, levelFrameCounter);
         }
-    }
-
-    private int resolveLevelFrameCounterForBounce(int vIntRunCount) {
-        ObjectServices svc = tryServices();
-        LevelManager levelManager = svc != null ? svc.levelManager() : null;
-        int orbitFrameOffset = initialAngle == 0 ? 0 : 1;
-        if (levelManager != null) {
-            // sub_32F56 reads Level_frame_counter. Stationary bumpers match the
-            // stored engine counter directly; orbiting bumpers are positioned
-            // from Level_frame_counter+1 earlier in Obj_Bumper, so their pending
-            // touch response uses that same visible tick.
-            return levelManager.getFrameCounter() + orbitFrameOffset;
-        }
-        return vIntRunCount + orbitFrameOffset;
     }
 
     private void applyBounce(AbstractPlayableSprite player, int frameCounter) {

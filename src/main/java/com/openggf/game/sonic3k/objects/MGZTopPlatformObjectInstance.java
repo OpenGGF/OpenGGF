@@ -844,7 +844,7 @@ public class MGZTopPlatformObjectInstance extends AbstractObjectInstance
     private void runPlayerStateMachine(AbstractPlayableSprite player, boolean isPrimary) {
         PlayerGrabState state = playerStates.computeIfAbsent(player, k -> new PlayerGrabState());
 
-        // ROM loc_34FBC safety-release: if player is dead/hurt/in debug mode, fall
+        // ROM loc_34FBC safety-release: if offscreen, dead, hurt or debugging, fall
         // through to loc_3500A which releases the grab and, for P1, invokes sub_3519A
         // (flip platform to released-flight drift). Hurt uses an explicit helper so
         // MGZ carry ownership is cleared from the affected player state before the
@@ -856,7 +856,8 @@ public class MGZTopPlatformObjectInstance extends AbstractObjectInstance
             }
             return;
         }
-        if (state.routine == 4 && (player.getDead() || player.isDebugMode())) {
+        if (state.routine == 4 && (player.getDead() || player.isDebugMode()
+                || (player.hasRenderFlagOnScreenState() && !player.isRenderFlagOnScreen()))) {
             releasePlayer(player, state, false);
             if (isPrimary) {
                 enterReleasedFlight();

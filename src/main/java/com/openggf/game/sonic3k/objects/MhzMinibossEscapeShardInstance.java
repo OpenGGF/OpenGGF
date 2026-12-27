@@ -10,6 +10,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomWorldPositionedObject;
+import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
@@ -20,7 +21,7 @@ import java.util.List;
  * MHZ miniboss child spawned by {@code ChildObjDat_75E9E}.
  */
 final class MhzMinibossEscapeShardInstance extends AbstractObjectInstance
-        implements RewindRecreatable, RomWorldPositionedObject {
+        implements RewindRecreatable, RomWorldPositionedObject, TouchResponseProvider {
     private static final int INITIAL_PRIORITY_BUCKET = 6; // word_75E7E priority $300
     private static final int RETURN_PRIORITY_BUCKET = 3; // loc_7594C priority $180
     private static final int Y_RADIUS = 6;
@@ -48,6 +49,14 @@ final class MhzMinibossEscapeShardInstance extends AbstractObjectInstance
     private int priorityBucket;
     private boolean initialized;
     private boolean touchedFloor;
+
+    // loc_7583A always calls Child_DrawTouch_Sprite. SetUp_ObjAttributes3
+    // keeps the boss mappings and art word, taking the size and flags from word_75E7E.
+    @Override public int getCollisionFlags() { return initialized && !isDestroyed() ? 0x8B : 0; }
+    @Override public int getCollisionProperty() { return 0; }
+    @Override public int getOnScreenHalfWidth() { return 8; }
+    @Override public int getOnScreenHalfHeight() { return 8; }
+    @Override public boolean isHighPriority() { return true; }
 
     MhzMinibossEscapeShardInstance(int x, int y, MhzMinibossInstance parent) {
         super(new ObjectSpawn(x, y, Sonic3kObjectIds.MHZ_MINIBOSS, 0, 0, false, 0),
@@ -98,7 +107,10 @@ final class MhzMinibossEscapeShardInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
-        if (parent == null || parent.isDestroyed()) {
+        // Touch_Enemy sets status bit 7 on the fatal hit (sonic3k.asm:20955-20958).
+        // Child_DrawTouch_Sprite checks it before adding the shard to the contact list
+        // (sonic3k.asm:178144-178149), even while the boss is still in its slot.
+        if (parent == null || parent.isDestroyed() || parent.getState().defeated) {
             setDestroyed(true);
             return;
         }
@@ -241,7 +253,10 @@ final class MhzMinibossEscapeShardInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS_LOG);
+        if (!initialized) {
+            return;
+        }
+        PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS);
         if (renderer == null) {
             return;
         }
@@ -283,13 +298,14 @@ final class MhzMinibossEscapeShardInstance extends AbstractObjectInstance
  * Attached MHZ miniboss shard visual spawned by {@code ChildObjDat_75EA6}.
  */
 final class MhzMinibossEscapeShardSplinterInstance extends AbstractObjectInstance
-        implements RomWorldPositionedObject {
+        implements RomWorldPositionedObject, TouchResponseProvider, RewindRecreatable {
     private static final int PRIORITY_BUCKET = 5;
     private static final int CHILD_DX = 1;
     private static final int CHILD_DY = 0x13;
     private static final int MAPPING_FRAME = 0x16;
 
-    private final MhzMinibossEscapeShardInstance parent;
+    private final transient MhzMinibossEscapeShardInstance parent;
+    private boolean submitted;
     private int x;
     private int y;
 
@@ -326,10 +342,26 @@ final class MhzMinibossEscapeShardSplinterInstance extends AbstractObjectInstanc
             setDestroyed(true);
             return;
         }
-        if ((vIntRunCount & 1) == 0) {
+        submitted = (vIntRunCount & 1) == 0;
+        if (submitted) {
             refreshPosition();
         }
     }
+
+    @Override
+    public MhzMinibossEscapeShardSplinterInstance recreateForRewind(RewindRecreateContext ctx) {
+        var shard = ctx.capturedParent(MhzMinibossEscapeShardInstance.class);
+        return shard == null ? null : new MhzMinibossEscapeShardSplinterInstance(shard);
+    }
+
+    // loc_759D0 submits both draw and touch on even V-interrupts only.
+    // word_75E5E selects palette zero and a different size on the same sheet.
+    @Override public boolean publishesTouchResponseListEntryThisFrame() { return submitted && !isDestroyed(); }
+    @Override public int getCollisionFlags() { return publishesTouchResponseListEntryThisFrame() ? 0x9A : 0; }
+    @Override public int getCollisionProperty() { return 0; }
+    @Override public int getOnScreenHalfWidth() { return 0x0C; }
+    @Override public int getOnScreenHalfHeight() { return 0x0C; }
+    @Override public boolean isHighPriority() { return true; }
 
     private void refreshPosition() {
         x = parent.getX() + CHILD_DX;
@@ -338,11 +370,14 @@ final class MhzMinibossEscapeShardSplinterInstance extends AbstractObjectInstanc
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS_LOG);
+        if (!submitted) {
+            return;
+        }
+        PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.MHZ_MINIBOSS);
         if (renderer == null) {
             return;
         }
-        renderer.drawFrameIndex(MAPPING_FRAME, x, y, false, false);
+        renderer.drawFrameIndex(MAPPING_FRAME, x, y, false, false, 0);
     }
 
     @Override

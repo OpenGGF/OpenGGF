@@ -13,6 +13,7 @@ import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.NativePlayableRoutine;
 
 import java.util.List;
 
@@ -67,7 +68,9 @@ public class CnzTriangleBumperObjectInstance extends AbstractObjectInstance impl
     }
 
     private void checkPlayer(AbstractPlayableSprite player) {
-        if (player.getDead() || !isInsideRomTouchRegion(player)) {
+        // sub_329B8 rejects hurt and later routines before launching the player.
+        if (NativePlayableRoutine.resolve(player).byteValue() >= NativePlayableRoutine.HURT.byteValue()
+                || !isInsideRomTouchRegion(player)) {
             return;
         }
         applyBounce(player);

@@ -605,6 +605,7 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
         target.priorityThresholdSource = source.priorityThresholdSource;
         target.player = source.player;
         target.jumpPressedLastFrame = source.jumpPressedLastFrame;
+        target.externalAirRetirePending = source.externalAirRetirePending;
     }
 
     private static void resetSlot(RiderSlot slot) {
@@ -615,6 +616,7 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
         slot.priorityThresholdSource = 0;
         slot.player = null;
         slot.jumpPressedLastFrame = false;
+        slot.externalAirRetirePending = false;
     }
 
     private void reconcileExtensionRoster(List<AbstractPlayableSprite> players, int frameCounter) {
@@ -804,6 +806,7 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
     }
 
     private void captureSlot(RiderSlot slot, AbstractPlayableSprite player, boolean latchedContact) {
+        slot.externalAirRetirePending = false;
         slot.player = player;
         slot.active = true;
         capturedThisUpdateMask |= slotMask(slot);
@@ -1024,6 +1027,7 @@ public final class CnzCylinderInstance extends AbstractObjectInstance
     }
 
     private void releaseSlot(RiderSlot slot, int frameCounter, boolean jumpedOff, short jumpReleaseY) {
+        slot.externalAirRetirePending = false;
         AbstractPlayableSprite player = slot.player;
         if (player == null) {
             slot.active = false;

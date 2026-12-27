@@ -6,7 +6,6 @@ import com.openggf.game.ShieldType;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SolidContact;
-import com.openggf.level.objects.SolidObjectListener;
 
 /**
  * Object 0x6A - InvisibleHurtBlockH (Sonic 3 & Knuckles).
@@ -30,7 +29,7 @@ import com.openggf.level.objects.SolidObjectListener;
  * Both loc_1F45E (sonic3k.asm:43345-43368) and loc_1F528 (sonic3k.asm:43425-43448)
  * call the shared damage check after resolving the solid.
  */
-public class Sonic3kInvisibleHurtBlockHObjectInstance extends Sonic3kInvisibleBlockObjectInstance implements SolidObjectListener, ObjectVisualFacing.NonDirectional {
+public class Sonic3kInvisibleHurtBlockHObjectInstance extends S3kInvisibleHazard implements ObjectVisualFacing.NonDirectional {
 
     // The native hurt/solid face selector belongs to invisible collision geometry, not a facing performer.
 
@@ -101,16 +100,5 @@ public class Sonic3kInvisibleHurtBlockHObjectInstance extends Sonic3kInvisibleBl
      */
     private DamageCause damageCause() {
         return (shieldReactionBits & REACTION_FIRE_SHIELD) != 0 ? DamageCause.FIRE : DamageCause.NORMAL;
-    }
-
-    private boolean isActiveHurtFace(SolidContact contact) {
-        int renderFlags = spawn.renderFlags() & 0x03;
-        if ((renderFlags & 0x01) != 0) {
-            return contact.touchSide();
-        }
-        if ((renderFlags & 0x02) != 0) {
-            return contact.touchBottom();
-        }
-        return contact.standing();
     }
 }

@@ -147,7 +147,7 @@ public final class CnzCannonInstance extends AbstractObjectInstance
             case STATE_IDLE -> updateIdle(vIntRunCount, player);
             case STATE_PULLING_PLAYER -> updatePullingPlayer(player);
             case STATE_READY_TO_LAUNCH -> updateReadyToLaunch(vIntRunCount, player);
-            case STATE_COOLDOWN -> updateCooldown(vIntRunCount);
+            case STATE_COOLDOWN -> updateCooldown();
             default -> {
                 state = STATE_IDLE;
                 chamberFrame = FRAME_CHAMBER_IDLE;
@@ -207,7 +207,8 @@ public final class CnzCannonInstance extends AbstractObjectInstance
         // Keep that read-before-write ordering so ordinary cannons retain their
         // idle chamber frame for the first ready dispatch.
         if (spinArmed) {
-            advanceSpin(vIntRunCount);
+            // loc_31944 samples Level_frame_counter for the turn sound.
+            advanceSpin(services().levelManager().getFrameCounter());
         } else {
             spinArmed = true;
         }
@@ -234,16 +235,20 @@ public final class CnzCannonInstance extends AbstractObjectInstance
         }
     }
 
-    private void updateCooldown(int vIntRunCount) {
-        advanceSpin(-1);
-        if (stateTimer >= 0 && (vIntRunCount & 0x03) == 0) {
-            spawnLaunchPuff();
+    private void updateCooldown() {
+        // loc_31974 falls through to loc_31984 even on underflow.
+        // loc_319CE starts turning back on the next dispatch, without a sound.
+        if (stateTimer >= 0) {
+            stateTimer--;
+            if ((services().levelManager().getFrameCounter() & 3) == 0) {
+                spawnLaunchPuff();
+            }
+            return;
         }
-        stateTimer--;
-        if (stateTimer < 0) {
+        advanceSpin(-1);
+        if (chamberFrame == FRAME_CHAMBER_IDLE) {
             state = STATE_IDLE;
             capturedPlayer = null;
-            chamberFrame = FRAME_CHAMBER_IDLE;
         }
     }
 
@@ -272,7 +277,8 @@ public final class CnzCannonInstance extends AbstractObjectInstance
     private void capturePlayer(AbstractPlayableSprite player) {
         capturedPlayer = player;
         short captureY = player.getCentreY();
-        spinAngle = 0;
+        // loc_319CE advances the angle even on the last return step.
+        // sub_319F4 keeps it on recapture (sonic3k.asm:67012-67049).
         spinArmed = false;
         chamberFrame = FRAME_CHAMBER_IDLE;
 
@@ -343,7 +349,6 @@ public final class CnzCannonInstance extends AbstractObjectInstance
         releasedPlayerPriorityTimer = PLAYER_RESTORE_PRIORITY_FRAMES;
         state = STATE_COOLDOWN;
         stateTimer = LAUNCH_PUFF_TIMER;
-        chamberFrame = FRAME_CHAMBER_IDLE;
     }
 
     @Override
