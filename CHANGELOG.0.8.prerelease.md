@@ -57,6 +57,7 @@ under the matching area heading; see the
 - **Chemical Plant Act 2** starts the flood when the camera reaches the shaft, even if the player has run ahead.
 - **Chemical Plant in Sonic 2** lets Eggman finish laughing or reacting to a hit before returning to normal.
 - **Oil Ocean in Sonic 2** stops the laser wave after eight sections.
+  Each section keeps its final picture for one more tick.
 - **Team icons:** Game Setup shows Sonic's icon again when your Sonic 1 cartridge is
   the first release (REV00). Sonic CD's icon, and borrowing CD Sonic, no longer
   wait for the whole disc to be checked again once it has passed.

@@ -25,4 +25,17 @@ class TestOozBossCycle {
             }
         }
     }
+
+    @Test
+    void finalAnimationCommandLeavesOneLastActivePicture() {
+        var wave = new Sonic2OOZBossInstance(new ObjectSpawn(
+                0x2988, 0x250, Sonic2ObjectIds.OOZ_BOSS, 8, 1, false, 4));
+        wave.setServices(new TestObjectServices());
+        for (int tick = 1; tick <= 33; tick++) wave.update(tick, null);
+        assertEquals(false, wave.isDestroyed());
+        assertEquals(0x8B, wave.getCollisionFlags());
+        assertEquals(0x0D, wave.getMainFrameForTesting());
+        wave.update(34, null);
+        assertEquals(true, wave.isDestroyed());
+    }
 }

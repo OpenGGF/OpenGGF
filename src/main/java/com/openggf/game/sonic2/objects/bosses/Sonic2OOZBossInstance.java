@@ -479,6 +479,9 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         }
         if (state.routineSecondary == WAVE_MAIN) {
             updateWave();
+        } else if (state.routineSecondary == 0x06) {
+            collisionFlags = 0;
+            ObjectLifetimeOps.deleteNoRespawn(this);
         } else {
             updateLaser();
         }
@@ -578,9 +581,8 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         }
         animFrameDuration = 1;
         if (waveAnimFrameIndex >= WAVE_ANIMATION_FRAMES.length) {
+            // Anim_End_FA (s2.asm:30499-30503) only advances the routine.
             state.routineSecondary = 0x06;
-            collisionFlags = 0;
-            ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
         mainFrame = WAVE_ANIMATION_FRAMES[waveAnimFrameIndex++];
