@@ -2,11 +2,12 @@
 """The built-in mods of the Android mod builds, and a check that an APK carries exactly them.
 
 The local example build carries every mod in the pom's all-builtin-mods profile. So does the
-signed release until marketplace.properties holds the store's address. From then on it carries
+signed release until marketplace.properties holds the marketplace's address. From then on it carries
 the mods every desktop download carries (openggf.bundled.mods in pom.xml), because players can
-get the others back from the store. Both leave out the projects named in android-mods-excluded.json, each with the reason it cannot run
-on Android. Run `python3 tools/android/android_mods.py --apk PATH` to compare a release APK's
-bundled-mod manifest and archives with its list, and add --examples for a local example build.
+get the others back from the marketplace. Both leave out the projects named in
+android-mods-excluded.json, each with the reason it cannot run on Android. Run
+`python3 tools/android/android_mods.py --apk PATH` to compare a release APK's bundled-mod
+manifest and archives with its list, and add --examples for a local example build.
 """
 
 import argparse
@@ -21,11 +22,11 @@ from zipfile import ZipFile
 from common import ROOT
 
 sys.path.insert(0, str(ROOT / "tools/modding/marketplace"))
-import settings as store_settings  # noqa: E402
+import settings as market_settings  # noqa: E402
 
 BUNDLED_MANIFEST = "META-INF/openggf/bundled-mods.json"
 EXCLUSIONS = "tools/android/android-mods-excluded.json"
-STORE = "src/main/resources/META-INF/openggf/marketplace.properties"
+MARKET = "src/main/resources/META-INF/openggf/marketplace.properties"
 POM_NAMESPACE = {"m": "http://maven.apache.org/POM/4.0.0"}
 
 
@@ -54,27 +55,27 @@ def all_mods_projects(root=ROOT):
     raise SystemExit("pom.xml has no all-builtin-mods profile listing the bundled mods.")
 
 
-def store_is_open(root=ROOT):
+def market_is_open(root=ROOT):
     """Whether this build knows where players can get the mods it leaves out."""
-    return store(root)["open"]
+    return market(root)["open"]
 
 
-def store(root=ROOT):
-    """The store settings, from the parser which android/app/build.gradle uses too."""
+def market(root=ROOT):
+    """The marketplace settings, from the parser which android/app/build.gradle uses too."""
     try:
-        return store_settings.load(root / STORE)
+        return market_settings.load(root / MARKET)
     except ValueError as problem:
-        raise SystemExit(f"{STORE}: {problem}") from None
+        raise SystemExit(f"{MARKET}: {problem}") from None
 
 
-def store_failures(apk, settings):
+def market_failures(apk, settings):
     """An APK which leaves out mods must itself hold the address and every key to get them back with."""
     if not settings["open"]:
         return []
     with ZipFile(apk) as archive:
         code = b"".join(archive.read(name) for name in archive.namelist() if re.fullmatch(r"classes\d*\.dex", name))
     wanted = [settings["url"], *settings["listKeys"].split(","), *settings["codeKeys"].split(",")]
-    return [f"the app does not hold the store setting {value}" for value in wanted if value.encode() not in code]
+    return [f"the app does not hold the marketplace setting {value}" for value in wanted if value.encode() not in code]
 
 
 def excluded_projects(root=ROOT, path=None):
@@ -94,7 +95,7 @@ def android_projects(root=ROOT, *, examples=False):
     unknown = sorted(set(excluded) - set(every))
     if unknown:
         raise SystemExit(f"Android exclusions name projects outside the all-mods list: {', '.join(unknown)}")
-    projects = core_projects(root) if store_is_open(root) and not examples else every
+    projects = core_projects(root) if market_is_open(root) and not examples else every
     return [project for project in projects if project not in excluded]
 
 
@@ -159,7 +160,7 @@ def main():
     if args.apk is None:
         print("\n".join(projects))
         return
-    failures = apk_failures(args.apk, expected) + ([] if args.examples else store_failures(args.apk, store()))
+    failures = apk_failures(args.apk, expected) + ([] if args.examples else market_failures(args.apk, market()))
     if failures:
         print("\n".join(failures), file=sys.stderr)
         raise SystemExit(1)

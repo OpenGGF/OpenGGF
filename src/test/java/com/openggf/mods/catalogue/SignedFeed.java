@@ -34,7 +34,7 @@ public final class SignedFeed implements AutoCloseable {
         code = keys.generateKeyPair();
         Files.createDirectories(directory.resolve("packages"));
         Files.createDirectories(directory.resolve("previews"));
-        CatalogueClient.storeTest = true;
+        CatalogueClient.marketTest = true;
         System.setProperty("openggf.marketplace.directory", directory.toString());
         System.setProperty("openggf.marketplace.listKeys", encoded(list));
         System.setProperty("openggf.marketplace.codeKeys", encoded(code));
@@ -97,7 +97,7 @@ public final class SignedFeed implements AutoCloseable {
     }
 
     @Override public void close() {
-        CatalogueClient.storeTest = false;
+        CatalogueClient.marketTest = false;
         System.clearProperty(CatalogueClient.DIRECTORY_PROPERTY);
         System.clearProperty(CatalogueClient.KEY_PROPERTY);
         for (String name : SETTINGS) System.clearProperty("openggf.marketplace." + name);

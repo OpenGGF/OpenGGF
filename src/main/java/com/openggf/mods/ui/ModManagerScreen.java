@@ -256,10 +256,10 @@ public final class ModManagerScreen {
     }
 
     /** Attach before first input. A null snapshot starts a local read. Only Discover refreshes. */
-    public void connectShelf(ModShelf store, ModShelf.Snapshot snapshot, PixelFont font,
+    public void connectShelf(ModShelf market, ModShelf.Snapshot snapshot, PixelFont font,
                              Supplier<CompletableFuture<PickedModPackage>> chooseFile) {
-        if (!editor.editable() || shelf != null) throw new IllegalStateException("Cannot attach a store");
-        shelf = new ModShelfSession(store, snapshot, font, chooseFile);
+        if (!editor.editable() || shelf != null) throw new IllegalStateException("Cannot attach a marketplace");
+        shelf = new ModShelfSession(market, snapshot, font, chooseFile);
         installed = new InstalledShelf(shelf);
         var manifests = new HashMap<String, ModManifest>();
         descriptorsById.forEach((id, descriptor) -> manifests.put(id, descriptor.manifest()));

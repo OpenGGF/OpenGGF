@@ -248,12 +248,12 @@ public final class ModSubsystem implements AutoCloseable {
                         official == null ? descriptor -> false : official::owns);
     }
 
-    /** Official mods and data packs in one store, or null while this build has no official feed. */
+    /** Official mods and data packs on one shelf, or null while this build has no official feed. */
     public ModShelf shelf() { return shelf; }
 
-    /** Whether the store can give back a mod the player has on, which an older version of the game included. */
+    /** Whether the marketplace can give back a mod the player has on, which an older version of the game included. */
     public boolean modsToGetBack() {
-        return shelf instanceof CatalogueShelf store && store.missesBundled(startupModState, processCatalog.scanned());
+        return shelf instanceof CatalogueShelf both && both.missesBundled(startupModState, processCatalog.scanned());
     }
 
     private BundledModSource bundledSource() {
@@ -455,12 +455,12 @@ public final class ModSubsystem implements AutoCloseable {
         if (pendingEditor == null && !policy().mayScanAtBoot()) {
             throw new IllegalStateException("The disabled subsystem has no pending-state editor");
         }
-        ModShelf store = font != null && pendingEditor != null && pendingEditor.editable() ? shelf() : null;
+        ModShelf market = font != null && pendingEditor != null && pendingEditor.editable() ? shelf() : null;
         if (deferredManager == null) {
-            return new ModManagerScreenHost(buildManagerScreen(font), font, store);
+            return new ModManagerScreenHost(buildManagerScreen(font), font, market);
         }
         FutureTask<ModCatalog> ready = startManagerPreparation();
-        return ModManagerScreenHost.loading(font, ready, () -> buildManagerScreen(font), store);
+        return ModManagerScreenHost.loading(font, ready, () -> buildManagerScreen(font), market);
     }
 
     private synchronized ModManagerScreen buildManagerScreen(PixelFont font) {

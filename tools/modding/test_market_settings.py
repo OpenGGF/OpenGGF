@@ -11,11 +11,11 @@ def key(number):
     return base64.b64encode(settings.SPKI + bytes([number]) * 32).decode()
 
 
-OPEN = (f"url=https://store.example.invalid/mods/\nlistKeys={key(1)},{key(2)}\n"
+OPEN = (f"url=https://market.example.invalid/mods/\nlistKeys={key(1)},{key(2)}\n"
         f"codeKeys={key(3)},{key(4)}\nredirectHosts=files.example.invalid\n")
 
 
-class StoreSettings(unittest.TestCase):
+class MarketSettings(unittest.TestCase):
     def test_the_checked_in_file_is_clear(self):
         settings.load()
 
@@ -23,7 +23,7 @@ class StoreSettings(unittest.TestCase):
         self.assertFalse(settings.parse("# off\nurl=\r\nlistKeys=\ncodeKeys=\nredirectHosts=\n")["open"])
         opened = settings.parse(OPEN)
         self.assertTrue(opened["open"])
-        self.assertEqual("https://store.example.invalid/mods/", opened["url"])
+        self.assertEqual("https://market.example.invalid/mods/", opened["url"])
 
     def test_anything_unclear_is_an_error(self):
         for name, text in {
@@ -36,11 +36,11 @@ class StoreSettings(unittest.TestCase):
             "space after the value": OPEN.replace("/mods/", "/mods/ "),
             "continued line": OPEN.replace("/mods/", "/mods/\\"),
             "missing": OPEN.replace("redirectHosts=files.example.invalid\n", ""),
-            "half filled in": "url=https://store.example.invalid/\nlistKeys=\ncodeKeys=\nredirectHosts=\n",
+            "half filled in": "url=https://market.example.invalid/\nlistKeys=\ncodeKeys=\nredirectHosts=\n",
             "hosts alone": "url=\nlistKeys=\ncodeKeys=\nredirectHosts=files.example.invalid\n",
             "plain HTTP": OPEN.replace("https:", "http:"),
             "not a directory": OPEN.replace("/mods/", "/mods"),
-            "credentials": OPEN.replace("//store", "//me@store"),
+            "credentials": OPEN.replace("//market", "//me@market"),
             "damaged key": OPEN.replace(key(1), key(1)[:-4]),
             "not a key": OPEN.replace(key(1), base64.b64encode(b"x" * 44).decode()),
             "no spare": OPEN.replace(f",{key(2)}", ""),
@@ -51,11 +51,11 @@ class StoreSettings(unittest.TestCase):
                 settings.parse(text)
 
     def test_the_builds_take_the_same_addresses_as_the_game(self):
-        examples = [line.split(" ", 2) + [""] for line in (settings.ROOT / "src/test/resources/mods/store-addresses.txt")
+        examples = [line.split(" ", 2) + [""] for line in (settings.ROOT / "src/test/resources/mods/market-addresses.txt")
                     .read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
         self.assertGreater(len(examples), 40)
         for verdict, kind, value, *_ in examples:
-            text = (f"url=https://store.example/\nlistKeys={key(1)}\ncodeKeys={key(2)}\nredirectHosts={value}" if kind == "hosts"
+            text = (f"url=https://market.example/\nlistKeys={key(1)}\ncodeKeys={key(2)}\nredirectHosts={value}" if kind == "hosts"
                     else f"url={value}\nlistKeys={key(1)}\ncodeKeys={key(2)}\nredirectHosts=")
             with self.subTest(kind=kind, value=value):
                 if verdict == "good":

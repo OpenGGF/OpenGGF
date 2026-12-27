@@ -138,11 +138,11 @@ public final class CatalogueClient {
         }
     }
 
-    /** Whether this build was made to rehearse the store. Every other build knows one store only. */
-    static boolean storeTest = AppVersion.engineBuild().storeTest();
+    /** Whether this build was made to rehearse the marketplace. Every other build knows one marketplace only. */
+    static boolean marketTest = AppVersion.engineBuild().marketTest();
 
     /**
-     * The store for OpenGGF's own signed mods, or null while this build's settings for it are empty.
+     * The marketplace for OpenGGF's own signed mods, or null while this build's settings for it are empty.
      * Any build can turn it off with an empty address. Only a build made for rehearsals, which says so in its
      * version, reads other settings. They replace all of its own, so test keys never mix with a real feed.
      */
@@ -153,17 +153,17 @@ public final class CatalogueClient {
         if (feed == null && !manual) return null;
         try {
             if (feed != null) return new CatalogueClient(state,
-                    CatalogueSource.store(feed.url(), String.join(",", feed.redirectHosts())),
+                    CatalogueSource.market(feed.url(), String.join(",", feed.redirectHosts())),
                     new CatalogueVerifier(feed.list()::test, feed.code()::test, state), Clock.systemUTC(), reserved, manual);
             return rehearsal(mods, reserved, officialSettings());
         } catch (IllegalArgumentException | IOException invalid) {
-            LOG.log(Level.WARNING, "Invalid official store configuration. Its mods stay off.", invalid);
+            LOG.log(Level.WARNING, "Invalid official marketplace configuration. Its mods stay off.", invalid);
             return null;
         }
     }
 
     /**
-     * A store with exactly these settings, for the tools which check a feed before it is published.
+     * A marketplace with exactly these settings, for the tools which check a feed before it is published.
      *
      * @return null when they are all empty
      */
@@ -176,7 +176,7 @@ public final class CatalogueClient {
             throw new IllegalArgumentException("Expected one official source, a list key and a code key");
         String hosts = settings.getProperty("redirectHosts", "").strip();
         var source = url.isEmpty() ? CatalogueSource.directory(Path.of(directory))
-                : CatalogueSource.store(url, hosts);
+                : CatalogueSource.market(url, hosts);
         return new CatalogueClient(state, source, new CatalogueVerifier(anyOf(listKeys), anyOf(codeKeys), state),
                 Clock.systemUTC(), reserved, true);
     }
@@ -186,7 +186,7 @@ public final class CatalogueClient {
         try {
             for (String key : keys.split(",")) pinned.add(CatalogueVerifier.ed25519(publicKey(key)));
         } catch (GeneralSecurityException invalid) {
-            throw new IllegalArgumentException("Invalid store key", invalid);
+            throw new IllegalArgumentException("Invalid marketplace key", invalid);
         }
         return CatalogueVerifier.anyOf(pinned);
     }
@@ -197,7 +197,7 @@ public final class CatalogueClient {
             String value = System.getProperty(OFFICIAL + name);
             if (value != null) settings.setProperty(name, value);
         }
-        if (!storeTest) {
+        if (!marketTest) {
             if (settings.equals(Map.of("url", ""))) return settings;
             if (!settings.isEmpty()) LOG.warning("This build ignores openggf.marketplace settings other than an empty address");
             settings.clear();
@@ -239,7 +239,7 @@ public final class CatalogueClient {
     }
 
     /**
-     * The same store in a game which carries these mods itself. A newer signed version may be downloaded
+     * The same marketplace in a game which carries these mods itself. A newer signed version may be downloaded
      * over one of them, and the game's own copy is back when that version is removed or cannot be used.
      */
     public CatalogueClient withBuiltIn(Map<String, Version> mods) {

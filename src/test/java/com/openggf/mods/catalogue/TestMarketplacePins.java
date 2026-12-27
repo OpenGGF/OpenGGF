@@ -26,13 +26,13 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The checked-in store settings which desktop and Android builds share. */
+/** The checked-in marketplace settings which desktop and Android builds share. */
 class TestMarketplacePins {
     private static final String PREFIX = "openggf.marketplace.";
     @TempDir Path mods;
 
     @AfterEach void clear() {
-        CatalogueClient.storeTest = false;
+        CatalogueClient.marketTest = false;
         for (String name : List.of("url", "directory", "listKeys", "codeKeys", "redirectHosts")) System.clearProperty(PREFIX + name);
     }
 
@@ -42,7 +42,7 @@ class TestMarketplacePins {
         return settings;
     }
 
-    @Test void theStoreIsEitherOffOrPinnedToItsOwnKeysAndASpare() throws Exception {
+    @Test void theMarketplaceIsEitherOffOrPinnedToItsOwnKeysAndASpare() throws Exception {
         var pins = load("marketplace.properties");
         assertEquals(Set.of("url", "listKeys", "codeKeys", "redirectHosts"), pins.stringPropertyNames());
         var client = CatalogueClient.official(mods, Set.of(), true);
@@ -70,9 +70,9 @@ class TestMarketplacePins {
                 KeyPairGenerator.getInstance("Ed25519").generateKeyPair().getPublic().getEncoded());
     }
 
-    @Test void aFilledInFileOpensTheStore() throws Exception {
+    @Test void aFilledInFileOpensTheMarketplace() throws Exception {
         var pins = new Properties();
-        pins.load(new StringReader("url=https://store.example.invalid/mods/\nlistKeys=" + key() + "," + key()
+        pins.load(new StringReader("url=https://market.example.invalid/mods/\nlistKeys=" + key() + "," + key()
                 + "\ncodeKeys=" + key() + "," + key() + "\nredirectHosts=files.example.invalid\n"));
         assertNotNull(CatalogueClient.rehearsal(mods, Set.of(), pins));
         for (String name : List.of("url", "listKeys", "codeKeys")) {
@@ -83,15 +83,15 @@ class TestMarketplacePins {
         }
     }
 
-    /** Of two rules, one could leave a build without its mods and without a store to get them from. */
+    /** Of two rules, one could leave a build without its mods and without a marketplace to get them from. */
     @Test void theGameTakesTheSameAddressesAsTheBuilds() throws Exception {
         int seen = 0;
-        for (String line : Files.readAllLines(Path.of("src/test/resources/mods/store-addresses.txt"))) {
+        for (String line : Files.readAllLines(Path.of("src/test/resources/mods/market-addresses.txt"))) {
             if (line.startsWith("#")) continue;
             String[] example = line.split(" ", 3);
             String value = example.length == 3 ? example[2] : "";
             var pins = new Properties();
-            pins.putAll(Map.of("listKeys", key(), "codeKeys", key(), "url", "https://store.example/"));
+            pins.putAll(Map.of("listKeys", key(), "codeKeys", key(), "url", "https://market.example/"));
             pins.setProperty(example[1].equals("hosts") ? "redirectHosts" : "url", value);
             if (example[0].equals("good")) assertNotNull(CatalogueClient.rehearsal(mods, Set.of(), pins), line);
             else assertThrows(IllegalArgumentException.class, () -> CatalogueClient.rehearsal(mods, Set.of(), pins), line);
@@ -100,22 +100,22 @@ class TestMarketplacePins {
         assertTrue(seen > 40);
     }
 
-    @Test void onlyARehearsalBuildTakesAnotherStoreAndItsKeys() throws Exception {
-        assertFalse(CatalogueClient.storeTest, "this build is not one");
+    @Test void onlyARehearsalBuildTakesAnotherMarketplaceAndItsKeys() throws Exception {
+        assertFalse(CatalogueClient.marketTest, "this build is not one");
         boolean open = CatalogueClient.official(mods, Set.of(), true) != null;
         Files.createDirectories(mods.resolve("feed"));
         for (var setting : Map.of("directory", mods.resolve("feed").toString(), "listKeys", key(), "codeKeys", key()).entrySet())
             System.setProperty(PREFIX + setting.getKey(), setting.getValue());
         assertEquals(open, CatalogueClient.official(mods, Set.of(), true) != null, "a released build ignores them");
-        CatalogueClient.storeTest = true;
+        CatalogueClient.marketTest = true;
         assertNotNull(CatalogueClient.official(mods, Set.of(), true));
         System.clearProperty(PREFIX + "listKeys");
         assertNull(CatalogueClient.official(mods, Set.of(), true), "a feed without its keys never borrows the built-in ones");
     }
 
-    @Test void anEmptyAddressTurnsTheStoreOffInEveryBuild() {
+    @Test void anEmptyAddressTurnsTheMarketplaceOffInEveryBuild() {
         for (boolean rehearsal : List.of(false, true)) {
-            CatalogueClient.storeTest = rehearsal;
+            CatalogueClient.marketTest = rehearsal;
             System.setProperty(PREFIX + "url", "");
             assertNull(CatalogueClient.official(mods, Set.of(), true));
         }

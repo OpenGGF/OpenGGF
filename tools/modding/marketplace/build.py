@@ -11,7 +11,7 @@ says why it does not run there. The output folder holds
     downloads/    one file per mod for players without a connection, for Import from file
     review.md     what is in the feed
     test-feed.args    settings which point a rehearsal build on this computer at the feed. Released
-                      builds ignore them. Make one with: mvn -Dopenggf.storeTest=true package
+                      builds ignore them. Make one with: mvn -Dopenggf.marketTest=true package
                       OpenGGF $(cat test-feed.args)
 
 Mods another mod needs come from its own manifest. To say what is new, give the mod in mods.json
@@ -19,12 +19,12 @@ Mods another mod needs come from its own manifest. To say what is new, give the 
 
     python3 tools/modding/marketplace/build.py --verify SIGNED_FEED --list-keys KEYS --code-keys KEYS --output NEW_FOLDER
 
-checks a feed which store.py signed: this checkout's own store installs every mod from it, and again
+checks a feed which market.py signed: this checkout's own game installs every mod from it, and again
 from the files it makes in downloads/.
 
 The feed is signed with test keys, made on first use in --keys, which must be apart from the output
 folder. A build that fails a check leaves no output folder behind. Nothing is uploaded, and there is
-no option for the real keys: see store.py. Needs JDK 25 and the pinned Android tools (downloaded once), not an SDK.
+no option for the real keys: see market.py. Needs JDK 25 and the pinned Android tools (downloaded once), not an SDK.
 """
 
 import argparse

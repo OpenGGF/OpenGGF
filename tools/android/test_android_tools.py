@@ -700,45 +700,45 @@ class AndroidModListTest(unittest.TestCase):
     """The release carries the desktop downloads' mods and the example build every example,
     both less the reviewed Android exclusions."""
 
-    def release_projects(self, store):
+    def release_projects(self, market):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in ("pom.xml", android_mods.EXCLUSIONS, android_mods.STORE):
+            for name in ("pom.xml", android_mods.EXCLUSIONS, android_mods.MARKET):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text((ROOT / name).read_text())
-            settings = root / android_mods.STORE
-            settings.write_text(store)
+            settings = root / android_mods.MARKET
+            settings.write_text(market)
             return android_mods.android_projects(root)
 
     @staticmethod
-    def store_text(**changes):
-        keys = [base64.b64encode(android_mods.store_settings.SPKI + bytes([n]) * 32).decode() for n in range(4)]
-        values = {"url": "https://store.example.invalid/", "listKeys": ",".join(keys[:2]),
+    def market_text(**changes):
+        keys = [base64.b64encode(android_mods.market_settings.SPKI + bytes([n]) * 32).decode() for n in range(4)]
+        values = {"url": "https://market.example.invalid/", "listKeys": ",".join(keys[:2]),
                   "codeKeys": ",".join(keys[2:]), "redirectHosts": ""} | changes
         return "".join(f"{name}={value}\n" for name, value in values.items())
 
     def test_release_drops_the_examples_only_once_players_can_download_them(self):
         closed = "url=\nlistKeys=\ncodeKeys=\nredirectHosts=\n"
         self.assertEqual(self.release_projects(closed), android_mods.android_projects(examples=True))
-        self.assertEqual(self.release_projects(self.store_text()),
+        self.assertEqual(self.release_projects(self.market_text()),
                          ["racing/time-attack", "bossrush/boss-rush", "examples/mica-and-talon"])
 
-    def test_unclear_store_settings_stop_the_build_instead_of_dropping_mods(self):
-        for unclear in (self.store_text() + "url=\n", self.store_text(listKeys=""), self.store_text(url=""),
-                        self.store_text(url="store.example.invalid"), "url=https://store.example.invalid/\n"):
+    def test_unclear_market_settings_stop_the_build_instead_of_dropping_mods(self):
+        for unclear in (self.market_text() + "url=\n", self.market_text(listKeys=""), self.market_text(url=""),
+                        self.market_text(url="market.example.invalid"), "url=https://market.example.invalid/\n"):
             with self.subTest(unclear), self.assertRaises(SystemExit):
                 self.release_projects(unclear)
 
-    def test_an_apk_without_the_mods_must_hold_the_store(self):
-        settings = android_mods.store_settings.parse(self.store_text())
+    def test_an_apk_without_the_mods_must_hold_the_market(self):
+        settings = android_mods.market_settings.parse(self.market_text())
         with tempfile.TemporaryDirectory() as directory:
             apk = Path(directory) / "app.apk"
-            for text, missing in ((self.store_text(), 0), (self.store_text(url="https://elsewhere.invalid/"), 1), ("", 5)):
+            for text, missing in ((self.market_text(), 0), (self.market_text(url="https://elsewhere.invalid/"), 1), ("", 5)):
                 with ZipFile(apk, "w") as archive:
                     archive.writestr("classes.dex", b"dex")
                     archive.writestr("classes2.dex", text)
-                self.assertEqual(missing, len(android_mods.store_failures(apk, settings)))
-            self.assertEqual([], android_mods.store_failures(apk, {"open": False}))
+                self.assertEqual(missing, len(android_mods.market_failures(apk, settings)))
+            self.assertEqual([], android_mods.market_failures(apk, {"open": False}))
 
     def test_example_list_is_all_mods_less_reviewed_exclusions(self):
         projects = android_mods.all_mods_projects()
@@ -762,11 +762,11 @@ class AndroidModListTest(unittest.TestCase):
         self.assertIn("releaseImplementation files(engineJar)", gradle)
         self.assertIn("variant.buildType in ['exampleMods', 'releaseMods']", gradle)
 
-    def test_a_store_rehearsal_is_another_app_and_never_has_the_release_key(self):
+    def test_a_market_rehearsal_is_another_app_and_never_has_the_release_key(self):
         gradle = (ROOT / "android/app/build.gradle").read_text()
-        self.assertIn("def isRehearsal = appVersionName.endsWith('-store-test')", gradle)
+        self.assertIn("def isRehearsal = appVersionName.endsWith('-market-test')", gradle)
         self.assertIn("if (isRehearsal && keystorePath) {\n    throw new GradleException(", gradle)
-        self.assertIn("applicationId isRehearsal ? 'com.openggf.android.storetest' : 'com.openggf.android'", gradle)
+        self.assertIn("applicationId isRehearsal ? 'com.openggf.android.markettest' : 'com.openggf.android'", gradle)
 
     def write_apk(self, path, mods, extra=()):
         entries = []

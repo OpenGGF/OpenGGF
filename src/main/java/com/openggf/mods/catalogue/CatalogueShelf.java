@@ -28,7 +28,7 @@ import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** The official store and the reviewed data store as one shelf. An official mod hides a data pack with its ID. */
+/** The official marketplace and the reviewed data catalogue as one shelf. An official mod hides a data pack with its ID. */
 public final class CatalogueShelf implements ModShelf {
     private static final Logger LOG = Logger.getLogger(CatalogueShelf.class.getName());
     private final CatalogueClient official;
@@ -208,7 +208,7 @@ public final class CatalogueShelf implements ModShelf {
     @Override public Batch importFile(Path file, Transfer transfer) throws ShelfException {
         var failed = new LinkedHashMap<String, ShelfException>();
         run(() -> {
-            if (official == null) throw new ShelfException(Failure.NOT_SUPPORTED, "No official store in this build");
+            if (official == null) throw new ShelfException(Failure.NOT_SUPPORTED, "No official marketplace in this build");
             try (var download = official.open(file)) {
                 failed.putAll(each(download.wanted(), Release::name, Release::size,
                         (release, step) -> run(() -> { download.install(release, step); return null; }), transfer));
@@ -260,7 +260,7 @@ public final class CatalogueShelf implements ModShelf {
 
     private CatalogueClient client(Entry shown) throws ShelfException {
         var client = shown.source() == Source.OPENGGF ? official : data;
-        if (client == null) throw new ShelfException(Failure.CHANGED, "This build has no such store");
+        if (client == null) throw new ShelfException(Failure.CHANGED, "This build has no such catalogue");
         return client;
     }
 

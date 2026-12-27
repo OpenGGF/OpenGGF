@@ -364,18 +364,18 @@ class TestBundledModPackager {
         assertTrue(recipe.contains("META-INF/openggf/bundled-mods.json"), "native image retains the pinned manifest");
         var includes = new ObjectMapper().readTree(nativeResources).at("/resources/includes");
         String directory = "META-INF/openggf/";
-        var stores = new java.util.ArrayList<>(List.of("webzone-catalogue.properties", "marketplace.properties"));
+        var settings = new java.util.ArrayList<>(List.of("webzone-catalogue.properties", "marketplace.properties"));
         for (var include : includes) {
             String pattern = include.required("pattern").asText();
             if (pattern.contains(directory)) {
-                assertTrue(stores.removeIf(name -> pattern.equals(directory + name.replace(".", "\\."))),
-                        () -> "only the store settings belong in the static native resource list: " + pattern);
+                assertTrue(settings.removeIf(name -> pattern.equals(directory + name.replace(".", "\\."))),
+                        () -> "only the marketplace settings belong in the static native resource list: " + pattern);
             }
             for (String other : List.of("bundled-mods.json", "other.properties", "private/payload.jar")) {
                 assertFalse((directory + other).matches(pattern), () -> "broad native resource pattern: " + pattern);
             }
         }
-        assertEquals(List.of(), stores, "the native player needs the settings of both stores");
+        assertEquals(List.of(), settings, "the native player needs both settings files");
         String release = Files.readString(BASEDIR.resolve(".github/workflows/release.yml"));
         assertTrue(release.contains("require_bundled(archive_path, names)"), "native archives are checked");
         assertTrue(release.contains("META-INF/openggf/bundled-mods.json"), "the universal jar manifest is checked");

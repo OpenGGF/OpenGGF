@@ -24,7 +24,7 @@ class TestModShelfBrowser {
     private static final Version NEW = new Version("2.0", 4096, "b".repeat(64));
     private static final Screenshot PHOTO = new Screenshot("c".repeat(64), 300, 40, 20);
     private static final Snapshot EMPTY = new Snapshot(List.of(), true, false);
-    private final ModShelf store = mock(ModShelf.class);
+    private final ModShelf market = mock(ModShelf.class);
     private ModShelfBrowser page;
 
     private static Entry entry(State state) {
@@ -49,8 +49,8 @@ class TestModShelfBrowser {
     }
 
     private void open(Snapshot snapshot) {
-        try { doReturn(snapshot).when(store).current(); } catch (ShelfException impossible) { throw new AssertionError(impossible); }
-        page = new ModShelfBrowser(store, snapshot, List.of(), Set.of(), 0, null);
+        try { doReturn(snapshot).when(market).current(); } catch (ShelfException impossible) { throw new AssertionError(impossible); }
+        page = new ModShelfBrowser(market, snapshot, List.of(), Set.of(), 0, null);
         if (!snapshot.entries().isEmpty()) enter(0);
     }
 
@@ -69,7 +69,7 @@ class TestModShelfBrowser {
             if (!page.busy()) return result;
             Thread.sleep(5);
         }
-        throw new AssertionError("Store operation did not complete");
+        throw new AssertionError("Marketplace operation did not complete");
     }
 
     @Test void missingModsAreOfferedTogetherAndLaterLastsUntilTheGameCloses() throws Exception {
@@ -79,26 +79,26 @@ class TestModShelfBrowser {
                     new Screenshot("d".repeat(64), 100, 104, 60), List.of(), new Version("1.0", 1_500_000, "a".repeat(64)),
                     null, null, State.AVAILABLE, false, "");
             var missing = List.of(new Missing("kart", "Old Kart"), new Missing("gone", "Gone"));
-            page = new ModShelfBrowser(store, new Snapshot(List.of(kart), true, false, missing), List.of(), Set.of(), 0, null);
+            page = new ModShelfBrowser(market, new Snapshot(List.of(kart), true, false, missing), List.of(), Set.of(), 0, null);
             assertEquals(List.of(Action.REFRESH, Action.IMPORT_ALL, Action.LATER, Action.FORGET), page.actions());
             assertTrue(String.join(" ", page.lines()).endsWith("from the OpenGGF download page. Old Kart, Gone"), page.lines().toString());
 
             var online = new Snapshot(List.of(kart), false, false, missing);
-            page = new ModShelfBrowser(store, online, List.of(), Set.of(), 0, null);
+            page = new ModShelfBrowser(market, online, List.of(), Set.of(), 0, null);
             assertEquals(List.of(Action.GET_ALL, Action.LATER, Action.FORGET), page.actions());
             assertTrue(page.lines().containsAll(List.of("Total: 1.5 MB", "Kart", "Not available right now: Gone")), page.lines().toString());
-            when(store.installAll(eq(List.of(kart)), any())).thenReturn(new ModShelf.Batch(EMPTY, Map.of()));
+            when(market.installAll(eq(List.of(kart)), any())).thenReturn(new ModShelf.Batch(EMPTY, Map.of()));
             enter(0);
             assertEquals(Result.RELOAD, finish());
 
-            page = new ModShelfBrowser(store, online, List.of(), Set.of(), 0, null);
-            when(store.forgetMissing(List.of(missing.getFirst()))).thenReturn(EMPTY); // The other was never offered.
+            page = new ModShelfBrowser(market, online, List.of(), Set.of(), 0, null);
+            when(market.forgetMissing(List.of(missing.getFirst()))).thenReturn(EMPTY); // The other was never offered.
             enter(2);
             assertEquals(List.of(Action.CANCEL, Action.FORGET), page.actions(), "asks once more");
             enter(1);
             assertEquals(Result.RELOAD, finish());
 
-            page = new ModShelfBrowser(store, online, List.of(), Set.of(), 0, null);
+            page = new ModShelfBrowser(market, online, List.of(), Set.of(), 0, null);
             enter(1);
             assertFalse(page.actions().contains(Action.GET_ALL));
             assertFalse(ModShelfBrowser.offers(online));
@@ -111,8 +111,8 @@ class TestModShelfBrowser {
         var kart = offer("kart", "Kart");
         var golf = offer("golf", "Golf");
         var missing = List.of(new Missing("kart", "Kart"), new Missing("golf", "Golf"));
-        page = new ModShelfBrowser(store, new Snapshot(List.of(kart, golf), false, false, missing), List.of(), Set.of(), 0, null);
-        when(store.installAll(eq(List.of(kart, golf)), any())).thenReturn(new ModShelf.Batch(
+        page = new ModShelfBrowser(market, new Snapshot(List.of(kart, golf), false, false, missing), List.of(), Set.of(), 0, null);
+        when(market.installAll(eq(List.of(kart, golf)), any())).thenReturn(new ModShelf.Batch(
                 new Snapshot(List.of(golf), false, false, missing.subList(1, 2)),
                 Map.of("Golf", new ShelfException(Failure.BAD_DOWNLOAD, "damaged"))));
         enter(0);
@@ -128,8 +128,8 @@ class TestModShelfBrowser {
                 "s2", null, List.of(PHOTO), null, NEW, OLD, State.INSTALLED, true, "");
         for (var after : List.of(now, had)) {
             open(new Snapshot(List.of(had), false, false));
-            when(store.install(eq(had), any())).thenThrow(new ShelfException(Failure.STORAGE, "internal"));
-            when(store.current()).thenReturn(new Snapshot(List.of(after), false, false));
+            when(market.install(eq(had), any())).thenThrow(new ShelfException(Failure.STORAGE, "internal"));
+            when(market.current()).thenReturn(new Snapshot(List.of(after), false, false));
             enter(page.actions().indexOf(Action.UPDATE));
             enter(1);
             assertEquals(Result.NONE, finish(), "the player reads why first");
@@ -147,7 +147,7 @@ class TestModShelfBrowser {
             var snapshot = new Snapshot(List.of(), false, false, missing,
                     Map.of(Source.OPENGGF, ours, Source.REVIEWED_DATA, new ModShelf.Feed(false, false)));
             assertTrue(ModShelfBrowser.offers(snapshot));
-            page = new ModShelfBrowser(store, snapshot, List.of(), Set.of(), 0, null);
+            page = new ModShelfBrowser(market, snapshot, List.of(), Set.of(), 0, null);
             assertEquals(List.of(Action.REFRESH, Action.IMPORT_ALL, Action.LATER, Action.FORGET), page.actions());
         }
         // Once our list answers and has none of them, there is nothing to offer.
@@ -165,7 +165,7 @@ class TestModShelfBrowser {
         var started = new CountDownLatch(1);
         var proceed = new CountDownLatch(1);
         var caller = Thread.currentThread();
-        when(store.install(same(shown), any())).thenAnswer(call -> {
+        when(market.install(same(shown), any())).thenAnswer(call -> {
             assertNotSame(caller, Thread.currentThread());
             Transfer transfer = call.getArgument(1);
             transfer.advance(10, 4096);
@@ -196,7 +196,7 @@ class TestModShelfBrowser {
     @Test void doubleTapAndRepeatedConfirmDoNotCancelGetDuringFirstTwentyTicks() throws Exception {
         var shown = entry(State.AVAILABLE);
         var proceed = new CountDownLatch(1);
-        when(store.install(same(shown), any())).thenAnswer(call -> {
+        when(market.install(same(shown), any())).thenAnswer(call -> {
             assertTrue(proceed.await(5, TimeUnit.SECONDS));
             call.<Transfer>getArgument(1).commit();
             return EMPTY;
@@ -227,11 +227,11 @@ class TestModShelfBrowser {
                 "s3k", new Screenshot("d".repeat(64), 100, 104, 60), List.of(), NEW, OLD, null,
                 State.UPDATE_AVAILABLE, true, "");
         var cover = new PixelImage(104, 60, new int[6240]);
-        when(store.screenshot(eq(shown.cover()), any())).thenReturn(cover);
-        when(store.install(same(shown), any())).thenThrow(new ShelfException(Failure.BAD_DOWNLOAD, "invalid"));
+        when(market.screenshot(eq(shown.cover()), any())).thenReturn(cover);
+        when(market.install(same(shown), any())).thenThrow(new ShelfException(Failure.BAD_DOWNLOAD, "invalid"));
         var snapshot = new Snapshot(List.of(shown), false, false);
-        when(store.current()).thenReturn(snapshot);
-        page = new ModShelfBrowser(store, snapshot, List.of(), Set.of(), 1, null);
+        when(market.current()).thenReturn(snapshot);
+        page = new ModShelfBrowser(market, snapshot, List.of(), Set.of(), 1, null);
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (page.cover() == null && System.nanoTime() < deadline) Thread.sleep(5);
         assertSame(cover, page.cover());
@@ -243,14 +243,14 @@ class TestModShelfBrowser {
         assertSame(cover, page.cover());
         assertEquals(Result.NONE, finish());
         assertSame(cover, page.cover());
-        verify(store).screenshot(eq(shown.cover()), any());
+        verify(market).screenshot(eq(shown.cover()), any());
     }
 
     @Test void committedUpdateCannotBeLostToLateCancel() throws Exception {
         var shown = entry(State.UPDATE_AVAILABLE);
         var committed = new CountDownLatch(1);
         var proceed = new CountDownLatch(1);
-        when(store.install(same(shown), any())).thenAnswer(call -> {
+        when(market.install(same(shown), any())).thenAnswer(call -> {
             Transfer transfer = call.getArgument(1);
             transfer.advance(NEW.bytes(), NEW.bytes());
             transfer.commit();
@@ -261,7 +261,7 @@ class TestModShelfBrowser {
         open(new Snapshot(List.of(shown), false, false));
         enter(0);
         assertEquals(List.of(Action.CANCEL, Action.UPDATE), page.actions());
-        verifyNoInteractions(store);
+        verifyNoInteractions(market);
         enter(1);
         try {
             assertTrue(committed.await(5, TimeUnit.SECONDS));
@@ -290,17 +290,17 @@ class TestModShelfBrowser {
     @Test void rollbackAndRemovalNeedExplicitConfirmationEvenOffline() throws Exception {
         var shown = entry(State.UPDATE_AVAILABLE);
         var cached = new Snapshot(List.of(shown), true, false);
-        when(store.rollback(shown)).thenReturn(cached);
-        when(store.remove(shown)).thenReturn(EMPTY);
+        when(market.rollback(shown)).thenReturn(cached);
+        when(market.remove(shown)).thenReturn(EMPTY);
         open(cached);
         assertFalse(page.actions().contains(Action.UPDATE));
         enter(page.actions().indexOf(Action.ROLLBACK));
         enter(0);
-        verifyNoInteractions(store);
+        verifyNoInteractions(market);
         enter(page.actions().indexOf(Action.ROLLBACK));
         enter(1);
         assertEquals(Result.RELOAD, finish());
-        verify(store).rollback(same(shown));
+        verify(market).rollback(same(shown));
         enter(0);
         enter(page.actions().indexOf(Action.REMOVE));
         assertTrue(String.join(" ", page.lines()).contains("saves"));
@@ -318,8 +318,8 @@ class TestModShelfBrowser {
             back();
             var selected = mock(com.openggf.platform.PickedModPackage.class);
             when(selected.file()).thenReturn(Path.of("mods.zip"));
-            doThrow(new ShelfException(Failure.CANCELLED, "Cancelled")).when(store).importFile(any(), any());
-            when(store.current()).thenReturn(new Snapshot(List.of(after), false, false));
+            doThrow(new ShelfException(Failure.CANCELLED, "Cancelled")).when(market).importFile(any(), any());
+            when(market.current()).thenReturn(new Snapshot(List.of(after), false, false));
             page.importFile(selected);
             assertEquals(after == had ? Result.NONE : Result.RELOAD, finish());
             assertEquals(after.state(), page.snapshot().entries().getFirst().state());
@@ -329,12 +329,12 @@ class TestModShelfBrowser {
 
     /** Starts a change which fails, after which the shelf cannot be read either. */
     private void failUnread(Action action, Exception failure) throws Exception {
-        clearInvocations(store);
+        clearInvocations(market);
         open(new Snapshot(List.of(entry(State.INSTALLED)), false, false));
-        if (action == Action.REFRESH) doThrow(failure).when(store).refresh(any());
-        if (action == Action.REMOVE) doThrow(failure).when(store).remove(any());
-        if (action == Action.SCREENSHOTS) doThrow(failure).when(store).screenshot(any(), any());
-        doThrow(new ShelfException(Failure.BUSY, "in use")).when(store).current();
+        if (action == Action.REFRESH) doThrow(failure).when(market).refresh(any());
+        if (action == Action.REMOVE) doThrow(failure).when(market).remove(any());
+        if (action == Action.SCREENSHOTS) doThrow(failure).when(market).screenshot(any(), any());
+        doThrow(new ShelfException(Failure.BUSY, "in use")).when(market).current();
         if (action == Action.REMOVE) enter(page.actions().indexOf(action));
         else {
             if (action == Action.SCREENSHOTS) enter(page.actions().indexOf(Action.INFO));
@@ -367,7 +367,7 @@ class TestModShelfBrowser {
                     if (i % 5 == 0) Thread.sleep(1);
                 }
                 int first = action == Action.REMOVE && failure instanceof ShelfException ? 1 : 0;
-                verify(store, times(first + 6)).current();
+                verify(market, times(first + 6)).current();
                 assertEquals(Result.RELOAD, leave());
             }
         }
@@ -378,10 +378,10 @@ class TestModShelfBrowser {
         assertEquals(Result.CLOSE, leave());
         failUnread(Action.SCREENSHOTS, new ShelfException(Failure.OFFLINE, "no picture"));
         assertEquals(Result.CLOSE, leave());
-        verify(store, never()).current();
+        verify(market, never()).current();
     }
 
-    /** The reload reads the store too, so it waits for a read which is already running. */
+    /** The reload reads the shelf too, so it waits for a read which is already running. */
     @Test void leavingDuringAReadWaitsForItsAnswer() throws Exception {
         var had = entry(State.INSTALLED);
         for (var after : List.of(entry(State.WITHDRAWN), had)) {
@@ -392,7 +392,7 @@ class TestModShelfBrowser {
                 reading.countDown();
                 assertTrue(release.await(5, TimeUnit.SECONDS));
                 return new Snapshot(List.of(after), false, false);
-            }).when(store).current();
+            }).when(market).current();
             back(); // The message.
             for (int i = 0; i < 30; i++) page.update(MenuInput.NEUTRAL, false, 0, 0, false, false, false);
             assertTrue(reading.await(5, TimeUnit.SECONDS));
@@ -410,9 +410,9 @@ class TestModShelfBrowser {
     @Test void aLessonOpenedDuringAReadIsNotOpenedAgainAfterALaterChange() throws Exception {
         var row = new ModManagerScreen.RowView("kart", "Kart", "", true, true, false, List.of("BUNDLED"));
         var lesson = new ModDiscoverScreen.Listing(0, TestDiscoverExampleLessons.manifest("kart", "Kart", "any"), row);
-        page = new ModShelfBrowser(store, EMPTY, List.of(lesson), Set.of(), 1, null);
+        page = new ModShelfBrowser(market, EMPTY, List.of(lesson), Set.of(), 1, null);
         for (int visit = 0; visit < 2; visit++) {
-            doThrow(new ShelfException(Failure.BUSY, "in use")).when(store).refresh(any());
+            doThrow(new ShelfException(Failure.BUSY, "in use")).when(market).refresh(any());
             page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false);
             enter(page.actions().indexOf(Action.REFRESH));
             assertEquals(Result.NONE, finish());
@@ -422,7 +422,7 @@ class TestModShelfBrowser {
                 reading.countDown();
                 assertTrue(release.await(5, TimeUnit.SECONDS));
                 return EMPTY;
-            }).when(store).current();
+            }).when(market).current();
             back(); // The message.
             assertEquals(List.of(Action.REFRESH, Action.IMPORT, Action.BACK), page.actions());
             back(); // More.
@@ -443,7 +443,7 @@ class TestModShelfBrowser {
 
     @Test void aMessageIsReadBeforeALaterReadReloads() throws Exception {
         failUnread(Action.REMOVE, new ShelfException(Failure.STORAGE, "internal"));
-        doReturn(EMPTY).when(store).current();
+        doReturn(EMPTY).when(market).current();
         for (int i = 0; i < 1000 && !page.actions().equals(List.of(Action.BACK)) | page.selected() != null; i++, Thread.sleep(1))
             assertEquals(Result.NONE, page.update(MenuInput.NEUTRAL, false, 0, 0, false, false, false));
         assertNull(page.selected());
@@ -454,8 +454,8 @@ class TestModShelfBrowser {
 
     @Test void emptyCanRefreshOrImportAndSpaceFailureStaysTranslated() throws Exception {
         Path file = Path.of("local.jar");
-        when(store.importFile(eq(file), any())).thenThrow(new ShelfException(Failure.NOT_ENOUGH_SPACE, "internal", 2048, null));
-        when(store.refresh(any())).thenReturn(new Snapshot(List.of(entry(State.AVAILABLE)), false, false));
+        when(market.importFile(eq(file), any())).thenThrow(new ShelfException(Failure.NOT_ENOUGH_SPACE, "internal", 2048, null));
+        when(market.refresh(any())).thenReturn(new Snapshot(List.of(entry(State.AVAILABLE)), false, false));
         open(EMPTY);
         assertEquals(Result.IMPORT, enter(1));
         var selected = mock(com.openggf.platform.PickedModPackage.class);
@@ -475,12 +475,12 @@ class TestModShelfBrowser {
         var cached = new Snapshot(List.of(entry(State.INSTALLED)), true, false);
         var request = new java.util.concurrent.CompletableFuture<Transfer>();
         var release = new CountDownLatch(1);
-        when(store.refresh(any())).thenAnswer(call -> {
+        when(market.refresh(any())).thenAnswer(call -> {
             request.complete(call.getArgument(0));
             release.await(5, TimeUnit.SECONDS);
             return cached;
         });
-        page = new ModShelfBrowser(store, cached, List.of(), Set.of(), 1, null);
+        page = new ModShelfBrowser(market, cached, List.of(), Set.of(), 1, null);
         page.checkOnOpen();
         try {
             var transfer = request.get(5, TimeUnit.SECONDS);
@@ -495,7 +495,7 @@ class TestModShelfBrowser {
 
     @Test void anOfflineOfferCanStillComeFromAFile() {
         for (boolean offline : List.of(true, false)) {
-            page = new ModShelfBrowser(store, new Snapshot(List.of(offer("kart", "Kart")), offline, false), List.of(), Set.of(), 1, null);
+            page = new ModShelfBrowser(market, new Snapshot(List.of(offer("kart", "Kart")), offline, false), List.of(), Set.of(), 1, null);
             enter(0);
             assertEquals(offline ? Action.IMPORT : Action.GET, page.actions().getFirst());
         }
@@ -503,7 +503,7 @@ class TestModShelfBrowser {
 
     @Test void clickingWhileACancelIsOnItsWayDoesNothing() throws Exception {
         var held = new CountDownLatch(1);
-        when(store.refresh(any())).thenAnswer(call -> { held.await(5, TimeUnit.SECONDS); return EMPTY; });
+        when(market.refresh(any())).thenAnswer(call -> { held.await(5, TimeUnit.SECONDS); return EMPTY; });
         open(EMPTY);
         enter(0);
         assertEquals(List.of(Action.CANCEL), page.actions());
@@ -522,8 +522,8 @@ class TestModShelfBrowser {
 
     @Test void aNewOfferAloneKeepsDiscoverOpen() throws Exception {
         var cached = new Snapshot(List.of(entry(State.INSTALLED)), true, false);
-        when(store.refresh(any())).thenReturn(new Snapshot(List.of(entry(State.UPDATE_AVAILABLE)), false, false));
-        page = new ModShelfBrowser(store, cached, List.of(), Set.of(), 1, null);
+        when(market.refresh(any())).thenReturn(new Snapshot(List.of(entry(State.UPDATE_AVAILABLE)), false, false));
+        page = new ModShelfBrowser(market, cached, List.of(), Set.of(), 1, null);
         page.checkOnOpen();
         assertEquals(Result.NONE, finish());
         assertEquals(State.UPDATE_AVAILABLE, page.selected().entry().state());
@@ -533,8 +533,8 @@ class TestModShelfBrowser {
         var kart = new Entry("kart", Source.OPENGGF, Kind.GAME, "Kart", "Race", List.of("OpenGGF"), "any",
                 new Screenshot("d".repeat(64), 100, 104, 60), List.of(), NEW, OLD, null,
                 State.UPDATE_AVAILABLE, true, "", List.of(), "", OLD);
-        when(store.refresh(any())).thenReturn(new Snapshot(List.of(kart), false, false));
-        page = new ModShelfBrowser(store, EMPTY, List.of(), Set.of(), 1, null);
+        when(market.refresh(any())).thenReturn(new Snapshot(List.of(kart), false, false));
+        page = new ModShelfBrowser(market, EMPTY, List.of(), Set.of(), 1, null);
         page.checkOnOpen();
         assertEquals(Result.NONE, finish());
     }
@@ -543,13 +543,13 @@ class TestModShelfBrowser {
         var cached = new Snapshot(List.of(entry(State.INSTALLED)), true, false);
         var committed = new CountDownLatch(1);
         var release = new CountDownLatch(1);
-        when(store.refresh(any())).thenAnswer(call -> {
+        when(market.refresh(any())).thenAnswer(call -> {
             call.<Transfer>getArgument(0).commit();
             committed.countDown();
             release.await(5, TimeUnit.SECONDS);
             return new Snapshot(List.of(entry(State.WITHDRAWN)), false, false);
         });
-        page = new ModShelfBrowser(store, cached, List.of(), Set.of(), 1, null);
+        page = new ModShelfBrowser(market, cached, List.of(), Set.of(), 1, null);
         page.checkOnOpen();
         try {
             assertTrue(committed.await(5, TimeUnit.SECONDS));
@@ -563,8 +563,8 @@ class TestModShelfBrowser {
     @Test void previewRestoresDetailsAndRefreshRetiresWithdrawnMods() throws Exception {
         var shown = entry(State.INSTALLED);
         var image = new PixelImage(40, 20, new int[800]);
-        when(store.screenshot(eq(PHOTO), any())).thenReturn(image);
-        when(store.refresh(any())).thenReturn(new Snapshot(List.of(entry(State.WITHDRAWN)), false, false));
+        when(market.screenshot(eq(PHOTO), any())).thenReturn(image);
+        when(market.refresh(any())).thenReturn(new Snapshot(List.of(entry(State.WITHDRAWN)), false, false));
         open(new Snapshot(List.of(shown), false, false));
         enter(page.actions().indexOf(Action.INFO));
         assertTrue(String.join(" ", page.lines()).contains("theme"));

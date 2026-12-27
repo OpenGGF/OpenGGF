@@ -51,7 +51,7 @@ from cryptography.hazmat.primitives.serialization import (
     BestAvailableEncryption, Encoding, NoEncryption, PrivateFormat, PublicFormat, load_der_public_key,
     load_pem_private_key)
 
-HOME = Path.home() / ".local/share/openggf-store"
+HOME = Path.home() / ".local/share/openggf-market"
 TOKEN = Path.home() / ".config/openggf/cloudflare-pages-token"
 WRANGLER = Path.home() / ".local/share/openggf-webzone-deploy/tools/node_modules/wrangler"
 WRANGLER_VERSION = "4.171.0"
@@ -67,9 +67,9 @@ HEADERS = b"""/catalogue.*
   Cache-Control: public, max-age=31536000, immutable
 """
 # The site has this page from its first day, so that "no list yet" is an answer only our own site can give.
-NO_FILE = b"The OpenGGF store has no such file."
+NO_FILE = b"The OpenGGF Marketplace has no such file."
 MISSING = b"<!doctype html><title>Not found</title><p>" + NO_FILE + b"</p>\n"
-# As in settings.py, which the builds use. store-addresses.txt holds the examples for both.
+# As in settings.py, which the builds use. market-addresses.txt holds the examples for both.
 ADDRESS = re.compile(r"https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)*[a-z]([a-z0-9-]*[a-z0-9])?(:[1-9][0-9]{0,4})?/"
                      r"([A-Za-z0-9_-][A-Za-z0-9._-]*/)*")
 
@@ -204,7 +204,7 @@ def session():
             "DBUS_SESSION_BUS_ADDRESS": f"unix:path={runtime}/bus"}
 
 
-class Store:
+class Market:
     """One private folder: settings with the public keys, encrypted keys, and every revision."""
 
     def __init__(self, home):
@@ -215,13 +215,13 @@ class Store:
         try:
             fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise Stop("Another store command is running.") from None
+            raise Stop("Another marketplace command is running.") from None
         # Only now, or this could be what a command which just ended has replaced.
-        self.settings = json.loads((self.home / "store.json").read_bytes())
+        self.settings = json.loads((self.home / "market.json").read_bytes())
 
     def save(self, **changes):
         self.settings.update(changes)
-        write(self.home / "store.json", json.dumps(self.settings, indent=2).encode() + b"\n")
+        write(self.home / "market.json", json.dumps(self.settings, indent=2).encode() + b"\n")
 
     @property
     def pins(self):
@@ -274,14 +274,14 @@ class Store:
             shutil.rmtree(work, ignore_errors=True)
 
     def install_key(self, role, der):
-        result = subprocess.run(["systemd-creds", "encrypt", "--user", f"--name=openggf-store-{role}", "-", "-"],
+        result = subprocess.run(["systemd-creds", "encrypt", "--user", f"--name=openggf-market-{role}", "-", "-"],
                                 input=der, capture_output=True, env=session(), check=False)
         require(result.returncode == 0, "systemd-creds could not encrypt the key.")
         write(self.home / "keys" / f"{role}.cred", result.stdout)
 
     def sign(self, role, messages):
         path = private(self.home / "keys" / f"{role}.cred")
-        name = f"openggf-store-{role}"
+        name = f"openggf-market-{role}"
         result = subprocess.run([
             "systemd-run", "--user", "--quiet", "--pipe", "--wait", "--collect", "-p", "PrivateNetwork=yes",
             "-p", "RestrictAddressFamilies=AF_UNIX", "-p", "UMask=0077", "-p", "NoNewPrivileges=yes",
@@ -348,7 +348,7 @@ class Pages:
     def upload(self, files, marker):
         require(json.loads((WRANGLER / "package.json").read_bytes())["version"] == WRANGLER_VERSION,
                 "Review the changed uploader before you use it.")
-        with tempfile.TemporaryDirectory(prefix="openggf-store-", dir=HOME.parent) as work:
+        with tempfile.TemporaryDirectory(prefix="openggf-market-", dir=HOME.parent) as work:
             for name, data in files.items():
                 write(Path(work) / "public" / name, data)
             # The uploader gets the site token and the public files, and nothing else from this account.
@@ -372,7 +372,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def fetch(settings, name, limit):
-    request = Request(settings["url"] + name, headers={"User-Agent": "OpenGGF-Store-Check/1.0",
+    request = Request(settings["url"] + name, headers={"User-Agent": "OpenGGF-Market-Check/1.0",
                                                        "Accept-Encoding": "identity", "Cache-Control": "no-cache"})
     try:
         with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=60) as response:
@@ -440,23 +440,23 @@ def show(before, after):
           f"{len(after['revokedSha256'])} withdrawn, expires {after['expires']}")
 
 
-def stage(store, index, sources, go, code=False):
+def stage(market, index, sources, go, code=False):
     """Signs a list as the next revision and saves it. Files come from the sources, by name."""
-    revision = max([store.settings.get("last", 0), *store.revisions()]) + 1
-    live = store.read(store.live) if store.live else None
+    revision = max([market.settings.get("last", 0), *market.revisions()]) + 1
+    live = market.read(market.live) if market.live else None
     index["revision"] = revision
     index["expires"] = stamp(now().replace(hour=0, minute=0, second=0, microsecond=0) + LIFETIME)
-    print(f"Revision {revision}, after {store.live or 'nothing'}:")
+    print(f"Revision {revision}, after {market.live or 'nothing'}:")
     show(live and live[1], index)
     if not go:
         print("Nothing was signed. Add --go to sign and save it.")
         return
     if code:
-        found = store.sign("code", [statement(*pair) for pair in zip(index["releases"], index["official"])])
+        found = market.sign("code", [statement(*pair) for pair in zip(index["releases"], index["official"])])
         for official, signature in zip(index["official"], found, strict=True):
             official["signature"] = signature
     files = {"_headers": HEADERS, "404.html": MISSING, INDEX: encode(index)}
-    files[SIGNATURE] = base64.b64decode(store.sign("list", [files[INDEX]])[0])
+    files[SIGNATURE] = base64.b64decode(market.sign("list", [files[INDEX]])[0])
     wanted = [f"packages/{mod['sha256']}.jar" for mod in index["releases"]]
     wanted += [f"previews/{official['cover']['sha256']}.png" for official in index["official"]]
     # A player who read the last list a moment ago can still finish that download.
@@ -464,19 +464,19 @@ def stage(store, index, sources, go, code=False):
                if mod["sha256"] not in index["revokedSha256"]]
     for name in wanted:
         files[name] = next(source[name] for source in sources if name in source)
-    store.save(last=revision)
-    store.add(revision, files)
+    market.save(last=revision)
+    market.add(revision, files)
     print(f"Saved revision {revision}. Nothing is live yet.")
 
 
-def next_list(store):
-    require(store.live, "Nothing is published yet.")
-    require(not store.pending, f"Revision {store.pending} is waiting: run upload, or discard it.")
-    return store.read(store.live)
+def next_list(market):
+    require(market.live, "Nothing is published yet.")
+    require(not market.pending, f"Revision {market.pending} is waiting: run upload, or discard it.")
+    return market.read(market.live)
 
 
 def setup(_, args):
-    file = outside(args.home) / "store.json"
+    file = outside(args.home) / "market.json"
     url = args.url.rstrip("/") + "/"
     require(address(url), "The game only reads https:// addresses in lower case, with a port up to 65535.")
     require(bool(args.directory) != bool(args.project and args.account), "Give --project and --account, or --directory.")
@@ -510,80 +510,80 @@ def pkcs8(key):
     return key.private_bytes(Encoding.DER, PrivateFormat.PKCS8, NoEncryption())
 
 
-def make(store, args, roles):
+def make(market, args, roles):
     """New keys, written to the backup and read back. Nothing else holds them yet."""
     backup = outside(args.backup)
     require(backup.is_dir() and not any(backup.iterdir()), f"{backup} must be an empty folder.")
-    require(not backup.is_relative_to(store.home), "Keep the backup away from the store.")
-    if os.stat(backup).st_dev == os.stat(store.home).st_dev:
-        print("Note: the backup is on the same drive as the store. Use a removable one for the real keys.")
+    require(not backup.is_relative_to(market.home), "Keep the backup away from the marketplace.")
+    if os.stat(backup).st_dev == os.stat(market.home).st_dev:
+        print("Note: the backup is on the same drive as the marketplace. Use a removable one for the real keys.")
     print(f"{'Making' if args.go else 'Would make'} {', '.join(roles)} in {backup}.")
     if not args.go:
         return {}
     phrase = passphrase(True)
     made = {role: Ed25519PrivateKey.generate() for role in roles}
     for role, key in made.items():
-        file = backup / f"openggf-store-{role}.pem"
+        file = backup / f"openggf-market-{role}.pem"
         write(file, key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, BestAvailableEncryption(phrase)))
         require(public(load_pem_private_key(file.read_bytes(), phrase)) == public(key), "The backup does not read back.")
     return made
 
 
-def keys(store, args):
-    require("listKeys" not in store.settings, "This store has its keys. To add one, use spare.")
-    made = make(store, args, ("list", "list-spare", "code", "code-spare"))
+def keys(market, args):
+    require("listKeys" not in market.settings, "This marketplace has its keys. To add one, use spare.")
+    made = make(market, args, ("list", "list-spare", "code", "code-spare"))
     if not made:
         return
     pins = {f"{role}Keys": [public(made[role]), public(made[f"{role}-spare"])] for role in ("list", "code")}
-    store.settings.update(pins)
+    market.settings.update(pins)
     for role in ("list", "code"):
-        store.install_key(role, pkcs8(made[role]))
-        store.sign(role, [b"OpenGGF store key test"])
-    store.save(**pins)
+        market.install_key(role, pkcs8(made[role]))
+        market.sign(role, [b"OpenGGF marketplace key test"])
+    market.save(**pins)
     print("Both keys sign, and the backup reads back. Take the backup away from this computer: "
           "the spare keys are only there.")
-    show_pins(store)
+    show_pins(market)
 
 
-def spare(store, args):
-    known = dict(zip(("listKeys", "codeKeys"), store.pins))[f"{args.role}Keys"]
-    made = make(store, args, (f"{args.role}-spare",))
+def spare(market, args):
+    known = dict(zip(("listKeys", "codeKeys"), market.pins))[f"{args.role}Keys"]
+    made = make(market, args, (f"{args.role}-spare",))
     if made:
-        store.save(**{f"{args.role}Keys": [*known, public(made[f"{args.role}-spare"])]})
+        market.save(**{f"{args.role}Keys": [*known, public(made[f"{args.role}-spare"])]})
         print("Ship these settings in the next build of the game. Builds before it do not know the new key, "
               "so do not use it until players have moved on.")
-        show_pins(store)
+        show_pins(market)
 
 
-def show_pins(store):
-    list_keys, code_keys = store.pins
-    print(f"For src/main/resources/META-INF/openggf/marketplace.properties:\n\nurl={store.settings['url']}\n"
+def show_pins(market):
+    list_keys, code_keys = market.pins
+    print(f"For src/main/resources/META-INF/openggf/marketplace.properties:\n\nurl={market.settings['url']}\n"
           f"listKeys={','.join(list_keys)}\ncodeKeys={','.join(code_keys)}\nredirectHosts=")
 
 
-def use_key(store, args):
-    list_keys, code_keys = store.pins
+def use_key(market, args):
+    list_keys, code_keys = market.pins
     key = load_pem_private_key(args.file.read_bytes(), passphrase(False))
     role = "list" if public(key) in list_keys else "code" if public(key) in code_keys else None
     require(role, "No build of OpenGGF knows this key.")
     print(f"{'Putting' if args.go else 'Would put'} this in service as the {role} key.")
     if args.go:
-        store.install_key(role, pkcs8(key))
-        store.sign(role, [b"OpenGGF store key test"])
+        market.install_key(role, pkcs8(key))
+        market.sign(role, [b"OpenGGF marketplace key test"])
 
 
-def every_file(store):
+def every_file(market):
     """Each file ever listed: {mod: {version: digest}}."""
     published = {}
-    for revision in store.revisions():
-        for name, mod in mods(store.read(revision)[1]).items():
+    for revision in market.revisions():
+        for name, mod in mods(market.read(revision)[1]).items():
             published.setdefault(name, {})[mod["version"]] = mod["sha256"]
     return published
 
 
-def prepare(store, args):
-    require(not store.pending, f"Revision {store.pending} is waiting: run upload, or discard it.")
-    live = store.read(store.live) if store.live else None
+def prepare(market, args):
+    require(not market.pending, f"Revision {market.pending} is waiting: run upload, or discard it.")
+    live = market.read(market.live) if market.live else None
     feed = args.build / "feed"
     require((feed / INDEX).is_file(), f"{args.build} is not a folder made by build.py.")
     built = {path.relative_to(feed).as_posix(): path.read_bytes() for path in feed.rglob("*") if path.is_file()}
@@ -591,7 +591,7 @@ def prepare(store, args):
     settings = dict(re.findall(r"^-Dopenggf\.marketplace\.(\w+)=(.*)$", (args.build / "test-feed.args").read_text(), re.M))
     index = verify(built, settings["listKeys"].split(","), settings["codeKeys"].split(","))
     index["revokedSha256"] = live[1]["revokedSha256"] if live else []
-    published = every_file(store)
+    published = every_file(market)
     problems = []
     for name, mod in mods(index).items():
         before = published.get(name, {})
@@ -605,11 +605,11 @@ def prepare(store, args):
     problems += [f"{name} is published but not in this build: add --drop {name} to stop offering it"
                  for name in sorted(missing - set(args.drop))]
     require(not problems, "Not signed:\n  " + "\n  ".join(problems))
-    stage(store, index, [built, live[0] if live else {}], args.go, code=True)
+    stage(market, index, [built, live[0] if live else {}], args.go, code=True)
     if args.go:
-        list_keys, code_keys = store.pins
+        list_keys, code_keys = market.pins
         print("Let the game check it, then run upload:\n\npython3 tools/modding/marketplace/build.py --verify "
-              f"{store.home / 'revisions' / str(store.pending) / 'public'} --list-keys {','.join(list_keys)} "
+              f"{market.home / 'revisions' / str(market.pending) / 'public'} --list-keys {','.join(list_keys)} "
               f"--code-keys {','.join(code_keys)} --output NEW_FOLDER")
 
 
@@ -622,10 +622,10 @@ def without(index, unwanted):
     index["releases"], index["official"] = [pair[0] for pair in pairs], [pair[1] for pair in pairs]
 
 
-def withdraw(store, args):
-    files, index = next_list(store)
+def withdraw(market, args):
+    files, index = next_list(market)
     listed = {release["sha256"] for release in index["releases"]}
-    known = {digest: f"{name} {version}" for name, versions in every_file(store).items()
+    known = {digest: f"{name} {version}" for name, versions in every_file(market).items()
              for version, digest in versions.items()}
     for digest in args.sha256:
         choices = "".join(f"\n  {each}  {what}{' (offered now)' if each in listed else ''}" for each, what in known.items()
@@ -636,131 +636,131 @@ def withdraw(store, args):
         print(f"Withdrawing {known[digest]}, {'offered now' if digest in listed else 'an older file'}.")
     without(index, lambda release: release["sha256"] in args.sha256)
     index["revokedSha256"] += sorted(set(args.sha256))
-    stage(store, index, [files], args.go)
+    stage(market, index, [files], args.go)
 
 
-def rollback(store, args):
-    files, live = next_list(store)
-    earlier = [each for each in store.revisions() if each < store.live and each not in store.given_up]
+def rollback(market, args):
+    files, live = next_list(market)
+    earlier = [each for each in market.revisions() if each < market.live and each not in market.given_up]
     require(args.revision in earlier, f"Choose an earlier revision: {', '.join(map(str, earlier))}")
-    old, index = store.read(args.revision)
+    old, index = market.read(args.revision)
     # Newer versions stay with the players who have them, and a withdrawal is for good.
     index["revokedSha256"] = live["revokedSha256"]
     without(index, lambda release: release["sha256"] in live["revokedSha256"])
-    stage(store, index, [old, files], args.go)
+    stage(market, index, [old, files], args.go)
 
 
-def discard(store, args):
-    revision = store.pending
+def discard(market, args):
+    revision = market.pending
     require(revision, "Nothing is waiting.")
-    tried = store.settings.get("uploading") == revision
+    tried = market.settings.get("uploading") == revision
     if tried:
-        require(store.live, f"Revision {revision} may be live already: run upload again.")
-        files, index = store.read(store.live)
-        serves(store.settings, files)
+        require(market.live, f"Revision {revision} may be live already: run upload again.")
+        files, index = market.read(market.live)
+        serves(market.settings, files)
         # A player who saw the withdrawal refuses every later list without it.
-        require(store.read(revision)[1]["revokedSha256"] == index["revokedSha256"],
+        require(market.read(revision)[1]["revokedSha256"] == index["revokedSha256"],
                 f"Revision {revision} withdraws a file and may have been seen: run upload again.")
     print(f"{'Discarding' if args.go else 'Would discard'} revision {revision}. Its number is not used again.")
     if args.go:
-        store.settings.pop("uploading", None)
+        market.settings.pop("uploading", None)
         if tried:
-            store.save(givenUp=[*store.given_up, revision])
+            market.save(givenUp=[*market.given_up, revision])
         else:
-            store.save()
-            shutil.rmtree(store.home / "revisions" / str(revision))
+            market.save()
+            shutil.rmtree(market.home / "revisions" / str(revision))
 
 
-def send(store, files, revision):
-    host(store.settings).upload(files, f"OpenGGF mods revision {revision}")
+def send(market, files, revision):
+    host(market.settings).upload(files, f"OpenGGF mods revision {revision}")
     for delay in (0, 2, 5, 10, 20, 30):
         time.sleep(delay)
         try:
-            return compare(store.settings, files)
+            return compare(market.settings, files)
         except Stop as late:
             reason = late
     raise Stop(f"Uploaded, but not confirmed ({reason}). Run the same command again.")
 
 
-def publish(store, go):
-    revision = store.pending
+def publish(market, go):
+    revision = market.pending
     require(revision, "Nothing is waiting.")
-    files, index = store.read(revision)
+    files, index = market.read(revision)
     require(expiry(index) - now() > WINDOW, "This revision was signed too long ago. Discard it and make it again.")
-    live = store.read(store.live) if store.live else None
+    live = market.read(market.live) if market.live else None
     show(live and live[1], index)
     # What the site serves now is ours, or this very revision from an upload that broke off.
-    tried = [files] if store.settings.get("uploading") == revision else []
+    tried = [files] if market.settings.get("uploading") == revision else []
     if live:
-        serves(store.settings, live[0], *tried)
+        serves(market.settings, live[0], *tried)
     else:
-        nothing_there(store.settings, tried and files)
+        nothing_there(market.settings, tried and files)
     if not go:
-        print(f"Would publish revision {revision} to {store.settings['url']}. Add --go.")
+        print(f"Would publish revision {revision} to {market.settings['url']}. Add --go.")
         return
-    store.save(uploading=revision)
-    send(store, files, revision)
-    del store.settings["uploading"]
-    store.save(live=revision)
+    market.save(uploading=revision)
+    send(market, files, revision)
+    del market.settings["uploading"]
+    market.save(live=revision)
     print(f"Revision {revision} is live. Every file on the site matches.")
 
 
-def upload(store, args):
-    publish(store, args.go)
+def upload(market, args):
+    publish(market, args.go)
 
 
-def restore(store, args):
+def restore(market, args):
     """The only command which overwrites what someone else put there, and only with what was live before."""
-    require(store.live, "Nothing is published yet.")
-    files, index = store.read(store.live)
+    require(market.live, "Nothing is published yet.")
+    files, index = market.read(market.live)
     show(index, index)
-    print(f"{'Putting' if args.go else 'Would put'} revision {store.live} back on {store.settings['url']}.")
+    print(f"{'Putting' if args.go else 'Would put'} revision {market.live} back on {market.settings['url']}.")
     if args.go:
-        send(store, files, store.live)
+        send(market, files, market.live)
         print("Every file on the site matches.")
 
 
-def check(store, args):
+def check(market, args):
     if args.pins:
-        show_pins(store)
+        show_pins(market)
         return
-    require(store.live, "Nothing is published yet.")
-    files, index = store.read(store.live)
-    compare(store.settings, files)
+    require(market.live, "Nothing is published yet.")
+    files, index = market.read(market.live)
+    compare(market.settings, files)
     show(index, index)
     left = (expiry(index) - now()).days
-    print(f"Revision {store.live} is live and matches the archive. {left} days left; renewal starts at {WINDOW.days}.")
-    if store.pending:
-        print(f"Revision {store.pending} is waiting for upload.")
+    print(f"Revision {market.live} is live and matches the archive. {left} days left; renewal starts at {WINDOW.days}.")
+    if market.pending:
+        print(f"Revision {market.pending} is waiting for upload.")
     require(left > 0, "The list has expired: players can't get mods until you run renew --go.")
 
 
-def renew(store, args):
+def renew(market, args):
     """The timer's command. It extends the date of exactly what is live, and stops at anything else."""
-    require(store.live, "Nothing is published yet.")
-    files, index = store.read(store.live)
+    require(market.live, "Nothing is published yet.")
+    files, index = market.read(market.live)
     due = now() if args.now else expiry(index) - WINDOW
-    print(f"Revision {store.live} expires {index['expires']}. Renewal starts {'now' if args.now else stamp(due)}.")
-    waiting = store.pending
-    tried = waiting and store.settings.get("uploading") == waiting
+    print(f"Revision {market.live} expires {index['expires']}. Renewal starts {'now' if args.now else stamp(due)}.")
+    waiting = market.pending
+    tried = waiting and market.settings.get("uploading") == waiting
     if waiting and (tried or now() >= due):
-        require(only_a_new_date(index, store.read(waiting)[1]),
+        require(only_a_new_date(index, market.read(waiting)[1]),
                 f"Revision {waiting} {'was sent but not confirmed' if tried else 'is waiting'}, and it changes more "
                 "than the date. A person must upload or discard it before renewal can go on.")
-        publish(store, args.go)
+        publish(market, args.go)
         return
-    serves(store.settings, files)
+    serves(market.settings, files)
     if now() < due:
         print("The live list matches the archive. Nothing to renew.")
         return
-    stage(store, index, [files], args.go)
+    stage(market, index, [files], args.go)
     if args.go:
-        publish(store, True)
+        publish(market, True)
 
 
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--home", type=Path, default=HOME, help="the store's private folder")
+    parser.add_argument("--home", type=Path, default=HOME, help="the marketplace's private folder")
     commands = parser.add_subparsers(dest="command", required=True)
 
     def command(run, name, *options, go=True):
@@ -791,9 +791,9 @@ def main(arguments=None):
     if args.command == "setup":
         setup(None, args)
         return
-    store = Store(args.home)
-    with store.lock:
-        args.run(store, args)
+    market = Market(args.home)
+    with market.lock:
+        args.run(market, args)
 
 
 if __name__ == "__main__":

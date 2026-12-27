@@ -299,13 +299,13 @@ class TestCatalogueShelf {
                 return response;
             }
         };
-        var store = new CatalogueShelf(client(now, BUILD, "java", Set.of(), source), null, mods,
+        var market = new CatalogueShelf(client(now, BUILD, "java", Set.of(), source), null, mods,
                 game -> true);
-        assertEquals(State.AVAILABLE, only(store.refresh(new Transfer())).state());
+        assertEquals(State.AVAILABLE, only(market.refresh(new Transfer())).state());
         var catalog = new ModCatalog(List.of(), EffectiveModCatalog.EMPTY, Map.of());
         var editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(), new ModStateStore(mods));
         var screen = new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), null);
-        screen.connectShelf(store, null, new PixelFont(), () -> { throw new AssertionError("Unexpected import"); });
+        screen.connectShelf(market, null, new PixelFont(), () -> { throw new AssertionError("Unexpected import"); });
         MenuInput accept = new MenuInput() {
             @Override public boolean menuAccept() { return true; }
         };
@@ -326,7 +326,7 @@ class TestCatalogueShelf {
             }
             assertEquals(ID, screen.reloadSelection());
             assertTrue(screen.consumeActivationRequested());
-            assertEquals(State.INSTALLED, only(store.current()).state());
+            assertEquals(State.INSTALLED, only(market.current()).state());
         } finally {
             release.countDown();
             screen.close();
@@ -530,7 +530,7 @@ class TestCatalogueShelf {
         fails(Failure.WITHDRAWN, () -> shelf.importFile(download(first), new Transfer()));
     }
 
-    @Test void timeAttackNeverComesFromTheStoreOrAFile() throws Exception {
+    @Test void timeAttackNeverComesFromTheMarketplaceOrAFile() throws Exception {
         Package racing = pack("time-attack", 9, "s3k", Kind.GAME, "");
         publish(1, racing, List.of());
         assertTrue(shelf.refresh(new Transfer()).entries().isEmpty());
@@ -592,7 +592,7 @@ class TestCatalogueShelf {
     }
 
     /**
-     * Another program holds the store's lock just as a cancelled import ends, so the page cannot read that the import
+     * Another program holds the shelf's lock just as a cancelled import ends, so the page cannot read that the import
      * withdrew a mod. The title must still reload: by itself once the lock is free, or else when the player leaves.
      */
     @org.junit.jupiter.params.ParameterizedTest
@@ -871,7 +871,7 @@ class TestCatalogueShelf {
     }
 
     /** Losing one from this list would lose it for its players without a word. */
-    @Test void everyModWhichLeftTheGameIsInTheStoreAndIsOfferedAgain() throws Exception {
+    @Test void everyModWhichLeftTheGameIsInTheMarketplaceAndIsOfferedAgain() throws Exception {
         var settings = new com.fasterxml.jackson.databind.ObjectMapper().readTree(Path.of("tools/modding/marketplace/mods.json").toFile());
         var listed = new java.util.TreeSet<String>();
         settings.get("mods").fieldNames().forEachRemaining(listed::add);
@@ -915,7 +915,7 @@ class TestCatalogueShelf {
         assertEquals("windows", CatalogueDevice.platform("Substrate VM", true, "Windows 11"));
         assertEquals("linux", CatalogueDevice.platform("Substrate VM", true, "Linux"));
         assertEquals(new SemanticVersion(0, 0, 0), CatalogueDevice.engine("dev"));
-        assertEquals(BUILD, CatalogueDevice.engine(ENGINE + "-store-test"));
+        assertEquals(BUILD, CatalogueDevice.engine(ENGINE + "-market-test"));
         assertEquals(new SemanticVersion(0, 8, 20261227), CatalogueDevice.engine("0.8.20261227.1"));
         assertTrue(CatalogueDevice.current().engine().compareTo(new SemanticVersion(0, 8, 0)) > 0);
     }
@@ -1049,7 +1049,7 @@ class TestCatalogueShelf {
         System.arraycopy(other, 0, unreadable, 64, other.length);
         Files.write(saved, unreadable);
         shelf = shelf(now, BUILD, "java", Set.of());
-        assertTrue(shelf.current().entries().isEmpty(), "offline, the store still opens");
+        assertTrue(shelf.current().entries().isEmpty(), "offline, the marketplace still opens");
         assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst(), "and nothing runs unchecked");
 
         publish(4, first, List.of(gone));

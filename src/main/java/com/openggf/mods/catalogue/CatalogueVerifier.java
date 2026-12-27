@@ -60,7 +60,7 @@ public final class CatalogueVerifier {
         this.state = state.toAbsolutePath().normalize();
     }
 
-    /** Whether this store holds OpenGGF's own code mods, not data packs. */
+    /** Whether this list holds OpenGGF's own code mods, not data packs. */
     boolean official() { return codeKey != null; }
 
     static Key ed25519(PublicKey trustedKey) {
