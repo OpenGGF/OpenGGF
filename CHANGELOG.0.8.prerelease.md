@@ -175,6 +175,8 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **MICA and TALON** art tools find the indexed sheets, ending poses and title art in the example again. The TALON family review accepts a generated sheet with `--sheet`.
+
 - **Route editing** keeps a stopped repair with its own route. Finishing
   a save no longer overwrites goals you changed while it was running.
 

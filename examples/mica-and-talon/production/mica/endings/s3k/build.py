@@ -10,6 +10,8 @@ from PIL import Image, ImageDraw
 import yaml
 HERE=Path(__file__).resolve().parent
 ART=HERE.parents[1]
+SHEET_PALETTE='../../../../art/mica/sheet/palette.yaml'
+IMAGES=Path('../../../../art/mica/endings/s3k')
 ROOT=ART.parents[3]
 spec=importlib.util.spec_from_file_location('round5',ART/'wave3/round5.py')
 r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
@@ -82,7 +84,7 @@ def definitions():
    fs=INV['frame_sets'][key];path=POSE if 'pose' in key else PLANE if 'passenger' in key else EYE if 'eyecatch' in key else MAP
    for f in fs['frames']:
     p=maps[path][f['label']];box=bounds(p);x,y,w,h=f['bounds_px'];assert box==[x,y,x+w,y+h],(key,f,box)
-    item=dict(id=key.removeprefix('s3k_')+f'-{f["index"]:02x}',group=group,frame_set=key,index=f['index'],native_source_label=f['label'],native_art_label=fs['native_art'],mapping_source=path,dimensions=[w,h],hotspot=[-x,-y],bounds_px=[x,y,w,h],pieces=p,palette_line=fs['palette_line'],relative_piece_palette_lines=f['palette_lines'],palette='../../palette.yaml',form='gilded' if key in ('s3k_super_pose','s3k_transform') else 'normal')
+    item=dict(id=key.removeprefix('s3k_')+f'-{f["index"]:02x}',group=group,frame_set=key,index=f['index'],native_source_label=f['label'],native_art_label=fs['native_art'],mapping_source=path,dimensions=[w,h],hotspot=[-x,-y],bounds_px=[x,y,w,h],pieces=p,palette_line=fs['palette_line'],relative_piece_palette_lines=f['palette_lines'],palette=SHEET_PALETTE,form='gilded' if key in ('s3k_super_pose','s3k_transform') else 'normal')
     if path==MAP:
      pl,loads=plcs[f['index']];item.update(dplc_label=pl,dplc_entries=loads,tile_budget=sum(n for n,t in loads))
     frames.append(item)
@@ -361,17 +363,17 @@ def main():
   verify(frames);return
  frames=definitions();chosen=[f for f in frames if not a.group or f['group']==a.group]
  for f in chosen:
-  f['file']=f['id']+'.png';im=draw(f)
+  f['file']=(IMAGES/(f['id']+'.png')).as_posix();im=draw(f)
   if f['form']=='gilded':im.putpalette(sum(GOLD['cycles']['s3k']['frames'][0],[])+[0]*720)
   im.save(HERE/f['file'],bits=4,transparency=0)
   if f['group']=='float2':
-   f['gilded_file']='gilded-'+f['file']
+   f['gilded_file']=(IMAGES/('gilded-'+f['id']+'.png')).as_posix()
    im.putpalette(sum(GOLD['cycles']['s3k']['frames'][0],[])+[0]*720)
    im.save(HERE/f['gilded_file'],bits=4,transparency=0)
  if path.exists():
   old=json.loads(path.read_text())['frames'];chosen= [f for f in old if f['id'] not in {x['id'] for x in chosen}]+chosen
  chosen.sort(key=lambda f:list(GROUPS).index(f['group'])*1000+frames.index(next(x for x in frames if x['id']==f['id'])))
- manifest=dict(format='openggf-ending-art-s3k-1',game='s3k_locked_on',tick_rate=60,piece_format=['x_px','y_px','width_tiles','height_tiles','tile_index','xflip','yflip','relative_palette_line','priority'],palette='../../palette.yaml',art_binding='Per-frame art payloads, native piece geometry. Static mapping tile indices overlap across selectors; compile/rebase per-frame tiles in a replacement bank, do not overwrite all selectors at their source offsets. Super slots 0/1 are conservative coverage only: native Super art interpreted through these maps is not a coherent pose.',palette_binding='Preserve all MICA indices. Reunion object base line 2; other player surfaces line 0. Native piece palette bits are relative (0). Reserve/remap companions and plane/shared line users in engine; do not recolor their tiles or quantize MICA into blue.',gilded=dict(palette='../../presentation/gilded.yaml',cycle='cycles.s3k',png_storage='Gilded poses and gilded_file Float2 variants embed first S3K gold palette; indices unchanged. Normal Float2 retains jade palette. Apply cycle to indices 2..6 at runtime. Transformation uses fade_in then steady cycle.',shared_float2_frames=list(range(200,208))),timing=TIMINGS,frames=chosen)
+ manifest=dict(format='openggf-ending-art-s3k-1',game='s3k_locked_on',tick_rate=60,piece_format=['x_px','y_px','width_tiles','height_tiles','tile_index','xflip','yflip','relative_palette_line','priority'],palette=SHEET_PALETTE,art_binding='Per-frame art payloads, native piece geometry. Static mapping tile indices overlap across selectors; compile/rebase per-frame tiles in a replacement bank, do not overwrite all selectors at their source offsets. Super slots 0/1 are conservative coverage only: native Super art interpreted through these maps is not a coherent pose.',palette_binding='Preserve all MICA indices. Reunion object base line 2; other player surfaces line 0. Native piece palette bits are relative (0). Reserve/remap companions and plane/shared line users in engine; do not recolor their tiles or quantize MICA into blue.',gilded=dict(palette='../../presentation/gilded.yaml',cycle='cycles.s3k',png_storage='Gilded poses and gilded_file Float2 variants embed first S3K gold palette; indices unchanged. Normal Float2 retains jade palette. Apply cycle to indices 2..6 at runtime. Transformation uses fade_in then steady cycle.',shared_float2_frames=list(range(200,208))),timing=TIMINGS,frames=chosen)
  path.write_text(json.dumps(manifest,indent=2)+'\n');verify(chosen)
  if a.review:
   for group in GROUPS:
