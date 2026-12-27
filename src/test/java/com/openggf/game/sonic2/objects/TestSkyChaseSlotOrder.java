@@ -17,6 +17,7 @@ import com.openggf.level.objects.AnimalObjectInstance;
 import com.openggf.level.objects.ExplosionObjectInstance;
 import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.StubObjectServices;
@@ -37,6 +38,7 @@ class TestSkyChaseSlotOrder {
     private final Camera camera = new Camera(SonicConfigurationService.createStandalone());
     private final ParallaxManager parallax = new ParallaxManager();
     private final ObjectRenderManager render = new ObjectRenderManager(new Sonic2ObjectArtProvider());
+    private TestablePlayableSprite currentPlayer;
     private final ObjectManager objects = new ObjectManager(List.of(), new Sonic2ObjectRegistry(), 0,
             null, null, null, camera, new StubObjectServices() {
                 @Override public Camera camera() { return camera; }
@@ -44,7 +46,7 @@ class TestSkyChaseSlotOrder {
                 @Override public ObjectRenderManager renderManager() { return render; }
                 @Override public ObjectManager objectManager() { return objects; }
                 @Override public ParallaxManager parallaxManager() { return parallax; }
-            });
+            }.withPlayerQuery(new ObjectPlayerQuery(() -> currentPlayer, List::of)));
 
     @AfterEach
     void resetBounds() {
@@ -233,6 +235,7 @@ class TestSkyChaseSlotOrder {
     }
 
     private void step(int frame, TestablePlayableSprite player) {
+        currentPlayer = player;
         objects.update(camera.getX(), player, List.of(), frame, false);
         objects.refreshPostCameraRenderState();
     }
