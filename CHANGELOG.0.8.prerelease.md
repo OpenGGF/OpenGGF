@@ -72,7 +72,8 @@ under the matching area heading; see the
   on the correct side when it swings down.
   Gates only become solid when they finish closing.
 - **Sonic 2 spirals** now accept riders arriving from another object.
-- **Sonic 2 springboards** preserve your momentum on a normal bounce.
+- **Sonic 2 springboards and steam springs** preserve your momentum on a
+  normal bounce. Steam springs also let you recover from a hit on launch.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
