@@ -210,6 +210,22 @@ public class TestDEZEggman {
     }
 
     @Test
+    public void runningAnimationStartsOnFirstMove() {
+        var player = new TestablePlayableSprite("sonic", (short) 0x3E6, (short) 0x168);
+        player.setCentreX((short) 0x3E6);
+        for (int frame = 0; frame <= 26; frame++) eggman.update(frame, player);
+        assertEquals(1, getIntField("currentFrame"));
+        assertEquals(SPAWN_X, eggman.getX());
+        for (int frame = 27; frame <= 32; frame++) {
+            eggman.update(frame, player);
+            assertEquals(2, getIntField("currentFrame"));
+        }
+        assertEquals(SPAWN_X + 12, eggman.getX());
+        eggman.update(33, player);
+        assertEquals(3, getIntField("currentFrame"));
+    }
+
+    @Test
     public void waitStateUsesClosestSidekickForRomOrientationCheck() {
         TestablePlayableSprite main = new TestablePlayableSprite("sonic", (short) 0x300, (short) 0x168);
         TestablePlayableSprite sidekick = new TestablePlayableSprite("tails", (short) 0x410, (short) 0x168);

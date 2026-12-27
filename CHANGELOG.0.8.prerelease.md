@@ -57,6 +57,7 @@ under the matching area heading; see the
   Mecha Sonic can also hit you directly in front while the sensor is active.
 - **The Death Egg Robot** keeps the original bomb arcs. Its broken forearms now fall away.
   Its targeting reticle tracks fractional motion. Footsteps and the front arm now follow the original order.
+  Eggman stays surprised until he takes his first step.
 - **Super partners:** a Sonic or Knuckles partner no longer turns Super on its own
   and uses up your rings. Only you can, as in the original games. Heroes mode teams
   still transform together.
