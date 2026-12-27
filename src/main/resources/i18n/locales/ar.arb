@@ -24103,7 +24103,7 @@
       "reviewed": false
     }
   },
-  "crash.caption.engine": "بقي MICA ممسكًا بالقنبلة.",
+  "crash.caption.engine": "بقيت MICA ممسكةً بالقنبلة.",
   "@crash.caption.engine": {
     "x-openggf": {
       "sourceHash": "5a4b4728398a9785e95346e8091107e8735a3d986b8b904a1ebb488335dc04f2",
@@ -24111,11 +24111,11 @@
       "reviewed": false
     }
   },
-  "crash.caption.level_load": "وجد MICA حفرة في مكان المستوى.",
+  "crash.caption.level_load": "وجدت MICA حفرة في مكان المستوى.",
   "@crash.caption.level_load": {
     "x-openggf": {
       "sourceHash": "ef74e843b668891facdd4bcd39136190964cc20d4f1733a3b17ff28dca2bc299",
-      "origin": "claude-opus-5-6",
+      "origin": "gemini-4-neon",
       "reviewed": false
     }
   },
@@ -24127,7 +24127,7 @@
       "reviewed": false
     }
   },
-  "crash.caption.rewind": "تشابك MICA في الشريط.",
+  "crash.caption.rewind": "تشابكت MICA في الشريط.",
   "@crash.caption.rewind": {
     "x-openggf": {
       "sourceHash": "93a4758487b709e6168d472c49f328dde5dcd911547540076728f46835f1921e",

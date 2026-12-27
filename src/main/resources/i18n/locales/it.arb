@@ -24103,7 +24103,7 @@
       "reviewed": false
     }
   },
-  "crash.caption.engine": "MICA è rimasto con la bomba in mano.",
+  "crash.caption.engine": "MICA è rimasta con la bomba in mano.",
   "@crash.caption.engine": {
     "x-openggf": {
       "sourceHash": "5a4b4728398a9785e95346e8091107e8735a3d986b8b904a1ebb488335dc04f2",
@@ -24127,7 +24127,7 @@
       "reviewed": false
     }
   },
-  "crash.caption.rewind": "MICA si è impigliato nel nastro.",
+  "crash.caption.rewind": "MICA si è impigliata nel nastro.",
   "@crash.caption.rewind": {
     "x-openggf": {
       "sourceHash": "93a4758487b709e6168d472c49f328dde5dcd911547540076728f46835f1921e",

@@ -1,5 +1,11 @@
 package com.openggf.game.crash;
 
+import com.openggf.InputBindingFactory;
+import com.openggf.control.GamepadStateSource;
+import com.openggf.control.InputHandler;
+import com.openggf.control.MenuInput;
+import com.openggf.game.MenuChrome;
+import com.openggf.graphics.PixelFont;
 import com.openggf.i18n.UiMessages;
 import org.junit.jupiter.api.Test;
 
@@ -10,6 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 class TestCrashScreen {
     private static final class Host implements CrashScreen.Host {
@@ -91,18 +98,94 @@ class TestCrashScreen {
     }
 
     @Test
-    void buttonsStayInsideTheNarrowestPageAboveTheFooter() {
-        var screen = screen(new Host(), Optional.empty());
-        assertEquals(CrashScreen.Choice.values().length, screen.buttons().size());
-        for (var button : screen.buttons()) {
-            assertTrue(button.x() >= screen.artBox().x() + screen.artBox().width() + 8
-                    && button.x() + button.width() <= 312, button.toString());
-            assertTrue(button.y() + 12 <= com.openggf.game.MenuChrome.FOOTER_Y, button.toString());
+    void everyActionDrawsInFullInEveryLanguage() {
+        String before = UiMessages.locale().toLanguageTag();
+        try {
+            for (var language : UiMessages.languages()) {
+                UiMessages.selectLanguage(language.tag());
+                var screen = screen(new Host(), Optional.of(Path.of("crash-reports", "crash-1.txt")));
+                for (int width : new int[]{320, 352, 400, 640}) {
+                    var font = new TextCapture();
+                    screen.render(font, width);
+                    assertTrue(font.drawn.contains(UiMessages.text("crash.field.error")), language.tag() + " at " + width);
+                    var buttons = screen.buttons();
+                    assertEquals(4, buttons.size());
+                    for (var button : buttons) {
+                        String label = UiMessages.text("crash.action."
+                                + button.choice().name().toLowerCase(java.util.Locale.ROOT));
+                        String context = language.tag() + " at " + width + ": " + label;
+                        assertTrue(font.drawn.contains(label), context);
+                        assertTrue(button.width() >= MenuChrome.compactWidth(label) + 8, context);
+                        assertTrue(button.x() >= 8 && button.x() + button.width() <= width - 8, context);
+                        assertTrue(button.y() >= screen.artBox().y() + screen.artBox().height() + 4, context);
+                        assertTrue(button.y() + MenuChrome.compactLineHeight() + 4 < MenuChrome.FOOTER_Y, context);
+                    }
+                    for (int i : new int[]{0, 2}) {
+                        var first = buttons.get(i);
+                        var second = buttons.get(i + 1);
+                        assertEquals(first.y(), second.y());
+                        assertTrue(first.x() + first.width() + 4 <= second.x());
+                    }
+                }
+                assertTrue(screen.qrCode().scale(screen.artBox().width()) >= CrashQrCode.MIN_SCALE, language.tag());
+            }
+        } finally {
+            UiMessages.selectLanguage(before);
         }
     }
 
     @Test
-    void thePictureSitsLeftOfTheButtonsAndTurnsIntoTheFormsQrCode() {
+    void aShortPathStillAppearsOnThePage() {
+        var font = new TextCapture();
+        screen(new Host(), Optional.of(Path.of("reports", "crash.txt"))).render(font, 400);
+        assertTrue(font.drawn.contains(Path.of("reports", "crash.txt").toString()));
+    }
+
+    @Test
+    void aReportNameCanWrapOverTwoLinesAtMinimumWidth() {
+        var font = new TextCapture();
+        var file = Path.of("crash-reports", "crash-20261227-123056-450.txt");
+        screen(new Host(), Optional.of(file)).render(font, 320);
+        assertTrue(String.join("", font.drawn).replace('\\', '/').contains(CrashScreen.shortLocation(file)));
+    }
+
+    private static final class TextCapture extends PixelFont {
+        private final List<String> drawn = new ArrayList<>();
+
+        @Override public void drawText(String text, float x, float y, float scale, float r, float g, float b, float a) {
+            drawn.add(text);
+        }
+    }
+
+    @Test
+    void keyboardPadAndTapUseTheDrawnRows() {
+        Host host = new Host();
+        var screen = screen(host, Optional.empty());
+        var pad = new boolean[GLFW_GAMEPAD_BUTTON_LAST + 1];
+        var input = new InputHandler(InputBindingFactory.standaloneSupplier(),
+                () -> List.of(GamepadStateSource.DeviceState.connected(1, "pad", pad, 0f, 0f)));
+        screen.render(new TextCapture(), 400);
+        input.handleKeyEvent(GLFW_KEY_RIGHT, GLFW_PRESS);
+        input.refreshLogicalSnapshot();
+        screen.update(input);
+        input.update();
+        assertEquals(CrashScreen.Choice.COPY, screen.selected());
+        input.handleKeyEvent(GLFW_KEY_RIGHT, GLFW_RELEASE);
+        pad[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] = true;
+        input.refreshLogicalSnapshot();
+        screen.update(input);
+        input.update();
+        assertEquals(CrashScreen.Choice.RETURN, screen.selected());
+        pad[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] = false;
+        input.refreshLogicalSnapshot();
+        var details = screen.buttons().get(2);
+        screen.update(input, new MenuInput.Pointer(details.x() + 2, details.y() + 5, true, true, false, 0));
+        assertTrue(screen.detailsOpen());
+        assertEquals(0, host.returns);
+    }
+
+    @Test
+    void thePictureIsReachableFromEitherEdgeAndTurnsIntoTheFormsQrCode() {
         var screen = screen(new Host(), Optional.empty());
         screen.across(-1);
         assertTrue(screen.pictureFocused());

@@ -24103,7 +24103,7 @@
       "reviewed": false
     }
   },
-  "crash.caption.engine": "MICA बम थामे रह गया।",
+  "crash.caption.engine": "MICA बम थामे रह गई।",
   "@crash.caption.engine": {
     "x-openggf": {
       "sourceHash": "5a4b4728398a9785e95346e8091107e8735a3d986b8b904a1ebb488335dc04f2",
@@ -24127,7 +24127,7 @@
       "reviewed": false
     }
   },
-  "crash.caption.rewind": "MICA टेप में उलझ गया।",
+  "crash.caption.rewind": "MICA टेप में उलझ गई।",
   "@crash.caption.rewind": {
     "x-openggf": {
       "sourceHash": "93a4758487b709e6168d472c49f328dde5dcd911547540076728f46835f1921e",
@@ -27935,7 +27935,7 @@
       "reviewed": false
     }
   },
-  "menu.escape_toast.hold": "गेम सूची पर लौटने को दबाए रखें",
+  "menu.escape_toast.hold": "गेम सूची पर लौटने के लिए दबाए रखें",
   "@menu.escape_toast.hold": {
     "x-openggf": {
       "origin": "gemini-4-neon",
