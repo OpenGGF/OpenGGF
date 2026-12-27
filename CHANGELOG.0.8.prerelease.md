@@ -12,6 +12,9 @@ under the matching area heading; see the
 - **The startup notice** waits five seconds only once a day. After your
   first visit, tick **Don't show again** and continue to skip it on future
   launches. You can turn it back on in Settings.
+- **Angel Island's plane intro** draws the level correctly when you play as
+  MICA, as MICA and TALON, or as another mod character who plays like Sonic.
+  Their sprites used to replace the scenery with garbled tiles.
 - **Hold View** (Back, Share or Select) on any controller for one second
   to return to the games shelf, just like holding Escape. Pressing another
   button, pulling a trigger or moving either stick past halfway on that pad
