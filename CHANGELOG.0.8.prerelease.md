@@ -10,6 +10,9 @@ under the matching area heading; see the
   A newly spawned object waits for its first turn before it can hurt
   you, companions keep their last input and later tile edits redraw
   the right cells. PAL games now keep 50 frames per second of history.
+  Adding objects past the old placement limit in an edited level keeps
+  their state through rewind. Stageplay reports the right carried items
+  when seeking to a checkpoint where the holder was visible.
   Reloading a mod also lets go of its old classes in the rewind cache.
 
 - **Display settings** survive a restart when you also change the object
