@@ -24119,7 +24119,7 @@
       "reviewed": false
     }
   },
-  "crash.caption.rewind": "MICA s’est emmêlé dans la bande.",
+  "crash.caption.rewind": "MICA s’est emmêlée dans la bande.",
   "@crash.caption.rewind": {
     "x-openggf": {
       "sourceHash": "93a4758487b709e6168d472c49f328dde5dcd911547540076728f46835f1921e",

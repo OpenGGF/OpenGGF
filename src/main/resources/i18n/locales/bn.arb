@@ -27935,7 +27935,7 @@
       "reviewed": false
     }
   },
-  "menu.escape_toast.leaving": "গেম তালিকায় ফিরছে",
+  "menu.escape_toast.leaving": "গেম তালিকায় ফেরা হচ্ছে",
   "@menu.escape_toast.leaving": {
     "x-openggf": {
       "origin": "gemini-4-neon",

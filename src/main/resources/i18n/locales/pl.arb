@@ -24095,7 +24095,7 @@
       "reviewed": false
     }
   },
-  "crash.caption.engine": "MICA został z bombą w rękach.",
+  "crash.caption.engine": "MICA została z bombą w rękach.",
   "@crash.caption.engine": {
     "x-openggf": {
       "sourceHash": "5a4b4728398a9785e95346e8091107e8735a3d986b8b904a1ebb488335dc04f2",
@@ -24103,7 +24103,7 @@
       "reviewed": false
     }
   },
-  "crash.caption.level_load": "MICA znalazł dziurę tam, gdzie miał być poziom.",
+  "crash.caption.level_load": "MICA znalazła dziurę tam, gdzie miał być poziom.",
   "@crash.caption.level_load": {
     "x-openggf": {
       "sourceHash": "ef74e843b668891facdd4bcd39136190964cc20d4f1733a3b17ff28dca2bc299",
@@ -24119,7 +24119,7 @@
       "reviewed": false
     }
   },
-  "crash.caption.rewind": "MICA zaplątał się w taśmę.",
+  "crash.caption.rewind": "MICA zaplątała się w taśmę.",
   "@crash.caption.rewind": {
     "x-openggf": {
       "sourceHash": "93a4758487b709e6168d472c49f328dde5dcd911547540076728f46835f1921e",

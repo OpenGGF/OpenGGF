@@ -24111,7 +24111,7 @@
       "reviewed": false
     }
   },
-  "crash.caption.qr": "스캔하여 다른 기기에서 신고 양식을 엽니다.",
+  "crash.caption.qr": "스캔하여 다른 기기에서 보고 양식을 엽니다.",
   "@crash.caption.qr": {
     "x-openggf": {
       "sourceHash": "0966ff06164a0c80968b78e9a8068081905b4016cd7112dd3c373ed3dc76cf61",
@@ -24271,7 +24271,7 @@
       "reviewed": false
     }
   },
-  "crash.status.opened": "브라우저에서 신고 양식을 열었습니다",
+  "crash.status.opened": "브라우저에서 보고 양식을 열었습니다",
   "@crash.status.opened": {
     "x-openggf": {
       "sourceHash": "bdad07086c396e07dee2cc9a88639252979801b5d118cc350d52f895700c92d9",
