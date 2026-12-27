@@ -74,9 +74,11 @@ public final class Bk2MovieLoader {
     private Bk2Movie loadZip(Path bk2Path, ReadLimits limits) throws IOException {
         try (ZipFile zip = new ZipFile(bk2Path.toFile())) {
             MovieInput input = readEntries(zip, limits);
-            List<String> rows = new ArrayList<>();
-            InputLog log = input.scan((index, line, key) -> rows.add(line));
-            return decodeMovie(bk2Path, input.headerMetadata(), log, rows);
+            DecodedInput decoded;
+            try (var reader = input.openReader()) {
+                decoded = decodeInputLog(reader::readLine, limits.maxFrames());
+            }
+            return decoded.toMovie(bk2Path, input.headerMetadata());
         }
     }
 
@@ -99,10 +101,14 @@ public final class Bk2MovieLoader {
     }
 
     private record MovieInput(ZipFile zip, ZipEntry inputLogEntry, ReadLimits limits, Map<String, String> headerMetadata) {
-        InputLog scan(FrameConsumer frames) throws IOException {
-            try (var reader = new Bk2Archive.LineReader(
+        Bk2Archive.LineReader openReader() throws IOException {
+            return new Bk2Archive.LineReader(
                     Bk2Archive.openEntry(zip, inputLogEntry, limits.maxInputBytes()),
-                    limits.maxInputBytes(), limits.maxLineBytes())) {
+                    limits.maxInputBytes(), limits.maxLineBytes());
+        }
+
+        InputLog scan(FrameConsumer frames) throws IOException {
+            try (var reader = openReader()) {
                 return scanInputLog(reader::readLine, limits.maxFrames(), frames);
             }
         }
@@ -137,10 +143,8 @@ public final class Bk2MovieLoader {
     /** Parses in-memory input-log lines; {@code sourcePath} is diagnostic only. */
     public Bk2Movie parseInputLogText(Path sourcePath, List<String> lines) throws IOException {
         var iterator = Objects.requireNonNull(lines, "lines").iterator();
-        List<String> rows = new ArrayList<>();
-        InputLog log = scanInputLog(() -> iterator.hasNext() ? iterator.next() : null,
-                Integer.MAX_VALUE, (index, line, key) -> rows.add(line));
-        return decodeMovie(sourcePath, Map.of(), log, rows);
+        return decodeInputLog(() -> iterator.hasNext() ? iterator.next() : null, Integer.MAX_VALUE)
+                .toMovie(sourcePath, Map.of());
     }
 
     private static boolean isZipFile(Path path) throws IOException {
@@ -250,8 +254,11 @@ public final class Bk2MovieLoader {
         return new InputLog(logKey, frameCount, Math.max(1, firstFrameLineNumber), p1Bindings, p2Bindings);
     }
 
-    private static Bk2Movie decodeMovie(Path sourcePath, Map<String, String> header, InputLog log,
-            List<String> frameLines) {
+    // The final LogKey can follow the rows. Keep their temporary list local to decoding
+    // so its backing array can be collected before Bk2Movie builds the system actions.
+    private static DecodedInput decodeInputLog(LineSource lines, int maxFrames) throws IOException {
+        List<String> frameLines = new ArrayList<>();
+        InputLog log = scanInputLog(lines, maxFrames, (index, line, key) -> frameLines.add(line));
         List<Bk2FrameInput> frames = new ArrayList<>(frameLines.size());
         for (int i = 0; i < frameLines.size(); i++) {
             String raw = frameLines.get(i);
@@ -267,7 +274,7 @@ public final class Bk2MovieLoader {
                     raw));
         }
 
-        return new Bk2Movie(sourcePath, log.logKey(), header, frames, log.firstFrameLineNumber());
+        return new DecodedInput(log.logKey(), frames, log.firstFrameLineNumber());
     }
 
     // Only Reset/Power impose per-row constraints. Playback checks them after the entire log
@@ -601,6 +608,12 @@ public final class Bk2MovieLoader {
 
     private record InputLog(String logKey, int frameCount, int firstFrameLineNumber,
                             FrameBindings p1Bindings, FrameBindings p2Bindings) {
+    }
+
+    private record DecodedInput(String logKey, List<Bk2FrameInput> frames, int firstFrameLineNumber) {
+        Bk2Movie toMovie(Path path, Map<String, String> header) {
+            return new Bk2Movie(path, logKey, header, frames, firstFrameLineNumber);
+        }
     }
 
     private record GroupDescriptor(List<String> tokens) {

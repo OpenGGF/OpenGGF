@@ -174,16 +174,22 @@ public class TestBk2MovieLoader {
 
     @Test
     public void lastKeyCanReplaceInvalidSystemColumnsAndBindBothPads() throws Exception {
-        Path bk2 = createBk2("""
+        String input = """
                 [Input]
                 LogKey:#Power|Reset|#P1 Up|#P2 Up|
                 ; comment
                 |.....A..|...R....|
                 [/Input]
                 LogKey:%s
-                """.formatted(UserRecordingWriter.LOG_KEY));
+                """.formatted(UserRecordingWriter.LOG_KEY);
+        Path bk2 = createBk2(input);
 
         Bk2Movie movie = loader.load(bk2);
+        Bk2Movie text = loader.parseInputLogText(bk2, input.lines().toList());
+        assertEquals(movie.getFrames(), text.getFrames());
+        assertEquals(movie.getLogKey(), text.getLogKey());
+        assertEquals(movie.getFirstFrameLineNumber(), text.getFirstFrameLineNumber());
+        assertTrue(text.getHeaderMetadata().isEmpty());
         assertEquals(1, loader.countFrames(bk2, Bk2MovieLoader.ReadLimits.unrestricted()));
         assertEquals(4, movie.getFirstFrameLineNumber());
         assertEquals("unit-test", movie.getHeaderMetadata().get("Author"));
