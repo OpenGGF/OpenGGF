@@ -65,6 +65,7 @@ under the matching area heading; see the
 ## Mods
 
 - **Starfall Frontier** keeps saves made just as enemies fall and preserves backup data after a read error. Menu and toolbar clicks now follow the displayed controls. Treasure rooms no longer bury shrines.
+- **Eggman’s Sky** recovers expeditions with a stranded Starpost, saves your current position, and leaves cargo that does not fit at the wreck. Failed saves keep the menu open for another try.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.
   You can also return to the title after victory or defeat, and leave a Starpost
   when your relics rule out every action. Losing your last HP in an event now

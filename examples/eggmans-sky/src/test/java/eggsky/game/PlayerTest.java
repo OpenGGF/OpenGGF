@@ -34,12 +34,33 @@ class PlayerTest {
                 }));
     }
 
+    @Test void aCraftedKitCanRepairHullWithoutMoreFerrite() {
+        Player p = new Player(catalog);
+        p.hull = 12;
+        p.cargo.add(Catalog.STARSHIP_REPAIR, 2);
+        assertTrue(Vitals.canRecharge(p, Vitals.HULL));
+        assertEquals(new Vitals.RechargeResult(Catalog.STARSHIP_REPAIR, 1), Vitals.recharge(p, Vitals.HULL));
+        assertEquals(p.maxHull(), p.hull);
+        assertNull(Vitals.recharge(p, Vitals.HULL));
+        assertEquals(1, p.cargo.count(Catalog.STARSHIP_REPAIR));
+    }
+
     @Test void supportedLegacyOmitsOnlyOptionalProgressFields() throws Exception {
         Player active = new Player(catalog);active.pinned=Catalog.WARP_CELL;active.reserves.put(Catalog.OXYGEN,25);
         String legacy = new Player(catalog).encode().lines().filter(line -> !line.startsWith("pinned=")
                 && !line.startsWith("reserves=")).collect(java.util.stream.Collectors.joining("\n"));
         assertEquals(true,Player.class.getMethod("decode",String.class).invoke(active,legacy));
         assertEquals(0,active.pinned);assertEquals(Map.of(),active.reserves);
+    }
+
+    @Test void oneGelFillsAnUpgradedTank() {
+        Player p = new Player(catalog);
+        p.tech[Catalog.T_LIFE] = 4;
+        p.life = 15;
+        p.cargo.add(Catalog.LIFE_GEL, 2);
+        assertEquals(new Vitals.RechargeResult(Catalog.LIFE_GEL, 1), Vitals.recharge(p, Vitals.LIFE));
+        assertEquals(p.maxLife(), p.life);
+        assertEquals(1, p.cargo.count(Catalog.LIFE_GEL));
     }
 
     @Test void earnedMaximumCargoAndInventoryRoundTrip() throws Exception {
