@@ -69,26 +69,8 @@ under the matching area heading; see the
   water doors in the stages that lost them, the diagonal springs of Collision
   Chaos, Quartz Quadrant, Stardust Speedway and Metallic Madness, and two swings
   in Palmtree Panic act 2's past.
-- **Metropolis in Sonic 2** shows the exhaust under the boss pod again.
-- **Sonic 2 rewind** keeps the artwork on falling platform pieces after restoration.
-- **Hill Top in Sonic 2** draws both ground edges with the original terrain tiles.
-- **Oil Ocean and Metropolis in Sonic 2** now show the oil streams, bolt ends and rope from each stage’s art.
-- **Metropolis tubes in Sonic 2** keep flashing until the rider leaves.
-- **Sonic 2 checkpoints** keep the spinner visible for the full turn and start the post blinking on red.
-- **Hill Top lifts and speed boosters in Sonic 2** time their clicks and flashes from the stage clock.
-- **The Hill Top boss in Sonic 2** leaves a longer smoke trail and holds each lava frame for its full duration.
-- **Sonic 2 sound effects** for Oil Ocean lids and swinging platforms stay quiet off screen.
-- **Sky Chase in Sonic 2** shows enemy exhaust after the jets have finished loading.
-- **Spiny and Asteron shots in Sonic 2** draw behind sprites with priority four.
-- **Chemical Plant and Metropolis in Sonic 2** keep their platform art upright when the movement reverses.
-- **Buzzer in Sonic 2** hides its jet while turning.
-- **Wing Fortress in Sonic 2** flashes its vertical lasers on the correct ticks.
-- **Sonic 2 animal capsules** hold each opening frame for four ticks.
-- **Wing Fortress plating in Sonic 2** shows its first broken piece before cycling the remaining frames.
-- **Hill Top fire shooters in Sonic 2** hold their firing pose as the shot leaves.
-- **Sonic 2 seesaw balls** face the lead player when a teammate is present.
-- **Chemical Plant droplets in Sonic 2** keep the same artwork as they change direction.
-- **Chemical Plant stairs in Sonic 2** reverse their step order without mirroring the tiles.
+- **Sonic 2 scenery** restores Oil Ocean streams, Metropolis ropes, bolt ends and boss exhaust, and Hill Top ground edges. Falling platform pieces retain their art after rewind. Reversing platforms, stairs and droplets keep their tiles upright.
+- **Sonic 2 animations** keep checkpoint spinners, animal capsules, tube flashes, boosters and Wing Fortress lasers and plating in step. Hill Top smoke and fire last through the firing pose, seesaw balls face the lead, and enemy jets and shots draw in the right order. Lift clicks follow the stage clock. Offscreen lids and swinging platforms stay quiet.
 - **Sonic CD enemies and platforms:** outside Palmtree Panic they switch to a new
   area's art on a game step. With in-between frames on, one could show the wrong
   tiles for a moment as the camera crossed into the next area.
