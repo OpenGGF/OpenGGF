@@ -501,9 +501,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public boolean nativeLayoutModified() {
 				return hasUnsavedNativeEditorEdits();
 			}
-			public void saveNativeLayout() throws IOException {
-				if (!saveCurrentEditorLevel()) throw new IOException("Native edits could not be saved. Check the editor save directory.");
-			}
+			public void saveNativeLayout() throws IOException { saveNativeEditorLevel(); }
 			public void cloneNativeLayout() throws IOException {
 				var world = SessionManager.getCurrentWorldSession();
 				editorProjects.adoptLoadedLevel(world.getGameModule(), levelEditorController.currentLevel(),
@@ -637,14 +635,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void finishPendingEdits() { editorInputHandler.finishPendingEdits(); }
 			public void selectBrush(String creationId) { levelEditorController.selectCreationBrush(creationId); }
 			public void execute(com.openggf.editor.EditorCommand command) { levelEditorController.executeCommand(command); }
-			public void saveProject() { editorProjects.save(); }
+			public void saveProject() { saveCurrentEditorLevel(); }
 			public com.openggf.level.objects.ObjectSpawn chosen() { return levelEditorController.selectedObjectSpawn(); }
 			public com.openggf.editor.EditorStockObjectPalette stockObjects() { return levelEditorController.objectPaletteOrNull(); }
 			public com.openggf.editor.ground.GroundSession.Editor ground() { return levelEditorController.ground(); }
-			public EditorProjectWorkspace.Adoption makeProject() {
-				var made = editorProjects.adoptLevelOnScreen();
-				if (made == EditorProjectWorkspace.Adoption.NONE) editorProjects.openMenu();
-				return made;
+			public void makeProject(java.util.function.Consumer<EditorProjectWorkspace.Adoption> made) {
+				levelEditorController.attempt(() -> editorProjects.adoptLevelOnScreen(adoption -> {
+					if (adoption == EditorProjectWorkspace.Adoption.NONE) editorProjects.openMenu();
+					made.accept(adoption);
+				}));
 			}
 			public com.openggf.level.Palette levelPalette(int line) {
 				var level = levelEditorController.currentLevel();
@@ -2582,24 +2581,25 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			try { editorProjects.save(); return true; }
 			catch (RuntimeException failure) { reportEditorProjectFailure(failure); return false; }
 		}
+		try { saveNativeEditorLevel(); return true; }
+		catch (IOException failure) { reportEditorProjectFailure(failure); return false; }
+	}
+
+	private void saveNativeEditorLevel() throws IOException {
 		MutableLevel mutableLevel = levelEditorController.currentLevel();
-		if (mutableLevel == null) {
-			return true;
-		}
 		com.openggf.game.session.WorldSession worldSession = SessionManager.getCurrentWorldSession();
-		if (worldSession == null) {
-			return true;
-		}
+		if (mutableLevel == null || worldSession == null) return;
 		GameModule module = worldSession.getGameModule();
 		try {
 			EditorSaveManager.SaveResult save = editorSaveManager.save(
 					module.getGameId(), module.getObjectPlacementEncoding(),
 					worldSession.getCurrentZone(), worldSession.getCurrentAct(), mutableLevel);
 			levelEditorController.setPersistenceStatus(save.persistenceStatus());
-			return true;
+		} catch (com.openggf.editor.project.ProjectChangedException changed) {
+			throw changed;
 		} catch (IOException e) {
 			LOGGER.warning("Failed to save editor edits: " + e.getMessage());
-			return false;
+			throw new IOException("Native edits could not be saved. Check the editor save directory.", e);
 		}
 	}
 

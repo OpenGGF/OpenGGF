@@ -40577,6 +40577,18 @@
       "reviewed": false
     }
   },
+  "editor.welcome.save.open_elsewhere": "Ce projet est ouvert dans un autre éditeur. Enregistrez vos modifications sous un nouveau nom.",
+  "@editor.welcome.save.open_elsewhere": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "4b389b4a2d4964e15cfa927e44a9369e3800ca7d7d25ca3b0d45f985fff6bbd2",
+      "reviewed": false
+    }
+  },
+  "editor.welcome.save.changed_title": "Pas encore enregistré",
+  "editor.welcome.save.changed": "{file} a été modifié ailleurs. Le fichier est donc resté tel quel.",
+  "editor.welcome.save.open_changed": "Ouvrir le fichier modifié",
+  "editor.welcome.save.no_version": "L’ancien {file} ne peut pas être conservé dans Anciennes versions, il n’a donc pas été remplacé. Vérifiez l’espace libre ou enregistrez vos modifications sous un nouveau nom.",
   "editor.welcome.versions.initial": "Première copie enregistrée",
   "@editor.welcome.versions.initial": {
     "x-openggf": {
@@ -46198,6 +46210,34 @@
     "x-openggf": {
       "sourceHash": "d05c199f5637ef11c17e43c1978e51c5301966ce75c11ed6d16b4fd2c3998c9c",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.changed_title": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "1066c67d4b58e7dd4242ee8f8496b7f5c32ec04a89af40a1c84defbf7167b4f6",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.changed": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "173e6ccb4819a354bf51b97133c7460f124983e5a9e29b854c256ff9f2a1c03d",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.open_changed": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "07b36df0b1f3854b980abfa34003da6a9cf3f6c2d84b270c705386ca56a9d833",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.no_version": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "c6eb2bcb6b50d13d1610cef8ad9af1d471453a64b0a394558e8d5ad992fa8bc8",
       "reviewed": false
     }
   }

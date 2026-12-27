@@ -102,6 +102,7 @@ class TestEditorCampaign {
         assertEquals(List.of(current), EditorCampaign.EMPTY.resolve(current));
         var campaign = new EditorCampaign(List.of("first.ogfproject", "acts/second.ogfproject"));
         assertEquals(List.of(current, directory.resolve("acts/second.ogfproject")), campaign.resolve(current));
+        assertEquals(List.of(directory.resolve("Hill.OGFPROJECT")), new EditorCampaign(List.of("Hill.OGFPROJECT")).resolve(current));
         for (String invalid : List.of("../other.ogfproject", "/other.ogfproject", "other\\act.ogfproject", "act.json"))
             assertThrows(IllegalArgumentException.class, () -> new EditorCampaign(List.of(invalid)));
         assertThrows(IllegalArgumentException.class, () -> new EditorCampaign(List.of("first.ogfproject", "first.ogfproject")));

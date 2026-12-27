@@ -12,6 +12,7 @@ import com.openggf.editor.FileDialogs;
 import com.openggf.editor.EditorCommand;
 import com.openggf.editor.EditorCommandPalette;
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.editor.share.ShareUserMessages;
 import com.openggf.editor.welcome.EditorGuidedTour;
 import com.openggf.editor.welcome.EditorLevelCheckScreen;
 import com.openggf.editor.welcome.EditorStarterTemplates;
@@ -50,6 +51,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /** Owns project workflow independently of disposable editor/playtest runtime managers. */
 public final class EditorProjectWorkspace {
@@ -98,7 +100,7 @@ public final class EditorProjectWorkspace {
                 if (onReady != null) onReady.run();
                 return true;
             } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
-                if (onError != null) onError.accept(com.openggf.editor.share.ShareUserMessages.toUserMessage(failure));
+                if (onError != null) onError.accept(ShareUserMessages.toUserMessage(failure));
                 return true;
             }
         }
@@ -151,7 +153,7 @@ public final class EditorProjectWorkspace {
             }
             @Override public void finishPendingEdits() { host.finishPendingEdits(); }
             @Override public void saveDocument(EditorProjectDocument current) throws IOException {
-                saveDocumentFile(Objects.requireNonNull(current.path(), "Project path"), current);
+                saveOwnFile(current);
             }
             @Override public void applyMusicAndMedia(EditorProjectDocument current,
                                                      FullLevelExporter.ExportMusic music,
@@ -193,7 +195,7 @@ public final class EditorProjectWorkspace {
             }
             @Override public void stopMusicPreview() { host.stopMusicPreview(); }
             @Override public void saveProjectFirst(Runnable afterSaved) {
-                if (document != null && document.path() == null) saveAsThen(afterSaved);
+                if (document != null && !hasOwnFile(document)) saveAsThen(afterSaved);
                 else afterSaved.run();
             }
         });
@@ -534,6 +536,7 @@ public final class EditorProjectWorkspace {
 
     /** Every project command, including its own two playtest entry points. */
     public List<EditorCommandPalette.HostCommand> commands() {
+        if (document == null) return fileCommands();
         var commands = new java.util.ArrayList<>(fileCommands());
         commands.add(commands.size() - 1, new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.playtest_from_level_start_qbtxze"), () -> playtest(false)));
         commands.add(commands.size() - 1, new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.playtest_from_cursor_1o3u636"), () -> playtest(true)));
@@ -543,11 +546,13 @@ public final class EditorProjectWorkspace {
     /**
      * The project's file commands, without playtest: the editor menu's Playtest group already reaches
      * these playtests through the host's playtest actions, which delegate to {@link #playtest} while a
-     * project is open.
+     * project is open. An act of the game that is open without a project only has the ways to one.
      */
     public List<EditorCommandPalette.HostCommand> fileCommands() {
-        return List.of(new EditorCommandPalette.HostCommand(UiMessages.text("editor.welcome.hub.title"), this::openHub),
-                new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.editor_projects_stvulp"), this::openMenu),
+        var toProjects = List.of(new EditorCommandPalette.HostCommand(UiMessages.text("editor.welcome.hub.title"), this::openHub),
+                new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.editor_projects_stvulp"), this::openMenu));
+        if (document == null) return toProjects;
+        return List.of(toProjects.getFirst(), toProjects.getLast(),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.welcome.check.menu_label"), this::openLevelCheck),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.save_project_as_1nvrvuk"), this::saveAs),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.level_properties_j6i9nz"), this::properties),
@@ -565,7 +570,7 @@ public final class EditorProjectWorkspace {
     public void openHub() {
         host.finishPendingEdits();
         var recent = hubIndex.listProjects();
-        var recoveries = safety.listRecoveries();
+        var recoveries = safety.leftBehind();
         int trashCount = hubIndex.listTrash().size();
         menu.showCustom(UiMessages.text("editor.welcome.hub.title"),
                 new ProjectHubScreen(recent, recoveries, trashCount, new ProjectHubScreen.Callbacks() {
@@ -736,42 +741,49 @@ public final class EditorProjectWorkspace {
                         throw new IllegalArgumentException(UiMessages.text("editor.welcome.error.name_blank"));
                     }
                     String trimmed = nextName.strip();
-                    boolean isOpen = document != null && document.path() != null
-                            && document.path().toAbsolutePath().normalize().equals(entry.path().toAbsolutePath().normalize());
-                    if (isOpen) {
-                        if (!document.isModified()) {
-                            var before = document.metadata();
-                            document.syncRenamedMetadata(before.withName(trimmed));
-                            try { store.save(entry.path(), document); }
-                            catch (IOException | RuntimeException failure) {
-                                document.syncRenamedMetadata(before);
-                                throw failure;
-                            }
-                            host.metadataChanged(document);
-                            hubIndex.recordSaved(document, entry.path(), currentObjectPalette());
-                        } else {
+                    claiming(entry, () -> {
+                        if (!isOpen(entry)) {
                             hubIndex.rename(entry, trimmed);
-                            document.setMetadata(document.metadata().withName(trimmed));
-                            host.metadataChanged(document);
+                            return;
                         }
-                    } else {
-                        hubIndex.rename(entry, trimmed);
-                    }
+                        // The file gets its new name and nothing that is still unsaved here.
+                        EditorProjectStore.requireUnchanged(entry.path(), document.revision());
+                        var saved = store.open(entry.path());
+                        saved.setMetadata(saved.metadata().withName(trimmed));
+                        store.save(entry.path(), saved, document.revision());
+                        document.renamedInFile(saved);
+                        host.metadataChanged(document);
+                        hubIndex.recordSaved(saved, entry.path(), currentObjectPalette());
+                    });
                     openHub();
                 }));
         menu.onBack(() -> openHubCardOptions(entry));
     }
 
+    private boolean isOpen(ProjectHubIndex.ProjectEntry entry) {
+        return document != null && document.ownsFile(entry.path());
+    }
+
+    /** Changes a project file from the hub, unless another editor is known to have it open. */
+    private void claiming(ProjectHubIndex.ProjectEntry entry, IoAction change) throws IOException {
+        if (!safety.claim(entry.path())) throw new IOException("Another editor has " + entry.path() + " open");
+        try { change.run(); }
+        finally { safety.keepOnly(document == null ? null : document.path()); }
+    }
+
     private void confirmDeleteHubProject(ProjectHubIndex.ProjectEntry entry) {
+        String asked = revision(entry.path());
         menu.showActions(UiMessages.text("editor.welcome.hub.delete_confirm_title"), List.of(
                 action(UiMessages.text("editor.welcome.hub.delete_keep"), this::openHub),
                 action(UiMessages.text("editor.welcome.hub.delete_confirm"),
                         UiMessages.text("editor.welcome.hub.card_delete_note"), () -> welcomeIo("editor.welcome.error.trash_failed", () -> {
-                            boolean isOpen = document != null && document.path() != null
-                                    && document.path().toAbsolutePath().normalize().equals(entry.path().toAbsolutePath().normalize());
-                            hubIndex.moveToTrash(entry);
+                            boolean isOpen = isOpen(entry);
+                            claiming(entry, () -> {
+                                EditorProjectStore.requireUnchanged(entry.path(), asked);
+                                hubIndex.moveToTrash(entry);
+                                if (isOpen) document.detachFromFile();
+                            });
                             if (isOpen) {
-                                document.detachFromFile();
                                 host.metadataChanged(document);
                                 host.status(UiMessages.text("editor.welcome.hub.deleted_open_notice"));
                             }
@@ -831,7 +843,7 @@ public final class EditorProjectWorkspace {
                 action(UiMessages.text("editor.welcome.hub.delete_keep"), this::openHub),
                 action(UiMessages.text("editor.welcome.hub.recovery_discard"),
                         UiMessages.text("editor.welcome.hub.recovery_discard_note"), () -> {
-                            safety.clearRecoverySlot(info.slotId());
+                            safety.discard(info);
                             openHub();
                         })));
         menu.setSubtitle(info.projectName());
@@ -991,32 +1003,37 @@ public final class EditorProjectWorkspace {
     /** What became of the level on screen when a project was asked for. */
     public enum Adoption { NONE, COPIED, TRIMMED, FRESH }
 
-    /** Set while a project that must be playable at once is being made. */
-    private Adoption adoption;
+    /** Set while a project that must be playable at once is being made; it is told what became of the level. */
+    private Consumer<Adoption> adopting;
 
     /**
      * Makes a project from the level on screen straight away, ready to be played. Objects that need the
      * original stage around them are left out. A level that only works as its game built it, such as one
-     * with Sonic 1 loops, becomes a fresh one in its style.
+     * with Sonic 1 loops, becomes a fresh one in its style. A creator who has changed the level since it was
+     * last saved is asked first whenever something of it stays behind. {@code made} hears what became of the
+     * level, or nothing when the creator goes back to it.
      */
-    public Adoption adoptLevelOnScreen() {
-        if (document != null || !host.nativeLayoutAvailable()) return Adoption.NONE;
-        adoption = Adoption.COPIED;
-        try {
-            io(host::cloneNativeLayout);
-            return document == null ? Adoption.NONE : adoption;
-        } finally { adoption = null; }
+    public void adoptLevelOnScreen(Consumer<Adoption> made) {
+        if (document != null || !host.nativeLayoutAvailable()) { made.accept(Adoption.NONE); return; }
+        adopting = made;
+        try { io(host::cloneNativeLayout); }
+        finally { adopting = null; }
     }
 
-    private EditorProjectDocument playableCopy(GameModule module, Level level, int zone, int act) throws IOException {
-        var result = EditorStarterTemplates.buildPlayableStockCopy(
-                module, level, zone, act, host.sourceFingerprint(), adoptedName(module, zone, act));
-        adoption = switch (result.outcome()) {
+    private void adoptPlayable(GameModule module, Level level, int zone, int act, Consumer<Adoption> made) throws IOException {
+        String name = adoptedName(module, zone, act);
+        var result = EditorStarterTemplates.buildPlayableStockCopy(module, level, zone, act, host.sourceFingerprint(), name);
+        var adoption = switch (result.outcome()) {
             case COPIED -> Adoption.COPIED;
             case TRIMMED -> Adoption.TRIMMED;
             case FRESH -> Adoption.FRESH;
         };
-        return result.document();
+        Runnable adopt = () -> io(() -> { adoptCopy(module, zone, act, result.document()); made.accept(adoption); });
+        // Only a whole copy has every change to the level in it. What stays behind may be the creator's own.
+        if (adoption == Adoption.COPIED || !host.nativeLayoutModified()) { adopt.run(); return; }
+        beforeReplace(adopt);
+        menu.setSubtitle(adoption == Adoption.TRIMMED ? UiMessages.text("editor.welcome.template.trimmed_copy_note")
+                : UiMessages.text("editor.welcome.stock_copy.fresh_subtitle", Map.of("stage", name)));
     }
 
     private static String adoptedName(GameModule module, int zone, int act) {
@@ -1025,7 +1042,11 @@ public final class EditorProjectWorkspace {
 
     /** Explicitly copies a compatible loaded layout into a portable authored project. */
     public void adoptLoadedLevel(GameModule module, Level level, int zone, int act) throws IOException {
-        var copy = adoption == null ? copy(module, level, zone, act) : playableCopy(module, level, zone, act);
+        if (adopting == null) adoptCopy(module, zone, act, copy(module, level, zone, act));
+        else adoptPlayable(module, level, zone, act, adopting);
+    }
+
+    private void adoptCopy(GameModule module, int zone, int act, EditorProjectDocument copy) throws IOException {
         // The level on screen may have been changed already; the pieces are read from the ROM.
         if (!taught(copy) && !ZoneLessons.places(module, zone, act).isEmpty()) {
             host.selectGame(module.getGameId());
@@ -1111,7 +1132,7 @@ public final class EditorProjectWorkspace {
         replaceDocument(candidate);
         // The hub and the saved versions are pages of their own; forms and lists close by themselves.
         if (menu.customPage() != null) menu.close();
-        host.status((candidate.path() == null ? UiMessages.text("editor.editor_project_workspace.opened_17wjsre", Map.of("value0", String.valueOf((candidate.metadata().name())))) : UiMessages.text("editor.editor_project_workspace.opened_17wjsre", Map.of("value0", String.valueOf((candidate.path()))))));
+        host.status(safety.isOpenElsewhere(candidate.path()) ? UiMessages.text("editor.welcome.save.open_elsewhere") : (candidate.path() == null ? UiMessages.text("editor.editor_project_workspace.opened_17wjsre", Map.of("value0", String.valueOf((candidate.metadata().name())))) : UiMessages.text("editor.editor_project_workspace.opened_17wjsre", Map.of("value0", String.valueOf((candidate.path()))))));
     }
 
     /** Parsed assets are self-contained; no archive or input file survives this handoff. */
@@ -1172,7 +1193,14 @@ public final class EditorProjectWorkspace {
         if (document != candidate) playtestTrail.clear();
         if (!taught(candidate)) lessons = null;
         host.showDocument(candidate);
+        if (document != null && !candidate.continues(document)) safety.leave(document);
         document = candidate;
+        safety.keepOnly(candidate.path());
+    }
+
+    /** Whether a save goes to the file this is in. One that is known to be open in another editor is left to that one. */
+    private boolean hasOwnFile(EditorProjectDocument current) {
+        return current.path() != null && !safety.isOpenElsewhere(current.path());
     }
 
     /** Shows a rebuilt copy of the open level as one undo step. The level it replaces keeps its own steps. */
@@ -1187,31 +1215,52 @@ public final class EditorProjectWorkspace {
         });
     }
 
-    public void save() {
+    public void save() { saveThen(() -> {}); }
+
+    /** {@code next} runs once the work is in a file, which can be after the creator has chosen one. */
+    private void saveThen(Runnable next) {
         host.finishPendingEdits();
         var current = requireDocument();
-        if (current.path() == null) {
-            if (current.originPath() != null) {
-                promptRecoveredSave(current, () -> {});
-                return;
-            }
-            saveAs();
-            return;
-        }
-        persist(current.path(), current, () -> {});
+        if (hasOwnFile(current)) persist(current.path(), current, current.revision(), next);
+        else if (current.path() == null && current.originPath() != null && !safety.isOpenElsewhere(current.originPath())) promptRecoveredSave(current, next);
+        else saveAsThen(next);
     }
 
     private void promptRecoveredSave(EditorProjectDocument current, Runnable next) {
         Path origin = current.originPath();
-        String fileName = origin.getFileName().toString();
+        String fileName = origin.getFileName().toString(), asked = revision(origin);
         menu.showActions(UiMessages.text("editor.welcome.save.recovered_title"), List.of(
                 action(UiMessages.text("editor.welcome.save.overwrite_original"),
                         UiMessages.text("editor.welcome.save.overwrite_original_note", Map.of("file", fileName)),
-                        () -> persist(origin, current, next)),
-                action(UiMessages.text("editor.welcome.save.save_new"),
-                        UiMessages.text("editor.welcome.save.save_new_note"),
-                        () -> saveAsThen(next))));
+                        () -> persist(origin, current, asked, next)),
+                saveNew(next)));
         menu.setSubtitle(UiMessages.text("editor.welcome.save.recovered_subtitle", Map.of("file", fileName)));
+    }
+
+    private EditorProjectMenu.Action saveNew(Runnable next) {
+        return action(UiMessages.text("editor.welcome.save.save_new"), UiMessages.text("editor.welcome.save.save_new_note"), () -> saveAsThen(next));
+    }
+
+    /** The file is not what the creator last saw of it, so it stays as it is and so does the work that is open. */
+    private void promptChanged(ProjectChangedException changed, Path file, EditorProjectDocument current, Runnable next) {
+        if (!current.ownsFile(file)) { promptReplace(file, current, next); return; }
+        menu.showActions(UiMessages.text("editor.welcome.save.changed_title"), List.of(saveNew(next),
+                action(UiMessages.text("editor.welcome.save.open_changed"), UiMessages.text("editor.menu.editor_project_workspace.your_unsaved_changes_are_lost"),
+                        () -> openSavedProjectDirectly(file, true))));
+        menu.setSubtitle(changed.getMessage());
+    }
+
+    private void promptReplace(Path target, EditorProjectDocument current, Runnable next) {
+        String asked = revision(target);
+        menu.showActions(UiMessages.text("editor.editor_project_workspace.replace_existing_project_1euwzan"), List.of(action(UiMessages.text("editor.editor_project_workspace.choose_another_path_160r4a3"), UiMessages.text("editor.menu.editor_project_workspace.keep_the_existing_file"), () -> saveAsThen(next)),
+                action(UiMessages.text("editor.editor_project_workspace.replace_this_file_1t15oaa"), UiMessages.text("editor.menu.editor_project_workspace.overwrites_the_existing_file"), () -> persist(target, current, asked, next))));
+        menu.setSubtitle(target.toString());
+    }
+
+    /** What a creator who is asked about {@code file} says yes or no to. */
+    static String revision(Path file) {
+        try { return EditorProjectStore.revision(file); }
+        catch (IOException unreadable) { return null; }
     }
 
     public void saveAs() { saveAsThen(() -> {}); }
@@ -1220,29 +1269,31 @@ public final class EditorProjectWorkspace {
         host.finishPendingEdits();
         var current = requireDocument();
         String initial;
-        if (current.path() != null) {
+        if (hasOwnFile(current)) {
             initial = current.path().toString();
         } else if (current.originPath() != null && current.originPath().getParent() != null) {
-            initial = current.originPath().getParent().resolve(ProjectHubIndex.fileStem(current.metadata().name()) + ".ogfproject").toString();
+            initial = ProjectHubIndex.uniqueProjectPath(current.originPath().getParent(), ProjectHubIndex.fileStem(current.metadata().name())).toString();
         } else {
             Path free = hubIndex.suggestProjectPath(current.metadata().name()), here = Path.of("").toAbsolutePath();
             initial = (free.startsWith(here) ? here.relativize(free) : free).toString();
         }
         menu.showForm(UiMessages.text("editor.editor_project_workspace.save_project_as_1nvrvuk"), List.of(path("path", UiMessages.text("editor.editor_project_workspace.project_file_hacc3n"), initial)), UiMessages.text("editor.editor_project_workspace.save_1j2ql"), values -> {
             Path target = projectPath(values.get("path"));
-            if (Files.exists(target) && !target.equals(current.path()) && !menu.mayReplace(target)) {
-                menu.showActions(UiMessages.text("editor.editor_project_workspace.replace_existing_project_1euwzan"), List.of(action(UiMessages.text("editor.editor_project_workspace.choose_another_path_160r4a3"), UiMessages.text("editor.menu.editor_project_workspace.keep_the_existing_file"), () -> saveAsThen(next)),
-                        action(UiMessages.text("editor.editor_project_workspace.replace_this_file_1t15oaa"), UiMessages.text("editor.menu.editor_project_workspace.overwrites_the_existing_file"), () -> persist(target, current, next))));
-                menu.setSubtitle(target.toString());
-            } else persist(target, current, next);
+            String replacing = current.ownsFile(target) ? current.revision() : menu.agreedRevision(target);
+            if (Files.exists(target) && replacing == null) promptReplace(target, current, next);
+            else persist(target, current, replacing, next);
         });
         menu.setFileChoice("path", FileDialogs.Kind.SAVE, UiMessages.text("editor.desktop.files.projects"), "ogfproject");
         menu.chooseNow("path");
     }
 
-    private void persist(Path path, EditorProjectDocument current, Runnable next) {
+    private void persist(Path path, EditorProjectDocument current, String replacing, Runnable next) {
         welcomeIo("editor.welcome.error.save_failed", () -> {
-            saveDocumentFile(path, current);
+            try { saveDocumentFile(path, current, replacing); }
+            catch (ProjectChangedException changed) {
+                promptChanged(changed, path, current, next);
+                return;
+            }
             tour.recordProjectSaved();
             String tourDone = tour.consumeCompletionToast();
             host.status(tourDone != null ? tourDone
@@ -1253,21 +1304,24 @@ public final class EditorProjectWorkspace {
 
     /**
      * Canonical save routine shared by Save, Save As, and Export Campaign: backs up any previous
-     * saved version, saves the project, updates the hub index/thumbnail, clears this session's
-     * recovery slot, and gives a Save-As target its own independent recovery slot.
+     * saved version, saves the project, updates the hub index/thumbnail and clears this session's
+     * recovery slot. A file that holds anything but {@code replacing}, or that is known to be open in another
+     * editor, stays as it is.
      */
-    private void saveDocumentFile(Path target, EditorProjectDocument current) throws IOException {
+    private void saveDocumentFile(Path target, EditorProjectDocument current, String replacing) throws IOException {
         Path normalized = target.toAbsolutePath().normalize();
-        // A project brought back after a crash has no file yet, but it knows the one it came from.
-        Path previousPath = current.originPath() == null ? null : current.originPath().toAbsolutePath().normalize();
-        boolean changedPath = !normalized.equals(previousPath);
-        safety.backupBeforeOverwrite(normalized, currentObjectPalette());
-        store.save(normalized, current);
+        if (!safety.claim(normalized)) throw new IllegalStateException(UiMessages.text("editor.welcome.save.open_elsewhere"));
+        try {
+            EditorProjectStore.requireUnchanged(normalized, replacing);
+            safety.backupBeforeOverwrite(normalized, currentObjectPalette());
+            store.save(normalized, current, replacing);
+        } finally { safety.keepOnly(current.path()); }
         hubIndex.recordSaved(current, normalized, currentObjectPalette());
         safety.clearRecoveryFor(current);
-        if (changedPath) {
-            current.setRecoverySlotId(null);
-        }
+    }
+
+    private void saveOwnFile(EditorProjectDocument current) throws IOException {
+        saveDocumentFile(Objects.requireNonNull(current.path(), "Project path"), current, current.revision());
     }
 
     public void properties() {
@@ -1423,7 +1477,7 @@ public final class EditorProjectWorkspace {
     }
     public void shareBundle() {
         var current = requireDocument();
-        if (current.path() == null) { saveAsThen(shareFlow::openShareBundle); return; }
+        if (!hasOwnFile(current)) { saveAsThen(shareFlow::openShareBundle); return; }
         shareFlow.openShareBundle();
     }
     public void levelMusic() { shareFlow.openLevelMusic(); }
@@ -1450,7 +1504,7 @@ public final class EditorProjectWorkspace {
     public void exportCampaign() {
         host.finishPendingEdits();
         var current = requireDocument();
-        if (current.path() == null) { saveAsThen(this::exportCampaign); return; }
+        if (!hasOwnFile(current)) { saveAsThen(this::exportCampaign); return; }
         menu.showForm(UiMessages.text("editor.editor_project_workspace.export_playable_campaign_e6xafq"), List.of(
                 path("path", UiMessages.text("editor.editor_project_workspace.new_mod_jar_1uhiq0t"), "exports/" + ProjectHubIndex.fileStem(current.metadata().name()) + ".jar"),
                 text("id", UiMessages.text("editor.editor_project_workspace.mod_id_127amft"), "editor-" + com.openggf.editor.share.LevelShareService.sanitiseLocalKey(current.metadata().name())),
@@ -1458,7 +1512,7 @@ public final class EditorProjectWorkspace {
                 text("version", UiMessages.text("editor.editor_project_workspace.content_version_r9qwi9"), "1.0.0"), text("author", UiMessages.text("editor.editor_project_workspace.author_wmdne3"), "Level author")),
                 UiMessages.text("editor.editor_project_workspace.save_and_export_campaign_p4kxww"), values -> io(() -> {
                     if (document != current) throw new IllegalStateException(UiMessages.text("editor.editor_project_workspace.the_edited_project_changed_101xm5h"));
-                    saveDocumentFile(current.path(), current);
+                    saveOwnFile(current);
                     var request = new EditorCampaignExportService.Request(Path.of(values.get("path")), values.get("id"),
                             values.get("name"), values.get("version"), values.get("author"), "campaign");
                     var result = new EditorCampaignExportService().export(current.metadata().campaign().resolve(current.path()), request, host.currentModule());
@@ -1469,11 +1523,21 @@ public final class EditorProjectWorkspace {
         menu.setFileChoice("path", FileDialogs.Kind.SAVE, UiMessages.text("editor.desktop.files.shared"), "jar");
     }
 
-    public void requestClose() { beforeReplace(() -> { var closing = document; host.closeDocument(); safety.clearRecoveryFor(closing); playtestTrail.clear(); document = null; lessons = null; }); }
+    public void requestClose() { beforeReplace(this::closeNow); }
+
+    private void closeNow() {
+        var closing = document;
+        host.closeDocument();
+        safety.clearRecoveryFor(closing);
+        safety.keepOnly(null);
+        playtestTrail.clear();
+        document = null;
+        lessons = null;
+    }
 
     /** Leaves the editor for the title after the unsaved-work prompt; Keep editing changes nothing. */
     public void requestExit() {
-        beforeReplace(() -> { var closing = document; host.closeDocument(); safety.clearRecoveryFor(closing); playtestTrail.clear(); document = null; lessons = null; },
+        beforeReplace(this::closeNow,
                 UiMessages.text("editor.menu.exit.keep_editing"), UiMessages.text("editor.menu.exit.save_and_exit"),
                 UiMessages.text("editor.menu.exit.exit_without_saving"));
     }
@@ -1498,12 +1562,7 @@ public final class EditorProjectWorkspace {
         }
         if (document == null || !document.isModified()) { next.run(); return; }
         menu.showActions(UiMessages.text("editor.editor_project_workspace.unsaved_project_1jta9nr"), List.of(action(cancel, () -> {}),
-                action(save, () -> {
-                    if (document.path() == null) {
-                        if (document.originPath() != null) promptRecoveredSave(document, next);
-                        else saveAsThen(next);
-                    } else { save(); next.run(); }
-                }), action(discard, UiMessages.text("editor.menu.editor_project_workspace.your_unsaved_changes_are_lost"), next)));
+                action(save, () -> saveThen(next)), action(discard, UiMessages.text("editor.menu.editor_project_workspace.your_unsaved_changes_are_lost"), next)));
         menu.setSubtitle(document.metadata().name());
     }
 
@@ -1526,7 +1585,7 @@ public final class EditorProjectWorkspace {
 
     private static Path projectPath(String text) {
         if (text.isBlank()) throw new IllegalArgumentException(UiMessages.text("editor.editor_project_workspace.choose_a_project_file_1pmo80b"));
-        return Path.of(text.endsWith(".ogfproject") ? text : text + ".ogfproject").toAbsolutePath().normalize();
+        return Path.of(text.toLowerCase(java.util.Locale.ROOT).endsWith(".ogfproject") ? text : text + ".ogfproject").toAbsolutePath().normalize();
     }
     private static int number(Map<String, String> values, String key) {
         try { return Integer.parseInt(values.get(key).strip()); }
@@ -1564,7 +1623,7 @@ public final class EditorProjectWorkspace {
         try { action.run(); }
         catch (IOException failure) {
             LOGGER.warning("Project workspace I/O failure (" + errorKey + "): " + failure.getMessage());
-            throw new IllegalStateException(friendlyWelcomeError(errorKey), failure);
+            throw new IllegalStateException(failure instanceof ShareUserMessages.UserFacingIOException ? failure.getMessage() : friendlyWelcomeError(errorKey), failure);
         }
     }
 

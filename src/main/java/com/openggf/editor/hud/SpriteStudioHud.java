@@ -13,6 +13,7 @@ import com.openggf.editor.hud.SpriteStudioCommands.Tab;
 import com.openggf.editor.hud.SpriteStudioPictures.Icon;
 import com.openggf.editor.hud.SpriteStudioPictures.Strip;
 import com.openggf.editor.hud.SpriteStudioUi.Widget;
+import com.openggf.editor.project.EditorProjectWorkspace.Adoption;
 import com.openggf.editor.share.SpriteFile;
 import com.openggf.editor.sprite.SpriteStudioAnimations;
 import com.openggf.editor.sprite.SpriteStudioBehaviours;
@@ -368,18 +369,14 @@ final class SpriteStudioHud implements SpriteStudioCommands.Front {
     @Override public void place() { finishPendingEdits(); workspace.placeInLevel(); }
 
     void makeProject() {
-        String made = switch (workspace.makeProject()) {
-            case NONE -> null;
-            case COPIED -> UiMessages.text("editor.sprite_studio.toast.project");
-            case TRIMMED -> UiMessages.text("editor.sprite_studio.toast.trimmed_project");
-            case FRESH -> UiMessages.text("editor.sprite_studio.toast.fresh_project");
-        };
-        if (made == null) return;
-        if (workspace.painting()) made = made.equals(UiMessages.text("editor.sprite_studio.toast.fresh_project"))
-                ? UiMessages.text("editor.sprite_studio.ground.fresh") : UiMessages.text("editor.sprite_studio.ground.ready");
-        enter();
-        say(made);
-        MenuFeedback.emit(MenuFeedback.Cue.START);
+        workspace.makeProject(made -> {
+            boolean fresh = made == Adoption.FRESH;
+            enter();
+            say(UiMessages.text(workspace.painting() ? fresh ? "editor.sprite_studio.ground.fresh" : "editor.sprite_studio.ground.ready"
+                    : fresh ? "editor.sprite_studio.toast.fresh_project"
+                    : made == Adoption.TRIMMED ? "editor.sprite_studio.toast.trimmed_project" : "editor.sprite_studio.toast.project"));
+            MenuFeedback.emit(MenuFeedback.Cue.START);
+        });
     }
 
     @Override public boolean has(Extra extra) { return true; }

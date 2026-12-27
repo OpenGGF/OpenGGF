@@ -62,11 +62,11 @@ final class SpriteStudioBench {
             public com.openggf.editor.ground.GroundSession.Editor ground() { return level.ground(); }
             public com.openggf.editor.EditorStockObjectPalette stockObjects() { return stockObjects; }
             public com.openggf.level.objects.ObjectSpawn chosen() { return chosen; }
-            public Adoption makeProject() {
+            public void makeProject(java.util.function.Consumer<Adoption> told) {
                 askedForProject = true;
                 document = offered;
                 if (document != null) level.attachLevel(document.level());
-                return document == null ? Adoption.NONE : made;
+                told.accept(document == null ? Adoption.NONE : made);
             }
         });
         hud = new SpriteStudioHud(workspace);

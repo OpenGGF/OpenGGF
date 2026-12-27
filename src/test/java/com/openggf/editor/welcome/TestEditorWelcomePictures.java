@@ -92,10 +92,10 @@ class TestEditorWelcomePictures {
             List<ProjectSafetyService.RecoveryInfo> recoveries = List.of(
                     new ProjectSafetyService.RecoveryInfo("slot-a", "Emerald Sprint Draft", GameId.S2,
                             temp.resolve("emerald-sprint.ogfproject"), now - 180_000L,
-                            ProjectSafetyService.Reason.PRE_PLAYTEST, temp.resolve("rec-a.ogfproject"), thumb1),
+                            ProjectSafetyService.Reason.PRE_PLAYTEST, temp.resolve("rec-a.ogfproject"), thumb1, null),
                     new ProjectSafetyService.RecoveryInfo("slot-b", "Hilltop Idea", GameId.S1,
                             temp.resolve("hilltop.ogfproject"), now - 900_000L,
-                            ProjectSafetyService.Reason.PERIODIC, temp.resolve("rec-b.ogfproject"), thumb2));
+                            ProjectSafetyService.Reason.PERIODIC, temp.resolve("rec-b.ogfproject"), thumb2, null));
 
             List<ProjectSafetyService.SavedVersion> sampleVersions = List.of(
                     new ProjectSafetyService.SavedVersion(temp.resolve("v3.ogfproject"), temp.resolve("emerald-sprint.ogfproject"),

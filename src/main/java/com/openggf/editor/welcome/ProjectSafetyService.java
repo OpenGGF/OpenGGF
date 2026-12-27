@@ -7,7 +7,9 @@ import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMedia;
 import com.openggf.editor.project.EditorProjectMetadata;
 import com.openggf.editor.project.EditorProjectStore;
+import com.openggf.editor.share.ShareUserMessages;
 import com.openggf.game.GameId;
+import com.openggf.i18n.UiMessages;
 import com.openggf.level.Level;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.creation.CreationDefinition;
@@ -19,6 +21,7 @@ import com.openggf.serialization.EngineMappers;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -47,8 +50,8 @@ import java.util.logging.Logger;
  * <ul>
  *   <li>Detects changes across everything the snapshot holds (terrain, objects, rings, custom
  *       sprites, custom music/media, metadata, imported tiles), not only terrain edit count.</li>
- *   <li>Stores each project's recovery in its own isolated slot so saving or closing another
- *       project never overwrites or deletes an unrestored crash recovery.</li>
+ *   <li>Gives each open document a recovery slot of its own, under a random id that is never used
+ *       again, so that nothing else writes over it.</li>
  *   <li>Preserves the original project path and asset folder across recovery and older versions.</li>
  *   <li>Keeps up to {@link #MAX_SAVED_VERSIONS} prior saved versions with thumbnails and change
  *       summaries for easy visual rollback.</li>
@@ -65,6 +68,7 @@ public final class ProjectSafetyService implements AutoCloseable {
 
     public enum Reason { PERIODIC, PRE_PLAYTEST }
 
+    /** @param revision what the copy held when it was listed ({@link EditorProjectStore#revision}) */
     public record RecoveryInfo(
             String slotId,
             String projectName,
@@ -73,7 +77,8 @@ public final class ProjectSafetyService implements AutoCloseable {
             long savedAtMillis,
             Reason reason,
             Path projectFile,
-            Path thumbnailFile
+            Path thumbnailFile,
+            String revision
     ) { }
 
     public record SavedVersion(
@@ -166,6 +171,11 @@ public final class ProjectSafetyService implements AutoCloseable {
     private final ConcurrentHashMap<String, Long> lastAttemptMillisBySlot = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Integer> consecutiveFailuresBySlot = new ConcurrentHashMap<>();
     private final Set<String> ownedSlots = ConcurrentHashMap.newKeySet();
+    /** The copy that a restored document came from, by the slot of that document. */
+    private final ConcurrentMap<String, RecoveryInfo> restoredFrom = new ConcurrentHashMap<>();
+    /** What other editors are told about, which keeps them from offering it and never decides what is written. */
+    private final WorkInUse projects = new WorkInUse(), copies = new WorkInUse();
+    private long lastCopyCheckMillis;
     private final AtomicBoolean drainScheduled = new AtomicBoolean();
     private final AtomicBoolean failureNoticePending = new AtomicBoolean();
     private volatile Future<?> lastFuture;
@@ -212,33 +222,25 @@ public final class ProjectSafetyService implements AutoCloseable {
         return slotId == null ? 0 : consecutiveFailuresBySlot.getOrDefault(slotId, 0);
     }
 
-    /** Whether this session owns (wrote or restored) {@code slotId}. */
-    public boolean ownsRecoverySlot(String slotId) {
-        return slotId != null && ownedSlots.contains(slotId);
-    }
+    /** Tells other editors that {@code projectFile} is open here. Returns false when it is known to be open in one of them. */
+    public boolean claim(Path projectFile) { return projects.take(projectFile); }
 
-    /**
-     * Stable recovery slot identifier for {@code document}. Never collides with an unrestored
-     * recovery left on disk by an earlier crashed session that this session did not write or restore.
-     */
+    /** Whether {@code projectFile} is known to be open in another editor. */
+    public boolean isOpenElsewhere(Path projectFile) { return projectFile != null && projects.elsewhere(projectFile); }
+
+    /** Tells other editors that {@code projectFile}, which may be null, is the only project open here. */
+    public void keepOnly(Path projectFile) { projects.keepOnly(projectFile); }
+
+    /** The recovery slot of {@code document}: its own for as long as it is open, or until its copy is cleared. */
     public String slotIdFor(EditorProjectDocument document) {
         Objects.requireNonNull(document, "document");
-        String existing = document.recoverySlotId();
-        if (existing != null && !existing.isBlank()) return existing;
-        Path origin = document.originPath();
-        String computed;
-        if (origin != null) {
-            String base = hashPath(origin);
-            if (!ownedSlots.contains(base) && hasDiskRecoveryInSlot(base)) {
-                computed = base + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
-            } else {
-                computed = base;
-            }
-        } else {
-            computed = "unsaved-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String slotId = document.recoverySlotId();
+        if (slotId == null || !ownedSlots.contains(slotId)) {
+            slotId = UUID.randomUUID().toString();
+            ownedSlots.add(slotId);
+            document.setRecoverySlotId(slotId);
         }
-        document.setRecoverySlotId(computed);
-        return computed;
+        return slotId;
     }
 
     private boolean hasDiskRecoveryInSlot(String slotId) {
@@ -264,7 +266,7 @@ public final class ProjectSafetyService implements AutoCloseable {
         long prevAttempt = lastAttemptMillisBySlot.getOrDefault(slotId, 0L);
         if (prevAttempt > 0 && nowMillis - prevAttempt < intervalMillis) return false;
 
-        boolean hasFailedAttempt = consecutiveFailuresBySlot.getOrDefault(slotId, 0) > 0;
+        boolean hasFailedAttempt = consecutiveFailuresBySlot.getOrDefault(slotId, 0) > 0 || copyIsGone(slotId, nowMillis);
         QuickStateKey quick = quickKeyOf(document, editGeneration);
         if (!hasFailedAttempt && prevAttempt > 0 && quick.equals(lastIdleKeyBySlot.get(slotId))) {
             // Nothing changed since the last full check and no failed write needs retrying: O(1) exit.
@@ -282,6 +284,13 @@ public final class ProjectSafetyService implements AutoCloseable {
             return false;
         }
         return submitAutosave(document, slotId, stamp, quick, objectPalette, nowMillis, Reason.PERIODIC);
+    }
+
+    /** An editor that cannot tell that this one is running may have cleared its copy. */
+    private boolean copyIsGone(String slotId, long nowMillis) {
+        if (!lastAutosaveMillisBySlot.containsKey(slotId) || nowMillis - lastCopyCheckMillis < intervalMillis) return false;
+        lastCopyCheckMillis = nowMillis;
+        return !hasDiskRecoveryInSlot(slotId);
     }
 
     /** Captures an immediate off-thread recovery autosave right before launching a playtest. */
@@ -322,7 +331,7 @@ public final class ProjectSafetyService implements AutoCloseable {
             long nowMillis,
             Reason reason) {
         EditorProjectStore.Snapshot snapshot = EditorProjectStore.captureSnapshot(document);
-        ownedSlots.add(slotId);
+        copies.take(recoverySlotDir(slotId));
         lastAttemptMillisBySlot.put(slotId, nowMillis);
         lastIdleKeyBySlot.remove(slotId);
         pendingBySlot.put(slotId, new PendingWrite(slotId, stamp, snapshot, objectPalette, nowMillis, reason));
@@ -429,6 +438,7 @@ public final class ProjectSafetyService implements AutoCloseable {
             consecutiveFailuresBySlot.remove(write.slotId());
             failureNoticePending.set(false);
             lastCompletedAutosaveMillis = write.timestampMillis();
+            clearRestored(write.slotId());
 
             // 3. Render thumbnail best-effort; failure never invalidates the recovery bundle.
             try {
@@ -463,13 +473,13 @@ public final class ProjectSafetyService implements AutoCloseable {
         }
     }
 
-    /** Returns every unrestored recovery bundle on disk, newest first. */
+    /** Every recovery copy on disk, newest first, without those of other editors that are known to be running. */
     public List<RecoveryInfo> listRecoveries() {
         if (!Files.isDirectory(recoveryDir)) return List.of();
         List<RecoveryInfo> list = new ArrayList<>();
         try (var stream = Files.list(recoveryDir)) {
             for (Path child : stream.toList()) {
-                if (Files.isDirectory(child)) {
+                if (Files.isDirectory(child) && !copies.elsewhere(child)) {
                     readRecoverySlot(child).ifPresent(list::add);
                 }
             }
@@ -482,6 +492,12 @@ public final class ProjectSafetyService implements AutoCloseable {
         }
         list.sort(Comparator.comparingLong(RecoveryInfo::savedAtMillis).reversed());
         return List.copyOf(list);
+    }
+
+    /** The copies that nothing open here belongs to: what a creator can bring back. */
+    public List<RecoveryInfo> leftBehind() {
+        return listRecoveries().stream().filter(copy -> !ownedSlots.contains(copy.slotId())
+                && restoredFrom.values().stream().noneMatch(open -> open.slotId().equals(copy.slotId()))).toList();
     }
 
     /** Returns the most recent unrestored recovery bundle, if any. */
@@ -506,27 +522,19 @@ public final class ProjectSafetyService implements AutoCloseable {
                     ? slotDir.getFileName().toString() : manifest.slotId();
             return Optional.of(new RecoveryInfo(
                     slotId, manifest.projectName(), game, orig, manifest.savedAtMillis(), reason,
-                    projFile, Files.isRegularFile(thumbFile) ? thumbFile : null));
+                    projFile, Files.isRegularFile(thumbFile) ? thumbFile : null, EditorProjectStore.revision(projFile)));
         } catch (IOException | IllegalArgumentException failure) {
             LOGGER.warning("Ignoring unreadable recovery manifest: " + failure.getMessage());
             return Optional.empty();
         }
     }
 
-    /** Returns the newest unrestored recovery associated with {@code projectFile}, if any. */
+    /** Returns the newest copy left behind of {@code projectFile}, if any. */
     public Optional<RecoveryInfo> findRecoveryForPath(Path projectFile) {
         if (projectFile == null) return Optional.empty();
         Path abs = projectFile.toAbsolutePath().normalize();
-        String pathHash = hashPath(abs);
-        for (RecoveryInfo info : listRecoveries()) {
-            if (info.originalPath() != null && info.originalPath().toAbsolutePath().normalize().equals(abs)) {
-                return Optional.of(info);
-            }
-            if (pathHash.equals(info.slotId())) {
-                return Optional.of(info);
-            }
-        }
-        return Optional.empty();
+        return leftBehind().stream().filter(copy -> copy.originalPath() != null
+                && copy.originalPath().toAbsolutePath().normalize().equals(abs)).findFirst();
     }
 
     /** Restores the newest recovery snapshot as an unsaved working document preserving its origin folder. */
@@ -535,30 +543,52 @@ public final class ProjectSafetyService implements AutoCloseable {
         return restoreRecovery(info);
     }
 
-    /** Restores a specific recovery slot as an unsaved document while keeping its original asset folder. */
+    /**
+     * Opens a recovery copy as an unsaved document that remembers its original folder. The document gets a slot of its
+     * own; the copy it came from is kept until that one is written, or the document is saved or closed.
+     */
     public EditorProjectDocument restoreRecovery(RecoveryInfo info) throws IOException {
-        Objects.requireNonNull(info, "info");
+        Path slotDir = Objects.requireNonNull(info, "info").projectFile().getParent();
+        if (copies.elsewhere(slotDir)) throw new IOException("Another editor works on this copy");
         EditorProjectDocument restored = store.openAsUnsaved(info.projectFile(), info.originalPath());
-        ownedSlots.add(info.slotId());
-        restored.setRecoverySlotId(info.slotId());
+        copies.take(slotDir);
+        restoredFrom.put(slotIdFor(restored), info);
         return restored;
     }
 
-    /**
-     * Clears ONLY a recovery slot that THIS session wrote or restored for {@code document}.
-     * Never deletes an unrestored recovery left by a prior crashed session.
-     */
+    /** Clears the recovery copy of {@code document}, which gets a new slot with its next change. No other copy is touched. */
     public void clearRecoveryFor(EditorProjectDocument document) {
-        if (document == null) return;
-        String slotId = document.recoverySlotId();
-        if (slotId != null && !slotId.isBlank() && ownedSlots.contains(slotId)) {
-            clearRecoverySlot(slotId);
-        }
+        if (document != null && document.recoverySlotId() != null && ownedSlots.contains(document.recoverySlotId()))
+            clearRecoverySlot(document.recoverySlotId());
     }
 
-    /** Clears one specific recovery slot by its ID without touching other slots. */
+    /** {@code document} is no longer open here. What has been written of it stays, for any editor to offer. */
+    public void leave(EditorProjectDocument document) {
+        String slotId = document.recoverySlotId();
+        if (slotId == null || !ownedSlots.remove(slotId)) return;
+        copies.release(recoverySlotDir(slotId));
+        var source = restoredFrom.remove(slotId);
+        if (source != null) copies.release(source.projectFile().getParent());
+    }
+
+    /** Clears one recovery copy, unless it is known to belong to another running editor. */
     public void clearRecoverySlot(String slotId) {
-        if (slotId == null || slotId.isBlank()) return;
+        if (slotId != null && !slotId.isBlank()) clear(slotId, recoverySlotDir(slotId));
+    }
+
+    /** Clears a copy that was listed, unless it has been written again since or is known to belong to another running editor. */
+    public void discard(RecoveryInfo info) {
+        if (isAsListed(info)) clear(info.slotId(), info.projectFile().getParent());
+    }
+
+    /** The project of a copy is written before what is said about it, so both have to be the same still. */
+    private boolean isAsListed(RecoveryInfo info) {
+        return readRecoverySlot(info.projectFile().getParent())
+                .filter(now -> now.savedAtMillis() == info.savedAtMillis() && Objects.equals(now.revision(), info.revision())).isPresent();
+    }
+
+    private void clear(String slotId, Path slotDir) {
+        if (copies.elsewhere(slotDir)) return;
         pendingBySlot.remove(slotId);
         flush();
         lastStampBySlot.remove(slotId);
@@ -567,29 +597,31 @@ public final class ProjectSafetyService implements AutoCloseable {
         lastAttemptMillisBySlot.remove(slotId);
         consecutiveFailuresBySlot.remove(slotId);
         ownedSlots.remove(slotId);
-        Path slotDir = recoverySlotDir(slotId);
+        clearRestored(slotId);
+        deleteCopy(slotDir);
+        copies.release(slotDir);
+    }
+
+    /** What a document was restored from is no longer needed, unless somebody has gone on writing it. */
+    private void clearRestored(String slotId) {
+        var source = restoredFrom.remove(slotId);
+        if (source == null) return;
+        Path slotDir = source.projectFile().getParent();
+        if (!copies.elsewhere(slotDir) && isAsListed(source)) deleteCopy(slotDir);
+        copies.release(slotDir);
+    }
+
+    private static void deleteCopy(Path slotDir) {
         deleteQuietly(slotDir.resolve(RECOVERY_META));
         deleteQuietly(slotDir.resolve(RECOVERY_PROJECT));
         deleteQuietly(slotDir.resolve(RECOVERY_THUMB));
         deleteQuietly(slotDir);
     }
 
-    /** Clears all recovery slots (primarily for explicit full cleanup). */
+    /** Clears all recovery copies but those of other running editors (primarily for explicit full cleanup). */
     public void clearRecovery() {
-        pendingBySlot.clear();
-        flush();
-        lastStampBySlot.clear();
-        lastIdleKeyBySlot.clear();
-        lastAutosaveMillisBySlot.clear();
-        lastAttemptMillisBySlot.clear();
-        consecutiveFailuresBySlot.clear();
-        ownedSlots.clear();
-        for (RecoveryInfo info : listRecoveries()) {
-            clearRecoverySlot(info.slotId());
-        }
-        deleteQuietly(recoveryDir.resolve(RECOVERY_META));
-        deleteQuietly(recoveryDir.resolve(RECOVERY_PROJECT));
-        deleteQuietly(recoveryDir.resolve(RECOVERY_THUMB));
+        List.copyOf(ownedSlots).forEach(this::clearRecoverySlot);
+        listRecoveries().forEach(this::discard);
     }
 
     private Path recoverySlotDir(String slotId) {
@@ -602,33 +634,27 @@ public final class ProjectSafetyService implements AutoCloseable {
     /**
      * Copies an existing saved project into the rolling version history (keeping the last 5 saves),
      * together with a real thumbnail and a compact change summary relative to the previous version.
+     *
+     * @throws ShareUserMessages.UserFacingIOException when there is no copy, so the file must not be replaced
      */
-    public void backupBeforeOverwrite(Path projectFile) {
+    public void backupBeforeOverwrite(Path projectFile) throws IOException {
         backupBeforeOverwrite(projectFile, null);
     }
 
-    public void backupBeforeOverwrite(Path projectFile, EditorStockObjectPalette objectPalette) {
+    public void backupBeforeOverwrite(Path projectFile, EditorStockObjectPalette objectPalette) throws IOException {
         if (projectFile == null || !Files.isRegularFile(projectFile)) return;
+        Path absProject = projectFile.toAbsolutePath().normalize();
+        Path dir = versionDirectoryFor(absProject);
+        List<SavedVersion> existing = listVersions(absProject);
+        long stamp;
+        try { stamp = keepVersion(absProject, dir); }
+        catch (IOException failure) {
+            LOGGER.warning("Unable to record previous saved version: " + failure.getMessage());
+            throw new ShareUserMessages.UserFacingIOException(
+                    UiMessages.text("editor.welcome.save.no_version", Map.of("file", String.valueOf(absProject.getFileName()))), failure);
+        }
         try {
-            Path absProject = projectFile.toAbsolutePath().normalize();
-            Path dir = versionDirectoryFor(absProject);
-            Files.createDirectories(dir);
-            List<SavedVersion> existing = listVersions(absProject);
-
-            long stamp = System.currentTimeMillis();
             Path dest = dir.resolve(stamp + ".ogfproject");
-            while (Files.exists(dest)) {
-                stamp++;
-                dest = dir.resolve(stamp + ".ogfproject");
-            }
-            Path tmp = Files.createTempFile(dir, ".ver-", ".tmp");
-            try {
-                Files.copy(absProject, tmp, StandardCopyOption.REPLACE_EXISTING);
-                AtomicFiles.replace(tmp, dest);
-            } finally {
-                Files.deleteIfExists(tmp);
-            }
-
             // Decode to render a crisp thumbnail and compute a human-friendly change count vs the prior save.
             try {
                 EditorProjectDocument archived = store.openAsUnsaved(dest, absProject);
@@ -665,8 +691,21 @@ public final class ProjectSafetyService implements AutoCloseable {
 
             pruneVersions(dir);
         } catch (IOException | IllegalArgumentException failure) {
-            LOGGER.warning("Unable to record previous saved version: " + failure.getMessage());
+            LOGGER.warning("Older saved versions stay: " + failure.getMessage());
         }
+    }
+
+    /** Copies {@code project} into {@code versions}. Returns the moment that names the copy. */
+    private static long keepVersion(Path project, Path versions) throws IOException {
+        Files.createDirectories(versions);
+        Path copy = Files.createTempFile(versions, ".ver-", ".tmp");
+        try {
+            Files.copy(project, copy, StandardCopyOption.REPLACE_EXISTING);
+            for (long stamp = System.currentTimeMillis(); ; stamp++) {
+                try { AtomicFiles.create(copy, versions.resolve(stamp + ".ogfproject")); return stamp; }
+                catch (FileAlreadyExistsException taken) { /* by another save in the same moment */ }
+            }
+        } finally { Files.deleteIfExists(copy); }
     }
 
     /** Lists saved backup versions for {@code projectFile}, newest first. */
@@ -820,5 +859,7 @@ public final class ProjectSafetyService implements AutoCloseable {
     public void close() {
         flush();
         worker.shutdownNow();
+        projects.close();
+        copies.close();
     }
 }

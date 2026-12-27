@@ -29,6 +29,8 @@ public final class EditorProjectDocument {
     private MutableLevel level;
     private Path path;
     private Path originPath;
+    /** What was in the file when it was read or last saved ({@link EditorProjectStore#revision}). */
+    private String revision;
     private String recoverySlotId;
     private boolean startedFromTemplate;
     private EditorProjectMetadata savedMetadata;
@@ -128,19 +130,27 @@ public final class EditorProjectDocument {
     public void detachFromFile() {
         this.path = null;
         this.originPath = null;
+        this.revision = null;
         this.savedLevel = null;
         this.savedMetadata = null;
-        this.recoverySlotId = null;
     }
 
-    /** Updates the saved-baseline name after an in-place hub rename of a clean open project. */
-    public void syncRenamedMetadata(EditorProjectMetadata renamed) {
-        this.metadata = Objects.requireNonNull(renamed, "renamed");
-        if (this.savedMetadata != null) {
-            this.savedMetadata = this.savedMetadata.withName(renamed.name());
-        }
+    String revision() { return revision; }
+
+    /** Whether {@code file} is the one this is saved in, whatever way leads there. */
+    boolean ownsFile(Path file) {
+        try { return path != null && java.nio.file.Files.isSameFile(path, file.toAbsolutePath().normalize()); }
+        catch (java.io.IOException oneIsNotThere) { return false; }
     }
-    /** Stable per-project slot key used for isolated crash-recovery snapshots. */
+
+    /** Takes over the name that {@code saved}, the same project without what is unsaved here, now has in the file. */
+    void renamedInFile(EditorProjectDocument saved) {
+        String name = saved.metadata.name();
+        metadata = metadata.withName(name);
+        savedMetadata = savedMetadata.withName(name);
+        revision = saved.revision;
+    }
+    /** The recovery copy of this open document, and of no other. */
     public String recoverySlotId() { return recoverySlotId; }
     public void setRecoverySlotId(String slotId) { this.recoverySlotId = slotId; }
     public boolean isStartedFromTemplate() { return startedFromTemplate; }
@@ -411,6 +421,7 @@ public final class EditorProjectDocument {
         project = other.project;
         path = other.path;
         originPath = other.originPath;
+        revision = other.revision;
         recoverySlotId = other.recoverySlotId;
         startedFromTemplate = other.startedFromTemplate;
         savedMetadata = other.savedMetadata;
@@ -486,7 +497,7 @@ public final class EditorProjectDocument {
                 || !savedLevel.contentEquals(level);
     }
 
-    void markSaved(Path file, EditorProjectMetadata persistedMetadata, EditorProjectLevel persistedLevel) {
+    void markSaved(Path file, String persistedRevision, EditorProjectMetadata persistedMetadata, EditorProjectLevel persistedLevel) {
         savedAssets = assets;
         savedCreations = creations;
         savedLooks = looks;
@@ -496,6 +507,7 @@ public final class EditorProjectDocument {
         savedLevel = EditorProjectLevel.copyOf(persistedLevel);
         path = file.toAbsolutePath().normalize();
         originPath = path;
+        revision = persistedRevision;
         if (!isModified()) level.markSaved();
     }
 }

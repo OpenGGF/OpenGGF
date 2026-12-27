@@ -15,7 +15,6 @@ import com.openggf.serialization.EngineMappers;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -325,12 +324,12 @@ public final class ProjectHubIndex implements AutoCloseable {
         Path tmpMeta = Files.createTempFile(trashDir, ".trash-", ".meta.tmp");
         try {
             Files.write(tmpMeta, mapper.writeValueAsBytes(meta));
-            AtomicFiles.replace(tmpMeta, metaFile);
+            AtomicFiles.create(tmpMeta, metaFile);
         } finally {
             Files.deleteIfExists(tmpMeta);
         }
         try {
-            Files.move(entry.path(), trashedFile, StandardCopyOption.REPLACE_EXISTING);
+            AtomicFiles.create(entry.path(), trashedFile);
         } catch (IOException | RuntimeException moveFailure) {
             try { Files.deleteIfExists(metaFile); } catch (IOException ignored) { }
             throw moveFailure;
@@ -387,7 +386,7 @@ public final class ProjectHubIndex implements AutoCloseable {
         } else if (dest.getParent() != null) {
             Files.createDirectories(dest.getParent());
         }
-        Files.move(entry.trashedFile(), dest, StandardCopyOption.REPLACE_EXISTING);
+        AtomicFiles.create(entry.trashedFile(), dest);
         Files.deleteIfExists(trashDir.resolve(entry.trashedFile().getFileName() + ".meta.json"));
         EditorProjectDocument doc = store.open(dest);
         return recordSaved(doc, dest);
@@ -514,7 +513,8 @@ public final class ProjectHubIndex implements AutoCloseable {
         }
     }
 
-    private static Path uniqueProjectPath(Path dir, String stem) {
+    /** A project file in {@code dir} that is not there yet, named after {@code stem}. */
+    public static Path uniqueProjectPath(Path dir, String stem) {
         Path candidate = dir.resolve(stem + ".ogfproject").toAbsolutePath().normalize();
         int n = 2;
         while (Files.exists(candidate)) {

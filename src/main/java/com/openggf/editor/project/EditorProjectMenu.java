@@ -298,7 +298,9 @@ public final class EditorProjectMenu {
     private java.util.function.Supplier<FileDialogs> fileDialogs = () -> null;
     private final Map<String, FileChoice> fileChoices = new java.util.HashMap<>();
     private boolean askingForFile;
-    private java.nio.file.Path mayReplace;
+    /** A file that its creator has agreed to replace, and what was in it then. */
+    private record Agreed(java.nio.file.Path file, String revision) { }
+    private Agreed agreed;
 
     /** Where the windows come from; the supplier may answer null at any time. */
     public void useFileDialogs(java.util.function.Supplier<FileDialogs> windows) { fileDialogs = Objects.requireNonNull(windows, "windows"); }
@@ -338,8 +340,14 @@ public final class EditorProjectMenu {
         return true;
     }
 
-    /** Whether the creator has already agreed, in the window that asked for it, to replace this file. */
-    public boolean mayReplace(java.nio.file.Path file) { return file.equals(mayReplace); }
+    /** What was in {@code file} when its creator agreed to replace it, in the window that asked for it; null without a yes. */
+    public String agreedRevision(java.nio.file.Path file) { return agreed != null && file.equals(agreed.file()) ? agreed.revision() : null; }
+
+    /** Whether the creator has already agreed to replace this file as it is now. */
+    public boolean mayReplace(java.nio.file.Path file) {
+        String then = agreedRevision(file);
+        return then != null && then.equals(EditorProjectWorkspace.revision(file));
+    }
 
     private FileDialogs.Request fileRequest(String key) {
         var choice = fileChoices.getOrDefault(key, ANY_FILE);
@@ -363,9 +371,10 @@ public final class EditorProjectMenu {
                 askingForFile = false;
                 return true;
             }
-            @Override public void chosen(java.nio.file.Path path) {
+            @Override public void chosen(java.nio.file.Path path, boolean replace) {
                 if (!here()) return;
-                mayReplace = request.kind() == FileDialogs.Kind.SAVE ? path.toAbsolutePath().normalize() : null;
+                var file = path.toAbsolutePath().normalize();
+                agreed = replace ? new Agreed(file, EditorProjectWorkspace.revision(file)) : null;
                 try { chosen.accept(path); }
                 catch (IllegalArgumentException | IllegalStateException
                        | UnsupportedOperationException | java.io.UncheckedIOException failure) { report(failure); }
@@ -559,7 +568,7 @@ public final class EditorProjectMenu {
         subtitle = ""; help = ""; sections.clear(); expanded.clear(); valueLabels.clear();
         helpConfigured=false; suspended=false; originalLabels.clear(); actionLabels.clear(); actionHeadings.clear(); actionBadges.clear(); fieldSteppers.clear(); fieldActions.clear(); primaryAction=-1; statusLine=""; tone=Tone.INFO; positions.clear();
         groups.clear(); sectionSummaries.clear(); units.clear(); pairs.clear(); multiline.clear(); generation++;
-        fileChoices.clear(); askingForFile = false; mayReplace = null;
+        fileChoices.clear(); askingForFile = false; agreed = null;
         actions = List.of(); fields = List.of(); values.clear();
         submit = null; valueChanged = null; onBack = null; submitLabel = null; textEditor = null; editingKey = null;
         details = null; detailsContent=null; error = null; selected = 0; open = true;

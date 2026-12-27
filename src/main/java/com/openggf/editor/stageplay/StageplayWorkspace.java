@@ -198,7 +198,10 @@ public final class StageplayWorkspace {
     private SceneRecovery recovery;
     private String recoveryId;
     private com.openggf.stageplay.StageplayScene kept;
-    private long keptAt;
+    private long keptAt, lookedAt;
+    private java.util.concurrent.Future<Boolean> written;
+    /** The copy this scene was brought back from, perhaps another editor's; it stays until this one has its own. */
+    private SceneRecovery.Copy broughtBack;
     /** The file a scene that was brought back came from; saving suggests it. */
     private Path origin;
     static final long RECOVERY_INTERVAL = 120_000;
@@ -212,29 +215,39 @@ public final class StageplayWorkspace {
     void keepCopy(long now) {
         if (!initialized || recovery() == null) return;
         if (!controller.dirty()) { forgetCopy(); return; }
-        if (recording() || controller.scene().equals(kept) || kept != null && now - keptAt < RECOVERY_INTERVAL) return;
+        if (recording() || kept != null && (controller.scene().equals(kept) ? isKept(now) : now - keptAt < RECOVERY_INTERVAL)) return;
         writeCopy(controller.scene(), now);
+    }
+
+    /** Looks now and then whether the copy could be written, and whether another editor has cleared it since. */
+    private boolean isKept(long now) {
+        if (now - lookedAt < RECOVERY_INTERVAL) return true;
+        lookedAt = now;
+        return !written.isDone() || SceneRecovery.await(written) && recovery().has(recoveryId);
     }
 
     private java.util.concurrent.Future<Boolean> writeCopy(com.openggf.stageplay.StageplayScene scene, long now) {
         if (recoveryId == null) recoveryId = java.util.UUID.randomUUID().toString();
         kept = scene;
-        keptAt = now;
-        return recovery().write(new SceneRecovery.Copy(recoveryId, scene.document().name(), assetRoot, path != null ? path : origin, now), scene);
+        keptAt = lookedAt = now;
+        return written = recovery().write(new SceneRecovery.Copy(recoveryId, scene.document().name(), assetRoot, path != null ? path : origin, now, null), scene, broughtBack);
     }
 
     /** The scene was saved, or its changes were let go on purpose. */
     private void forgetCopy() {
         if (recoveryId != null) recovery().delete(recoveryId);
+        if (broughtBack != null) recovery().discard(broughtBack);
         recoveryId = null;
         kept = null;
+        broughtBack = null;
     }
 
     /** Another scene is open; a copy of the one before it stays when it was not let go. */
-    private void anotherScene(Path from) {
+    private void anotherScene(Path file, SceneRecovery.Copy copy) {
         recoveryId = null;
         kept = null;
-        origin = from;
+        origin = file;
+        broughtBack = copy;
     }
 
     /** Keeps a copy of unsaved work right now, a take that is being recorded included. Returns false when there is some and it could not be kept. */
@@ -256,7 +269,7 @@ public final class StageplayWorkspace {
                 com.openggf.editor.welcome.ProjectHubIndex.formatRelativeTime(copy.savedAtMillis(), now), () -> io(() -> bringBack(copy))));
         actions.add(new EditorProjectMenu.Action(UiMessages.text("editor.stageplay.recovery.new"), UiMessages.text("editor.stageplay.recovery.new_note"), () -> { }));
         actions.add(new EditorProjectMenu.Action(UiMessages.text("editor.stageplay.recovery.delete"), UiMessages.text("editor.stageplay.recovery.delete_note"),
-                () -> copies.forEach(copy -> recovery().delete(copy.id()))));
+                () -> copies.forEach(recovery()::discard)));
         menu.showActions(UiMessages.text("editor.stageplay.recovery.title"), actions);
         menu.setSubtitle(UiMessages.text("editor.stageplay.recovery.subtitle"));
     }
@@ -267,8 +280,7 @@ public final class StageplayWorkspace {
         path = null; assetRoot = copy.assetRoot();
         cameraDraft = null; cameraMode = false;
         host.refreshResources(); invalidatePreview();
-        anotherScene(copy.origin());
-        recoveryId = copy.id(); kept = scene; keptAt = copy.savedAtMillis();
+        anotherScene(copy.origin(), copy);
         status = UiMessages.text("editor.stageplay.recovery.opened");
     }
 
@@ -796,7 +808,7 @@ public final class StageplayWorkspace {
         host.refreshResources();
         invalidatePreview();
         assetRoot = host.initialAssetRoot().toAbsolutePath().normalize(); path = null; initialized = true;
-        anotherScene(null);
+        anotherScene(null, null);
         status = UiMessages.text("editor.stageplay_workspace.new_scene_add_a_cast_member_then_set_keys_at_timeline_f_1fk06rc");
     }
 
@@ -826,7 +838,7 @@ public final class StageplayWorkspace {
         var candidate = StageplayStore.readScene(absolute);
         // Parse first. Missing ROMs still permit repairing the document in either editor.
         cancelRoute(); appliedOverlay=null; stop(); controller.replace(candidate); path = absolute; assetRoot = absolute.getParent();
-        anotherScene(null);
+        anotherScene(null, null);
         cameraDraft = null; cameraMode = false;
         host.refreshResources();
         invalidatePreview();
@@ -855,7 +867,7 @@ public final class StageplayWorkspace {
         beforeReplace(() -> {
             cancelRoute(); appliedOverlay=null; controller.replace(candidate); controller.markUnsaved();
             path = null; assetRoot = absolute.getParent();
-            anotherScene(null);
+            anotherScene(null, null);
             cameraDraft = null; cameraMode = false;
             host.refreshResources(); invalidatePreview();
             initialized = true; active = true;

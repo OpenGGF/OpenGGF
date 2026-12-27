@@ -125,7 +125,7 @@ public class TestProjectSafetyAndHub {
 
             // Clean save clears recovery and keeps a backup of the previous saved version.
             restarted.backupBeforeOverwrite(userFile);
-            store.save(userFile, restored);
+            store.save(userFile, restored, EditorProjectStore.revision(userFile));
             restarted.clearRecoveryFor(restored);
             assertTrue(restarted.findRecovery().isEmpty());
             var versions = restarted.listVersions(userFile);
@@ -149,7 +149,9 @@ public class TestProjectSafetyAndHub {
             assertTrue(safety.autosaveBeforePlaytest(doc, 1, 1_700_000_000_000L));
             doc.setMetadata(doc.metadata().withName("Last draft"));
             assertTrue(safety.rescue(doc, 1_700_000_000_000L));
-            assertEquals("Last draft", new ProjectSafetyService(hubRoot, 10_000L).restoreRecovery().metadata().name());
+        }
+        try (var restarted = new ProjectSafetyService(hubRoot, 10_000L)) {
+            assertEquals("Last draft", restarted.restoreRecovery().metadata().name());
         }
     }
 
@@ -623,7 +625,7 @@ public class TestProjectSafetyAndHub {
             crashedSession.flush();
             assertEquals(1, crashedSession.listRecoveries().size());
         }
-        String crashedSlotId = ProjectSafetyService.hashPath(fileA);
+        String crashedSlotId = docA.recoverySlotId();
 
         // Session 2 opens the project through the normal workspace (simulated card click via openProjectForm).
         EditorProjectWorkspace ws = dummyWorkspace(projectsRoot, hubRoot);

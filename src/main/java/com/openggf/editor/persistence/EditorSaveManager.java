@@ -5,6 +5,8 @@ import com.openggf.serialization.EngineMappers;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.editor.project.AtomicFiles;
+import com.openggf.editor.project.EditorProjectStore;
 import com.openggf.platform.HexBytes;
 import com.openggf.game.GameId;
 import com.openggf.level.Block;
@@ -15,11 +17,9 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingSpawn;
 
 import java.io.IOException;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -42,6 +42,8 @@ public final class EditorSaveManager {
     private final ObjectMapper mapper = EngineMappers.json();
     private final EditorSaveReader reader;
     private ApplyResult lastApplyResult = ApplyResult.NONE;
+    /** What each file held when it was last read or written here. */
+    private final Map<Path, String> revisions = new HashMap<>();
     private final java.util.function.Predicate<String> objectKeyExists;
     private final java.util.function.Consumer<EditorApplyFinding> findingSink;
     private final int maxReadableVersion;
@@ -59,7 +61,12 @@ public final class EditorSaveManager {
                               java.util.function.Consumer<EditorApplyFinding> findingSink,
                               int maxReadableVersion) {
         this.root = root;
-        this.reader = file -> mapper.readTree(file.toFile());
+        this.reader = file -> {
+            String revision = EditorProjectStore.revision(file);
+            JsonNode saved = mapper.readTree(file.toFile());
+            revisions.put(file, revision);
+            return saved;
+        };
         this.objectKeyExists = java.util.Objects.requireNonNull(objectKeyExists, "objectKeyExists");
         this.findingSink = java.util.Objects.requireNonNull(findingSink, "findingSink");
         this.maxReadableVersion = maxReadableVersion;
@@ -77,6 +84,7 @@ public final class EditorSaveManager {
         return new EditorSaveManager(root, key -> false, finding -> {}, 2);
     }
 
+    /** Leaves a file alone that holds anything but what was last read from it or saved to it here ({@link com.openggf.editor.project.ProjectChangedException}). */
     public SaveResult save(GameId gameId, ObjectPlacementEncoding placementEncoding,
                            int zone, int act, MutableLevel level) throws IOException {
         Path file = editPath(gameId, zone, act);
@@ -101,17 +109,15 @@ public final class EditorSaveManager {
                 : new EditorSaveEnvelope(persistedVersion, gameId.code(), zone, act,
                         Instant.now().toString(), payload, sha256(payloadJson));
 
-        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        Path tmp = Files.createTempFile(file.getParent(), "." + file.getFileName() + "-", ".tmp");
         try {
             mapper.writeValue(tmp.toFile(), envelope);
-            try {
-                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException ex) {
-                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (IOException ex) {
+            String revision = EditorProjectStore.revision(tmp);
+            EditorProjectStore.requireUnchanged(file, revisions.get(file));
+            AtomicFiles.replace(tmp, file);
+            revisions.put(file, revision);
+        } finally {
             Files.deleteIfExists(tmp);
-            throw ex;
         }
         level.markSaved();
         ApplyResult persistenceStatus = supportsRuntimeEditApply(gameId)

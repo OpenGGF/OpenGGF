@@ -293,7 +293,7 @@ class TestEditorPagesInAWindow {
         var project = temp.resolve("projects/emerald-sprint.ogfproject");
         menu.showCustom("Hub", new ProjectHubScreen(List.of(new ProjectHubIndex.ProjectEntry(project, "Emerald Sprint", GameId.S2, now - 120_000L, null)),
                 List.of(new ProjectSafetyService.RecoveryInfo("slot", "Emerald Sprint Draft", GameId.S2, project, now - 180_000L,
-                        ProjectSafetyService.Reason.PRE_PLAYTEST, project, null)), 1, new Hub(), now));
+                        ProjectSafetyService.Reason.PRE_PLAYTEST, project, null, null)), 1, new Hub(), now));
         render(renderer, menu, size, folder, "24-hub-recovery");
         menu.close();
         menu.showForm("Level", List.of(new EditorProjectMenu.Field("name", "Name", "Emerald Sprint", com.openggf.game.MenuTextEditor.Mode.TEXT),

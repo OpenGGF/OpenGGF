@@ -30,7 +30,9 @@ and are part of this branch too. Add entries under the matching area heading; se
   - Start from a template in the look of any zone, or from a copy of one of the game's
     levels, and follow a short tour. The new level has the zone's own scrolling
     background, and a copy keeps its moving tiles. The project hub keeps your last five
-    saves and recovers unsaved work after a crash.
+    saves and recovers unsaved work after a crash. If another editor or a sync program
+    changed a project since you opened it, your save leaves that file alone and asks what
+    to do. A stock level you edit in place is guarded the same way.
   - Share a level as one file with a cover picture. A friend drops it on the
     window and plays. Later it starts from **Play** in **Mods**, and New Game stays
     the original game. Bundle several levels into a campaign, add your own music, and

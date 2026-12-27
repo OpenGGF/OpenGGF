@@ -26,7 +26,11 @@ public interface FileDialogs {
     }
 
     interface Answer {
-        void chosen(Path path);
+        /**
+         * {@code replace} is true only for a file to save that was there when the creator chose it, so the window has
+         * asked about it. Whoever writes the file must still refuse one that has appeared since.
+         */
+        void chosen(Path path, boolean replace);
         void none(None why);
     }
 
