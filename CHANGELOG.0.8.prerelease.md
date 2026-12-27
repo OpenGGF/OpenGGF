@@ -52,6 +52,7 @@ under the matching area heading; see the
   back when you return to the title screen.
 - **Chemical Plant in Sonic 2** starts all five droplets at the same splash point.
 - **Aquatic Ruin in Sonic 2** checks both players against the hammer at its visible height.
+  The hammer drops at its original speed after the last hit.
 - **Team icons:** Game Setup shows Sonic's icon again when your Sonic 1 cartridge is
   the first release (REV00). Sonic CD's icon, and borrowing CD Sonic, no longer
   wait for the whole disc to be checked again once it has passed.

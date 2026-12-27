@@ -590,8 +590,10 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
             return;
         }
         sub3X -= 1;
-        hammerYVel += GRAVITY;
+        // Obj89_Main_DropHammer (s2.asm:65266-65288), fixBugs = 0. The hammer
+        // always moves left and takes its step before gravity changes the speed.
         hammerYPos += hammerYVel << 8;
+        hammerYVel += GRAVITY;
         sub3Y = hammerYPos >> 16;
         if (sub3Y >= 0x540) {
             hammerYVel = 0;
