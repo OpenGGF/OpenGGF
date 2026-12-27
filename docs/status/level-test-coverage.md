@@ -83,6 +83,13 @@ The cartridge checks cover [Sonic 2 level entry](../architecture/validation/leve
 [S3K bonus returns](../architecture/validation/levels/s3k-bonus-stage-transitions.md),
 [Lava Reef’s boss entry](../architecture/validation/levels/s3k-lrz-boss.md)
 and the [ending handoff](../architecture/validation/levels/s3k-ending.md).
+The Sonic 2 Death Egg checks now exercise thrown spike and sensor contact,
+rewind during bomb and reticle movement, the forearm fall and the first
+footstep. Wing Fortress checks cover laser timing and platform animation
+through rewind, plus explosions with a full object pool. Hill Top and
+Chemical Plant have focused boss animation checks. Full encounter rewind,
+all viewport sizes and alternate player combinations remain open.
+
 The [cartridge contact checks](trace-frontier-log.md#cartridge-contact-and-partner-status-16-december-2026)
 cover the Green Hill 3 walls, fatal Labyrinth 1 spike contact, Scrap
 Brain 2 trapdoors, teleporter and crumbling floor, and the Death Egg

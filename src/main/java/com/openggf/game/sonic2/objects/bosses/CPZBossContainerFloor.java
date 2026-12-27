@@ -123,7 +123,8 @@ public class CPZBossContainerFloor extends AbstractObjectInstance implements Rew
             return;
         }
         animationState.setAnimId(anim);
-        animationState.update();
+        // Anim_End_FD (s2.asm:30475-30479) switches script on the command pass.
+        animationState.updateNativeSprite(() -> {});
         anim = animationState.getAnimId();  // Sync back after SWITCH transitions (0x0A -> 9)
         mappingFrame = animationState.getMappingFrame();
     }

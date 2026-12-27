@@ -284,9 +284,9 @@ public class Sonic2DEZEggmanInstance extends AbstractObjectInstance implements R
         if (timer < 0) {
             routineSecondary = STATE_RUN;
             xVel = RUN_VELOCITY;
-            currentFrame = RUNNING_FRAMES[0];
-            animFrameIndex = 0;
-            animTimer = RUNNING_ANIM_SPEED;
+            // loc_3CF62 (s2.asm:82302-82307) displays the surprised pose until the first move.
+            animFrameIndex = -1;
+            animTimer = 0;
             puffTimer = 0x10;
 
             // ROM: When Eggman starts running, signal barrier wall to begin opening

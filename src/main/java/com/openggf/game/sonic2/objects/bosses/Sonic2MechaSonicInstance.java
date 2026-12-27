@@ -12,6 +12,7 @@ import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -919,14 +920,13 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
             // DEZ arena edge during the Death Egg Robot fight (DEZ1 f4933:
             // ROM clamps x at 0x868, engine kept x_speed). Leave it set; the
             // ending walk (Camera_Max_X=0x1000) is well within 0x1000+$128.
-            services().playMusic(Sonic2Music.DEATH_EGG.id);
-            // ROM loc_39BA4 only unlocks the camera, advances the dynamic-resize
-            // event, resumes music, and deletes ObjAF; the ObjC6 transition
-            // object is already present from the DEZ layout.
+            // loc_39BA4 (s2.asm:78063-78076), fixBugs=0 reads the zero high byte.
+            // Only the fixed word read would resume level music.
             setDestroyed(true);
             return;
         }
-        if (defeatTimer % EXPLOSION_INTERVAL == 0) {
+        // loc_39B92 (s2.asm:78055-78062) calls Boss_LoadExplosion (s2.asm:61534-61537).
+        if (vIntRunCount % EXPLOSION_INTERVAL == 0) {
             spawnDefeatExplosion();
         }
         currentFrame = FRAME_STAND;
@@ -1255,7 +1255,9 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         }
     }
 
-    static class MechaSonicTargetingSensor extends AbstractBossChild implements RewindRecreatable {
+    static class MechaSonicTargetingSensor extends AbstractBossChild
+            implements RewindRecreatable, TouchResponseProvider {
+        @Override public int getCollisionProperty() { return 0; }
         private static final int X_OFFSET_RIGHT = 0x0C;
         private static final int X_OFFSET_LEFT = -0x0C;
         private static final int Y_OFFSET = -0x0C;
@@ -1281,6 +1283,8 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         }
 
         void setCollisionEnabled(boolean enabled) { this.collisionEnabled = enabled; }
+        // loc_39C0A (s2.asm:78112-78114) arms the sensor without giving it art.
+        @Override
         public int getCollisionFlags() { return collisionEnabled ? 0x98 : 0x00; }
 
         @Override
@@ -1401,7 +1405,11 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         }
     }
 
-    static class MechaSonicSpikeball extends AbstractBossChild implements RewindRecreatable {
+    static class MechaSonicSpikeball extends AbstractBossChild
+            implements RewindRecreatable, TouchResponseProvider {
+        // ObjAF_SubObjData (s2.asm:74875-74876) uses the small harmful contact box.
+        @Override public int getCollisionFlags() { return isDestroyed() ? 0 : 0x98; }
+        @Override public int getCollisionProperty() { return 0; }
         private static final int SCREEN_BOUNDS_HALF_WIDTH = 0x180;
         private int xVel;
         private int yVel;

@@ -229,6 +229,20 @@ under the matching area heading; see the
 - **Team icons:** Game Setup shows Sonic's icon again when your Sonic 1 cartridge is
   the first release (REV00). Sonic CD's icon, and borrowing CD Sonic, no longer
   wait for the whole disc to be checked again once it has passed.
+- **Death Egg in Sonic 2** restores damage from Mecha Sonic's spikes and
+  front sensor. After the last hit, Mecha Sonic explodes in steady bursts,
+  and the music stays off. Eggman's run animation starts on his first step.
+- **The Death Egg Robot** keeps its bomb arcs and tracks fractional movement
+  with the reticle. Footsteps and the front arm follow the original order,
+  and broken forearms fall away again.
+- **Wing Fortress in Sonic 2** aims the laser at the nearer player. The case
+  keeps its momentum at the wall and the beam stops hurting you on expiry.
+  The platforms animate and explode, the dispenser keeps bursting and the
+  laser walls draw in front of the player.
+- **Hill Top in Sonic 2** switches to the damaged boss when the smoke starts.
+  The nozzle appears only during the flame attack.
+- **Chemical Plant in Sonic 2** switches the container floor animation when
+  the script ends and hides the engine flame on defeat.
 - **Super partners:** a Sonic or Knuckles partner no longer turns Super on its own
   and uses up your rings. Only you can, as in the original games. Heroes mode teams
   still transform together.
