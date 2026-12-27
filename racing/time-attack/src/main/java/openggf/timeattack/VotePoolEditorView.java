@@ -393,12 +393,17 @@ public final class VotePoolEditorView {
 
     // ── Drawing ──────────────────────────────────────────────────────────
 
+    public void draw(SceneCanvas canvas, MenuPage.Keys sceneKeys) {
+        keys = sceneKeys;
+        draw(canvas);
+    }
+
     public void draw(SceneCanvas canvas) {
         if (nameEditor != null) {
-            nameEditor.draw(canvas);
+            nameEditor.draw(canvas, keys);
             return;
         }
-        if (reader.draw(canvas)) return;
+        if (reader.draw(canvas, keys)) return;
         if (editing == null) {
             drawList(canvas);
         } else {

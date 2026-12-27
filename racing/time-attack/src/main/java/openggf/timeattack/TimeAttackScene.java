@@ -80,7 +80,8 @@ public final class TimeAttackScene implements ModScene {
     private ServerBrowserView browser;
     private RaceLobbyView lobby;
     private Object lobbyCoordinator;
-    /** Hints name controller buttons after a pad press, keyboard keys after a key press. */
+    // A child may draw in the tick that opened it, before its first update.
+    // Pass the scene's current device through every layer of the menu.
     private MenuPage.Keys keys = MenuPage.Keys.keyboard();
     private final String buildDefaultMaster;
 
@@ -744,28 +745,28 @@ public final class TimeAttackScene implements ModScene {
 
     @Override
     public void draw(SceneContext ctx, SceneCanvas canvas) {
-        if (accessView != null) { accessView.draw(canvas); return; }
-        if (codeEditor != null) { codeEditor.draw(canvas); return; }
+        if (accessView != null) { accessView.draw(canvas, keys); return; }
+        if (codeEditor != null) { codeEditor.draw(canvas, keys); return; }
         if (session.state() == RaceSession.State.PASSWORD_REQUIRED) {
-            if (passwordEditor != null) passwordEditor.draw(canvas);
+            if (passwordEditor != null) passwordEditor.draw(canvas, keys);
             else drawConnecting(canvas);
             return;
         }
-        if (invites != null && invites.isOpen()) { invites.draw(canvas); return; }
+        if (invites != null && invites.isOpen()) { invites.draw(canvas, keys); return; }
         switch (session.state()) {
             case CONNECTING -> {
                 drawConnecting(canvas);
                 return;
             }
             case BROWSING -> {
-                if (browser != null) browser.draw(canvas);
+                if (browser != null) browser.draw(canvas, keys);
                 else drawConnecting(canvas);
                 return;
             }
             case LOBBY, RACING -> {
                 if (lobby == null) drawConnecting(canvas);
-                else if (!session.lobbyRunActive()) lobby.draw(canvas);
-                else if (session.lobbyMenuShown()) lobby.draw(new OverLevelCanvas(canvas));
+                else if (!session.lobbyRunActive()) lobby.draw(canvas, keys);
+                else if (session.lobbyMenuShown()) lobby.draw(new OverLevelCanvas(canvas), keys);
                 else drawPlayHint(canvas);
                 return;
             }
@@ -774,19 +775,19 @@ public final class TimeAttackScene implements ModScene {
         if (namePrompt != null && state != null) {
             namePrompt.withTitle(t("menu.prompt.choose_name.title", "CHOOSE YOUR NAME"))
                     .withPrompt(t("menu.prompt.choose_name.body", "Other racers see it. Any script works."));
-            namePrompt.draw(canvas);
+            namePrompt.draw(canvas, keys);
             return;
         }
         if (settingsView != null) {
-            settingsView.draw(canvas);
+            settingsView.draw(canvas, keys);
             return;
         }
         if (poolEditor != null) {
-            poolEditor.draw(canvas);
+            poolEditor.draw(canvas, keys);
             return;
         }
         if (inviteEditor != null) {
-            inviteEditor.draw(canvas);
+            inviteEditor.draw(canvas, keys);
             return;
         }
         drawMenu(canvas);
@@ -803,7 +804,7 @@ public final class TimeAttackScene implements ModScene {
     }
 
     private void drawConnecting(SceneCanvas canvas) {
-        if (reader.draw(canvas)) return;
+        if (reader.draw(canvas, keys)) return;
         String sub = t("menu.connecting", "Connecting");
         MenuPage.page(canvas, t("menu.title", "TIME ATTACK"), null, sub);
         int width = canvas.width();
@@ -817,7 +818,7 @@ public final class TimeAttackScene implements ModScene {
     private int menuFirst;
 
     private void drawMenu(SceneCanvas canvas) {
-        if (reader.draw(canvas)) return;
+        if (reader.draw(canvas, keys)) return;
         int width = canvas.width();
         String title = t("menu.title", "TIME ATTACK");
         if (state == null) {

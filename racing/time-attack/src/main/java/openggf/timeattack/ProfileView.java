@@ -316,12 +316,17 @@ public final class ProfileView {
         return focus;
     }
 
+    public void draw(SceneCanvas canvas, MenuPage.Keys sceneKeys) {
+        keys = sceneKeys;
+        draw(canvas);
+    }
+
     public void draw(SceneCanvas canvas) {
         if (nameEditor != null) {
-            nameEditor.draw(canvas);
+            nameEditor.draw(canvas, keys);
             return;
         }
-        if (reader.draw(canvas)) return;
+        if (reader.draw(canvas, keys)) return;
         int width = canvas.width();
         PlayerAppearance look = appearance();
         String who = character == null ? null : MenuPage.words(character.toUpperCase(java.util.Locale.ROOT));

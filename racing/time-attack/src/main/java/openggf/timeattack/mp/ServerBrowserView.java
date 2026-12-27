@@ -270,8 +270,13 @@ public final class ServerBrowserView {
         }
     }
 
+    public void draw(SceneCanvas canvas, MenuPage.Keys sceneKeys) {
+        keys = sceneKeys;
+        draw(canvas);
+    }
+
     public void draw(SceneCanvas canvas) {
-        if (reader.draw(canvas)) return;
+        if (reader.draw(canvas, keys)) return;
         int width = canvas.width();
         String subtitle = t("browser.subtitle", "Rooms listed on your master server");
         MenuPage.page(canvas, t("browser.title", "ROOMS"), MenuPage.gameName(gameId), subtitle);
