@@ -64,6 +64,7 @@ under the matching area heading; see the
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Aquatic Ruin and Mystic Cave in Sonic 2** keep their scenery aligned during boss shake. Distant bands in Aquatic Ruin follow the original scrolling speed.
+- **Casino Night ripples and Oil Ocean heat haze in Sonic 2** stay in step with the stage after loading.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
   time period. Most stages left them invisible or drew them from the wrong tiles.
   The same fix restores spikes, floating blocks, springs and the splashes around
