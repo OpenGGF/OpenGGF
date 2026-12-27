@@ -19,6 +19,27 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class Sonic2SpecialStageStreamedObjectCadenceTest {
 
     @Test
+    void perspectiveAdvancesWhileActivePicturesWaitForTheirScriptTick() {
+        var ring = new Sonic2SpecialStageRing();
+        var bomb = new Sonic2SpecialStageBomb();
+        var projection = alwaysVisiblePerspective();
+        ring.initialize(64, 0x40);
+        bomb.initialize(64, 0x40);
+        for (int tick = 1; tick <= 74; tick++) {
+            for (Sonic2SpecialStageObject item : List.of(ring, bomb)) {
+                item.update(0, false, 12, tick % 5 == 0);
+                item.updateScreenPosition(projection, 0, false);
+            }
+            if (tick >= 73) {
+                assertEquals(tick == 73 ? 7 : 8, ring.getAnimIndex());
+                assertEquals(tick == 73 ? 7 : 8, bomb.getAnimIndex());
+                assertEquals(7, ring.getMappingFrame());
+                assertEquals(7, bomb.getMappingFrame());
+            }
+        }
+    }
+
+    @Test
     void streamedRingAndBombRunTheirRomInitFallthroughBeforeTheNextNormalPass() throws Exception {
         Sonic2SpecialStageManager manager = new Sonic2SpecialStageManager();
         Sonic2SpecialStageManager.Sonic2SpecialStageObjectManager objectManager =

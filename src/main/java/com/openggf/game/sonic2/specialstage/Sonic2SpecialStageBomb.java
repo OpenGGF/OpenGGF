@@ -5,7 +5,7 @@ package com.openggf.game.sonic2.specialstage;
  *
  * Bomb animation (from Ani_obj61):
  * - 10 perspective sizes (animation indices 0-9)
- * - Each size is a single frame with delay $0B (11 frames)
+ * - Each size is a single frame with delay $0B (12 frames)
  * - Animation $A: Explosion sequence when hit
  *
  * Bombs are collidable only when animIndex == 8 (closest perspective size
@@ -59,11 +59,11 @@ public class Sonic2SpecialStageBomb extends Sonic2SpecialStageObject {
             return;
         }
 
-        // Bomb has a simple idle animation (single frame per size)
-        // The animTimer counts up but doesn't change the frame
-        animTimer++;
-        if (animTimer >= ANIM_DELAY) {
-            animTimer = 0;
+        // loc_3539E (s2.asm:71303-71340), fixBugs=0: size changes do not
+        // force a script read as they do in the fixed branch.
+        if (--animTimer < 0) {
+            animTimer = ANIM_DELAY;
+            animFrame = calculateAnimIndex();
         }
     }
 
@@ -127,7 +127,7 @@ public class Sonic2SpecialStageBomb extends Sonic2SpecialStageObject {
         }
 
         // Normal perspective - single frame per size
-        return Math.min(animIndex, 9);
+        return animFrame;
     }
 
     /**
