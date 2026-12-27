@@ -245,11 +245,11 @@ and `*Keyword*` colour text, and keywords get tips. `ContentIntegrityTest` and
 
 ## Testing and tools
 
-- `src/test/java` holds the rules tests and `RunBot`, which plays complete runs with
-  every hero to prove no run can get stuck. The engine suite runs them
-  (`TestSlayTheRobotnikExample`) after building and validating the mod, and
-  `TestSlayTheRobotnikScene` (needs the S3K ROM) opens every fight and event through the
-  real scene and checks nothing faults.
+- The mod's rules tests live in `src/test/java`. `RunBotTest` plays seeded runs with
+  every hero using `RunBot` and checks that each run finishes. Run these tests
+  separately from the engine suite.
+- The engine's `TestTitleCardPresentationExamples` builds the mod and checks its
+  title card pixels and timing alongside Flappy Tails and Sitar Hero.
 - `SlayScene.debugJump` (the scene's `DebuggableScene` entry) jumps straight into any room,
   fight, event or compendium tab, optionally with a set-up deck and relics and at a floor of an
   act; its Javadoc has the command grammar.
