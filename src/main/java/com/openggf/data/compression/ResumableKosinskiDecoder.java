@@ -14,7 +14,11 @@ import java.util.Objects;
 public final class ResumableKosinskiDecoder {
     private static final int MAX_OUTPUT_SIZE = 0x100000;
 
+    // Public decoders own their input and output for snapshots. Only the
+    // private, single-pass inspection uses a ROM window and counts output.
     private final byte[] input;
+    private final KosinskiReader.ReadByteFunction inspectionWindow;
+    private final int inputLimit;
     private final int moduleStart;
     private int readPosition;
     private int descriptor;
@@ -28,7 +32,9 @@ public final class ResumableKosinskiDecoder {
     }
 
     public ResumableKosinskiDecoder(byte[] input, int moduleStart) throws IOException {
+        this.inspectionWindow = null;
         this.input = Objects.requireNonNull(input, "input").clone();
+        this.inputLimit = input.length;
         if (moduleStart < 0 || moduleStart > input.length) {
             throw new IllegalArgumentException("moduleStart is outside input");
         }
@@ -38,8 +44,27 @@ public final class ResumableKosinskiDecoder {
         readDescriptor();
     }
 
+    private ResumableKosinskiDecoder(KosinskiReader.ReadByteFunction window, int limit,
+                                    int moduleStart) throws IOException {
+        this.input = null;
+        this.inspectionWindow = window;
+        this.inputLimit = limit;
+        this.moduleStart = moduleStart;
+        this.readPosition = moduleStart;
+        readDescriptor();
+    }
+
+    static DecoderStepResult inspect(KosinskiReader.ReadByteFunction window, int limit,
+                                     int moduleStart) throws IOException {
+        // Every command consumes at least one byte from this int-sized window.
+        // A single step must therefore reach a terminator or throw.
+        return new ResumableKosinskiDecoder(window, limit, moduleStart).step(Integer.MAX_VALUE);
+    }
+
     private ResumableKosinskiDecoder(DecoderSnapshot snapshot) {
+        this.inspectionWindow = null;
         this.input = snapshot.input();
+        this.inputLimit = input.length;
         this.moduleStart = snapshot.moduleStart();
         this.readPosition = snapshot.readPosition();
         this.descriptor = snapshot.descriptor();
@@ -152,13 +177,18 @@ public final class ResumableKosinskiDecoder {
             distance = 0x100 - readByte();
         }
 
+        // The first byte must exist. Overlapping copies can then use bytes
+        // they just produced, and their contents never affect later commands.
+        if (distance > outputSize) {
+            throw new IOException("Kosinski backreference precedes output");
+        }
+        if (inspectionWindow != null) {
+            checkOutputLimit(count);
+            outputSize += count;
+            return;
+        }
         for (int i = 0; i < count; i++) {
-            int source = outputSize - distance;
-            if (source < 0) {
-                throw new IOException("Kosinski backreference precedes output");
-            }
-            byte value = output[source];
-            writeByte(value & 0xFF);
+            writeByte(output[outputSize - distance] & 0xFF);
         }
     }
 
@@ -180,16 +210,25 @@ public final class ResumableKosinskiDecoder {
     }
 
     private int readByte() throws IOException {
-        if (readPosition >= input.length) {
+        if (readPosition >= inputLimit) {
             throw new IOException("Unexpected end of Kosinski module");
         }
-        return input[readPosition++] & 0xFF;
+        int position = readPosition++;
+        return inspectionWindow == null ? input[position] & 0xFF : inspectionWindow.read(position);
+    }
+
+    private void checkOutputLimit(int count) throws IOException {
+        if (outputSize + count > MAX_OUTPUT_SIZE) {
+            throw new IOException(
+                    "Kosinski decompression exceeded maximum output size");
+        }
     }
 
     private void writeByte(int value) throws IOException {
-        if (outputSize >= MAX_OUTPUT_SIZE) {
-            throw new IOException(
-                    "Kosinski decompression exceeded maximum output size");
+        checkOutputLimit(1);
+        if (inspectionWindow != null) {
+            outputSize++;
+            return;
         }
         if (outputSize == output.length) {
             output = Arrays.copyOf(output,

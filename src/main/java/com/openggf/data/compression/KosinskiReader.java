@@ -39,6 +39,12 @@ public class KosinskiReader {
                 decoder.compressedBytesConsumed(), decoder.output().length);
     }
 
+    /** The window begins at the first descriptor and ends at the ROM boundary. */
+    static StandardArchiveInfo inspectStandard(int limit, ReadByteFunction input) throws IOException {
+        DecoderStepResult result = ResumableKosinskiDecoder.inspect(input, limit, 0);
+        return new StandardArchiveInfo(result.compressedBytesConsumed(), result.bytesProduced());
+    }
+
     /**
      * Decompresses data from the given ReadableByteChannel using the Kosinski algorithm.
      * This method is thread-safe and statically callable.
@@ -199,8 +205,7 @@ public class KosinskiReader {
         if (address < 0 || address + 2 > reader.size()) {
             throw new IOException("Not enough data for Kosinski Moduled header");
         }
-        int encoded = reader.readU16BE(address);
-        int fullSize = encoded == 0xA000 ? 0x8000 : encoded;
+        int fullSize = decodeModuledSize(reader.readU16BE(address));
         return decompressModuled(fullSize, address, reader.size(), reader::readU8);
     }
 
@@ -250,23 +255,41 @@ public class KosinskiReader {
      */
     public static ModuledArchiveInfo inspectModuled(byte[] data, int offset)
             throws IOException {
-        int fullSize = decodeModuledSize(data, offset);
-        if (fullSize == 0) {
-            return new ModuledArchiveInfo(2, 0, 0);
-        }
-        int moduleCount = (fullSize + KOSM_MODULE_SIZE - 1) / KOSM_MODULE_SIZE;
-        int pos = offset + 2;
-        for (int module = 0; module < moduleCount; module++) {
+        return inspectModuled(decodeModuledSize(data, offset), offset, data.length, pos -> {
             ResumableKosinskiDecoder decoder =
                     new ResumableKosinskiDecoder(data, pos);
             while (!decoder.complete()) {
                 decoder.step(256);
             }
-            pos += decoder.compressedBytesConsumed();
+            return decoder.compressedBytesConsumed();
+        });
+    }
+
+    /** The queue's inspection limit includes the two-byte header. */
+    static ModuledArchiveInfo inspectModuled(int limit, ReadByteFunction input) throws IOException {
+        if (limit < 2) {
+            throw new IOException("Not enough data for Kosinski Moduled header");
+        }
+        int fullSize = decodeModuledSize((input.read(0) << 8) | input.read(1));
+        return inspectModuled(fullSize, 0, limit,
+                pos -> ResumableKosinskiDecoder.inspect(input, limit, pos).compressedBytesConsumed());
+    }
+
+    @FunctionalInterface
+    private interface ModuleInspector {
+        int compressedLength(int start) throws IOException;
+    }
+
+    private static ModuledArchiveInfo inspectModuled(int fullSize, int offset, int limit,
+                                                     ModuleInspector inspector) throws IOException {
+        int moduleCount = (fullSize + KOSM_MODULE_SIZE - 1) / KOSM_MODULE_SIZE;
+        int pos = offset + 2;
+        for (int module = 0; module < moduleCount; module++) {
+            pos += inspector.compressedLength(pos);
             if (module + 1 < moduleCount) {
                 int relative = pos - (offset + 2);
                 pos = offset + 2 + ((relative + 0xF) & ~0xF);
-                if (pos > data.length) {
+                if (pos > limit) {
                     throw new IOException(
                             "Unexpected end of Kosinski Moduled alignment");
                 }
@@ -283,8 +306,10 @@ public class KosinskiReader {
         if (offset < 0 || offset + 2 > data.length) {
             throw new IOException("Not enough data for Kosinski Moduled header");
         }
-        int encoded = ((data[offset] & 0xFF) << 8)
-                | (data[offset + 1] & 0xFF);
+        return decodeModuledSize(((data[offset] & 0xFF) << 8) | (data[offset + 1] & 0xFF));
+    }
+
+    private static int decodeModuledSize(int encoded) {
         // The original Queue_Kos_Module treats the wrapped $A000 header as
         // $8000 bytes before deriving the module count.
         return encoded == 0xA000 ? 0x8000 : encoded;
@@ -317,7 +342,7 @@ public class KosinskiReader {
     }
 
     @FunctionalInterface
-    private interface ReadByteFunction {
+    interface ReadByteFunction {
         int read(int position) throws IOException;
     }
 
