@@ -68,7 +68,9 @@ public final class Plates {
         int textColour = parked ? TEXT_PARKED : TEXT;
         for (int i = 0; i < display.length(); i++) {
             char c = display.charAt(i);
-            boolean skipped = Prompt.skipped(c, punctuation);
+            // Prompt.of also strips leading/trailing spaces and folds runs after punctuation removal.
+            boolean skipped = Prompt.skipped(c, punctuation) || (c == ' '
+                    && (typedIndex >= prompt.typed().length() || prompt.typed().charAt(typedIndex) != ' '));
             int colour;
             if (skipped) {
                 colour = DIM;
