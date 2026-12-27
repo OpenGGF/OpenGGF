@@ -42,6 +42,9 @@ under the matching area heading; see the
 - **Sonic 3 & Knuckles** Competition arenas now start in Time Attack and
   LAN races with Native widescreen drawing. Starting a race from the
   game's own Competition menu also works again.
+- **Sonic 3 & Knuckles** can start a new act after you leave a demo while
+  enemy art is still loading. The previous act could fill the queue and
+  crash the game at the next title card.
 
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
@@ -66,7 +69,9 @@ under the matching area heading; see the
   also clears followers left over from the previous team.
 - **Saves and custom campaigns** keep your original slot if its zone is
   unavailable. Campaigns can save past the third act, start from Data Select
-  in Sonic 1 and advance after results in Sonic 3 & Knuckles.
+  in Sonic 1 and resume at the next act after results in Sonic 3 & Knuckles.
+- **Mutators** keep your existing preferences file if it cannot be read.
+  Changes still work for the current session.
 - **Time Attack** can race your 0.7 act ghosts again. Beat your old time and
   the original goes into an archive beside the new record. Damaged or newer
   ghosts are also kept there so you can carry on saving best times.
@@ -95,12 +100,17 @@ under the matching area heading; see the
   passing a goal clears any time travel you had armed.
 - **Boss Rush:** after a runway arrival, the left side of the Casino Night and
   Chemical Plant arenas is whole again. The flat runway ground no longer
-  replaces the bowl, wall and pinball pieces for the whole fight.
+  replaces the bowl, wall and pinball pieces for the whole fight. The floor
+  stays under you if you reach the Casino Night capsule before Eggman leaves.
 - **Boss Rush:** after the Ice Cap, Mushroom Hill and Sandopolis act 2 bosses, the
   Egg Capsule no longer appears on the way to the next boss and then vanishes.
   Boss Rush acts never show their capsule now.
-- **Time Attack** keeps unreadable settings intact and recovers the latest retry key from older installations. Back cancels key capture, and leaving a solo run no longer triggers a retry. The room browser handles quick page changes, and the race display keeps distant runners and long lap lists visible.
-- **Boss Rush** protects custom routes when their file cannot be read and keeps save warnings visible on the results screen.
+- **Time Attack and Boss Rush** save new settings and custom routes separately
+  if the original file is damaged or too large to read. Your next edit can
+  replace a damaged recovery file without touching the original. Removing
+  the original keeps your recovered settings and routes available.
+- **Time Attack** recovers the latest retry key from older installations. Back cancels key capture, and leaving a solo run no longer triggers a retry. The room browser handles quick page changes, and the race display keeps distant runners and long lap lists visible.
+- **Boss Rush** keeps save warnings visible on the results screen.
 - **Sonic 2 with a borrowed game:** the first title screen demo and **2 PLAYER VS**
   no longer crash when **Borrow from** is set. The demo starts by itself if you
   leave the title screen alone, so waiting there was enough to crash 0.8. These
@@ -179,6 +189,7 @@ under the matching area heading; see the
   sprites, signposts and HUDs.
 - **Second Strike** uses the requested ROM, character and partner when creating a launch profile.
 - **The Typing of the Hedgehog** protects unreadable profiles and keeps your score when a result cannot be written. Endless remains endless after a retry, and the pause menu respects arrow keys after typing. A wrong pillar answer no longer blocks the next attack. Word highlights, rescue scores, menu clicks and the custom dictionary path now match what you type, earn or select.
+- **The Typing of the Hedgehog** keeps your score if the result or profile fails to save. If the profile is damaged, it saves progress separately and brings those scores back when you restore the original. A temporary read failure keeps results waiting for the next visit. Endless remains endless after a retry, and the pause menu respects arrow keys after typing.
 - **Starfall Frontier** keeps saves made just as enemies fall and preserves backup data after a read error. Menu and toolbar clicks now follow the displayed controls. Treasure rooms no longer bury shrines.
 - **Eggman’s Sky** recovers expeditions with a stranded Starpost, saves your current position, and leaves cargo that does not fit at the wreck. Failed saves keep the menu open for another try.
 - **Slay the Robotnik** no longer crashes when you land on the boss at the end of an act.

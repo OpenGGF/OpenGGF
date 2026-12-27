@@ -661,6 +661,13 @@ public final class S3kKosModuleQueue {
     void resetForMissingSnapshot() {
         descriptors.clear();
         submissionDiagnostics.clear();
+        deferChildSubmissionForHeldLoopTail = false;
+        deferFirstChildForLateProducer = false;
+        carryDeferredChildSubmissionForHeldLoopTail = false;
+        heldLoopTailClosure = false;
+        deferredChildSubmissionForNextLoop = false;
+        deferredChildSubmissionReady = false;
+        deferChildSubmissionAfterHeldAdmission = false;
         freshLevelHandoffHandles.clear();
     }
 

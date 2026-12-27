@@ -25,6 +25,7 @@ import com.openggf.mods.ModStateSaveResult;
 import com.openggf.mods.code.ModFaultBoundary;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -59,6 +60,19 @@ class TestMutatorWorldServices {
         SessionManager.clear();
         if (previousRoot == null) System.clearProperty("openggf.saveRoot");
         else System.setProperty("openggf.saveRoot", previousRoot);
+    }
+
+    @Test
+    void editingTheSessionDoesNotReplaceUnreadablePreferences() throws java.io.IOException {
+        var file = java.nio.file.Files.createDirectories(root.resolve("mutators"))
+                .resolve("mutator-preferences-s1.json");
+        String damaged = "{\"version\":1,";
+        java.nio.file.Files.writeString(file, damaged);
+        var owner = fixture("s1").owner();
+        assertFalse(owner.saveError.isBlank());
+        owner.state.requestEnabled("fixture:heads", true);
+        assertFalse(owner.save());
+        assertEquals(damaged, java.nio.file.Files.readString(file));
     }
 
     @ParameterizedTest @ValueSource(strings={"s1", "s2", "s3k"})
