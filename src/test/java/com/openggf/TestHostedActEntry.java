@@ -27,6 +27,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_START;
+import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
+import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 class TestHostedActEntry extends BossRushSceneFixture {
     private RunHandle handle;
@@ -63,10 +66,14 @@ class TestHostedActEntry extends BossRushSceneFixture {
         boot(true, List.of(game));
         var spec = LobbyAreas.runSpec(LobbyAreas.forGame(game), "sonic");
         class Lobby implements ModScene {
-            int presses, updates, steps;
+            int presses, confirms, updates, steps;
             @Override public void enter(SceneContext ctx) {
                 handle = ctx.gameplay().launchBehind(spec, new RunHost() {
-                    @Override public void onLevelReady(RunLevelStart start) { ready = true; }
+                    @Override public void onLevelReady(RunLevelStart start) {
+                        ready = true;
+                        // Enter arrives during the launch tick, before the title card takes over.
+                        input.handleKeyEvent(SceneKeys.ENTER, GLFW_PRESS);
+                    }
                     @Override public boolean admitStep(RunInput input) { steps++; return true; }
                 });
                 handle.holdControls(true);
@@ -75,17 +82,36 @@ class TestHostedActEntry extends BossRushSceneFixture {
             @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
             @Override public void update(SceneContext ctx) {
                 updates++;
-                if (ViewInput.of(ctx).down()) presses++;
+                var menu = ViewInput.of(ctx);
+                if (menu.down()) presses++;
+                if (menu.accept()) confirms++;
             }
         }
         var lobby = new Lobby();
         launch(lobby, () -> ready);
         assertEquals(GameMode.TITLE_CARD, loop.getCurrentGameMode());
-        int updates = lobby.updates;
         int steps = lobby.steps;
-        input.handleKeyEvent(SceneKeys.DOWN, org.lwjgl.glfw.GLFW.GLFW_PRESS);
         tick();
-        input.handleKeyEvent(SceneKeys.DOWN, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+        assertFalse(loop.isPaused(), "Enter during loading");
+        input.handleKeyEvent(SceneKeys.ENTER, GLFW_RELEASE);
+        tick();
+        assertEquals(1, lobby.confirms, "one confirmation across the load boundary");
+
+        input.handleKeyEvent(SceneKeys.ENTER, GLFW_PRESS);
+        tick();
+        assertFalse(loop.isPaused(), "Enter during title card");
+        input.handleKeyEvent(SceneKeys.ENTER, GLFW_RELEASE);
+        tick();
+        assertEquals(2, lobby.confirms, "one keyboard confirmation");
+
+        pressPad(GLFW_GAMEPAD_BUTTON_START);
+        assertFalse(loop.isPaused(), "Start during title card");
+        assertEquals(3, lobby.confirms, "one gamepad confirmation");
+
+        int updates = lobby.updates;
+        input.handleKeyEvent(SceneKeys.DOWN, GLFW_PRESS);
+        tick();
+        input.handleKeyEvent(SceneKeys.DOWN, GLFW_RELEASE);
         tick();
         assertEquals(GameMode.TITLE_CARD, loop.getCurrentGameMode());
         assertEquals(steps, lobby.steps, "reading menu input cannot admit an act step");

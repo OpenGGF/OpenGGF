@@ -173,7 +173,12 @@ final class HostedRunController {
                 || spec.policy().deathRestart() == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT);
     }
 
+    private boolean menuHoldsControls() {
+        return host != null && overlay != null && controlsHeld;
+    }
+
     boolean ownsStart(com.openggf.game.GameMode mode) {
+        if (mode == com.openggf.game.GameMode.TITLE_CARD) return menuHoldsControls();
         return host != null && (mode == com.openggf.game.GameMode.LEVEL || mode == com.openggf.game.GameMode.COMPETITION)
                 && (overlay != null || spec.kind() == com.openggf.mods.run.TrackKind.ARENA || spec.policy().deathRestart()
                 == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT);
@@ -458,7 +463,7 @@ final class HostedRunController {
 
     /** A menu holding the controls can still read them while a title card blocks act steps. */
     void updateMenuDuringTitleCard(InputHandler input) {
-        if (controlsHeld && overlay != null && leaveReason == null) {
+        if (menuHoldsControls() && leaveReason == null) {
             guarded(() -> overlay.update(input));
         }
     }
