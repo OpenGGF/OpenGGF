@@ -769,7 +769,8 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
     }
 
     private void moveTowardTarget() {
-        state.yVel = bossCountdown - state.y < 0 ? -0x80 : 0x80;
+        // Obj55_MoveTowardTarget (s2.asm:68786-68796) uses Boss_Y_pos before wind.
+        state.yVel = bossCountdown < (state.yFixed >> 16) ? -0x80 : 0x80;
     }
 
     private void spawnLaser() {

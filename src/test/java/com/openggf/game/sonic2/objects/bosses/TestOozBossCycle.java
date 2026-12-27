@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects.bosses;
 
+import com.openggf.game.GameRng;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
@@ -37,5 +38,20 @@ class TestOozBossCycle {
         assertEquals(0x0D, wave.getMainFrameForTesting());
         wave.update(34, null);
         assertEquals(true, wave.isDestroyed());
+    }
+
+    @Test
+    void firstShotAtBaseHeightMovesDownDespitePositiveWind() {
+        var boss = new Sonic2OOZBossInstance(new ObjectSpawn(
+                0x2940, 0x2D0, Sonic2ObjectIds.OOZ_BOSS, 0, 0, false, 0));
+        boss.setServices(new TestObjectServices().withRng(new GameRng(GameRng.Flavour.S1_S2, 1)));
+        for (int tick = 0; tick < 900; tick++) {
+            boss.update(tick, null);
+            if (boss.getMainFrameForTesting() == 6) {
+                assertEquals(0x241, boss.getState().yFixed >> 16);
+                return;
+            }
+        }
+        throw new AssertionError("Gun never fired");
     }
 }
