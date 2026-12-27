@@ -178,6 +178,35 @@ class TestEditorSaveManager {
         assertTrue(MutableLevel.snapshot(loaded).modifiedMapCellsSinceBaseline().isEmpty());
     }
 
+    /** Two programs start from the same act, and one saves while the other does not know of it. */
+    @Test
+    void aSaveLeavesAloneWhatSomebodyElseHasSaved() throws Exception {
+        var encoding = new CommonObjectPlacementEncoding();
+        var here = new EditorSaveManager(tempDir);
+        var there = new EditorSaveManager(tempDir);
+        var mine = createMutableLevel();
+        var theirs = createMutableLevel();
+        assertEquals(EditorSaveManager.ApplyResult.NONE, here.tryApplyEdits(GameId.S2, encoding, 4, 0, mine));
+        assertEquals(EditorSaveManager.ApplyResult.NONE, there.tryApplyEdits(GameId.S2, encoding, 4, 0, theirs));
+        theirs.setBlockInMap(0, 1, 1, 1);
+        Path file = there.save(GameId.S2, encoding, 4, 0, theirs).file();
+        String saved = Files.readString(file);
+
+        mine.setBlockInMap(0, 2, 1, 2);
+        assertThrows(com.openggf.editor.project.ProjectChangedException.class, () -> here.save(GameId.S2, encoding, 4, 0, mine));
+        assertEquals(saved, Files.readString(file));
+        assertTrue(mine.isModifiedSinceLastSave());
+        try (var files = Files.list(file.getParent())) { assertEquals(List.of(file), files.toList()); }
+
+        var reopened = createMutableLevel();
+        assertEquals(EditorSaveManager.ApplyResult.APPLIED, here.tryApplyEdits(GameId.S2, encoding, 4, 0, reopened));
+        reopened.setBlockInMap(0, 2, 1, 2);
+        here.save(GameId.S2, encoding, 4, 0, reopened);
+        reopened.setBlockInMap(0, 2, 1, 1);
+        here.save(GameId.S2, encoding, 4, 0, reopened);
+        assertThrows(com.openggf.editor.project.ProjectChangedException.class, () -> there.save(GameId.S2, encoding, 4, 0, theirs));
+    }
+
     @Test
     void missingFileReturnsNone() {
         EditorSaveManager manager = new EditorSaveManager(tempDir);
@@ -340,11 +369,13 @@ class TestEditorSaveManager {
 
     @Test
     void saveUsesAtomicMoveFallbackWhenFilesystemDoesNotSupportIt() throws Exception {
-        String source = Files.readString(Path.of("src/main/java/com/openggf/editor/persistence/EditorSaveManager.java"));
+        assertTrue(Files.readString(Path.of("src/main/java/com/openggf/editor/persistence/EditorSaveManager.java"))
+                .contains("AtomicFiles.replace(tmp, file);"), "editor saves must go through the shared atomic replacement");
+        String source = Files.readString(Path.of("src/main/java/com/openggf/editor/project/AtomicFiles.java"));
 
         assertTrue(source.contains("catch (AtomicMoveNotSupportedException"),
                 "editor saves must retry without ATOMIC_MOVE on filesystems that do not support it");
-        assertTrue(source.contains("Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);"),
+        assertTrue(source.contains("Files.move(finished, target, StandardCopyOption.REPLACE_EXISTING);"),
                 "fallback move must still replace the target save file");
     }
 

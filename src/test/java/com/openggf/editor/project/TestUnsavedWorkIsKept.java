@@ -83,6 +83,33 @@ class TestUnsavedWorkIsKept {
         assertEquals(List.of(EditorProjectWorkspace.Adoption.FRESH), made);
     }
 
+    /** Another program has saved this act since it was opened here. */
+    @Test
+    void anActThatSomebodyElseHasSavedIsLeftAlone() throws Exception {
+        editGreenHill();
+        Path file = new EditorSaveManager(temporary.resolve("legacy-sidecars")).editPath(GameId.S1, 0, 0);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "somebody's work");
+        String changed = UiMessages.text("editor.welcome.save.changed", java.util.Map.of("file", file.getFileName().toString()));
+
+        projects.requestQuit(() -> fail("Nothing has been saved"));
+        projects.menu().runAction(1);
+        assertEquals(changed, projects.menu().error());
+        projects.menu().close();
+        studio.host().saveProject();
+        assertEquals(changed, projects.menu().error(), "A save that did nothing says so");
+        assertEquals("somebody's work", Files.readString(file));
+        assertTrue(editor().currentLevel().isModifiedSinceLastSave());
+
+        Files.delete(file);
+        projects.menu().close();
+        studio.host().saveProject();
+        assertFalse(editor().currentLevel().isModifiedSinceLastSave());
+        editor().placeBlock(0, 1, 0, 1);
+        studio.host().saveProject();
+        assertFalse(editor().currentLevel().isModifiedSinceLastSave(), "Its own file is no change from outside");
+    }
+
     /** A copy of Emerald Hill is whole but for the objects that only work in another stage, which a creator can still place. */
     @Test
     void makingAProjectAsksBeforeItLeavesAPlacedObjectBehind() throws Exception {

@@ -501,9 +501,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public boolean nativeLayoutModified() {
 				return hasUnsavedNativeEditorEdits();
 			}
-			public void saveNativeLayout() throws IOException {
-				if (!saveCurrentEditorLevel()) throw new IOException("Native edits could not be saved. Check the editor save directory.");
-			}
+			public void saveNativeLayout() throws IOException { saveNativeEditorLevel(); }
 			public void cloneNativeLayout() throws IOException {
 				var world = SessionManager.getCurrentWorldSession();
 				editorProjects.adoptLoadedLevel(world.getGameModule(), levelEditorController.currentLevel(),
@@ -2583,24 +2581,25 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			try { editorProjects.save(); return true; }
 			catch (RuntimeException failure) { reportEditorProjectFailure(failure); return false; }
 		}
+		try { saveNativeEditorLevel(); return true; }
+		catch (IOException failure) { reportEditorProjectFailure(failure); return false; }
+	}
+
+	private void saveNativeEditorLevel() throws IOException {
 		MutableLevel mutableLevel = levelEditorController.currentLevel();
-		if (mutableLevel == null) {
-			return true;
-		}
 		com.openggf.game.session.WorldSession worldSession = SessionManager.getCurrentWorldSession();
-		if (worldSession == null) {
-			return true;
-		}
+		if (mutableLevel == null || worldSession == null) return;
 		GameModule module = worldSession.getGameModule();
 		try {
 			EditorSaveManager.SaveResult save = editorSaveManager.save(
 					module.getGameId(), module.getObjectPlacementEncoding(),
 					worldSession.getCurrentZone(), worldSession.getCurrentAct(), mutableLevel);
 			levelEditorController.setPersistenceStatus(save.persistenceStatus());
-			return true;
+		} catch (com.openggf.editor.project.ProjectChangedException changed) {
+			throw changed;
 		} catch (IOException e) {
 			LOGGER.warning("Failed to save editor edits: " + e.getMessage());
-			return false;
+			throw new IOException("Native edits could not be saved. Check the editor save directory.", e);
 		}
 	}
 

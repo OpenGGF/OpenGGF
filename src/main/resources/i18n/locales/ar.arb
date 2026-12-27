@@ -40588,6 +40588,7 @@
   "editor.welcome.save.changed_title": "لم يُحفظ بعد",
   "editor.welcome.save.changed": "تغيّر الملف {file} في مكان آخر، لذلك تُرك كما هو.",
   "editor.welcome.save.open_changed": "فتح الملف المعدّل",
+  "editor.welcome.save.no_version": "لا يمكن إبقاء الملف القديم {file} ضمن النسخ المحفوظة، لذلك لم يُستبدل. تأكد من وجود مساحة فارغة، أو احفظ تغييراتك باسم جديد.",
   "editor.welcome.versions.initial": "أول نسخة محفوظة",
   "@editor.welcome.versions.initial": {
     "x-openggf": {
@@ -46230,6 +46231,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "07b36df0b1f3854b980abfa34003da6a9cf3f6c2d84b270c705386ca56a9d833",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.no_version": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "c6eb2bcb6b50d13d1610cef8ad9af1d471453a64b0a394558e8d5ad992fa8bc8",
       "reviewed": false
     }
   }

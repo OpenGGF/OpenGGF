@@ -67,6 +67,8 @@ loops.
 
 - `Ctrl+S` saves terrain, object and ring edits. Saving again keeps the earlier ones.
   Put a block, chunk or map cell back to its original value to drop it from the save.
+- If another editor has saved the level since you loaded it, your save leaves that file
+  alone and says so. Clone the layout as a project to keep your changes.
 - Changes that the game makes to the terrain while you play stay out of the file.
 - Palettes are read-only. For palettes, imported art and project settings, make a
   project.
@@ -368,8 +370,8 @@ An `.ogfproject` holds the whole working document: art, both layers, collision, 
 objects, rings, sprites, looks, music, settings and campaign order. It can be up to
 64 MiB. It is separate from your ROMs and your game saves.
 
-- A save is checked before it replaces the old file. If it fails, the old file stays and
-  your level stays open.
+- A save is checked before it replaces the old file, and the old file goes under **Saved
+  versions** first. If either fails, the old file stays and your level stays open.
 - A damaged file, or one from a newer version, gives an error and isn't changed.
 - Undoing back to the last save clears the unsaved mark.
 - If a mod that supplies an object or a track is missing, the project remembers it. Turn
@@ -384,7 +386,8 @@ objects, rings, sprites, looks, music, settings and campaign order. It can be up
   your save asks for a new name. Editors tell each other through an empty file called
   `.openggf-in-use` in the project's folder. This doesn't work in every folder, such as
   some network drives. Your saves are compared either way.
-- Each open level has its own recovery copy, which no other level writes to.
+- Each project or scene with unsaved changes has its own recovery copy, which no other one
+  writes to.
 - If you make a project from a level you've changed and some of it can't come along, the
   editor first asks whether to save the level.
 - Stageplay scenes you haven't saved get recovery copies too. Stageplay offers them the next

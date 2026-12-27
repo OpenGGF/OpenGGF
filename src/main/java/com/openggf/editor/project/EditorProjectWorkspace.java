@@ -12,6 +12,7 @@ import com.openggf.editor.FileDialogs;
 import com.openggf.editor.EditorCommand;
 import com.openggf.editor.EditorCommandPalette;
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.editor.share.ShareUserMessages;
 import com.openggf.editor.welcome.EditorGuidedTour;
 import com.openggf.editor.welcome.EditorLevelCheckScreen;
 import com.openggf.editor.welcome.EditorStarterTemplates;
@@ -99,7 +100,7 @@ public final class EditorProjectWorkspace {
                 if (onReady != null) onReady.run();
                 return true;
             } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
-                if (onError != null) onError.accept(com.openggf.editor.share.ShareUserMessages.toUserMessage(failure));
+                if (onError != null) onError.accept(ShareUserMessages.toUserMessage(failure));
                 return true;
             }
         }
@@ -1257,7 +1258,7 @@ public final class EditorProjectWorkspace {
     }
 
     /** What a creator who is asked about {@code file} says yes or no to. */
-    private static String revision(Path file) {
+    static String revision(Path file) {
         try { return EditorProjectStore.revision(file); }
         catch (IOException unreadable) { return null; }
     }
@@ -1278,9 +1279,9 @@ public final class EditorProjectWorkspace {
         }
         menu.showForm(UiMessages.text("editor.editor_project_workspace.save_project_as_1nvrvuk"), List.of(path("path", UiMessages.text("editor.editor_project_workspace.project_file_hacc3n"), initial)), UiMessages.text("editor.editor_project_workspace.save_1j2ql"), values -> {
             Path target = projectPath(values.get("path"));
-            boolean own = current.ownsFile(target);
-            if (Files.exists(target) && !own && !menu.mayReplace(target)) promptReplace(target, current, next);
-            else persist(target, current, own ? current.revision() : menu.mayReplace(target) ? revision(target) : null, next);
+            String replacing = current.ownsFile(target) ? current.revision() : menu.agreedRevision(target);
+            if (Files.exists(target) && replacing == null) promptReplace(target, current, next);
+            else persist(target, current, replacing, next);
         });
         menu.setFileChoice("path", FileDialogs.Kind.SAVE, UiMessages.text("editor.desktop.files.projects"), "ogfproject");
         menu.chooseNow("path");
@@ -1622,7 +1623,7 @@ public final class EditorProjectWorkspace {
         try { action.run(); }
         catch (IOException failure) {
             LOGGER.warning("Project workspace I/O failure (" + errorKey + "): " + failure.getMessage());
-            throw new IllegalStateException(failure instanceof ProjectChangedException ? failure.getMessage() : friendlyWelcomeError(errorKey), failure);
+            throw new IllegalStateException(failure instanceof ShareUserMessages.UserFacingIOException ? failure.getMessage() : friendlyWelcomeError(errorKey), failure);
         }
     }
 

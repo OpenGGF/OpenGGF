@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 
 import static com.openggf.editor.stageplay.StageplayWorkspace.Action.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -48,6 +49,13 @@ class TestSceneRecovery {
         assertEquals(count, kept().size());
         return kept();
     }
+
+    private void eventually(String... names) throws InterruptedException {
+        for (int wait = 0; wait < 500 && !names().equals(Set.of(names)); wait++) Thread.sleep(10);
+        assertEquals(Set.of(names), names());
+    }
+
+    private Set<String> names() { return kept().stream().map(SceneRecovery.Copy::name).collect(java.util.stream.Collectors.toSet()); }
 
     private static void choose(StageplayWorkspace workspace, int row) {
         var input = new InputHandler();
@@ -121,6 +129,70 @@ class TestSceneRecovery {
         var third = session();
         choose(third, 2); // Delete.
         eventually(0);
+    }
+
+    /** Two editors, and the second brings back what the first still has open. */
+    @Test
+    void aSceneThatWasBroughtBackDoesNotTakeOverItsCopy() throws Exception {
+        var first = session();
+        rename(first, "Chase");
+        first.keepCopy(1_000);
+        eventually(1);
+        var second = session();
+        choose(second, 0);
+        rename(first, "Chase, longer");
+        first.keepCopy(1_000 + StageplayWorkspace.RECOVERY_INTERVAL);
+        eventually("Chase, longer");
+        rename(second, "Chase, shorter");
+        second.keepCopy(2_000);
+        eventually("Chase, longer", "Chase, shorter");
+        second.saveTo(projects.resolve("mine.stageplay"));
+        eventually("Chase, longer");
+    }
+
+    @Test
+    void theCopyOfASceneThatWasBroughtBackGivesWayToTheNextOne() throws Exception {
+        var first = session();
+        rename(first, "Chase");
+        first.keepCopy(1_000);
+        String id = eventually(1).getFirst().id();
+        var second = session();
+        choose(second, 0);
+        rename(second, "Chase, shorter");
+        assertEquals(id, kept().getFirst().id(), "It stays until there is another");
+        second.keepCopy(2_000);
+        eventually("Chase, shorter");
+        second.saveTo(projects.resolve("mine.stageplay"));
+        eventually(0);
+        first.keepCopy(1_000 + StageplayWorkspace.RECOVERY_INTERVAL);
+        eventually("Chase"); // Nothing has changed in the first, but its copy is gone.
+    }
+
+    @Test
+    void deletingWhatIsOfferedLeavesWhatWasWrittenSince() throws Exception {
+        var first = session();
+        rename(first, "Chase");
+        first.keepCopy(1_000);
+        eventually(1);
+        var second = session();
+        rename(first, "Chase, longer");
+        first.keepCopy(1_000 + StageplayWorkspace.RECOVERY_INTERVAL);
+        eventually("Chase, longer");
+        choose(second, 2); // Delete.
+        rename(second, "Finale");
+        second.keepCopy(2_000);
+        eventually("Chase, longer", "Finale");
+    }
+
+    @Test
+    void aCopyThatCouldNotBeWrittenIsTriedAgain() throws Exception {
+        var workspace = session();
+        Files.writeString(copies, "no folder can be made here");
+        rename(workspace, "Chase");
+        assertFalse(workspace.rescue());
+        Files.delete(copies);
+        workspace.keepCopy(System.currentTimeMillis() + StageplayWorkspace.RECOVERY_INTERVAL);
+        eventually("Chase");
     }
 
     @Test

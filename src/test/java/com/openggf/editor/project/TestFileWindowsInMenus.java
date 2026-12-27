@@ -118,6 +118,8 @@ class TestFileWindowsInMenus {
         assertFalse(menu.mayReplace(saved));
         windows.choose(saved);
         assertTrue(menu.mayReplace(saved), "The window has already asked");
+        Files.writeString(saved, "somebody's new work");
+        assertFalse(menu.mayReplace(saved), "It asked about something else");
         menu.editField("path");
         windows.choose(saved, false);
         assertFalse(menu.mayReplace(saved), "This file has appeared since the window closed");

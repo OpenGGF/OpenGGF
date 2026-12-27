@@ -40642,6 +40642,7 @@
   "editor.welcome.save.changed_title": "还没有保存",
   "editor.welcome.save.changed": "{file} 已在别处更改，因此保持原样。",
   "editor.welcome.save.open_changed": "打开更改后的文件",
+  "editor.welcome.save.no_version": "旧的 {file} 无法保留到“历史版本”里，因此没有替换它。请检查磁盘空间，或换个新名字保存更改。",
   "editor.welcome.versions.initial": "首次保存",
   "@editor.welcome.versions.initial": {
     "x-openggf": {
@@ -46228,6 +46229,13 @@
     "x-openggf": {
       "origin": "claude-opus-5-6",
       "sourceHash": "07b36df0b1f3854b980abfa34003da6a9cf3f6c2d84b270c705386ca56a9d833",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.no_version": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "c6eb2bcb6b50d13d1610cef8ad9af1d471453a64b0a394558e8d5ad992fa8bc8",
       "reviewed": false
     }
   }

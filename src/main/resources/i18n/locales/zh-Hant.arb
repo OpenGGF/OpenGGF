@@ -40642,6 +40642,7 @@
   "editor.welcome.save.changed_title": "還沒有儲存",
   "editor.welcome.save.changed": "{file} 已在別處變更，因此保持原樣。",
   "editor.welcome.save.open_changed": "開啟變更後的檔案",
+  "editor.welcome.save.no_version": "原本的 {file} 無法留在「版本紀錄」裡，因此沒有取代它。請檢查磁碟空間，或改用新名稱儲存變更。",
   "editor.welcome.versions.initial": "第一次存檔",
   "@editor.welcome.versions.initial": {
     "x-openggf": {
@@ -46228,6 +46229,13 @@
     "x-openggf": {
       "origin": "claude-opus-5-6",
       "sourceHash": "07b36df0b1f3854b980abfa34003da6a9cf3f6c2d84b270c705386ca56a9d833",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.no_version": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "c6eb2bcb6b50d13d1610cef8ad9af1d471453a64b0a394558e8d5ad992fa8bc8",
       "reviewed": false
     }
   }

@@ -310,6 +310,16 @@
   "@editor.welcome.save.open_changed": {
     "description": "Choice on the Not saved yet page: gives up the creator's unsaved changes and opens the project file as somebody else has left it. A note under it says that unsaved changes are lost"
   },
+  "editor.welcome.save.no_version": "The old {file} can't be kept under Saved versions, so it wasn't replaced. Check that there is free space, or save your changes under a new name.",
+  "@editor.welcome.save.no_version": {
+    "description": "Error when a project can't be saved because the file it would replace could not first be copied to the Saved versions page, for example on a full disk. The old file is untouched and the creator's changes are still open",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "emerald-run.ogfproject"
+      }
+    }
+  },
   "editor.welcome.versions.initial": "First saved copy",
   "@editor.welcome.versions.initial": {
     "description": "Change summary on the earliest saved version in Saved versions"

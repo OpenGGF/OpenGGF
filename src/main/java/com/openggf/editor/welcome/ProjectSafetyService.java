@@ -7,7 +7,9 @@ import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMedia;
 import com.openggf.editor.project.EditorProjectMetadata;
 import com.openggf.editor.project.EditorProjectStore;
+import com.openggf.editor.share.ShareUserMessages;
 import com.openggf.game.GameId;
+import com.openggf.i18n.UiMessages;
 import com.openggf.level.Level;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.creation.CreationDefinition;
@@ -19,6 +21,7 @@ import com.openggf.serialization.EngineMappers;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -65,6 +68,7 @@ public final class ProjectSafetyService implements AutoCloseable {
 
     public enum Reason { PERIODIC, PRE_PLAYTEST }
 
+    /** @param revision what the copy held when it was listed ({@link EditorProjectStore#revision}) */
     public record RecoveryInfo(
             String slotId,
             String projectName,
@@ -73,7 +77,8 @@ public final class ProjectSafetyService implements AutoCloseable {
             long savedAtMillis,
             Reason reason,
             Path projectFile,
-            Path thumbnailFile
+            Path thumbnailFile,
+            String revision
     ) { }
 
     public record SavedVersion(
@@ -517,7 +522,7 @@ public final class ProjectSafetyService implements AutoCloseable {
                     ? slotDir.getFileName().toString() : manifest.slotId();
             return Optional.of(new RecoveryInfo(
                     slotId, manifest.projectName(), game, orig, manifest.savedAtMillis(), reason,
-                    projFile, Files.isRegularFile(thumbFile) ? thumbFile : null));
+                    projFile, Files.isRegularFile(thumbFile) ? thumbFile : null, EditorProjectStore.revision(projFile)));
         } catch (IOException | IllegalArgumentException failure) {
             LOGGER.warning("Ignoring unreadable recovery manifest: " + failure.getMessage());
             return Optional.empty();
@@ -571,8 +576,16 @@ public final class ProjectSafetyService implements AutoCloseable {
         if (slotId != null && !slotId.isBlank()) clear(slotId, recoverySlotDir(slotId));
     }
 
-    /** Clears a copy that was listed, unless it is known to belong to another running editor. */
-    public void discard(RecoveryInfo info) { clear(info.slotId(), info.projectFile().getParent()); }
+    /** Clears a copy that was listed, unless it has been written again since or is known to belong to another running editor. */
+    public void discard(RecoveryInfo info) {
+        if (isAsListed(info)) clear(info.slotId(), info.projectFile().getParent());
+    }
+
+    /** The project of a copy is written before what is said about it, so both have to be the same still. */
+    private boolean isAsListed(RecoveryInfo info) {
+        return readRecoverySlot(info.projectFile().getParent())
+                .filter(now -> now.savedAtMillis() == info.savedAtMillis() && Objects.equals(now.revision(), info.revision())).isPresent();
+    }
 
     private void clear(String slotId, Path slotDir) {
         if (copies.elsewhere(slotDir)) return;
@@ -594,7 +607,7 @@ public final class ProjectSafetyService implements AutoCloseable {
         var source = restoredFrom.remove(slotId);
         if (source == null) return;
         Path slotDir = source.projectFile().getParent();
-        if (!copies.elsewhere(slotDir) && readRecoverySlot(slotDir).filter(source::equals).isPresent()) deleteCopy(slotDir);
+        if (!copies.elsewhere(slotDir) && isAsListed(source)) deleteCopy(slotDir);
         copies.release(slotDir);
     }
 
@@ -621,33 +634,27 @@ public final class ProjectSafetyService implements AutoCloseable {
     /**
      * Copies an existing saved project into the rolling version history (keeping the last 5 saves),
      * together with a real thumbnail and a compact change summary relative to the previous version.
+     *
+     * @throws ShareUserMessages.UserFacingIOException when there is no copy, so the file must not be replaced
      */
-    public void backupBeforeOverwrite(Path projectFile) {
+    public void backupBeforeOverwrite(Path projectFile) throws IOException {
         backupBeforeOverwrite(projectFile, null);
     }
 
-    public void backupBeforeOverwrite(Path projectFile, EditorStockObjectPalette objectPalette) {
+    public void backupBeforeOverwrite(Path projectFile, EditorStockObjectPalette objectPalette) throws IOException {
         if (projectFile == null || !Files.isRegularFile(projectFile)) return;
+        Path absProject = projectFile.toAbsolutePath().normalize();
+        Path dir = versionDirectoryFor(absProject);
+        List<SavedVersion> existing = listVersions(absProject);
+        long stamp;
+        try { stamp = keepVersion(absProject, dir); }
+        catch (IOException failure) {
+            LOGGER.warning("Unable to record previous saved version: " + failure.getMessage());
+            throw new ShareUserMessages.UserFacingIOException(
+                    UiMessages.text("editor.welcome.save.no_version", Map.of("file", String.valueOf(absProject.getFileName()))), failure);
+        }
         try {
-            Path absProject = projectFile.toAbsolutePath().normalize();
-            Path dir = versionDirectoryFor(absProject);
-            Files.createDirectories(dir);
-            List<SavedVersion> existing = listVersions(absProject);
-
-            long stamp = System.currentTimeMillis();
             Path dest = dir.resolve(stamp + ".ogfproject");
-            while (Files.exists(dest)) {
-                stamp++;
-                dest = dir.resolve(stamp + ".ogfproject");
-            }
-            Path tmp = Files.createTempFile(dir, ".ver-", ".tmp");
-            try {
-                Files.copy(absProject, tmp, StandardCopyOption.REPLACE_EXISTING);
-                AtomicFiles.replace(tmp, dest);
-            } finally {
-                Files.deleteIfExists(tmp);
-            }
-
             // Decode to render a crisp thumbnail and compute a human-friendly change count vs the prior save.
             try {
                 EditorProjectDocument archived = store.openAsUnsaved(dest, absProject);
@@ -684,8 +691,21 @@ public final class ProjectSafetyService implements AutoCloseable {
 
             pruneVersions(dir);
         } catch (IOException | IllegalArgumentException failure) {
-            LOGGER.warning("Unable to record previous saved version: " + failure.getMessage());
+            LOGGER.warning("Older saved versions stay: " + failure.getMessage());
         }
+    }
+
+    /** Copies {@code project} into {@code versions}. Returns the moment that names the copy. */
+    private static long keepVersion(Path project, Path versions) throws IOException {
+        Files.createDirectories(versions);
+        Path copy = Files.createTempFile(versions, ".ver-", ".tmp");
+        try {
+            Files.copy(project, copy, StandardCopyOption.REPLACE_EXISTING);
+            for (long stamp = System.currentTimeMillis(); ; stamp++) {
+                try { AtomicFiles.create(copy, versions.resolve(stamp + ".ogfproject")); return stamp; }
+                catch (FileAlreadyExistsException taken) { /* by another save in the same moment */ }
+            }
+        } finally { Files.deleteIfExists(copy); }
     }
 
     /** Lists saved backup versions for {@code projectFile}, newest first. */

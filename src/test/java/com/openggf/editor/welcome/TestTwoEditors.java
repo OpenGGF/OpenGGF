@@ -1,6 +1,7 @@
 package com.openggf.editor.welcome;
 
 import com.openggf.ContentImportService;
+import com.openggf.editor.FileWindowsForTests;
 import com.openggf.editor.project.AtomicFiles;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectStore;
@@ -364,6 +365,87 @@ class TestTwoEditors {
         assertEquals(changed(file), refused.getMessage());
         assertEquals(3, block(new EditorProjectStore().open(file)));
         assertTrue(first.hubIndex().listTrash().isEmpty());
+    }
+
+    /** The computer's window has asked about a file, but it is open in another editor. That one saves before the next try. */
+    @Test
+    void aYesInTheFileWindowOnlyHoldsForTheFileAsItWas() throws Exception {
+        Path other = folder.resolve("valley.ogfproject");
+        Files.copy(file, other);
+        open(first, other);
+        open(second, file);
+        edit(second.document(), 2);
+        var windows = new FileWindowsForTests();
+        second.menu().useFileDialogs(() -> windows);
+        second.saveAs();
+        windows.choose(other);
+        assertEquals(UiMessages.text("editor.welcome.save.open_elsewhere"), second.menu().error());
+        edit(first.document(), 1);
+        first.save();
+        first.requestClose();
+
+        second.menu().submit();
+        assertEquals(1, block(new EditorProjectStore().open(other)));
+        assertEquals(UiMessages.text("editor.editor_project_workspace.replace_existing_project_1euwzan"), second.menu().title(), "It is asked again");
+        second.menu().runAction(1);
+        assertEquals(2, block(new EditorProjectStore().open(other)));
+        assertFalse(second.menu().isOpen());
+    }
+
+    /** Replacing a file says that the old one stays under Saved versions. */
+    @Test
+    void aFileThatCannotBeKeptIsNotReplaced() throws Exception {
+        olderCopy(hub.resolve("recovery").resolve("left"), "left", 1);
+        first.openProject(first.safety().restoreRecovery());
+        Path versions = Files.writeString(hub.resolve("versions"), "no folder can be made here");
+        byte[] saved = Files.readAllBytes(file);
+        first.requestClose();
+        first.menu().runAction(1);
+        assertEquals(UiMessages.text("editor.welcome.save.recovered_title"), first.menu().title());
+        first.menu().runAction(0);
+        assertArrayEquals(saved, Files.readAllBytes(file));
+        assertNotNull(first.document(), "Save and continue does not go on without having saved");
+        assertTrue(first.document().isModified());
+        assertEquals(1, first.safety().listRecoveries().size());
+        assertEquals(UiMessages.text("editor.welcome.save.no_version", java.util.Map.of("file", "hill.ogfproject")), first.menu().error());
+
+        Files.delete(versions);
+        first.menu().runAction(0);
+        assertNull(first.document());
+        assertEquals(1, block(new EditorProjectStore().open(file)));
+        var kept = first.safety().listVersions(file);
+        assertEquals(1, kept.size());
+        assertArrayEquals(saved, Files.readAllBytes(kept.getFirst().file()));
+        assertTrue(first.safety().listRecoveries().isEmpty());
+    }
+
+    /** The hub has listed a copy that another editor went on writing, unheard, and then left. */
+    @Test
+    void anOldCardDoesNotDiscardANewerCopy() throws Exception {
+        try (var b = new ProjectSafetyService(hub, 1_000L)) {
+            var store = new EditorProjectStore();
+            var inA = store.open(file);
+            ProjectSafetyService.RecoveryInfo card;
+            try (var a = new ProjectSafetyService(hub, 1_000L)) {
+                edit(inA, 1);
+                assertTrue(a.maybeAutosave(inA, 1, 5_000L));
+                a.flush();
+                card = a.listRecoveries().getFirst();
+                edit(inA, 2);
+                assertTrue(a.rescue(inA, 9_000L));
+            }
+            b.discard(card);
+            assertEquals(Set.of(2), blocks(b.leftBehind()));
+
+            // The other editor ended between the project of a copy and what is said about it.
+            card = b.leftBehind().getFirst();
+            edit(inA, 3);
+            store.saveSnapshot(card.projectFile(), EditorProjectStore.captureSnapshot(inA));
+            b.discard(card);
+            assertEquals(Set.of(3), blocks(b.leftBehind()));
+            b.discard(b.leftBehind().getFirst());
+            assertTrue(b.leftBehind().isEmpty());
+        }
     }
 
     @Test

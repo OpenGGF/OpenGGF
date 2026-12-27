@@ -40588,6 +40588,7 @@
   "editor.welcome.save.changed_title": "Non ancora salvato",
   "editor.welcome.save.changed": "{file} è stato modificato altrove, quindi è rimasto com’era.",
   "editor.welcome.save.open_changed": "Apri il file modificato",
+  "editor.welcome.save.no_version": "Il vecchio {file} non si può conservare in Versioni salvate, quindi non è stato sostituito. Controlla che ci sia spazio libero, o salva le modifiche con un nuovo nome.",
   "editor.welcome.versions.initial": "Prima copia salvata",
   "@editor.welcome.versions.initial": {
     "x-openggf": {
@@ -46230,6 +46231,13 @@
     "x-openggf": {
       "origin": "claude-opus-5-6",
       "sourceHash": "07b36df0b1f3854b980abfa34003da6a9cf3f6c2d84b270c705386ca56a9d833",
+      "reviewed": false
+    }
+  },
+  "@editor.welcome.save.no_version": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "c6eb2bcb6b50d13d1610cef8ad9af1d471453a64b0a394558e8d5ad992fa8bc8",
       "reviewed": false
     }
   }
