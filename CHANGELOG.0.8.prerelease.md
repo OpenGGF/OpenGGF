@@ -6,6 +6,14 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Companions** return in front of scenery and use the widescreen edge for
+  walk-ins and glides. Tails can release a passenger on landing without
+  losing flight. Holding a second controller button recalls him in Sonic 2.
+
+- **Movement sounds** now play during competition, flight and recovery.
+  Knuckles jumps off walls silently. Super music starts with the transformation
+  effect, and Knuckles keeps his normal colours for two more palette updates.
+
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
 

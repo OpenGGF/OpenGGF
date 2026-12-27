@@ -44,6 +44,23 @@ class TestKnucklesRespawnStrategy {
         SessionManager.clear();
     }
 
+    @Test
+    void leftwardLeaderBringsCompanionInBeyondTheSimulationEdge(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
+        var config = com.openggf.configuration.SonicConfigurationService.createStandalone(directory);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.SCREEN_WIDTH_PIXELS, 400);
+        config.setSessionOverride(com.openggf.configuration.SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
+        var leader = new Sonic("sonic", (short) 160, (short) 400);
+        leader.setXSpeed((short) -0x400);
+        var sidekick = new Knuckles("knuckles_p2", (short) 0, (short) 0);
+        var camera = sidekick.currentCamera();
+        camera.refreshViewportDimensions(config);
+        var strategy = new KnucklesRespawnStrategy(new SidekickCpuController(sidekick, leader));
+        assertTrue(strategy.beginApproach(sidekick, leader));
+        assertEquals(camera.getX() + 432, sidekick.getX());
+    }
+
     @ParameterizedTest
     @EnumSource(value = Direction.class, names = {"LEFT", "RIGHT"})
     void respawnUsesPlayableGlidePoseUntilDrop(Direction travel) throws Exception {

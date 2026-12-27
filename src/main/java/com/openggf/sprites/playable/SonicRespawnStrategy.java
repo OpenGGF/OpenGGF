@@ -120,7 +120,7 @@ public class SonicRespawnStrategy implements SidekickRespawnStrategy {
         if (leader.getXSpeed() > 0) {
             edgeX = camera.getX() - 32;
         } else if (leader.getXSpeed() < 0) {
-            edgeX = camera.getX() + 320 + 32;
+            edgeX = camera.getX() + camera.getWidth() + 32;
         } else {
             // Stopped — default to left edge
             edgeX = camera.getX() - 32;

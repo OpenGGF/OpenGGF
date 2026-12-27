@@ -1,9 +1,11 @@
 package com.openggf.game.sonic3k.competition;
 
 import com.openggf.data.Rom;
+import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.physics.TrigLookupTable;
 import java.io.IOException;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Native competition actor, independent of the campaign playable controller.
@@ -72,6 +74,11 @@ public final class S3kCompetitionPlayer {
     private int nextTilt,tilt;
     // Runtime binding, deliberately excluded from captured player state and installed on roster rebind.
     private transient NativeDustWrites nativeDustWrites;
+    private transient Consumer<Sonic3kSfx> movementSound = sound -> {};
+
+    void bindMovementSound(Consumer<Sonic3kSfx> sink) {
+        movementSound = Objects.requireNonNull(sink);
+    }
     private S3kMiniatureSprite sprite;
     private S3kMiniatureAnimation animator;
     private S3kMiniatureAnimation.State animationState=S3kMiniatureAnimation.State.INITIAL;
@@ -152,6 +159,8 @@ public final class S3kCompetitionPlayer {
                 && (input.held()&(LEFT|RIGHT))==0 && (input.held()&DOWN)!=0) {
             setRolling(true); setRadii(3,7); animation=2;
             setCentreNative(centreX(),centreY()+4);
+            // loc_10918 (sonic3k.asm:21746-21753)
+            movementSound.accept(Sonic3kSfx.ROLL);
         }
         integrate(); terrain.followGround(this); slopeRepel();
     }
@@ -281,6 +290,8 @@ public final class S3kCompetitionPlayer {
         if (spinDashFlag==0) {
             if (animation!=8 || (input.pressed()&JUMP)==0) return false;
             animation=9; spinDashFlag=1; spinDashCounter=0;
+            // sub_1094C (sonic3k.asm:21766-21776)
+            movementSound.accept(Sonic3kSfx.SPINDASH);
             if(airLeft>=12 && nativeDustWrites!=null)nativeDustWrites.setAnimation(2);
             terrain.followGround(this); return true;
         }
@@ -289,6 +300,8 @@ public final class S3kCompetitionPlayer {
             setCentreNative(centreX(),centreY()+4); spinDashFlag=0;
             groundVelocity=(0x800+((spinDashCounter>>>8)*0x80))*(facingLeft()?-1:1);
             if(nativeDustWrites!=null)nativeDustWrites.setAnimation(0);
+            // loc_109FE (sonic3k.asm:21821-21825)
+            movementSound.accept(Sonic3kSfx.DASH);
         } else {
             spinDashCounter-=spinDashCounter>>>5;
             if ((input.pressed()&JUMP)!=0) {
@@ -296,6 +309,8 @@ public final class S3kCompetitionPlayer {
                 // MOVE.W #9<<8,anim also zeroes adjacent prev_anim (loc_10A50/loc_13618).
                 animationState=new S3kMiniatureAnimation.State(0,animationState.frame(),
                         animationState.timer(),animationState.mappingFrame(),animationState.renderFlips());
+                // loc_10A50 (sonic3k.asm:21855-21865)
+                movementSound.accept(Sonic3kSfx.SPINDASH);
                 spinDashCounter=Math.min(0x800,spinDashCounter+0x200);
             }
         }
@@ -306,6 +321,8 @@ public final class S3kCompetitionPlayer {
         xVelocity=signed(xVelocity+(TrigLookupTable.cosHex(angle-0x40)*impulse>>8));
         yVelocity=signed(yVelocity+(TrigLookupTable.sinHex(angle-0x40)*impulse>>8));
         setAirborne(true); setPushing(false); jumping=1; stickToConvex=false;
+        // Sonic_Jump (sonic3k.asm:23368-23369)
+        movementSound.accept(Sonic3kSfx.JUMP);
         // Shared Sonic_Jump/Tails_Jump deliberately write $7/$E even for mini
         // actors (sonic3k.asm:23334-23360,28565-28596). Do not scale these writes.
         setRadii(5,0xB);
@@ -358,6 +375,10 @@ public final class S3kCompetitionPlayer {
             yVelocity=signed(yVelocity+8);
         }
         if (centreY()<=bounds.cameraMinY()+0x10 && yVelocity<0) yVelocity=0;
+        // loc_13438 (sonic3k.asm:25877-25901) reads fuel after the odd-frame tick.
+        if (((levelFrameCounter+8)&15)==0) {
+            movementSound.accept(doubleJumpProperty==0 ? Sonic3kSfx.FLY_TIRED : Sonic3kSfx.FLYING);
+        }
     }
     private void relaxJumpAngle() {
         if ((byte)angle<0) angle=(byte)(angle+2)>0?0:(angle+2)&255;

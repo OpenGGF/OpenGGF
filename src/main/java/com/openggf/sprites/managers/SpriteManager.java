@@ -2531,7 +2531,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 				if (main.isRightPressed()) mainCarryInput |= AbstractPlayableSprite.INPUT_RIGHT;
 				if (main.isJumpJustPressed()) mainCarryInput |= AbstractPlayableSprite.INPUT_JUMP;
 			}
-			playable.getTailsCarryController().updateAfterTailsCollision(mainCarryInput);
+			// loc_14534 (sonic3k.asm:27378-27387) consumes pickup delay
+			// only from flight. JumpHeight activation is still the jump pass.
+			var carry = playable.getTailsCarryController();
+			if (carry.isCarryingMainCharacter() || PlayableSpriteInternalAccess.isFlyingAfterIntroRelease(playable)
+					|| !(playable.getMovementManager() instanceof PlayableSpriteMovement movement)
+					|| movement.ranTailsFlightThisFrame()) {
+				carry.updateAfterTailsCollision(mainCarryInput);
+			}
 		}
 		// Obj01_Control calls Sonic_Display / Sonic_Super immediately after
 		// movement, before Sonic_RecordPos, Sonic_Water and Sonic_Animate

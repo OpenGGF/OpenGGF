@@ -1915,7 +1915,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				&& !hasScriptedNativeInput()) {
 			return false;
 		}
-		sprite.getTailsFlightController().activate();
+		sprite.getTailsFlightController().activateFromJump(romVisibleLevelFrameCounter());
 		tailsFlightActivatedThisFrame = true;
 		return true;
 	}
@@ -1938,6 +1938,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.getTailsFlightController().updateVertical(
 				inputJumpPress, carryingMainCharacter, romVisibleLevelFrameCounter());
 		tailsFlightVerticalUpdatedThisFrame = true;
+	}
+
+	boolean ranTailsFlightThisFrame() {
+		return tailsFlightVerticalUpdatedThisFrame;
 	}
 
 	private boolean isTailsFlightActive() {
@@ -2723,7 +2727,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			sprite.restoreDefaultRadii();
 			sprite.setAbilityMappingFrameControl(false);
 			sprite.setDoubleJumpFlag(0);
-			sprite.setDoubleJumpProperty((byte) 0);
+			// Knuckles_Wall_Climb.notMoving (sonic3k.asm:31446-31474) leaves the climb timer and requests no sound.
 			sprite.setForcedAnimationId(-1);
 
 			// ROM: bchg #Status_Facing — flip direction (jump AWAY from wall)
@@ -2744,7 +2748,6 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			sprite.applyRollingRadii(false);
 			NativePositionOps.writeXPosPreserveSubpixel(sprite, jumpX);
 			NativePositionOps.writeYPosPreserveSubpixel(sprite, jumpY);
-			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.JUMP, audioManager);
 			return;
 		}
 	}

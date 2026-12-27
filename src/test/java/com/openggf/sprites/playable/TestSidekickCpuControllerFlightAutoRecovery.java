@@ -77,6 +77,29 @@ class TestSidekickCpuControllerFlightAutoRecovery {
     }
 
     @Test
+    void flyInForcesHighTilePriorityUntilHandoff() {
+        for (var rules : new GameRules[]{GameRules.SONIC_2, GameRules.SONIC_3K}) {
+            var sonic = sonicAt(0x1000, 0x400);
+            sonic.useGameRules(rules);
+            sonic.setHighPriority(false);
+            var tails = new TestableSprite("tails_p2");
+            tails.useGameRules(rules);
+            tails.setCpuControlled(true);
+            tails.setHighPriority(false);
+            var cpu = new SidekickCpuController(tails, sonic);
+            cpu.despawn();
+            cpu.updateAtLevelEpoch(64);
+            assertEquals(0x340, tails.getCentreY());
+            assertTrue(tails.isHighPriority());
+            tails.setCentreY((short) 0x400);
+            tails.setRenderFlagOnScreen(true);
+            cpu.updateAtLevelEpoch(65);
+            assertEquals(SidekickCpuController.State.NORMAL, cpu.getState());
+            assertFalse(tails.isHighPriority());
+        }
+    }
+
+    @Test
     void normalHandoffCopiesLiveLeaderCollisionPlaneAndArtPriority() {
         for (var rules : new GameRules[]{GameRules.SONIC_2, GameRules.SONIC_3K}) {
             for (boolean secondary : new boolean[]{true, false}) {
@@ -112,6 +135,31 @@ class TestSidekickCpuControllerFlightAutoRecovery {
                 assertEquals(14,tails.getYRadius());
             }
         }
+    }
+
+    @Test
+    void airborneRecoveryPlaysFlightSoundOnlyOnDryVisibleSoundTicks() {
+        TestEnvironment.configureGameModuleFixture(new Sonic3kGameModule());
+        var sonic = sonicAt(0x1000, 0x400);
+        var tails = new Tails("tails_p2", (short) 0x1000, (short) 0x390);
+        tails.setCpuControlled(true);
+        tails.setRenderFlagOnScreen(true);
+        var cpu = new SidekickCpuController(tails, sonic);
+        cpu.forceStateForTest(SidekickCpuController.State.FLIGHT_AUTO_RECOVERY, 0);
+        var audio = com.openggf.game.GameServices.audio().commandTimeline();
+        audio.clear();
+        cpu.updateAtLevelEpoch(7);
+        assertEquals(0, audio.entryCount());
+        cpu.updateAtLevelEpoch(8);
+        assertEquals(1, audio.entryCount());
+        var cue = (com.openggf.audio.rewind.AudioCommand.PlaySfx) audio.entries().getFirst().command();
+        assertEquals("TAILS_FLYING", cue.sfxName());
+        tails.setInWater(true);
+        cpu.updateAtLevelEpoch(24);
+        tails.setInWater(false);
+        tails.setRenderFlagOnScreen(false);
+        cpu.updateAtLevelEpoch(40);
+        assertEquals(1, audio.entryCount());
     }
 
     @Test

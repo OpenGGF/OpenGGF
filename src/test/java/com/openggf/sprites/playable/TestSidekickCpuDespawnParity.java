@@ -2312,6 +2312,31 @@ class TestSidekickCpuDespawnParity {
     }
 
     @Test
+    void heldPadTwoJumpRecallsTailsAndKeepsManualControlThroughFlyIn() {
+        TestableSprite sonic = new TestableSprite("sonic");
+        sonic.useGameRules(GameRules.SONIC_2);
+        sonic.setCentreX((short) 0x1200);
+        sonic.setCentreY((short) 0x320);
+        sonic.resetPositionAndStatTableHistory();
+        TestableSprite tails = new TestableSprite("tails_p2");
+        tails.useGameRules(GameRules.SONIC_2);
+        tails.setCpuControlled(true);
+        tails.setRenderFlagOnScreen(true);
+        var cpu = new SidekickCpuController(tails, sonic);
+        cpu.forceStateForTest(SidekickCpuController.State.SPAWNING, 0);
+        cpu.setController2Input(AbstractPlayableSprite.INPUT_JUMP, 0);
+        cpu.update(1);
+        assertEquals(SidekickCpuController.State.APPROACHING, cpu.getState());
+        assertEquals(0x260, tails.getCentreY());
+        cpu.setController2Input(0, 0);
+        for (int frame = 2; frame <= 194; frame++) cpu.update(frame);
+        assertEquals(SidekickCpuController.State.NORMAL, cpu.getState());
+        assertEquals(600, cpu.getDiagnosticControlCounter());
+        cpu.update(195);
+        assertEquals(599, cpu.getDiagnosticControlCounter());
+    }
+
+    @Test
     void s2DeadSidekickRoutinePreservesPreviousCtrl2LogicalLatch() {
         TestableSprite sonic = new TestableSprite("sonic");
         sonic.useGameRules(GameRules.SONIC_2);
