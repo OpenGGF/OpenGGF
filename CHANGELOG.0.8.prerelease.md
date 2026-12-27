@@ -62,6 +62,7 @@ under the matching area heading; see the
   The pod animates while waiting and reacts to damage.
 - **Mystic Cave in Sonic 2** leaves one capsule at the exit when Eggman escapes.
   The side drill stays active for the first part of the climb.
+  Both drills fall at their original speed and cross when Eggman faces right.
 - **Team icons:** Game Setup shows Sonic's icon again when your Sonic 1 cartridge is
   the first release (REV00). Sonic CD's icon, and borrowing CD Sonic, no longer
   wait for the whole disc to be checked again once it has passed.

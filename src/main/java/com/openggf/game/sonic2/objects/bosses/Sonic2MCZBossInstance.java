@@ -659,24 +659,22 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
             // ROM: sub5 at boss_x ± $28, sub2 at boss_x (no offset)
             leftDiggerXFixed = flipped ? state.xFixed + (DIGGER_X_OFFSET << 16)
                                        : state.xFixed - (DIGGER_X_OFFSET << 16);
-            leftDiggerYFixed = state.yFixed;
+            leftDiggerYFixed = state.y << 16;
             rightDiggerXFixed = state.xFixed; // sub2 has no offset
-            rightDiggerYFixed = state.yFixed;
+            rightDiggerYFixed = state.y << 16;
         }
 
-        // ROM: cmpi.w #$78,(Boss_Countdown).w - only fall apart when countdown < $78
-        if (countdown >= 0x78) {
+        // Obj57_FallApart (s2.asm:66224-66274), fixBugs = 0. The optional
+        // facing corrections are absent. Both drills move using the old velocity.
+        if (countdown > 0x78) {
             return;
         }
 
         // Left digger drifts left and falls
         // ROM: subi_.w #1,sub5_x_pos(a0)
         leftDiggerXFixed -= (1 << 16);
-        if (flipped) {
-            leftDiggerXFixed += (2 << 16); // Opposite direction when flipped
-        }
-        leftDiggerYVel += DIGGER_FALL_GRAVITY;
         leftDiggerYFixed += (leftDiggerYVel << 8);
+        leftDiggerYVel += DIGGER_FALL_GRAVITY;
         if ((leftDiggerYFixed >> 16) >= DEBRIS_DELETE_Y) {
             leftDiggerYVel = 0;
         }
@@ -684,11 +682,8 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
         // Right digger drifts right and falls
         // ROM: addi_.w #1,sub2_x_pos(a0)
         rightDiggerXFixed += (1 << 16);
-        if (flipped) {
-            rightDiggerXFixed -= (2 << 16); // Opposite direction when flipped
-        }
-        rightDiggerYVel += DIGGER_FALL_GRAVITY;
         rightDiggerYFixed += (rightDiggerYVel << 8);
+        rightDiggerYVel += DIGGER_FALL_GRAVITY;
         if ((rightDiggerYFixed >> 16) >= DEBRIS_DELETE_Y) {
             rightDiggerYVel = 0;
         }
