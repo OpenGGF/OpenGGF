@@ -83,6 +83,7 @@ under the matching area heading; see the
 - **The Sonic 2 ending** holds the camera pan and final flight poses for their original durations.
 - **The Sonic 2 ending photos** start after a short blank interval and remain on screen for the full wait.
 - **The Sonic 2 ending** restores the cloud sequence, separate character and background fades and half-pixel flight path.
+- **Spring previews** show the idle pose for horizontal and diagonal Sonic 2 springs.
 - **When OpenGGF closes after an error, the next launch says so.** On Windows,
   Linux and macOS, an error the crash page cannot show (running out of memory, a
   stack overflow, or a second error while the crash page is open) used to close
