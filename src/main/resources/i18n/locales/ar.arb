@@ -15143,7 +15143,7 @@
       "reviewed": false
     }
   },
-  "settings.key.display_input_visualiser.help": "أظهر وحدة تحكّم تضيء فيها الأزرار التي يضغط عليها اللاعب الأول باستمرار.",
+  "settings.key.display_input_visualiser.help": "أظهر وحدة تحكم تضيء فيها الأزرار التي يبقيها اللاعب 1 مضغوطة.",
   "@settings.key.display_input_visualiser.help": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",

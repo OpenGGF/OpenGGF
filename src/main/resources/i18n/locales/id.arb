@@ -15143,7 +15143,7 @@
       "reviewed": false
     }
   },
-  "settings.key.display_input_visualiser.help": "Tampilkan kontroler di layar. Tombol yang ditahan pemain 1 akan menyala.",
+  "settings.key.display_input_visualiser.help": "Tampilkan pengontrol di layar. Tombol yang ditahan pemain 1 akan menyala.",
   "@settings.key.display_input_visualiser.help": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",

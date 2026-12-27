@@ -15143,7 +15143,7 @@
       "reviewed": false
     }
   },
-  "settings.key.display_input_visualiser.help": "แสดงจอยบนหน้าจอและไฮไลต์ปุ่มที่ผู้เล่น 1 กดค้างไว้",
+  "settings.key.display_input_visualiser.help": "แสดงคอนโทรลเลอร์บนหน้าจอและไฮไลต์ปุ่มที่ผู้เล่น 1 กดค้างไว้",
   "@settings.key.display_input_visualiser.help": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",

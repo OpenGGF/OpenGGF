@@ -15143,7 +15143,7 @@
       "reviewed": false
     }
   },
-  "settings.key.display_input_visualiser.help": "화면에 컨트롤러를 표시하고 1P가 누르고 있는 버튼을 밝힙니다.",
+  "settings.key.display_input_visualiser.help": "화면에 컨트롤러를 표시하며 플레이어 1이 누르고 있는 버튼에 불이 들어옵니다.",
   "@settings.key.display_input_visualiser.help": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",

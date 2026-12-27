@@ -15143,7 +15143,7 @@
       "reviewed": false
     }
   },
-  "settings.key.display_input_visualiser.help": "পর্দায় একটি কন্ট্রোলার দেখান। প্রথম খেলোয়াড় যে বোতামগুলি চেপে রাখেন সেগুলি জ্বলে উঠবে।",
+  "settings.key.display_input_visualiser.help": "পর্দায় একটি কন্ট্রোলার দেখান। খেলোয়াড় ১ যে বোতামগুলি চেপে রাখেন সেগুলি জ্বলে উঠবে।",
   "@settings.key.display_input_visualiser.help": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",

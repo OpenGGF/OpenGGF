@@ -15143,7 +15143,7 @@
       "reviewed": false
     }
   },
-  "settings.key.display_input_visualiser.help": "اسکرین پر ایک کنٹرولر دکھائیں۔ پہلا کھلاڑی جن بٹنوں کو دبائے رکھے گا وہ روشن رہیں گے۔",
+  "settings.key.display_input_visualiser.help": "اسکرین پر ایک کنٹرولر دکھائیں۔ پلیئر 1 جن بٹنوں کو دبائے رکھے گا وہ روشن رہیں گے۔",
   "@settings.key.display_input_visualiser.help": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",

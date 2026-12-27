@@ -15143,7 +15143,7 @@
       "reviewed": false
     }
   },
-  "settings.key.display_input_visualiser.help": "Показывает геймпад и подсвечивает кнопки, которые удерживает первый игрок.",
+  "settings.key.display_input_visualiser.help": "Показывает геймпад и подсвечивает кнопки, которые удерживает игрок 1.",
   "@settings.key.display_input_visualiser.help": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",

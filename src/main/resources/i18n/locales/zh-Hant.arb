@@ -15141,7 +15141,7 @@
       "reviewed": false
     }
   },
-  "settings.key.display_input_visualiser.help": "在畫面上顯示控制器，並亮起玩家 1 正按住的按鍵。",
+  "settings.key.display_input_visualiser.help": "在畫面上顯示手把，並點亮玩家 1 正按住的按鍵。",
   "@settings.key.display_input_visualiser.help": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",

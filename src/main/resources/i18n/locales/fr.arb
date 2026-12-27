@@ -15135,7 +15135,7 @@
       "reviewed": false
     }
   },
-  "settings.key.display_input_visualiser.label": "Affichage des touches",
+  "settings.key.display_input_visualiser.label": "Affichage des boutons",
   "@settings.key.display_input_visualiser.label": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
@@ -15143,7 +15143,7 @@
       "reviewed": false
     }
   },
-  "settings.key.display_input_visualiser.help": "Affiche une manette dont les touches s’allument tant que le joueur 1 les maintient enfoncées.",
+  "settings.key.display_input_visualiser.help": "Affiche une manette dont les boutons s’allument tant que le joueur 1 les maintient enfoncés.",
   "@settings.key.display_input_visualiser.help": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
