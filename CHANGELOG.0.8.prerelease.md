@@ -213,6 +213,13 @@ under the matching area heading; see the
 - **Super partners:** a Sonic or Knuckles partner no longer turns Super on its own
   and uses up your rings. Only you can, as in the original games. Heroes mode teams
   still transform together.
+- **Wing Fortress in Sonic 2** lets each teammate hang from the same bar
+  and release it independently. Hold jump as you grab the bar and you
+  stay on until you press jump again.
+- **Metropolis in Sonic 2** keeps the spin tube active while any teammate
+  is still inside.
+- **Chemical Plant in Sonic 2** reuses the floor of the boss’s container
+  when it refills, freeing up object slots on later passes.
 - **Tails in Sonic 2:** finishing an act as Tails alone shows his continue icon on
   the results screen instead of Sonic's.
 - **IceCap** lines Knuckles up inside the ice and stops the freezer
