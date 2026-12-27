@@ -474,6 +474,14 @@ public abstract class AbstractObjectInstance implements ObjectInstance {
         this.awaitingFirstTouchExecution = false;
     }
 
+    final boolean pendingFirstTouch() {
+        return awaitingFirstTouchExecution;
+    }
+
+    final void restoreFirstTouch(boolean pending) {
+        awaitingFirstTouchExecution = pending;
+    }
+
     /**
      * Returns this object's slot index in the Object Status Table (0-127).
      * <p>

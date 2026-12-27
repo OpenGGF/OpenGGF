@@ -31,6 +31,23 @@ class TestObjectRewindTypeSafetyDispatchPerformance {
             new PerObjectRewindSnapshot[BATCH_SIZE];
 
     @Test
+    void rewindProofDoesNotPinCreatorClasses() throws Exception {
+        ClassLoader loader = new ClassLoader(getClass().getClassLoader()) { };
+        Class<?> type = java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[] {Runnable.class},
+                (proxy, method, args) -> null).getClass();
+        ObjectRewindTypeSafety.isSafe(type);
+        var field = ObjectRewindTypeSafety.class.getDeclaredField("CACHE");
+        field.setAccessible(true);
+        var cache = field.get(null);
+        if (cache instanceof com.openggf.platform.ClassKeyCache<?>) {
+            var stable = cache.getClass().getDeclaredField("stableValues");
+            stable.setAccessible(true);
+            cache = stable.get(cache);
+        }
+        org.junit.jupiter.api.Assertions.assertFalse(((java.util.Map<?, ?>) cache).containsKey(type));
+    }
+
+    @Test
     void defaultRoutePreservesStateOnColdAndWarmDispatch() {
         DefaultRouteObject object = new DefaultRouteObject();
 

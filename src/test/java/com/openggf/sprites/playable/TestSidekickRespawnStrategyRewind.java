@@ -34,6 +34,23 @@ class TestSidekickRespawnStrategyRewind {
     }
 
     @Test
+    void rewindRestoresThePublishedControllerWord() {
+        TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
+        var leader = new Sonic("sonic", (short) 0, (short) 0);
+        var sidekick = new Knuckles("knuckles_p2", (short) 0, (short) 0);
+        var cpu = cpuSidekick(sidekick, leader);
+        cpu.lockController2WithScriptedLogicalInput(8, 16);
+        var snapshot = sidekick.captureRewindState();
+        cpu.mirrorRawController2LogicalForEndingPose();
+        assertEquals(8, cpu.getDiagnosticNormalStepHeldInput());
+
+        sidekick.restoreRewindState(snapshot);
+        assertEquals(8, cpu.getDiagnosticGeneratedHeldInput());
+        assertEquals(16, cpu.getDiagnosticGeneratedPressedInput());
+        assertEquals(-1, cpu.getDiagnosticNormalStepHeldInput());
+    }
+
+    @Test
     void knucklesGlideReplaysAfterRewindFromInsideTheGlide() {
         TestEnvironment.configureGameModuleFixture(SonicGame.SONIC_3K);
         Sonic leader = new Sonic("sonic", (short) 0, (short) 0);
