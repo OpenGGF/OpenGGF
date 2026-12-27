@@ -63,6 +63,8 @@ under the matching area heading; see the
   same frame after a rewind.
 - **Star Light Zone** has its foreground girders back. In Sonic CD,
   Quartz Quadrant 2 changes its background scroll at the right point.
+- **Recordings** no longer keep every frame in memory after you stop,
+  even if the game can't save the file.
 - **Sound** in Sonic CD now pauses with the game when you replace a Past
   track. Tidal Tempest prize rings chime on collection. In Sonic 1, you
   can hear Scrap Brain flamethrowers start just out of view.
