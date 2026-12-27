@@ -30,6 +30,7 @@ from email.utils import parsedate_to_datetime
 import fcntl
 import getpass
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -65,11 +66,24 @@ HEADERS = b"""/catalogue.*
 /previews/*
   Cache-Control: public, max-age=31536000, immutable
 """
-MISSING = b"<!doctype html><title>Not found</title><p>Not found.</p>\n"
+# The site has this page from its first day, so that "no list yet" is an answer only our own site can give.
+NO_FILE = b"The OpenGGF store has no such file."
+MISSING = b"<!doctype html><title>Not found</title><p>" + NO_FILE + b"</p>\n"
+# As in settings.py, which the builds use. store-addresses.txt holds the examples for both.
+ADDRESS = re.compile(r"https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)*[a-z]([a-z0-9-]*[a-z0-9])?(:[1-9][0-9]{0,4})?/"
+                     r"([A-Za-z0-9_-][A-Za-z0-9._-]*/)*")
 
 
 class Stop(Exception):
     """A check failed. The message says what to do; nothing was published."""
+
+
+class NotThere(Stop):
+    """The site answered 404. Any other answer, or none, says nothing about what it holds."""
+
+    def __init__(self, message, page):
+        super().__init__(message)
+        self.page = page
 
 
 def require(ok, message):
@@ -192,12 +206,13 @@ class Store:
         self.home = outside(home)
         require(self.home.is_dir(), f"Run setup first: {self.home} does not exist.")
         private(self.home)
-        self.settings = json.loads((self.home / "store.json").read_bytes())
         self.lock = open(self.home / "lock", "w", encoding="ascii")
         try:
             fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise Stop("Another store command is running.") from None
+        # Only now, or this could be what a command which just ended has replaced.
+        self.settings = json.loads((self.home / "store.json").read_bytes())
 
     def save(self, **changes):
         self.settings.update(changes)
@@ -286,6 +301,9 @@ class Directory:
         if go:
             self.folder.mkdir(parents=True, exist_ok=True)
 
+    def ours(self, name, page):
+        return self.folder.is_dir() and not (self.folder / name).exists()
+
     def upload(self, files, marker):
         for name, data in sorted(files.items(), key=lambda item: item[0].startswith("catalogue")):
             write(self.folder / name, data)
@@ -319,6 +337,9 @@ class Pages:
         require(found["production_branch"] == "main" and not found.get("source")
                 and not found.get("canonical_deployment"), f"{self.project} is already in use. Choose another name.")
 
+    def ours(self, name, page):
+        return NO_FILE in page
+
     def upload(self, files, marker):
         require(json.loads((WRANGLER / "package.json").read_bytes())["version"] == WRANGLER_VERSION,
                 "Review the changed uploader before you use it.")
@@ -333,7 +354,7 @@ class Pages:
                     "HOME": work, "TMPDIR": work, "XDG_CONFIG_HOME": work, "XDG_CACHE_HOME": work, "CI": "1",
                     "WRANGLER_SEND_METRICS": "false", "PATH": "/usr/bin", "CLOUDFLARE_API_TOKEN": self.token,
                     "CLOUDFLARE_ACCOUNT_ID": self.account})
-        require(result.returncode == 0, "The upload was not confirmed. Run upload again: the revision is saved.")
+        require(result.returncode == 0, "The upload was not confirmed. Run the same command again: nothing is lost.")
 
 
 def host(settings):
@@ -355,8 +376,22 @@ def fetch(settings, name, limit):
                 skew = abs(now() - parsedate_to_datetime(response.headers["Date"]))
                 require(skew < timedelta(minutes=5), "This computer's clock is wrong.")
             return data
-    except urllib.error.URLError as failure:
-        raise Stop(f"{settings['url']}{name}: {getattr(failure, 'reason', failure)}") from None
+    except (OSError, http.client.HTTPException) as failure:
+        reason = f"{settings['url']}{name}: {getattr(failure, 'reason', '') or failure or type(failure).__name__}"
+        if isinstance(failure, urllib.error.HTTPError) and failure.code == 404:
+            raise NotThere(reason, failure.read(1 << 16)) from None
+        raise Stop(reason) from None
+
+
+def nothing_there(settings, tried):
+    """Stops unless our own site says it has no list, or serves the first one from an upload which broke off."""
+    for name in (INDEX, SIGNATURE):
+        try:
+            data = fetch(settings, name, len(tried[name]) if tried else 0)
+        except NotThere as answer:
+            require(host(settings).ours(name, answer.page), f"{answer}, but not from our own site. Is the address set up?")
+        else:
+            require(tried and data == tried[name], "The site already serves a list from somewhere else.")
 
 
 def serves(settings, *allowed):
@@ -436,17 +471,23 @@ def next_list(store):
 
 
 def setup(_, args):
-    require(not (outside(args.home) / "store.json").exists(), f"{args.home} is already set up.")
+    file = outside(args.home) / "store.json"
     url = args.url.rstrip("/") + "/"
-    require(url.startswith("https://"), "The game only reads https:// addresses.")
+    require(ADDRESS.fullmatch(url), "The game only reads https:// addresses in lower case.")
     require(bool(args.directory) != bool(args.project and args.account), "Give --project and --account, or --directory.")
     settings = {"url": url} | ({"directory": str(args.directory.absolute())} if args.directory
                                else {"project": args.project, "account": args.account})
-    host(settings).create(args.go)
+    unfinished = file.exists() and json.loads(file.read_bytes()) == settings
+    require(unfinished or not file.exists(), f"{args.home} is already set up.")
+    if not unfinished:
+        host(settings).create(args.go)
     print(f"{'Using' if args.go else 'Would use'} {args.home} for {url}")
     if args.go:
-        args.home.mkdir(mode=0o700, parents=True)
-        write(args.home / "store.json", json.dumps(settings, indent=2).encode() + b"\n")
+        args.home.mkdir(mode=0o700, parents=True, exist_ok=True)
+        write(file, encode(settings))
+        host(settings).upload({"_headers": HEADERS, "404.html": MISSING}, "OpenGGF mods, no list yet")
+        write(file, json.dumps(settings | {"ready": True}, indent=2).encode() + b"\n")
+        print("The site is there, without a list.")
 
 
 def passphrase(again):
@@ -648,11 +689,7 @@ def publish(store, go):
     if live:
         serves(store.settings, live[0], *tried)
     else:
-        try:
-            served = fetch(store.settings, INDEX, len(files[INDEX]))
-        except Stop:
-            served = None  # A new site has no list yet.
-        require(served is None or tried and served == files[INDEX], "The site already serves a list from somewhere else.")
+        nothing_there(store.settings, tried and files)
     if not go:
         print(f"Would publish revision {revision} to {store.settings['url']}. Add --go.")
         return

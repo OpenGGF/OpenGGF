@@ -13,6 +13,10 @@ would do until you add `--go`: run it once without, read it, then repeat it with
 | Backup | all four keys behind a passphrase, on a removable drive. The two spare keys are nowhere else. The tool refuses to keep keys or revisions inside a Git checkout |
 | Game settings | `src/main/resources/META-INF/openggf/marketplace.properties`, one file for desktop and Android. Empty means no store |
 
+**One computer, one account, one queue.** Only `openggf-store`, on this computer, ever changes the site, and it
+runs one command at a time. Never upload or roll back in the Cloudflare dashboard, with `wrangler` or from
+another computer: Cloudflare keeps the last of two uploads and tells nobody. Nothing else may use the project.
+
 The code key vouches for a mod's exact file. The list key says what is offered. Someone with only the
 list key or only the website can't give players new code.
 
@@ -31,8 +35,10 @@ to another host later without a new build. A `pages.dev` address can't.
 
        openggf-store setup --url https://store.openggf.com --project openggf-store --account ACCOUNT_ID
 
-   Then add `store.openggf.com` under the project's **Custom domains**, and let Cloudflare create the DNS
-   record. Check: the domain shows **Active**.
+   It puts up a site without a list. If it stops, run it again. Then add `store.openggf.com` under the
+   project's **Custom domains**, and let Cloudflare create the DNS record. Check: the domain shows **Active**,
+   and <https://store.openggf.com/catalogue.json> says "The OpenGGF store has no such file." The first upload
+   needs that exact answer. It stops at a timeout, an error page or another site's page.
 
 3. **Make the keys.** Use an empty folder on a removable drive and keep the passphrase somewhere else.
 
@@ -170,7 +176,7 @@ Nobody loses the store or an installed mod this way, because builds accept every
 | Someone may have the list key | Lock the Cloudflare account, `use-key` the list spare and `renew --now`. A thief who also has the website can hide or withdraw mods, but not add code |
 | A stolen key should stop counting | **Do not just delete it from `marketplace.properties`.** Players whose saved list or installed mods only that key signed would lose those mods, and Discover would stop with a storage error, because the game can't tell what that list had withdrawn. It needs a developer, a change to the game that handles those players, and a test of it. Until then the rows above keep players safe |
 | Someone may have the website | Change the Cloudflare token, then `openggf-store restore` puts back the last list we published. The game refuses lists we did not sign |
-| The computer is gone | Copy `store.json` and `revisions` back to `~/.local/share/openggf-store`, `chmod -R go= ~/.local/share/openggf-store`, then `use-key` with the list key and the code key. If you published after that copy was made, stop and ask: the site is then newer than the archive |
+| The computer is gone | Change the Cloudflare token first, so that the old computer can't publish. Copy `store.json` and `revisions` back to `~/.local/share/openggf-store`, `chmod -R go= ~/.local/share/openggf-store`, then `use-key` with the list key and the code key. If you published after that copy was made, stop and ask: the site is then newer than the archive |
 | The site differs from the archive | Every command stops. Find out who changed it first. If it should not have changed, `openggf-store restore` |
 | The store must close | Empty `marketplace.properties` for the next release. Builds already out keep the last list until it expires, and keep their mods |
 
