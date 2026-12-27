@@ -5,6 +5,7 @@ readable and historical versions can be referenced directly.
 
 ## Release files
 
+- [0.8.20261227.1](CHANGELOG.0.8.md)
 - [0.8.20261227](CHANGELOG.0.8.md)
 - [0.8.20261226](CHANGELOG.0.8.md)
 - [0.8.20261225](CHANGELOG.0.8.md)
@@ -22,7 +23,7 @@ readable and historical versions can be referenced directly.
 ## 0.8 release documentation
 
 - [Release summary](docs/changelog/v0.8-release-summary.md)
-- Release notes: [0.8.20261227](RELEASE_NOTES_v0.8.20261227.md), [0.8.20261226](RELEASE_NOTES_v0.8.20261226.md), [0.8.20261225](RELEASE_NOTES_v0.8.20261225.md)
+- Release notes: [0.8.20261227.1](RELEASE_NOTES_v0.8.20261227.1.md), [0.8.20261227](RELEASE_NOTES_v0.8.20261227.md), [0.8.20261226](RELEASE_NOTES_v0.8.20261226.md), [0.8.20261225](RELEASE_NOTES_v0.8.20261225.md)
 - [Updating a mod for API 0.8.0](docs/modding/getting-started.md#updating-an-older-project)
 - [Development ledger](docs/changelog/v0.8-prerelease-detailed.md)
 - [Release-8 trace scope](docs/status/trace-scope-release-8.md)

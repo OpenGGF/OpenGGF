@@ -90,7 +90,7 @@ public final class MenuSetupGuide {
     private String notice;
 
     private MenuPathBrowser browser;
-    private boolean choosingHostFiles;
+    private final MenuGamePicker picker = new MenuGamePicker();
     private MenuLoadTask<SetupGuideLibrary.Findings> discovery;
     private boolean scanning;
     private Path reading;
@@ -220,7 +220,7 @@ public final class MenuSetupGuide {
         menuInput = input;
         frame++;
         if (details != null) { if (details.update(input) || mouse != null && mouse.backClick()) details = null; return; }
-        if (choosingHostFiles) return;
+        if (picker.active()) return;
         if (browser != null) { updateBrowser(); return; }
         if (discovery != null) {
             if (MenuInput.textBack(input)) { discovery.cancel(); discovery = null; MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return; }
@@ -410,7 +410,7 @@ public final class MenuSetupGuide {
 
     /** Leaves for the hub without settling (re-entry only); progress is kept for the next visit. */
     public void close() {
-        choosingHostFiles = false;
+        picker.cancel();
         if (browser != null) { browser.cancel(); browser = null; }
         if (discovery != null) { discovery.cancel(); discovery = null; }
         if (outcome == null) {
@@ -474,12 +474,7 @@ public final class MenuSetupGuide {
         scanning = folder;
         message = null;
         notice = null;
-        var platform = PlatformRuntime.host();
-        if (platform != null) {
-            choosingHostFiles = true;
-            if (platform.pickGameFiles(folder, this::acceptHostFiles)) return;
-            choosingHostFiles = false;
-        }
+        if (picker.open(folder, this::acceptHostFiles)) return;
         String initial = config.getString(SonicConfiguration.ROMS_DIRECTORY);
         browser = folder
                 ? MenuPathBrowser.folder(initial, UiMessages.text("menu.onboarding.scan_folder_caps"),
@@ -488,10 +483,7 @@ public final class MenuSetupGuide {
                         UiMessages.text("menu.setup.games.locate_note"));
     }
 
-    private void acceptHostFiles(List<Path> files) {
-        if (!choosingHostFiles) return;
-        choosingHostFiles = false;
-        var copies = List.copyOf(files);
+    private void acceptHostFiles(List<Path> copies) {
         if (copies.isEmpty()) return;
         reading = copies.getFirst();
         boolean preferComposite = config.getBoolean(SonicConfiguration.ROMS_PREFER_COMPOSITE);

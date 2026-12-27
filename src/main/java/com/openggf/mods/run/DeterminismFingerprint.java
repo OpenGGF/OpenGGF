@@ -18,7 +18,7 @@ public record DeterminismFingerprint(String engineVersion, int romChecksum) {
      */
     public static final String RACING_BUILD = "0.8.20261225";
 
-    private static final Pattern DATED_RELEASE = Pattern.compile("\\d+\\.\\d+\\.\\d{8}");
+    private static final Pattern DATED_RELEASE = Pattern.compile("\\d+\\.\\d+\\.\\d{8}(\\.\\d+)?");
 
     /** The racing build this engine reports. */
     public static String thisBuild() {
@@ -26,9 +26,10 @@ public record DeterminismFingerprint(String engineVersion, int romChecksum) {
     }
 
     /**
-     * Only a dated version built from one unchanged commit is a release. Any other build may play
-     * differently, so it names itself and matches nothing but its own kind: a prerelease, a dated
-     * version set or changed locally, or a build that does not know what it was made from.
+     * Only a dated version built from one unchanged commit is a release. A second release on one day
+     * adds a number, as in 0.8.20261227.1. Any other build may play differently, so it names itself
+     * and matches nothing but its own kind: a prerelease, a dated version set or changed locally,
+     * or a build that does not know what it was made from.
      */
     static String racingBuild(BuildIdentity build) {
         boolean release = DATED_RELEASE.matcher(build.baseVersion()).matches() && build.hasExactCommit();

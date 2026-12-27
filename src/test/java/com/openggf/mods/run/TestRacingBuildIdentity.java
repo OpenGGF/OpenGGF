@@ -36,7 +36,10 @@ class TestRacingBuildIdentity {
                 new BuildIdentity("0.8.20261225", "2cc400695", false),
                 new BuildIdentity("0.8.20261225", "64087e3f7", false),
                 new BuildIdentity("0.8.20261226", "9d1e7ffbe", false),
-                new BuildIdentity("0.8.20261226", "fa34e6c5a", false))) {
+                new BuildIdentity("0.8.20261226", "fa34e6c5a", false),
+                new BuildIdentity("0.8.20261227", "5fe036e8f", false),
+                // The second release on one day.
+                new BuildIdentity("0.8.20261227.1", "0123456789", false))) {
             assertEquals("0.8.20261225", DeterminismFingerprint.racingBuild(released), released::toString);
         }
     }
@@ -50,6 +53,7 @@ class TestRacingBuildIdentity {
                 new BuildIdentity("0.8.20261226", "9d1e7ffbe", true), "0.8.20261226-9d1e7ffbe-dirty",
                 new BuildIdentity("0.8.20261226", "", false), "0.8.20261226-unknown",
                 new BuildIdentity("0.8.20261226", "", true), "0.8.20261226-unknown-dirty",
+                new BuildIdentity("0.8.20261227.1", "9d1e7ffbe", true), "0.8.20261227.1-9d1e7ffbe-dirty",
                 // A name with no release date.
                 new BuildIdentity("0.8.0", "9d1e7ffbe", false), "0.8.0-9d1e7ffbe",
                 new BuildIdentity("0.8.20261226-examples", "9d1e7ffbe", false), "0.8.20261226-examples-9d1e7ffbe",

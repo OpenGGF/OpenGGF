@@ -88,7 +88,8 @@ public final class MenuTextEditor {
     }
 
     public MenuTextEditor(String title, String initial, int maxLength, String defaultValue, Mode mode) {
-        this.mode = Objects.requireNonNull(mode);
+        // A path in the app sandbox cannot browse shared storage. Game imports use the host picker.
+        this.mode = mode == Mode.PATH && MenuGamePicker.importsCopies() ? Mode.TEXT : Objects.requireNonNull(mode);
         this.title = Objects.requireNonNull(title, "title");
         if (maxLength < 1) throw new IllegalArgumentException("Text length must be positive");
         this.maxLength = maxLength;

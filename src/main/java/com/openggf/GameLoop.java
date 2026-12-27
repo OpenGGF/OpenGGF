@@ -412,7 +412,7 @@ public class GameLoop {
 
     public void resetModuleScopedProviders() {
         com.openggf.control.InputHandlerInternalAccess.discardOrderedGameplayInput(inputHandler);
-        nativeMenus.close();
+        nativeMenuFlow.close();
         continueScreen.reset();
         titleCardLifecycle.clearProviderCache();
     }
@@ -572,7 +572,7 @@ public class GameLoop {
     public void setGameMode(GameMode mode) {
         if (mode == GameMode.MASTER_TITLE_SCREEN) retireModScene();
         if (com.openggf.game.nativemenu.NativeMenuController.handles(currentGameMode)
-                && !com.openggf.game.nativemenu.NativeMenuController.handles(mode)) nativeMenus.close();
+                && !com.openggf.game.nativemenu.NativeMenuController.handles(mode)) nativeMenuFlow.close();
         GameMode oldMode = changeGameModeForBoundary(mode);
         if (gameModeChangeListener != null) {
             gameModeChangeListener.onGameModeChanged(oldMode, mode);
