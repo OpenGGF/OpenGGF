@@ -7485,6 +7485,14 @@
       "reviewed": false
     }
   },
+  "mutator.menu.continue_unsaved": "無法儲存設定。要不儲存就繼續嗎？",
+  "@mutator.menu.continue_unsaved": {
+    "x-openggf": {
+      "sourceHash": "da9214fcc711c359a922e1b2b32832992a2c93c9cee0105720f4edf30f332a05",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6": "儲存失敗。已保留草稿；請重試。",
   "@mutator.mutator_configuration_screen.save_failed_draft_kept_retry_1xpgxh6": {
     "x-openggf": {
@@ -12797,6 +12805,62 @@
       "reviewed": false
     }
   },
+  "hub.previous_exit.page_caps": "OpenGGF 已關閉",
+  "@hub.previous_exit.page_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "340c94ea500511468b362f4c3e9ab8e25d49676a2c72478ef9ae5e77aecda9cf",
+      "reviewed": false
+    }
+  },
+  "hub.previous_exit.title_caps": "因發生錯誤",
+  "@hub.previous_exit.title_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "3263541294b59cec9e72267674f8999c0346a6b91db809046ab13b2850c508c5",
+      "reviewed": false
+    }
+  },
+  "hub.previous_exit.detail": "上次 OpenGGF 因發生錯誤而關閉。已儲存報告：{report}",
+  "@hub.previous_exit.detail": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "563e0e2139d50fa78144e282de0a449afbaa7f477ec4c4e5a6051045339cf98a",
+      "reviewed": false
+    }
+  },
+  "hub.mod_fault.page_caps": "模組已停止",
+  "@hub.mod_fault.page_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "c7a3520216b2b2334b15f4409a3283b8c01d6d040bc168003d7baae1919ba69d",
+      "reviewed": false
+    }
+  },
+  "hub.mod_fault.title_caps": "模組已關閉",
+  "@hub.mod_fault.title_caps": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "3eaaf043de81914068391063a869900fdd89189bbdb78c67a7fd183c9c90b02f",
+      "reviewed": false
+    }
+  },
+  "hub.mod_fault.detail": "{mod} 停止運作，因此已被關閉。已儲存報告：{report}",
+  "@hub.mod_fault.detail": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "f92ff2c9b91f1f1a9758d3ae5b31d903aa59b5ded545595c1a8b649e6f57cd57",
+      "reviewed": false
+    }
+  },
+  "hub.mod_fault.detail_unsaved": "{mod} 停止運作，因此已被關閉。未能儲存報告；記錄檔中有相關內容。",
+  "@hub.mod_fault.detail_unsaved": {
+    "x-openggf": {
+      "origin": "claude-opus-5-5",
+      "sourceHash": "5cc75dbd30733333cda9362e0d5f1a378f4e1e0b091bd3f04358f27674c4ba45",
+      "reviewed": false
+    }
+  },
   "hub.ui.unable_to_start_caps": "無法開始",
   "@hub.ui.unable_to_start_caps": {
     "x-openggf": {
@@ -14109,6 +14173,14 @@
       "reviewed": false
     }
   },
+  "import.ui.player_jar": "這似乎是 OpenGGF 本體。請用 Java 25 開啟官方 JAR 檔案。",
+  "@import.ui.player_jar": {
+    "x-openggf": {
+      "sourceHash": "4975258e057d7268029c513d42b4144c19218a0615643a371c3cbcd910aff21e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "import.ui.install_disabled": "以停用狀態安裝",
   "@import.ui.install_disabled": {
     "x-openggf": {
@@ -14242,6 +14314,14 @@
     "x-openggf": {
       "sourceHash": "c4d00f7c206f225ed8c67d9afe4c9b05a510f8d85f0e93415ee2cc65c98d8620",
       "origin": "claude-haiku-5-5",
+      "reviewed": false
+    }
+  },
+  "menu.mods.settings_unreadable": "OpenGGF 無法讀取模組設定。變更將不會儲存。請檢查 modstate.json 的存取權限，然後重新啟動 OpenGGF。",
+  "@menu.mods.settings_unreadable": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0278bb9b7c152ef0c78a54fee18a9bb1916343630d5a25d3839b29aafdf62585",
       "reviewed": false
     }
   },
@@ -24165,6 +24245,22 @@
       "reviewed": false
     }
   },
+  "menu.setup.style.performance": "效能（快速 FM）",
+  "@menu.setup.style.performance": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "024192c824e0965b8e035982237cdebf68c21895fd6d9669d2c98527197fddc0",
+      "reviewed": false
+    }
+  },
+  "menu.setup.style.stock_touch": "原版 (精確 FM 佔用更多 CPU)",
+  "@menu.setup.style.stock_touch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0f4be2065c9d684c1ce39a1e40c5c3bb1fb78c21ebf0360f94cfc1087a9c7e6e",
+      "reviewed": false
+    }
+  },
   "menu.setup.style.stock": "原版",
   "@menu.setup.style.stock": {
     "x-openggf": {
@@ -33445,6 +33541,14 @@
       "reviewed": false
     }
   },
+  "menu.mods.catalogue.inUse": "其他程式正在使用此模組。請關閉其他 OpenGGF 視窗後再試。",
+  "@menu.mods.catalogue.inUse": {
+    "x-openggf": {
+      "sourceHash": "8a23c67a110f837fc1b8d3d6dd71585c63bac7fcce86590aa39767e7f41dbd74",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.catalogue.retry": "無法完成要求。請重新整理「探索」後再試。",
   "@menu.mods.catalogue.retry": {
     "x-openggf": {
@@ -33690,6 +33794,134 @@
     "x-openggf": {
       "sourceHash": "bc2d23cec5bbdaee5077dee75b93a742a8bec4ef057b1005f540bc3b0258c2dc",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.get": "取得",
+  "@menu.mods.discover.get": {
+    "x-openggf": {
+      "sourceHash": "e57daaae8dff706a26a36778267bf9cda5560758fc5f7a036b84d548cdadb04f",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.builtin": "內建",
+  "@menu.mods.discover.builtin": {
+    "x-openggf": {
+      "sourceHash": "2b9fa806bd2ca0e7c1b029ece097c201199af3a9c41c6fdd4def7de6069a2d59",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.waiting": "等待更新",
+  "@menu.mods.discover.waiting": {
+    "x-openggf": {
+      "sourceHash": "81d1bb2be78e9c7dbfc9998264360bf08f906cf403ca9bf8e7a15b586ff91fd6",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.newer": "更新 OpenGGF",
+  "@menu.mods.discover.newer": {
+    "x-openggf": {
+      "sourceHash": "dc5000da05574195b572569f68051045f7b07c604c4a4a4b5616ebc416f4decb",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.device": "此裝置不支援",
+  "@menu.mods.discover.device": {
+    "x-openggf": {
+      "sourceHash": "fd6cca211486c1739444bb733ed529f3f7c09ac3cbbfb001c78c613723b04af7",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.levels": "關卡",
+  "@menu.mods.discover.levels": {
+    "x-openggf": {
+      "sourceHash": "b2955a3222158c50bc98cee92259ec9da35cdbac43695ce9304fb45674298352",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.look": "新外觀",
+  "@menu.mods.discover.look": {
+    "x-openggf": {
+      "sourceHash": "556b212caad8c43010a477b967918c5e2acb7907ea4050ad8ca832ab865d08d8",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.empty": "目前沒有模組",
+  "@menu.mods.discover.empty": {
+    "x-openggf": {
+      "sourceHash": "40f331c4ccdc0efc8520071c62cd7707452ffe4d400c8b4526dd0fc21313468a",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.space": "還需釋放的空間",
+  "@menu.mods.discover.space": {
+    "x-openggf": {
+      "sourceHash": "cbb56e0c0b2a89295c178ea3a83ec760b3c1b54c34affc4de9f098b35040d4f0",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.invalid": "無法驗證此檔案。",
+  "@menu.mods.discover.invalid": {
+    "x-openggf": {
+      "sourceHash": "097416f300ea9f92d20504abb37f9b2052a6f538f77008c9a369cd407c3915ee",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.keep": "將保留你的存檔。",
+  "@menu.mods.discover.keep": {
+    "x-openggf": {
+      "sourceHash": "3cc4eb20279d9aa103fb2b253dea9fadd28e717f445391a0ac129d66259e36c1",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.downloading": "正在下載...",
+  "@menu.mods.discover.downloading": {
+    "x-openggf": {
+      "sourceHash": "2df3fc82a7586b61164a3dd04ef5a12128fbbade7d18709d0fb1d46b91a0ecab",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.turn_on": "啟用",
+  "@menu.mods.discover.turn_on": {
+    "x-openggf": {
+      "sourceHash": "73a0c22fe5f1e8459c1fbc6fc92eb9ec924d60913b2925f03dea314cd8cbcce3",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.turn_off": "停用",
+  "@menu.mods.discover.turn_off": {
+    "x-openggf": {
+      "sourceHash": "ab6928db437d19c6f9209da8d61d8579aaa315e7b1c2e9b0ecf8fe8dcec22a37",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.alongside": "下載的模組和內建模組會一起顯示在這裡。",
+  "@menu.mods.discover.alongside": {
+    "x-openggf": {
+      "sourceHash": "5f7e27e8fbd5994882536ac58afe0af652df742d62ecc5d74de600e131f33d24",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.any": "全部",
+  "@menu.mods.discover.any": {
+    "x-openggf": {
+      "sourceHash": "fa23ef139c1dc7b885a87097325f191140500f7f1382ab8cb1421be63a4585dd",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   },
@@ -34562,6 +34794,88 @@
     "x-openggf": {
       "sourceHash": "2dd11b81871cda59cdb3aefb5a6d49f54f96bc3d1aef8a94d7354b941776407b",
       "origin": "gemini-4-neon",
+      "reviewed": false
+    }
+  },
+  "performance.title": "效能報告",
+  "@performance.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e540323506f5449d53437fbf48ed5065261e8c54d58b6a5169c787b1445d1d1d",
+      "reviewed": false
+    }
+  },
+  "performance.note": "測量 30 秒的遊戲效能",
+  "@performance.note": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2c7d5ad6ecd9cf20379967d71306a1098e4079b16dc42f872c0fdc0d5dedbc2e",
+      "reviewed": false
+    }
+  },
+  "performance.explain": "請在遊戲變慢的地方玩 30 秒。報告會列出裝置型號和遊戲執行速度。除非你主動分享報告，否則不會傳送任何內容。",
+  "@performance.explain": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7fd1811dab695c2f9f1bccb4062df6be6a8e24fb2c5b48d7d9c522d0ff82218a",
+      "reviewed": true,
+      "translationHash": "f4539f77260c64a4c6659e01d73279aa8204e8d9d5f0ff59f583fde4f5b4558f",
+      "reviewer": "OpenAI Codex GPT-6.3 Astra and Gemini 4 Neon, accepted by OpenAI Codex GPT-6.3 Astra"
+    }
+  },
+  "performance.share": "分享報告",
+  "@performance.share": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "256f970a762f061683f993be696db5c75a97f38d360d22317adace0489a2956e",
+      "reviewed": false
+    }
+  },
+  "performance.start": "開始測量",
+  "@performance.start": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "18c3ff321bfd3bab79ea74bbedbb20a1a64b8fc1d01e2763052f388745c8b663",
+      "reviewed": false
+    }
+  },
+  "performance.back": "返回",
+  "@performance.back": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f414eb822a2d8e8827e00c5def0b06335113e1701e8d75bd548ea82fd6833091",
+      "reviewed": false
+    }
+  },
+  "performance.cancel": "取消測量",
+  "@performance.cancel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a492e7a1f04c13a4a4b9db01862aab9b17493ca3add8e555976d980587bad2f0",
+      "reviewed": false
+    }
+  },
+  "performance.running": "報告 {seconds} 秒",
+  "@performance.running": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bfe67a7b969d347a4e31df8ae2c8ce3911640275f41f2326cb0816a6476b1c2a",
+      "reviewed": false
+    }
+  },
+  "performance.ready": "報告已完成。暫停遊戲即可分享。",
+  "@performance.ready": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d2488fcdbfab3c78ce8f781b63335dada5f2fdaec29de883f16e5a519a8aee2",
+      "reviewed": false
+    }
+  },
+  "performance.failed": "無法儲存報告。",
+  "@performance.failed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7213f60c5275e2287566afff1a69b7b9ce1134e3392302f6b53ee13f684d8edd",
       "reviewed": false
     }
   },

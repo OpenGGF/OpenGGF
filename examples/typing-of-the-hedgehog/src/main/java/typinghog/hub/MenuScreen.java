@@ -13,6 +13,7 @@ import typinghog.hub.model.WordMenu;
 final class MenuScreen implements Screen {
     private static final int ROW_H = 16;
     private static final int TOP = 28;
+    private int firstRowY = TOP + 6;
 
     private final WordMenu menu = new WordMenu(List.of(
             WordMenu.Item.of("STORY", "story"),
@@ -42,7 +43,7 @@ final class MenuScreen implements Screen {
         if (in.backspace()) menu.backspace();
         int x = panelX(hub), w = hub.width() - x - 10;
         for (int i = 0; i < menu.items().size(); i++) {
-            int y = TOP + 8 + i * ROW_H;
+            int y = firstRowY + i * ROW_H;
             if (in.hover(x, y, w, ROW_H) && menu.cursor() != i) {
                 menu.setCursor(i);
                 moved(hub);
@@ -178,14 +179,15 @@ final class MenuScreen implements Screen {
             for (String g : glosses) maxH = Math.max(maxH, hub.font.height(c, g, 1, false));
             if (maxH >= 18) { rowH = 16; top = 26; }
         }
+        firstRowY = top + 6;
         Gfx.panel(c, x - 6 + shake, top, pw + 12, count * rowH + 12);
         float glide = Math.min(1, (t - moveTick) / 5f);
-        int fromY = top + 6 + previous * rowH, toY = top + 6 + menu.cursor() * rowH;
+        int fromY = firstRowY + previous * rowH, toY = firstRowY + menu.cursor() * rowH;
         int hy = Math.round(fromY + (toY - fromY) * glide);
         Gfx.highlight(c, x + shake, hy, pw, rowH - 1, t);
         boolean selectedGlossShown = !bilingual;
         for (int i = 0; i < count; i++) {
-            int y = top + 6 + i * rowH;
+            int y = firstRowY + i * rowH;
             boolean locked = locked(hub, i);
             boolean on = i == menu.cursor();
             SceneImage icon = hub.art.image(locked ? "lock" : "icon." + iconName(i));

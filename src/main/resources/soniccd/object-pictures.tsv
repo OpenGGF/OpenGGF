@@ -233,10 +233,8 @@ Race gate block	7	*	04	*	cd.boss.ssz.block	4	0	0	-	-
 Race spikes	7	*	*	*	cd.boss.ssz.spikes	0	0	0	-	-
 Revolve door	8	*	*	*	cd.mmz.revolveDoor	0	0	0	-	-
 Ring	*	*	*	*	ring	0	0	0	-	-
-Robot generator	1	B	00	*	cd.ppz.generator	3	0	-16	-	-
-Robot generator	1	*	*	*	cd.ppz.generator	2	0	0	-	-
-Robot generator	345678	B	00	*	cd.robotGenerator	3	0	-16	-	-
-Robot generator	345678	*	*	*	cd.robotGenerator	2	0	0	-	-
+Robot generator	1345678	B	00	*	cd.robotGenerator	3	0	-16	-	-
+Robot generator	1345678	*	*	*	cd.robotGenerator	2	0	0	-	-
 Rotate block	4	*	01	*	cd.ttz.rotateblock	1	0	0	-	-
 Rotate block	4	*	02	*	cd.ttz.rotateblock	2	0	0	-	-
 Rotate block	4	*	03	*	cd.ttz.rotateblock	3	0	0	-	-

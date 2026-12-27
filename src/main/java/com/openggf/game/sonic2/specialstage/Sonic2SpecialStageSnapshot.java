@@ -32,6 +32,7 @@ final class Sonic2SpecialStageSnapshot {
     final int lastDrawingIndex;
     final boolean checkpointRainbowPaletteActive;
     final int rainbowPaletteCycleIndex;
+    final int starPhase;
     final boolean pendingCheckpoint;
     final int pendingCheckpointNumber;
     final int pendingRingRequirement;
@@ -114,6 +115,7 @@ final class Sonic2SpecialStageSnapshot {
             int lastDrawingIndex,
             boolean checkpointRainbowPaletteActive,
             int rainbowPaletteCycleIndex,
+            int starPhase,
             boolean pendingCheckpoint,
             int pendingCheckpointNumber,
             int pendingRingRequirement,
@@ -194,6 +196,7 @@ final class Sonic2SpecialStageSnapshot {
         this.lastDrawingIndex = lastDrawingIndex;
         this.checkpointRainbowPaletteActive = checkpointRainbowPaletteActive;
         this.rainbowPaletteCycleIndex = rainbowPaletteCycleIndex;
+        this.starPhase = starPhase;
         this.pendingCheckpoint = pendingCheckpoint;
         this.pendingCheckpointNumber = pendingCheckpointNumber;
         this.pendingRingRequirement = pendingRingRequirement;

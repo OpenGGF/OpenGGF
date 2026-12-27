@@ -33,7 +33,6 @@ import java.util.function.Supplier;
  * </ul>
  * Solid by SolidObject at the object's position ({@code sub_20C212}, :27-33), carrying with {@code oXVel}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class TtzHMoveBlock extends TtzObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** byte_20C77A (:506-513): the x offset and pace index of block n of subtype 5. */

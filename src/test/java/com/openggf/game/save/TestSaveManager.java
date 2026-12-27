@@ -419,6 +419,39 @@ class TestSaveManager {
     }
 
     @Test
+    void pauseWaitsForIndependentSaveBeforeFirstCampaign() throws Exception {
+        Field cache = SessionSaveRequests.class.getDeclaredField("saveManager");
+        cache.setAccessible(true);
+        Object previous = cache.get(null);
+        var writer = writerExecutor();
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        ExecutorService caller = Executors.newSingleThreadExecutor();
+        Thread observer = null;
+        try {
+            cache.set(null, null);
+            writer.submit(() -> {
+                entered.countDown();
+                release.await();
+                return null;
+            });
+            assertTrue(entered.await(5, TimeUnit.SECONDS));
+            new SaveManager(root).writeSlotAsync("s3k-competition", 0, Map.of("nativeRecords", "00".repeat(80)));
+            Future<Boolean> visible = caller.submit(() -> {
+                SessionSaveRequests.flushPendingSaves();
+                return Files.isRegularFile(root.resolve("s3k-competition/slot0.json"));
+            });
+            observer = releaseWhenOperationReachesWriter(visible, writer, release);
+            assertTrue(visible.get(5, TimeUnit.SECONDS));
+        } finally {
+            release.countDown();
+            cache.set(null, previous);
+            caller.shutdownNow();
+            if (observer != null) observer.join(5_000);
+        }
+    }
+
+    @Test
     void independentManagerRead_waitsForEarlierAsyncWrite() throws Exception {
         SaveManager gameplay = new SaveManager(root);
         SaveManager menu = new SaveManager(root);

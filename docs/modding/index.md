@@ -17,6 +17,7 @@ You can stop after any one of them.
 | [Preview music and sprite changes](quickstarts/preview.md) | Your project files | No ROM |
 | [Redraw one playable pose](quickstarts/playable-skin.md) | A PNG editor and a pose template | A supported cartridge game |
 | [Redraw the signpost](quickstarts/reskin.md) | A PNG editor | Sonic 2 |
+| [Make a one-button game in 30 minutes](quickstarts/sweet-spot.md) | A little Java | Sonic 2 |
 | [Add an enemy near the start](quickstarts/object.md) | A few lines of Java | Sonic 2 |
 | [Make a character jump higher](quickstarts/character.md) | A movement setting | Sonic 2 |
 | [Change the layout of a new level](quickstarts/zone.md) | A text file or the level editor | Sonic 2 |

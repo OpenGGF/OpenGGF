@@ -16,6 +16,7 @@ import com.openggf.graphics.SpritePresentation;
 import com.openggf.level.PatternDesc;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
@@ -173,6 +174,10 @@ final class DormantObjectLayer {
     // Bit numbers are original pose ordinals, preserving both order and dormant slots.
     private final BitSet[] posesByBucket = new BitSet[BUCKET_COUNT];
     private int indexedPoses;
+    /** Each indexed pose's spawn X, so a pose far from the view is passed over without being read. */
+    private int[] poseX = new int[0];
+    /** Indexed poses whose parts, not their spawn, decide whether they are in view. */
+    private final BitSet formationPoses = new BitSet();
     private LiveLayout liveLayoutScratch = new LiveLayout();
     private final Map<Object, Frame> lastStates = new HashMap<>();
     private final List<GLCommand> scratch = new ArrayList<>();
@@ -194,7 +199,11 @@ final class DormantObjectLayer {
     /** NATIVE draw mode on a display wider than the 320-pixel simulation window. */
     boolean active() {
         Camera camera = manager.camera();
-        return camera != null && CameraPresentationAccess.hasMargin(camera) && style() != WidescreenDormantStyle.HIDDEN;
+        if (camera == null || !CameraPresentationAccess.hasMargin(camera)) return false;
+        // One-shot placement has no camera-streamed objects waiting to enter the view.
+        // Only admitted slots may run these routines, even for the first pose
+        // (loc_1B720, sonic3k.asm:37499-37526). Skip the entire probe, including construction.
+        return !manager.nativeCompetitionStreaming().upfrontActive() && style() != WidescreenDormantStyle.HIDDEN;
     }
 
     private WidescreenDormantStyle style() {
@@ -448,8 +457,11 @@ final class DormantObjectLayer {
         if (indexedPoses == 0) {
             for (BitSet bucket : posesByBucket) bucket.clear();
         }
+        if (poseX.length < poses.size()) poseX = Arrays.copyOf(poseX, poses.size());
         for (; indexedPoses < poses.size(); indexedPoses++) {
             Pose pose = poses.get(indexedPoses);
+            poseX[indexedPoses] = pose.spawn().x();
+            formationPoses.set(indexedPoses, pose.frames()[0].formations() != null);
             if (pose.looped()) {
                 // The current segment may change priority as the presentation tick advances.
                 for (Frame frame : pose.frames()) indexFrame(frame, indexedPoses);
@@ -505,16 +517,18 @@ final class DormantObjectLayer {
         ObjectPopulation population = manager.population();
         for (int poseIndex = candidates.nextSetBit(0); poseIndex >= 0;
                 poseIndex = candidates.nextSetBit(poseIndex + 1)) {
+            int spawnX = poseX[poseIndex];
+            if (spawnX >= nativeLeft && spawnX < nativeRight) continue;
+            if ((spawnX < viewLeft || spawnX >= viewRight) && !formationPoses.get(poseIndex)) continue;
             Pose pose = poses.get(poseIndex);
             ObjectSpawn spawn = pose.spawn();
-            if (spawn.x() >= nativeLeft && spawn.x() < nativeRight) continue;
             // Formation probes always freeze on the first copy. Ordinary poses
             // can be culled before looking up last state or resolving loop time.
             FormationBucket[] formations = pose.frames()[0].formations();
             FormationBucket formation = formations == null ? null : formations[index];
             if (formation != null) {
                 if (!formation.intersects(viewLeft, viewRight, top, bottom, wrap)) continue;
-            } else if (spawn.x() < viewLeft || spawn.x() >= viewRight
+            } else if (spawnX < viewLeft || spawnX >= viewRight
                     || !withinRows(spawn.y(), top, bottom, wrap)) {
                 continue;
             }

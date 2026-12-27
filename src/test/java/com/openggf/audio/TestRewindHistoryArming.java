@@ -58,6 +58,34 @@ class TestRewindHistoryArming {
     }
 
     @Test
+    void sampleStorageFollowsTheConsumerAndSurvivesTemporaryDisarming() {
+        audio.presentFrame(PresentationMode.FORWARD);
+        assertEquals(0, audio.releaseStateForTesting().producer().history().allocatedFrames());
+        audio.clearPcmHistory();
+        var empty = audio.releaseStateForTesting().producer().history();
+        assertEquals(0, empty.allocatedFrames());
+
+        audio.setRewindHistoryArmed(true);
+        var prepared = audio.releaseStateForTesting().producer().history();
+        assertEquals(empty.capacityFrames(), prepared.allocatedFrames());
+        assertEquals(empty.epoch(), prepared.epoch());
+        audio.presentFrame(PresentationMode.FORWARD);
+        var recorded = audio.releaseStateForTesting().producer().history();
+        audio.setRewindHistoryArmed(false);
+        audio.setRewindHistoryArmed(true);
+        assertEquals(recorded, audio.releaseStateForTesting().producer().history());
+
+        audio.setRewindHistoryArmed(false);
+        audio.clearPcmHistory();
+        var cleared = audio.releaseStateForTesting().producer().history();
+        assertEquals(0, cleared.allocatedFrames());
+        assertTrue(cleared.epoch() > recorded.epoch());
+        audio.setRewindHistoryArmed(true);
+        audio.presentFrame(PresentationMode.FORWARD);
+        assertTrue(storedFrames() > 0);
+    }
+
+    @Test
     void armingRecordsPresentedPcmAndDisarmingStopsRecording() {
         audio.submitShadowRawPcmForTesting(rampPcm(8_000), 48_000);
         audio.presentFrame(PresentationMode.FORWARD);
@@ -129,7 +157,7 @@ class TestRewindHistoryArming {
                 realizedProducer();
 
         assertEquals(producer.clock().sampleRate() * 2,
-                producer.history().capacityFrames(),
+                producer.history().allocatedFrames(),
                 "time-limited history must cover configured seconds at the"
                         + " emitted sample rate");
     }
@@ -142,7 +170,7 @@ class TestRewindHistoryArming {
                 SonicConfiguration.REWIND_AUDIO_HISTORY_SIZE_MB, 1);
 
         assertEquals((1024 * 1024) / (2 * Short.BYTES),
-                realizedProducer().history().capacityFrames(),
+                realizedProducer().history().allocatedFrames(),
                 "size-limited history must retain its configured stereo PCM"
                         + " byte capacity");
     }
@@ -157,6 +185,7 @@ class TestRewindHistoryArming {
     private AudioPresentationProducer.TransactionFingerprint
             realizedProducer() {
         audio.setBackend(new NullAudioBackend());
+        audio.setRewindHistoryArmed(true);
         return audio.releaseStateForTesting().producer();
     }
 

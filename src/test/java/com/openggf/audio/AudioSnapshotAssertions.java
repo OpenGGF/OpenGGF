@@ -48,7 +48,7 @@ public final class AudioSnapshotAssertions {
     }
 
     private static void assertDeepSnapshotEquals(Object expected,
-            Object actual, Map<Object, Object> seen) {
+            Object actual, Map<Object, IdentityHashMap<Object, Boolean>> seen) {
         if (expected == actual) {
             return;
         }
@@ -76,7 +76,7 @@ public final class AudioSnapshotAssertions {
             assertEquals(expected, actual);
             return;
         }
-        if (seen.put(expected, actual) != null) {
+        if (seen.computeIfAbsent(expected, ignored -> new IdentityHashMap<>()).put(actual, true) != null) {
             return;
         }
         for (RecordComponent component

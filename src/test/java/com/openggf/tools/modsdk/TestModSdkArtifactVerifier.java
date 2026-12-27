@@ -32,8 +32,16 @@ class TestModSdkArtifactVerifier {
         assertThrows(IllegalStateException.class, () -> ModSdkArtifactVerifier.rejectTooling(cli));
         Path nested = jarWithCompiled("nested.jar", "com/openggf/tools/modsdk/ModJarValidator$Report.class");
         assertDoesNotThrow(() -> ModSdkArtifactVerifier.rejectTooling(nested));
-        var failure = assertThrows(IllegalStateException.class, () -> ModSdkArtifactVerifier.requireSharedTooling(nested));
-        assertTrue(failure.getMessage().contains("which the editor uses"));
+    }
+
+    @Test
+    void refusesAJarThatLeavesOutAClassItUses() throws Exception {
+        String editor = "com/openggf/editor/assets/EditorArtImport.class";
+        Path archive = jarWithCompiled("editor.jar", editor);
+        var failure = assertThrows(IllegalStateException.class, () -> ModSdkArtifactVerifier.requireOwnClasses(archive));
+        assertTrue(failure.getMessage().contains("com/openggf/tools/modsdk/ArtConverter (used by " + editor + ")"));
+        Path complete = jarWithCompiled("complete.jar", "com/openggf/tools/modsdk/NoClobberPublisher.class");
+        assertDoesNotThrow(() -> ModSdkArtifactVerifier.requireOwnClasses(complete));
     }
 
     /** The plain jar is built from pom.xml and the released one from the assembly; forgetting either breaks one of them. */

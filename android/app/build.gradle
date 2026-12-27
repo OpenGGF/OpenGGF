@@ -12,6 +12,24 @@ def keystorePath = setting('openggfKeystorePath', 'OPENGFF_KEYSTORE_PATH').orNul
 def catalogueUrl = setting('openggfCatalogueUrl', 'OPENGGF_CATALOGUE_URL').orElse('').get()
 def catalogueKey = setting('openggfCatalogueKey', 'OPENGGF_CATALOGUE_KEY').orElse('').get()
 def hasCatalogue = !catalogueUrl.isEmpty() || !catalogueKey.isEmpty()
+// OpenGGF's own signed mods. No released build sets these yet. Code keys and redirect hosts are comma-separated.
+def marketplace = ['Url', 'ListKey', 'CodeKeys', 'RedirectHosts'].collectEntries {
+    [it, providers.gradleProperty('openggfMarketplace' + it).orElse('').get()]
+}
+def hasMarketplace = marketplace.values().any { !it.isEmpty() }
+def hasFeed = hasCatalogue || hasMarketplace
+def checkedKey = { String key ->
+    java.security.KeyFactory.getInstance('Ed25519')
+            .generatePublic(new java.security.spec.X509EncodedKeySpec(key.decodeBase64())).encoded.encodeBase64().toString()
+}
+if (hasMarketplace) {
+    def location = new URI(marketplace.Url)
+    if (location.scheme != 'https' || !location.host || marketplace.ListKey.isEmpty() || marketplace.CodeKeys.isEmpty()) {
+        throw new GradleException('Supply a marketplace HTTPS directory, a list key and a code key together.')
+    }
+    marketplace.ListKey = checkedKey(marketplace.ListKey)
+    marketplace.CodeKeys = marketplace.CodeKeys.split(',').collect(checkedKey).join(',')
+}
 // These separately installed apps run every mod in an isolated service. The other builds are 0.8's:
 // they run only their built-in mods, in the app itself.
 def isolatedVariants = ['isolatedMods', 'sideload']
@@ -32,18 +50,16 @@ if (!hasCatalogue) {
         isolatedKey = defaults.getProperty('PUBLIC_MOD_CATALOGUE_KEY')
     }
 }
-def checkedKey = { String url, String publicKey ->
+def checkedFeed = { String url, String publicKey ->
     def location = new URI(url)
     if (location.scheme != 'https' || !location.host || location.userInfo != null ||
             location.query != null || location.fragment != null || publicKey.isEmpty()) {
         throw new GradleException('Supply a catalogue HTTPS directory and a Base64 Ed25519 public key together.')
     }
-    def factory = java.security.KeyFactory.getInstance('Ed25519')
-    def key = factory.generatePublic(new java.security.spec.X509EncodedKeySpec(publicKey.decodeBase64()))
-    key.encoded.encodeBase64().toString()
+    checkedKey(publicKey)
 }
-if (hasCatalogue) catalogueKey = checkedKey(catalogueUrl, catalogueKey)
-isolatedKey = checkedKey(isolatedUrl, isolatedKey)
+if (hasCatalogue) catalogueKey = checkedFeed(catalogueUrl, catalogueKey)
+isolatedKey = checkedFeed(isolatedUrl, isolatedKey)
 
 android {
     namespace 'com.openggf.android'
@@ -87,6 +103,11 @@ android {
         }
     }
 
+    def trial = providers.gradleProperty('openggfPerfTrial').orElse('off').get()
+    if (!(trial in ['off', 'baseline', 'priority', 'adpf'])) {
+        throw new GradleException('openggfPerfTrial must be off, baseline, priority or adpf')
+    }
+    defaultConfig.buildConfigField 'String', 'PERF_TRIAL', '"off"'
     buildTypes {
         debug {
             applicationIdSuffix '.dev'
@@ -95,6 +116,7 @@ android {
         }
         localRelease {
             initWith debug
+            buildConfigField 'String', 'PERF_TRIAL', groovy.json.JsonOutput.toJson(trial)
             applicationIdSuffix '.dev'
             debuggable false
             signingConfig signingConfigs.debug
@@ -143,11 +165,16 @@ android {
     buildTypes.each { variant ->
         def isolated = variant.name in isolatedVariants
         def sources = sourceSets.getByName(variant.name)
-        if (isolated || hasCatalogue) {
+        if (isolated || hasFeed) {
             variant.buildConfigField 'String', 'CATALOGUE_URL',
                     groovy.json.JsonOutput.toJson(isolated ? isolatedUrl : catalogueUrl)
             variant.buildConfigField 'String', 'CATALOGUE_KEY',
                     groovy.json.JsonOutput.toJson(isolated ? isolatedKey : catalogueKey)
+            // The isolated player never runs mod code itself, so it has no marketplace whatever the build sets.
+            marketplace.each { name, value ->
+                variant.buildConfigField 'String', 'MARKETPLACE_' + name.toUpperCase(Locale.ROOT),
+                        groovy.json.JsonOutput.toJson(isolated ? '' : value)
+            }
             sources.java.srcDir 'src/catalogue/java'
         } else {
             sources.java.srcDir 'src/offline/java'
@@ -158,7 +185,7 @@ android {
         } else {
             // No worker, service declaration or executable importer.
             sources.java.srcDir 'src/release/java'
-            if (hasCatalogue) sources.manifest.srcFile 'src/catalogue/AndroidManifest.xml'
+            if (hasFeed) sources.manifest.srcFile 'src/catalogue/AndroidManifest.xml'
         }
     }
     // Optional qualification fixtures. Only the instrumentation APK can contain them.
@@ -199,9 +226,14 @@ def workerVorbis = tasks.register('workerVorbis', Jar) {
     exclude 'de/jarnbjo/vorbis/VorbisAudioFileReader*.class'
 }
 
+tasks.withType(Test).configureEach { useJUnitPlatform() }
+
 dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.3'
+
     // Android's platform Ed25519 signature provider requires API 33. Keep API 29 builds supported.
-    if (hasCatalogue) implementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
+    if (hasFeed) implementation 'org.bouncycastle:bcprov-jdk15to18:1.87'
     add(vorbisSource.name, 'com.github.stephengold:j-ogg-vorbis:1.0.6')
     isolatedVariants.each { variant ->
         add("${variant}Implementation", 'org.bouncycastle:bcprov-jdk15to18:1.87')

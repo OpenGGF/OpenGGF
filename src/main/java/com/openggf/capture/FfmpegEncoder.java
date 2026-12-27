@@ -197,7 +197,12 @@ public final class FfmpegEncoder implements CaptureEncoder {
         String exe = isWindows() ? "ffmpeg.exe" : "ffmpeg";
         for (String dir : pathEnv.split(File.pathSeparator)) {
             if (dir.isBlank()) continue;
-            Path candidate = Paths.get(dir, exe);
+            Path candidate;
+            try {
+                candidate = Paths.get(dir, exe);
+            } catch (java.nio.file.InvalidPathException malformedEntry) {
+                continue;
+            }
             if (Files.isExecutable(candidate)) {
                 return Optional.of(candidate);
             }

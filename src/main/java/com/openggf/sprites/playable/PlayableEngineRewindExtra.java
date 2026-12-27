@@ -8,7 +8,8 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
                                 NativePlayerSpeedWords.Snapshot nativeSpeedWords,
                                 boolean timedDashReleased,
                                 boolean controllerCopyLocked,
-                                RespawnEntryState respawnEntry)
+                                RespawnEntryState respawnEntry,
+                                int ctrl2Held, int ctrl2Pressed)
         implements ObjectSubclassRewindExtra {
     /**
      * Mutable entry state of the engine's Sonic walk-in and Knuckles glide
@@ -23,9 +24,13 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
         var words = player.nativeSpeedPolicy() != null ? player.nativeSpeedWords.capture() : null;
         boolean released = SpinDashState.releasedTimedDash(player);
         boolean copyLocked = player.controller.retainsLockedControllerInput();
-        RespawnEntryState respawnEntry = captureRespawnEntry(player.getCpuController());
-        return pending == null && words == null && !released && !copyLocked && respawnEntry == null ? null
-                : new PlayableEngineRewindExtra(pending, words, released, copyLocked, respawnEntry);
+        var cpu = player.getCpuController();
+        RespawnEntryState respawnEntry = captureRespawnEntry(cpu);
+        int held = cpu == null ? 0 : cpu.getDiagnosticGeneratedHeldInput();
+        int pressed = cpu == null ? 0 : cpu.getDiagnosticGeneratedPressedInput();
+        return pending == null && words == null && !released && !copyLocked && respawnEntry == null
+                && held == 0 && pressed == 0 ? null
+                : new PlayableEngineRewindExtra(pending, words, released, copyLocked, respawnEntry, held, pressed);
     }
 
     static ObjectSubclassRewindExtra pending(ObjectSubclassRewindExtra extra) {
@@ -39,7 +44,12 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
                 extra instanceof PlayableEngineRewindExtra engine && engine.timedDashReleased());
         player.controller.restoreControllerCopyLock(
                 extra instanceof PlayableEngineRewindExtra engine && engine.controllerCopyLocked());
-        restoreRespawnEntry(player.getCpuController(),
+        var cpu = player.getCpuController();
+        if (cpu != null) {
+            var saved = extra instanceof PlayableEngineRewindExtra engine ? engine : null;
+            cpu.restoreLogicalLatches(saved == null ? 0 : saved.ctrl2Held(), saved == null ? 0 : saved.ctrl2Pressed());
+        }
+        restoreRespawnEntry(cpu,
                 extra instanceof PlayableEngineRewindExtra engine ? engine.respawnEntry() : null);
     }
 

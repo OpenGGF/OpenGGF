@@ -1141,6 +1141,14 @@
   "@menu.setup.later_note": {
     "description": "First-run setup guide: Reassurance that games can be added later from the hub."
   },
+  "menu.setup.style.performance": "Performance (Fast FM)",
+  "@menu.setup.style.performance": {
+    "description": "Setup guide on touch devices. Play style using the Fast FM sound chip and a smaller picture."
+  },
+  "menu.setup.style.stock_touch": "Stock (Accurate FM uses more CPU)",
+  "@menu.setup.style.stock_touch": {
+    "description": "Setup guide on touch devices. Warn about the processor cost before a tap selects Stock."
+  },
   "menu.setup.style.stock": "Stock",
   "@menu.setup.style.stock": {
     "description": "First-run setup guide: Play style name: the original 4:3 games, closest to the originals."
@@ -1786,6 +1794,52 @@
   "hub.ui.back_caps": "BACK",
   "@hub.ui.back_caps": {
     "description": "OpenGGF host UI: hub.ui.back_caps. Translate the complete message; preserve named arguments."
+  },
+  "hub.previous_exit.page_caps": "OPENGGF CLOSED",
+  "@hub.previous_exit.page_caps": {
+    "description": "Games menu page title on the launch after OpenGGF closed because of an error."
+  },
+  "hub.previous_exit.title_caps": "AFTER AN ERROR",
+  "@hub.previous_exit.title_caps": {
+    "description": "Headline on the games menu on the launch after OpenGGF closed because of an error."
+  },
+  "hub.previous_exit.detail": "OpenGGF closed after an error last time. A report was saved: {report}",
+  "@hub.previous_exit.detail": {
+    "description": "Detail on the launch after OpenGGF closed because of an error. {report} is the saved report file's path.",
+    "placeholders": {
+      "report": {
+        "type": "String"
+      }
+    }
+  },
+  "hub.mod_fault.page_caps": "MOD STOPPED",
+  "@hub.mod_fault.page_caps": {
+    "description": "Games menu page title shown after a mod's code failed during play and the engine turned the mod off."
+  },
+  "hub.mod_fault.title_caps": "MOD TURNED OFF",
+  "@hub.mod_fault.title_caps": {
+    "description": "Headline on the games menu after a mod's code failed and the engine turned the mod off."
+  },
+  "hub.mod_fault.detail": "{mod} stopped working, so it was turned off. A report was saved: {report}",
+  "@hub.mod_fault.detail": {
+    "description": "Detail after a mod failed and was turned off. {mod} is the mod's name; {report} is the saved report file's path.",
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      },
+      "report": {
+        "type": "String"
+      }
+    }
+  },
+  "hub.mod_fault.detail_unsaved": "{mod} stopped working, so it was turned off. The report could not be saved; the log has it.",
+  "@hub.mod_fault.detail_unsaved": {
+    "description": "Detail after a mod failed and was turned off when the report file could not be written. {mod} is the mod's name.",
+    "placeholders": {
+      "mod": {
+        "type": "String"
+      }
+    }
   },
   "hub.team_art_capacity.title_caps": "TEAM ART LIMIT",
   "@hub.team_art_capacity.title_caps": {
@@ -2696,6 +2750,10 @@
   "@import.ui.cancel": {
     "description": "OpenGGF host UI: import.ui.cancel. Translate the complete message; preserve named arguments."
   },
+  "import.ui.player_jar": "This looks like OpenGGF itself. Open the official JAR with Java 25.",
+  "@import.ui.player_jar": {
+    "description": "An imported file appears to be the game itself. Only recommend opening the official download. Keep OpenGGF, JAR and Java 25 unchanged."
+  },
   "import.ui.install_disabled": "Install disabled",
   "@import.ui.install_disabled": {
     "description": "Mod installation action. Install the mod in a disabled state; installation itself is available. This is an imperative, not a disabled-button notice."
@@ -2861,6 +2919,10 @@
         "type": "String"
       }
     }
+  },
+  "menu.mods.settings_unreadable": "OpenGGF could not read your mod settings. Changes will not be saved. Check access to modstate.json and restart OpenGGF.",
+  "@menu.mods.settings_unreadable": {
+    "description": "Shown when the startup read failed and saving could erase existing preferences. Keep OpenGGF and modstate.json unchanged."
   },
   "menu.mods.save_failed": "Save failed: {error}",
   "@menu.mods.save_failed": {
@@ -6094,6 +6156,10 @@
   "@menu.mods.catalogue.cancel": {
     "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
   },
+  "menu.mods.catalogue.inUse": "Another program is using this mod. Close other OpenGGF windows and try again.",
+  "@menu.mods.catalogue.inUse": {
+    "description": "Discover mod browser. Shown when the stored mod file is open in another program or OpenGGF window. Keep it compact."
+  },
   "menu.mods.catalogue.retry": "Could not complete the request. Refresh Discover and try again.",
   "@menu.mods.catalogue.retry": {
     "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
@@ -6346,6 +6412,70 @@
   "@menu.mods.catalogue.start": {
     "description": "Discover mod browser. Keep the meaning and any supplied values in the compact catalogue menu."
   },
+  "menu.mods.discover.get": "Get",
+  "@menu.mods.discover.get": {
+    "description": "Discover. Download a mod."
+  },
+  "menu.mods.discover.builtin": "Built in",
+  "@menu.mods.discover.builtin": {
+    "description": "Discover. Mod included with the game."
+  },
+  "menu.mods.discover.waiting": "Waiting for update",
+  "@menu.mods.discover.waiting": {
+    "description": "Discover. Installed mod needs a compatible release."
+  },
+  "menu.mods.discover.newer": "Update OpenGGF",
+  "@menu.mods.discover.newer": {
+    "description": "Discover. A newer game build is required."
+  },
+  "menu.mods.discover.device": "Not on this device",
+  "@menu.mods.discover.device": {
+    "description": "Discover. Unsupported platform."
+  },
+  "menu.mods.discover.levels": "Levels",
+  "@menu.mods.discover.levels": {
+    "description": "Discover. Playable stages."
+  },
+  "menu.mods.discover.look": "New look",
+  "@menu.mods.discover.look": {
+    "description": "Discover. A visual reskin."
+  },
+  "menu.mods.discover.empty": "No mods yet",
+  "@menu.mods.discover.empty": {
+    "description": "Discover. No listings or installed mods."
+  },
+  "menu.mods.discover.space": "Free this much more space",
+  "@menu.mods.discover.space": {
+    "description": "Discover. Additional storage needed before installing a mod."
+  },
+  "menu.mods.discover.invalid": "This file could not be verified.",
+  "@menu.mods.discover.invalid": {
+    "description": "Discover. Failed check on a mod download or import."
+  },
+  "menu.mods.discover.keep": "Your saves will be kept.",
+  "@menu.mods.discover.keep": {
+    "description": "Discover. Removal keeps saved progress."
+  },
+  "menu.mods.discover.downloading": "Downloading...",
+  "@menu.mods.discover.downloading": {
+    "description": "Discover. Progress while a mod or update is downloading, before the package is checked."
+  },
+  "menu.mods.discover.turn_on": "Turn on",
+  "@menu.mods.discover.turn_on": {
+    "description": "Discover. Enable the selected mod."
+  },
+  "menu.mods.discover.turn_off": "Turn off",
+  "@menu.mods.discover.turn_off": {
+    "description": "Discover. Disable the selected mod."
+  },
+  "menu.mods.discover.alongside": "Downloaded mods appear here alongside bundled ones.",
+  "@menu.mods.discover.alongside": {
+    "description": "Discover. Installed tab hint when space permits."
+  },
+  "menu.mods.discover.any": "ANY",
+  "@menu.mods.discover.any": {
+    "description": "Discover. Short game badge for a mod compatible with any game."
+  },
   "menu.mods.discover.webzone": "WebZone packs",
   "@menu.mods.discover.webzone": {
     "description": "Discover and Online mods in the isolated player. Keep the label short for the 320-pixel menu."
@@ -6571,6 +6701,58 @@
   "menu.setup.folder_limit.title": "Choose a game folder",
   "menu.setup.folder_limit.detail": "Android blocks access to the Download folder when scanning. Choose a subfolder, or use Locate a game to open files in Download.",
   "menu.setup.folder_limit.note": "Download needs Locate a game",
+  "performance.title": "Performance report",
+  "@performance.title": {
+    "description": "Android performance report, title."
+  },
+  "performance.note": "Measure 30 seconds of play",
+  "@performance.note": {
+    "description": "Android performance report, note."
+  },
+  "performance.panel": "Show performance panel",
+  "@performance.panel": {
+    "description": "Switch in the Advanced menu on Android. Shows speed and timing figures over the game."
+  },
+  "performance.explain": "Play for 30 seconds where the game slows down. The report says what your device is and how fast the game ran. Nothing is sent unless you share it.",
+  "@performance.explain": {
+    "description": "Android performance report, explain.",
+    "x-openggf": {
+      "critical": true
+    }
+  },
+  "performance.share": "Share report",
+  "@performance.share": {
+    "description": "Android performance report, share."
+  },
+  "performance.start": "Start report",
+  "@performance.start": {
+    "description": "Android performance report, start."
+  },
+  "performance.back": "Back",
+  "@performance.back": {
+    "description": "Android performance report, back."
+  },
+  "performance.cancel": "Cancel report",
+  "@performance.cancel": {
+    "description": "Android performance report, cancel."
+  },
+  "performance.running": "Report {seconds}s",
+  "@performance.running": {
+    "description": "Android performance report, running.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "performance.ready": "Report ready. Pause to share it.",
+  "@performance.ready": {
+    "description": "Android performance report, ready."
+  },
+  "performance.failed": "Could not save report.",
+  "@performance.failed": {
+    "description": "Android performance report, failed."
+  },
   "settings.mods.tab": "Mods",
   "@settings.mods.tab": {
     "description": "Settings tab listing enabled mods that declare settings."

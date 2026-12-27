@@ -676,9 +676,13 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private static final com.openggf.game.internal.LeftwardAirCeilingPolicy LEFTWARD_AIR_CEILING =
             new com.openggf.game.internal.LeftwardAirCeilingPolicy(0x14);
 
+    private final com.openggf.game.internal.UnofferedServices unofferedServices =
+            new com.openggf.game.internal.UnofferedServices();
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
+        if (unofferedServices.contains(type)) return null;
         if (type == com.openggf.game.internal.ReadyMadePieces.class) return type.cast(Sonic3kReadyMadePieces.INSTANCE);
         if (type == com.openggf.game.internal.StockActs.class) return type.cast(Sonic3kStockActs.INSTANCE);
         if (type == com.openggf.level.objects.creation.CreationSounds.class)
@@ -711,8 +715,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             return type.cast((com.openggf.game.internal.VerticalRingPlacement)
                     zone -> zone == com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_GLOWING_SPHERE);
         }
-        if (type == LevelDebugPlacementProvider.class && lockedOnDebugCatalogue) {
-            return type.cast(levelDebugPlacement);
+        if (type == LevelDebugPlacementProvider.class) {
+            return lockedOnDebugCatalogue ? type.cast(levelDebugPlacement) : null;
         }
         if (type == TitleAttractDemo.class) return type.cast(attractProgram());
         if (type == com.openggf.game.internal.DyingSolidPushPolicy.class)
@@ -811,12 +815,22 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         if (type == Sonic3kZoneRegistry.class) return (T) zoneRegistry;
         if (type == com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageManager.class)
             return (T) specialStageManager;
-        return null;
+        return unofferedServices.record(type);
     }
 
     @Override
     public List<com.openggf.game.rewind.RewindSnapshottable<?>> rewindAdapters() {
         return List.of(); // The world registers its PLC owner with core adapters.
+    }
+
+    @Override
+    public void onNewGameFromTitle(com.openggf.game.GameStateManager gameState) {
+        // A startup scene can abandon an act mid-load and reuse the same gameplay
+        // context. Level clears both Kos queues before the new title can submit
+        // its art (loc_5FC4, sonic3k.asm:7543-7547).
+        if (GameServices.runtimeArtCoordinatorOrNull() instanceof S3kRuntimeArtCoordinator art) {
+            art.clearForNewGame();
+        }
     }
 
     @Override
@@ -1044,8 +1058,10 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         }
 
 
-        @Override public java.util.Map<Integer, NativeFramePose> getNativeFramePoses() {
-            if (profile == CharacterProfile.TAILS) return TAILS_POSES;
+        private static final java.util.Map<Integer, NativeFramePose> SONIC_KNUCKLES_POSES =
+                buildSonicKnucklesPoses();
+
+        private static java.util.Map<Integer, NativeFramePose> buildSonicKnucklesPoses() {
             var poses = new java.util.LinkedHashMap<Integer, NativeFramePose>();
             for (int f = 0x55; f <= 0x5B; f++) poses.put(f, new NativeFramePose("twist/" + (f - 0x55), CanonicalAnimation.WAIT));
             for (int f = 0x69; f <= 0x77; f++) poses.put(f, new NativeFramePose("tumble/" + (f - 0x69), CanonicalAnimation.ROLL));
@@ -1064,12 +1080,19 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             for (int f = 0xE4; f <= 0xEA; f++) poses.put(f, new NativeFramePose("parachute/" + (f - 0xE4), CanonicalAnimation.HANG));
             for (int f = 0xEF; f <= 0xFA; f++) poses.put(f, new NativeFramePose("corkscrew/" + (f - 0xEF), CanonicalAnimation.ROLL));
             poses.put(0x24, new NativeFramePose("bar/release", CanonicalAnimation.WALK));
+            poses.put(0xB0, new NativeFramePose("emerald/look-tails", CanonicalAnimation.LOOK_UP));
             poses.put(0xC4, new NativeFramePose("emerald/look", CanonicalAnimation.LOOK_UP));
+            poses.put(0xD6, new NativeFramePose("emerald/look-knux", CanonicalAnimation.LOOK_UP));
+            poses.put(0xDA, new NativeFramePose("gravity-tube/spin", CanonicalAnimation.ROLL));
             poses.put(0xBA, new NativeFramePose("ride/stand", CanonicalAnimation.WAIT));
             poses.put(0xC0, new NativeFramePose("crane/release", CanonicalAnimation.WAIT));
             poses.put(0xCA, new NativeFramePose("crane/fall", CanonicalAnimation.HURT));
             poses.put(0xCB, new NativeFramePose("hang/crane", CanonicalAnimation.HANG));
             return java.util.Map.copyOf(poses);
+        }
+
+        @Override public java.util.Map<Integer, NativeFramePose> getNativeFramePoses() {
+            return profile == CharacterProfile.TAILS ? TAILS_POSES : SONIC_KNUCKLES_POSES;
         }
 
         private static final java.util.Set<PlayerCharacter> CHARACTERS =
@@ -1255,7 +1278,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private static final class Sonic3kCrossGameDonorProvider implements CrossGameDonorProvider, com.openggf.game.internal.DonorLifeArt {
         @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
                 throws java.io.IOException { return Sonic3kCharacterFont.title(rom); }
-        @Override public int lifeArtAddress(String character) {
+        @Override public int lifeArtAddress(RomByteReader reader, String character) {
             return S3kPlayerArt.forCode(character, GameServices.configuration()).lifeArt;
         }
 

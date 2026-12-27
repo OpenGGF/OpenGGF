@@ -63,8 +63,8 @@ class TestSharedLevelArt {
 
     /** Sonic 3 & Knuckles gives the same numbers to other things in the stages of its second half. */
     private enum Library {
-        /** Sounds, tags in lava, belts, walls, points at the goal; bubbles only rise under water, and the pylon goes by the camera. */
-        SONIC_1(GameId.S1, 0x49, 0x54, 0x5C, 0x64, 0x68, 0x71, 0x7D),
+        /** Sounds, tags in lava, belts, walls, points at the goal; bubbles only rise under water. */
+        SONIC_1(GameId.S1, 0x49, 0x54, 0x64, 0x68, 0x71, 0x7D),
         /** Layers, spirals, lava, walls, spins, colours, grabs; leaves come when the player runs by, and the pylon goes by the camera. */
         SONIC_2(GameId.S2, 0x03, 0x06, 0x2C, 0x31, 0x66, 0x72, 0x74, 0x7C, 0x84, 0x8B, 0xD9),
         /**
@@ -165,8 +165,7 @@ class TestSharedLevelArt {
                     String stage = "zone " + zone + " act " + act;
                     var things = things(game, zone, act);
                     assertEquals(List.of(), boundButMoved(module, source, zone, act), stage);
-                    for (int from = 0; from < things.size(); from += IN_ONE_LEVEL) {
-                        var some = things.subList(from, Math.min(things.size(), from + IN_ONE_LEVEL));
+                    for (var some : rows(game, things)) {
                         var project = EditorStarterTemplates.build(module, source, zone, act, "test", Template.FLAT_GROUND, stage);
                         project.leaveOut(spawn -> true);
                         project.level().replaceRingSpawnsPersisted(List.of());
@@ -192,6 +191,15 @@ class TestSharedLevelArt {
                 }
         }
         return levels;
+    }
+
+    /** What stands in one level together. The pylon follows the camera, so it would be in the picture of everything else. */
+    private static List<List<Thing>> rows(GameId game, List<Thing> things) {
+        var apart = things.stream().collect(Collectors.partitioningBy(thing -> game == GameId.S1 && thing.id() == Sonic1ObjectIds.PYLON));
+        var rows = new ArrayList<List<Thing>>();
+        for (var kind : apart.values()) for (int from = 0; from < kind.size(); from += IN_ONE_LEVEL)
+            rows.add(kind.subList(from, Math.min(kind.size(), from + IN_ONE_LEVEL)));
+        return rows;
     }
 
     /** How far over the ground a thing is placed: some hang far below their place, some stand far above it, some move away from it. */

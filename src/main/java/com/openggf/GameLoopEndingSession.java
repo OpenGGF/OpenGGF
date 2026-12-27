@@ -328,8 +328,7 @@ final class GameLoopEndingSession {
             host.level().loadZoneAndAct(zone, act);
         } catch (IOException e) {
             com.openggf.level.DeferredLevelLoadException.rethrowCallbackAbort(e);
-            LOGGER.severe("Failed to load ending demo zone " + zone + " act " + act + ": " + e.getMessage());
-            return;
+            throw new java.io.UncheckedIOException("Failed to load ending demo zone " + zone + " act " + act, e);
         }
 
         if (com.openggf.level.NativeLevelLoadAccess.isPending(host.level())) {

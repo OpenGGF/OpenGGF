@@ -123,15 +123,21 @@ roms:
 
 ## How do I start on a specific zone?
 
-Enable the level select screen:
+For a direct launch, skip both title screens and choose a game that offers
+level select. This example uses Sonic 2.
 
 ```yaml
+startup:
+  masterTitleScreen: false
+  titleScreen: false
+roms:
+  default: "s2"
 debug:
   startup:
     levelSelectOnStartup: true
 ```
 
-This opens the game's level select menu instead of starting from the first zone.
+After initial setup, a normal launch opens level select. A startup scene can take priority.
 
 ## How do I play as Tails?
 
@@ -549,9 +555,9 @@ This setting does not select a different ROM revision or establish complete PAL 
 
 ## How do I use different ROM filenames?
 
-Ordinary filenames need no configuration: the engine scans `roms.directory`
-(`"."` by default) and identifies images by size and header. Use explicit paths
-when you want to select particular images:
+The engine scans `.gen`, `.bin` and `.md` cartridge files directly inside
+`roms.directory` (`"."` by default). Set a per-game path to pick one file
+or to use a different extension.
 
 ```yaml
 roms:
@@ -574,7 +580,8 @@ debug:
     s3kSkipIntros: true
 ```
 
-This skips sequences like the AIZ biplane intro and boots straight into gameplay.
+This skips zone introductions such as the Angel Island biplane sequence.
+To start without the hub or game title, also [skip both title screens](#how-do-i-skip-the-title-screen).
 
 Sonic CD's Game Setup profile is saved under `launch.cd`: `crossGameSource`
 (`off`, `s1`, `s2`, `s3k`, `custom`), `donations`, `mainCharacter`, `sidekick`,

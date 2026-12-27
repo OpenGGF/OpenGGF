@@ -4,7 +4,6 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.common.CdPoints;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.TouchResponseListener;
@@ -31,7 +30,6 @@ import java.util.List;
  * {@code BumperObject} ({@code r8/object_index_3.asm:32}); that stage's tile and mappings come from its own catalogue.
  * The despawn is CheckObjDespawn2 on the starting X.
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczBumper extends CczObject implements TouchResponseProvider, TouchResponseListener,
         ObjectVisualFacing.NonDirectional {
     /** move.w #$7F,d0; jsr SubCPUCmd (Bumper and Flipper/Main.asm:78-81). */
@@ -115,7 +113,8 @@ public final class CczBumper extends CczObject implements TouchResponseProvider,
         sprite.setXSpeed((short) ((cos * -0x700) >> 8));
         sprite.setYSpeed((short) ((sin * -0x700) >> 8));
         sprite.setAir(true);                                               // bset #1,oFlags(a1)
-        sprite.setPushing(false);                                          // bclr #4 / #5,oFlags(a1)
+        sprite.setRollingJump(false);                                      // bclr #4,oFlags(a1)
+        sprite.setPushing(false);                                          // bclr #5,oFlags(a1)
         sprite.setJumping(false);                                          // clr.b oVar3C(a1)
     }
 

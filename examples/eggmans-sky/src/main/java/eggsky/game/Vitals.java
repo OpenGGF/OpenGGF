@@ -91,7 +91,8 @@ public final class Vitals {
     public static boolean canRecharge(Player p, int which) {
         float[] s = sources(which);
         boolean extra = which == LAUNCH && p.cargo.has(Catalog.DIHYDROGEN, 1)
-                || which == HULL && p.cargo.has(Catalog.PURE_FERRITE, 1);
+                || which == HULL && (p.cargo.has(Catalog.PURE_FERRITE, 1)
+                        || p.cargo.has(Catalog.STARSHIP_REPAIR, 1));
         return current(p, which) < max(p, which) - 0.5f
                 && (p.cargo.has((int) s[0], 1) || p.cargo.has((int) s[2], 1) || extra);
     }
@@ -131,8 +132,13 @@ public final class Vitals {
         int product = (int) s[0];
         if (p.cargo.has(product, 1)) {
             p.cargo.remove(product, 1);
-            set(p, which, Math.min(max(p, which), current(p, which) + s[1]));
+            set(p, which, Math.min(max(p, which), current(p, which) + (which == LIFE ? need : s[1])));
             return new RechargeResult(product, 1);
+        }
+        if (which == HULL && p.cargo.has(Catalog.STARSHIP_REPAIR, 1)) {
+            p.cargo.remove(Catalog.STARSHIP_REPAIR, 1);
+            set(p, HULL, p.maxHull());
+            return new RechargeResult(Catalog.STARSHIP_REPAIR, 1);
         }
         return null;
     }

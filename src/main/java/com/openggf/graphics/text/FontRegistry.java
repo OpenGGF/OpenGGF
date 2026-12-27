@@ -30,7 +30,9 @@ final class FontRegistry {
 
     private final Map<TextFace, NativeFace> natives = new EnumMap<>(TextFace.class);
     private final List<Entry> entries = new ArrayList<>();
-    private final Map<String, List<HostFace>> chains = new ConcurrentHashMap<>();
+    private record Selection(TextFace role, java.util.Locale locale) { }
+    private record Faces(List<HostFace> preferred, List<HostFace> chain) { }
+    private final Map<Selection, Faces> selections = new ConcurrentHashMap<>();
     private final boolean nativeLettering;
 
     FontRegistry(JsonNode manifest) {
@@ -103,20 +105,30 @@ final class FontRegistry {
 
     /** Native lettering first (when the manifest lists it), then language-preferred faces, then the general fallbacks. */
     List<HostFace> chain(TextFace role, TextLanguage language) {
-        return chains.computeIfAbsent(role + "|" + language.locale().toLanguageTag(), key -> {
+        return faces(role, language).chain();
+    }
+
+    List<HostFace> preferred(TextFace role, TextLanguage language) {
+        return faces(role, language).preferred();
+    }
+
+    // Manifest matching uses the whole locale (including script and region), never bidi direction.
+    private Faces faces(TextFace role, TextLanguage language) {
+        return selections.computeIfAbsent(new Selection(role, language.locale()), key -> {
+            List<HostFace> preferred = selectPreferred(role, language);
             LinkedHashMap<HostFace, Boolean> ordered = new LinkedHashMap<>();
             if (nativeLettering) ordered.put(natives.get(role), true);
-            preferred(role, language).forEach(face -> ordered.put(face, true));
+            preferred.forEach(face -> ordered.put(face, true));
             for (Entry entry : entries) {
                 HostFace face = entry.faces().get(role);
                 if (face != null && entry.fallback()) ordered.putIfAbsent(face, true);
             }
-            return List.copyOf(ordered.keySet());
+            return new Faces(preferred, List.copyOf(ordered.keySet()));
         });
     }
 
     /** Faces whose manifest entry names this language, most specific match first. */
-    List<HostFace> preferred(TextFace role, TextLanguage language) {
+    private List<HostFace> selectPreferred(TextFace role, TextLanguage language) {
         record Scored(HostFace face, int score, int order) { }
         List<Scored> scored = new ArrayList<>();
         for (int i = 0; i < entries.size(); i++) {

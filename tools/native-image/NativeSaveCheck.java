@@ -14,6 +14,11 @@ import com.openggf.game.soniccd.backupram.CdBackupRamVolume;
 import com.openggf.net.protocol.ControlJsonCodec;
 import com.openggf.net.protocol.ControlMessage;
 import com.openggf.net.protocol.Protocol;
+import com.openggf.mods.ModApiVersion;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
+import com.openggf.tools.modsdk.ArtConverter;
+import com.openggf.tools.modsdk.JarPackager;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,6 +27,7 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.jar.JarFile;
 
 /**
  * Run on the build JVM and again by the packaged --audit, without media or a player profile.
@@ -54,6 +60,8 @@ final class NativeSaveCheck {
                 throw new IOException("Cannot reload the internal backup RAM");
             }
             samples.put("backup", Files.readString(root.resolve("soniccd/slot0.json")));
+            samples.put("art", importedArt(root));
+            samples.put("campaign", packagedMod(root));
         } finally {
             try (var files = Files.walk(root)) {
                 for (Path path : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);
@@ -79,6 +87,39 @@ final class NativeSaveCheck {
             throw new IOException("Cannot round-trip the control greeting");
         }
         return samples;
+    }
+
+    /** The level editor's Import art: a PNG and the YAML sheet that Jackson binds to records. */
+    private static String importedArt(Path root) throws IOException {
+        var image = PixelImage.blank(8, 8);
+        for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) image.setRGB(x, y, x % 2 == 0 ? 0xff000000 : 0xffffffff);
+        PngCodec.write(root.resolve("art.png"), image);
+        Files.writeString(root.resolve("sheet.yaml"), """
+                formatVersion: 1
+                paletteLine: 2
+                palette: ["#000000", "#FFFFFF"%s]
+                frames:
+                  - {delay: 0, pieces: [{sourceX: 0, sourceY: 0, widthPixels: 8, heightPixels: 8, xOffset: 0, yOffset: 0,
+                     hFlip: false, vFlip: false, paletteIndex: 2, priority: false}]}
+                """.formatted(", \"#000000\"".repeat(14)));
+        Path sheet = root.resolve("sheet.ggfs");
+        new ArtConverter().convert(root.resolve("art.png"), root.resolve("sheet.yaml"), sheet);
+        return HexFormat.of().formatHex(Files.readAllBytes(sheet));
+    }
+
+    /** Export playable campaign: package a folder and validate the result. */
+    private static String packagedMod(Path root) throws IOException {
+        Path mod = root.resolve("mod"), jar = root.resolve("mod.jar");
+        Files.createDirectories(mod.resolve("META-INF"));
+        Files.writeString(mod.resolve("META-INF/openggf-mod.yaml"), """
+                {"formatVersion": 1, "id": "native-check", "name": "Native check", "version": "1.0.0", "authors": ["OpenGGF"],
+                 "description": "Packaging check", "engineApiRange": "%s", "type": "patch", "baseGame": "s2",
+                 "dependencies": [], "audioOverrides": {}, "artOverrides": {}}
+                """.formatted(ModApiVersion.CURRENT));
+        JarPackager.packageDirectory(mod, jar);
+        try (var packaged = new JarFile(jar.toFile())) {
+            return String.join(",", packaged.stream().map(entry -> entry.getName()).toList());
+        }
     }
 
     private static String hash(ObjectMapper mapper, Object payload) throws Exception {

@@ -1,6 +1,7 @@
 package com.openggf;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
 import com.openggf.control.TouchMenuPointer;
 import com.openggf.graphics.PixelFont;
@@ -12,18 +13,50 @@ import com.openggf.game.MenuChrome;
 import com.openggf.game.MenuFeedback;
 import com.openggf.game.MenuStyle;
 import com.openggf.game.preview.TitlePreviewProvider.Image;
+import com.openggf.i18n.UiMessages;
 import com.openggf.mods.ui.ModManagerScreen;
 
+import com.openggf.mods.marketplace.ModShelf;
+import com.openggf.platform.PickedModPackage;
+import com.openggf.game.MenuPathBrowser;
+
+import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.function.Supplier;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
 
 /** Root composition adapter between engine input/rendering and the neutral mod UI. */
 public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerView {
-    private final ModManagerScreen screen;
+    private static final Logger LOG = Logger.getLogger(ModManagerScreenHost.class.getName());
+    private ModManagerScreen screen;
+    private final PixelFont font;
+    private final ModShelf shelf;
+    private MenuPathBrowser picker;
+    private CompletableFuture<PickedModPackage> selection;
+    private boolean closed;
+    private final Future<?> ready;
+    private final Supplier<ModManagerScreen> screenBuilder;
+    private String loadingError;
     private Pointer pointer = Pointer.NONE;
+    private String pendingGameFilter;
+    private Map<String, Boolean> pendingCartridgeAvailability;
+    private String pendingFocusInstalled;
+    private boolean pendingSuppressInput;
+    private boolean loadingCloseRequested;
+    private boolean loadingSuppressUntilNeutral;
+    private boolean loadingPreviousBack;
+    private boolean loadingPreviousEscape;
+    private String loadingBackLabel = "Esc";
+    private boolean loadingController;
+    private int loadingTicks;
 
     /** One frame of the mouse in the manager's 320x224 page; x is negative without a mouse. */
     public record Pointer(int x, int y, boolean moved, boolean click, boolean backClick, int wheel) {
@@ -31,40 +64,219 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     }
 
     public ModManagerScreenHost(ModManagerScreen screen) {
+        this(screen, null, null);
+    }
+
+    ModManagerScreenHost(ModManagerScreen screen, PixelFont font, ModShelf shelf) {
         this.screen = Objects.requireNonNull(screen, "screen");
+        this.font = font;
+        this.shelf = shelf;
+        connectShelf(screen);
+        this.ready = null;
+        this.screenBuilder = null;
+    }
+
+    private ModManagerScreenHost(PixelFont font, Future<?> ready,
+                                 Supplier<ModManagerScreen> screenBuilder, ModShelf shelf) {
+        this.screen = null;
+        this.shelf = shelf;
+        this.font = font;
+        this.ready = Objects.requireNonNull(ready, "ready");
+        this.screenBuilder = Objects.requireNonNull(screenBuilder, "screenBuilder");
+    }
+
+    static ModManagerScreenHost loading(PixelFont font, Future<?> ready,
+                                        Supplier<ModManagerScreen> screenBuilder, ModShelf shelf) {
+        return new ModManagerScreenHost(font, ready, screenBuilder, shelf);
+    }
+
+    private void connectShelf(ModManagerScreen built) {
+        if (shelf != null) built.connectShelf(shelf, null, font, this::choosePackage);
+    }
+
+    private CompletableFuture<PickedModPackage> choosePackage() {
+        var platform = com.openggf.platform.PlatformRuntime.host();
+        if (platform != null) {
+            var nativePicker = platform.pickModPackage();
+            if (nativePicker != null) return nativePicker;
+        }
+        picker = new MenuPathBrowser(null, true, UiMessages.text("hub.ui.import_content"),
+                UiMessages.text("import.ui.browse_import_content"));
+        selection = new CompletableFuture<>();
+        return selection;
+    }
+
+    private void finishPicker(Path file) {
+        picker.cancel();
+        picker = null;
+        selection.complete(file == null ? null : () -> file);
+        selection = null;
+        screen.suppressInputUntilNeutral();
+    }
+
+    boolean isLoading() {
+        return !closed && screen == null && loadingError == null && ready != null;
+    }
+
+    String loadingError() {
+        return loadingError;
+    }
+
+    private void awaitAndPromote(boolean block) {
+        if (closed || loadingCloseRequested || screen != null || loadingError != null || ready == null) return;
+        if (!block && !ready.isDone()) return;
+        try {
+            ready.get();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            loadingError = UiMessages.text("menu.mods.catalogue.unavailable");
+            return;
+        } catch (ExecutionException failed) {
+            Throwable cause = failed.getCause();
+            if (cause instanceof VirtualMachineError fatal) throw fatal;
+            LOG.log(Level.WARNING, "Unable to prepare mod manager", cause);
+            loadingError = UiMessages.text("menu.mods.catalogue.unavailable");
+            return;
+        }
+        ModManagerScreen built = Objects.requireNonNull(screenBuilder.get(), "mod manager screen");
+        connectShelf(built);
+        if (pendingGameFilter != null) built.setGameFilter(pendingGameFilter);
+        if (pendingCartridgeAvailability != null) built.setCartridgeAvailability(pendingCartridgeAvailability);
+        if (pendingFocusInstalled != null) built.focusInstalled(pendingFocusInstalled);
+        if (pendingSuppressInput) built.suppressInputUntilNeutral();
+        screen = built;
+    }
+
+    private void promoteWhenReady() {
+        awaitAndPromote(false);
     }
 
     @Override
     public void update(InputHandler input) {
+        Objects.requireNonNull(input, "input");
         Pointer frame = pointer;
         pointer = Pointer.NONE;
-        screen.update(menuInput(Objects.requireNonNull(input, "input"), frame),
-                event -> MenuFeedback.emit(MenuFeedback.Cue.valueOf(event.name())));
+        if (picker != null) {
+            picker.update(input);
+            if (picker.cancelled()) finishPicker(null);
+            else if (picker.selected() != null) finishPicker(Path.of(picker.selected()));
+            return;
+        }
+        promoteWhenReady();
+        if (screen != null) {
+            screen.update(menuInput(input, frame),
+                    event -> MenuFeedback.emit(MenuFeedback.Cue.valueOf(event.name())));
+            return;
+        }
+        loadingTicks++;
+        loadingBackLabel = MenuInput.backLabel(input);
+        loadingController = MenuInput.controller(input);
+        boolean escape = input.isKeyPressed(GLFW_KEY_ESCAPE);
+        boolean back = MenuInput.back(input);
+        if (loadingSuppressUntilNeutral) {
+            if (!escape && !back && !frame.backClick()) {
+                loadingSuppressUntilNeutral = false;
+            }
+            loadingPreviousEscape = escape;
+            loadingPreviousBack = back;
+            return;
+        }
+        boolean backEdge = (escape && !loadingPreviousEscape)
+                || (back && !loadingPreviousBack)
+                || frame.backClick();
+        loadingPreviousEscape = escape;
+        loadingPreviousBack = back;
+        if (backEdge) {
+            loadingCloseRequested = true;
+            MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
+        }
     }
 
     @Override
     public void pointer(int x, int y, boolean moved, boolean click, boolean backClick, int wheel) {
+        if (picker != null) {
+            picker.pointer(x, y, moved, click, backClick, wheel);
+            return;
+        }
         pointer = new Pointer(x, y, moved, click, backClick, wheel);
     }
 
-    @Override public void render() { screen.render(); }
-    @Override public void close() { screen.close(); }
-    @Override public Image screenshot() { return screen.screenshot(); }
-    @Override public Image detailCover() { return screen.detailCover(); }
-    @Override public String reloadSelection() { return screen.reloadSelection(); }
-    @Override public void focusInstalled(String id) { screen.focusInstalled(id); }
-    @Override public void setGameFilter(String gameId) { screen.setGameFilter(gameId); }
-    @Override public void setCartridgeAvailability(Map<String, Boolean> availability) {
-        screen.setCartridgeAvailability(availability);
+    @Override public void render() {
+        promoteWhenReady();
+        if (screen != null) {
+            if (picker != null) picker.render(font, 320);
+            else screen.render();
+            return;
+        }
+        if (font == null) return;
+        font.beginMegaBatch();
+        try {
+            MenuChrome.page(font, W, UiMessages.text("menu.mods.ui.mod_manager_caps"), null, null);
+            MenuChrome.fill(font, 8, 52, W - 16, 120, MenuChrome.NAVY, .96f);
+            MenuChrome.outline(font, 8, 52, W - 16, 120, MenuChrome.EDGE, 1f, 1);
+            String label = loadingError != null ? loadingError : UiMessages.text("menu.mods.catalogue.loading");
+            float[] tone = loadingError != null ? MenuChrome.RED : MenuChrome.MUTED;
+            int width = MenuChrome.compactWidth(label);
+            MenuChrome.compact(font, label, Math.max(16, (W - width) / 2), 104, tone);
+            MenuChrome.footer(font, W, null,
+                    List.of(MenuChrome.hint(loadingBackLabel, UiMessages.text("menu.mods.ui.back"))),
+                    loadingController, loadingTicks);
+        } finally {
+            font.endMegaBatch();
+        }
     }
-    @Override public String consumeLocateRomRequest() { return screen.consumeLocateRomRequest(); }
-    @Override public String consumePlayRequest() { return screen.consumePlayRequest(); }
-    /** The neutral screen this host adapts; for same-package composition tests. */
-    ModManagerScreen screen() { return screen; }
-    @Override public boolean consumeCloseRequested() { return screen.consumeCloseRequested(); }
-    @Override public void suppressInputUntilNeutral() { screen.suppressInputUntilNeutral(); }
-    @Override public boolean consumeActivationRequested() { return screen.consumeActivationRequested(); }
-    @Override public void activationFailed(String message) { screen.activationFailed(message); }
+
+    @Override public void close() {
+        closed = true;
+        if (picker != null) finishPicker(null);
+        if (screen != null) screen.close();
+    }
+    @Override public boolean showingCover() { return picker == null && screen != null && screen.showingCover(); }
+    @Override public Image screenshot() { return picker != null || screen == null ? null : screen.screenshot(); }
+    @Override public Image detailCover() { return picker != null || screen == null ? null : screen.detailCover(); }
+    @Override public String reloadSelection() { return screen == null ? null : screen.reloadSelection(); }
+    @Override public void focusInstalled(String id) {
+        if (screen != null) screen.focusInstalled(id);
+        else pendingFocusInstalled = id;
+    }
+    @Override public void setGameFilter(String gameId) {
+        if (screen != null) screen.setGameFilter(gameId);
+        else pendingGameFilter = gameId;
+    }
+    @Override public void setCartridgeAvailability(Map<String, Boolean> availability) {
+        if (screen != null) screen.setCartridgeAvailability(availability);
+        else pendingCartridgeAvailability = availability;
+    }
+    @Override public String consumeLocateRomRequest() {
+        return screen == null ? null : screen.consumeLocateRomRequest();
+    }
+    /** The neutral screen this host adapts; waits for background materialization when called directly in tests. */
+    ModManagerScreen screen() {
+        if (screen == null && loadingError == null && ready != null) {
+            awaitAndPromote(true);
+        }
+        return screen;
+    }
+    @Override public boolean consumeCloseRequested() {
+        if (screen != null) return screen.consumeCloseRequested();
+        boolean requested = loadingCloseRequested;
+        loadingCloseRequested = false;
+        return requested;
+    }
+    @Override public void suppressInputUntilNeutral() {
+        if (screen != null) screen.suppressInputUntilNeutral();
+        else {
+            pendingSuppressInput = true;
+            loadingSuppressUntilNeutral = true;
+        }
+    }
+    @Override public boolean consumeActivationRequested() {
+        return screen != null && screen.consumeActivationRequested();
+    }
+    @Override public void activationFailed(String message) {
+        if (screen != null) screen.activationFailed(message);
+    }
+    @Override public String consumePlayRequest() { return screen == null ? null : screen.consumePlayRequest(); }
 
     static ModManagerScreen.MenuInput menuInput(InputHandler input) {
         return menuInput(input, Pointer.NONE);
@@ -88,6 +300,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
         String horizontalKey = MenuChrome.horizontalKey(input);
         String verticalKey = MenuChrome.verticalKey(input);
         int swipe = TouchMenuPointer.horizontalSwipe(input);
+        boolean touch = InputHandlerInternalAccess.touchPresentation(input);
         boolean controllerInput = MenuInput.controller(input);
 
         return new ModManagerScreen.MenuInput() {
@@ -106,6 +319,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
             @Override public String directionLabel() { return directionLabel; }
             @Override public String horizontalKey() { return horizontalKey; }
             @Override public String verticalKey() { return verticalKey; }
+            @Override public boolean touch() { return touch; }
             @Override public int horizontalSwipe() { return swipe; }
             @Override public boolean controller() { return controllerInput; }
             @Override public int pointerX() { return pointer.x(); }

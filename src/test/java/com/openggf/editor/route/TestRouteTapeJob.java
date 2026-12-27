@@ -41,6 +41,37 @@ class TestRouteTapeJob {
     }
 
     @Test
+    void acceptsLargeRepairResultsFromTheWorker() throws Exception {
+        Path manifest = RouteTapeFixtures.write(dir, "ehz", "4 R\n");
+        var route = working(manifest, "4 R\n");
+        try (var job = new RouteTapeJob(Map::of, args -> child("repair"))) {
+            job.start(RouteTapeJob.Request.repair(route, route, new RouteTapeJob.RepairBounds(0, 20000, 1, 0, -1)));
+            await(() -> !job.poll().running());
+            assertEquals(RouteTapeJob.Phase.SOLVED, job.poll().phase(), job.poll().message());
+            assertEquals(20000, job.poll().repair().rows().size());
+        }
+    }
+
+    @Test
+    void deadlineCoversAWorkerHoldingItsOutputOpen() throws Exception {
+        Path manifest = RouteTapeFixtures.write(dir, "ehz", "4 R\n");
+        var worker = new AtomicReference<Process>();
+        try (var job = new RouteTapeJob(Map::of, args -> {
+            worker.set(child("waitTree"));
+            return worker.get();
+        }, 3000)) {
+            job.start(request(manifest, "4 R\n"));
+            await(() -> worker.get() != null && worker.get().descendants().findFirst().isPresent());
+            var descendant = worker.get().descendants().findFirst().orElseThrow();
+            assertTimeoutPreemptively(java.time.Duration.ofSeconds(6), () -> await(() -> !job.poll().running()));
+            assertEquals(RouteTapeJob.Phase.ERROR, job.poll().phase());
+            assertTrue(job.poll().message().contains("wall-clock limit"), job.poll().message());
+            assertFalse(worker.get().isAlive());
+            await(() -> !descendant.isAlive());
+        }
+    }
+
+    @Test
     void workerCommandUsesTheHostClasspathAndAPassingReplayCarriesItsPathAndContent() throws Exception {
         Path manifest = RouteTapeFixtures.write(dir, "ehz", "4 R\n");
         String script = "3 R\n1 R+A\n";
@@ -120,17 +151,31 @@ class TestRouteTapeJob {
 
     public static final class Child {
         public static void main(String[] args) throws Exception {
+            if (args[0].equals("sleep")) {
+                Thread.sleep(60_000);
+                return;
+            }
             try (var input = new RouteEditorProtocol.LineReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
                 var request = RouteEditorProtocol.decodeRequest(input);
                 var route = com.openggf.route.RouteCodec.parseTransport(request.route());
                 String content = route.content().toString();
                 int rows = route.tape().size();
+                if (args[0].equals("repair")) {
+                    System.out.println(RouteEditorProtocol.rows("1 R\n1 L\n".repeat(10_000)));
+                    System.out.println(RouteEditorProtocol.result(new RouteEditorProtocol.Result(
+                            RouteEditorProtocol.Verdict.SOLVED, rows, "fixture", content)));
+                    return;
+                }
                 if (args[0].equals("crash")) {
                     System.err.println("fixture crash");
                     System.exit(3);
                 }
                 System.out.println(RouteEditorProtocol.progress(new RouteEditorProtocol.Progress(1, 2, rows / 2, rows)));
                 System.out.flush();
+                if (args[0].equals("waitTree")) {
+                    child("sleep").waitFor();
+                    return;
+                }
                 if (args[0].equals("wait")) {
                     Thread.sleep(60_000);
                     return;

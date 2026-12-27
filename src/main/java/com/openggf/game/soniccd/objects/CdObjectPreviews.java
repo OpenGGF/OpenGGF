@@ -6,7 +6,6 @@ import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.ccz.CczObjectArt;
 import com.openggf.game.soniccd.objects.mmz.MmzObjectArt;
 import com.openggf.game.soniccd.objects.ppz.PpzObjectArt;
-import com.openggf.game.soniccd.objects.projector.ProjectorArt;
 import com.openggf.game.soniccd.objects.qqz.QqzObjectArt;
 import com.openggf.game.soniccd.objects.ssz.SszObjectArt;
 import com.openggf.game.soniccd.objects.ttz.TtzObjectArt;
@@ -86,14 +85,15 @@ final class CdObjectPreviews {
 
     /** The registered sheet behind {@code art} for a placement's layer byte and camera, or null when this stage has none. */
     private static String key(CdObjectArtProvider art, String wanted, int layer, int cameraX) {
-        if (art.getSheet(wanted) != null) return wanted;
+        int section = art.sectionAt(cameraX);
+        if (art.getSheet(wanted) != null) return art.sectionKey(wanted, section);
         int colon = wanted.indexOf(':');
         String name = colon < 0 ? wanted : wanted.substring(0, colon), fixed = colon < 0 ? null : wanted.substring(colon + 1);
-        if (name.equals("cd.projector")) return ProjectorArt.key(art, cameraX);
         // <name>.<tile word>, <name>.<tile word>.<section>, <name>#<section> or <name>.<tile word>#<section>.
+        // A common sheet's other sections are <key>@<section>, which only the provider's sectionKey picks.
         var tiles = new ArrayList<String>();
         for (String key : art.getRendererKeys()) {
-            if (!key.startsWith(name) || key.length() == name.length()) continue;
+            if (!key.startsWith(name) || key.length() == name.length() || key.indexOf('@') >= 0) continue;
             char next = key.charAt(name.length());
             if (next != '.' && next != '#') continue;
             String rest = key.substring(name.length() + 1);
@@ -104,16 +104,16 @@ final class CdObjectPreviews {
         String tile = fixed != null ? fixed : tiles.get(layer < tiles.size() ? layer : 0);
         if (!tiles.contains(tile)) return null;
         String[] parts = name.split("\\.", 3);
-        if (parts[1].equals("mmz")) return MmzObjectArt.key(art, tile.isEmpty() ? name : name + "." + tile, cameraX);
-        if (parts[1].equals("animal")) return name + "." + tiles.getFirst();
-        if (art.getSheet(name + "." + tile) != null) return name + "." + tile;
+        if (parts[1].equals("mmz")) return MmzObjectArt.key(art, tile.isEmpty() ? name : name + "." + tile, section);
+        if (parts[1].equals("animal")) return name + "." + (tiles.contains("" + section) ? "" + section : tiles.getFirst());
+        if (art.getSheet(name + "." + tile) != null) return art.sectionKey(name + "." + tile, section);
         int word = Integer.parseInt(tile, 16);
         return switch (parts[1]) {
             case "ppz" -> PpzObjectArt.key(art, parts[2], word, cameraX);
-            case "ccz" -> CczObjectArt.key(art, parts[2], word, cameraX);
-            case "ttz" -> TtzObjectArt.key(art, parts[2], word, cameraX);
-            case "qqz" -> QqzObjectArt.key(art, parts[2], word, cameraX);
-            case "ssz" -> SszObjectArt.key(art, parts[2], word, cameraX);
+            case "ccz" -> CczObjectArt.key(art, parts[2], word, section);
+            case "ttz" -> TtzObjectArt.key(art, parts[2], word, section);
+            case "qqz" -> QqzObjectArt.key(art, parts[2], word, section);
+            case "ssz" -> SszObjectArt.key(art, parts[2], word, section);
             default -> null;
         };
     }

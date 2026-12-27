@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 
 /**
@@ -78,6 +79,8 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
     private static final int LIFE_ICON_BYTES = 0x80;
     /** LevelStart .LoadStdPLCs: moveq #1,d0; bsr.w LoadPLCImm (Level/Main.asm:163-165). */
     private static final int STANDARD_PLC = 1;
+    /** The title card's slide-out cue: moveq #2,d0; jmp LoadPLC (Level/_Objects/Title Card/Main.asm:145-148). */
+    private static final int TITLE_CARD_PLC = 2;
     /** ObjExplosion_Init selects animation 1 for the monitor's subtype 1 explosion (Explosion/Main.asm:81-83). */
     private static final int MONITOR_EXPLOSION_ANIM = 1;
 
@@ -160,11 +163,13 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         animations.put(MONITOR, animationSet(reader, entry.monitorAnimations()));
         register(MONITOR_ITEM, oneUpFace(monitorItemSheet(reader, entry.monitorMappings(), vram)));
         registerFixedSprings(stage, entry, vram);
+        sectionSheets.add(new SectionSheet(SPRING_UP, entry.springMappings1(), SPRING_TILE));
+        sectionSheets.add(new SectionSheet(SPRING_SIDE, entry.springMappings2(), SPRING_TILE));
         for (int tile : objectTileIds(TILE_ID_DIAGONAL_SPRING)) {
-            register(SPRING_DIAGONAL + tile, sheet(reader, entry.springMappings3(), tile));
+            registerSectionSheet(SPRING_DIAGONAL + tile, entry.springMappings3(), tile);
         }
         if (entry.hasSpikes()) {
-            for (int tile : objectTileIds(TILE_ID_SPIKES)) register(SPIKES + tile, sheet(reader, entry.spikesMappings(), tile));
+            for (int tile : objectTileIds(TILE_ID_SPIKES)) registerSectionSheet(SPIKES + tile, entry.spikesMappings(), tile);
         }
         register(EXPLOSION, sheet(reader, entry.explosionMappings(), entry.explosionTile()));
         animations.put(EXPLOSION, animationSet(reader, entry.explosionAnimations()));
@@ -182,6 +187,13 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         // Per-owner sheets: the common fragment, then the loaded zone's fragment (each lane owns its own).
         for (var fragment : com.openggf.game.soniccd.objects.SonicCdObjectRegistry.artFragments(loaded.stage().zone())) {
             fragment.registerArt(this);
+        }
+        if (sectionAt == null) {
+            // A stage without sections of its own: the title card's list only.
+            CdStageVram gameplay = vram.copy();
+            int plcLists = CdStageCatalogue.entry(loaded).plcLists();
+            if (CdStageVram.hasPlc(stage, plcLists, TITLE_CARD_PLC)) gameplay.loadPlc(stage, plcLists, TITLE_CARD_PLC);
+            useSections(List.of(gameplay), cameraX -> 0);
         }
     }
 
@@ -286,6 +298,9 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         renderers.clear();
         animations.clear();
         zoneArt.clear();
+        sectionSheets.clear();
+        sectionKeys.clear();
+        sectionAt = null;
     }
 
     // --- Fragment art API: object fragments register their own sheets through these. ---
@@ -301,6 +316,86 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
 
     /** VRAM after the level-start cues; sheets for later cues are built from {@code vram().copy()}. */
     public CdStageVram vram() { return vram; }
+
+    /** A common sheet that a later cue may fill: its key, mapping table and tile word. */
+    private record SectionSheet(String key, int table, int tileWord) { }
+
+    private final List<SectionSheet> sectionSheets = new ArrayList<>();
+    /** One key per camera section, for the sheets whose tiles differ between sections. */
+    private final Map<String, List<String>> sectionKeys = new HashMap<>();
+    private IntUnaryOperator sectionAt;
+
+    /**
+     * Registers a sheet of an object that several zones place. Its tiles may arrive after the level-start cues, so
+     * the zone's {@link #useSections} cuts it again.
+     */
+    public void registerSectionSheet(String key, int table, int tileWord) {
+        register(key, sheet(image.reader(), table, tileWord));
+        sectionSheets.add(new SectionSheet(key, table, tileWord));
+    }
+
+    /**
+     * Cuts the common sheets from the art gameplay draws. The title card's end loads PLC 2
+     * ({@code moveq #2,d0; jmp LoadPLC}, Level/_Objects/Title Card/Main.asm:145-148), and a stage with camera sections
+     * loads the list of the section the camera is in (LoadSectionArt/UpdateSectionArt, Level/Section Art Load.asm:7-48;
+     * InitSectionGfx/UpdateSectionGfx, r7/section_gfx_1a.asm:3-58). Two sections may load different art to the same
+     * tiles, such as Stardust Speedway's robot generator and goal post at $75C0 (r7/gfx_lists_1a.asm:60, 76).
+     *
+     * @param sections the VRAM each section leaves; a stage without sections has one, after PLC 2
+     * @param sectionAt the section for a camera X
+     */
+    public void useSections(List<CdStageVram> sections, IntUnaryOperator sectionAt) {
+        this.sectionAt = sectionAt;
+        for (SectionSheet owned : sectionSheets) {
+            List<SpriteMappingFrame> frames = frames(image.reader(), owned.table());
+            int span = span(frames);
+            List<byte[]> cut = new ArrayList<>();
+            List<String> keys = new ArrayList<>();
+            for (int k = 0; k < sections.size(); k++) {
+                Pattern[] window = sections.get(k).window(owned.tileWord() & 0x7FF, span);
+                byte[] bytes = new byte[window.length * Pattern.PATTERN_SIZE_IN_MEM];
+                for (int i = 0; i < window.length; i++) window[i].copyInto(bytes, i * Pattern.PATTERN_SIZE_IN_MEM);
+                int same = 0;
+                while (same < k && !java.util.Arrays.equals(cut.get(same), bytes)) same++;
+                String key = same < k ? keys.get(same) : k == 0 ? owned.key() : owned.key() + "@" + k;
+                if (same == k) register(key, new ObjectSpriteSheet(window, frames, tilePalette(owned.tileWord()), 1));
+                cut.add(bytes);
+                keys.add(key);
+            }
+            if (keys.stream().distinct().count() > 1) sectionKeys.put(owned.key(), List.copyOf(keys));
+        }
+    }
+
+    /**
+     * Chooses the section whose art the common sheets draw: UpdateSectionArt, once per main loop after the camera has
+     * moved (Level/Main.asm:428; r4/main.asm:409; r5/main.asm:388; common/main.asm:450). The choice is level state,
+     * which rewind restores with the stage.
+     */
+    public void chooseSection(int cameraX) {
+        if (sectionAt != null) levels.get().flags().artSection = sectionAt(cameraX);
+    }
+
+    /** The section for a camera X, for the editor's pictures: nothing chooses one while the stage is not running. */
+    public int sectionAt(int cameraX) {
+        return sectionAt == null ? 0 : sectionAt.applyAsInt(cameraX);
+    }
+
+    /** The section the level chose last ({@link #chooseSection}), for a zone's own section sheets. */
+    public int section() {
+        return levels.get().flags().artSection;
+    }
+
+    /** The key that holds {@code key}'s art in the section the level chose last. */
+    public String sectionKey(String key) {
+        List<String> keys = sectionKeys.get(key);
+        return keys == null ? key : keys.get(section());
+    }
+
+    /** The key that holds {@code key}'s art in {@code section}. */
+    public String sectionKey(String key, int section) {
+        List<String> keys = sectionKeys.get(key);
+        return keys == null ? key : keys.get(section);
+    }
 
     /** Per-owner art state for this load (e.g. Palmtree Panic's section VRAM), cleared on every load. */
     public <T> T zoneArt(Class<T> type, java.util.function.Supplier<T> create) {
@@ -389,16 +484,24 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
 
     /**
      * SetObjectTileID (Object Tile ID Set.asm:7-17): the tile word for an object's tile-ID
-     * index and secondary subtype, or -1 when the stage links the null variant.
+     * index and secondary subtype, or -1 when the stage links the null variant. Collision Chaos, Quartz Quadrant,
+     * Stardust Speedway and Metallic Madness link a routine without the table, which writes the diagonal spring's
+     * word whatever the subtype: {@code move.w #$4F2,obj.sprite_tile(a0)} (r3/section_gfx_1b.asm:72-78,
+     * r5/section_gfx_1a.asm:82-84, r7/section_gfx_1a.asm:62-64, r8/section_gfx_1.asm:76-84).
      */
     public int objectTileId(int index, int subtype2) {
+        if (!entry.hasObjectTileIds()) return index == TILE_ID_DIAGONAL_SPRING ? entry.offset("diagonalSpringTile") : -1;
         List<Integer> tiles = objectTileIds(index);
         return subtype2 < tiles.size() ? tiles.get(subtype2) : -1;
     }
 
     public List<Integer> objectTileIds(int index) {
         List<Integer> out = new ArrayList<>();
-        if (!entry.hasObjectTileIds()) return out;
+        if (!entry.hasObjectTileIds()) {
+            int tile = objectTileId(index, 0);
+            if (tile >= 0) out.add(tile);
+            return out;
+        }
         int table = entry.objectTileIds();
         int count = image.u16(table) / 2;
         int start = table + image.u16(table + index * 2);

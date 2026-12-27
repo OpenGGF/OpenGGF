@@ -147,7 +147,7 @@ public abstract class SuperStateController {
      */
     public boolean activateFromMonitor() {
         if (!transformationSupported() || state != SuperState.NORMAL || player.isSuperSonic()
-                || player.getDead() || player.isHurt() || player.isDebugMode() || cpuTeamFollower()) {
+                || player.getDead() || player.isHurt() || player.isDebugMode() || player.isCpuControlled()) {
             return false;
         }
         startTransformation();
@@ -412,7 +412,12 @@ public abstract class SuperStateController {
 
     private boolean canTransform() {
         if (!transformationSupported()) return false;
-        if (cpuTeamFollower()) return false;
+        // Super forms belong to the main character: Sonic_CheckGoSuper (s2.asm:37456-37462) and
+        // Knux_Test_For_Glide (sonic3k.asm:32579-32596) are Player 1 code reading Player 1 input.
+        // A CPU partner copies the leader's jump, so without this a Sonic or Knuckles partner
+        // would transform by itself and drain the shared rings. A Heroes mode partner joins its
+        // leader through startTeamTransformation instead.
+        if (player.isCpuControlled()) return false;
         if (player.isSuperSonic()) return false;
         if (!hasTransformationEmeralds()) return false;
         if (player.getRingCount() < getMinRingsToTransform()) return false;
@@ -593,15 +598,6 @@ public abstract class SuperStateController {
 
     boolean isTeamFormMember() {
         return teamFormMember;
-    }
-
-    /**
-     * Heroes mode: the team transforms when its controlled leader does, so a CPU-driven follower's
-     * own triggers (jump, air ability, Super monitor) do not start a form; it joins through
-     * {@link #startTeamTransformation}. Always false outside Heroes mode.
-     */
-    private boolean cpuTeamFollower() {
-        return teamFormMember && player.isCpuControlled();
     }
 
     void bindOwnPaletteContext(RenderContext context) {

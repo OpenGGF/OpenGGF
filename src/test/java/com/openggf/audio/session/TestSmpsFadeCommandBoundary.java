@@ -18,6 +18,35 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestSmpsFadeCommandBoundary {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void restoringAnArmedFadeSkipsTheSameFirstService(boolean rollback) {
+        var settings = SmpsSessionTestFixtures.settings();
+        var policy = Sonic3kSmpsPhysicalPolicy.INSTANCE;
+        var commands = Sonic3kStatefulCommandPolicy.INSTANCE;
+        try (var session = new SmpsDriverSession(settings, policy, new SmpsSessionTestFixtures.RecordingObserver(),
+                new SmpsSessionProfileFingerprint("s3k", 0, policy.identity(), settings, commands.identity()),
+                new SmpsDriverSessionConfiguration(commands))) {
+            session.install();
+            addSustainedTrack(session, false, 0);
+            session.serviceForward();
+            session.applyCommand(new SmpsSessionCommand.FadeMusic(1, 1));
+            var music = session.logicalDriverForTesting().firstMusicSequencer();
+            if (rollback) {
+                var state = music.captureLiveCommandMutation();
+                assertEquals(SmpsServiceOutcome.ORDINARY, session.serviceForward());
+                music.rollbackLiveCommandMutation(state);
+            } else {
+                var state = music.captureSnapshot();
+                assertEquals(SmpsServiceOutcome.ORDINARY, session.serviceForward());
+                music.restoreSnapshot(state);
+            }
+            assertEquals(SmpsServiceOutcome.ORDINARY, session.serviceForward());
+            assertEquals(1, session.captureLogicalSnapshot().fadeOutTimeout());
+            assertEquals(SmpsServiceOutcome.GLOBAL_STOP_CONSUMED, session.serviceForward());
+        }
+    }
+
     @Test
     void songlessFadeCompletionStopsSfxAndClearsRetainedControls() {
         assertTerminalFade(false);
@@ -279,8 +308,10 @@ class TestSmpsFadeCommandBoundary {
                 new SmpsDriverSessionConfiguration(Sonic3kStatefulCommandPolicy.INSTANCE))) {
             assertTrue(stream.logicalDriver().captureSnapshot().sequencers().isEmpty());
             writes.clear();
+            var idle = stream.logicalDriver().captureSnapshot();
             stream.fadeOutMusic(0x28, 6);
             var state = stream.logicalDriver().captureSnapshot();
+            assertNotEquals(idle, state, "even a songless fade changes the saved driver state");
             assertEquals(0x28, state.fadeOutTimeout());
             assertEquals(6, state.fadeDelay());
             assertEquals(6, state.fadeDelayTimeout());

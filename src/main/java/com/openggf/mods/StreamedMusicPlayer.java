@@ -1,11 +1,14 @@
 package com.openggf.mods;
 
+import com.openggf.audio.presentation.AudioPresentationHandover;
+
 import java.util.Objects;
 import java.util.Optional;
 
 /**
  * Thread-confined logical streamed-music player. Construct and invoke it only from
- * one presentation thread; {@link #mixInto(short[], int)} allocates nothing and does no I/O.
+ * one presentation thread, or from work that thread has lent through
+ * {@link AudioPresentationHandover}; {@link #mixInto(short[], int)} allocates nothing and does no I/O.
  */
 public final class StreamedMusicPlayer {
     public static final int PAUSE_JINGLE = 1;
@@ -31,7 +34,7 @@ public final class StreamedMusicPlayer {
             throw new IllegalArgumentException("Output rate must be in 8000..192000");
         }
         this.outputRate = outputRate;
-        ownerThread = Thread.currentThread();
+        ownerThread = AudioPresentationHandover.currentOwner();
     }
 
     public void play(int musicId, PreparedTrack prepared) {
@@ -88,6 +91,12 @@ public final class StreamedMusicPlayer {
         requireUsable();
         if (steps <= 0 || stepDelay < 0) throw new IllegalArgumentException("Invalid fade cadence");
         if (current == null) throw new IllegalStateException("No streamed track is playing");
+        // At the start of a fade-in, -gain / steps would be negative zero.
+        // There is nothing left to fade, and zero would be mistaken for a fade-in.
+        if (fadeGain == 0f) {
+            stop();
+            return;
+        }
         fadeRemainingSteps = steps;
         fadeStepDelay = stepDelay;
         fadeDelayCounter = stepDelay;
@@ -258,7 +267,7 @@ public final class StreamedMusicPlayer {
     }
 
     private void requireOwner() {
-        if (Thread.currentThread() != ownerThread) {
+        if (AudioPresentationHandover.currentOwner() != ownerThread) {
             throw new IllegalStateException("Streamed music player used from a non-owner thread");
         }
     }

@@ -23,6 +23,9 @@ JACKSON_DATABIND_VERSION = "2.22.4"
 JACKSON_DATABIND_METADATA = "META-INF/maven/com.fasterxml.jackson.core/jackson-databind/pom.properties"
 BUNDLED_MANIFEST = "META-INF/openggf/bundled-mods.json"
 ISOLATED_FEED = "META-INF/openggf/isolated-catalog.properties"
+HOST_CATALOG_MARKER = "i18n/openggf-host-catalog.list"
+HOST_CATALOG_INDEX = "i18n/catalogs.list"
+HOST_CATALOG_COMPACT = "i18n/catalogs.json"
 EXAMPLES_JAR = OUTPUT / "openggf-engine-android-examples.jar"
 # The isolated developer apps link their own package, so building one never changes a release input.
 ISOLATED_JAR = OUTPUT / "openggf-engine-android-isolated.jar"
@@ -124,11 +127,21 @@ def library_identity(library, archive):
     raise SystemExit(f"{library.name} has no Maven identity. Review its licence before packaging it for Android.")
 
 
+def is_raw_host_catalog_entry(name):
+    return name == HOST_CATALOG_INDEX or (name.startswith("i18n/") and name.endswith(".arb"))
+
+
 def merge(classes, libraries, destination, *, with_example_mods=False):
     seen = set()
     services = defaultdict(dict)
     # Packages built from the engine carry its notices; index what this package actually holds.
     inventory = (classes / LICENCE_ROOT / "LICENSE").is_file()
+    has_host_catalog = (classes / HOST_CATALOG_MARKER).is_file()
+    if has_host_catalog and not (classes / HOST_CATALOG_COMPACT).is_file():
+        raise SystemExit(
+            f"Missing packed host catalog {HOST_CATALOG_COMPACT}. "
+            "Run Maven exec:exec@pack-host-catalogs (or build via tools/android/build_apk.py) before packaging."
+        )
     entries = []
 
     def add(name, data):
@@ -137,6 +150,9 @@ def merge(classes, libraries, destination, *, with_example_mods=False):
             return
         if name == ISOLATED_FEED:
             raise ValueError("The isolated code-mod feed must not be packaged. Remove " + name)
+        # Distribution Android packages carry the packed catalogs.json, never raw editable ARBs.
+        if is_raw_host_catalog_entry(name):
+            return
         if name in DESKTOP_ONLY_LICENCES or name == LICENCE_INDEX:
             return
         # javac discovers this desktop mod compiler plugin from its compile classpath.

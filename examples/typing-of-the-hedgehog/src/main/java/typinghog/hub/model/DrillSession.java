@@ -213,7 +213,7 @@ public final class DrillSession {
         int limit = limit(item.kind());
         if (limit >= 0 && itemRows >= limit) {
             events.add(new Event(item.kind() == Kind.LETTER ? Signal.MISSED : Signal.ROUND_LOST, -1));
-            if (item.kind() == Kind.LETTER) misses.add(item.display().toLowerCase().charAt(0), 1);
+            if (item.kind() == Kind.LETTER) misses.add(item.display().toLowerCase(java.util.Locale.ROOT).charAt(0), 1);
             next(events);
         }
         return events;

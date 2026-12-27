@@ -19,7 +19,6 @@ import java.util.List;
  * against its initial X (on-screen objects stay, object_spawn.asm:316-329). The parent link is the ROM's slot word, so
  * a destructive rewind rebuilds each child from its spawn and captured scalars without an object reference.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzVanishPlatform extends MmzObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /**
@@ -125,7 +124,12 @@ public final class MmzVanishPlatform extends MmzObject
             ObjectSpawn childSpawn = new ObjectSpawn(x + child[1], y + child[2], spawn.objectId(), 0xFF,
                     spawn.renderFlags(), false, 0);
             if (objects == null) break;
-            objects.addDynamicObject(new MmzVanishPlatform(childSpawn, this, child[0]));  // jsr SpawnObject
+            var part = new MmzVanishPlatform(childSpawn, this, child[0]);
+            objects.addDynamicObject(part);
+            if (part.getSlotIndex() < 0) {
+                setDestroyed(true);              // loc_20D5C6 deletes the parent on a failed SpawnObject.
+                return;
+            }
         }
     }
 

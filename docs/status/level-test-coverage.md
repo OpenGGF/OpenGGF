@@ -23,6 +23,11 @@ objects encountered later still need their own coverage.
 The [Collision Chaos chase](../architecture/validation/levels/scd-stages.md#last-turn-of-the-collision-chaos-chase)
 has a separate check for recording rewind history as Metal Sonic leaves.
 
+The Glowing Spheres checks cover triangle bounces, magnet cooldown
+and foreground priority on release. Blue Spheres checks cover delayed
+jumps, manual spring jumps and held input across entry and rewind.
+Donor and viewport combinations remain open.
+
 The cartridge checks cover [Sonic 2 level entry](../architecture/validation/levels/s2-cnz2-sonic-tails.md),
 [S3K bonus returns](../architecture/validation/levels/s3k-bonus-stage-transitions.md),
 [Lava Reef’s boss entry](../architecture/validation/levels/s3k-lrz-boss.md)
@@ -605,7 +610,8 @@ remain pending. These
 checks do not advance the historical route totals.
 
 [Sonic CD moving supports and hazards](../architecture/validation/levels/scd-stages.md#rewinding-moving-supports-and-hazards)
-covers individual restores on six USA stage programs. Longer routes,
+covers individual restores on eight USA stage programs, including the
+Palmtree Panic 2 and Tidal Tempest 2 doors. Longer routes,
 other time periods and other viewport widths remain open.
 
 [Sonic CD wall, floor and glass fragments](../architecture/validation/levels/scd-stages.md#after-a-wall-breaks-or-a-floor-falls) have repeatable
@@ -1472,10 +1478,22 @@ results supersede the earlier unclosed-new-ring blocker, while fullaux, four
 native debris, broader SST/configuration/cold/BK2 and Root's composed validation
 remain open. Prior R1–R6 numbers retain their historical source/coverage limits.
 
+`TestS1Pylon` checks both edges of the Star Light 1 girder at two camera
+positions above and below Sonic. `TestQqzBackgroundSwap` checks the second
+Quartz Quadrant 2 scroll change in the Present, with the other three periods
+checked at initialisation. Both use a 320-pixel view. Wider views, map
+reloads and complete approaches remain open.
+
 The [Sonic 1 lost-ring checks](../architecture/validation/levels/s1-lost-ring-motion.md)
 cover all 44 recorded ordinary segments at 320 pixels. They distinguish
 the completed trajectories from interruptions, pickup sparks and other
 objects in the same slots.
+
+`TestS1FlamethrowerSound` checks the first Scrap Brain 2 pipe outside the
+view. `TestTtzPrizeSound` checks ring and extra-life requests in Tidal
+Tempest 1 Good Future. `TestCdPastMusicPause` follows the Palmtree Panic
+Past pause commands to a replacement track. These checks cover requests,
+leaving audible playback and a continuous prize-switch approach open.
 
 The [S1 boss mechanics matrix](../architecture/audits/2026-10-22-s1-boss-components.md#bounded-verification-and-inherited-gaps)
 records native component, allocation, animation, contact and recreation checks

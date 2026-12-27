@@ -65,8 +65,9 @@ public final class NativeMenuRasterRenderer implements AutoCloseable {
             glDisable(GL_SCISSOR_TEST);
             glBindFramebuffer(GL_READ_FRAMEBUFFER, image.fboId());
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw);
+            int[] dst = destinationRect(viewport, graphics.getProjectionWidth());
             glBlitFramebuffer(0, 0, NativeMenuRaster.WIDTH, NativeMenuRaster.HEIGHT,
-                    viewport[0], viewport[1], viewport[0] + viewport[2], viewport[1] + viewport[3],
+                    dst[0], dst[1], dst[2], dst[3],
                     GL_COLOR_BUFFER_BIT, GL_NEAREST);
         } finally {
             glBindFramebuffer(GL_READ_FRAMEBUFFER, read); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw);
@@ -77,6 +78,25 @@ public final class NativeMenuRasterRenderer implements AutoCloseable {
             if (scissorOn) glEnable(GL_SCISSOR_TEST); else glDisable(GL_SCISSOR_TEST);
             drawing = false;
         }
+    }
+
+    /**
+     * Maps the fixed 320x224 native menu raster into the active viewport without horizontal
+     * stretching when the projection width is wider than 320px.
+     */
+    static int[] destinationRect(int[] viewport, int projectionWidth) {
+        int x = viewport[0];
+        int y = viewport[1];
+        int width = viewport[2];
+        int height = viewport[3];
+        int logicalWidth = Math.max(NativeMenuRaster.WIDTH, projectionWidth);
+        if (logicalWidth <= NativeMenuRaster.WIDTH || width <= 0 || height <= 0) {
+            return new int[]{x, y, x + width, y + height};
+        }
+        int dstWidth = Math.max(1, Math.min(width,
+                (int) Math.round(width * (double) NativeMenuRaster.WIDTH / logicalWidth)));
+        int dstX = x + (width - dstWidth) / 2;
+        return new int[]{dstX, y, dstX + dstWidth, y + height};
     }
 
     @Override public void close() {

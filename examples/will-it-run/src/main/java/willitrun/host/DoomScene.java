@@ -121,6 +121,7 @@ final class DoomScene implements ModScene, Controls.Game {
     private void fail(SceneContext ctx, String message, WadFinder.Found wad, Exception reason) {
         // The page has room for one line, so whoever has to mend it finds the rest in the log.
         System.getLogger("will-it-run").log(System.Logger.Level.WARNING, "Doom stopped", reason);
+        if (app != null) app.doom().sound.stopMusic();
         app = null;
         failure = ctx.messages().text(message, Map.of("file", wad.path().getFileName().toString()));
         failureDetail = reason.getMessage() != null ? reason.getMessage() : reason.toString();

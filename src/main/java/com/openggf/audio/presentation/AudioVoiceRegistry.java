@@ -300,7 +300,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
             SmpsCoordFlagHandlerOwner coordFlagHandlers,
             Consumer<String> warningConsumer,
             SmpsDriverSession smpsSession) {
-        ownerThread = Thread.currentThread();
+        ownerThread = AudioPresentationHandover.currentOwner();
         this.sfxInstantiation =
                 Objects.requireNonNull(sfxInstantiation, "sfxInstantiation");
         this.dependencyResolver =
@@ -485,6 +485,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
         if (command instanceof PushMusicOverride push
                 && isPreparedSmps(push.music())) {
             pushSessionMusic(push.music());
+            speedMultiplier = smpsSession.speedMultiplier();
             return true;
         }
         if (command instanceof AddSmpsSfx) {
@@ -590,6 +591,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
             pendingRestore = false;
             return;
         }
+        speedMultiplier = smpsSession.speedMultiplier();
         activeMusic = overrideStack[--overrideCount];
         overrideStack[overrideCount] = null;
         pendingRestore = false;
@@ -1510,6 +1512,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
         // slot here only brings the song back; the driver still owes it that
         // body, or it returns at full volume with stale voices.
         if (smpsSession != null && restored.voice() instanceof SmpsMusicHandle) {
+            speedMultiplier = smpsSession.speedMultiplier();
             smpsSession.fadeInRestoredMusic();
             releaseOrHoldOverrideSfxAtRestore();
         }
@@ -2277,7 +2280,7 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
     }
 
     private void assertOwnerThread() {
-        if (Thread.currentThread() != ownerThread) {
+        if (AudioPresentationHandover.currentOwner() != ownerThread) {
             throw new IllegalStateException(
                     "audio registry accessed outside its owner thread");
         }

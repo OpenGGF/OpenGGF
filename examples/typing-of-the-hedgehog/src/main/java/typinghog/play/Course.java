@@ -136,6 +136,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     private boolean shield;
     private int slowRows;
     private int invincibleRows;
+    private Sounds.MonitorMusic monitorMusic = new Sounds.MonitorMusic();
     private int slowPhase;
     private long rows;
     private SplittableRandom random;
@@ -154,6 +155,14 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** {@code messages} supplies the mod's translated text and the host's language tag. */
     public Course(ModStorage storage, CourseAssets assets, Stagehand stagehand,
                   com.openggf.mods.ModMessages messages) {
+        this(storage, assets, stagehand, messages, new ActResult.ReturnSlot());
+    }
+
+    private final ActResult.ReturnSlot results;
+
+    public Course(ModStorage storage, CourseAssets assets, Stagehand stagehand,
+                  com.openggf.mods.ModMessages messages, ActResult.ReturnSlot results) {
+        this.results = results;
         this.storage = storage;
         this.assets = assets;
         this.stagehand = stagehand;
@@ -209,7 +218,10 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         phaseRows++;
         boolean demoRelease = demoRelease();
         typeRow(typed + (demoRelease ? "" : demoTyped()), backspace || demoRelease);
-        if (invincibleRows > 0) invincibleRows--;
+        if (invincibleRows > 0 && monitorMusic.restoreOnExpiry(--invincibleRows)) {
+            int id = activeServices.levelManager().getCurrentLevelMusicId();
+            if (id >= 0) activeServices.audioManager().playMusic(id);
+        }
         if (slowRows > 0 || intent.slowMotion()) {
             if (slowRows > 0) slowRows--;
             // Slow motion advances the native world (and everything on it) every other row; the
@@ -318,7 +330,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         if (!active()) return;
         // Sonic's keyboard lights the player's layout. The course cannot read the operating
         // system's layout, so it uses the setting and the reading the hub saved in the profile.
-        hud.keyboardLayout(typinghog.hub.model.Profile.decode(storage.read(typinghog.hub.model.Profile.FILE).orElse(null))
+        hud.keyboardLayout(new typinghog.save.ProfileStore(storage).profile()
                 .keyboardLayout(messages.languageTag()).layout());
         cursor = rail == null ? null : new Rail.Cursor(rail);
         nextStand = 0;
@@ -349,6 +361,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         shield = false;
         slowRows = 0;
         invincibleRows = 0;
+        monitorMusic = new Sounds.MonitorMusic();
         paused = false;
         services.levelManager().setForceHudSuppressed(true);
     }
@@ -469,9 +482,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         }
         enter(boss ? Phase.BOSS : Phase.STAND);
         bossWalk = Walk.HELD;
-        encounter = boss ? Encounter.boss(this)
-                : intent.mode() == LaunchIntent.Mode.ENDLESS ? Encounter.endless(this)
-                : Encounter.stand(this, nextStand, standLoaded);
+        encounter = boss ? Encounter.boss(this) : Encounter.stand(this, nextStand, standLoaded);
         field.clear();
         hud.banner(boss ? msg("hud.banner.warning") : msg("hud.banner.fight", java.util.Map.of("number", nextStand)),
                 boss ? 0xFFFF4040 : 0xFFFFD000);
@@ -524,7 +535,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         if (section != null) presentSectionFight();
         boolean advances = fightAdvances();
         if (encounter.finished() && !homing.busy()) {
-            if (section == null && (!advances || phase == Phase.BOSS)) presentHeldPlayer();
+            if (section == null && phase == Phase.BOSS) presentHeldPlayer();
             encounter.clearPickups(this);
             if (phase == Phase.BOSS) {
                 bossDefeated = true;
@@ -1015,7 +1026,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
                 card.wpm(), card.accuracy(), card.bestChain(), card.kills(), card.hitsTaken(), card.rescues(),
                 Math.max(0, rings), tally.grade(), tally.total(), cleared && bossDefeated && intent.mode() == LaunchIntent.Mode.STORY,
                 keyStats.hits(), keyStats.misses(), card.perfectCombo(), card.bestPerfectCombo());
-        if (!intent.demo()) storage.write(ActResult.FILE, result.encode());
+        if (!intent.demo()) results.put(result, storage::write);
         releaseSection();
         enter(Phase.LEAVING);
         titleRequest = true;
@@ -1030,7 +1041,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
     /** Restarts the current stand from its checkpoint (pause menu). */
     void retryStand() {
         paused = false;
-        if (standCheckpoint == null) return;
+        if (standCheckpoint == null || (phase != Phase.STAND && phase != Phase.BOSS)) return;
         enter(Phase.DYING);
         phaseRows = DYING_ROWS;
     }
@@ -1146,7 +1157,10 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
 
     void playMusic(Sounds.Cue cue) {
         int id = assets.sounds(intent.game()).id(cue);
-        if (id >= 0 && activeServices != null) activeServices.audioManager().playMusic(id);
+        if (id >= 0 && activeServices != null) {
+            monitorMusic.requested(cue);
+            activeServices.audioManager().playMusic(id);
+        }
     }
 
     // ---- a read-only view for tests, captures and debugging ----------------------------------------

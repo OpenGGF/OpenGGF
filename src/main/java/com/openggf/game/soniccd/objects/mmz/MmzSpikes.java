@@ -29,7 +29,6 @@ import java.util.List;
  * </ul>
  * The three builds differ in the details marked per method; the variant is the act (R81x, R82x, R83x).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzSpikes extends MmzObject
         implements BreakableSpikes, ReevaluatingSolidObject, TouchResponseProvider, ObjectVisualFacing.NonDirectional,
         com.openggf.level.objects.RewindRecreatable {

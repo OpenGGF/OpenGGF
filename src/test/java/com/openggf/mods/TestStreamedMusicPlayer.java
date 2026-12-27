@@ -11,6 +11,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TestStreamedMusicPlayer {
     @Test
+    void fadingOutBeforeTheFirstFadeInStepCannotBringTheSoundBack() {
+        var player = playing(false);
+        player.fadeIn(4, 2);
+        player.fadeOut(4, 2);
+        for (int tick = 0; tick < 12; tick++) player.advanceFade();
+        short[] output = new short[2];
+        player.mixInto(output, 1);
+        assertArrayEquals(new short[2], output);
+        assertTrue(player.capture().isEmpty());
+    }
+
+    @Test
     void publicSnapshotDtosRejectInvalidPersistedShapes() {
         TrackKey key = new TrackKey("owner", "music");
         StreamedFadeSnapshot idle = new StreamedFadeSnapshot(1, 0, 0, 0, 0);

@@ -7,11 +7,18 @@ import com.openggf.i18n.UiMessages;
 import com.openggf.control.TouchControls.Disc;
 import com.openggf.control.TouchControls.Layout;
 import com.openggf.graphics.OrthoMatrix;
+import com.openggf.graphics.MenuPixelFont;
+import com.openggf.graphics.text.HostTextContext;
+import com.openggf.graphics.text.TextLanguage;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.PixelFontTextRenderer;
 
 /** Draws the live touch controls with the same geometry used for hit testing. */
 public final class TouchControlsRenderer {
+    private record Controls(Layout layout, Appearance appearance, TouchControlContext context,
+                            Directions directions, float opacity, long messages, long languageRevision,
+                            TextLanguage language) { }
+
     private final float[] projection = new float[16];
 
     public void draw(Layout layout, Appearance appearance, PixelFontTextRenderer renderer,
@@ -20,7 +27,13 @@ public final class TouchControlsRenderer {
         float[] previous = renderer.swapProjectionMatrix(
                 OrthoMatrix.ortho2D(projection, 0, layout.width(), 224 - layout.height(), 224));
         try {
-            drawControls(layout, appearance, font, context, directions, opacity);
+            if (font instanceof MenuPixelFont menu) {
+                var key = new Controls(layout, appearance, context, directions, opacity,
+                        UiMessages.revision(), HostTextContext.revision(), menu.language());
+                menu.drawReusableBatch(key, () -> drawControls(layout, appearance, font, context, directions, opacity));
+            } else {
+                drawControls(layout, appearance, font, context, directions, opacity);
+            }
         } finally {
             renderer.swapProjectionMatrix(previous);
         }

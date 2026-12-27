@@ -747,7 +747,11 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
                 getX()&0xFFFF,getY()&0xFFFF,32,0,new Mapping(address,inFragmentPhase?0:mappingFrame),0x61FA,null);
     }
     private static int fragmentMappingPointer(com.openggf.level.objects.ObjectServices services,int root,int piece) {
-        try { return root+services.romReader().readS16BE(root+2)+2+piece*8; }
+        try {
+            var rom=services.romReader();
+            root=com.openggf.game.sonic2.Sonic2RomAddresses.address(rom,root);
+            return root+rom.readS16BE(root+2)+2+piece*8;
+        }
         catch(java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
     }
 

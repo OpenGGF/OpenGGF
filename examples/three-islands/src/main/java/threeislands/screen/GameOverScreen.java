@@ -33,7 +33,8 @@ public final class GameOverScreen implements Screen {
             if (selected == 0) {
                 var save = game.readSave();
                 if (save.isPresent()) game.continueGame(save.get());
-                else game.newGame();
+                else if (!game.hasStoredSave()) game.newGame();
+                // A rejected save keeps the warning and Retry available. Only the title can replace it.
             } else {
                 game.title();
             }

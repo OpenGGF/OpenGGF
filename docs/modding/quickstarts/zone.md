@@ -146,7 +146,7 @@ ground and scenery from your own ROM.
 1. Start the game and choose **Advanced**, which is called **More** in a narrow window.
 2. Choose **Editor projects**, then **New project**. Pick Sonic 2 and **Flat ground**, then
    **Start building**. You get a small level made from Emerald Hill's art.
-3. Change what you like, then press F5 to play the level. Shift and Tab together bring you back.
+3. Change what you like, then press **F5** (**Playtest from level start**). Shift and Tab together bring you back.
 4. Save the project. The saved `.ogfproject` file is the one you keep and edit.
 
 The [level editor guide](../../guide/creating/level-editor.md) goes through each step.

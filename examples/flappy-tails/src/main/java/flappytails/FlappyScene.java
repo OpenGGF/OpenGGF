@@ -221,12 +221,15 @@ public final class FlappyScene implements ModScene, DebuggableScene {
 
     private void startRun(SceneContext ctx, int firstGate, boolean practice) {
         long seed = pendingSeed != null ? Long.decode(pendingSeed) : nextSeed();
+        pendingSeed = null;
         run = new Run(mode, seed, firstGate, practice, tourDefinition);
         pilot.reseed(seed);
         effects.clear();
         paused = false;
         shownScore = 0;
         cardStart = 0;
+        banner = "";
+        bannerAt = -1000;
         medalAt = -1000;
         scorePulseAt = -1000;
         show(Screen.PLAY);
@@ -263,11 +266,11 @@ public final class FlappyScene implements ModScene, DebuggableScene {
                 case RING -> effects.sparkle(ring, event.x(), event.y(), drift);
                 case ZONE_CLEAR -> {
                     int tier = Hud.medal(event.value());
-                    if (tier > Hud.medal(event.value() - 1) || event.value() % Zone.GATES == 0) {
+                    if (!r.practice && tier > Hud.medal(event.value() - 1)) {
                         medalTier = Math.max(1, Math.min(5, event.value() / Zone.GATES));
                         medalAt = screenTick;
-                        ctx.audio().playSfx(Sounds.SFX_BIG_RING);
                     }
+                    ctx.audio().playSfx(Sounds.SFX_BIG_RING);
                 }
                 case ZONE -> {
                     cardStart = screenTick;

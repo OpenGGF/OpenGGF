@@ -116,6 +116,28 @@ class SimTest {
         assertEquals(1, m.winners().size());
     }
 
+    @Test void finalFallCountsBeforeTimePlacements() {
+        Rules rules = new Rules();
+        rules.mode = Rules.Mode.TIME;
+        Match m = new Match(rules, Arena.flat(288, false), List.of(
+                new Match.Entrant(roster.byId("sonic"), 0, 0, 0),
+                new Match.Entrant(roster.byId("tails"), 0, 1, 0)), 3);
+        m.countdown = 0;
+        m.framesLeft = 1;
+        Fighter leader = m.fighters.getFirst();
+        Fighter rival = m.fighters.getLast();
+        rival.score = -1;
+        leader.x = m.arena.blastLeft + 1;
+        leader.ground = -1;
+        leader.state = Fighter.State.AIR;
+        leader.vx = -3;
+        m.step(new Pad[] {Pad.none(), Pad.none()});
+        assertEquals(-1, leader.score);
+        assertTrue(m.suddenDeath);
+        assertEquals(Match.COUNTDOWN, m.countdown);
+        assertEquals(300.0, leader.damage);
+    }
+
     @Test void timeModeScoresKos() {
         Rules rules = new Rules();
         rules.mode = Rules.Mode.TIME;
@@ -127,6 +149,32 @@ class SimTest {
         assertEquals(1, w.placement);
     }
 
+    @Test void timeTieDiscardsPendingLaunch() {
+        Rules rules = new Rules();
+        rules.mode = Rules.Mode.TIME;
+        Match m = new Match(rules, Arena.flat(288, false), List.of(
+                new Match.Entrant(roster.byId("sonic"), 0, 0, 0),
+                new Match.Entrant(roster.byId("tails"), 0, 1, 0)), 7);
+        Fighter f = m.fighters.getFirst();
+        f.state = Fighter.State.HITSTUN;
+        f.hitlag = 4;
+        f.frozenUntilLaunch = 1;
+        f.pendingKb = 100;
+        f.pendingAngle = 60;
+        f.pendingLaunchDirection = 1;
+        f.lastHitBy = m.fighters.getLast();
+        m.countdown = 0;
+        m.framesLeft = 1;
+        m.step(new Pad[] {Pad.none(), Pad.none()});
+        assertTrue(m.suddenDeath);
+        assertEquals(0, f.hitlag);
+        assertEquals(0, f.frozenUntilLaunch);
+        assertTrue(f.lastHitBy == null);
+        run(m, Match.COUNTDOWN + 6);
+        assertTrue(f.grounded());
+        assertEquals(0.0, f.ly);
+    }
+
     @Test void staminaModeEndsAtZero() {
         Rules rules = new Rules();
         rules.mode = Rules.Mode.STAMINA;
@@ -134,6 +182,35 @@ class SimTest {
         Match m = cpuMatch("knuckles", "eggrobo", rules, 5);
         run(m, 60 * 60 * 6);
         assertTrue(m.over);
+    }
+
+    @Test void suddenDeathPreservesNonFinalistScores() {
+        for (int fourth : new int[] {-1, -2}) {
+            Rules rules = new Rules();
+            rules.mode = Rules.Mode.TIME;
+            Match m = new Match(rules, Arena.flat(288, false), List.of(
+                    new Match.Entrant(roster.byId("sonic"), 0, 0, 0),
+                    new Match.Entrant(roster.byId("tails"), 0, 1, 0),
+                    new Match.Entrant(roster.byId("robotnik"), 0, 2, 0),
+                    new Match.Entrant(roster.byId("eggrobo"), 0, 3, 0)), 11);
+            m.fighters.get(2).score = -2;
+            m.fighters.get(3).score = fourth;
+            m.countdown = 0;
+            m.framesLeft = 1;
+            run(m, 1);
+            assertTrue(m.suddenDeath);
+            m.countdown = 0;
+            Fighter runnerUp = m.fighters.get(1);
+            runnerUp.state = Fighter.State.AIR;
+            runnerUp.ground = -1;
+            runnerUp.x = m.arena.blastLeft - 10;
+            run(m, 1);
+            assertTrue(m.over);
+            assertEquals(1, m.fighters.get(0).placement);
+            assertEquals(2, runnerUp.placement);
+            assertEquals(3, m.fighters.get(3).placement);
+            assertEquals(fourth == -2 ? 3 : 4, m.fighters.get(2).placement);
+        }
     }
 
     @Test void fourFighterTeamBattle() {

@@ -139,7 +139,7 @@ record Sonic3kSpecialStageSnapshot(
             boolean rateJustIncreased) { }
 
     record TailsAiSnapshot(int[] posTableInput, int[] posTableJump,
-                           int posTableIndex, int cpuIdleTimer, int lastP2Input) {
+                           int posTableIndex, int cpuIdleTimer, int lastP2Input, int recentCells) {
         TailsAiSnapshot {
             posTableInput = Sonic3kSpecialStageSnapshot.cloneIntArray(posTableInput);
             posTableJump = Sonic3kSpecialStageSnapshot.cloneIntArray(posTableJump);

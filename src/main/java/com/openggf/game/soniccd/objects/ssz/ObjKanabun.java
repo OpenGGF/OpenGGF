@@ -21,7 +21,6 @@ import com.openggf.physics.TrigLookupTable;
  * integer Y (the sum of the fractions stays inside one carry bucket), so they are modelled as zero.
  * Shipped {@code FixBugs = 0}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjKanabun extends SszBadnik {
     /** byte_20D41C (:93-97). */
     private static final int[] COLLISION_BY_FRAME_PAIR = {0x2F, 0x30, 0x30, 0};

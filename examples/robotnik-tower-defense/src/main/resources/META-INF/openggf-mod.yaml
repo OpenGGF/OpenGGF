@@ -1,7 +1,7 @@
 formatVersion: 1
 id: robotnik-tower-defense
 name: Robotnik Tower Defence
-version: 0.1.0
+version: 0.1.1
 authors:
   - OpenGGF contributors
 description: Industrial Action! Protect Robotnik's base from unionised Flickies with six badnik defenses.

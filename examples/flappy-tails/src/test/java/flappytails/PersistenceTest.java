@@ -74,6 +74,23 @@ class PersistenceTest {
         assertEquals(false, field(field(scene, "run"), "practice"));
     }
 
+    @Test void medalToastOnlyOnNewNonPracticeTier() throws Exception {
+        var scene = new FlappyScene();
+        for (boolean practice : new boolean[]{true, false}) {
+            var sounds = new java.util.ArrayList<Integer>();
+            var ctx = context(new MemoryStorage(), sounds);
+            var run = new Run(Mode.CLASSIC, 7919, 0, practice);
+            var pilot = new Autopilot();
+            int goal = practice ? 10 : 60;
+            for (int i = 0; i < 20000 && run.score() < goal; i++) run.tick(pilot.decide(run));
+            assertEquals(goal, run.score());
+            set(scene, "screenTick", 100L);
+            call(scene, "present", ctx, run);
+            assertNotEquals(100L, field(scene, "medalAt"));
+            assertEquals(1, java.util.Collections.frequency(sounds, Sounds.SFX_BIG_RING));
+        }
+    }
+
     @Test void persistentFlappyWriteFailureKeepsDirtyProgressAndUsesBoundedRetries() throws Exception {
         MemoryStorage storage = new MemoryStorage(); storage.failures = Integer.MAX_VALUE;
         Object scene = scene("flappy-tails", "flappytails.FlappyScene"); SceneContext ctx = context(storage);
@@ -83,6 +100,18 @@ class PersistenceTest {
         assertFalse(storage.files.containsKey("records.txt"));
         assertEquals(1, call(field(scene, "records"), "flights"));
         call(scene, "exit", ctx);
+    }
+
+    @Test void newFlightDropsPreviousSuperAnnouncement() throws Exception {
+        var scene = new FlappyScene();
+        var ctx = context(new MemoryStorage());
+        var run = new Run(Mode.CLASSIC, 99, 40, true);
+        var pilot = new Autopilot();
+        for (int i = 0; i < 10000 && !run.isSuper(); i++) run.tick(pilot.decide(run));
+        call(scene, "present", ctx, run);
+        assertEquals("banner.super_tails", field(scene, "banner"));
+        call(scene, "startRun", ctx, 0, false);
+        assertEquals("", field(scene, "banner"));
     }
 
     @Test void maximumValidTotalsRemainReadableAfterAnotherFlight() throws Exception {
@@ -122,12 +151,18 @@ class PersistenceTest {
         throw new NoSuchMethodException(name);
     }
     private static SceneContext context(MemoryStorage storage, int... pressed) {
+        return context(storage, new java.util.ArrayList<>(), pressed);
+    }
+    private static SceneContext context(MemoryStorage storage, List<Integer> sounds, int... pressed) {
         return (SceneContext) Proxy.newProxyInstance(SceneContext.class.getClassLoader(), new Class<?>[]{SceneContext.class}, (proxy, method, args) -> switch (method.getName()) {
             case "storage" -> storage;
             case "width" -> 400; case "height" -> 224; case "ticks" -> 100L;
             case "mouse" -> SceneMouse.none(); case "input" -> LogicalInputSnapshot.neutral(); case "physicalInput" -> PhysicalInput.neutral();
             case "art" -> Proxy.newProxyInstance(SceneArt.class.getClassLoader(), new Class<?>[]{SceneArt.class}, (p, m, a) -> m.getName().equals("availableGames") ? List.of() : null);
-            case "audio" -> Proxy.newProxyInstance(SceneAudio.class.getClassLoader(), new Class<?>[]{SceneAudio.class}, (p, m, a) -> m.getReturnType() == boolean.class ? false : null);
+            case "audio" -> Proxy.newProxyInstance(SceneAudio.class.getClassLoader(), new Class<?>[]{SceneAudio.class}, (p, m, a) -> {
+                if (m.getName().equals("playSfx")) sounds.add((int) a[0]);
+                return m.getReturnType() == boolean.class ? false : null;
+            });
             case "keyPressed" -> java.util.Arrays.stream(pressed).anyMatch(key -> key == (int) args[0]);
             default -> method.getReturnType() == boolean.class ? false : null;
         });
@@ -145,4 +180,23 @@ class PersistenceTest {
         @Override public boolean writeBytes(String name, byte[] bytes) { binary.put(name, bytes.clone()); return true; }
         @Override public boolean delete(String name) { return files.remove(name) != null | binary.remove(name) != null; }
         @Override public List<String> list() { return java.util.stream.Stream.concat(files.keySet().stream(), binary.keySet().stream()).distinct().sorted().toList(); }
-    }}
+    }
+
+    @Test void aSeedOverrideAppliesToOneFlightOnly() throws Exception {
+        var scene = new FlappyScene();
+        var ctx = context(new MemoryStorage());
+        assertTrue(scene.debugJump("seed:0x5eed"));
+        call(scene, "startRun", ctx, 0, false);
+        assertEquals(0x5eedL, field(field(scene, "run"), "seed"));
+        call(scene, "startRun", ctx, 0, false);
+        assertNotEquals(0x5eedL, field(field(scene, "run"), "seed"));
+    }
+
+    @Test void oldShakeStrengthCannotCarryIntoTheNextFlight() {
+        var effects = new Effects();
+        effects.shake(12, 10);
+        effects.clear();
+        effects.shake(12, 1);
+        assertEquals(1, effects.shakeY());
+    }
+}

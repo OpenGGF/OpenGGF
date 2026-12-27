@@ -15,7 +15,6 @@ import java.util.List;
  * frame sits four pixels below {@code water_y}, animates and draws; the script's {@code $FC} sends it to
  * routine 4, which deletes it. The player's water entry and exit create it; this class is the object only.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjSplash extends TtzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     private int routine;
     /** A restore rebuilds the splash from its spawn; the script cursor returns through {@link #rewindAnimation}. */

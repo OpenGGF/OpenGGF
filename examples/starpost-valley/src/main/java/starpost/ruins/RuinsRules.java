@@ -309,6 +309,10 @@ public final class RuinsRules {
         return game.inventory.total("spark_topaz") > 0 || rng.nextInt(100) < SCRAP_CHANCE;
     }
 
+    public static int scrapYield(Game game, SnapshotRandom rng) {
+        return (dropsScrap(game, rng) ? 1 : 0) + (game.has("scrapper") ? 1 : 0);
+    }
+
     /** Whether an item is a Record (and so found only once). */
     public static boolean isRecord(Item item) {
         return RuinsContent.recordSong(item.id()) >= 0;

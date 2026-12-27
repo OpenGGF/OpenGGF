@@ -961,7 +961,8 @@ public final class ShareMenuFlow {
             var track = document.media().findTrack(name);
             Path taken = folder.resolve(track != null ? track.assetPath() : "audio/" + name + extension).normalize();
             try {
-                if (!Files.exists(taken) || taken.equals(source) || Files.mismatch(taken, source) < 0) return name;
+                if (!Files.exists(taken) || taken.equals(source) || Files.size(taken) == Files.size(source)
+                        && java.util.Arrays.equals(Files.readAllBytes(taken), Files.readAllBytes(source))) return name;
             } catch (IOException unreadable) {
                 // Leave a file alone that can't be compared.
             }

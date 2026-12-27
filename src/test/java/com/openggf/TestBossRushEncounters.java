@@ -704,6 +704,76 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         defeat(elapsed);
     }
 
+    /**
+     * Casino Night's entrance ($2918) lies inside its own arena ($2860-$28E0),
+     * so the arrival's stitched ground covers the arena's left side. Once
+     * LevEvents_CNZ2 has locked the room, that side must be the native bowl
+     * and wall again, as on a cold start. The run then hands over to Hill Top.
+     */
+    @ParameterizedTest(name = "{0} wide")
+    @org.junit.jupiter.params.provider.ValueSource(ints = {320, 400, 528})
+    void casinoNightKeepsItsArenaAfterARunwayArrival(int width) throws Exception {
+        screenWidth = width;
+        boot();
+        open(new BossRushTestDriver(3, 3, false, false, 2, 3, 4).withPitStops("OFF"));
+        approach(ARENA_MIN[2], ARENA_MAX[2], 0);
+        player().setInvulnerableFrames(2_000);
+        int elapsed = defeat(0);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level()), 850, "the runway starts");
+        // This unpaced loop can outrun the destination's background build, which is submitted a few frames in.
+        for (int i = 0; i < 5; i++) tick();
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        advanceUntil(() -> GameServices.level().getCurrentZone() == 3, 2_500, "the runway reaches Casino Night");
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        int loads = driver.loads;
+        approach(ARENA_MIN[3], ARENA_MAX[3], elapsed);
+        assertEquals(loads, driver.loads, "a seamless arrival, not a reload");
+        var level = GameServices.level();
+        var map = level.getCurrentLevel().getMap();
+        int size = level.getCurrentLevel().getBlockPixelSize();
+        int entrance = BossRushTestDriver.arrival(3).encounter().centreX();
+        for (int x = ARENA_MIN[3]; x < entrance; x += 16) {
+            for (int y = 0x600; y < 0x700; y += 16) {
+                var block = level.getCurrentLevel().getBlock(map.getValue(0, x / size, y / size) & 0xFF);
+                int expected = block.getChunkDesc(x % size / 16, y % size / 16).get();
+                assertEquals(expected, level.getChunkDescAt((byte) 0, x, y).get(),
+                        String.format("native arena terrain at %04X,%04X", x, y));
+            }
+        }
+        player().setInvulnerableFrames(2_000);
+        defeat(elapsed);
+        advanceUntil(() -> !driver.handle.bossDefeatPlaying(), 900, "the escape ends");
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(() -> GameServices.level().getCurrentZone() == 4 || driver.step.playerDead(), 2_000,
+                "the runway hands over to Hill Top");
+        assertFalse(driver.step.playerDead(), "the runner survives the hand-over");
+    }
+
+    @Test
+    void casinoNightKeepsTheCapsuleFloorWhenTailsOutrunsTheEscape() throws Exception {
+        boot();
+        open(new BossRushTestDriver(3, 3, false, true, 3, 4).withPitStops("OFF"));
+        approach(ARENA_MIN[3], ARENA_MAX[3], 0);
+        player().setInvulnerableFrames(2_000);
+        defeat(0);
+        player().setInvulnerableFrames(0);
+
+        // Build up speed from the left side and follow Eggman onto the raised exit.
+        int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+        input.handleKeyEvent(left, GLFW_PRESS);
+        for (int i = 0; i < 200; i++) tick();
+        input.handleKeyEvent(left, GLFW_RELEASE);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level()), 900, "the runway starts");
+        assertTrue(driver.handle.viewport().top() + HEIGHT < 0x700, "the bowl is below the screen");
+        for (int i = 0; i < 5; i++) tick();
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        advanceUntil(() -> GameServices.level().getCurrentZone() == 4 || driver.step.playerDead(),
+                2_000, "the runway reaches Hill Top");
+        assertFalse(driver.step.playerDead(), "Tails must still have ground under him");
+    }
+
     private static com.openggf.level.objects.boss.AbstractBossInstance bossNamed(String name) {
         return GameServices.level().getObjectManager().getActiveObjects().stream()
                 .filter(o -> o.getClass().getSimpleName().equals(name))

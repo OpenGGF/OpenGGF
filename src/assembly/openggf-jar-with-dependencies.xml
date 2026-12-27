@@ -9,6 +9,10 @@
     <includeBaseDirectory>false</includeBaseDirectory>
     <fileSets>
         <fileSet>
+            <directory>${project.build.directory}/jar-launcher</directory>
+            <outputDirectory>.</outputDirectory>
+        </fileSet>
+        <fileSet>
             <directory>${project.build.outputDirectory}</directory>
             <outputDirectory>.</outputDirectory>
             <excludes>

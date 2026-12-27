@@ -116,6 +116,27 @@ class TestMutableLevel {
     // ===== Snapshot deep-copy tests =====
 
     @Test
+    void rewindRestoresTheBlockAndMapReferencesUsedByTheNextTileEdit() {
+        MutableLevel level = MutableLevel.snapshot(createSyntheticLevel());
+        LevelManager manager = org.mockito.Mockito.mock(LevelManager.class);
+        org.mockito.Mockito.when(manager.getCurrentLevel()).thenReturn(level);
+        var adapter = com.openggf.level.rewind.LevelRewindSnapshotAdapter.create(manager);
+        level.setChunkInBlockForRuntimeMutation(1, 0, 0, new ChunkDesc(0));
+        var snapshot = adapter.capture();
+        level.setChunkInBlockForRuntimeMutation(1, 0, 0, new ChunkDesc(1));
+        level.setBlockInMapForRuntimeMutation(0, 1, 0, 0);
+        adapter.restore(snapshot);
+        level.consumeDirtyBlocks();
+        level.consumeDirtyMapCells();
+
+        level.setPatternDescInChunk(0, 0, 0, new PatternDesc(555));
+        assertTrue(level.consumeDirtyBlocks().get(1), "block 1 uses chunk 0 again");
+        assertTrue(level.consumeDirtyMapCells().get(1), "the restored cell uses block 1 again");
+        level.setChunkInBlockForRuntimeMutation(1, 0, 0, new ChunkDesc(1));
+        assertTrue(level.consumeDirtyMapCells().get(1), "a direct block edit also dirties the cell");
+    }
+
+    @Test
     void snapshot_producesDeepCopy_patternsIndependent() {
         SyntheticLevel source = createSyntheticLevel();
         MutableLevel ml = MutableLevel.snapshot(source);

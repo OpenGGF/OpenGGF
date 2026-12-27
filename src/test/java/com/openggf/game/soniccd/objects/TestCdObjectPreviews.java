@@ -57,7 +57,7 @@ class TestCdObjectPreviews {
     }
 
     /** Without the camera section: beside a boundary the recorded player may stand in the next one. */
-    private static String sheet(String key) { return key.replaceFirst("[#.]\\d$", ""); }
+    private static String sheet(String key) { return key.replaceFirst("[#.@]\\d$", ""); }
 
     @Test
     void enemiesAndNamesFollowTheLoadedStage() throws Exception {

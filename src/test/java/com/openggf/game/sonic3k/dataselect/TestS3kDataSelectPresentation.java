@@ -142,7 +142,7 @@ class TestS3kDataSelectPresentation {
     }
 
     @Test
-    void unreadableSlotsAreNotOfferedAsNewGames() throws Exception {
+    void unreadableSlotsCannotBeOverwrittenOrDeleted() throws Exception {
         SaveManager saveManager = new SaveManager(root);
         saveManager.writeSlot("s3k", 1, Map.of("zone", 2, "act", 0, "mainCharacter", "sonic",
                 "sidekicks", List.of(), "lives", 9, "chaosEmeralds", List.of(0, 1), "clear", false));
@@ -164,7 +164,17 @@ class TestS3kDataSelectPresentation {
         }
         controller.menuModel().setSelectedRow(1);
         assertEquals(DataSelectActionType.NONE, controller.confirmSelection().type());
+
+        InputHandler input = new InputHandler();
+        int confirm = EngineServices.current().configuration().getInt(SonicConfiguration.JUMP);
+        controller.menuModel().setSelectedRow(controller.deleteRowIndex());
+        pressAndRelease(input, confirm, presentation);
+        assertTrue(controller.menuModel().isDeleteMode());
+        controller.menuModel().setSelectedRow(1);
+        pressAndRelease(input, confirm, presentation);
+
         assertEquals(9, saveManager.readSlotSummary("s3k", 1).payload().get("lives"));
+        assertTrue(controller.menuModel().isDeleteMode());
     }
 
     @Test
@@ -349,11 +359,12 @@ class TestS3kDataSelectPresentation {
         assertEquals(-1, renderer.lastObjectState.visualState().slotStates().get(0).sub2MappingFrame());
         assertEquals(S3kSaveScreenObjectState.SlotLabelKind.CLEAR,
                 renderer.lastObjectState.visualState().slotStates().get(0).labelKind());
+        assertEquals(15, renderer.lastObjectState.selectedSlotIcon().paletteIndex());
         assertEquals(12, renderer.lastObjectState.visualState().slotStates().get(0).zoneDisplayNumber());
         assertNotNull(renderer.lastObjectState.selectedSlotIcon());
         assertEquals(0x23, renderer.lastObjectState.selectedSlotIcon().mappingFrame());
         assertTrue(renderer.lastObjectState.selectedSlotIcon().finishCard());
-        assertEquals(11, renderer.lastObjectState.selectedSlotIcon().iconIndex());
+        assertEquals(12, renderer.lastObjectState.selectedSlotIcon().iconIndex());
     }
 
     @Test
@@ -541,6 +552,22 @@ class TestS3kDataSelectPresentation {
         assertLogicalConfirmStartsNoSave(InputActionMasks.ACTION_A, false);
         assertLogicalConfirmStartsNoSave(InputActionMasks.ACTION_B, false);
         assertLogicalConfirmStartsNoSave(0, true);
+    }
+
+    @Test
+    void simultaneousUpAndStartLaunchesNoSaveWithTheDisplayedTeam() {
+        var controller = new DataSelectSessionController(new S3kDataSelectProfile());
+        var presentation = new S3kDataSelectPresentation(controller, new SaveManager(root),
+                EngineServices.current().configuration(), new RecordingAssets(0x2A),
+                new RecordingRenderer(), ignored -> {});
+        presentation.initialize();
+        var displayed = controller.currentTeam();
+        InputHandler input = new InputHandler();
+        input.setLogicalOverride(logicalPress(AbstractPlayableSprite.INPUT_UP, 0, true));
+        presentation.update(input);
+        var action = controller.consumePendingAction();
+        assertEquals(DataSelectActionType.NO_SAVE_START, action.type());
+        assertEquals(displayed, action.team());
     }
 
     private void assertLogicalConfirmStartsNoSave(int actionMask, boolean startPressed) {
@@ -1137,7 +1164,7 @@ class TestS3kDataSelectPresentation {
     }
 
     @Test
-    void draw_selectedClearSlotAfterCyclingRestart_keepsClearLabelAndAdvancesZoneCard() throws Exception {
+    void draw_selectedClearSlotAfterCyclingRestart_showsSelectedZoneNumber() throws Exception {
         SaveManager saveManager = new SaveManager(root);
         saveManager.writeSlot("s3k", 1, java.util.Map.of(
                 "zone", 3,
@@ -1180,8 +1207,9 @@ class TestS3kDataSelectPresentation {
 
         presentation.draw();
 
-        assertEquals(S3kSaveScreenObjectState.SlotLabelKind.CLEAR,
+        assertEquals(S3kSaveScreenObjectState.SlotLabelKind.ZONE,
                 renderer.lastObjectState.visualState().slotStates().get(0).labelKind());
+        assertEquals(2, renderer.lastObjectState.visualState().slotStates().get(0).zoneDisplayNumber());
         assertNotNull(renderer.lastObjectState.selectedSlotIcon());
         assertFalse(renderer.lastObjectState.selectedSlotIcon().finishCard());
         assertEquals(1, renderer.lastObjectState.selectedSlotIcon().iconIndex());
@@ -1538,12 +1566,12 @@ class TestS3kDataSelectPresentation {
         presentation.update(input);
         settleHorizontalMove(presentation);
 
-        presentation.getSessionController().menuModel().setClearRestartIndex(13);
+        presentation.getSessionController().menuModel().setClearRestartIndex(14);
         presentation.draw();
 
         assertNotNull(renderer.lastObjectState.selectedSlotIcon());
         assertTrue(renderer.lastObjectState.selectedSlotIcon().finishCard());
-        assertEquals(13, renderer.lastObjectState.selectedSlotIcon().iconIndex());
+        assertEquals(14, renderer.lastObjectState.selectedSlotIcon().iconIndex());
         assertEquals(0x19, renderer.lastObjectState.selectedSlotIcon().mappingFrame());
     }
 

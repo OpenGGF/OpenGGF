@@ -87,6 +87,7 @@ The checks compare the next updates with uninterrupted play.
 
 | Stage | What the test exercises | Test |
 | --- | --- | --- |
+| R12A, R42A | At 320 pixels with Sonic, restore during the horizontal door's opening script and after the big door splits. Compare the closing turn and each copied panel's slot, position and lifetime. Both checks position Sonic near a placed door. The big door uses a direct switch flag. | `TestCdDoorRewind` |
 | R11B | A missile before it moves and in flight. A collapsing platform before and after the supporting piece starts to fall. | `TestPpzDynamicRewind` |
 | R31B | Contact on either flipper, launch, swing, walk-off and a second landing. A sliding block with spikes or a sideways spring. | `TestCczFlipperRewind`, `TestCczHiddenBlockRewind` |
 | R31A, R31B | A flame lifts and launches its rider. Two fireballs travel in opposite directions and burn out. A timed bomb can hurt the player, and dust falls and expires. | `TestCczFireShooterRewind`, `TestCczTentouGaRewind` |
@@ -653,8 +654,35 @@ See `ObjAmyRose` (Level/Palmtree Panic/Objects/Amy Rose/Main.asm:7-26).
 The stage-select route passes Amy without a grab. Native grab and release
 still need a dedicated recording.
 
+## Object art that arrives with a camera section
+
+`TestCdSectionArt` reads every stage on the USA disc. Each goal post, robot
+generator, spring, spike, floating block and horizontal door splash draws the
+one picture the disc holds of it, from camera positions 32 pixels apart while
+it is on screen.
+The level chooses the section once per main loop, after the camera has moved
+(`UpdateSectionArt`, Level/Main.asm:428). Draw calls read that choice, not the
+camera. R71A is driven from the generator's section to the goal post's, which
+load different art to the same tiles, then back, and rewound in both
+directions. The R12A door splash is checked from its sheet, not from a live
+trigger.
+Stages whose sections wait for the decode queue show the art at once.
+
 ## Parked Sonic CD gaps
 
+- **Waterfall splash in Palmtree Panic's spin tunnel.** While Sonic is in a
+  spin tunnel behind the waterfall chunk `$2F`, left of X `$15C0`, the
+  original creates object `$E` at his position on every even level frame
+  (`ObjSonic_MakeWaterfallSplash`, Level/_Objects/Sonic/Main.asm:161-196).
+  `ObjTunnelSplash` implements the object, but nothing creates it from
+  Sonic's update. Each splash takes an object slot, so check the R11 and R12
+  slot order against the recordings when adding it.
+- **Palmtree Panic objects choose section art while drawing.** Every other
+  zone's objects draw the section the level chose (`CdLevelFlags.artSection`).
+  Palmtree Panic's ramp, platforms and badniks, marked
+  `@CameraRelativeDraw(ART_SELECTION)`, still work it out from the draw-time
+  camera, so an interpolated picture can switch art a step early or late. Move
+  them to the chosen section once the Palmtree Panic ramp work has finished.
 - **Metallic Madness boss door.** `BossDoorObject_0_Routine4`
   (objects/r8/boss_door.asm:64-88) clears foreground columns as the door opens.
   `PlaceBlock` draws to VDP plane A and leaves the layout and collision data

@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.ttz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
@@ -13,7 +12,6 @@ import com.openggf.sprites.NativePositionOps;
 import java.util.List;
 
 /** Present swing. The layout object is the pivot, and only the far end is a solid platform. */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjTtzSwing extends TtzObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     static final int ID = 0x29; // ObjectIndex (r4/object_index_1a.asm:44-52)

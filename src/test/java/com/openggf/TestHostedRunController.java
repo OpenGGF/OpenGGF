@@ -756,8 +756,11 @@ class TestHostedRunController {
                     }
                 }));
         controller.attachRenderer(registry);
+        controller.returnThroughSceneFade();
+        controller.setSceneOverlay(mock(HostedRunController.SceneOverlay.class));
         assertThrows(com.openggf.mods.code.ModFaultBoundary.CallbackAborted.class,
                 () -> controller.end(RunEndReason.ACT_COMPLETED));
+        assertFalse(controller.hasResultOverlay(), "a disabled scene cannot supply the return picture");
         assertFalse(controller.isActive());
         assertFalse(handle.isActive());
         assertTrue(registry.isEmpty());

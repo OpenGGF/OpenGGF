@@ -82,6 +82,12 @@ Existing profiles retain their settings; change characters through the launch UI
 them for an existing profile instead of ignoring them. The build holds one
 worktree lease through compilation and strict validation (`--warnings error`).
 A failed build preserves the previously published jar.
+
+If an older profile lost your ROM or character choice, check `config.yaml` and
+its `config.yaml.bak` backup for ignored keys such as `SONIC_3K_ROM` and
+`MAIN_CHARACTER_CODE`. Set the ROM path in Settings and choose your character
+at launch, or start a new `--profile` with `--rom`.
+
 Difficulty content and the title badge apply to every selected S3K character.
 Observed route support remains limited to the native Sonic, Tails and Knuckles
 cells in the evidence matrix; custom-character compatibility is not certified.

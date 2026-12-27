@@ -88,6 +88,11 @@ class TestStageplayAudioSamples {
             assertTrue(live.playGeneratedSfx(24000, cue));
             Arrays.fill(cue, (short) 5000);
             for (short value : frame(PresentationMode.FORWARD)) assertEquals(723, value);
+            host.beginRunReturn();
+            assertFalse(live.playGeneratedSfx(24000, cue));
+            for (short value : frame(PresentationMode.FORWARD)) assertEquals(123, value);
+            host.resume(com.openggf.mods.run.RunEndReason.ACT_COMPLETED);
+            assertTrue(live.playGeneratedSfx(24000, cue));
             host.suspend();
             assertFalse(live.playGeneratedSfx(24000, cue));
             for (short value : frame(PresentationMode.FORWARD)) assertEquals(123, value);

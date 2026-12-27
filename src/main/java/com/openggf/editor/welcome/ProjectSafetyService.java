@@ -34,6 +34,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -158,7 +159,7 @@ public final class ProjectSafetyService implements AutoCloseable {
     private final EditorProjectStore store = new EditorProjectStore();
     private final ObjectMapper mapper = EngineMappers.json();
     private final ExecutorService worker;
-    private final ConcurrentHashMap<String, PendingWrite> pendingBySlot = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, PendingWrite> pendingBySlot = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, SnapshotStamp> lastStampBySlot = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, QuickStateKey> lastIdleKeyBySlot = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Long> lastAutosaveMillisBySlot = new ConcurrentHashMap<>();

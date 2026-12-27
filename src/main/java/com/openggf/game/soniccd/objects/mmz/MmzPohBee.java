@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.objects.mmz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
@@ -11,7 +10,6 @@ import com.openggf.physics.TrigLookupTable;
 import java.util.List;
 
 /** Metallic Madness Act 1's Poh-Bee (ObjectIndex, r8/object_index_1.asm:49). */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzPohBee extends MmzBadnik implements SpawnRewindRecreatable {
     static final int ID = 0x2E;
 

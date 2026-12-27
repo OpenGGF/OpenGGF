@@ -356,7 +356,7 @@ public final class Toasts {
             subW = Math.max(subW, f.width(line));
         }
         int bw = Math.min(room, Math.max(title, subW) + 40);
-        int bh = f.bigHeight(bannerTitle, 2) + sub.size() * (f.height() + 2) + 18;
+        int bh = f.bigHeight(bannerTitle, 2) + sub.size() * Math.max(f.height() + 2, f.lineHeight(sub)) + 18;
         int y = at.fromBottom() ? edge - bh : edge + 6;
         return new BannerBox((left + right) / 2 - bw / 2, y, bw, bh, sub);
     }

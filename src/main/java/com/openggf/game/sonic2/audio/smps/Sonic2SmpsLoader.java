@@ -281,7 +281,8 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
 
     @Override
     protected boolean isValidSfxId(int id) {
-        return id >= Sonic2Sfx.ID_BASE && id <= Sonic2Sfx.ID_MAX + 1;
+        // SndID__End (s2.constants.asm:953) follows Oil Slide and has no pointer.
+        return id >= Sonic2Sfx.ID_BASE && id <= Sonic2Sfx.ID_MAX;
     }
 
     public AbstractSmpsData loadSfx(int sfxId) {
@@ -300,7 +301,7 @@ public class Sonic2SmpsLoader extends AbstractSmpsLoader {
         // IDs start at Sonic2Sfx.ID_BASE.
         // Pointers are 2 bytes (LE), relative to bank start SFX_BANK_BASE (Z80
         // Z80_BANK_BASE).
-        if (sfxId < Sonic2Sfx.ID_BASE)
+        if (!isValidSfxId(sfxId))
             return null;
 
         try {

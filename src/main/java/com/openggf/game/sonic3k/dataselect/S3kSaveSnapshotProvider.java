@@ -24,6 +24,15 @@ public final class S3kSaveSnapshotProvider implements SaveSnapshotProvider, Part
     /** Captured at the request boundary: the request came from the ROM's full SaveGame. */
     private static final String SAVE_GAME_FIELD = "s3k:save-game";
 
+    private record Destination(ZoneKey key, int act) { }
+    private static final ScopedValue<Destination> CAMPAIGN_EXIT = ScopedValue.newInstance();
+
+    /** Snapshot the chosen successor while the departing level is still live. */
+    public static void saveCampaignExit(com.openggf.level.objects.ObjectServices services, ZoneKey key, int act) {
+        ScopedValue.where(CAMPAIGN_EXIT, new Destination(key, act))
+                .run(() -> services.requestSessionSave(SaveReason.PROGRESSION_SAVE));
+    }
+
     @Override
     public Set<String> partialFields(SaveReason reason) {
         // Both routines leave the prior destination, progress code and clear flags alone.
@@ -35,6 +44,29 @@ public final class S3kSaveSnapshotProvider implements SaveSnapshotProvider, Part
             case LIVES_CONTINUES_SAVE -> Set.of("lives", "continues");
             default -> Set.of();
         };
+    }
+
+    private static int fullSaveCode(RuntimeSaveContext context) {
+        return context.zoneKey() instanceof ZoneKey.Stock && Boolean.TRUE.equals(context.capturedFields().get(SAVE_GAME_FIELD))
+                ? S3kSaveProgressions.nextLevelCode(context.currentZone(), context.currentAct()) : 0;
+    }
+
+    @Override
+    public Update updateFor(SaveReason reason, RuntimeSaveContext context) {
+        if (context.isClear() && context.zoneKey() instanceof ZoneKey.Stock) {
+            if (reason == SaveReason.CLEAR_RESTART_COMMIT) {
+                return Update.only(Set.of("lives", "continues", "collectedSpecialRings"));
+            }
+            if (reason == SaveReason.PROGRESSION_SAVE) {
+                int next = fullSaveCode(context);
+                // SaveGame (sonic3k.asm:15899-15905) branches directly to
+                // loc_C4B4 on a lower code. Only the life count is saved.
+                return new Update(Set.of("lives"), previous -> next == 0 ||
+                        Boolean.TRUE.equals(previous.get("clear"))
+                                && next < S3kSaveProgressions.progressCodeForPayload(previous));
+            }
+        }
+        return PartialSaveFields.super.updateFor(reason, context);
     }
 
     @Override
@@ -112,8 +144,15 @@ public final class S3kSaveSnapshotProvider implements SaveSnapshotProvider, Part
         boolean clear=zoneState instanceof com.openggf.game.sonic3k.runtime.SszZoneRuntimeState state
                 && state.actIndex() == 1 && state.playerCharacter() == com.openggf.game.PlayerCharacter.KNUCKLES
                 && state.act2EndingActive();
-        return Map.of("s3k:ending-clear",clear,
-                SAVE_GAME_FIELD,com.openggf.game.sonic3k.S3kFullSaveGame.isCapturingSaveGame());
+        var fields = new LinkedHashMap<String, Object>();
+        fields.put("s3k:ending-clear", clear);
+        fields.put(SAVE_GAME_FIELD, com.openggf.game.sonic3k.S3kFullSaveGame.isCapturingSaveGame());
+        if (CAMPAIGN_EXIT.isBound()) {
+            var destination = CAMPAIGN_EXIT.get();
+            S3kSavedZone.write(fields, destination.key());
+            fields.put("s3k:exit-act", destination.act());
+        }
+        return Map.copyOf(fields);
     }
 
     @Override
@@ -131,7 +170,12 @@ public final class S3kSaveSnapshotProvider implements SaveSnapshotProvider, Part
         int zone = context.currentZone();
         int act = context.currentAct();
         ZoneKey zoneKey = context.zoneKey();
-        if (Boolean.TRUE.equals(context.capturedFields().get(SAVE_GAME_FIELD)) && zoneKey instanceof ZoneKey.Stock) {
+        if (reason == SaveReason.PROGRESSION_SAVE && zoneKey instanceof ZoneKey.Mod
+                && context.capturedFields().get("s3k:exit-act") instanceof Number nextAct) {
+            zoneKey = S3kSavedZone.read(context.capturedFields()).zoneKey();
+            if (zoneKey instanceof ZoneKey.Stock stock) zone = stock.zoneIndex();
+            act = nextAct.intValue();
+        } else if (Boolean.TRUE.equals(context.capturedFields().get(SAVE_GAME_FIELD)) && zoneKey instanceof ZoneKey.Stock) {
             // SaveGame writes SaveGame_NextLevel[Current_zone_and_act] as the slot's level
             // (sonic3k.asm:15896-15908), so the file resumes where the exit leads, not where it
             // was saved. Persistence-only requests keep the current location.
@@ -181,12 +225,20 @@ public final class S3kSaveSnapshotProvider implements SaveSnapshotProvider, Part
         // cursor unchanged, so saving it cannot advance the chaos rotation.
         payload.put("collectedSpecialRings", RuntimeSaveCapture.collectedSpecialRings(context) & 0xFFFF);
         payload.put("currentSpecialStageIndex", RuntimeSaveCapture.currentSpecialStageIndex(context));
-        payload.put("clear", clear);
-        payload.put("progressCode", zoneKey instanceof ZoneKey.Stock
-                ? S3kSaveProgressions.progressCodeForState(
-                        zone, act, context.selectedTeam(), clear, superEmeralds)
-                : 1);
-        payload.put("clearState", clear ? (S3kSaveProgressions.hasAllSuperEmeralds(superEmeralds) ? 2 : 1) : 0);
+        int next = fullSaveCode(context);
+        int code = zoneKey instanceof ZoneKey.Stock
+                ? S3kSaveProgressions.progressCodeForState(zone, act, context.selectedTeam(), next == 0 && clear, superEmeralds)
+                : 1;
+        int grade = clear ? (S3kSaveProgressions.hasAllSuperEmeralds(superEmeralds) ? 2 : 1) : 0;
+        if (next != 0) {
+            // SaveGame uses the outgoing act, before resolving the load destination.
+            grade = S3kSaveProgressions.endingGrade(next, context.selectedTeam(),
+                    chaosEmeralds.size(), superEmeralds.size());
+            if (grade != 0) code = next;
+        }
+        payload.put("clear", grade != 0);
+        payload.put("progressCode", code);
+        payload.put("clearState", grade);
         return payload;
     }
 	private static List<Integer> readIntList(Object raw) {

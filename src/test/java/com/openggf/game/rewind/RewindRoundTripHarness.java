@@ -109,6 +109,109 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
             Map.entry("com.openggf.game.sonic3k.objects.MhzPulleyLiftObjectInstance$Handle",
                     "com.openggf.game.sonic3k.objects.TestMhzPulleyLiftObjectInstance"),
+            Map.entry("com.openggf.game.sonic3k.objects.badniks.MadmoleBadnikInstance$MadmoleBodyChild",
+                    "com.openggf.game.sonic3k.objects.badniks.TestMadmoleParentChildRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic1.objects.badniks.Sonic1CaterkillerBodyInstance",
+                    "com.openggf.game.sonic1.objects.badniks.TestS1CaterkillerChainRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic1.objects.Sonic1LamppostTwirlInstance",
+                    "TestCheckpointStarpostGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic2.objects.bosses.ARZBossArrow",
+                    "TestS2ArzArrowGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic2.objects.CheckpointDongleInstance",
+                    "TestCheckpointStarpostGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic2.objects.CheckpointStarInstance",
+                    "TestCheckpointStarpostGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.HczMinibossInstance$EngineChild",
+                    "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.HczMinibossInstance$RocketChild",
+                    "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.HczMinibossInstance$RocketTouchChild",
+                    "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossArmChild",
+                    "TestS3kCnzEndBossGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossBoundaryController",
+                    "TestS3kCnzEndBossGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossExplosionControllerChild",
+                    "TestS3kCnzEndBossGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossFieldChild",
+                    "TestS3kCnzEndBossGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossMagnetChild",
+                    "TestS3kCnzEndBossGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossRobotnikFlameChild",
+                    "TestS3kCnzEndBossGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossRobotnikHeadChild",
+                    "TestS3kCnzEndBossGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossRobotnikShipChild",
+                    "TestS3kCnzEndBossGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.MgzEndBossKnuxDrillChild",
+                    "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.MgzEndBossKnuxDrillTrail",
+                    "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.MgzEndBossRenderChild",
+                    "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.LbzGateLaserBeamInstance",
+                    "com.openggf.game.sonic3k.objects.TestLbzGateLaserObjectInstance"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.TunnelExhaustControlObjectInstance",
+                    "com.openggf.game.sonic3k.objects.TestAutomaticTunnelObjectInstance"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggExplosionDebrisChild",
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggMiniatureChild",
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggSmokeChild",
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggSmokePuffChild",
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$EngineFlameChild",
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$ExplosionSequencerChild",
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$ExplosionShowerChild",
+                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.Sonic3kStarPostBonusStarChild",
+                    "TestCheckpointStarpostGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic3k.objects.Sonic3kStarPostStarChild",
+                    "TestCheckpointStarpostGraphRewind"),
+            Map.entry(
+                    "com.openggf.game.sonic2.objects.MTZLongPlatformCogInstance",
+                    "com.openggf.game.sonic2.objects.TestS2MtzLongPlatformCogGraphRewind"),
+            Map.entry(
+                    "com.openggf.level.objects.ShieldObjectInstance",
+                    "com.openggf.level.objects.TestShieldRewindPendingRestore"));
+
+    // Historical citations only. 226 entries lost their test in 60fa8b63b3.
+    // Two further citations exercise other behaviour (see gapReason).
+    // Move an identity back to the evidence map only after reviewing its restore assertion.
+    static final Map<String, String> GRAPH_GAPS = Map.ofEntries(
             Map.entry("com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance$Segment",
                     "com.openggf.game.sonic3k.objects.TestMhzSwingVineObjectInstance"),
             Map.entry("com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance$Handle",
@@ -137,15 +240,12 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.bosses.TestS3kLrzBossRewindHeadless"),
             Map.entry("com.openggf.game.sonic3k.objects.bosses.LrzMinibossOrbiterChild",
                     "com.openggf.game.sonic3k.objects.bosses.TestS3kLrzBossRewindHeadless"),
-
             Map.entry("com.openggf.game.sonic3k.objects.badniks.RocknBadnikInstance$Shell",
                     "com.openggf.tests.TestSozBadnikProduction"),
             Map.entry("com.openggf.game.sonic3k.objects.badniks.RocknBadnikInstance$Legs",
                     "com.openggf.tests.TestSozBadnikProduction"),
             Map.entry("com.openggf.game.sonic3k.objects.badniks.SandwormBadnikInstance$Segment",
                     "com.openggf.tests.TestSozBadnikProduction"),
-            Map.entry("com.openggf.game.sonic3k.objects.badniks.MadmoleBadnikInstance$MadmoleBodyChild",
-                    "com.openggf.game.sonic3k.objects.badniks.TestMadmoleParentChildRewind"),
             // The head is the pivot's child, so the isolated probe cannot build a stub parent for it.
             Map.entry("com.openggf.game.sonic3k.objects.badniks.SpikebonkerBadnikInstance$SpikebonkerMaceHead",
                     "com.openggf.game.sonic3k.objects.badniks.TestSpikebonkerMaceGraphRewind"),
@@ -224,9 +324,6 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic2.objects.BridgeSegmentObjectInstance",
                     "TestS2BridgeSegmentGraphRewind"),
             Map.entry(
-                    "com.openggf.game.sonic1.objects.badniks.Sonic1CaterkillerBodyInstance",
-                    "com.openggf.game.sonic1.objects.badniks.TestS1CaterkillerChainRewind"),
-            Map.entry(
                     "com.openggf.game.sonic1.objects.badniks.Sonic1OrbinautBadnikInstance$OrbSpikeObjectInstance",
                     "TestS1BadnikChildGraphRewind"),
             Map.entry(
@@ -263,9 +360,6 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic1.objects.Sonic1GlassReflectionInstance",
                     "com.openggf.game.sonic1.objects.TestSonic1GlassReflectionGraphRewind"),
             Map.entry(
-                    "com.openggf.game.sonic1.objects.Sonic1LamppostTwirlInstance",
-                    "TestCheckpointStarpostGraphRewind"),
-            Map.entry(
                     "com.openggf.game.sonic1.objects.Sonic1SeesawBallObjectInstance",
                     "TestSeesawBallGraphRewind"),
             Map.entry(
@@ -286,9 +380,6 @@ public final class RewindRoundTripHarness {
             Map.entry(
                     "com.openggf.game.sonic2.objects.badniks.ShellcrackerClawInstance",
                     "TestS2BadnikChildGraphRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic2.objects.bosses.ARZBossArrow",
-                    "TestS2ArzArrowGraphRewind"),
             Map.entry(
                     "com.openggf.game.sonic2.objects.bosses.CPZBossContainer",
                     "TestS2CpzBossGraphRewind"),
@@ -346,12 +437,6 @@ public final class RewindRoundTripHarness {
             Map.entry(
                     "com.openggf.game.sonic2.objects.bosses.Sonic2CPZBossInstance",
                     "TestS2CpzBossGraphRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic2.objects.CheckpointDongleInstance",
-                    "TestCheckpointStarpostGraphRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic2.objects.CheckpointStarInstance",
-                    "TestCheckpointStarpostGraphRewind"),
             Map.entry(
                     "com.openggf.game.sonic2.objects.CogObjectInstance$CogSlotChildInstance",
                     "com.openggf.game.sonic2.objects.TestS2CogGraphRewind"),
@@ -503,15 +588,6 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.CutsceneKnucklesLbz2Instance$SwingChild",
                     "com.openggf.game.sonic3k.objects.TestLbz2RideCameoInstances"),
             Map.entry(
-                    "com.openggf.game.sonic3k.objects.HczMinibossInstance$EngineChild",
-                    "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.HczMinibossInstance$RocketChild",
-                    "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.HczMinibossInstance$RocketTouchChild",
-                    "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
-            Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.HczEndBossBlade",
                     "TestS3kHczEndBossGraphRewind"),
             Map.entry(
@@ -554,41 +630,8 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.bosses.HczEndBossWaterSurfaceChild",
                     "TestS3kHczEndBossGraphRewind"),
             Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossArmChild",
-                    "TestS3kCnzEndBossGraphRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossBoundaryController",
-                    "TestS3kCnzEndBossGraphRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossExplosionControllerChild",
-                    "TestS3kCnzEndBossGraphRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossFieldChild",
-                    "TestS3kCnzEndBossGraphRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossMagnetChild",
-                    "TestS3kCnzEndBossGraphRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossRobotnikFlameChild",
-                    "TestS3kCnzEndBossGraphRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossRobotnikHeadChild",
-                    "TestS3kCnzEndBossGraphRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.CnzEndBossRobotnikShipChild",
-                    "TestS3kCnzEndBossGraphRewind"),
-            Map.entry(
                     "com.openggf.game.sonic3k.objects.HczTransitionBubbleInstance",
                     "com.openggf.game.sonic3k.objects.TestHczTransitionBubbleInstance"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.MgzEndBossKnuxDrillChild",
-                    "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.MgzEndBossKnuxDrillTrail",
-                    "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.MgzEndBossRenderChild",
-                    "com.openggf.game.sonic3k.objects.TestMgzEndBossKnuxInstance"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.S3kUprightEggCapsuleButton",
                     "com.openggf.game.sonic3k.objects.TestS3kSelfContainedTransientRewind"),
@@ -608,14 +651,8 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.Lbz2RobotnikShipInstance$ExhaustFlameChild",
                     "com.openggf.game.sonic3k.objects.TestLbz2RideCameoInstances"),
             Map.entry(
-                    "com.openggf.game.sonic3k.objects.LbzGateLaserBeamInstance",
-                    "com.openggf.game.sonic3k.objects.TestLbzGateLaserObjectInstance"),
-            Map.entry(
                     "com.openggf.game.sonic3k.objects.LbzPipePlugShardInstance",
                     "com.openggf.game.sonic3k.objects.TestLbzPipePlugObjectInstance"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.TunnelExhaustControlObjectInstance",
-                    "com.openggf.game.sonic3k.objects.TestAutomaticTunnelObjectInstance"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzEndBossInstance",
                     "com.openggf.game.sonic3k.objects.TestLbzEndBossInstance"),
@@ -650,29 +687,8 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.bosses.LbzEndBossInstance$LbzEndBossTubeSegmentChild",
                     "com.openggf.game.sonic3k.objects.TestLbzEndBossInstance"),
             Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggExplosionDebrisChild",
-                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggMiniatureChild",
-                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggSmokeChild",
-                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DeathEggSmokePuffChild",
-                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
-            Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$DebrisChild",
                     "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$EngineFlameChild",
-                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$ExplosionSequencerChild",
-                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$ExplosionShowerChild",
-                    "com.openggf.game.sonic3k.objects.bosses.TestLbzFinalBoss1LaunchRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.bosses.LbzFinalBoss1Instance$GunPodChild",
                     "com.openggf.game.sonic3k.objects.TestLbzFinalBoss1Instance"),
@@ -740,12 +756,6 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.Sonic3kInvincibilityStarsObjectInstance",
                     "com.openggf.game.sonic3k.objects.TestS3kSelfContainedTransientRewind"),
             Map.entry(
-                    "com.openggf.game.sonic3k.objects.Sonic3kStarPostBonusStarChild",
-                    "TestCheckpointStarpostGraphRewind"),
-            Map.entry(
-                    "com.openggf.game.sonic3k.objects.Sonic3kStarPostStarChild",
-                    "TestCheckpointStarpostGraphRewind"),
-            Map.entry(
                     "com.openggf.game.sonic3k.objects.badniks.TurboSpikerBadnikInstance$TurboSpikerTrailEmitter",
                     "TestS3kBadnikChildGraphRewind"),
             Map.entry(
@@ -791,9 +801,6 @@ public final class RewindRoundTripHarness {
                     "com.openggf.game.sonic3k.objects.LightningShieldObjectInstance",
                     "com.openggf.game.sonic3k.objects.TestS3kSelfContainedTransientRewind"),
             Map.entry(
-                    "com.openggf.game.sonic2.objects.MTZLongPlatformCogInstance",
-                    "com.openggf.game.sonic2.objects.TestS2MtzLongPlatformCogGraphRewind"),
-            Map.entry(
                     "com.openggf.game.sonic3k.objects.badniks.CorkeyBadnikInstance$CorkeyNozzleChild",
                     "com.openggf.game.sonic3k.objects.badniks.TestS3kCorkeyNozzleGraphRewind"),
             Map.entry(
@@ -831,10 +838,7 @@ public final class RewindRoundTripHarness {
                     "TestS3kMgzPulleyGraphRewind"),
             Map.entry(
                     "com.openggf.game.sonic3k.objects.Sonic3kMonitorObjectInstance$MonitorContentsSlot",
-                    "TestS3kMonitorGraphRewind"),
-            Map.entry(
-                    "com.openggf.level.objects.ShieldObjectInstance",
-                    "com.openggf.level.objects.TestShieldRewindPendingRestore"));
+                    "TestS3kMonitorGraphRewind"));
 
     private static final SonicConfigurationService DEFAULT_CONFIGURATION =
             createDefaultConfiguration();
@@ -1109,13 +1113,13 @@ public final class RewindRoundTripHarness {
 
         /**
          * The isolated class probe cannot honestly construct or relink this object
-         * alone, but a focused object-graph/session test covers its restore path.
+         * alone. A reviewed graph test is declared separately. The sweep does not run it.
          */
         record GraphCovered(String evidence) implements RoundTripSweepResult {}
 
         /**
          * Object could not be constructed headlessly (ROM/OpenGL required) or added
-         * to the ObjectManager. Not silently passed — recorded as an unprobed gap.
+         * to the ObjectManager, or its historical graph citation lacks restore evidence.
          */
         record Unprobed(String reason) implements RoundTripSweepResult {}
 
@@ -1177,6 +1181,8 @@ public final class RewindRoundTripHarness {
         if (!hasRegisteredCodec(fqn)) {
             return new RoundTripSweepResult.Unprobed("no dynamic recreate path (no codec registered)");
         }
+        String gap = GRAPH_GAPS.get(fqn);
+        if (gap != null) return new RoundTripSweepResult.Unprobed(gapReason(gap));
         String graphEvidence = GRAPH_COVERED_ISOLATED_PROBE_CLASSES.get(fqn);
         if (graphEvidence != null) {
             return new RoundTripSweepResult.GraphCovered(graphEvidence);
@@ -1400,7 +1406,23 @@ public final class RewindRoundTripHarness {
         return config;
     }
 
+    static RoundTripSweepResult.CountMismatch seededMismatch(
+            Map<String, Integer> before, Map<String, Integer> after) {
+        return before.equals(after) ? null : new RoundTripSweepResult.CountMismatch(before, after);
+    }
+
     static final String MISSING_ROM_REASON = "required original S3K ROM unavailable";
+
+    static String gapReason(String citation) {
+        String reason = switch (citation) {
+            case "com.openggf.game.sonic3k.objects.TestLbzPipePlugObjectInstance" ->
+                    "shard retirement only";
+            case "com.openggf.game.sonic3k.objects.TestS3kMhzCutsceneGraphRewind" ->
+                    "restores the leaf and boss art request, not the lift child";
+            default -> "test deleted in 60fa8b63b3";
+        };
+        return "No graph evidence (" + reason + "): " + citation;
+    }
 
     static Map<String, String> declaredGraphCoverage() {
         return GRAPH_COVERED_ISOLATED_PROBE_CLASSES;
@@ -2136,6 +2158,7 @@ public final class RewindRoundTripHarness {
 
         // Capture the "before" baseline INSIDE the seeded ObjectManager so both
         // "before" and "after" fields are relative to the same parent context.
+        var seededCounts = countByTypeFrom(om);
         Map<String, String> seededBeforeFields = captureScalarFields(child, cls);
 
         // Do the round-trip.
@@ -2155,11 +2178,9 @@ public final class RewindRoundTripHarness {
 
         // Check count — parent + child should both survive.
         Map<String, Integer> afterCounts = countByTypeFrom(om);
-        int childAfter = afterCounts.getOrDefault(fqn, 0);
-        if (childAfter == 0) {
-            // Still dropped after seeding; stay Unprobed.
-            return null;
-        }
+        if (afterCounts.getOrDefault(fqn, 0) == 0) return null;
+        var mismatch = seededMismatch(seededCounts, afterCounts);
+        if (mismatch != null) return mismatch;
 
         // Field diff using the fresh baseline captured above.
         AbstractObjectInstance restored = findFirstByClass(om, cls);
@@ -2232,6 +2253,7 @@ public final class RewindRoundTripHarness {
             return null;
         }
 
+        var seededCounts = countByTypeFrom(om);
         Map<String, String> seededBeforeFields = captureScalarFields(child, cls);
         RewindRegistry rr = new RewindRegistry();
         rr.register(om.rewindSnapshottable());
@@ -2248,10 +2270,9 @@ public final class RewindRoundTripHarness {
         }
 
         Map<String, Integer> afterCounts = countByTypeFrom(om);
-        int childAfter = afterCounts.getOrDefault(fqn, 0);
-        if (childAfter == 0) {
-            return null;
-        }
+        if (afterCounts.getOrDefault(fqn, 0) == 0) return null;
+        var mismatch = seededMismatch(seededCounts, afterCounts);
+        if (mismatch != null) return mismatch;
         AbstractObjectInstance restored = findFirstByClass(om, cls);
         if (restored == null) return null;
         Map<String, String> afterFields = captureScalarFields(restored, cls);

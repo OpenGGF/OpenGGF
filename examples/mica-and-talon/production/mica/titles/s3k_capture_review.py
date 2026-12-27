@@ -4,7 +4,7 @@ Inputs: scratch captures/s3k-{stock,mod}, mod title-state.csv, native reference 
 Origin: owner round-two title review, 2026-11-10. No native images enter the repo.
 """
 from pathlib import Path
-from PIL import Image,ImageChops
+from PIL import Image,ImageChops,ImageDraw
 import argparse,csv,json,math,subprocess
 parser=argparse.ArgumentParser();parser.add_argument('--captures',type=Path,required=True);parser.add_argument('--native',type=Path,required=True);args=parser.parse_args();p=args.captures;n=args.native;r=Path('examples/mica-and-talon/art/mica/titles');rows=list(csv.DictReader((p/'captures/s3k-mod/title-state.csv').open()))
 def plane(f):

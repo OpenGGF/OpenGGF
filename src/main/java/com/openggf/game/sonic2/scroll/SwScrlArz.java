@@ -185,7 +185,7 @@ public class SwScrlArz extends AbstractZoneScrollHandler implements ScrollProjec
             composer.setVscrollFactorBG((short) ((arzBgYPos >> 16) + this.shakeOffsetY));
         }
 
-        compose(composer, rowScrollPx, cameraX, arzBgXPosFast, arzBgYPos, shakeOffsetX, shakeOffsetY);
+        compose(composer, rowScrollPx, cameraX, arzBgXPosFast, arzBgYPos, shakeOffsetY);
 
         composer.copyPackedScrollWordsTo(horizScrollBuf);
         vscrollFactorBG = composer.getVscrollFactorBG();
@@ -261,7 +261,7 @@ public class SwScrlArz extends AbstractZoneScrollHandler implements ScrollProjec
         return shakeOffsetY;
     }
     private static void compose(ScrollEffectComposer composer, int[] rowScrollPx, int cameraX,
-                                long arzBgXPosFast, int arzBgYPos, int shakeX, int shakeY) {
+                                long arzBgXPosFast, int arzBgYPos, int shakeY) {
         composer.setVscrollFactorBG((short) ((arzBgYPos >> 16) + shakeY));
         // ==================== Step 4: Determine Starting Row ====================
         int bgY = arzBgYPos >> 16;
@@ -285,39 +285,9 @@ public class SwScrlArz extends AbstractZoneScrollHandler implements ScrollProjec
         }
 
         // ==================== Step 5: Calculate Row Scroll Speeds ====================
-        // The key fix: Use 16.16 fixed-point throughout to maintain precision
-        //
-        // Original algorithm:
-        // q = ((Camera_X_pos << 4) / 10)
-        // baseFixed = q << 12 (this is 20.12 fixed point)
-        //
-        // The problem: when cameraX is large, the integer division loses precision.
-        // Fix: Use proper 32-bit (or 64-bit) fixed-point arithmetic.
-        //
-        // What we want: scroll values that are fractions of cameraX
-        // The formula (cameraX << 4) / 10 effectively gives cameraX * 1.6
-        // But we need to preserve fractional precision.
-        //
-        // Using 16.16 fixed point:
-        // baseFixed_16_16 = (cameraX << 16) * 16 / 10 = (cameraX << 16) * 1.6
-        // = cameraX * 0x19999 (approximately 1.6 in 16.16)
-        //
-        // However, to match original: q = (cameraX * 16) / 10, baseFixed = q << 12
-        // Let's compute this more precisely using longs to avoid overflow
-
-        // Original algorithm in 20.12 format:
-        // q = (cameraX << 4) / 10 = cameraX * 1.6
-        // baseFixed = q << 12 (20.12 format)
-        // rowSpeed = baseFixed >> 16 = (cameraX * 1.6) >> 4 = cameraX * 0.1
-        //
-        // To match this in 16.16 format:
-        // We want (baseFixed >> 16) to equal cameraX * 0.1
-        // So baseFixed = cameraX * 0.1 * 65536 = cameraX * 6553.6
-        //
-        // Using long arithmetic: baseFixed = (cameraX << 16) * 16 / 10 / 16
-        // = (cameraX << 16) / 10
-        // = cameraX * 6553.6 (approx)
-        long baseFixed = ((long) cameraX << 16) / 10; // cameraX * 0.1 in 16.16 format
+        // SwScrl_ARZ (s2.asm:17739-17745) truncates the signed quotient
+        // before expanding it. The resulting low bits affect the faster bands.
+        long baseFixed = (((short) cameraX << 4) / 10L) << 12;
 
         // Fill row speeds using the graduated multipliers
         // Row 3 (index 3): 1 * baseFixed
@@ -348,7 +318,7 @@ public class SwScrlArz extends AbstractZoneScrollHandler implements ScrollProjec
         rowScrollPx[14] = fastSpeed;
         rowScrollPx[15] = fastSpeed;
 
-        short fgScroll = M68KMath.negWord(cameraX + shakeX);
+        short fgScroll = M68KMath.negWord(cameraX);
         int currentLine = 0;
         int rowIdx = currentRowIndex;
         int pixelsInRow = remainingInRow;
@@ -358,7 +328,7 @@ public class SwScrlArz extends AbstractZoneScrollHandler implements ScrollProjec
             int count = Math.min(pixelsInRow, composer.visibleLineCount() - currentLine);
 
             for (int k = 0; k < count; k++) {
-                short bgScroll = M68KMath.negWord(speed + shakeX);
+                short bgScroll = M68KMath.negWord(speed);
                 composer.writePackedScrollWord(currentLine++, fgScroll, bgScroll);
             }
 
@@ -372,7 +342,7 @@ public class SwScrlArz extends AbstractZoneScrollHandler implements ScrollProjec
     public ScrollProjectionPhase captureProjection(ScrollProjectionContext context) {
         long fastX = arzBgXPosFast;
         int capturedY = arzBgYPos, act = currentAct;
-        int shakeX = shakeOffsetX, shakeY = shakeOffsetY;
+        int shakeY = shakeOffsetY;
         return view -> {
             int dx = view.cameraX() - context.cameraX(), dy = view.cameraY() - context.cameraY();
             // Preserve the current lag to the target; sampling does not execute
@@ -380,7 +350,7 @@ public class SwScrlArz extends AbstractZoneScrollHandler implements ScrollProjec
             long x = fastX + ((long) dx * 0x0119L << 8);
             int y = capturedY + (dy << (act == 0 ? 16 : 15));
             var output = new ScrollEffectComposer(view.height());
-            compose(output, new int[16], view.cameraX(), x, y, shakeX, shakeY);
+            compose(output, new int[16], view.cameraX(), x, y, shakeY);
             return Sonic2ProjectionOutput.finish(context, view, output);
     };
     }

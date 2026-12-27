@@ -50,7 +50,12 @@ public record SmpsSequencerSnapshot(
             int addPsg,
             boolean active,
             boolean fadeOut,
-            @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean deferFirstStep) {
+            @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean deferFirstStep,
+            @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean armedOutsideService) {
+        public FadeSnapshot(int steps, int delayInit, int delayCounter, int addFm, int addPsg,
+                boolean active, boolean fadeOut, boolean deferFirstStep) {
+            this(steps, delayInit, delayCounter, addFm, addPsg, active, fadeOut, deferFirstStep, false);
+        }
         public FadeSnapshot(int steps, int delayInit, int delayCounter,
                 int addFm, int addPsg, boolean active, boolean fadeOut) {
             this(steps, delayInit, delayCounter, addFm, addPsg, active, fadeOut, false);

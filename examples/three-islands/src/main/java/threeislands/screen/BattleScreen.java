@@ -1657,7 +1657,7 @@ public final class BattleScreen implements Screen {
     private static String tags(Game game, Combatant hero) {
         StringBuilder out = new StringBuilder();
         if (hero.superForm) out.append(game.messages.text("battle.tag.super")).append(" ");
-        if (hero.haste > 0) out.append(game.messages.text("battle.tag.fast")).append(" ");
+        if (hero.hasted()) out.append(game.messages.text("battle.tag.fast")).append(" ");
         if (hero.shield != null) out.append(hero.shield.label(game.messages)).append(" ");
         if (hero.taunt > 0) out.append(game.messages.text("battle.tag.guardian")).append(" ");
         if (hero.defDown > 0) out.append(game.messages.text("battle.tag.def_down")).append(" ");
