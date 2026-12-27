@@ -57,8 +57,13 @@ jobs:
           cd "$RUNNER_TEMP/native-mod-check"
           engine="$GITHUB_WORKSPACE/target/OpenGGF"
           "$engine" --audit
-          for mod in "$GITHUB_WORKSPACE"/target/bundled/*.jar; do
-            "$engine" --check-engine "$(basename "$mod" | sed -E "s/-[0-9.]+\.jar$//")"
-          done
+          "$engine" --check-engine time-attack
           "$engine" "-Dggfmod.dev.modDir=$GITHUB_WORKSPACE/target/native-mods/bootstrap-control-classes" --check-engine native-bootstrap-control
           "$engine" --check-master-discovery multi.openggf.com
+          # A normal boot leaves out mods that ship switched off, such as Mica & Talon.
+          # --check-mods registers each jar in mods/ beside the executable.
+          mkdir "$GITHUB_WORKSPACE/target/mods"
+          cp "$GITHUB_WORKSPACE"/target/bundled/*.jar "$GITHUB_WORKSPACE/target/mods/"
+          for mod in "$GITHUB_WORKSPACE"/target/mods/*.jar; do
+            "$engine" --check-mods "$(basename "$mod" | sed -E "s/-[0-9.]+\.jar$//")"
+          done

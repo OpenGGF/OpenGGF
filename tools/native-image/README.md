@@ -30,12 +30,12 @@ mod contract except the fourth:
 | Builder settings | Step time | Time in GC | Run |
 | --- | --- | --- | --- |
 | G1, 5.5 GiB (before) | 120m16s, 121m53s, 116m53s | 48–50% | 52051486233, 52081585854, 52108738875 |
-| Serial, 14 GiB, code cache quiet (current) | 43m58s, 47m37s | 16–17% | 52161392958, 52170196500 |
+| Serial, 14 GiB, code cache quiet (current) | 40m46s, 43m58s, 47m37s | 16–17% | 52180146922, 52161392958, 52170196500 |
 | Serial, 10 GiB, young 1.2 GiB | 43m30s | 47.3% | 52152441069 |
 | G1, 5.5 GiB, class-level JDK retention | unfinished at 60m | 33% by then | 52141885962 |
 | G1, 10 GiB, late marking | unfinished at 60m | — | 52150150673 |
 
-Runners differ. A third build with the current settings (run 52170233723) was
+Runners differ. A fourth build with the current settings (run 52170233723) was
 still creating the image when a new push cancelled it at 57 minutes; its
 analysis took 24 minutes instead of 17–19. Allow an hour.
 
