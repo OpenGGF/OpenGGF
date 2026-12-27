@@ -408,20 +408,14 @@ public class RexonHeadObjectInstance extends AbstractObjectInstance
         int projX = currentX + (xDir * 16);
         int projY = currentY + 4;
 
-        // Very slow horizontal, with gravity
-        int projXVel = xDir * PROJECTILE_X_VELOCITY;
-        int projYVel = PROJECTILE_Y_VELOCITY;
-
-        spawnFreeChild(() -> new BadnikProjectileInstance(
-                spawn,
-                BadnikProjectileInstance.ProjectileType.REXON_FIREBALL,
-                projX,
-                projY,
-                projXVel,
-                projYVel,
-                false,  // No gravity - original uses ObjectMove, not ObjectMoveAndFall
-                xFlip
-        ));
+        // Obj97_FireProjectile (s2.asm:74598-74617) allocates after the tip.
+        spawnAfterCurrentSibling(() -> {
+            var shot = new BadnikProjectileInstance(spawn,
+                    BadnikProjectileInstance.ProjectileType.REXON_FIREBALL,
+                    projX, projY, xDir * PROJECTILE_X_VELOCITY, PROJECTILE_Y_VELOCITY, false, xFlip);
+            shot.deferFirstMovementForLoadSubObjectInit();
+            return shot;
+        });
     }
 
     private void updateDeathDrop() {

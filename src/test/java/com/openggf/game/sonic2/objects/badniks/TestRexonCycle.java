@@ -62,4 +62,26 @@ class TestRexonCycle {
         for (int tick = 2; tick <= 8; tick++) body.update(tick, main);
         assertEquals(0x113F, body.getX());
     }
+
+    @Test
+    void laterSlotOnlyInitializesTheShotOnTheFiringPass() {
+        var spawn = new ObjectSpawn(0x1140, 0x5B8, 0x96, 0x0E, 0, true, 0x85B8);
+        var tip = new RexonHeadObjectInstance(spawn, new RexonBadnikInstance(spawn),
+                spawn.x(), spawn.y(), 8, false);
+        var services = new TestObjectServices().withIsolatedObjectManager();
+        tip.setServices(services);
+        tip.setSlotIndex(0x30);
+        for (int i = 0; i < 80 && services.objectManager().getActiveObjects().isEmpty(); i++) {
+            tip.update(i, null);
+        }
+        var shot = (BadnikProjectileInstance) services.objectManager().getActiveObjects().iterator().next();
+        assertTrue(shot.getSlotIndex() > tip.getSlotIndex());
+        int x = tip.getX() - 16;
+        shot.update(80, null);
+        assertEquals(x, shot.getX());
+        assertFalse(shot.submitsToSpritePass());
+        shot.update(81, null);
+        assertEquals(x - 1, shot.getX());
+        assertTrue(shot.submitsToSpritePass());
+    }
 }
