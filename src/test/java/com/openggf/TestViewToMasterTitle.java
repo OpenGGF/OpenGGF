@@ -66,8 +66,12 @@ class TestViewToMasterTitle {
     void returningFromCardRestoresSavedTeamAndBorrowedMoves(boolean resume, @TempDir Path home) throws Exception {
         var config = SonicConfigurationService.createStandalone(home);
         var game = GameEntry.SONIC_1;
-        var team = List.of("tails", "knuckles");
-        var moves = "s2+charge=scd,s3k;steer=scd";
+        var team = List.of("tails", "sonic");
+        var moves = "s2,s1+charge=scd;steer=scd";
+        // Distinct persisted values make every accidental override write observable.
+        config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+        config.setConfigValue(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails");
+        config.setConfigValue(SonicConfiguration.CROSS_GAME_DONATIONS, "s3k,s2");
         var saved = LaunchProfile.stockFor(game).withDonations(DonationPlan.parse(GameId.S1, team, moves));
         var store = new LaunchProfileStore(config);
         store.save(game, saved);
@@ -102,7 +106,7 @@ class TestViewToMasterTitle {
         for (var key : List.of(SonicConfiguration.MAIN_CHARACTER_CODE, SonicConfiguration.SIDEKICK_CHARACTER_CODE,
                 SonicConfiguration.CROSS_GAME_DONATIONS)) assertFalse(config.hasSessionOverride(key));
         launch.prepareExit("s1", false);
-        assertEquals(new GameplayLaunchRequest("s1", "tails", List.of("knuckles")),
+        assertEquals(new GameplayLaunchRequest("s1", "tails", List.of("sonic")),
                 GameplayLaunchRequest.fromConfig(config, "s1"));
         assertEquals(moves, config.getString(SonicConfiguration.CROSS_GAME_DONATIONS));
         config.saveConfig();
