@@ -198,7 +198,7 @@ public class HTZBossLavaBall extends AbstractBossChild
 
         // Update animation
         animTimer--;
-        if (animTimer <= 0) {
+        if (animTimer < 0) {
             animTimer = 3;
             animFrame = (animFrame + 1) % 2;  // ROM: Animation 7 has 2 frames
         }
