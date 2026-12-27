@@ -1,7 +1,7 @@
 package com.openggf.game.sonic2.events;
 
 import com.openggf.game.sonic2.audio.Sonic2Music;
-import com.openggf.game.GameServices;
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.objects.bosses.Sonic2CPZBossInstance;
@@ -13,7 +13,7 @@ import com.openggf.level.objects.ObjectSpawn;
  * ROM: LevEvents_CPZ (s2.asm:20504-20542)
  *
  * Act 1: No dynamic events
- * Act 2: Water (Mega Mack) rises when player reaches trigger X coordinate
+ * Act 2: Water (Mega Mack) rises when the camera reaches the shaft
  */
 public class Sonic2CPZEvents extends Sonic2ZoneEvents {
     private boolean cpzWaterTriggered;
@@ -36,22 +36,23 @@ public class Sonic2CPZEvents extends Sonic2ZoneEvents {
             // Only Act 2 has water rise events
             return;
         }
-        updateCPZWaterRise();
         updateCPZBossEvents();
     }
 
     public boolean isCpzWaterTriggered()       { return cpzWaterTriggered; }
     public void setCpzWaterTriggered(boolean v){ cpzWaterTriggered = v; }
 
-    private void updateCPZWaterRise() {
-        if (cpzWaterTriggered) {
+    @Override
+    public void updatePrePhysics(int act, int frameCounter) {
+        // DynamicWaterCPZ2 (s2.asm:5460-5464) reads the camera before the
+        // water step and RunObjects, including during spin-dash scroll delay.
+        if (act != 1 || cpzWaterTriggered) {
             return;
         }
         final int ZONE_ID_CPZ_ROM = 0x0D;
-        final int WATER_RISE_TRIGGER_X = 0x1E80;
+        final int WATER_RISE_TRIGGER_X = 0x1DE0;
         final int WATER_TARGET_Y = 0x510;
-        var player = camera().getFocusedSprite();
-        if (player != null && player.getCentreX() >= WATER_RISE_TRIGGER_X) {
+        if (NativeViewportFraming.nativeX(camera()) >= WATER_RISE_TRIGGER_X) {
             waterSystem().setWaterLevelTarget(
                     ZONE_ID_CPZ_ROM, 1, WATER_TARGET_Y);
             cpzWaterTriggered = true;
