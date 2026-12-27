@@ -45,6 +45,10 @@ under the matching area heading; see the
   the Blue Spheres menu and results screen, and the Sonic 3 & Knuckles
   Competition menus and results screens, now centre their 4:3 picture inside
   wide displays instead of stretching across the screen.
+- **Borrowed Sonic 1 sprites in Sonic 3 & Knuckles:** swinging on Angel Island
+  vines and riding other stage gimmicks now shows Sonic using the nearest
+  existing Sonic 1 poses instead of turning invisible when a gimmick writes a
+  Sonic 3 & Knuckles frame number.
 
 ## Mods
 

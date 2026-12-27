@@ -1035,8 +1035,10 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         }
 
 
-        @Override public java.util.Map<Integer, NativeFramePose> getNativeFramePoses() {
-            if (profile == CharacterProfile.TAILS) return TAILS_POSES;
+        private static final java.util.Map<Integer, NativeFramePose> SONIC_KNUCKLES_POSES =
+                buildSonicKnucklesPoses();
+
+        private static java.util.Map<Integer, NativeFramePose> buildSonicKnucklesPoses() {
             var poses = new java.util.LinkedHashMap<Integer, NativeFramePose>();
             for (int f = 0x55; f <= 0x5B; f++) poses.put(f, new NativeFramePose("twist/" + (f - 0x55), CanonicalAnimation.WAIT));
             for (int f = 0x69; f <= 0x77; f++) poses.put(f, new NativeFramePose("tumble/" + (f - 0x69), CanonicalAnimation.ROLL));
@@ -1055,12 +1057,19 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             for (int f = 0xE4; f <= 0xEA; f++) poses.put(f, new NativeFramePose("parachute/" + (f - 0xE4), CanonicalAnimation.HANG));
             for (int f = 0xEF; f <= 0xFA; f++) poses.put(f, new NativeFramePose("corkscrew/" + (f - 0xEF), CanonicalAnimation.ROLL));
             poses.put(0x24, new NativeFramePose("bar/release", CanonicalAnimation.WALK));
+            poses.put(0xB0, new NativeFramePose("emerald/look-tails", CanonicalAnimation.LOOK_UP));
             poses.put(0xC4, new NativeFramePose("emerald/look", CanonicalAnimation.LOOK_UP));
+            poses.put(0xD6, new NativeFramePose("emerald/look-knux", CanonicalAnimation.LOOK_UP));
+            poses.put(0xDA, new NativeFramePose("gravity-tube/spin", CanonicalAnimation.ROLL));
             poses.put(0xBA, new NativeFramePose("ride/stand", CanonicalAnimation.WAIT));
             poses.put(0xC0, new NativeFramePose("crane/release", CanonicalAnimation.WAIT));
             poses.put(0xCA, new NativeFramePose("crane/fall", CanonicalAnimation.HURT));
             poses.put(0xCB, new NativeFramePose("hang/crane", CanonicalAnimation.HANG));
             return java.util.Map.copyOf(poses);
+        }
+
+        @Override public java.util.Map<Integer, NativeFramePose> getNativeFramePoses() {
+            return profile == CharacterProfile.TAILS ? TAILS_POSES : SONIC_KNUCKLES_POSES;
         }
 
         private static final java.util.Set<PlayerCharacter> CHARACTERS =
