@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import struct
 import sys
 import tarfile
 import zipfile
@@ -12,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'modding/marketplac
 import settings as store_settings  # noqa: E402
 
 
+IDENTITY = 'version.properties'
 SETTINGS = 'META-INF/openggf/marketplace.properties'
 NOTICE = 'LICENSES/OpenGGF-Mods-MIT.txt'
 # Projects with a licence of their own, unlike the MIT examples.
@@ -64,29 +66,53 @@ def check_offline_mods(path, pins, version):
         raise ValueError(f'{path}: {problem}') from problem
 
 
-def program(path):
-    """What the packaged game says about itself: two entries of a JAR, or the whole program, which holds them as text."""
+def with_lf(data):
+    return data.replace(b'\r\n', b'\n')
+
+
+def check_jar_text(path, name, accepted):
+    """Java reads the last value of a name, so the whole entry must be right, and there may be only one."""
+    with zipfile.ZipFile(path) as archive:
+        entries = [entry for entry in archive.namelist() if re.fullmatch(rf'(META-INF/versions/[^/]+/)?{re.escape(name)}', entry)]
+        if entries != [name] or with_lf(archive.read(name)) not in accepted:
+            raise ValueError(f'{path}: {name} is not that of a build for players from this checkout')
+
+
+def native_program(path):
     if path.name.endswith('.tar.gz'):
         with tarfile.open(path, 'r:gz') as archive:
             return archive.extractfile('OpenGGF/OpenGGF').read()
     with zipfile.ZipFile(path) as archive:
-        if path.suffix == '.jar':
-            return b'\n'.join(archive.read(name) for name in ('version.properties', SETTINGS))
         return archive.read('OpenGGF/OpenGGF.exe' if 'windows' in path.name else 'OpenGGF.app/Contents/MacOS/OpenGGF.bin')
 
 
-def check_identity(path, version, commit, settings):
-    """A build made to rehearse the store, or with another store's keys, never reaches players."""
-    data = program(path)
-    said = {line.decode() for line in re.findall(rb'\bapp\.\w+=[ -~]*', data)}
+def check_native_text(path, program, name, accepted):
+    """A native program holds each resource as a Java array: its length in four bytes, then the bytes themselves.
+
+    So text before or after the expected one shows. Every place where the resource's first characters appear must be it.
+    """
+    start = re.match(rb'[^\n]*?=|[^\n]*', accepted[0])[0]
+    copies = sum(program.count(struct.pack('<I', len(text)) + text)
+                 for each in accepted for text in (each, each.replace(b'\n', b'\r\n')))
+    if not copies or copies != program.count(start):
+        raise ValueError(f'{path}: {name} is not that of a build for players from this checkout')
+
+
+def check_identity(path, version, commit, root):
+    """A build made to rehearse the store, or with another store's settings, never reaches players."""
+    resources = root / 'src/main'
+    template = with_lf((resources / 'resources-filtered' / IDENTITY).read_bytes()).decode()
+    for name, value in (('project.version', version), ('openggf.git.dirty', 'false'), ('openggf.storeTest', 'false')):
+        template = template.replace('${' + name + '}', value)
     # Git writes nine digits of the commit, or more where nine would be ambiguous.
-    built = {f'app.commit={commit[:length]}' for length in range(9, len(commit) + 1)}
-    if len(said & built) != 1 or said - built != {f'app.version={version}', f'app.baseVersion={version}',
-                                                  'app.dirty=false', 'app.storeTest=false'}:
-        raise ValueError(f'{path}: not a build of {version} at {commit} for players: {sorted(said)}')
-    text = settings.replace(b'\r\n', b'\n')
-    if text not in data and text.replace(b'\n', b'\r\n') not in data:
-        raise ValueError(f"{path}: its store settings are not this checkout's")
+    texts = {IDENTITY: [template.replace('${openggf.git.commit}', commit[:length]).encode() for length in range(9, 41)],
+             SETTINGS: [with_lf((resources / 'resources' / SETTINGS).read_bytes())]}
+    program = None if path.suffix == '.jar' else native_program(path)
+    for name, accepted in texts.items():
+        if program is None:
+            check_jar_text(path, name, accepted)
+        else:
+            check_native_text(path, program, name, accepted)
 
 
 def release_files(root, macos, version, commit):
@@ -108,7 +134,7 @@ def release_files(root, macos, version, commit):
     for folder, filename, prefix in packages:
         path = artifacts / f'openggf-{folder}' / f'OpenGGF-{filename}'
         check_notice(path, prefix, notice)
-        check_identity(path, version, commit, settings.read_bytes())
+        check_identity(path, version, commit, root)
         files.append(path)
     pins = store_settings.load(settings)
     if pins['open']:

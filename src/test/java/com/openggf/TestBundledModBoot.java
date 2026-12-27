@@ -9,6 +9,7 @@ import com.openggf.mods.ModEligibility;
 import com.openggf.mods.ModState;
 import com.openggf.mods.ModStateStore;
 import com.openggf.mods.SemanticVersion;
+import com.openggf.mods.catalogue.CatalogueClient;
 import com.openggf.mods.code.ModClassLoaderFactory;
 import com.openggf.mods.code.ModRuntime;
 import com.openggf.mods.ui.ModManagerScreen;
@@ -43,6 +44,11 @@ class TestBundledModBoot {
     @AfterEach void cleanup() throws Exception {
         for (AutoCloseable closeable : opened.reversed()) closeable.close();
         ModSubsystem.clearProcess();
+    }
+
+    private void setProperty(String name, String value) {
+        String before = System.setProperty(name, value);
+        opened.add(() -> { if (before == null) System.clearProperty(name); else System.setProperty(name, before); });
     }
 
     @Test void freshInstallEnablesAndTrustsTheBundledCodeModWithoutWritingModState() throws Exception {
@@ -124,6 +130,11 @@ class TestBundledModBoot {
     }
 
     @Test void discoverReadsOnlyTheBuildVerifiedListingEvenWhenLocalCodeHasTheSameTitle() throws Exception {
+        // A feed of its own with nothing in it, so that neither the network nor a build's settings change Discover.
+        var key = java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair().getPublic();
+        setProperty(CatalogueClient.URL_PROPERTY, "");
+        setProperty(CatalogueClient.DIRECTORY_PROPERTY, Files.createDirectories(temp.resolve("feed")).toString());
+        setProperty(CatalogueClient.KEY_PROPERTY, java.util.Base64.getEncoder().encodeToString(key.getEncoded()));
         Path mods = Files.createDirectories(temp.resolve("mods"));
         Files.write(mods.resolve("local.jar"), modJar("local-time-attack", "2.0.0"));
         ModSubsystem subsystem = boot(mods, bundle("1.0.0"));

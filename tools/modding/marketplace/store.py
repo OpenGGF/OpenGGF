@@ -74,6 +74,11 @@ ADDRESS = re.compile(r"https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)*[a-z]([a-z0-9-]
                      r"([A-Za-z0-9_-][A-Za-z0-9._-]*/)*")
 
 
+def address(text):
+    found = ADDRESS.fullmatch(text)
+    return bool(found) and int((found[4] or ":443")[1:]) <= 65535
+
+
 class Stop(Exception):
     """A check failed. The message says what to do; nothing was published."""
 
@@ -473,7 +478,7 @@ def next_list(store):
 def setup(_, args):
     file = outside(args.home) / "store.json"
     url = args.url.rstrip("/") + "/"
-    require(ADDRESS.fullmatch(url), "The game only reads https:// addresses in lower case.")
+    require(address(url), "The game only reads https:// addresses in lower case, with a port up to 65535.")
     require(bool(args.directory) != bool(args.project and args.account), "Give --project and --account, or --directory.")
     settings = {"url": url} | ({"directory": str(args.directory.absolute())} if args.directory
                                else {"project": args.project, "account": args.account})

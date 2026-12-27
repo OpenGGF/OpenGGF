@@ -577,6 +577,41 @@ class TestCatalogueShelf {
         assertEquals(State.INSTALLED, only(shelf.install(only(shelf.refresh(new Transfer())), new Transfer())).state());
     }
 
+    @Test void aCancelledImportKeepsTheWithdrawalsOfItsList() throws Exception {
+        installFirst();
+        Package other = pack("other", 1, "s3k", Kind.GAME, "");
+        publish(2, other, List.of(first.release().sha256()));
+        Path file = download(other);
+        feed.clear();
+        var cancelled = new Transfer();
+        assertTrue(cancelled.cancel());
+        fails(Failure.CANCELLED, () -> shelf.importFile(file, cancelled));
+        assertEquals(State.WITHDRAWN, named(shelf.current(), ID).state());
+        assertNull(named(shelf.current(), "other").installed());
+        assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
+    }
+
+    /** One file which release_artifacts.py accepts too. Its test names this one. It is text, with public keys only. */
+    @Test void theFileWhichTheReleaseCheckAcceptsCanBeImported() throws Exception {
+        var pins = new java.util.Properties();
+        try (var in = Files.newInputStream(Path.of("src/test/resources/mods/offline-mods.properties"))) { pins.load(in); }
+        var files = new LinkedHashMap<String, byte[]>();
+        for (String name : pins.stringPropertyNames())
+            if (!name.endsWith("Keys")) files.put(name, java.util.HexFormat.of().parseHex(pins.getProperty(name)));
+        Path file = Files.write(temp.resolve("OpenGGF-mods.zip"), zip(files));
+        var source = new CatalogueClient(state, this::open, new CatalogueVerifier(key(pins, "listKeys"), key(pins, "codeKeys"), state),
+                Clock.fixed(now.plusSeconds(1_000_000), ZoneOffset.UTC), Set.of(), true, new CatalogueDevice(BUILD, "java"));
+        var imported = new CatalogueShelf(source, null, mods, game -> true);
+        Entry entry = only(imported.importFile(file, new Transfer()).snapshot());
+        assertEquals(State.INSTALLED, entry.state());
+        assertEquals(104, imported.screenshot(entry.cover(), new Transfer()).getWidth());
+    }
+
+    private static CatalogueVerifier.Key key(java.util.Properties pins, String name) throws Exception {
+        return CatalogueVerifier.ed25519(java.security.KeyFactory.getInstance("Ed25519").generatePublic(
+                new java.security.spec.X509EncodedKeySpec(Base64.getDecoder().decode(pins.getProperty(name)))));
+    }
+
     @Test void aFileLargerThanAnyDownloadIsRefusedUnopened() throws Exception {
         Path file = temp.resolve("huge.zip");
         try (var out = new java.io.RandomAccessFile(file.toFile(), "rw")) { // Sparse. As a ZIP it would be "damaged" too.

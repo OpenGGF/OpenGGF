@@ -645,9 +645,12 @@ jobs:
         if: matrix.edition == 'standard'
         shell: bash
         run: |
-          python -m pip install cryptography==50.0.2
-          python tools/modding/marketplace/offline.py --output target/OpenGGF-mods.zip
-          if [[ -f target/OpenGGF-mods.zip ]]; then echo 'made=true' >> "$GITHUB_OUTPUT"; fi
+          settings=$(python tools/modding/marketplace/settings.py)
+          if [[ "$settings" == *'"open": true'* ]]; then
+            python -m pip install cryptography==50.0.2
+            python tools/modding/marketplace/offline.py --output target/OpenGGF-mods.zip
+            echo 'made=true' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload the store's mods
         if: steps.offline-mods.outputs.made == 'true'

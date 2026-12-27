@@ -353,8 +353,8 @@ class StoreTest(unittest.TestCase):
     def test_setup_takes_the_addresses_which_builds_take(self):
         for line in (Path(__file__).parents[2] / "src/test/resources/mods/store-addresses.txt").read_text("utf-8").splitlines():
             verdict, kind, address, *_ = [*line.split(" ", 2), ""]
-            if kind == "address" and address.endswith("/") and "://" in address and ":65536" not in address and ":999" not in address:
-                self.assertEqual(verdict == "good", bool(store.ADDRESS.fullmatch(address)), address)
+            if kind == "address" and address.endswith("/") and "://" in address:
+                self.assertEqual(verdict == "good", store.address(address), address)
 
     def test_a_command_reads_the_settings_after_it_has_the_lock(self):
         lock = store.fcntl.flock
