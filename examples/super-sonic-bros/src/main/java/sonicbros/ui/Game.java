@@ -40,6 +40,7 @@ public final class Game {
     public final BigFont font = new BigFont();
     public final Controls controls = new Controls();
     public final Rules rules = new Rules();
+    private final boolean rulesWritable;
     public final Roster roster = new Roster();
     public final Stages stages = new Stages();
     public final Records records = new Records();
@@ -74,7 +75,9 @@ public final class Game {
         font.useRom(ctx.art().rom());
         this.fighterArt = new FighterArt(art);
         for (int i = 0; i < 4; i++) slots[i] = new Slot();
-        rules.load(ctx.storage().read("rules.txt").orElse(null));
+        var storedRules = ctx.storage().read("rules.txt");
+        rulesWritable = storedRules.isPresent() || !ctx.storage().list().contains("rules.txt");
+        rules.load(storedRules.orElse(null));
         records.load(ctx.storage());
         settings.load(ctx.storage());
         voices.setAllowed(settings::allows);
@@ -90,7 +93,7 @@ public final class Game {
         return m == null ? BrosMessages.fallback() : m;
     }
 
-    public void saveRules() { ctx.storage().write("rules.txt", rules.save()); }
+    public void saveRules() { if (rulesWritable) ctx.storage().write("rules.txt", rules.save()); }
 
     public void saveSettings() { settings.save(ctx.storage()); }
 

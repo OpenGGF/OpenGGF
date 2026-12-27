@@ -260,6 +260,10 @@ public final class Fighter {
         timer = 0;
         damage = 0;
         hitstun = 0;
+        hitlag = frozenUntilLaunch = 0;
+        lastHitBy = null;
+        lastHitKey = null;
+        consume();
         tumble = false;
         shieldHp = SHIELD_MAX;
         jumpsLeft = st.airJumps();

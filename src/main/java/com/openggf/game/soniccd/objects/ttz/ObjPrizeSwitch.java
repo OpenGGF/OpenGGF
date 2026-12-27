@@ -22,7 +22,6 @@ import java.util.List;
  * 2 a stream of bubbles ($20, subtype 2) over the others, 3 a shower of $40 rings from the placed object. Every switch
  * despawns by the placed object's origin X ({@code obj.var_36}).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjPrizeSwitch extends TtzObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     static final int ID = 0x3F;

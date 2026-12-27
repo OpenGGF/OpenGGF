@@ -52,6 +52,12 @@ public final class RhythmChecks {
         s.input(1_250, 0, 0, true, false, false); // overstrum breaks chain
         s.input(1_400, 4, 0, false, false, false); eq(2, s.hits());
         s.input(1_410, 4, 0, true, false, false); eq(3, s.hits());
+        eq(1, s.streak());
+        double rock = s.rock();
+        s.input(1_450, 4, 0, true, false, false); // second strum on the recovery note
+        eq(0, s.streak());
+        yes(s.rock() < rock);
+        yes(!s.partAudible());
     }
 
     public static void directPadsAndKick() {

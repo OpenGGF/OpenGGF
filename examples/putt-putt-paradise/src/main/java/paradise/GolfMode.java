@@ -319,10 +319,11 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         if (packet instanceof GolfPacket.TurnCommitted committed) {
             int owner = committed.id().owner();
             lieX[owner] = committed.lieX();
-            var score = owner == 0 ? committed.player0() : committed.player1();
             switch (committed.outcome()) {
-                case FINISHED -> feedback.finished(owner, score.strokes() + score.penalties(),
-                        committed.player0().finished() && committed.player1().finished());
+                case FINISHED -> {
+                    var finish = online.guestFinish(committed);
+                    feedback.finished(owner, finish.total(), finish.holeComplete());
+                }
                 case PENALTY -> feedback.penalty(GolfFeedback.Toast.PENALTY);
                 case REWOUND -> feedback.refunded(online.shotStatus() == null ? 0 : online.shotStatus().holeRemaining());
                 default -> { }

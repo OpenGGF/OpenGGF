@@ -14,7 +14,6 @@ import com.openggf.level.objects.ObjectVisualFacing;
  * it is not registered. The class is the routine as assembled, with {@code water_y} and {@code water_speed} read
  * as the cleared RAM they are in a zone without water.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjLightEdge extends SszObject implements ObjectVisualFacing.NonDirectional {
     private static final int[] COLUMN = {0x50, 0xF0};
     private int column;

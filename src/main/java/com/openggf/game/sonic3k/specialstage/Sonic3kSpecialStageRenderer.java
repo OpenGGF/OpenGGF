@@ -310,6 +310,14 @@ public class Sonic3kSpecialStageRenderer {
 
         spriteLayer.begin(graphicsManager, specialStageViewport.outerOriginX());
         var priorityScope = spriteLayer.priorityScope();
+        S3kSpecialStageRasterClip rasterClip =
+                specialStageViewport.logicalWidth() > SpecialStageViewport.NATIVE_WIDTH
+                        && graphicsManager.getShaderProgram() != null
+                        ? new S3kSpecialStageRasterClip(specialStageViewport)
+                        : null;
+        if (rasterClip != null) {
+            graphicsManager.registerCommand(rasterClip.begin());
+        }
         boolean savedPriorityShader = graphicsManager.isUseSpritePriorityShader();
         // This layer resolves plane occlusion after SAT ownership on indexed pixels.
         graphicsManager.setUseSpritePriorityShader(false);
@@ -339,6 +347,9 @@ public class Sonic3kSpecialStageRenderer {
                 try {
                     graphicsManager.endPatternAtlasBatch();
                 } finally {
+                    if (rasterClip != null) {
+                        graphicsManager.registerCommand(rasterClip.end());
+                    }
                     priorityScope.endSubmission();
                     graphicsManager.setUseSpritePriorityShader(savedPriorityShader);
                 }

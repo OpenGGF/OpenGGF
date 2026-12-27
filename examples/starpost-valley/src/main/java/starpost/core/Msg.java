@@ -75,6 +75,7 @@ public final class Msg {
     }
 
     public static String professionDesc(ModMessages m, String profession) {
+        if (Skills.inactive(profession)) return text(m, "prof.inactive", Skills.describe(profession));
         return text(m, "prof." + profession + ".desc", Skills.describe(profession));
     }
 

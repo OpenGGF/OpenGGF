@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.objects.mmz;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindCapturedReference;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
@@ -20,7 +19,6 @@ import java.util.List;
  * {@code oSubtype2} 2, walks toward the player when one comes within a window. A player within the window while its
  * frame is 0 lights the fuse; the controller then sequences fuse, explosion and seven debris pieces.
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzBigbom extends MmzObject implements TouchResponseProvider, ObjectVisualFacing.Source,
         SpawnRewindRecreatable {
     /** CheckObjDespawn2: cmpi.w #$80+(320+$40)+$80,d0; bls (Level/Object Spawner.asm:385-399). */

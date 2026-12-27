@@ -233,6 +233,7 @@
                                 <argument>java.desktop/sun.java2d=ALL-UNNAMED</argument>
                                 <argument>-XX:+UseG1GC</argument>
                                 <argument>-XX:MaxGCPauseMillis=5</argument>
+                                <argument>-Dopenggf.discord.presence=off</argument>
                                 <argument>-classpath</argument>
                                 <classpath/>
                                 <argument>com.openggf.Engine</argument>

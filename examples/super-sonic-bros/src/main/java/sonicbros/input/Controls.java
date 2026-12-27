@@ -202,6 +202,13 @@ public final class Controls {
         return null;
     }
 
+    /** Keep exclusive menu control until its owner disappears and another device acts. */
+    public String menuOwner(String owner) {
+        if (devices.contains(owner)) return owner;
+        String next = whoPressed(Pad.DIRECTIONS | Pad.START | Pad.ATTACK | Pad.JUMP | Pad.SPECIAL);
+        return next == null ? owner : next;
+    }
+
     /** A short human name for a device. */
     public static String deviceName(String device) {
         if (device == null) return "";

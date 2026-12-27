@@ -343,4 +343,17 @@ class MuseumRulesTest {
         return MuseumScreen.rewardRows(eightPixelLetters, reward, 100, "de").stream()
                 .map(row -> row.replace("\u2060", "")).toList();
     }
+
+    @Test void relicHintsTranslateEachRuinsBand() {
+        var messages = new com.openggf.mods.ModMessages() {
+            public String languageTag() { return "zh-Hans"; }
+            public String text(String id) { return id; }
+            public String text(String id, java.util.Map<String, ?> args) { return String.valueOf(args.get("band")); }
+        };
+        var game = starpost.core.Game.fresh(catalog, 2, "sonic");
+        for (int band = 0; band < 3; band++) {
+            String relic = Finds.ruinsRelics(band)[0];
+            assertEquals("museum.band." + band, MuseumScreen.hint(relic, game, messages));
+        }
+    }
 }

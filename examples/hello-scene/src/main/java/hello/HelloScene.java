@@ -118,7 +118,7 @@ public final class HelloScene implements ModScene {
         }
         // Run with the d-pad, or towards where the mouse clicked.
         if (ctx.mouse().leftPressed()) {
-            target = ctx.mouse().x();
+            target = Math.max(16, Math.min(ctx.width() - 16, ctx.mouse().x()));
         }
         float move = 0;
         if (ctx.buttonDown(SceneButtons.LEFT)) {

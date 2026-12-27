@@ -105,6 +105,17 @@ public final class HudProfileAccess {
                 new SpritePresentation.Subject(READOUT_PREFIX + id, SpritePresentation.Part.WORLD, false), draw);
     }
 
+    /** Lambda-free readout tag entry when the caller already resolved {@link #runtime}. */
+    static SpritePresentation.Subject enterReadout(GraphicsManager graphics, boolean tagReadouts, int id) {
+        if (!tagReadouts) return null;
+        return SpritePresentation.enterSubject(graphics,
+                new SpritePresentation.Subject(READOUT_PREFIX + id, SpritePresentation.Part.WORLD, false));
+    }
+
+    static void exitReadout(GraphicsManager graphics, SpritePresentation.Subject previous) {
+        if (previous != null) SpritePresentation.restoreSubject(graphics, previous);
+    }
+
     /** Layout is sampled by the world runtime only on an active presentation. */
     public static List<HudPresentationRuntime.Readout> presentationReadouts(GraphicsManager graphics) {
         var pipeline = graphics.getUiRenderPipeline();

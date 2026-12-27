@@ -4,7 +4,6 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.game.soniccd.objects.common.CdPoints;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.TouchResponseListener;
@@ -29,7 +28,6 @@ import java.util.List;
  * and the object runs animation 1. Not modelled: the per-object saved-flags counter ({@code object_states}+2, :104-110),
  * which no hosted object reads. The despawn is CheckObjectDespawn2 on the starting X (:116-117).
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzBumper extends MmzObject implements TouchResponseProvider, TouchResponseListener,
         ObjectVisualFacing.NonDirectional {
     public static final int ID = 0x1D;
@@ -166,7 +164,7 @@ public final class MmzBumper extends MmzObject implements TouchResponseProvider,
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         if (routine == 0) return;
-        String key = MmzObjectArt.key(artProvider(), MmzObjectArt.BUMPER, services().camera().getX());
+        String key = MmzObjectArt.key(artProvider(), MmzObjectArt.BUMPER);
         if (key != null) drawFrame(key, mapFrame, (flip & 1) != 0, (flip & 2) != 0);
     }
 

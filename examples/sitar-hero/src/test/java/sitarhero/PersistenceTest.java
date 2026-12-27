@@ -24,6 +24,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Portable regressions for the authored save and input boundary. */
 class PersistenceTest {
+    @Test void guestRetryKeepsResumeAvailableUntilResults() throws Exception {
+        var scene = new SitarScene();
+        scene.enter(context(new MemoryStorage()));
+        var peer = (ScenePeer) Proxy.newProxyInstance(ScenePeer.class.getClassLoader(),
+                new Class<?>[] {ScenePeer.class}, (proxy, method, args) -> null);
+        scene.online = new sitarhero.net.OnlineMatch(peer, false, List.of("s3k"));
+        scene.screen = SitarScene.Screen.PAUSED;
+        call(scene, "retry");
+        assertEquals(SitarScene.Screen.PAUSED, scene.screen);
+        scene.screen = SitarScene.Screen.RESULTS;
+        call(scene, "retry");
+        assertEquals(SitarScene.Screen.LOBBY, scene.screen);
+    }
+
     @Test void sitarFutureFilesSurviveEntryExitAndSaveRequests() throws Exception {
         MemoryStorage storage = new MemoryStorage();
         storage.files.put("career.txt", "sitar-career=999\nclear=aiz1\n");

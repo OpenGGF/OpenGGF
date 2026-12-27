@@ -101,7 +101,6 @@ public final class ObjCrushBlocks extends TtzObject implements ObjectVisualFacin
     }
 
     /** A solid block of the group ({@code loc_20EC9E}, objects/r4/crush_blocks.asm:139-150). */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     static final class Part extends TtzObject
             implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, RewindRecreatable {
         private final ObjCrushBlocks parent;

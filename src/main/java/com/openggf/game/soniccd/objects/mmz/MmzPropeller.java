@@ -16,7 +16,6 @@ import java.util.List;
  * floor and crawls $80 frames each way along it, carrying two blades above and below ({@link Blade}). Each blade idles,
  * winds up, spins for $49 frames as a hurting object (collision $A8) and stops; the two run half a cycle apart.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzPropeller extends MmzObject implements ObjectVisualFacing.NonDirectional {
     private final int initialX;                  // oVar30
     private int routine;
@@ -103,7 +102,6 @@ public final class MmzPropeller extends MmzObject implements ObjectVisualFacing.
     }
 
     /** A blade ({@code PropellerObject} with a nonzero subtype, objects/r8/propeller.asm:124-246). */
-    @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
     static final class Blade extends MmzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional,
             SpawnRewindRecreatable {
         /** oVar3E: the base's slot, which the blade tests and reads each turn (objects/r8/propeller.asm:125-141). */

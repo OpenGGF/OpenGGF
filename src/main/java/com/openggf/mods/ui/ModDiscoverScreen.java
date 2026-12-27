@@ -46,13 +46,14 @@ final class ModDiscoverScreen {
         static Category genre(String id) {
             return switch (id) {
                 case "infinite-sonic", "flappy-tails", "putt-putt-paradise", "robotnik-tower-defense",
-                        "sitar-hero", "sonic-survivors", "super-sonic-bros", "typing-of-the-hedgehog" -> Category.ARCADE;
+                        "sonic-survivors", "super-sonic-bros", "typing-of-the-hedgehog" -> Category.ARCADE;
                 case "eggmans-sky", "slay-the-robotnik", "starfall-frontier", "starpost-valley",
                         "three-islands" -> Category.ADVENTURES;
                 case "time-attack", "boss-rush", "act-practice" -> Category.CHALLENGES;
                 case "emerald-remix", "example-mutators", "hardened-s3k", "second-strike",
                         "sonic3k-chaos-mode" -> Category.REMIXES;
                 case "mica-and-talon" -> Category.CHARACTERS;
+                case "sitar-hero" -> Category.MUSIC;
                 case "hello-scene", "stageplay-demo" -> Category.DEMOS;
                 default -> Category.OTHER;
             };
@@ -108,7 +109,7 @@ final class ModDiscoverScreen {
     enum Category {
         ALL(MenuChrome.Icon.FOLDER), ARCADE(MenuChrome.Icon.PLAY), ADVENTURES(MenuChrome.Icon.GLOBE),
         CHALLENGES(MenuChrome.Icon.REWIND), REMIXES(MenuChrome.Icon.GEAR), CHARACTERS(MenuChrome.Icon.PLAYERS),
-        DEMOS(MenuChrome.Icon.FILM), OTHER(MenuChrome.Icon.PUZZLE);
+        MUSIC(MenuChrome.Icon.PLAY), DEMOS(MenuChrome.Icon.FILM), OTHER(MenuChrome.Icon.PUZZLE);
 
         final MenuChrome.Icon icon;
         Category(MenuChrome.Icon icon) { this.icon = icon; }
@@ -121,6 +122,7 @@ final class ModDiscoverScreen {
                 case CHALLENGES -> UiMessages.text("menu.mods.discover.challenges");
                 case REMIXES -> UiMessages.text("menu.mods.discover.remixes");
                 case CHARACTERS -> UiMessages.text("menu.mods.discover.characters");
+                case MUSIC -> UiMessages.text("menu.mods.catalogue.music");
                 case DEMOS -> UiMessages.text("menu.mods.discover.demos");
                 case OTHER -> UiMessages.text("menu.mods.discover.other");
             };

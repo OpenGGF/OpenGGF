@@ -17,14 +17,20 @@ public final class NativeProviderDispatch {
     private NativeProviderDispatch() { }
 
     /** Called at host composition, with that host's actual final source/handler. */
-    public static InvocationHandler authenticate(InvocationHandler dispatch, Object source) {
+    public static InvocationHandler authenticate(InvocationHandler dispatch, Object source, String owner) {
         Class<?> caller = requireEngineCaller();
         Objects.requireNonNull(dispatch, "dispatch");
         Objects.requireNonNull(source, "source");
         if (dispatch.getClass().getClassLoader() != NativeProviderDispatch.class.getClassLoader()
                 || (dispatch.getClass() != caller && dispatch.getClass().getDeclaringClass() != caller))
             throw new SecurityException("Provider projection belongs to its actual engine callback host");
-        return new PublishedHandler(dispatch, source);
+        return new PublishedHandler(dispatch, source, owner);
+    }
+
+    /** Read the registration behind the selected controller without calling any creator method. */
+    public static String controllerOwner(com.openggf.game.mode.GameplayFrameController controller) {
+        if (controller == null || !Proxy.isProxyClass(controller.getClass())) return null;
+        return Proxy.getInvocationHandler(controller) instanceof PublishedHandler published ? published.owner : null;
     }
 
     /** Metadata-only proof; callers still invoke the selected provider/proxy. */
@@ -70,8 +76,10 @@ public final class NativeProviderDispatch {
     private static final class PublishedHandler implements InvocationHandler {
         private final InvocationHandler dispatch;
         private final Object source;
+        private final String owner;
 
-        private PublishedHandler(InvocationHandler dispatch, Object source) {
+        private PublishedHandler(InvocationHandler dispatch, Object source, String owner) {
+            this.owner = owner;
             this.dispatch = dispatch;
             this.source = source;
         }

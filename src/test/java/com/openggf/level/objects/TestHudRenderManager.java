@@ -871,6 +871,221 @@ public class TestHudRenderManager {
     }
 
     @Test
+    void cachedSteadyStateHudMatchesUncachedAcrossScrollStateAndProfileChanges() {
+        GraphicsManager graphicsManager = new GraphicsManager();
+        graphicsManager.setHeadlessMode(true);
+        Camera camera = mock(Camera.class);
+        GameStateManager gameState = new GameStateManager();
+        gameState.addScore(150);
+        var state = new com.openggf.game.LevelGamestate();
+        state.addRings(5);
+        com.openggf.game.LevelRingDisplay.publish(state);
+
+        HudStaticArt staticArt = new HudStaticArt(
+                new Pattern[] {
+                        new Pattern(), new Pattern(), new Pattern(), new Pattern(),
+                        new Pattern(), new Pattern(), new Pattern()
+                },
+                frame(0), frame(1), frame(2), frame(3), frame(4), frame(5), frame(6));
+
+        HudRenderManager cachedHud = new HudRenderManager(graphicsManager, camera, gameState);
+        HudRenderManager freshHud = new HudRenderManager(graphicsManager, camera, gameState);
+        for (HudRenderManager h : List.of(cachedHud, freshHud)) {
+            h.setDigitPatternIndex(200);
+            h.setLivesNumbersPatternIndex(220);
+            h.setStaticHudArt(0x28020, staticArt);
+            h.setHudPalettes(1, 0);
+        }
+
+        // Scroll across 120 frames with ring, score, lives, flash, VBlank rollover, host-lives and profile transitions.
+        for (int f = 0; f < 120; f++) {
+            short camX = (short) (f * 7);
+            short camY = (short) ((f % 16) * 3);
+            when(camera.getXWithShake()).thenReturn(camX);
+            when(camera.getYWithShake()).thenReturn(camY);
+
+            if (f == 20) { state.addRings(1); com.openggf.game.LevelRingDisplay.publish(state); }
+            if (f == 35) { state.setRings(0); com.openggf.game.LevelRingDisplay.publish(state); } // triggers flash cycle
+            if (f == 55) { gameState.addScore(100); }
+            if (f == 70) { gameState.addLife(); }
+            if (f == 80) {
+                HudProfileAccess.setHostLives(cachedHud, 2);
+                HudProfileAccess.setHostLives(freshHud, 2);
+            }
+            if (f == 90) {
+                HudProfileAccess.setHostLives(cachedHud, -1);
+                HudProfileAccess.setHostLives(freshHud, -1);
+                HudProfile custom = flappyProfile();
+                HudProfileAccess.install(cachedHud, custom);
+                HudProfileAccess.install(freshHud, custom);
+            }
+            if (f == 105) {
+                HudProfileAccess.install(cachedHud, HudProfile.stock());
+                HudProfileAccess.install(freshHud, HudProfile.stock());
+            }
+
+            freshHud.invalidateCache();
+            var expected = com.openggf.level.render.SpritePresentationRenderer.prepare(
+                    graphicsManager, camX, camY, () -> freshHud.draw(state, null));
+            var actual = com.openggf.level.render.SpritePresentationRenderer.prepare(
+                    graphicsManager, camX, camY, () -> cachedHud.draw(state, null));
+            assertEquals(expected, actual, "HUD mismatch at frame " + f);
+
+            if (f == 59) {
+                freshHud.invalidateCache();
+                var expectedVblank = com.openggf.level.render.SpritePresentationRenderer.prepare(
+                        graphicsManager, camX, camY,
+                        () -> HudProfileAccess.drawVBlankCounters(freshHud, state, null, true));
+                var actualVblank = com.openggf.level.render.SpritePresentationRenderer.prepare(
+                        graphicsManager, camX, camY,
+                        () -> HudProfileAccess.drawVBlankCounters(cachedHud, state, null, true));
+                assertEquals(expectedVblank, actualVblank, "VBlank counter rollover mismatch");
+            }
+            state.update();
+        }
+    }
+
+    @Test
+    void ungroupedSatHudKeepsOneEntryPerTileSoWorldSpritesStillHitNativeTableCap() {
+        GraphicsManager graphicsManager = new GraphicsManager();
+        graphicsManager.setHeadlessMode(true);
+        Camera camera = mock(Camera.class);
+        when(camera.getXWithShake()).thenReturn((short) 0);
+        when(camera.getYWithShake()).thenReturn((short) 0);
+        GameStateManager gameState = new GameStateManager();
+        var state = new com.openggf.game.LevelGamestate();
+        state.addRings(5);
+        com.openggf.game.LevelRingDisplay.publish(state);
+
+        // Time Attack style profile (TIME + RINGS only, ungrouped — no nativeSatLayout).
+        // TIME label (4x2 = 8 tiles) + "0:01.00" (6 tall digits/colon = 12 tiles + point = 1 tile)
+        // + RINGS label (5x2 = 10 tiles) + "5" (2 tiles) = 33 HUD tiles.
+        // Plus 48 1x1 world sprites (patterns 1000..1047) = 81 SAT entries -> 80 admitted, pattern 1047 dropped.
+        HudProfile timeAttack = new HudProfile(List.of(
+                new HudRow(true, HudLabel.TIME, HudMetric.TIME, 16, 24, 56, 24, 4, HudWarningPolicy.NONE),
+                new HudRow(true, HudLabel.RINGS, HudMetric.RINGS, 16, 40, 64, 40, 3, HudWarningPolicy.ZERO_FLASH)));
+        HudStaticArt staticArt = new HudStaticArt(
+                new Pattern[20],
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of(new SpriteMappingPiece(0, 0, 4, 2, 0, false, false, 0))),
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of(
+                        new SpriteMappingPiece(0, 0, 4, 2, 8, false, false, 0),
+                        new SpriteMappingPiece(32, 0, 1, 2, 16, false, false, 0))),
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of()));
+
+        HudRenderManager hud = new HudRenderManager(graphicsManager, camera, gameState);
+        hud.setDigitPatternIndex(200);
+        hud.setLivesNumbersPatternIndex(220);
+        hud.setStaticHudArt(0x28020, staticArt);
+        HudProfileAccess.install(hud, timeAttack);
+        HudProfileAccess.setHostTime(hud, 60, true);
+        hud.timePointPatternIndex = 222;
+
+        // Verify both initial draw (cache miss) and second draw (cache hit) against SAT table cap.
+        for (int pass = 0; pass < 2; pass++) {
+            var frame = com.openggf.level.render.SpritePresentationRenderer.prepare(graphicsManager, 0, 0, () -> {
+                com.openggf.graphics.SpriteSatInternalAccess.beginCollection(graphicsManager,
+                        com.openggf.graphics.SpriteSatMaskPostProcessor.Raster.h40(0, 0, 224));
+                hud.draw(state, null);
+                com.openggf.graphics.SpritePresentation.layer(graphicsManager,
+                        com.openggf.graphics.SpritePresentation.Layer.OBJECT);
+                var sat = com.openggf.graphics.SpriteSatInternalAccess.engine(graphicsManager);
+                for (int i = 0; i < 48; i++) {
+                    sat.submitMappedPiece(120 + (i % 8) * 16, 64 + (i / 8) * 16, 1, 1,
+                            1000 + i, (1000 + i) & 0x7FF, 0, false, false, false, false,
+                            com.openggf.graphics.SpriteMaskReplayRole.NORMAL);
+                }
+                graphicsManager.endSpriteSatCollectionAndReplay();
+            });
+            assertEquals(80, frame.tileCount(), "pass " + pass + " must cap ungrouped HUD + 48 sprites at 80 SAT entries");
+            assertTrue(frame.tiles().stream().anyMatch(t -> t.patternId() == 1046),
+                    "pass " + pass + " should still admit sprite 1046 (80th SAT entry)");
+            assertFalse(frame.tiles().stream().anyMatch(t -> t.patternId() == 1047),
+                    "pass " + pass + " must drop sprite 1047 (81st SAT entry)");
+        }
+    }
+
+    @Test
+    void oversizedStaticHudPieceDoesNotPublishIncompleteCache() {
+        GraphicsManager graphicsManager = new GraphicsManager();
+        graphicsManager.setHeadlessMode(true);
+        Camera camera = mock(Camera.class);
+        when(camera.getXWithShake()).thenReturn((short) 0);
+        when(camera.getYWithShake()).thenReturn((short) 0);
+        GameStateManager gameState = new GameStateManager();
+        var state = new com.openggf.game.LevelGamestate();
+
+        HudProfile scoreOnly = singleNumericRow(HudMetric.SCORE, 1);
+        HudStaticArt staticArt = new HudStaticArt(
+                new Pattern[16],
+                new SpriteMappingFrame(List.of(new SpriteMappingPiece(0, 0, 16, 1, 0, false, false, 0))),
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of()));
+
+        HudRenderManager hud = new HudRenderManager(graphicsManager, camera, gameState);
+        hud.setDigitPatternIndex(200);
+        hud.setLivesNumbersPatternIndex(220);
+        hud.setStaticHudArt(0x28020, staticArt);
+        HudProfileAccess.install(hud, scoreOnly);
+
+        var first = com.openggf.level.render.SpritePresentationRenderer.prepare(
+                graphicsManager, 0, 0, () -> hud.draw(state, null));
+        var second = com.openggf.level.render.SpritePresentationRenderer.prepare(
+                graphicsManager, 0, 0, () -> hud.draw(state, null));
+        assertEquals(18, first.tileCount(), "16x1 score label + 1x2 score digit = 18 tiles");
+        assertEquals(first, second, "second draw must still render all 18 tiles when recording was disabled");
+    }
+
+    @Test
+    void mutatingSpriteMappingFramePiecesInvalidatesHudTileCache() {
+        GraphicsManager graphicsManager = new GraphicsManager();
+        graphicsManager.setHeadlessMode(true);
+        Camera camera = mock(Camera.class);
+        when(camera.getXWithShake()).thenReturn((short) 0);
+        when(camera.getYWithShake()).thenReturn((short) 0);
+        GameStateManager gameState = new GameStateManager();
+        var state = new com.openggf.game.LevelGamestate();
+
+        var scorePieces = new java.util.ArrayList<SpriteMappingPiece>();
+        scorePieces.add(new SpriteMappingPiece(0, 0, 1, 1, 0, false, false, 0));
+        HudStaticArt staticArt = new HudStaticArt(
+                new Pattern[] { new Pattern() },
+                new SpriteMappingFrame(scorePieces),
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of()),
+                new SpriteMappingFrame(List.of()));
+
+        HudRenderManager hud = new HudRenderManager(graphicsManager, camera, gameState);
+        hud.setDigitPatternIndex(200);
+        hud.setLivesNumbersPatternIndex(220);
+        hud.setStaticHudArt(0x28020, staticArt);
+        HudProfileAccess.install(hud, singleNumericRow(HudMetric.SCORE, 1));
+
+        var first = com.openggf.level.render.SpritePresentationRenderer.prepare(
+                graphicsManager, 0, 0, () -> hud.draw(state, null));
+        var firstLabel = first.tiles().stream().filter(t -> t.patternId() == 0x28020).findFirst().orElseThrow();
+        assertEquals(0, firstLabel.palette());
+
+        // Mutate the backing piece list in place: same tileIndex, different palette.
+        scorePieces.set(0, new SpriteMappingPiece(0, 0, 1, 1, 0, false, false, 2));
+
+        var second = com.openggf.level.render.SpritePresentationRenderer.prepare(
+                graphicsManager, 0, 0, () -> hud.draw(state, null));
+        var secondLabel = second.tiles().stream().filter(t -> t.patternId() == 0x28020).findFirst().orElseThrow();
+        assertEquals(2, secondLabel.palette(), "in-place piece palette change must not serve a stale cached tile");
+    }
+
+    @Test
     void sonic3kWarningProviderUsesLevelClockBitThreeAndMinuteNine() {
         var provider = new com.openggf.game.sonic3k.Sonic3kGameModule()
                 .getGameService(com.openggf.game.internal.HudWarningPolicyProvider.class);

@@ -23,7 +23,25 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Production persistence owners with refused/throwing stores and no ROM prerequisites. */
-class PersistenceTest {
+public class PersistenceTest {
+    @Test
+    void continueAtWinterBedtimeRunsThePendingEvaluationOnce() {
+        Store store = new Store();
+        Shell shell = shell(store);
+        shell.game = shell.newGame(23, "sonic");
+        shell.game.calendar.set(1, starpost.core.Calendar.WINTER, 28, 360);
+        new DayEndScreen(false).enter(shell);
+        Shell resumed = shell(store, new starpost.art.ArtRetryTest.Fixture());
+        resumed.goNow(new TitleScreen());
+        resumed.in.confirm = true;
+        resumed.screen().update(resumed);
+        for (int i = 0; i < 16; i++) resumed.update();
+        assertInstanceOf(YearEndScreen.class, resumed.screen());
+        assertEquals(112, resumed.game.calendar.dayNumber());
+        assertTrue(resumed.load().flags.contains("evaluated_y1"));
+        assertFalse(YearEndScreen.due(resumed.game));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"garbage", "future"})
     void rejectedPrimarySurvivesAnUnauthorizedCheckpointAndSceneExit(String kind) throws Exception {
@@ -284,6 +302,23 @@ class PersistenceTest {
         assertThrows(IllegalStateException.class, () -> failures.load("late", () -> "asset"));
     }
 
+    @Test
+    void titleAbandonsSuspendedRuinsTrip() throws Exception {
+        Shell shell = shell(new Store());
+        shell.game = shell.newGame(44, "sonic");
+        StarpostScene scene = scene(shell);
+        var resume = StarpostScene.class.getDeclaredField("returnToRuins");
+        var purse = StarpostScene.class.getDeclaredField("ruinRings");
+        resume.setAccessible(true);
+        purse.setAccessible(true);
+        resume.setBoolean(scene, true);
+        purse.setInt(scene, 7);
+        shell.goNow(new TitleScreen());
+        scene.update(shell.ctx);
+        assertFalse(resume.getBoolean(scene));
+        assertEquals(-1, purse.getInt(scene));
+    }
+
     private static Screen overlay(Shell shell) throws Exception {
         var field = Shell.class.getDeclaredField("overlays"); field.setAccessible(true);
         return (Screen) ((java.util.Deque<?>) field.get(shell)).peek();
@@ -300,13 +335,48 @@ class PersistenceTest {
         return menu;
     }
 
+    @Test
+    void workshopOnlyMarksToolsBuiltWhenTheyFitAfterPaying() {
+        Shell shell = shell(new Store());
+        Game g = shell.game = shell.newGame(1, "sonic");
+        var inv = g.inventory;
+        inv.set(2, "scrap", 6);
+        for (int i = 3; i < inv.size(); i++) inv.set(i, "fibre", 999);
+        WorkshopMenu menu = new WorkshopMenu();
+        shell.in.downPressed = true;
+        for (int i = 0; i < 3; i++) menu.update(shell); // tank, slots, land, Fire Shield
+        shell.in.downPressed = false;
+        shell.in.confirm = true;
+        menu.update(shell);
+        assertEquals(500, g.rings);
+        assertEquals(6, inv.total("scrap"));
+        assertFalse(g.flags.contains("built_fire_shield"));
+        inv.set(2, "scrap", 5);
+        menu.update(shell);
+        assertEquals(200, g.rings);
+        assertTrue(g.flags.contains("built_fire_shield"));
+        assertEquals(1, inv.total("fire_shield"));
+    }
+
+    public static Shell festivalShell() {
+        var fixture = new starpost.art.ArtRetryTest.Fixture();
+        Shell shell = shell(new Store(), fixture);
+        shell.game = shell.newGame(23, "sonic");
+        return shell;
+    }
+
     static Shell shell(Store store) {
+        return shell(store, null);
+    }
+
+    private static Shell shell(Store store, starpost.art.ArtRetryTest.Fixture fixture) {
         SceneAudio audio = (SceneAudio) Proxy.newProxyInstance(SceneAudio.class.getClassLoader(),
                 new Class<?>[]{SceneAudio.class}, (p, m, a) -> m.getReturnType() == boolean.class ? false : null);
         SceneContext context = (SceneContext) Proxy.newProxyInstance(SceneContext.class.getClassLoader(),
                 new Class<?>[]{SceneContext.class}, (p, m, a) -> switch (m.getName()) {
                     case "ownerModId" -> "starpost-valley";
                     case "storage" -> store;
+                    case "art" -> fixture == null ? null : fixture.context().art();
                     case "audio" -> audio;
                     case "mouse" -> com.openggf.mods.scene.SceneMouse.none();
                     case "width" -> 400;
@@ -314,7 +384,7 @@ class PersistenceTest {
                     case "ticks" -> 0L;
                     default -> m.getReturnType() == boolean.class ? false : null;
                 });
-        return new Shell(context, null, new Catalog());
+        return new Shell(context, fixture == null ? null : fixture.art(), new Catalog());
     }
 
     static StarpostScene scene(Shell shell) throws Exception {
@@ -323,6 +393,25 @@ class PersistenceTest {
         field.setAccessible(true);
         field.set(scene, shell);
         return scene;
+    }
+
+    @Test
+    void robomartTakesPaymentOnlyWhenTheColaFits() {
+        Shell shell = shell(new Store());
+        Game game = shell.game = shell.newGame(17, "sonic");
+        for (int i = 2; i < game.inventory.size(); i++) game.inventory.set(i, "fibre", 999);
+        RobomartMenu menu = new RobomartMenu();
+        shell.in.downPressed = true;
+        menu.update(shell);
+        shell.in.downPressed = false;
+        shell.in.confirm = true;
+        menu.update(shell);
+        assertEquals(500, game.rings);
+        assertEquals(0, game.inventory.total("robo_cola"));
+        game.inventory.clear(2);
+        menu.update(shell);
+        assertEquals(475, game.rings);
+        assertEquals(1, game.inventory.total("robo_cola"));
     }
 
     static SceneCanvas canvas(List<String> text) {
