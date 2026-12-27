@@ -825,7 +825,7 @@ class TestArchitecturalSourceGuard {
             Map.entry("com/openggf/game/sonic2/objects/MCZBrickObjectInstance.java", 1),
             Map.entry("com/openggf/game/sonic2/objects/MCZRotPformsObjectInstance.java", 1),
             Map.entry("com/openggf/game/sonic2/objects/MTZLongPlatformObjectInstance.java", 1),
-            Map.entry("com/openggf/game/sonic2/objects/MTZPlatformObjectInstance.java", 1),
+            Map.entry("com/openggf/game/sonic2/objects/Sonic2LevelArtRenderer.java", 1),
             Map.entry("com/openggf/game/sonic2/objects/MTZTwinStompersObjectInstance.java", 1),
             Map.entry("com/openggf/game/sonic2/objects/RisingPillarObjectInstance.java", 2),
             Map.entry("com/openggf/game/sonic2/objects/SidewaysPformObjectInstance.java", 1),

@@ -343,6 +343,8 @@ under the matching area heading; see the
   water doors in the stages that lost them, the diagonal springs of Collision
   Chaos, Quartz Quadrant, Stardust Speedway and Metallic Madness, and two swings
   in Palmtree Panic act 2's past.
+- **Sonic 2 scenery** restores Oil Ocean streams, Metropolis ropes, bolt ends and boss exhaust, and Hill Top ground edges. Falling platform pieces retain their art after rewind. Reversing platforms, stairs and droplets keep their tiles upright.
+- **Sonic 2 animations** keep checkpoint spinners, animal capsules, tube flashes, boosters and Wing Fortress lasers and plating in step. Hill Top smoke and fire last through the firing pose, seesaw balls face the lead, and enemy jets and shots draw in the right order. Lift clicks follow the stage clock. Offscreen lids and swinging platforms stay quiet.
 - **Sonic CD enemies and platforms:** outside Palmtree Panic they switch to a new
   area's art on a game step. With in-between frames on, one could show the wrong
   tiles for a moment as the camera crossed into the next area.

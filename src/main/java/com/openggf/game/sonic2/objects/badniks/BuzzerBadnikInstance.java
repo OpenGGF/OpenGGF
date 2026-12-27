@@ -394,7 +394,7 @@ public class BuzzerBadnikInstance extends AbstractBadnikInstance implements Rewi
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (isDestroyed()) {
+            if (isDestroyed() || parent == null || parent.turnDelay >= 0) {
                 return;
             }
 

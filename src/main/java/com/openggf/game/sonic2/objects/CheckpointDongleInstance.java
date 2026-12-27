@@ -11,7 +11,6 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.PlayableEntity;
 
 import java.util.List;
@@ -104,12 +103,18 @@ public class CheckpointDongleInstance extends AbstractObjectInstance implements 
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        if (lifetime <= 0) {
+        if (lifetime < 0) {
             return;
         }
-
-        lifetime--;
+        // Obj79_CheckActivation (s2.asm:44648-44659) seeds $20. Obj79_Dongle
+        // (s2.asm:44704-44713) moves through zero and expires before the next move.
+        if (--lifetime < 0) {
+            if (parent != null) {
+                parent.onDongleComplete();
+            }
+            setDestroyed(true);
+            return;
+        }
 
         // ROM: angle(a0) starts at 0, decrements by $10 each frame
         // subi.b #$40, d0 before CalcSine
@@ -131,15 +136,6 @@ public class CheckpointDongleInstance extends AbstractObjectInstance implements 
 
         currentX = centerX + xOffset;
         currentY = centerY + yOffset;
-
-        if (lifetime <= 0) {
-            // Notify parent to switch to finished animation; an absent post is skipped
-            // like the ROM's id check on parent(a0) (s2.asm:44707-44711).
-            if (parent != null) {
-                parent.onDongleComplete();
-            }
-            setDestroyed(true);
-        }
     }
 
     @Override
@@ -157,7 +153,7 @@ public class CheckpointDongleInstance extends AbstractObjectInstance implements 
 
     @Override
     public int getPriorityBucket() {
-        return RenderPriority.clamp(5);
+        return RenderPriority.clamp(4);
     }
 
     @Override

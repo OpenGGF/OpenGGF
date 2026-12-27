@@ -645,6 +645,7 @@ public class CollapsingPlatformObjectInstance extends AbstractObjectInstance
                 return;
             }
 
+            var renderManager = this.renderManager != null ? this.renderManager : services().renderManager();
             if (renderManager == null || config == null) {
                 appendDebugFragment(commands);
                 return;

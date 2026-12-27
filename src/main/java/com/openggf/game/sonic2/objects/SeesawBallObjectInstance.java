@@ -17,7 +17,6 @@ import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.sprites.Sprite;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
@@ -545,13 +544,8 @@ public class SeesawBallObjectInstance extends AbstractObjectInstance
         //      sub.w x_pos(a0),d0
         //      bcs.s return_21C8C  ; if player X < ball X, skip (face left = no flip)
         //      ori.b #1<<render_flags.x_flip,render_flags(a0)  ; player X >= ball X, face right = flip
-        for (Sprite sprite : services().spriteManager().getAllSprites()) {
-            if (sprite instanceof AbstractPlayableSprite mainChar) {
-                return mainChar.getCentreX() >= (xPos >> 16);
-            }
-        }
-        // Preserve the existing native unflipped picture when no player is present.
-        return false;
+        return services().playerQuery().mainPlayerOrNull() instanceof AbstractPlayableSprite main
+                && main.getCentreX() >= (xPos >> 16);
     }
 
     @Override

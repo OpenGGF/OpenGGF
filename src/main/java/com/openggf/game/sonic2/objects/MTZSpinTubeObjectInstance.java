@@ -124,13 +124,10 @@ public class MTZSpinTubeObjectInstance extends AbstractObjectInstance implements
         ANIMATIONS.addScript(0, new SpriteAnimationScript(
                 0x1F, List.of(0), SpriteAnimationEndAction.LOOP, 0));
         // Script 1 (byte_27535): dc.b 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, $FE, 2
-        // $FE = SWITCH to anim 2 (which is back to script 0 since anim 2 doesn't exist)
-        // But in practice the ROM uses this with the anim field directly:
-        // move.w #(1<<8)|(0<<0),anim(a0) sets anim=1, anim_frame=0
-        // When the flash sequence completes, it switches to anim 2 which resets to 0 (invisible)
+        // Anim_End_FE (s2.asm:30465-30472) repeats the last two poses.
         ANIMATIONS.addScript(1, new SpriteAnimationScript(
                 1, List.of(1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0),
-                SpriteAnimationEndAction.SWITCH, 0));
+                SpriteAnimationEndAction.LOOP_BACK, 2));
     }
 
     // Per-character state holder. ROM Obj67_Main (s2.asm:53443-53459) runs the

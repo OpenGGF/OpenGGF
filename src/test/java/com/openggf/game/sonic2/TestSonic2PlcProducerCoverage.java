@@ -406,6 +406,27 @@ class TestSonic2PlcProducerCoverage {
         });
     }
 
+    @Test
+    void oilfallPlcIncludesNarrowAndPairedColumns() throws Exception {
+        var art = installRuntime(Sonic2ZoneConstants.ROM_ZONE_OOZ).provider();
+        var oil = art.getSheet(Sonic2ObjectArtKeys.OOZ_OILFALL);
+        assertNotNull(oil);
+        assertEquals(11, oil.getFrameCount());
+        assertEquals(1, oil.getFrame(0).pieces().getFirst().widthTiles());
+        assertEquals(2, oil.getFrame(6).pieces().size());
+        assertEquals(5, oil.getFrame(6).pieces().getFirst().tileIndex());
+    }
+
+    @Test
+    void metropolisPlcIncludesBothBoltEndsAndTheRope() throws Exception {
+        var art = installRuntime(Sonic2ZoneConstants.ROM_ZONE_MTZ).provider();
+        var rope = art.getSheet(Sonic2ObjectArtKeys.MTZ_BOLT_ROPE);
+        assertNotNull(rope);
+        assertEquals(4, rope.getFrame(0).pieces().getFirst().tileIndex());
+        assertEquals(6, rope.getFrame(1).pieces().getFirst().tileIndex());
+        assertEquals(4, rope.getFrame(2).pieces().getFirst().widthTiles());
+    }
+
     private static RuntimeFixture installRuntime(int romZone) throws Exception {
         GraphicsManager.getInstance().initHeadless();
         GameplayModeContext gameplay = TestEnvironment.activeGameplayMode();

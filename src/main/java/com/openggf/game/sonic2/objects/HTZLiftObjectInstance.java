@@ -153,7 +153,7 @@ public class HTZLiftObjectInstance extends AbstractObjectInstance
 
         switch (routineSecondary) {
             case STATE_WAIT -> updateWait();
-            case STATE_SLIDE -> updateSlide(vIntRunCount);
+            case STATE_SLIDE -> updateSlide(services().levelManager().getFrameCounter());
             case STATE_FALL -> updateFall(player);
         }
 
@@ -191,10 +191,10 @@ public class HTZLiftObjectInstance extends AbstractObjectInstance
      * Slide state: Move diagonally and play click sound every 16 frames.
      * ROM: Obj16_Slide (docs/s2disasm/s2.asm:47865-47878)
      */
-    private void updateSlide(int vIntRunCount) {
+    private void updateSlide(int levelFrame) {
         // Play click sound every 16 frames
         // ROM: andi.w #$F,d0 / bne.s + / move.w #SndID_HTZLiftClick,d0
-        if ((vIntRunCount & 0x0F) == 0) {
+        if ((levelFrame & 0x0F) == 0) {
             services().playSfx(Sonic2Sfx.HTZ_LIFT_CLICK.id);
         }
 

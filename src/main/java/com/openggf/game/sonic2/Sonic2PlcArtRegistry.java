@@ -160,6 +160,8 @@ public final class Sonic2PlcArtRegistry {
                 Sonic2ObjectArtKeys.CRAWL, Sonic2ObjectArt::loadCrawlSheet);
 
         // ===== OOZ zone objects =====
+        reg(Sonic2Constants.ART_NEM_OILFALL2_ADDR,
+                Sonic2ObjectArtKeys.OOZ_OILFALL, Sonic2ObjectArt::loadOilfallSheet);
         reg(Sonic2Constants.ART_NEM_LAUNCH_BALL_ADDR,
                 Sonic2ObjectArtKeys.LAUNCH_BALL, Sonic2ObjectArt::loadLaunchBallSheet);
         reg(Sonic2Constants.ART_NEM_OOZ_FAN_ADDR,
@@ -202,6 +204,8 @@ public final class Sonic2PlcArtRegistry {
                 Sonic2ObjectArtKeys.BUTTON, Sonic2ObjectArt::loadButtonSheet);
 
         // ===== MTZ zone objects =====
+        reg(Sonic2Constants.ART_NEM_BOLT_END_ROPE_ADDR,
+                Sonic2ObjectArtKeys.MTZ_BOLT_ROPE, Sonic2ObjectArt::loadBoltRopeSheet);
         reg(Sonic2Constants.ART_NEM_MTZ_COG_ADDR,
                 Sonic2ObjectArtKeys.MTZ_COG, Sonic2ObjectArt::loadMTZCogSheet);
         reg(Sonic2Constants.ART_NEM_MTZ_ASST_BLOCKS_ADDR,

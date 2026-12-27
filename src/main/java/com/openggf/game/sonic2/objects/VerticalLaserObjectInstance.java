@@ -20,15 +20,15 @@ import java.util.List;
  * Object 0xB7 - Unused huge vertical laser from Wing Fortress Zone.
  * Spawned as a child by ObjB6 (TiltingPlatform) during the countdown fire behavior.
  * <p>
- * Based on Sonic 2 disassembly s2.asm lines 79632-79663 (ObjB7).
+ * ObjB7_Main (s2.asm:80300-80305).
  * <p>
  * Behavior:
  * - Init (ObjB7_Init): LoadSubObject with subtype $72, set objoff_2A = $20 (32 frames)
  * - Main (ObjB7_Main): Each frame, decrement timer. Delete when timer reaches 0.
- *   Toggle objoff_2B bit 0 each frame: when clear, skip rendering (invisible);
+ *   Test the previous value of objoff_2B bit 0 each frame. When clear, skip rendering (invisible);
  *   when set, call MarkObjGone (visible). This creates a flashing effect.
  * <p>
- * SubObjData (ObjB7_SubObjData at s2.asm line 79661):
+ * SubObjData (ObjB7_SubObjData):
  * - mappings = ObjB7_MapUnc_3B8E4
  * - art_tile = make_art_tile(ArtTile_ArtNem_WfzVrtclLazer,2,1) (palette 2, priority)
  * - render_flags = level_fg
@@ -57,7 +57,6 @@ public class VerticalLaserObjectInstance extends AbstractObjectInstance
     private int posX;
     private int posY;
     private int timer;              // objoff_2A - countdown timer
-    private boolean visibleToggle;  // objoff_2B bit 0 - alternates each frame
     private boolean initialized;    // First frame is Init (routine 0), skip render
 
     private VerticalLaserObjectInstance() {
@@ -69,7 +68,6 @@ public class VerticalLaserObjectInstance extends AbstractObjectInstance
         this.posX = x;
         this.posY = y;
         this.timer = LIFETIME_FRAMES;
-        this.visibleToggle = false;
         this.initialized = false;
     }
 
@@ -99,11 +97,6 @@ public class VerticalLaserObjectInstance extends AbstractObjectInstance
             setDestroyed(true);
             return;
         }
-
-        //   bchg #0,objoff_2B(a0)
-        //   beq.w return_37A48    ; if bit was set and is now clear -> skip render (invisible)
-        //   jmpto JmpTo39_MarkObjGone  ; if bit was clear and is now set -> visible
-        visibleToggle = !visibleToggle;
     }
 
     @Override
@@ -144,9 +137,9 @@ public class VerticalLaserObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        // ROM: alternates visibility each frame via bchg/beq pattern
-        // When visibleToggle is false, the object is invisible (skip render)
-        if (!visibleToggle || !initialized) {
+        // ObjB7_Main tests the old bit before toggling. With an even lifetime
+        // the remaining timer is odd on the first (hidden) main pass.
+        if (timer == LIFETIME_FRAMES || timer <= 0 || (timer & 1) != 0) {
             return;
         }
 

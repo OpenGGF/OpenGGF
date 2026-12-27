@@ -474,7 +474,9 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
         if (bounceLeft) {
             // ROM s2.asm:22563-22575: BOUNCE_LEFT unconditional clamp
             if (oscValue == 0x3F) {
-                services().playSfx(Sonic2Sfx.PLATFORM_KNOCK.id);
+                if (isWithinSolidContactBounds()) {
+                    services().playSfx(Sonic2Sfx.PLATFORM_KNOCK.id);
+                }
                 oscValue = 0x40;
             } else if (oscValue < 0x3F) {
                 oscValue = 0x40;
@@ -483,7 +485,9 @@ public class SwingingPlatformObjectInstance extends AbstractObjectInstance
         } else {
             // ROM s2.asm:22580-22586: BOUNCE_RIGHT unconditional clamp
             if (oscValue == 0x41) {
-                services().playSfx(Sonic2Sfx.PLATFORM_KNOCK.id);
+                if (isWithinSolidContactBounds()) {
+                    services().playSfx(Sonic2Sfx.PLATFORM_KNOCK.id);
+                }
                 oscValue = 0x40;
             } else if (oscValue > 0x41) {
                 oscValue = 0x40;

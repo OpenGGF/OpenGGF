@@ -246,10 +246,12 @@ class TestCheckpointStarpostGraphRewind {
                 star.update(frame, null);
             }
         }
-        for (int frame = 0; frame < 0x1F; frame++) {
+        // Obj79_Dongle (s2.asm:44704-44713) still moves on the zero tick.
+        for (int frame = 0; frame < 0x20; frame++) {
             dongle.update(frame, null);
         }
         assertFalse(dongle.isDestroyed());
+        assertEquals(0, readIntField(dongle, "lifetime"));
         objectManager.removeDynamicObject(owner);
 
         RewindRegistry registry = registryFor(objectManager);
@@ -272,6 +274,8 @@ class TestCheckpointStarpostGraphRewind {
         assertNotSame(unrelated, liveCheckpoint(objectManager, LONE_POST.subtype()));
         unrelated = liveCheckpoint(objectManager, LONE_POST.subtype());
         int unrelatedAnim = readIntField(unrelated, "animId");
+        assertEquals(0, readIntField(restoredDongle, "lifetime"));
+        assertFalse(restoredDongle.isDestroyed());
         restoredDongle.update(0, null);
         assertTrue(restoredDongle.isDestroyed(), "an orphaned dongle still expires");
         assertEquals(unrelatedAnim, readIntField(unrelated, "animId"));
@@ -296,6 +300,7 @@ class TestCheckpointStarpostGraphRewind {
             dongle.update(frame, null);
         }
         assertFalse(dongle.isDestroyed());
+        assertEquals(1, readIntField(dongle, "lifetime"));
 
         RewindRegistry registry = registryFor(objectManager);
         CompositeSnapshot snapshot = registry.capture();
@@ -309,8 +314,18 @@ class TestCheckpointStarpostGraphRewind {
         twin = liveCheckpoint(objectManager, TWIN_A.subtype());
         assertSame(owner, readObjectField(restored, "parent"));
         int twinAnim = readIntField(twin, "animId");
+        assertEquals(1, readIntField(restored, "lifetime"));
+        int ownerAnim = readIntField(owner, "animId");
         restored.update(0, null);
+        assertEquals(0, readIntField(restored, "lifetime"));
+        assertFalse(restored.isDestroyed());
+        assertEquals(ownerAnim, readIntField(owner, "animId"));
+        int lastX = restored.getX();
+        int lastY = restored.getY();
+        restored.update(1, null);
         assertTrue(restored.isDestroyed());
+        assertEquals(lastX, restored.getX(), "expiry bypasses Obj79_MoveDonglyThing");
+        assertEquals(lastY, restored.getY());
         assertEquals(2, readIntField(owner, "animId"), "Obj79_Dongle sets its own post's anim to 2");
         assertEquals(twinAnim, readIntField(twin, "animId"));
     }
