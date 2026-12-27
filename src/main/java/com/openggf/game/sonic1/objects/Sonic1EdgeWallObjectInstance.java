@@ -5,6 +5,7 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ClimbableWall;
 import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SolidObjectParams;
@@ -37,10 +38,13 @@ import java.util.List;
  * Uses custom Obj44_SolidWall routine which pushes player sideways (zeroing inertia + X velocity)
  * and blocks upward movement through ceiling.
  * <p>
- * Reference: docs/s1disasm/_incObj/44 GHZ Edge Walls.asm
+ * Edge_Solid (44 GHZ Edge Walls.asm:32-35) calls EdgeWall_SolidWall.
+ * Its .topbottom branch (sub SolidWall.asm:59-68) returns for nonnegative
+ * Y velocity without entering Solid_Squash.
  */
 public class Sonic1EdgeWallObjectInstance extends AbstractObjectInstance
-        implements SpawnRewindRecreatable, SolidObjectProvider, ClimbableWall, ObjectVisualFacing.NonDirectional {
+        implements SpawnRewindRecreatable, SolidObjectProvider, ClimbableWall, ObjectVisualFacing.NonDirectional,
+        ObjectManagerInternalAccess.NonCrushingUnderside {
 
 // Edge-wall light/shadow mapping sections are static terrain geometry without horizontal facing.
 

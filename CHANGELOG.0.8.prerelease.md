@@ -9,6 +9,7 @@ under the matching area heading; see the
 - **Time Over** now ends the attempt even with a shield or invincibility
   and plays the ordinary death sound. In Sonic 1, a grounded player
   caught under the edge of a crushing block can no longer slide out.
+  Green Hill edge walls still stop a jump without crushing the player.
 - **Flight and gliding** in Sonic 3 & Knuckles can deflect a projectile
   on contact without a shield. Landing sideways releases the hurt pose.
 - **Level restarts** clear the smash bonus chain and reset the Wing

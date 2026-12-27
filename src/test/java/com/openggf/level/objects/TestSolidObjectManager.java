@@ -2568,6 +2568,21 @@ public class TestSolidObjectManager {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource({"106,150", "94,150", "108,152", "100,150"})
+    void greenHillEdgeWallLeavesGroundedBottomContactsAlone(int x, int y) {
+        var wall = new com.openggf.game.sonic1.objects.Sonic1EdgeWallObjectInstance(
+                new ObjectSpawn(100, 100, 0x44, 0, 0, false, 100));
+        var manager = s1ContactManager(wall);
+        var player = s1ContactPlayer(x, y);
+        player.setYSpeed((short) 0);
+        wall.snapshotPreUpdatePosition();
+        runObjectPass(manager, player);
+        assertFalse(player.getDead());
+        assertEquals(x, player.getCentreX());
+        assertEquals(y, player.getCentreY());
+    }
+
     @Test
     public void groundedBottomSquashProfileAppliesBeforeVerticalSpeedTest() {
         for (boolean alwaysSquashes : new boolean[] {false, true}) {
