@@ -32,6 +32,8 @@ under the matching area heading; see the
   from the arena wall again, as they do in the original. The pipes used to stay
   drawn in front of the fight. In widescreen the doors clear the whole visible
   arena.
+- **Sonic 1** now shows Tails’ face and name on the lives counter when
+  you play as Tails from Sonic 2 or Sonic 3 & Knuckles.
 - **Sonic 1 special stages** can animate 32 items at once. A busy maze
   could lose the emerald animation that ends the stage. Crossing empty
   space between a ghost block and its switch also cancels the switch.
