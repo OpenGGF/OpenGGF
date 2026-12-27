@@ -1,5 +1,7 @@
 package com.openggf.game.sonic2.competition;
 
+import com.openggf.audio.AudioManager;
+import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.camera.Camera;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.game.GameStateManager;
@@ -314,8 +316,12 @@ public final class Sonic2CompetitionSession implements NativeCompetitionRoster,
     public void initializeSignpost() { if (phase == Phase.ACT) loserTimeLeft = 0x3C3C; }
     /** Called once after canonical LevelState.update; never advances either bank's timer itself. */
     public void advanceActFlow() {
+        advanceActFlow(null);
+    }
+
+    void advanceActFlow(AudioManager audio) {
         advanceNaturalTimeOver();
-        advanceLoserCountdown();
+        advanceLoserCountdown(audio);
         tryActResults();
     }
     /** Canonical level timers still publish at the shared body's existing timer boundary. */
@@ -329,12 +335,16 @@ public final class Sonic2CompetitionSession implements NativeCompetitionRoster,
         tryActResults();
     }
     /** loc_40FE4 (s2.asm:88079-88100): independent HUD countdown before RunObjects. */
-    void advanceLoserCountdown() {
+    void advanceLoserCountdown(AudioManager audio) {
         if (phase != Phase.ACT) return;
         if (loserTimeLeft != 0 && (!progress[0].isTimerPaused() || !progress[1].isTimerPaused())) {
             int sub = (loserTimeLeft & 0xFF) - 1;
             if (sub > 0) loserTimeLeft = (loserTimeLeft & 0xFF00) | sub;
             else {
+                // loc_40FE4 checks the seconds byte before decrementing it.
+                if ((loserTimeLeft >>> 8) == 12 && audio != null) {
+                    audio.playMusic(Sonic2Music.UNDERWATER.id);
+                }
                 int seconds = (loserTimeLeft >>> 8) - 1;
                 if (seconds < 0) {
                     loserTimeLeft = 0;
