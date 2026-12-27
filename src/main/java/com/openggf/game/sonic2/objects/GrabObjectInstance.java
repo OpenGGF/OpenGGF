@@ -169,9 +169,10 @@ public class GrabObjectInstance extends AbstractObjectInstance implements Rewind
      * @param player    The grabbed player
      */
     private void handleGrabbedPlayer(AbstractPlayableSprite player) {
-        // ROM: andi.b #button_B_mask|button_C_mask|button_A_mask,d0
+        // ObjD9_CheckCharacter (s2.asm:60386-60403) masks only the pressed
+        // byte of Ctrl_1 or Ctrl_2, including for a CPU-controlled follower.
         // ROM: beq.w ObjD9_CheckCharacter_End
-        if (!player.isJumpPressed()) {
+        if (!player.isRawControllerJumpJustPressed()) {
             return;  // No action button pressed - stay grabbed
         }
 

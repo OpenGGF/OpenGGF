@@ -69,4 +69,17 @@ class TestHangOwners {
         bar.releasePlayersForVisualDirection();
         verify(replacement, never()).setYSpeed((short) -0x300);
     }
+
+    @Test
+    void aHeldButtonCannotReleaseThePlayerUntilANewPress() {
+        roster(third);
+        moveToBar(main);
+        when(main.isJumpPressed()).thenReturn(true);
+        bar.update(0, main);
+        bar.update(1, main);
+        verify(main, never()).setYSpeed((short) -0x300);
+        when(main.isRawControllerJumpJustPressed()).thenReturn(true);
+        bar.update(2, main);
+        verify(main).setYSpeed((short) -0x300);
+    }
 }
