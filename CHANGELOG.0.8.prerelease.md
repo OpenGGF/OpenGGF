@@ -70,6 +70,8 @@ under the matching area heading; see the
   Hexagonal bumpers use the original angle table for diagonal hits.
 - **Metropolis in Sonic 2** brings floor spikes back up on the level clock.
 - **Wing Fortress tilting platforms** wait until the tick after loading to start their countdown.
+- **Chemical Plant in Sonic 2** lets Grabber catch the partner, resume its
+  patrol after a miss and explode in place when the countdown ends.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
