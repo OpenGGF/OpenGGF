@@ -1,13 +1,13 @@
 # Paused games that survive closing (state snapshots): Design
 
 **Date:** 2026-12-27
-**Status:** Proposal. Nothing is built or decided. The decisions belong to the maintainer and are
-listed in [Decisions needed](#decisions-needed).
+**Status:** Proposal. Nothing is built. The maintainer has answered the first questions, which are
+recorded in [Decisions made](#decisions-made).
 **Issue:** [#1322](https://github.com/OpenGGF/OpenGGF/issues/1322)
 **Base:** `next` at `c70eb4bac7`. **Target:** `next` (0.9).
 **How it was made:** one agent tested the engine and a second studied the player's side. A third
 combined them, and two more tried to break the result. They changed the main engineering choice;
-[section 11](#11-what-the-reviews-changed) records how. Claims are marked **measured**, **read** (in
+[section 12](#12-what-the-reviews-changed) records how. Claims are marked **measured**, **read** (in
 our source) or **judgement**.
 
 ## 1. The answer
@@ -24,8 +24,9 @@ build is not "save states". It is: **your paused game is still there after you c
 |---|---|---|
 | **First** | Paused games survive closing, crashing and Android stopping the app | It is what the player asked for, and it needs no new button on keyboard or touch |
 | **Second** | Export a bug file from the crash page | It helps us fix whatever the first part gets wrong |
-| **Third** | Practice points: set one, go back to it | Useful, but a different job with opposite rules |
-| **Not planned** | Numbered slots, a key per slot, automatic resume, cloud | [Section 8](#8-what-we-would-not-build) |
+| **Third** | Mods that change the game | Each mod has to prove it can be reopened |
+| **Fourth** | Snapshots you take yourself, and go back to | Useful, but a different job with opposite rules |
+| **Not planned** | Numbered slots, a key per slot, automatic resume, cloud | [Section 9](#9-what-we-would-not-build) |
 
 The state of the game is saved when you pause, next to your last checkpoint as a safety net. The
 first step is a prototype that closes and reopens a real playthrough of each game, on a phone as
@@ -43,7 +44,7 @@ The issue lists four uses. They do not share one set of rules.
 | Send us the last moments | The player, once | Whatever was last kept | Until sent |
 
 The first two are one feature. The third is deliberate and disposable: if it shared a slot with the
-first, going back to a practice point could destroy the game you paused for the night. The fourth
+first, going back to a snapshot could destroy the game you paused for the night. The fourth
 leaves the player's machine, so it has rules of its own ([section 6](#6-the-bug-file)).
 
 ## 3. What the player gets
@@ -93,7 +94,7 @@ game like any other way out, or the most common way to stop is the one that lose
 | Ordinary levels, all four games, any supported team | Yes |
 | Special and bonus stages | The checkpoint before entering, until returning from a stage is proven |
 | Two-player, Competition, every kind of Time Attack, Boss Rush, online, recordings, editor | No |
-| A mod that changes the game you are playing | Not at first ([decision 3](#decisions-needed)) |
+| A mod that changes the game you are playing | Not at first ([section 7](#7-mods-the-step-after)) |
 
 Time Attack and Boss Rush are mods and are switched on in the desktop download, so "no mods" must mean
 no mod that affects *this* game. Otherwise nobody would get the feature.
@@ -210,18 +211,47 @@ points and did not play them back.
 - A proven file is a start plus buttons, which is what a developer needs to build a trace-style test.
   It stays out of the trace scores, because those compare against the original hardware.
 
-## 7. Practice points
+## 7. Mods: the step after
 
-Off by default. **M** sets a point and **G** goes back; on a controller, **View+Y** and **View+RB**.
+A paused game remembers which mods were changing it, in order, with their versions. Mods that do not
+touch the game being played do not count.
+
+If that list differs when you press Resume, OpenGGF asks before doing anything:
+
+> **RESUME THIS GAME?**
+> 2 mods have changed since you paused
+
+- **Use the snapshot's mods.** Switches to that set for this game only, and leaves your own mod
+  choices alone. If a mod is missing or a different version, this is greyed out and names it.
+- **Start again with today's mods.** Ends the paused game, and says so.
+- **Keep it paused.** The safe choice, selected first.
+
+There is no "resume anyway". A game built with one set of mods and opened with another is how
+objects go missing and saves break.
+
+The first release needs a small part of this. A game paused without mods, resumed after switching one
+on, gets the same question.
+
+Each mod must also promise that it can save and rebuild what it adds, and pass the same close and
+reopen test as our own games. A mod that cannot is treated as today: closing ends its paused game,
+and the card says so. A total conversion has its own card on the shelf, so it gets its own paused game.
+This needs an addition to the Mod API, which is why it is not in the first release.
+
+## 8. Snapshots you take yourself
+
+The first draft called these practice points. **Take snapshot** and **Go to snapshot** are plainer,
+and avoid the word "save" in games with real save slots.
+
+Off by default. **M** takes one and **G** goes back; on a controller, **View+Y** and **View+RB**.
 One undo covers a mistake. Going back opens on the same still picture, so each retry starts when you
 do. Rewind already covers the last few seconds, but not a two-minute walk to a boss.
 
-The first version keeps points in memory while the game is open, which avoids most of section 4.
+The first version keeps them in memory while the game is open, which avoids most of section 4.
 They can last longer once saved states are proven. Two things must be solved first: controller
 buttons cannot be changed today, and the issue asks for that; and the Android pause menu has no room
-left for an Undo row. Mods could use the same request later. No mod API is proposed now.
+left for an Undo row.
 
-## 8. What we would not build
+## 9. What we would not build
 
 - **Numbered slots with a key each.** Ten slots times save and load is 20 settings, each named and
   explained in 19 languages. If slots are ever wanted, one row picks the slot and the same two keys
@@ -229,24 +259,25 @@ left for an Undo row. Mods could use the same request later. No mod API is propo
 - **Resuming automatically at startup.** Xbox players spent years asking for a way to turn that off.
 - **An "incompatible, sorry" message.** The checkpoint is the answer to an update.
 - **The words "save state" on a button.** Over a game with real save slots, "saved" would mislead
-  someone. It appears once, in the practice points help, so people can find it.
+  someone. It appears once, in the help for snapshots, so people can find it.
 
-## 9. Plan
+## 10. Plan
 
 | Stage | What | Size | Stop or change course if |
 |---|---|---|---|
 | 1 | **Prototype.** Close and reopen one real mid-playthrough case per game, on a PC and a cheap phone: after a lamppost, after a special stage, in a joined Sonic 3 & Knuckles act and after a Sonic CD warp. Checkpoints too | Medium | Two rounds of fixes still turn up new missing pieces |
 | 2 | **First release.** Every level and supported team, save slots, crash recovery, controller, touch, 19 languages | Large | Getting back to play takes more than 2 s beyond a normal level load in more than 5 of 100 tries on the cheap phone |
 | 3 | **Bug file** | Small | |
-| 4 | **Practice points,** with buttons that can be changed on a controller | Medium | |
-| Later | Mods that change the game, exact returns to special stages, looking back before you resume | | |
+| 4 | **Mods that change the game,** including total conversions | Large | |
+| 5 | **Snapshots you take yourself,** with buttons that can be changed on a controller | Medium | |
+| Later | Exact returns to special stages, looking back before you resume | | |
 
 If exact states prove too fragile, the fallback worth shipping is the same screens with **checkpoints
 only**. It covers updates and crashes honestly. It must not be announced as "exactly where you left
 it".
 
 Stages 1 and 2 do not meet everything in the issue. Sharing arrives in stage 3, and quick save and
-load in stage 4.
+load in stage 5.
 
 **Tests that must exist:** close the process and reopen it in another, compared with one that never
 stopped. Compare the picture and sound cues as well as the logic, and continue through the next act
@@ -254,7 +285,7 @@ change. Kill the process at each step of writing. Fill the disk. Change the save
 build underneath it. Make opening fail before and after the switch, and check that the card, settings,
 slot and Sonic CD memory survive. On a phone: time to play, memory and missed frames.
 
-## 10. Against this design
+## 11. Against this design
 
 1. **People asked for save states, by that name.** They may see a paused card and say it is not what
    they wanted. The answer is that the request was about taking breaks, which needs no key. But if a
@@ -268,7 +299,7 @@ slot and Sonic CD memory survive. On a phone: time to play, memory and missed fr
    ended with Sonic dead. Nothing checked the picture, the sound, a real save, a real checkpoint or a
    phone.
 
-## 11. What the reviews changed
+## 12. What the reviews changed
 
 The first draft always kept the button log, and added saved states only if a phone test showed that
 replaying was too slow. Two reviewers, working separately, both rejected that. They were right: the
@@ -279,15 +310,20 @@ excluded, that "no mods" would have shut out every desktop player, that closing 
 prompt, that resuming with two held buttons could set off a second jump, and that the costs quoted
 left out writing the file.
 
-## Decisions needed
+## Decisions made
 
-| | Question | Recommendation |
+By the maintainer, 2026-12-27.
+
+| | Question | Decision |
 |---|---|---|
-| 1 | One paused game per game, or one in total? | **One per game.** Starting Sonic 1 would stop ending your Sonic 2 |
-| 2 | "Practice point", or "save state" on the buttons? | **Practice point**, with "save state" in its help |
-| 3 | Is it acceptable that mods which change the game are not covered at first? | **Yes**, and say so on the card before the player quits |
-| 4 | Can the startup notice be skipped once it has been read? Its five seconds would be the slowest part of coming back | **Show it in full once per version**, then let any button dismiss it |
-| 5 | Should holding View return to the shelf on every controller? | **Yes, now.** It is useful without the rest and could go into 0.8 |
+| 1 | One paused game per game, or one in total? | **One per game,** and a total conversion mod counts as its own game |
+| 2 | What do the buttons call it? | **Snapshot,** the maintainer's suggestion. "Practice point" was the proposal |
+| 3 | Can mods that change the game wait? | **Yes,** they are the step after the first release |
+| 4 | Can the startup notice be shorter? | **Yes, as separate work:** the five seconds at most once a day, and a "Don't show again" box after the first run |
+| 5 | Should holding View return to the shelf on every controller? | **Yes,** in a 0.8 update of its own |
+
+The maintainer also asked what happens when the mods have changed since the game was paused.
+[Section 7](#7-mods-the-step-after) answers it.
 
 ## Sources
 
