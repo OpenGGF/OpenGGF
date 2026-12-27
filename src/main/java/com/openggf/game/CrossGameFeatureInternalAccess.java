@@ -70,6 +70,12 @@ public final class CrossGameFeatureInternalAccess {
         return root.team() == null ? root : root.team().moves(player);
     }
 
+    /** Effects follow the move source even when a different cartridge supplies the sprite. */
+    public static ObjectArtProvider effectArtFor(AbstractPlayableSprite player) {
+        var moves = movesFor(player);
+        return moves == null ? null : moves.effectArt();
+    }
+
     public static CrossGameFeatureProvider chargeFor(CrossGameFeatureProvider root, AbstractPlayableSprite player) {
         if (root == null || !CrossGameFeatureProvider.isActive()) return null;
         return root.team() == null ? root : root.team().charge(player);

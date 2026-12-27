@@ -144,7 +144,32 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     // Shield DPLC-driven renderers and art sets
     private final Map<String, PlayerSpriteRenderer> dplcRenderers = new HashMap<>();
     private final Map<String, SpriteArtSet> shieldArtSets = new HashMap<>();
-    private final ShieldPatternBanks shieldPatternBanks = new ShieldPatternBanks();
+    private final ShieldPatternBanks shieldPatternBanks;
+    private final boolean donatedEffects;
+
+    public Sonic3kObjectArtProvider() {
+        this(null);
+    }
+
+    private Sonic3kObjectArtProvider(ShieldPatternBanks donorBanks) {
+        donatedEffects = donorBanks != null;
+        shieldPatternBanks = donatedEffects ? donorBanks : new ShieldPatternBanks();
+    }
+
+    static Sonic3kObjectArtProvider donorEffects(Rom rom, ShieldPatternBanks banks) throws IOException {
+        var provider = new Sonic3kObjectArtProvider(banks);
+        var reader = RomByteReader.fromRom(rom);
+        provider.loadShieldArt(reader);
+        var art = new Sonic3kObjectArt(null, reader);
+        for (String key : List.of(Sonic3kObjectArtKeys.SUPER_TAILS_BIRDS, Sonic3kObjectArtKeys.HYPER_SONIC_STARS)) {
+            var sheet = art.loadStandaloneSheet(rom, Sonic3kPlcArtRegistry.poweredFormArtEntry(key));
+            if (sheet == null || sheet.getPatterns().length > 0x100) {
+                throw new IOException("Invalid donor sheet for " + key);
+            }
+            provider.registerSheet(key, sheet);
+        }
+        return provider;
+    }
 
     // HUD pattern caches
     private Pattern[] hudDigitPatterns;
@@ -976,42 +1001,40 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
             if (rom == null) {
                 return;
             }
-            RomByteReader reader = RomByteReader.fromRom(rom);
-            loadSingleShieldArt(reader, Sonic3kObjectArtKeys.FIRE_SHIELD,
-                    Sonic3kConstants.ART_UNC_FIRE_SHIELD_ADDR, Sonic3kConstants.ART_UNC_FIRE_SHIELD_SIZE,
-                    Sonic3kConstants.MAP_FIRE_SHIELD_ADDR, Sonic3kConstants.DPLC_FIRE_SHIELD_ADDR,
-                    Sonic3kConstants.ANI_FIRE_SHIELD_ADDR, Sonic3kConstants.ANI_FIRE_SHIELD_COUNT,
-                    Sonic3kConstants.ART_TILE_SHIELD, 0);
-
-            // Independent effects reuse ROM pixels without sharing a player's mutable shield bank.
-            registerSheet(FireShieldDashArt.KEY,
-                    FireShieldDashArt.sheet(shieldArtSets.get(Sonic3kObjectArtKeys.FIRE_SHIELD)));
-
-            loadSingleShieldArt(reader, Sonic3kObjectArtKeys.LIGHTNING_SHIELD,
-                    Sonic3kConstants.ART_UNC_LIGHTNING_SHIELD_ADDR, Sonic3kConstants.ART_UNC_LIGHTNING_SHIELD_SIZE,
-                    Sonic3kConstants.MAP_LIGHTNING_SHIELD_ADDR, Sonic3kConstants.DPLC_LIGHTNING_SHIELD_ADDR,
-                    Sonic3kConstants.ANI_LIGHTNING_SHIELD_ADDR, Sonic3kConstants.ANI_LIGHTNING_SHIELD_COUNT,
-                    Sonic3kConstants.ART_TILE_SHIELD, 0);
-
-            // ROM: Obj_LightningShield init DMA-loads spark art to ArtTile_Shield_Sparks
-            // (fixed VRAM, not managed by PLCLoad_Shields). Sparks use their own renderer
-            // with the 5 spark tiles and rebased mappings (tile indices 0-4 instead of 31-35).
-            buildSparkArtSet(reader);
-
-            loadSingleShieldArt(reader, Sonic3kObjectArtKeys.BUBBLE_SHIELD,
-                    Sonic3kConstants.ART_UNC_BUBBLE_SHIELD_ADDR, Sonic3kConstants.ART_UNC_BUBBLE_SHIELD_SIZE,
-                    Sonic3kConstants.MAP_BUBBLE_SHIELD_ADDR, Sonic3kConstants.DPLC_BUBBLE_SHIELD_ADDR,
-                    Sonic3kConstants.ANI_BUBBLE_SHIELD_ADDR, Sonic3kConstants.ANI_BUBBLE_SHIELD_COUNT,
-                    Sonic3kConstants.ART_TILE_SHIELD, 0);
-
-            loadSingleShieldArt(reader, Sonic3kObjectArtKeys.INSTA_SHIELD,
-                    Sonic3kConstants.ART_UNC_INSTA_SHIELD_ADDR, Sonic3kConstants.ART_UNC_INSTA_SHIELD_SIZE,
-                    Sonic3kConstants.MAP_INSTA_SHIELD_ADDR, Sonic3kConstants.DPLC_INSTA_SHIELD_ADDR,
-                    Sonic3kConstants.ANI_INSTA_SHIELD_ADDR, Sonic3kConstants.ANI_INSTA_SHIELD_COUNT,
-                    Sonic3kConstants.ART_TILE_SHIELD, 0);
+            loadShieldArt(RomByteReader.fromRom(rom));
         } catch (IOException e) {
             LOG.warning("Failed to load shield art: " + e.getMessage());
         }
+    }
+
+    private void loadShieldArt(RomByteReader reader) throws IOException {
+        loadSingleShieldArt(reader, Sonic3kObjectArtKeys.FIRE_SHIELD,
+                Sonic3kConstants.ART_UNC_FIRE_SHIELD_ADDR, Sonic3kConstants.ART_UNC_FIRE_SHIELD_SIZE,
+                Sonic3kConstants.MAP_FIRE_SHIELD_ADDR, Sonic3kConstants.DPLC_FIRE_SHIELD_ADDR,
+                Sonic3kConstants.ANI_FIRE_SHIELD_ADDR, Sonic3kConstants.ANI_FIRE_SHIELD_COUNT,
+                Sonic3kConstants.ART_TILE_SHIELD, 0);
+        // Independent effects reuse ROM pixels without sharing a player's mutable shield bank.
+        registerSheet(FireShieldDashArt.KEY,
+                FireShieldDashArt.sheet(shieldArtSets.get(Sonic3kObjectArtKeys.FIRE_SHIELD)));
+        loadSingleShieldArt(reader, Sonic3kObjectArtKeys.LIGHTNING_SHIELD,
+                Sonic3kConstants.ART_UNC_LIGHTNING_SHIELD_ADDR, Sonic3kConstants.ART_UNC_LIGHTNING_SHIELD_SIZE,
+                Sonic3kConstants.MAP_LIGHTNING_SHIELD_ADDR, Sonic3kConstants.DPLC_LIGHTNING_SHIELD_ADDR,
+                Sonic3kConstants.ANI_LIGHTNING_SHIELD_ADDR, Sonic3kConstants.ANI_LIGHTNING_SHIELD_COUNT,
+                Sonic3kConstants.ART_TILE_SHIELD, 0);
+        // ROM: Obj_LightningShield init DMA-loads spark art to ArtTile_Shield_Sparks
+        // (fixed VRAM, not managed by PLCLoad_Shields). Sparks use their own renderer
+        // with the 5 spark tiles and rebased mappings (tile indices 0-4 instead of 31-35).
+        buildSparkArtSet(reader);
+        loadSingleShieldArt(reader, Sonic3kObjectArtKeys.BUBBLE_SHIELD,
+                Sonic3kConstants.ART_UNC_BUBBLE_SHIELD_ADDR, Sonic3kConstants.ART_UNC_BUBBLE_SHIELD_SIZE,
+                Sonic3kConstants.MAP_BUBBLE_SHIELD_ADDR, Sonic3kConstants.DPLC_BUBBLE_SHIELD_ADDR,
+                Sonic3kConstants.ANI_BUBBLE_SHIELD_ADDR, Sonic3kConstants.ANI_BUBBLE_SHIELD_COUNT,
+                Sonic3kConstants.ART_TILE_SHIELD, 0);
+        loadSingleShieldArt(reader, Sonic3kObjectArtKeys.INSTA_SHIELD,
+                Sonic3kConstants.ART_UNC_INSTA_SHIELD_ADDR, Sonic3kConstants.ART_UNC_INSTA_SHIELD_SIZE,
+                Sonic3kConstants.MAP_INSTA_SHIELD_ADDR, Sonic3kConstants.DPLC_INSTA_SHIELD_ADDR,
+                Sonic3kConstants.ANI_INSTA_SHIELD_ADDR, Sonic3kConstants.ANI_INSTA_SHIELD_COUNT,
+                Sonic3kConstants.ART_TILE_SHIELD, 0);
     }
 
     /**
@@ -1202,7 +1225,12 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
     /** Mutable shield playback belongs to its player, across shield object recreation. */
     public PlayerSpriteRenderer getShieldDplcRenderer(String key,
             com.openggf.sprites.playable.AbstractPlayableSprite owner) {
-        return shieldPatternBanks.renderer(owner, shieldArtSets.get(key), nativeShieldBankAllowed());
+        var renderer = shieldPatternBanks.renderer(owner, shieldArtSets.get(key),
+                !donatedEffects && nativeShieldBankAllowed());
+        if (donatedEffects && renderer != null && owner.getSpriteRenderer() != null) {
+            renderer.setRenderContext(owner.getSpriteRenderer().getRenderContext());
+        }
+        return renderer;
     }
 
     /**

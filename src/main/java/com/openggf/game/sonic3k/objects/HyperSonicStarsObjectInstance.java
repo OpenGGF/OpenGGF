@@ -118,7 +118,8 @@ public final class HyperSonicStarsObjectInstance extends AbstractObjectInstance
     }
 
     private boolean serviceArt(boolean hyper) {
-        if (!artSubmitted && (!hyper || renderer(true) == null)) return false;
+        if (BorrowedFormArt.usesDonor(owner)) return hyper;
+        if (!artSubmitted && (!hyper || nativeRenderer() == null)) return false;
         var queue = com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator
                 .from(services()).moduleQueue();
         if (!artSubmitted) {
@@ -207,24 +208,29 @@ public final class HyperSonicStarsObjectInstance extends AbstractObjectInstance
     private void appendNativeRenderCommands(List<GLCommand> commands) {
         if (owner.getSuperStateController() == null
                 || !owner.getSuperStateController().isHyperFormActive()) return;
-        PatternSpriteRenderer renderer = renderer(true);
+        boolean borrowed = BorrowedFormArt.usesDonor(owner);
+        int palette = borrowed ? BorrowedFormArt.palette(owner) : -1;
+        PatternSpriteRenderer renderer = borrowed
+                ? BorrowedFormArt.renderer(services(), owner,
+                        Sonic3kObjectArtKeys.HYPER_SONIC_STARS, BorrowedFormArt.HYPER_STARS)
+                : nativeRenderer();
         if (renderer == null) return;
         for (int child = 0; child < 4; child++) {
             if (delay(child) == 0 && frame(child) < 3) {
-                renderer.drawFrameIndex(frame(child), x(child), y(child), false, false);
+                renderer.drawFrameIndex(frame(child), x(child), y(child), false, false, palette);
             }
         }
         if (sparksActive) {
-            renderer.drawFrameIndex(sparkFrame, sx0 >> 8, sy0 >> 8, false, false);
-            renderer.drawFrameIndex(sparkFrame, sx1 >> 8, sy1 >> 8, false, false);
-            renderer.drawFrameIndex(sparkFrame, sx2 >> 8, sy2 >> 8, false, false);
-            renderer.drawFrameIndex(sparkFrame, sx3 >> 8, sy3 >> 8, false, false);
+            renderer.drawFrameIndex(sparkFrame, sx0 >> 8, sy0 >> 8, false, false, palette);
+            renderer.drawFrameIndex(sparkFrame, sx1 >> 8, sy1 >> 8, false, false, palette);
+            renderer.drawFrameIndex(sparkFrame, sx2 >> 8, sy2 >> 8, false, false, palette);
+            renderer.drawFrameIndex(sparkFrame, sx3 >> 8, sy3 >> 8, false, false, palette);
         }
     }
 
-    private PatternSpriteRenderer renderer(boolean ensure) {
+    private PatternSpriteRenderer nativeRenderer() {
         if (getRenderManager() == null) return null;
-        if (ensure && Sonic3kObjectArtProvider.of(getRenderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
+        if (Sonic3kObjectArtProvider.of(getRenderManager().getArtProvider()) instanceof Sonic3kObjectArtProvider provider) {
             provider.ensureStandaloneArtLoaded(Sonic3kObjectArtKeys.HYPER_SONIC_STARS);
         }
         return getRenderer(Sonic3kObjectArtKeys.HYPER_SONIC_STARS);
