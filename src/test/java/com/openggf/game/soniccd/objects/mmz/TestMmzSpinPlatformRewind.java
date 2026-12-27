@@ -2,18 +2,18 @@ package com.openggf.game.soniccd.objects.mmz;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
-import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,6 +28,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * retirement ({@code loc_20D4BC}), and timed-mode {@code CdAnimator} continuity.
  */
 class TestMmzSpinPlatformRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
 
     private record PlatformSnapshot(
             int slot,
@@ -86,8 +89,8 @@ class TestMmzSpinPlatformRewind {
 
     @Test
     void pathModeDynamicFollowersSurviveRepeatedForcedReconstructionWithSolidContactMotionAndSpin() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             CdStagePayload payload = CdStagePayload.R81A;
             boot.boot(disc, new SonicCdGameModule(),
                     SonicCdZoneRegistry.zoneIndex(payload),
@@ -285,8 +288,8 @@ class TestMmzSpinPlatformRewind {
 
     @Test
     void timedModePlatformAndAnimatorSurviveRepeatedForcedReconstructionAcrossSpinRelease() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             CdStagePayload payload = CdStagePayload.R81A;
             boot.boot(disc, new SonicCdGameModule(),
                     SonicCdZoneRegistry.zoneIndex(payload),
