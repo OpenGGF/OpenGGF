@@ -53,6 +53,7 @@ under the matching area heading; see the
 - **Team icons:** Game Setup shows Sonic's icon again when your Sonic 1 cartridge is
   the first release (REV00). Sonic CD's icon, and borrowing CD Sonic, no longer
   wait for the whole disc to be checked again once it has passed.
+- **Death Egg in Sonic 2** restores contact damage from thrown spikes. The first boss explodes on the original beat and leaves the stage music stopped.
 - **Super partners:** a Sonic or Knuckles partner no longer turns Super on its own
   and uses up your rings. Only you can, as in the original games. Heroes mode teams
   still transform together.
