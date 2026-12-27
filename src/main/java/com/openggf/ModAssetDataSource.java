@@ -13,6 +13,7 @@ import java.util.Optional;
 
 /** No-ROM source backed by an immutable bounded mod-asset snapshot. */
 final class ModAssetDataSource implements GameDataSource {
+    private final String ownerModId;
     private final String identity;
     private final ModAssetRoot assets;
 
@@ -21,7 +22,8 @@ final class ModAssetDataSource implements GameDataSource {
         if (!(assets instanceof com.openggf.io.SnapshotModAssetRoot snapshot)) {
             throw new IllegalArgumentException("Mod game sources require an immutable asset snapshot");
         }
-        this.identity = "mod:" + ModKeySyntax.requireManifestId(ownerModId) + ":"
+        this.ownerModId = ModKeySyntax.requireManifestId(ownerModId);
+        this.identity = "mod:" + this.ownerModId + ":"
                 + snapshot.immutableSha256();
     }
 
@@ -31,6 +33,8 @@ final class ModAssetDataSource implements GameDataSource {
         String path = ModAssetRoot.requireNormalizedEntry(normalizedPath);
         return new ByteArrayInputStream(assets.readBounded(path, assets.limits().maxAssetBytes()));
     }
+
+    String ownerModId() { return ownerModId; }
 
     @Override public String identity() { return identity; }
 }

@@ -4,7 +4,6 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.CameraRelativeDraw;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -30,7 +29,6 @@ import java.util.List;
  *
  * Time Attack takes the capture exit before the intro starts. The intro art is resident (see {@link CczObjectArt}).
  */
-@CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
 public final class CczAmyRose extends CczObject implements ObjectVisualFacing.Source {
     /** move.w #$7D,d0; jsr SubCpuCommand (objects/r3/intro.asm:312-313). */
     public static final int CAPTURE_COMMAND = 0x7D;
@@ -212,7 +210,6 @@ public final class CczAmyRose extends CczObject implements ObjectVisualFacing.So
      * {@code sin(3 * age) / 4}, changes frame at age $14 and $6E (where it stops and the sway ends) and deletes itself at $78;
      * CheckObjectDespawn applies. Tile {@code $35E}, priority 3, first frame $A.
      */
-    @CameraRelativeDraw(CameraRelativeDraw.Use.CULL_ONLY)
     public static final class Heart extends CczObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
         private int age;             // var_3a
         private int xVel;

@@ -58,6 +58,21 @@ class StageGimmickTest {
         return f;
     }
 
+    @Test void aLaserOpeningAnEggmanMonitorTriggersTheTrapOnTheShooter() {
+        Match m = match(Arena.flat(288, true), new Rules());
+        Fighter opener = m.fighters.getFirst();
+        opener.spawn(-80, 1);
+        var trap = new Item(Item.EGGMAN, 20, opener.y);
+        m.items.add(trap);
+        var laser = new Projectile.Def(Projectile.K_LASER, 7, 0, 0, 44, 5,
+                Hit.of(0, 0, 0, 0, 5, 5, 25, 25, 20), null, 0, false, true, 2, false);
+        m.projectiles.add(new Projectile(laser, opener, 13, opener.y - 10, 1));
+        step(m, Pad.none());
+        assertTrue(trap.dead);
+        assertEquals(14.0, opener.damage, .001);
+        assertEquals(0.0, m.fighters.get(1).damage, .001);
+    }
+
     @Test void movingPlatformsCarryTheirRiderWithoutSlipping() {
         List<Motion> motions = List.of(new Motion.Swing(0x0A, 0x20, false, false), new Motion.Swing(0x1E, 0x40, false, true),
                 new Motion.Swing(0x0A, 0x20, true, false), new Motion.Circle(64, 64, 1));

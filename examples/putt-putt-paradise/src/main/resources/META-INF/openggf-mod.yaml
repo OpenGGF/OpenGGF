@@ -1,7 +1,7 @@
 formatVersion: 1
 id: putt-putt-paradise
 name: Putt Putt Paradise
-version: 0.1.0
+version: 0.1.1
 authors:
   - OpenGGF contributors
 description: Sonic 2 Mini Golf. Putt or chip Sonic and Tails through Emerald Hill, with timed spindash charges and alternating turns.

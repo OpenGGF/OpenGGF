@@ -848,7 +848,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
                         ? postrollPosition(frame.timestamp()) : player.samplePositionAt(frame.timestamp()))
                         - (long) settings.inputOffsetMs() * prepared.sampleRate() / 1000;
                 performanceInput(session, at, frame.frets(), frame.directPressed(), frame.strum(), frame.power(), frame.whammy() > .2f);
-                player.setWhammy(role.drums() ? 0 : frame.whammy());
+                performanceAudio.whammy(0, frame.whammy());
             }
         }
         if (session2 != null) {
@@ -862,6 +862,7 @@ public final class SitarScene implements ModScene, DebuggableScene {
                 long at = (eofNanos != Long.MIN_VALUE && frame.timestamp() >= eofNanos ? postrollPosition(frame.timestamp()) : player.samplePositionAt(frame.timestamp()))
                         - (long) settings2.inputOffsetMs() * prepared.sampleRate() / 1000;
                 performanceInput(session2, at, frame.frets(), frame.directPressed(), frame.strum(), frame.power(), frame.whammy() > .2f);
+                performanceAudio.whammy(1, frame.whammy());
             }
             performanceAdvance(session2, now - (long) settings2.inputOffsetMs() * prepared.sampleRate() / 1000);
             highway2.observe(session2, context.ticks());
@@ -985,7 +986,13 @@ public final class SitarScene implements ModScene, DebuggableScene {
     }
     private void retry() {
         if (online != null) {
-            if (!online.host()) { screen = Screen.LOBBY; setNotice("notice.wait_rematch"); house.cue(Cue.DENIED); return; }
+            if (!online.host()) {
+                // During a live round the guest still needs Resume to release their pause.
+                if (screen == Screen.RESULTS) screen = Screen.LOBBY;
+                setNotice("notice.wait_rematch");
+                house.cue(Cue.DENIED);
+                return;
+            }
             online.offer(song, role, difficulty, mode == Mode.ONLINE_COOP); preparedRound = online.round();
         }
         load(false);

@@ -114,7 +114,7 @@ public final class StarpostScene implements ModScene, DebuggableScene {
         String place = state.getOrDefault("town.place", "farm_gate");
         returnX = Integer.parseInt(state.getOrDefault("town.returnX", Integer.toString(returnX)));
         returnY = Integer.parseInt(state.getOrDefault("town.returnY", Integer.toString(returnY)));
-        starpost.realtown.TownBridge.resume(shell, actPlay,
+        starpost.realtown.TownBridge.resume(town, shell, actPlay,
             new starpost.realtown.TownSession.HandBack(place, state.get("town.event"), returnX, returnY));
         returnToAct = !place.equals("farm_gate") && !place.equals("time_up") && !place.equals("fainted")
             && (ruins == null || !ruins.active()); // A door handler may already have queued the Ruins act.
@@ -140,7 +140,7 @@ public final class StarpostScene implements ModScene, DebuggableScene {
     /** E1 owner calls this after returning to the suspended scene, once per exit. */
     public void resumeTownAct() {
         if (town == null || actPlay == null) throw new IllegalStateException("No suspended town act");
-        starpost.realtown.TownBridge.resume(shell, actPlay, town.consumeHandBack());
+        starpost.realtown.TownBridge.resume(town, shell, actPlay, town.consumeHandBack());
     }
     private String failure;
     private starpost.art.AssetFailures artFailures;
@@ -187,6 +187,12 @@ public final class StarpostScene implements ModScene, DebuggableScene {
                 prepareArt(ctx);
             }
             return;
+        }
+        if (shell.screen() instanceof TitleScreen) {
+            // A quit from an act's inventory abandons the suspended trip and its unbanked rings.
+            returnToRuins = returnToAct = false;
+            ruinRings = -1;
+            actPlay = null;
         }
         if(returnToRuins && shell.screen()==actPlay && !shell.hasOverlay() && !shell.transitioning()) {
             launchRuins(actPlay,ruinNumber); return;

@@ -15,7 +15,7 @@ import starpost.scene.Shell;
  * the farm the dug plot is left tilled. The cap's spot holds the museum's Star Post Cap and a
  * coconut Hazel buried with it.
  */
-final class DigSpot implements Actor {
+public final class DigSpot implements Actor {
     private final MuseumSystem sys;
     private final String key;
     private final int view;
@@ -37,7 +37,7 @@ final class DigSpot implements Actor {
     }
 
     /** Whether it still glints: not dug today, its plot still open grass, the cap still buried. */
-    boolean live(Game game) {
+    public boolean live(Game game) {
         if (sys.museum.dugToday.contains(key)) {
             return false;
         }
@@ -73,52 +73,65 @@ final class DigSpot implements Actor {
 
     @Override
     public boolean interact(Shell shell, PlayScreen play) {
+        return dig(shell, shell::toast);
+    }
+
+    /** The town act resumes immediately, so it owns the notice while the scene is suspended. */
+    public boolean dig(Shell shell, java.util.function.Consumer<String> notice) {
         Game game = shell.game;
         if (!live(game)) {
             return false;
         }
         if (!game.spend(DigSpots.COST)) {
-            shell.toast(shell.t("farm.out_of_momentum"));
+            notice.accept(shell.t("farm.out_of_momentum"));
             shell.sfx(Sfx.ERROR);
             return true;
         }
         if (cap) {
-            if (!game.inventory.fits(game.item(MuseumContent.CAP), 1)) {
+            var bag = game.inventory;
+            var trial = new starpost.core.Inventory();
+            trial.resize(bag.size());
+            for (int i = 0; i < bag.size(); i++) trial.set(i, bag.id(i), bag.count(i));
+            if (trial.add(game.item(MuseumContent.CAP), 1) != 0 || !trial.fits(game.item("palm_coconut"), 1)) {
                 game.restore(DigSpots.COST);
-                shell.toast(shell.t("shop.no_room"));
+                notice.accept(shell.t("shop.no_room"));
                 shell.sfx(Sfx.ERROR);
                 return true;
             }
             sys.museum.dugToday.add(key);
             game.inventory.add(game.item(MuseumContent.CAP), 1);
             game.inventory.add(game.item("palm_coconut"), 1);
-            shell.toast(shell.t("museum.cap_found"));
+            notice.accept(shell.t("museum.cap_found"));
             shell.sfx(Sfx.STARPOST);
             return true;
         }
         sys.museum.dugToday.add(key);
+        long before = game.rng.snapshot();
+        String[] find = Finds.spot(game).split(":");
+        int count = Integer.parseInt(find[1]);
+        if (find[0].equals("rings")) {
+            game.rings += count;
+            notice.accept(shell.t("farm.buried_rings", java.util.Map.of("count", count)));
+            shell.sfx(Sfx.RING);
+        } else if (game.inventory.fits(game.item(find[0]), count)) {
+            game.inventory.add(game.item(find[0]), count);
+            game.xp(starpost.core.Skills.RANGING, 4);
+            notice.accept(shell.t("museum.dug_up", java.util.Map.of(
+                    "count", count, "item", starpost.core.Msg.itemName(shell.messages(), game.item(find[0])))));
+            shell.sfx(Sfx.GRAB);
+        } else {
+            game.rng.restore(before);
+            sys.museum.dugToday.remove(key);
+            game.restore(DigSpots.COST);
+            notice.accept(shell.t("shop.no_room"));
+            shell.sfx(Sfx.ERROR);
+            return true;
+        }
         if (view == FARM) {
             Plot plot = game.farm.plot(row, column);
             if (plot != null) {
                 plot.tilled = true;
             }
-        }
-        String[] find = Finds.spot(game).split(":");
-        int count = Integer.parseInt(find[1]);
-        if (find[0].equals("rings")) {
-            game.rings += count;
-            shell.toast(shell.t("farm.buried_rings", java.util.Map.of("count", count)));
-            shell.sfx(Sfx.RING);
-        } else if (game.inventory.add(game.item(find[0]), count) < count) {
-            game.xp(starpost.core.Skills.RANGING, 4);
-            shell.toast(shell.t("museum.dug_up", java.util.Map.of(
-                    "count", count, "item", starpost.core.Msg.itemName(shell.messages(), game.item(find[0])))));
-            shell.sfx(Sfx.GRAB);
-        } else {
-            sys.museum.dugToday.remove(key);
-            game.restore(DigSpots.COST);
-            shell.toast(shell.t("shop.no_room"));
-            shell.sfx(Sfx.ERROR);
         }
         return true;
     }

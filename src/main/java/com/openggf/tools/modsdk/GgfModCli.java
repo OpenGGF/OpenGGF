@@ -418,7 +418,7 @@ public final class GgfModCli {
         command.add(executable);
         command.add("--enable-native-access=ALL-UNNAMED");
         if (operatingSystem.startsWith("Mac")) command.add("-XstartOnFirstThread");
-        command.addAll(List.of("-Dggfmod.dev.modDir=" + root,
+        command.addAll(List.of("-Dopenggf.discord.presence=off", "-Dggfmod.dev.modDir=" + root,
                 "-cp", System.getProperty("java.class.path"), "com.openggf.Engine"));
         return List.copyOf(command);
     }

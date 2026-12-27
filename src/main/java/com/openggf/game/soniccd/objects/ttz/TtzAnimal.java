@@ -16,7 +16,6 @@ import java.util.List;
  * Tidal Tempest's animal, ID $2F. AnimalObject (objects/r4/animal.asm:3-45) selects the
  * species with subtype bit 0 and the projector form with subtype bit 7.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class TtzAnimal extends TtzObject
         implements ObjectVisualFacing.NonDirectional, ProjectorChild, SpawnRewindRecreatable {
     private enum Motion { INITIALIZING, WALKING, HOLOGRAM }

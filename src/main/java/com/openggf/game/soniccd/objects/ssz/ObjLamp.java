@@ -117,7 +117,7 @@ public final class ObjLamp extends SszObject
     public void appendRenderCommands(List<GLCommand> commands) {
         if (!initialised || !admitsWorldSprite()) return;
         int nativeCameraX = cameraX();
-        String key = SszObjectArt.key(artProvider(), sheetKind(), tileWord, nativeCameraX);
+        String key = SszObjectArt.key(artProvider(), sheetKind(), tileWord);
         if (key == null) return;
         var renderer = art(key);
         if (renderer == null) return;

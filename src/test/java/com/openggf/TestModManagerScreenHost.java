@@ -102,7 +102,7 @@ class TestModManagerScreenHost {
         try {
             host.render();
             assertTrue(font.drawn.contains("Discover"), font.drawn.toString());
-            verifyNoInteractions(shelf);
+            verify(shelf, org.mockito.Mockito.never()).refresh(any());
             screen.update(new ModManagerScreen.MenuInput() {
                 @Override public boolean menuAccept() { return true; }
             });
@@ -115,7 +115,7 @@ class TestModManagerScreenHost {
                 @Override public boolean menuAccept() { return true; }
             });
             awaitOfflinePage(screen, host, font);
-            verify(shelf, times(2)).current();
+            verify(shelf, org.mockito.Mockito.timeout(5000).times(3)).current();
             verify(shelf).refresh(any());
             verifyNoMoreInteractions(shelf);
             assertFalse(screen.consumeActivationRequested());

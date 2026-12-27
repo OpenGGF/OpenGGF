@@ -20,7 +20,6 @@ import com.openggf.level.objects.TouchResponseResult;
  * hurt-or-attack decision are the shared touch owner's ({@link TouchResponseProvider}); the kill is
  * {@code Player_TouchEnemy .KillEnemy} (see {@code CdObject.killAsEnemy}).
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 abstract class SszBadnik extends SszObject implements TouchResponseProvider, TouchResponseAttackable,
         ObjectVisualFacing.Source {
     /** oColType; each badnik sets it in its own routine. */

@@ -16,7 +16,6 @@ import java.util.List;
  * follows its parent at an offset, swinging between two positions every 60 frames (a nonzero parent subtype holds one).
  * It is deleted once the parent is gone. It has no despawn check of its own.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 final class MmzMechaBuSaw extends MmzObject implements TouchResponseProvider, ObjectVisualFacing.NonDirectional,
         SpawnRewindRecreatable {
     /** oVar3E: the badnik's slot, which the saw tests each turn (objects/r8/mecha_bu.asm:130-131). */

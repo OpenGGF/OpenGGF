@@ -1,7 +1,7 @@
 formatVersion: 1
 id: slay-the-robotnik
 name: Slay the Robotnik
-version: 0.1.2
+version: 0.1.3
 authors:
   - OpenGGF contributors
 description: A deck-building roguelike in the style of Slay the Spire, played with Sonic, Tails and Knuckles across Sonic 3 & Knuckles zones. Build a deck of cards, collect relics, and climb from Angel Island to Sky Sanctuary. Requires your Sonic 3 & Knuckles ROM.

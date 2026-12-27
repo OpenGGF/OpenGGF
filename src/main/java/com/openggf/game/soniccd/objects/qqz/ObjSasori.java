@@ -16,7 +16,6 @@ import com.openggf.level.objects.ObjectSpawn;
  * 30 frames, gun up 5 and back 5, 10 frames, the missile (subtype 0 only), 30 frames, gun down, 30 frames,
  * then back to 4. The stalled gun moves with the body each frame. Shipped {@code FixBugs = 0}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjSasori extends QqzBadnik {
     private int originX;           // oVar2A
     private int velocity;          // oVar2C, 16.16

@@ -11,7 +11,6 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
  * (:210-242), 24 pixels above the body and 4 beside it. It animates with {@code SasoriMissileAnims} and runs
  * CheckObjectDespawn; it is deleted when its body is no longer object $21.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjSasoriMissile extends QqzObject implements SpawnRewindRecreatable {
     /** obj.var_2a: the body's slot ({@code move.w a0,obj.var_2a(a1)}, objects/r5/sasori.asm:71). */
     private int bodySlot;

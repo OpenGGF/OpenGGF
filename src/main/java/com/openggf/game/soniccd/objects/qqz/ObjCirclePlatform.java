@@ -20,7 +20,6 @@ import com.openggf.physics.TrigLookupTable;
  * first platform runs CheckObjectDespawn2 at the origin X (:144-150); the others delete themselves when it
  * is gone. The initialisation frame returns without drawing (:65-69). Shipped {@code FixBugs = 0}.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjCirclePlatform extends QqzObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** CirclePtfmProperties (objects/r5/circle_platform.asm:159-162): speed by time zone (the adjacent count is 2-1 in each row). */

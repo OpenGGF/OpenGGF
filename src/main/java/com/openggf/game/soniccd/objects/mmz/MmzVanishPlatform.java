@@ -19,7 +19,6 @@ import java.util.List;
  * against its initial X (on-screen objects stay, object_spawn.asm:316-329). The parent link is the ROM's slot word, so
  * a destructive rewind rebuilds each child from its spawn and captured scalars without an object reference.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class MmzVanishPlatform extends MmzObject
         implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /**

@@ -25,7 +25,6 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * player does not hold. When a spawn finds no free slot the matching writes are skipped (bounded Java admission);
  * the ROM would write through the failed search's pointer.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjBooster extends SszObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     /** {@code move.w #$CE,d0; jsr PlayFmSound} (:1053-1054). */
     private static final int FM_CE = 0xCE;

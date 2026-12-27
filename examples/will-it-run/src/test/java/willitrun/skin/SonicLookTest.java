@@ -21,6 +21,7 @@ import willitrun.core.Screen;
 import willitrun.game.DoomApp;
 import willitrun.game.Runs;
 import willitrun.game.StateDump;
+import willitrun.info.Music;
 import willitrun.world.Defs;
 
 /** The Sonic look must change what is seen and heard, and nothing else. Made-up pictures stand in for the ROMs'. */
@@ -55,7 +56,8 @@ class SonicLookTest {
         @Override public Voice play(int sampleRate, short[] mono, float volume, float pan) { return null; }
         @Override public void song(Map<String, byte[]> smpsPackage) { song = "Doom's"; }
         @Override public void stopSong() { song = null; }
-        @Override public void songVolume(int percent) { }
+        int volume;
+        @Override public void songVolume(int percent) { volume = percent; }
         @Override public void effect(String game, int id) { effects.add(id); }
         @Override public void sample(int sampleRate, short[] mono, float volume) { }
         @Override public boolean song(String game, int id) {
@@ -95,6 +97,27 @@ class SonicLookTest {
             tics++;
         } while (plain.doom().game.demoPlayback);
         assertTrue(tics > 1000);
+    }
+
+    @Test void changingTheLookKeepsAPausedLevelSilent() {
+        FakeSounds sounds = new FakeSounds();
+        byte[] empty = {'I', 'W', 'A', 'D', 0, 0, 0, 0, 12, 0, 0, 0};
+        var doom = new willitrun.Doom(empty, Runs.resource("tables.bin"), Runs.resource("info.bin"), null);
+        doom.game.episode = doom.game.map = 1;
+        doom.sound = new willitrun.sound.DoomSound(doom, sounds);
+        doom.options.sonic = true;
+        SonicLook.install(doom, new FakePictures("s2"), sounds);
+        doom.sound.levelStarted();
+        doom.game.paused = true;
+        doom.sound.pause();
+        for (boolean sonic : new boolean[] {false, true}) {
+            doom.options.sonic = sonic;
+            doom.sound.update(null);
+            assertEquals(0, sounds.volume);
+        }
+        doom.game.paused = false;
+        doom.sound.resume();
+        assertTrue(sounds.volume > 0);
     }
 
     @Test void takingTheLookOffBringsDoomBackExactly() {
@@ -211,6 +234,38 @@ class SonicLookTest {
             for (Pic pic : new Scenery(all, props, zone).pictures()) for (int c : pic.argb()) assertTrue(Pic.opaque(c), zone.name());
             Pic sky = zone.cut(all, zone.sky());
             assertTrue(sky.height() == 128 && sky.width() <= 1024 && Integer.bitCount(sky.width()) == 1, zone.name());
+        }
+    }
+
+    @Test void aFinalPostNeedsALengthByteUnlessItTerminatesTheColumn() {
+        byte[] picture = {1,0,1,0,0,0,0,0,12,0,0,0,0};
+        assertFalse(DoomPicture.valid(picture));
+        picture[12] = -1;
+        assertTrue(DoomPicture.valid(picture));
+    }
+
+    @Test void bothVariantsOfALockedDoorShowTheSameKey() {
+        var pictures = new FakePictures("s1");
+        var scenery = new Scenery(pictures, new Props(pictures), Zone.all().getFirst());
+        int[] ordinary = scenery.wall("DOOR1", 128, 128).argb();
+        for (String name : List.of("DOORBLU", "DOORRED", "DOORYEL")) {
+            int[] expected = scenery.wall(name, 128, 128).argb();
+            assertFalse(java.util.Arrays.equals(ordinary, expected));
+            assertArrayEquals(expected, scenery.wall(name + "2", 128, 128).argb());
+        }
+    }
+
+    @Test void levelMusicCheatsDoNotPlayTheCredits() {
+        var sounds = new FakeSounds();
+        var app = app(new FakePictures("s1"), sounds);
+        app.doom().options.sonic = true;
+        app.doom().control.newGame(2, 1, 1);
+        app.tic();
+        app.doom().sound.music(Music.mus_e1m2, true);
+        assertEquals("Doom's", sounds.song);
+        for (int cue : new int[]{Music.mus_victor, Music.mus_read_m, Music.mus_bunny, Music.mus_evil}) {
+            app.doom().sound.music(cue, true);
+            assertEquals("s1:91", sounds.song);
         }
     }
 }

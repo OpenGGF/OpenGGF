@@ -20,7 +20,6 @@ import com.openggf.level.objects.TouchResponseProvider;
  * {@code +-$60000} with an acceleration of {@code -+$4000} per frame until the axis coordinate has crossed back
  * over its starting value, then deletes. It is drawn every frame and never range-checked.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjJumpSpikeBall extends SszObject
         implements ObjectVisualFacing.NonDirectional, TouchResponseProvider, SpawnRewindRecreatable {
     /** oColType of the ball (:58): category $80 (hurt), size $35. */

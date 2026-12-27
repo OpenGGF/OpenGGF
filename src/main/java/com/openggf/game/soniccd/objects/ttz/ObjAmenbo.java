@@ -14,7 +14,6 @@ import com.openggf.level.objects.ObjectSpawn;
  * ({@link ObjAmenboBullet}, collision $B2, $20000 a frame) and plays {@code FM $A0} when on screen
  * (sub_20D8D8, objects/r4/amenbo.asm:164-201; sub_20D97E, :206-224). It ends in CheckObjectDespawn.
  */
-@com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.CULL_ONLY)
 public final class ObjAmenbo extends TtzBadnik {
     private int shootTimer;     // oVar3C
     private int speed;          // oVar2C
