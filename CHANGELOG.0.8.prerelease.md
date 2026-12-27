@@ -61,39 +61,31 @@ under the matching area heading; see the
 - **Angel Island intro:** the lives icon goes back to its normal colours after the
   intro when Sonic uses another game's sprites or moves. It used to stay gold.
 - Discord Rich Presence now names the mod when you play its game, scene, mode or level. Character and graphics changes keep the original game name.
-- **Mystic Cave in Sonic 2** has swing traps that react at the left edge. Once triggered,
-  they keep swinging and can hurt you on contact.
-- **Hill Top in Sonic 2** keeps falling fireballs active below the camera until they reach the floor or leave the level.
-- **Sonic 2 barriers** stay down while another object has full control of the player.
-- **Wing Fortress in Sonic 2** keeps the hurt or death animation when you leave the wind tunnel.
-- **Casino Night in Sonic 2** checks your crouching height against bumpers and sends you the right way on a centre hit or shallow approach.
-  Hexagonal bumpers use the original angle table for diagonal hits.
+- **Mystic Cave in Sonic 2** has swing traps that react at the left edge,
+  keep swinging and hurt you on contact.
+- **Casino Night in Sonic 2** checks your crouching height against bumpers
+  and sends you the right way on centre hits and shallow approaches. Crawl
+  reacts at the edge of its range and holds its impact pose.
+- **Wing Fortress in Sonic 2** keeps the hurt or death animation when you
+  leave the wind tunnel. Tilting platforms start counting down a tick later,
+  wall turrets wait until they come into view and Clucker can spot your partner.
+- **Chemical Plant in Sonic 2** lets Grabber catch the partner, resume patrol
+  after a miss and explode in place. Spiny moves smoothly to the left.
+  Wall-mounted Spinys fire from the height they reach after climbing.
+- **Aquatic Ruin in Sonic 2** lets Chop Chop spot the partner and change its
+  aim before charging. Grounder faces left on a tie and walks at the original
+  animation speed.
+- **Hill Top in Sonic 2** keeps falling fireballs active below the camera.
+  Rexon waits a tick before carrying riders, raising its head or moving a shot.
 - **Metropolis in Sonic 2** brings floor spikes back up on the level clock.
-- **Wing Fortress tilting platforms** wait until the tick after loading to start their countdown.
-- **Chemical Plant in Sonic 2** lets Grabber catch the partner, resume its
-  patrol after a miss and explode in place when the countdown ends.
-- **Slicer and Clucker in Sonic 2** spot players at the far edge of their attack range.
-  Clucker shows its gun as soon as it finishes rising.
-  A closer partner can also make Clucker rise.
-- **Turtloid in Sky Chase** can still fire after losing its rider.
-- **Crawl in Casino Night** reacts at the edge of its range and keeps the impact pose on contact.
-- **Wing Fortress wall turrets** wait until they come into view before aiming.
-- **Grounder in Sonic 2** faces left on a tie, holds each walking frame for four ticks and draws at its original priority.
-- **Shellcracker in Metropolis** waits a tick before walking and lowers its claw as soon as it returns.
-- **Nebula in Sky Chase** targets the closer player when dropping bombs.
-- **Spiny in Chemical Plant** keeps the fraction of a pixel when moving left.
-  Wall-mounted Spinys wait through the load tick and fire from the height
-  they reach after moving up the wall.
-- **Chop Chop in Aquatic Ruin** can spot the partner and change its aim during the pause before a charge.
-  Its mouth starts opening on the first waiting tick.
-  It now reverses before the first step of the return trip.
-- **Rexon in Hill Top** waits through the last tick before raising its head.
-  The body starts moving and carrying riders on the tick after it loads.
-  Fireballs spend their first tick loading before they move.
-- **Detached enemy parts in Sonic 2** follow the original falling paths for Slicer, Shellcracker and Rexon.
-- **Buzzer in Emerald Hill** waits for its own turn to target a solo player.
-- **Whisp in Sonic 2** holds each wing frame for two ticks.
-- **Asteron in Metropolis** starts flashing on its third move.
+  Slicer spots you at the edge of its range. Shellcracker lowers its claw as
+  soon as it returns. Detached claws, pincers and Rexon heads fall along
+  their original paths. Asteron starts flashing on its third move.
+- **Sky Chase in Sonic 2** lets Turtloid fire after losing its rider.
+  Nebula targets the closer player when dropping bombs.
+- **Sonic 2** keeps barriers from activating while another object controls
+  you. Whisp holds each wing frame for two ticks and Buzzer waits for its
+  turn to target you when playing solo.
 - **Sonic CD good futures:** the results screen shows the whole message again. It
   stopped at "SONIC MADE A GOOD" and left out "FUTURE IN ZONE" and the number.
 - **Sonic CD goal posts and robot generators:** they are drawn in every zone and
