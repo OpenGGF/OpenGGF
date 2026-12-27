@@ -229,6 +229,8 @@ public class InputHandler {
 		if (!textInput.key(key, action)) return;
 		if (key >= 0 && key < MAX_KEYS) {
 			boolean wasDown = keys[key];
+			// A repeat after a focus reset may restore held state, but it isn't a new press.
+			if (action == GLFW_REPEAT && !wasDown) previousKeys[key] = true;
 			if (action == GLFW_PRESS || action == GLFW_REPEAT) {
 				if (action == GLFW_PRESS && !keys[key]) {
 					noteKeyboardInput();
@@ -895,6 +897,10 @@ public class InputHandler {
 	private boolean mappedRewindHeld() {
 		return mappingKeyboard && inputPass != null ? inputPass.priorGamepad.rewind()
 				: gamepadInputManager.isRewindHeld();
+	}
+
+	boolean menuPadPressed() {
+		return logicalOverride == null && gamepadEdgesVisible() && gamepadInputManager.hasPresentationPress();
 	}
 
 	boolean menuDetailsPressed() { return gamepadEdgesVisible() && gamepadInputManager.isDebugModeTogglePressed(); }

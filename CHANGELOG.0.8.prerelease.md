@@ -6,6 +6,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **The startup notice** waits five seconds only once a day. After your
+  first visit, tick **Don't show again** and continue to skip it on future
+  launches. You can turn it back on in Settings.
+
 - **Sonic 2 and Sonic 3 & Knuckles** no longer crash when you return to the
   title after playing a competition stage. This includes using Back on
   Sonic 2's 2P level select after a game over.
