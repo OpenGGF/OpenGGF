@@ -1,5 +1,6 @@
 package com.openggf.tools.fbzvisual;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
@@ -39,7 +40,7 @@ public final class FbzVisualCapturePublisher {
             throw new IllegalArgumentException("Native full-frame and crop bytes differ for one output path");
         }
 
-        requireFreshOutputs(paths);
+        preparePublication(paths, receipt);
         Set<Path> published = new LinkedHashSet<>();
         Set<Path> temporary = new LinkedHashSet<>();
         try {
@@ -66,6 +67,8 @@ public final class FbzVisualCapturePublisher {
             temporary.remove(receiptTemp);
         } catch (IOException failure) {
             for (Path path : published) Files.deleteIfExists(path);
+            // A late writer owns the conflicting destination, even if it wrote a rejection.
+            if (failure instanceof FileAlreadyExistsException) throw failure;
             try {
                 publishRejected(paths, receipt.rejectedAfterPublicationFailure(
                         "publication failure: " + failure.getMessage()));
@@ -87,7 +90,7 @@ public final class FbzVisualCapturePublisher {
         if (!"rejected".equals(receipt.status())) {
             throw new IllegalArgumentException("publishRejected requires a rejected FBZ receipt");
         }
-        requireFreshOutputs(paths);
+        preparePublication(paths, receipt);
         writeReceipt(paths.receipt(), receipt);
     }
 
@@ -104,9 +107,8 @@ public final class FbzVisualCapturePublisher {
             if (!destinations.add(frame.png()) || !destinations.add(frame.receipt())) {
                 throw new IllegalArgumentException("Duplicate FBZ cadence publication path");
             }
-            if (Files.exists(frame.png()) || Files.exists(frame.receipt())) {
-                throw new IOException("Refusing to overwrite FBZ cadence evidence: " + frame.png());
-            }
+            requireAbsent(frame.png());
+            requireAbsent(frame.receipt());
         }
         Set<Path> published = new LinkedHashSet<>();
         try {
@@ -148,11 +150,40 @@ public final class FbzVisualCapturePublisher {
         return temporary;
     }
 
-    static void requireFreshOutputs(FbzVisualCapturePaths paths) throws IOException {
-        for (Path path : paths.allFiles()) {
-            if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
-                throw new FileAlreadyExistsException(path.toString());
+    private static void requireAbsent(Path path) throws IOException {
+        if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
+            throw new FileAlreadyExistsException(path.toString());
+        }
+    }
+
+    /** Check without moving evidence. Returns true if a matching rejection needs archiving. */
+    boolean checkDestinations(FbzVisualCapturePaths paths, String checkpoint, String mode) throws IOException {
+        requireAbsent(paths.fullPng());
+        requireAbsent(paths.nativeCropPng());
+        Path path = paths.receipt();
+        if (Files.notExists(path, LinkOption.NOFOLLOW_LINKS)) return false;
+        if (Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+            try (var input = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
+                FbzVisualCaptureReceipt previous = mapper.readerFor(FbzVisualCaptureReceipt.class)
+                        .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readValue(input);
+                if (previous != null && "rejected".equals(previous.status())
+                        && checkpoint.equals(previous.checkpoint()) && mode.equals(previous.modeKey())) {
+                    return true;
+                }
+            } catch (IOException invalid) {
+                var conflict = new FileAlreadyExistsException(path.toString());
+                conflict.initCause(invalid);
+                throw conflict;
             }
+        }
+        throw new FileAlreadyExistsException(path.toString());
+    }
+
+    private void preparePublication(FbzVisualCapturePaths paths, FbzVisualCaptureReceipt receipt) throws IOException {
+        if (checkDestinations(paths, receipt.checkpoint(), receipt.modeKey())) {
+            Path path = paths.receipt();
+            Path archive = Files.createDirectories(path.resolveSibling("rejected"));
+            Files.move(path, archive.resolve(UUID.randomUUID() + "-" + path.getFileName()));
         }
     }
 }

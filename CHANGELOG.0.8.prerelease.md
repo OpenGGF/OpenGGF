@@ -191,8 +191,9 @@ under the matching area heading; see the
 - **Zone analysis** keeps introductory notes and fenced examples when you
   normalise a spec. Repeating the command keeps the same file contents.
   A failed write leaves the original in place.
-- **Flying Battery captures** refuse to replace earlier images and receipts.
-  Use fresh output paths when repeating a checkpoint.
+- **Flying Battery captures** protect accepted images and receipts. You can
+  retry a rejected capture in the same folder. The previous rejection goes
+  into a `rejected` subfolder beside the new receipt.
 - **Route editing** keeps a stopped repair with its own route. Finishing
   a save no longer overwrites goals you changed while it was running.
 

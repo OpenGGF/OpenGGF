@@ -47,6 +47,59 @@ class TestFbzVisualCapturePublisher {
         assertFalse(Files.exists(paths.receipt()));
     }
 
+    @Test
+    void aCorrectedAttemptArchivesItsEarlierRejectionAndPublishesNormally() throws Exception {
+        Path image = root.resolve("native.png");
+        var paths = new FbzVisualCapturePaths(image, image, root.resolve("receipt.json"));
+        var accepted = accepted();
+        publisher.publishRejected(paths, accepted.rejectedAfterPublicationFailure("bad input"));
+        byte[] rejected = Files.readAllBytes(paths.receipt());
+        Path previous = FbzVisualCaptureTool.createTextureDirectory(root, accepted.checkpoint());
+        Files.writeString(previous.resolve("texture"), "earlier");
+
+        assertTrue(publisher.checkDestinations(paths, accepted.checkpoint(), accepted.modeKey()));
+        assertArrayEquals(rejected, Files.readAllBytes(paths.receipt()));
+        Path retry = FbzVisualCaptureTool.createTextureDirectory(root, accepted.checkpoint());
+        Files.writeString(retry.resolve("texture"), "new");
+        assertEquals("earlier", Files.readString(previous.resolve("texture")));
+
+        publisher.publishAccepted(paths, new byte[]{1}, new byte[]{1}, accepted);
+        assertEquals("accepted", new ObjectMapper().readTree(paths.receipt().toFile()).path("status").asText());
+        assertArrayEquals(new byte[]{1}, Files.readAllBytes(image));
+        try (var files = Files.list(root.resolve("rejected"))) {
+            var archived = files.toList();
+            assertEquals(1, archived.size());
+            assertArrayEquals(rejected, Files.readAllBytes(archived.getFirst()));
+        }
+    }
+
+    @Test
+    void mismatchedAndUnreadableReceiptsStayInPlace() throws Exception {
+        var paths = new FbzVisualCapturePaths(root.resolve("full.png"), root.resolve("crop.png"),
+                root.resolve("receipt.json"));
+        publisher.publishRejected(paths, FbzVisualCaptureReceipt.rejected(
+                "other-checkpoint", "native", "bad input", accepted().provenance()));
+        for (String content : List.of(Files.readString(paths.receipt()), "unrelated file")) {
+            Files.writeString(paths.receipt(), content);
+            var error = assertThrows(FileAlreadyExistsException.class,
+                    () -> publisher.publishAccepted(paths, new byte[]{1}, new byte[]{2}, accepted()));
+            assertEquals(paths.receipt().toString(), error.getFile());
+            assertEquals(content, Files.readString(paths.receipt()));
+        }
+    }
+
+    @Test
+    void cadenceConflictNamesTheOccupiedReceipt() throws Exception {
+        var frames = new ArrayList<FbzVisualCadenceCapture.FramePublication>();
+        for (int i = 0; i < 5; i++) {
+            frames.add(new FbzVisualCadenceCapture.FramePublication(root.resolve(i + ".png"),
+                    root.resolve(i + ".json"), new byte[]{1}, Map.of()));
+        }
+        Path occupied = Files.createFile(frames.getLast().receipt());
+        var error = assertThrows(FileAlreadyExistsException.class, () -> publisher.publishCadenceSeries(frames));
+        assertEquals(occupied.toString(), error.getFile());
+    }
+
     // Serialization happens after preflight but before the staged files are moved.
     // Claim a later destination here to force a real move failure without racing a thread.
     private record ConcurrentWriter(Path destination) {

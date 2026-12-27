@@ -54,7 +54,7 @@ public final class FbzVisualCaptureTool {
         Path outputRoot = arguments.requiredPath("output-root");
         FbzVisualCapturePaths paths = mode.paths(outputRoot, checkpoint, plan.recipe().output());
         FbzVisualCapturePublisher publisher = new FbzVisualCapturePublisher(MAPPER);
-        FbzVisualCapturePublisher.requireFreshOutputs(paths);
+        publisher.checkDestinations(paths, checkpoint, mode.key());
         long rngSeed = arguments.longValue("rng-seed", 0L);
 
         FbzVisualPrebootVerifier.Inputs prebootInputs = new FbzVisualPrebootVerifier.Inputs(
@@ -105,9 +105,6 @@ public final class FbzVisualCaptureTool {
                 "production scene/HUD/fade render",
                 "full framebuffer and native crop readback"));
 
-        Path textureDirectory = outputRoot.resolve("gpu-textures").resolve(checkpoint);
-        Files.createDirectories(textureDirectory.getParent());
-        Files.createDirectory(textureDirectory);
         EncodedImages encoded;
         FbzVisualCaptureReceipt receipt;
         try (HiddenGlCaptureSession session = new HiddenGlCaptureSession(mode)) {
@@ -123,6 +120,7 @@ public final class FbzVisualCaptureTool {
             FbzVisualVisibilityVerifier.verifyState(post.values());
             HiddenGlCaptureSession.CapturedImages images = session.renderAndCapture();
             provenance.put("gpu_sampling_state", session.captureGpuSamplingState());
+            Path textureDirectory = createTextureDirectory(outputRoot, checkpoint);
             Map<String, Object> textures = new java.util.LinkedHashMap<>();
             for (var entry : session.captureGpuTextures().entrySet()) {
                 Path texture = textureDirectory.resolve(entry.getKey());
@@ -153,6 +151,12 @@ public final class FbzVisualCaptureTool {
         }
         publisher.publishAccepted(paths, encoded.fullPng(), encoded.nativeCropPng(), receipt);
         return 0;
+    }
+
+    // Receipts record the exact texture paths. A failed attempt may already have written some.
+    static Path createTextureDirectory(Path outputRoot, String checkpoint) throws IOException {
+        Path parent = Files.createDirectories(outputRoot.resolve("gpu-textures"));
+        return Files.createTempDirectory(parent, checkpoint + "-");
     }
 
     private static void publishCadenceIfPresent(FbzVisualScenarioExecutor.Execution execution,
