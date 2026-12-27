@@ -43,9 +43,13 @@ public class LightningShieldObjectInstance extends ShieldObjectInstance implemen
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        // Obj_LightningShield_Main returns before updating any animation state.
+        AbstractPlayableSprite player = (AbstractPlayableSprite) getPlayer();
+        // Obj_LightningShield_Main (sonic3k.asm:34773-34782) checks invincibility before water.
         if (ShieldAnimationArtLifecycle.elementalAnimationFrozen(player)) return;
+        if (player.isInWater() && player.getShieldObject() == this) {
+            player.removeShield();
+            return;
+        }
         super.update(vIntRunCount, player);
         if (isShieldDestroyed()) return;
         animationLifecycle.ensureArtLoaded(this::loadShieldArt);

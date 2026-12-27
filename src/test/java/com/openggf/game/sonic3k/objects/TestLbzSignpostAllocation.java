@@ -128,6 +128,29 @@ class TestLbzSignpostAllocation {
     }
 
     @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void lastHitMovesBodyAndChainBeforeExplosionAndRelease() {
+        var world = new World("sonic", X - 128, Y - 64);
+        var boss = new LbzMinibossInstance(new ObjectSpawn(
+                X, Y, Sonic3kObjectIds.LBZ_MINIBOSS, 0, 0, false, 0));
+        world.manager.addDynamicObjectAtSlot(boss, ROOT);
+        world.step(1);
+        boss.forceOpenForTest(X, Y);
+        int linkX = boss.getPanelXForTest(0, false);
+        world.player.setCentreX((short) (X + 8));
+        world.player.setCentreY((short) Y);
+        boss.collapseToFinalHit();
+        boss.onPlayerAttack(world.player, null);
+        world.step(1);
+        assertEquals(X + 1, boss.getX());
+        assertEquals(Y - 1, boss.getY());
+        assertEquals(linkX + 1, boss.getPanelXForTest(0, false));
+        var burst = world.manager.activeObjectsOfType(LbzMinibossInstance.ExplosionControl.class).getFirst();
+        assertEquals(X + 1, burst.getX());
+        assertEquals(Y - 1, burst.getY());
+    }
+
+    @Test
     void wallAnchorLivesThroughItsOwnWaitEvenWhenTheBurstCannotSpawn() {
         var world = new World("knuckles", 0x3BC0, 0x932);
         int last = world.manager.getLastDynamicSlotExclusive() - 1;

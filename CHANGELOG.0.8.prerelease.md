@@ -9,6 +9,19 @@ under the matching area heading; see the
 - **Display settings** survive a restart when you also change the object
   slot limit. The debug shortcuts panel no longer grows every frame.
 
+- **Sonic 3 & Knuckles** scatters rings when Eggman's monitor or the
+  Sandopolis golem hits you. Tails can take the hit without dying when
+  he joins Sonic. A Toxomister cloud can drain your last ring and kill
+  you on its next drain, even through a shield.
+- **Hydrocity** lets both players breathe from the same large bubble.
+  Fire and lightning shields survive a dip if you surface before
+  invincibility ends. IceCap spikes fall after shaking and Launch Base
+  flames stay dangerous through their last frame.
+- **Boss fights** keep Hydrocity's blades moving into position and give
+  the Launch Base miniboss its last move before it explodes. Flying
+  Battery's arms and the Sandopolis golem turn left when directly
+  above you.
+
 - **Read errors** when loading a bonus stage or credits demo now reach the
   error screen instead of leaving the game stuck in a fade.
 

@@ -5734,17 +5734,14 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 waterPhysicsActive = true;
                 PlayableSpriteInternalAccess.nativeSpeedWaterEdge(this, true);
 
-                // Fire and Lightning shields dissipate on water entry (s3.asm:34748, 34835)
+                // A live elemental shield checks its owner's water status on its own turn.
                 PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull();
-                if (shield && shieldType != null
-                                && capabilityRules != null && capabilityRules.elementalShieldsEnabled()) {
-                        if (shieldType == ShieldType.FIRE || shieldType == ShieldType.LIGHTNING) {
-                                shield = false;
-                                shieldType = null;
-                                if (shieldObject != null) {
-                                        shieldObject.destroy();
-                                        shieldObject = null;
-                                }
+                if (shield && capabilityRules != null && capabilityRules.elementalShieldsEnabled()
+                                && (shieldType == ShieldType.FIRE || shieldType == ShieldType.LIGHTNING)) {
+                        ObjectManager manager = currentObjectManagerIfAvailable();
+                        if (!isMatchingLiveShield(manager, shieldObject)
+                                        || manager != null && !isObjectManagerLivePowerUp(manager, shieldObject)) {
+                                removeShield();
                         }
                 }
 

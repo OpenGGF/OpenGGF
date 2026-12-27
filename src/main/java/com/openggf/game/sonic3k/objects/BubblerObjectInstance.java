@@ -179,17 +179,20 @@ public class BubblerObjectInstance extends AbstractObjectInstance implements Rew
         x = originalX + WOBBLE_DATA[wobbleIndex];
 
         if (inhalable) {
-            if (player != null && tryCollect(player)) {
-                startBurst();
-                return;
-            }
+            // sub_2FBA8 (sonic3k.asm:64719-64722) still checks P2 after a P1 pickup.
+            boolean collected = player != null && tryCollect(player);
             for (PlayableEntity participant : services().playerQuery().playersFor(PLAYER_PARTICIPATION)) {
                 if (participant != player
                         && participant instanceof AbstractPlayableSprite sprite
                         && tryCollect(sprite)) {
-                    startBurst();
-                    return;
+                    collected = true;
                 }
+            }
+            if (collected) {
+                consumed = true;
+                inhalable = false;
+                startBurst();
+                return;
             }
         }
 
@@ -307,8 +310,6 @@ public class BubblerObjectInstance extends AbstractObjectInstance implements Rew
             }
         }
         services().playSfx(Sonic3kSfx.BUBBLE.id);
-        consumed = true;
-        inhalable = false;
         return true;
     }
 

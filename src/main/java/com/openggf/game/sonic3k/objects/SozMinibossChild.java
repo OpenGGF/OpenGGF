@@ -48,7 +48,7 @@ final class SozMinibossChild extends SozMinibossSprite implements RewindRecreata
             x=owner.getX()+(index==0?(owner.flip?12:-12):0);y=owner.getY()+(index==0?-28:0);flip=owner.flip;
             if(routine==0){frame=0x1A;collision=index==0?0:0xA8;routine=index==0?4:2;}
             else if(routine==4){if(owner.vulnerable()){routine=6;collision=0xD7;collisionProperty=0;}}
-            else if(routine==6){processTouch();}
+            else if(routine==6){processTouch(vIntRunCount);}
             else if(routine==8 && animateRaw()){frame=0x1A;owner.headRecovered();routine=4;collision=0;}
         }else if(kind==PART){
             if(routine==0)routine=2;
@@ -82,14 +82,22 @@ final class SozMinibossChild extends SozMinibossSprite implements RewindRecreata
         }
         updateDynamicSpawn(x,y);
     }
-    private void processTouch(){
-        int property=collisionProperty;collisionProperty=0;if(property==0)return;
-        PlayableEntity entity=property==1?services().playerQuery().mainPlayerOrNull():services().playerQuery().nativeP2OrNull();
+    private void processTouch(int vIntRunCount) {
+        if (collisionProperty == 0) return;
+        // Check_PlayerCollision / word_85890 (sonic3k.asm:180000-180020)
+        // assigns simultaneous contact to P2, who bypasses the ring bank.
+        boolean sidekick = (collisionProperty & 2) != 0;
+        collisionProperty = 0;
+        PlayableEntity entity = sidekick ? services().playerQuery().nativeP2OrNull()
+                : services().playerQuery().mainPlayerOrNull();
         if(!(entity instanceof AbstractPlayableSprite player))return;
         if(attacks(player)){
             player.setXSpeed((short)-player.getXSpeed());player.setYSpeed((short)-player.getYSpeed());player.setGSpeed((short)-player.getGSpeed());
             routine=8;script=0x77495;owner.hitBy(player);
-        }else if(!player.getInvulnerable())player.applyHurtOrDeath(x,DamageCause.NORMAL,player.getRingCount()>0);
+        } else if (!player.getInvulnerable()) {
+            // loc_76FA6 (sonic3k.asm:158384-158391) calls HurtCharacter_Directly.
+            S3kSolidContactDamage.hurtDirectly(services(), player, x, DamageCause.NORMAL, vIntRunCount, sidekick);
+        }
     }
     private boolean attacks(AbstractPlayableSprite player){
         if(player.isSuperSonic() || player.getInvincibleFrames()>0 || player.getAnimationId()==9 || player.getAnimationId()==2)return true;

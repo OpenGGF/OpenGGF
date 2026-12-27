@@ -42,9 +42,13 @@ public class FireShieldObjectInstance extends ShieldObjectInstance implements Ca
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-        // Obj_FireShield_Main returns before updating any animation state.
+        AbstractPlayableSprite player = (AbstractPlayableSprite) getPlayer();
+        // Obj_FireShield_Main (sonic3k.asm:34690-34699) checks invincibility before water.
         if (ShieldAnimationArtLifecycle.elementalAnimationFrozen(player)) return;
+        if (player.isInWater() && player.getShieldObject() == this) {
+            player.removeShield();
+            return;
+        }
         super.update(vIntRunCount, player);
         if (isShieldDestroyed()) return;
         animationLifecycle.ensureArtLoaded(this::loadShieldArt);

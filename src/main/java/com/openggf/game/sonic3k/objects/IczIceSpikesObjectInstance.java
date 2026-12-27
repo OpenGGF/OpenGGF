@@ -10,6 +10,8 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectServices;
@@ -84,6 +86,9 @@ public class IczIceSpikesObjectInstance extends AbstractObjectInstance
     private int y;
     private Phase phase;
     private int waitTimer;
+    private final SubpixelMotion.State fall = new SubpixelMotion.State(0, 0, 0, 0, 0, 0);
+    private boolean activePass;
+    private boolean placeholderVisible;
     private boolean childSpawned;
     private SpikeHurtChild hurtChild;
 
@@ -96,7 +101,7 @@ public class IczIceSpikesObjectInstance extends AbstractObjectInstance
         this.originalY = spawn.y();
         this.x = originalX;
         this.y = originalY;
-        this.phase = subtypeZero ? Phase.SOLID_BASE : Phase.WAIT_FOR_PLAYER;
+        this.phase = subtypeZero ? Phase.SOLID_BASE : Phase.PLACEHOLDER;
     }
 
     @Override
@@ -112,7 +117,14 @@ public class IczIceSpikesObjectInstance extends AbstractObjectInstance
         }
 
         switch (phase) {
+            // Obj_WaitOffscreen (sonic3k.asm:180362-180393) returns on release.
+            case PLACEHOLDER -> phase = Phase.OFFSCREEN;
+            case OFFSCREEN -> {
+                if (placeholderVisible) phase = Phase.SETUP;
+            }
+            case SETUP -> phase = Phase.WAIT_FOR_PLAYER;
             case WAIT_FOR_PLAYER -> {
+                activePass = true;
                 if (nearestPlayerWithinArmDistance(player)) {
                     phase = Phase.SHAKING;
                     waitTimer = SHAKE_TIMER_INITIAL;
@@ -124,12 +136,23 @@ public class IczIceSpikesObjectInstance extends AbstractObjectInstance
                 x = (x + delta) & 0xFFFF;
                 waitTimer--;
                 if (waitTimer < 0) {
+                    fall.x = x;
+                    fall.y = y;
                     phase = Phase.MOVE_TOUCH;
                 }
             }
-            case MOVE_TOUCH, SOLID_BASE -> {
-                // MoveTouchChkDel runs MoveSprite; this object has no ROM velocity writes.
+            case MOVE_TOUCH -> {
+                // MoveTouchChkDel (sonic3k.asm:179802-179804) uses MoveSprite, then checks XY.
+                SubpixelMotion.moveSprite(fall, SubpixelMotion.S3K_GRAVITY);
+                y = fall.y & 0xFFFF;
+                // Sprite_CheckDeleteTouchXY (sonic3k.asm:179123-179135).
+                if (!isInRangeAt(x) || ((y - cameraTop() + 0x80) & 0xFFFF) > 0x200) {
+                    phase = Phase.DELETE;
+                    activePass = false;
+                }
             }
+            case DELETE -> ObjectLifetimeOps.deleteNoRespawn(this);
+            case SOLID_BASE -> { }
         }
     }
 
@@ -145,6 +168,24 @@ public class IczIceSpikesObjectInstance extends AbstractObjectInstance
                 () -> player,
                 () -> serviceQuery != null ? serviceQuery.sidekicks() : List.of());
         return query.nearestByRomX(PLAYER_PARTICIPATION, x).distance();
+    }
+
+    @Override
+    public void refreshPostCameraRenderState() {
+        if (phase == Phase.OFFSCREEN) {
+            placeholderVisible = isWithinRenderSpriteBounds(0x20, 0x20);
+        }
+    }
+
+    @Override
+    public boolean isPersistent() {
+        // Go_Delete_Sprite (sonic3k.asm:179227-179230) retains the slot until next pass.
+        return phase == Phase.DELETE;
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return subtypeZero || activePass;
     }
 
     private void spawnHurtChildOnce() {
@@ -178,7 +219,7 @@ public class IczIceSpikesObjectInstance extends AbstractObjectInstance
 
     @Override
     public int getCollisionFlags() {
-        if (isDestroyed() || subtypeZero) {
+        if (isDestroyed() || subtypeZero || !activePass) {
             return 0;
         }
         return FALLING_COLLISION_FLAGS;
@@ -211,6 +252,7 @@ public class IczIceSpikesObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        if (!subtypeZero && !activePass) return;
         PatternSpriteRenderer renderer = getRenderer(ART_KEY);
         if (renderer != null) {
             renderer.drawFrameIndex(MAPPING_FRAME, x, y, hFlip, vFlip, PALETTE_LINE);
@@ -250,6 +292,10 @@ public class IczIceSpikesObjectInstance extends AbstractObjectInstance
     }
 
     private enum Phase {
+        PLACEHOLDER,
+        OFFSCREEN,
+        SETUP,
+        DELETE,
         SOLID_BASE,
         WAIT_FOR_PLAYER,
         SHAKING,

@@ -136,6 +136,58 @@ class TestCarriedShieldCameraInitialization {
     }
 
     @Test
+    void elementalShieldsCheckWaterWhenInvincibilityEnds() {
+        for (var type : List.of(ShieldType.FIRE, ShieldType.LIGHTNING)) {
+            player.setInWater(false);
+            player.setAnimationId(0);
+            player.setInvincibleFrames(8);
+            player.giveShield(type);
+            var shield = assertInstanceOf(com.openggf.level.objects.ShieldObjectInstance.class,
+                    player.getShieldObject());
+            player.updateWaterState(player.getCentreY() - 1);
+            assertTrue(player.isInWater());
+            shield.update(1, player);
+            assertSame(shield, player.getShieldObject());
+            player.setInvincibleFrames(0);
+            player.setSuperSonic(true);
+            shield.update(2, player);
+            assertTrue(player.hasShield());
+            player.setSuperSonic(false);
+            shield.update(3, player);
+            assertFalse(player.hasShield());
+            assertTrue(shield.isDestroyed());
+        }
+    }
+
+    @Test
+    void waterEntryCannotDelegateToAnEvictedShield() {
+        player.giveShield(ShieldType.FIRE);
+        objectManager.resetForSynchronousActTransition(0);
+        player.updateWaterState(player.getCentreY() - 1);
+        assertTrue(player.isInWater());
+        assertFalse(player.hasShield());
+    }
+
+    @Test
+    void shortInvincibleSwimKeepsTheShieldAfterSurfacing() {
+        for (var type : List.of(ShieldType.FIRE, ShieldType.LIGHTNING)) {
+            player.setAnimationId(0);
+            player.setInvincibleFrames(8);
+            player.giveShield(type);
+            var shield = assertInstanceOf(com.openggf.level.objects.ShieldObjectInstance.class,
+                    player.getShieldObject());
+            player.updateWaterState(player.getCentreY() - 1);
+            shield.update(1, player);
+            player.updateWaterState(player.getCentreY() + 1);
+            player.setInvincibleFrames(0);
+            shield.update(2, player);
+            assertFalse(player.isInWater());
+            assertSame(shield, player.getShieldObject());
+            assertEquals(type, player.getShieldType());
+        }
+    }
+
+    @Test
     void continuationCarryShieldSurvivesSynchronousResetAndInitCamera() {
         level.writeCurrentZone(0x16);
         level.writeCurrentAct(0);
