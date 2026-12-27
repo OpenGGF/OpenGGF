@@ -33,12 +33,14 @@ Origin: citation-audit task, 2026-10-09 (feature/ai-disasm-citation-check).
 """
 import argparse
 import collections
+import functools
 import json
 import os
 import re
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 DEFAULT_SCAN = ('src/main/java', 'src/test/java', 'docs', '.agents', '.claude', 'tools')
@@ -77,6 +79,48 @@ def run(args, cwd=None, check=True, env=None):
     return p
 
 
+@contextmanager
+def blob_reader(root, env=None):
+    """One Git process, one blob in flight. Only object IDs or parsed assembly paths go on stdin."""
+    with subprocess.Popen(['git', 'cat-file', '--batch'], cwd=root, env=env,
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+        def read(spec):
+            if '\n' in spec:
+                raise ValueError('Unexpected newline in Git object name')
+            proc.stdin.write(os.fsencode(spec) + b'\n')
+            proc.stdin.flush()
+            header = proc.stdout.readline()
+            if header == os.fsencode(spec) + b' missing\n':
+                return None
+            _, kind, size = header.split()
+            if kind != b'blob':
+                raise ValueError(f'Expected a blob for {spec}')
+            content = proc.stdout.read(int(size))
+            if proc.stdout.read(1) != b'\n':
+                raise ValueError(f'Truncated Git blob for {spec}')
+            return content
+
+        yield read
+        proc.stdin.close()
+        if proc.wait():
+            raise subprocess.CalledProcessError(proc.returncode, proc.args)
+
+
+def labelled_lines(content):
+    if content is None:
+        return None, None
+    text = content.splitlines()
+    labels = {}
+    for i, t in enumerate(text, 1):
+        m = LABEL_DEF.match(t)
+        if m:
+            labels.setdefault(m.group(1), i)
+            alias = ADDR_ALIAS.search(t)
+            if alias:
+                labels.setdefault(alias.group(1), i)
+    return text, labels
+
+
 class Superproject:
     def __init__(self, root):
         self.root = Path(run(['git', 'rev-parse', '--show-toplevel'], cwd=root).stdout.strip())
@@ -93,6 +137,7 @@ class Superproject:
                 out[name] = Disasm(self, name, path)
         return out
 
+    @functools.cached_property
     def main_worktree(self):
         p = run(['git', 'worktree', 'list', '--porcelain'], cwd=self.root)
         first = p.stdout.split('\n', 1)[0]
@@ -134,7 +179,7 @@ class Disasm:
         if self._gitdir is None:
             env = os.environ.get('OPENGGF_' + self.name.upper() + '_GIT')
             candidates = [Path(env)] if env else []
-            candidates += [self.sp.root / self.path, self.sp.main_worktree() / self.path]
+            candidates += [self.sp.root / self.path, self.sp.main_worktree / self.path]
             common = Path(run(['git', 'rev-parse', '--git-common-dir'], cwd=self.sp.root).stdout.strip())
             if not common.is_absolute():
                 common = self.sp.root / common
@@ -189,19 +234,7 @@ class Disasm:
         key = (rev, rel)
         if key not in self._files:
             p = self.git('show', f'{rev}:{rel}', check=False)
-            if p.returncode:
-                self._files[key] = (None, None)
-            else:
-                text = p.stdout.splitlines()
-                labels = {}
-                for i, t in enumerate(text, 1):
-                    m = LABEL_DEF.match(t)
-                    if m:
-                        labels.setdefault(m.group(1), i)
-                        alias = ADDR_ALIAS.search(t)
-                        if alias:
-                            labels.setdefault(alias.group(1), i)
-                self._files[key] = (text, labels)
+            self._files[key] = labelled_lines(None if p.returncode else p.stdout)
         self._files.move_to_end(key)
         # History contains large monolithic files; bound the per-revision cache.
         while len(self._files) > 8:
@@ -233,9 +266,10 @@ Citation = collections.namedtuple('Citation', 'file line spans sub rel a b kind 
 # spans: [(start, end)] character spans of the number(s) a and b in the source line
 
 
+@functools.lru_cache(maxsize=128)
 def game_hint(path):
     low = path.lower()
-    return [s for s, hints in GAME_HINTS.items() if any(h in low for h in hints)]
+    return tuple(s for s, hints in GAME_HINTS.items() if any(h in low for h in hints))
 
 
 class Resolver:
@@ -248,13 +282,30 @@ class Resolver:
     def __init__(self, sp, revs):
         self.sp, self.revs, self.cache = sp, revs, {}
 
-    def _hits(self, p, pred):
-        return [(name, f) for name, d in self.sp.subs.items() if self.revs.get(name)
-                for f in d.tree(self.revs[name]) if pred(f)]
+    @functools.cached_property
+    def _paths(self):
+        """Index each suffix at a directory boundary, and S1 names at word boundaries."""
+        exact, folded, partial = {}, {}, {}
+        for name, d in self.sp.subs.items():
+            if not self.revs.get(name):
+                continue
+            for path in d.tree(self.revs[name]):
+                if not path.lower().endswith('.asm'):
+                    continue
+                item = (name, path)
+                parts = path.split('/')
+                for i in range(len(parts)):
+                    suffix = '/'.join(parts[i:])
+                    exact.setdefault(suffix, []).append(item)
+                    folded.setdefault(suffix.lower(), []).append(item)
+                for i, ch in enumerate(parts[-1]):
+                    if ch == ' ':
+                        partial.setdefault(parts[-1][i + 1:], []).append(item)
+        return exact, folded, partial
 
     def __call__(self, cited, source, loose=True):
         """loose: also accept S1 "NN Name.asm" partial names and case-insensitive names."""
-        key = (cited, tuple(game_hint(source)), loose)
+        key = (cited, game_hint(source), loose)
         if key in self.cache:
             return self.cache[key]
         p = cited.replace('\\', '/').lstrip('./')
@@ -265,13 +316,14 @@ class Resolver:
             result = (m.group(1), m.group(2))
         else:
             p = p.lstrip(', ')
-            partial = (lambda f: '/' not in p and f.rsplit('/', 1)[-1].endswith(' ' + p))
-            hits = self._hits(p, lambda f: f == p or f.endswith('/' + p) or (loose and partial(f)))
-            if not loose and self._hits(p, partial):
+            paths, folded, partial = self._paths
+            hits = paths.get(p, [])
+            if loose:
+                hits = hits + partial.get(p, [])
+            elif p in partial:
                 hits = []   # a shortened name that also ends another file's name is ambiguous
             if not hits and loose:
-                low = p.lower()
-                hits = self._hits(p, lambda f: f.lower() == low or f.lower().endswith('/' + low))
+                hits = folded.get(p.lower(), [])
             if len({h[0] for h in hits}) > 1:
                 hinted = [h for h in hits if h[0] in game_hint(source)]
                 hits = hinted or hits
@@ -299,10 +351,12 @@ def parse_file(source, content, resolve):
     out, context = [], None
     markdown = source.endswith('.md')
     for n, text in enumerate(content.splitlines(), 1):
-        taken = []
         if markdown and text.startswith('#'):
             context = None   # a bare :N-M inherits its file only within one Markdown section
-        for m in LISTING.finditer(text):
+        if '.asm' not in text and '.lst' not in text and not (context and ':' in text):
+            continue
+        taken = []
+        for m in (LISTING.finditer(text) if '.lst' in text else ()):
             if is_comment_context(source, text, m.start()):
                 out.append(Citation(source, n, [], None, m.group(0), 0, 0, 'generated', [], text))
         for m in (ASM_AT.finditer(text) if '.asm' in text else ()):
@@ -381,8 +435,8 @@ def scan(sp, revs, scan_paths):
             raw = (sp.root / f).read_bytes()
         except OSError:
             continue
-        content = raw.decode('utf-8', errors='replace')
-        if ':' not in content and 'line' not in content:
+        # A bare line number is meaningful only after an explicit .asm citation.
+        if b'.asm' not in raw and b'.lst' not in raw:
             continue
         cites.extend(parse_protected(f, raw, resolve, protected.get(f, 0)))
     return cites
@@ -418,7 +472,7 @@ def reference_revs(sp, rev_arg, need_objects=True):
 HARD = ('missing-file', 'out-of-range')
 
 
-def classify(sp, revs, c):
+def classify(sp, revs, c, source=None, *, suggest_renames=True):
     """Status of one citation at the reference revisions, with a detail string.
 
     ok            a named label sits in or just before the cited range
@@ -439,12 +493,12 @@ def classify(sp, revs, c):
     if c.sub not in revs:
         return 'no-reference', f'{c.sub} has no reference revision'
     d = sp.subs[c.sub]
-    lines, labels = d.lines(revs[c.sub], c.rel)
+    lines, labels = source if source is not None else d.lines(revs[c.sub], c.rel)
     bad_range = lines is not None and (c.a < 1 or c.a > c.b or c.b > len(lines))
     if c.kind == 'bare' and (lines is None or bad_range):
         return 'unverifiable', f'bare citation; {c.rel} (inherited) does not fit'
     if lines is None:
-        new = d.renamed_to(c.rel, revs[c.sub])
+        new = d.renamed_to(c.rel, revs[c.sub]) if suggest_renames else None
         return 'missing-file', f'{c.sub}/{c.rel} absent at {revs[c.sub][:12]}' + (f'; renamed to {new!r}' if new else '')
     if bad_range:
         return 'out-of-range', f'{c.a}-{c.b} outside 1-{len(lines)}'
@@ -454,6 +508,26 @@ def classify(sp, revs, c):
     if status == 'mismatch':
         return 'stale', f'{label} is at line {at}'
     return 'unverifiable', ''
+
+
+def classify_all(sp, revs, cites, *, suggest_renames=False):
+    """Read each cited file once and restore source order for reporting and repair."""
+    groups = collections.defaultdict(dict)
+    results = [None] * len(cites)
+    for index, c in enumerate(cites):
+        if c.kind in ('historic', 'generated') or c.sub not in revs:
+            results[index] = classify(sp, revs, c)
+        else:
+            groups[c.sub].setdefault(c.rel, []).append(index)
+    for sub, paths in groups.items():
+        d = sp.subs[sub]
+        with blob_reader(d.gitdir(), d.env) as read:
+            for path, indices in paths.items():
+                raw = read(f'{revs[sub]}:{path}')
+                source = labelled_lines(raw.decode('utf-8', errors='replace') if raw is not None else None)
+                for index in indices:
+                    results[index] = classify(sp, revs, cites[index], source, suggest_renames=suggest_renames)
+    return results
 
 
 def cmd_check(args):
@@ -469,8 +543,7 @@ def cmd_check(args):
                       f'line numbers you read locally will not match this check', file=sys.stderr)
     cites = scan(sp, revs, args.paths or DEFAULT_SCAN)
     findings, counts = [], collections.Counter()
-    for c in cites:
-        status, detail = classify(sp, revs, c)
+    for c, (status, detail) in zip(cites, classify_all(sp, revs, cites, suggest_renames=True)):
         counts[status] += 1
         if status in HARD or status == 'stale' or (args.verbose and status in ('unresolved-file', 'generated')):
             findings.append((status, c, detail))
@@ -631,8 +704,8 @@ def cmd_repair(args):
     for problem in problems:
         print('warning:', problem, file=sys.stderr)
     counts, groups = collections.Counter(), collections.defaultdict(list)
-    for c in scan(sp, revs, args.paths or DEFAULT_SCAN):
-        status, _ = classify(sp, revs, c)
+    cites = scan(sp, revs, args.paths or DEFAULT_SCAN)
+    for c, (status, _) in zip(cites, classify_all(sp, revs, cites)):
         if status == 'historic':
             counts['protected-history'] += 1
         elif status in ('stale', 'out-of-range'):
@@ -706,25 +779,58 @@ def cmd_repair(args):
     return 1 if args.strict and (left or problems) else 0
 
 
+def staged_sources(root):
+    """Pair HEAD and index blobs by ID, including paths that contain tabs or newlines."""
+    raw = subprocess.check_output(['git', 'diff', '--cached', '--raw', '-z', '--no-abbrev',
+                                   '--diff-filter=AMT', '--no-renames'], cwd=root)
+    entries = iter(raw.split(b'\0'))
+    with blob_reader(root) as read:
+        for header in entries:
+            if not header:
+                break
+            path = os.fsdecode(next(entries))
+            if not path.endswith(SCAN_SUFFIXES) or path.startswith(SKIP_PREFIXES):
+                continue
+            old_mode, new_mode, before, after, _ = header[1:].decode('ascii').split()
+            if new_mode == '160000' or before == after:
+                continue
+            new = read(after)
+            if new is None:
+                raise ValueError(f'Cannot read staged blob for {path}')
+            # Bare citations require a preceding .asm. Listings never count as
+            # stale or out of range, so this file cannot increase its count.
+            if b'.asm' not in new:
+                continue
+            old = b'' if old_mode in ('000000', '160000') else read(before)
+            if old is None:
+                raise ValueError(f'Cannot read HEAD blob for {path}')
+            yield path, old, new
+
+
 def cmd_check_staged(args):
-    sp = Superproject(args.repo)
-    paths = run(['git', 'diff', '--cached', '--name-only', '-z', '--diff-filter=ACMRT',
-                 '--no-renames'], cwd=sp.root).stdout.split('\0')
-    paths = [f for f in paths if f.endswith(SCAN_SUFFIXES) and not f.startswith(SKIP_PREFIXES)]
-    # No history walk or whole-tree scan in a commit hook.
-    if not paths:
+    root = run(['git', 'rev-parse', '--show-toplevel'], cwd=args.repo).stdout.strip()
+    spans, cites = [], []
+    resolve = None
+    for path, old, new in staged_sources(root):
+        if resolve is None:
+            sp = Superproject(root)
+            revs, problems = reference_revs(sp, {})
+            resolve, protected = Resolver(sp, revs), protected_prefixes(sp.root)
+        start = len(cites)
+        cites.extend(parse_protected(path, old, resolve, protected.get(path, 0)))
+        middle = len(cites)
+        cites.extend(parse_protected(path, new, resolve, protected.get(path, 0)))
+        spans.append((path, start, middle, len(cites)))
+    if not spans:
         return 0
-    revs, problems = reference_revs(sp, {})
-    resolve, protected = Resolver(sp, revs), protected_prefixes(sp.root)
+    # Share the pinned file reads across both sides, keeping a separate budget
+    # per path. Only the full check needs rename suggestions from Git history.
+    invalid = [status in ('stale', 'out-of-range') for status, _ in classify_all(sp, revs, cites)]
     failures = []
-    for path in paths:
-        counts = []
-        for ref in ('HEAD:', ':'):
-            p = subprocess.run(['git', 'show', ref + path], cwd=sp.root, capture_output=True)
-            cites = parse_protected(path, p.stdout, resolve, protected.get(path, 0))
-            counts.append(sum(classify(sp, revs, c)[0] in ('stale', 'out-of-range') for c in cites))
-        if counts[1] > counts[0]:
-            failures.append(f'{path}: stale/out-of-range citations increased {counts[0]} -> {counts[1]}; '
+    for path, start, middle, end in spans:
+        before, after = sum(invalid[start:middle]), sum(invalid[middle:end])
+        if after > before:
+            failures.append(f'{path}: stale/out-of-range citations increased {before} -> {after}; '
                             'cite the pinned disassembly (check/repair for details)')
     for problem in problems:
         print('warning: citation guard:', problem, file=sys.stderr)

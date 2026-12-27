@@ -194,6 +194,9 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Disassembly citation checks** index file names once per scan and read
+  references in batches. The commit hook reads the staged files first and
+  only opens the disassemblies when a file can introduce a stale citation.
 - **Rewind checks** now report 228 object types whose cited tests no longer
   demonstrate a restore. The sweep lists these separately from isolated checks
   and the 38 remaining graph test references.
