@@ -54,4 +54,21 @@ class TestOozBossCycle {
         }
         throw new AssertionError("Gun never fired");
     }
+
+    @Test
+    void podAlternatesThenReactsToDamage() {
+        var boss = new Sonic2OOZBossInstance(new ObjectSpawn(
+                0x2940, 0x2D0, Sonic2ObjectIds.OOZ_BOSS, 0, 0, false, 0));
+        boss.setServices(new TestObjectServices());
+        int tick = 0;
+        while (boss.getState().routineSecondary != 4 && tick < 200) boss.update(++tick, null);
+        assertEquals(4, boss.getState().routineSecondary);
+        for (int wait = 1; wait <= 80; wait++) {
+            boss.update(++tick, null);
+            assertEquals(wait >= 40 && wait < 80 ? 9 : 8, boss.getMainFrameForTesting());
+        }
+        boss.onPlayerAttack(null, null);
+        boss.update(++tick, null);
+        assertEquals(0x0A, boss.getMainFrameForTesting());
+    }
 }

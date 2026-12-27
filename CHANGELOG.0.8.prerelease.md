@@ -59,6 +59,7 @@ under the matching area heading; see the
 - **Oil Ocean in Sonic 2** stops the laser wave after eight sections.
   Each section keeps its final picture for one more tick.
   The laser aims from the original height before the hover offset.
+  The pod animates while waiting and reacts to damage.
 - **Team icons:** Game Setup shows Sonic's icon again when your Sonic 1 cartridge is
   the first release (REV00). Sonic CD's icon, and borrowing CD Sonic, no longer
   wait for the whole disc to be checked again once it has passed.

@@ -260,8 +260,11 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
             alignMainVehicleChild();
             bossCountdown--;
             if (bossCountdown >= 0) {
+                // byte_3371E (s2.asm:69127-69129) holds each expression for four ten-tick entries.
+                mainFrame = 8 + (((MAIN_WAIT_TIME - bossCountdown) / 40) & 1);
                 return;
             }
+            mainFrame = 8;
         }
         state.routineSecondary = MAIN_DIVE;
         state.yVel = -0x40;
@@ -876,6 +879,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
     @Override
     protected void onHitTaken(int remainingHits) {
         status |= STATUS_HIT;
+        mainFrame = 0x0A; // byte_3374D (s2.asm:69138-69139)
     }
 
     @Override
