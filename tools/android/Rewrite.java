@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -759,6 +760,9 @@ class Rewrite {
         }
         try (var input = new ZipFile(args[0]);
              var output = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(Path.of(args[2]))))) {
+            // PackageRecords reads this temporary engine archive next and
+            // compresses the deliverable. Keep the separate --mod path intact.
+            output.setLevel(Deflater.NO_COMPRESSION);
             Hierarchy hierarchy = new Hierarchy(input);
             Path helper = Path.of(args[1]);
             var replacements = new Replacements(type -> {

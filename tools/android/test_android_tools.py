@@ -13,7 +13,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-from zipfile import ZipFile
+from zipfile import ZIP_STORED, ZipFile
 
 import android_mods
 import check_portability
@@ -95,6 +95,7 @@ class PackagingTest(unittest.TestCase):
             classpath = os.pathsep.join(map(str, [library, work / "lwjgl-1.jar", work / "netty-all.jar", another]))
             merge(classes, runtime_jars(classpath), work / "merged.jar")
             with ZipFile(work / "merged.jar") as archive:
+                self.assertTrue(all(entry.compress_type == ZIP_STORED for entry in archive.infolist()))
                 self.assertEqual(set(archive.namelist()), {
                     "engine.properties", "library.properties", "META-INF/services/example.Plugin"})
                 self.assertEqual(archive.read("META-INF/services/example.Plugin"),
