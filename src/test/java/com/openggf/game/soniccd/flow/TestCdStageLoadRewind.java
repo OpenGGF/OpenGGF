@@ -8,7 +8,15 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.rewind.RewindController;
+import com.openggf.game.rewind.RewindRegistry;
+import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.backupram.CdBackupRam;
+import com.openggf.game.soniccd.backupram.CdBackupRamHost;
+import com.openggf.game.soniccd.backupram.CdSaveRecord;
+import com.openggf.game.soniccd.backupram.CdSaveVariables;
+import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
@@ -17,8 +25,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_F10;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
@@ -41,6 +51,51 @@ class TestCdStageLoadRewind {
     @AfterEach
     void resetEnvironment() {
         TestEnvironment.resetAll();
+    }
+
+    @Test
+    void sceneRewindFollowsTheCurrentBackupRamAcrossReplacement() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue())) {
+            var scenes = new CdSceneCoordinator(() -> disc);
+            var rewind = new RewindRegistry();
+            rewind.register(scenes.rewindAdapter());
+            var directLoad = rewind.capture();
+            rewind.restore(directLoad);
+            scenes.attachBackupRamHost(CdBackupRamHost.SESSION, 0); // Neither operation opened the flow.
+
+            var flow = scenes.flow();
+            var first = flow.backupRam();
+            var initial = first.readVariables();
+            var shared = first.rewindAdapter().capture();
+            var before = rewind.capture();
+            flow.setTitleFlags(initial.titleFlags() ^ 1);
+            var after = rewind.capture();
+            var progress = new CdSaveVariables(0x0309, 7, 0x70, 9, 0, 2, 7);
+            first.writeVariables(progress);
+            rewind.restore(directLoad);
+            assertEquals(progress, first.readVariables());
+            rewind.restore(after);
+            assertSame(shared, first.rewindAdapter().capture());
+            assertEquals(initial.titleFlags() ^ 1, flow.titleFlags());
+
+            var replacement = CdBackupRam.open(first.readSave().encode(), CdBackupRamHost.SESSION, 128 * 1024);
+            flow.attachBackupRam(replacement);
+            first.writeVariables(progress);
+            var other = new CdSaveVariables(0x040C, 0x0F, 0x70, 12, 0, 3, 0x1F);
+            replacement.writeVariables(other);
+            assertTrue(replacement.cartridge().write(CdSaveRecord.FILE_NAME, 0, CdSaveRecord.FILE_BLOCKS,
+                    replacement.readSave().encode()));
+            byte[] cartridge = replacement.cartridge().image();
+            var replaced = rewind.capture();
+            rewind.restore(before);
+            assertEquals(initial.titleFlags(), flow.titleFlags());
+            assertEquals(initial, replacement.readVariables());
+            assertEquals(progress, first.readVariables(), "the old owner must remain detached");
+            assertArrayEquals(cartridge, replacement.cartridge().image());
+            assertArrayEquals(cartridge, replacement.rewindAdapter().capture().cartridge());
+            rewind.restore(replaced);
+            assertEquals(other, replacement.readVariables());
+        }
     }
 
     @Test

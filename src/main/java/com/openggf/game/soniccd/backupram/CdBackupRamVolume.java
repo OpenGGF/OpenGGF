@@ -83,6 +83,12 @@ public final class CdBackupRamVolume {
 
     public byte[] image() { return bytes.clone(); }
 
+    /** Let the snapshot constructor copy each device once without exposing the live buffers. */
+    static CdBackupRam.Snapshot snapshot(CdBackupRamVolume internal, CdBackupRamVolume cartridge,
+                                         boolean saveDisabled, byte[] temp) {
+        return new CdBackupRam.Snapshot(internal.bytes, cartridge == null ? null : cartridge.bytes, saveDisabled, temp);
+    }
+
     public int version() { return version; }
 
     public void restore(byte[] image) {

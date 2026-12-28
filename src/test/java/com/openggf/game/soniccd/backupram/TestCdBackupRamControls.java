@@ -5,12 +5,82 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestCdBackupRamControls {
+
+    @Test
+    void sharedHistoryOwnsItsImagesAndTemporaryBuffer() {
+        var initial = new byte[CdSaveRecord.FILE_BYTES];
+        var ram = CdBackupRam.open(initial, CdBackupRamHost.SESSION, 128 * 1024);
+        assertEquals(CdBackupRam.Init.READY, ram.initialize());
+        byte[] expectedInternal = ram.internal().image();
+        byte[] expectedCart = ram.cartridge().image();
+        var captured = ram.rewindAdapter().capture();
+        byte[] internal = captured.internal();
+        byte[] cartridge = captured.cartridge();
+        byte[] temp = captured.temp();
+        var supplied = new CdBackupRam.Snapshot(internal, cartridge, false, temp);
+
+        // These are both accessor results and constructor inputs. Neither path may expose history.
+        internal[0] ^= 1;
+        cartridge[0] ^= 1;
+        temp[0] ^= 1;
+        assertSame(captured, ram.rewindAdapter().capture());
+        for (var snapshot : List.of(captured, supplied)) {
+            assertArrayEquals(expectedInternal, snapshot.internal());
+            assertArrayEquals(expectedCart, snapshot.cartridge());
+            assertArrayEquals(initial, snapshot.temp());
+        }
+    }
+
+    @Test
+    void deviceWritesAndRewoundBranchesKeepIndependentImages() {
+        var host = new CdBackupRamHost() {
+            int loads, writes;
+            @Override public Optional<Images> load() { loads++; return Optional.empty(); }
+            @Override public void commit(Images images) { writes++; }
+        };
+        var ram = CdBackupRam.open(new byte[CdSaveRecord.FILE_BYTES], host, 128 * 1024);
+        assertEquals(CdBackupRam.Init.READY, ram.initialize());
+        var start = ram.rewindAdapter().capture();
+        var progress = new CdSaveVariables(0x0309, 7, 0x70, 9, 0, 2, 7);
+        ram.writeVariables(progress);
+        var saved = ram.rewindAdapter().capture();
+        assertNotSame(start, saved);
+
+        // The cartridge version changes before the manager reports the edit to the host.
+        int beforeCopy = host.writes;
+        assertTrue(ram.cartridge().write(CdSaveRecord.FILE_NAME, 0, CdSaveRecord.FILE_BLOCKS,
+                ram.readSave().encode()));
+        var copied = ram.rewindAdapter().capture();
+        assertNotSame(saved, copied);
+        assertEquals(beforeCopy, host.writes);
+        ram.deviceChanged();
+        int writes = host.writes;
+        assertEquals(beforeCopy + 1, writes);
+
+        ram.rewindAdapter().restore(saved);
+        assertSame(saved, ram.rewindAdapter().capture());
+        assertTrue(ram.cartridge().directory().isEmpty());
+        ram.deviceChanged();
+        assertEquals(writes, host.writes);
+        var branch = new CdSaveVariables(0x040C, 0x0F, 0x70, 12, 0, 3, 0x1F);
+        ram.writeVariables(branch);
+        assertEquals(writes + 1, host.writes);
+        assertEquals(branch, ram.readVariables());
+
+        ram.rewindAdapter().restore(copied);
+        assertEquals(progress, ram.readVariables());
+        assertArrayEquals(ram.readSave().encode(), ram.cartridge().read(CdSaveRecord.FILE_NAME).orElseThrow());
+        ram.deviceChanged();
+        assertEquals(writes + 1, host.writes);
+        assertEquals(1, host.loads);
+    }
 
     @Test
     void ramDataResetOnUnavailableHostResetsTemporaryProgressWithoutWritingHost() {
@@ -26,14 +96,21 @@ class TestCdBackupRamControls {
         assertEquals(CdBackupRam.Init.HOST_UNAVAILABLE, ram.initialize());
         assertTrue(ram.saveDisabled());
 
+        var start = ram.rewindAdapter().capture();
         var tempProgress = new CdSaveVariables(0x0206, 3, 0x70, 6, 0, 2, 7);
         ram.writeVariables(tempProgress);
+        var changed = ram.rewindAdapter().capture();
+        assertNotSame(start, changed, "temporary saves do not bump a device version");
+        ram.rewindAdapter().restore(start);
+        assertEquals(CdSaveRecord.decode(initial).variables(), ram.readVariables());
+        ram.rewindAdapter().restore(changed);
         assertEquals(tempProgress, ram.readVariables());
 
         // Even after restoring a snapshot with saveDisabled=false, RAM DATA must not write to the host.
         ram.rewindAdapter().restore(new CdBackupRam.Snapshot(
                 ram.internal().image(), null, false, ram.readSave().encode()));
         assertTrue(ram.saveDisabled());
+        assertTrue(ram.rewindAdapter().capture().saveDisabled());
 
         ram.resetGameSave();
         assertTrue(ram.saveDisabled());
