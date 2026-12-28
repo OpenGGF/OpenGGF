@@ -1,6 +1,9 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.LevelDebugPlacement;
+import com.openggf.game.sonic2.Sonic2ObjectArt;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.camera.Camera;
@@ -1163,14 +1166,24 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        // Map_objB2_a 0..7 piece 3 is the six-tile cockpit (Sonic at -50, Tails at -48).
-        // Draw the pilot before the vehicle so its foreground retains native occlusion.
-        if (Sonic2ObjectArtKeys.TORNADO.equals(key) && mappingFrame >= 0 && mappingFrame < 8
-                && customPilot.draw((animId == 1 ? SONIC_PILOT_FRAMES : TAILS_PILOT_FRAMES)[pilotTableCursor],
-                        currentX, currentY)) {
-            for (int i = 9; i >= 0; i--) if (i != 3)
-                renderer.drawFramePieceByIndex(mappingFrame, i, currentX, currentY, false, false);
-        } else renderer.drawFrameIndex(mappingFrame, currentX, currentY, false, false);
+        int frame = mappingFrame;
+        if (Sonic2ObjectArtKeys.TORNADO.equals(key) && frame >= 0 && frame < 8) {
+            int pilot = (animId == 1 ? SONIC_PILOT_FRAMES : TAILS_PILOT_FRAMES)[pilotTableCursor];
+            if (customPilot.draw(pilot, currentX, currentY)) {
+                for (int i = 9; i >= 0; i--) if (i != 3)
+                    renderer.drawFramePieceByIndex(frame, i, currentX, currentY, false, false);
+                return;
+            }
+            // A borrowed or switched team cannot supply S2's cockpit tiles from its live player banks.
+            // Leave the native, unswitched presentation and custom replacement sheets alone.
+            if (SpriteManagerInternalAccess.controlledLeaderOverride(services().spriteManager()) != null
+                    || CrossGameFeatureInternalAccess.anyDonatedArt()) {
+                int animated = Sonic2ObjectArt.tornadoFrameWithPilot(frame, pilot);
+                var sheet = renderManager.getSheet(key);
+                if (sheet != null && animated < sheet.getFrameCount()) frame = animated;
+            }
+        }
+        renderer.drawFrameIndex(frame, currentX, currentY, false, false);
     }
 
     @Override
