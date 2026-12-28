@@ -1,26 +1,24 @@
 package com.openggf.game.sonic3k.objects;
 
-import com.openggf.level.objects.ObjectVisualFacing;
-
 import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.ShieldType;
 import com.openggf.game.solid.ContactKind;
 import com.openggf.game.solid.PlayerSolidContactResult;
+import com.openggf.game.solid.PreContactState;
 import com.openggf.game.solid.SolidCheckpointBatch;
-import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
-import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
 import com.openggf.level.objects.SolidExecutionMode;
 import com.openggf.level.objects.SolidObjectParams;
@@ -68,8 +66,6 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
     private static final int SIDE_BREAK_SPEED_THRESHOLD = 0x480;
     private static final int GLIDE_ACTIVE = 1;
     private static final int GLIDE_FALLING = 2;
-    private static final ObjectPlayerParticipationPolicy PLAYER_PARTICIPATION =
-            ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS;
 
     private static final int DEBRIS_GRAVITY = 0x18;
     private static final int AIZ_DEBRIS_FIRST_FRAME = 3;
@@ -147,17 +143,8 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
     private boolean knucklesOnlyStanding;
     private int displayFrame;
 
-    private boolean contactPushingActive;
     private int pushRateTimer;
     private int pushDistanceRemaining = PUSH_MAX_DISTANCE;
-
-    private boolean playerStandingOnRock;
-    private boolean playerPushingSide;
-
-    private boolean savedPreContactRolling;
-    private int savedPreContactAnimationId;
-    private int savedPreContactXSpeed;
-    private int savedPreContactYSpeed;
 
     private boolean breaking;
     private final SubpixelMotion.State debrisMotion = new SubpixelMotion.State(0, 0, 0, 0, 0, 0);
@@ -186,119 +173,79 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
     }
 
     @Override
-    public void update(int vIntRunCount, PlayableEntity playerEntity) {
+    public void update(int vIntRunCount, PlayableEntity leader) {
         if (breaking) {
             updateDebris(isWithinSolidContactBounds());
             return;
         }
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
 
-        contactPushingActive = false;
         SolidCheckpointBatch batch = checkpointAll();
-        for (PlayableEntity participant : playerQuery(playerEntity).playersFor(PLAYER_PARTICIPATION)) {
-            if (breaking) {
-                break;
+        for (var entry : batch.perPlayer().entrySet()) {
+            if (!(entry.getKey() instanceof AbstractPlayableSprite player)) {
+                continue;
             }
-            if (participant instanceof AbstractPlayableSprite participantSprite) {
-                PlayerSolidContactResult result = batch.perPlayer().get(participant);
-                applyCheckpointContact(participantSprite, result, batch);
-                if (!breaking && (behaviorBits & BIT_PUSHABLE) != 0) {
-                    handlePush(participantSprite, result);
-                }
-                if (!breaking
-                        && (behaviorBits & BIT_BREAK_SIDE) != 0
-                        && isSideBreakCandidate(result)
-                        && canSideBreak(participantSprite, participantSprite == player, result.pushingNow())) {
-                    breakFromSide(participantSprite, batch);
-                    return;
-                }
-            }
-        }
-        if (breaking) {
-            return;
-        }
-
-        if (knucklesOnlyStanding && playerStandingOnRock && player != null) {
-            // AIZLRZEMZRock_CheckKnucklesStanding (sonic3k.asm:44453-44461) reads Player_1.
-            if (S3kRuntimeStates.touchingKnuckles(services(), player, true)) {
-                enterRollingLaunch(player);
-                player.setYSpeed((short) -0x300);
-                player.setAir(true);
-                player.setOnObject(false);
+            PlayerSolidContactResult contact = entry.getValue();
+            if ((behaviorBits & BIT_BREAK_BOTTOM) != 0 && contact.kind() == ContactKind.BOTTOM) {
+                // AIZLRZEMZRock_CheckP2VerticalBreak (sonic3k.asm:44401-44406)
+                // restores the striking player's own upward speed.
+                player.setYSpeed(contact.preContact().ySpeed());
                 breakRock(batch, defaultDebrisVelocities());
+                return;
             }
-            playerStandingOnRock = false;
-            playerPushingSide = false;
-            return;
-        }
-
-        if ((behaviorBits & BIT_BREAK_TOP) != 0 && playerStandingOnRock && player != null) {
-            if (savedPreContactAnimationId == Sonic3kAnimationIds.ROLL.id()) {
-                enterRollingLaunch(player);
-                player.setYSpeed((short) -0x300);
-                player.setAir(true);
-                player.setOnObject(false);
-                breakRock(batch, defaultDebrisVelocities());
-                playerStandingOnRock = false;
-                playerPushingSide = false;
+            if ((behaviorBits & BIT_PUSHABLE) != 0) {
+                handlePush(player, contact);
+            }
+            if ((behaviorBits & BIT_BREAK_SIDE) != 0
+                    && (contact.kind() == ContactKind.SIDE || contact.pushingNow())
+                    && canSideBreak(player, player == leader, contact)) {
+                breakFromSide(player, contact.preContact(), batch);
                 return;
             }
         }
 
-        playerStandingOnRock = false;
-        playerPushingSide = false;
-
-        updateDynamicSpawn(currentX, currentY);
-    }
-
-    private void applyCheckpointContact(AbstractPlayableSprite player, PlayerSolidContactResult result,
-                                        SolidCheckpointBatch batch) {
-        if (player == null || result == null || breaking) {
-            return;
-        }
-        // SolidObjectFull skips offscreen Player_2 before the per-player pass
-        // (sonic3k.asm:41045-41054). A dispatched miss can consume the push
-        // latch through loc_1E0A2 / sub_1E0C2 (sonic3k.asm:41557-41577).
-        if (result.kind() == ContactKind.NONE) {
-            return;
-        }
-
-        savedPreContactRolling = result.preContact().rolling();
-        savedPreContactAnimationId = result.preContact().animationId();
-        savedPreContactXSpeed = result.preContact().xSpeed();
-        savedPreContactYSpeed = result.preContact().ySpeed();
-
-        if (result.standingNow()) {
-            playerStandingOnRock = true;
-        }
-        if (result.pushingNow()) {
-            playerPushingSide = true;
-            if ((behaviorBits & BIT_PUSHABLE) != 0) {
-                contactPushingActive = true;
-            }
-        }
-        if (result.kind() == ContactKind.SIDE && knucklesOnly) {
-            playerPushingSide = true;
-        }
-
-        if (!knucklesOnlyStanding
-                && (behaviorBits & BIT_BREAK_BOTTOM) != 0
-                && result.kind() == ContactKind.BOTTOM) {
+        if (bounceStandingPlayers(leader, batch)) {
             breakRock(batch, defaultDebrisVelocities());
-            player.setYSpeed((short) savedPreContactYSpeed);
+        } else {
+            updateDynamicSpawn(currentX, currentY);
         }
     }
 
-    private boolean isSideBreakCandidate(PlayerSolidContactResult result) {
-        return result != null
-                && result.kind() != ContactKind.NONE
-                && (result.kind() == ContactKind.SIDE || result.pushingNow());
+    private boolean bounceStandingPlayers(PlayableEntity leader, SolidCheckpointBatch batch) {
+        if (!knucklesOnlyStanding && (behaviorBits & BIT_BREAK_TOP) == 0) {
+            return false;
+        }
+        // AIZLRZEMZRock_MainSolid (sonic3k.asm:43961-43975) saves each animation
+        // before landing can reset it. AIZLRZEMZRock_BreakFromStanding
+        // (sonic3k.asm:44006-44013) tests both riders independently.
+        boolean bounced = false;
+        for (var entry : batch.perPlayer().entrySet()) {
+            if (!(entry.getKey() instanceof AbstractPlayableSprite rider)) {
+                continue;
+            }
+            // AIZLRZEMZRock_CheckKnucklesStanding (sonic3k.asm:44453-44461)
+            // requires Player_1 himself to be standing on the rock.
+            PlayerSolidContactResult contact = entry.getValue();
+            boolean canBreak = knucklesOnlyStanding
+                    ? rider == leader && S3kRuntimeStates.touchingKnuckles(services(), rider, true)
+                    : contact.preContact().animationId() == Sonic3kAnimationIds.ROLL.id();
+            if (!canBreak || !isStandingOnRock(rider, contact)) {
+                continue;
+            }
+
+            // AIZLRZEMZRock_SetRollBounce (sonic3k.asm:44038-44049) writes the
+            // rolling radii directly, keeping the rider's centre fixed.
+            rider.setRollingFlagPreserveRadii(true);
+            rider.applyCustomRadii(7, 14);
+            rider.setAnimationId(Sonic3kAnimationIds.ROLL);
+            rider.setYSpeed((short) -0x300);
+            bounced = true;
+        }
+        return bounced;
     }
 
-    private boolean canSideBreak(AbstractPlayableSprite player, boolean primary, boolean pushingNow) {
-        // Both push legs test the pushing player's character_id: CheckP1PushBreak
-        // (sonic3k.asm:44194-44205), CheckP1PushConditions (44207-44215), CheckP2PushBreak
-        // (44247-44257) and CheckP2PushConditions (44259-44269).
+    private boolean canSideBreak(AbstractPlayableSprite player, boolean primary, PlayerSolidContactResult contact) {
+        // AIZLRZEMZRock_CheckP1PushBreak (sonic3k.asm:44194-44205) and
+        // AIZLRZEMZRock_CheckP2PushBreak (sonic3k.asm:44247-44257) both test character_id.
         boolean knuckles = S3kRuntimeStates.touchingKnuckles(services(), player, false);
         if (knucklesOnly) {
             return knuckles;
@@ -312,24 +259,25 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         if (primary && CharacterKey.SONIC.equals(player.characterKey()) && player.isSuperSonic()) {
             return true;
         }
-        // Obj_AIZLRZEMZRock_PushBreakMain gates side breaks on anim(a1)==2
-        // after saving x_vel to $30/$36, not on the status rolling bit.
-        if (savedPreContactAnimationId != Sonic3kAnimationIds.ROLL.id()
-                || Math.abs(savedPreContactXSpeed) < SIDE_BREAK_SPEED_THRESHOLD) {
+        // AIZLRZEMZRock_CheckP1RollSpeed (sonic3k.asm:44217-44226) tests
+        // the animation and saved velocity, independently of the rolling bit.
+        if (contact.preContact().animationId() != Sonic3kAnimationIds.ROLL.id()
+                || Math.abs(contact.preContact().xSpeed()) < SIDE_BREAK_SPEED_THRESHOLD) {
             return false;
         }
         if (player.getShieldType() == ShieldType.FIRE) {
             return true;
         }
         // Homing-attack mutator: the strike arrives as if spindashed in, so it is a ground push.
-        return pushingNow || com.openggf.game.mutators.HomingAttackRuntime.striking(services().worldSession(), player);
+        return contact.pushingNow()
+                || com.openggf.game.mutators.HomingAttackRuntime.striking(services().worldSession(), player);
     }
 
-    private void breakFromSide(AbstractPlayableSprite player, SolidCheckpointBatch batch) {
-        if (savedPreContactRolling) {
+    private void breakFromSide(AbstractPlayableSprite player, PreContactState before, SolidCheckpointBatch batch) {
+        if (before.rolling()) {
             enterRollingLaunch(player);
         }
-        player.setXSpeed((short) savedPreContactXSpeed);
+        player.setXSpeed(before.xSpeed());
         int playerX = player.getCentreX();
         if (playerX < currentX) {
             player.setCentreXPreserveSubpixel((short) (playerX - 4));
@@ -352,8 +300,6 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         // initial +4 to the player's centre, before the possible -8 correction.
         // (sonic3k.asm:44278-44289).
         breakRock(batch, playerX + 4 <= currentX ? RIGHTWARD_DEBRIS_VELOCITIES : DEBRIS_VELOCITIES[0]);
-        playerStandingOnRock = false;
-        playerPushingSide = false;
     }
 
     private void enterRollingLaunch(AbstractPlayableSprite player) {
@@ -393,8 +339,8 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         if (breaking) return isLavaReef() ? 0x20 : 0x18;
         // Render_Sprites builds the on-screen flag from the object's own
         // width_pixels/height_pixels bytes (sonic3k.asm:36387-36410), and
-        // Obj_AIZLRZEMZRock writes both from AIZLRZEMZRock_SizeData indexed by
-        // subtype >> 4 (sonic3k.asm:43884-43894, table at 43832-43840). The
+        // Obj_AIZLRZEMZRock (sonic3k.asm:43883-43894) takes both from
+        // AIZLRZEMZRock_SizeData (sonic3k.asm:43872-43880) by size index. The
         // shared 16-px default is wrong for every rock size: it widens the
         // horizontal gate for the $18/$28-wide entries and, worse, keeps the
         // $F-tall entries "on screen" one frame past the ROM, because the
@@ -414,10 +360,9 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
 
     @Override
     public int getBalanceWidthPixels() {
-        // Obj_AIZLRZEMZRock stores byte_1F9D0's unpadded width in
-        // width_pixels. Tails_Move reads that byte for its on-object balance
-        // window; SolidObjectFull alone receives the separate +$B extension.
-        // (sonic3k.asm:43878-43888,43962-43975,27860-27877).
+        // Obj_AIZLRZEMZRock (sonic3k.asm:43883-43894) stores the unpadded
+        // width for Tails' balance window (sonic3k.asm:27860-27872).
+        // AIZLRZEMZRock_MainSolid (sonic3k.asm:43961-43975) adds $B for collision.
         return SIZE_TABLE[Math.clamp(sizeIndex, 0, SIZE_TABLE.length - 1)][0];
     }
 
@@ -443,17 +388,10 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
 
     @Override
     public boolean usesInclusiveRightEdge() {
-        // Obj_AIZLRZEMZRock calls SolidObjectFull (sonic3k.asm:43975). For a player
-        // who is not standing on the rock, SolidObjectFull_1P branches to loc_1DF88 ->
-        // SolidObject_cont (sonic3k.asm:41062-41063, 41439), whose initial X gate is
-        // cmp.w d3,d0 / bhi loc_1E0A2 (41403-41406): contact when d0 <= 2*halfwidth,
-        // so the player's centre sitting exactly on the rock's right solid edge
-        // (relX == width*2) is an inclusive zero-distance side contact and re-sets
-        // Status_Push via loc_1E06E (41494-41500). Without this, AIZ2 trace f14193 --
-        // Sonic rolling left into the rock at x=0x328B, exactly on its right edge --
-        // dropped the push the ROM keeps (status 0x21 vs 0x01) after the roll-stop
-        // animation change cleared it. Matches the horizontal-spring SolidObjectFull2_1P
-        // inclusive-edge case.
+        // For a new contact, SolidObjectFull_1P (sonic3k.asm:41061-41063)
+        // reaches SolidObject_cont (sonic3k.asm:41439-41446). Its unsigned
+        // "bhi" admits equality at the right edge, so loc_1E06E
+        // (sonic3k.asm:41533-41545) can restore Status_Push at zero distance.
         return true;
     }
 
@@ -594,35 +532,37 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         return piece.length == 3 ? piece[2] : variant.debrisBaseFrame + index % 4;
     }
 
-    private void releaseStandingParticipants(SolidCheckpointBatch batch) {
-        if (batch == null) {
-            return;
+    private boolean isStandingOnRock(PlayableEntity player, PlayerSolidContactResult contact) {
+        // SolidObjectFull (sonic3k.asm:41045-41054) skips offscreen Player_2.
+        // AIZLRZEMZRock_CheckStandBreak (sonic3k.asm:43980-43985) still reads
+        // this rock's standing bit, which can survive that skipped contact.
+        if (contact.standingNow()) {
+            return true;
         }
+        var manager = services().objectManager();
+        return manager != null && manager.hasObjectStandingBit(player, this);
+    }
+
+    private void releaseStandingParticipants(SolidCheckpointBatch batch) {
+        var manager = services().objectManager();
         for (var entry : batch.perPlayer().entrySet()) {
-            if (!(entry.getKey() instanceof AbstractPlayableSprite participant)
-                    || entry.getValue() == null
-                    || !entry.getValue().standingNow()) {
+            PlayableEntity rider = entry.getKey();
+            if (!isStandingOnRock(rider, entry.getValue())) {
                 continue;
             }
-            // sub_1FF1E clears both native standing bits before the side-break
-            // debris conversion, regardless of which player broke the rock.
-            participant.setAir(true);
-            participant.setOnObject(false);
-            var objectManager = services().objectManager();
-            if (objectManager != null) {
-                objectManager.clearRidingObject(participant);
+            rider.setAir(true);
+            rider.setOnObject(false);
+            if (manager != null) {
+                manager.releaseRidingObject(rider, this);
             }
         }
     }
 
     private void handlePush(AbstractPlayableSprite player, PlayerSolidContactResult result) {
-        // ROM sub_200A2/sub_200CC moves the concrete player whose pushing bit is
-        // set only when that player's saved pre-helper status also had
-        // Status_Push (sonic3k.asm:44486-44518). The checkpoint preserves both
-        // phases per player; using the old aggregate latch could let P2's first
-        // contact move P1 one frame early.
-        if (player == null || result == null
-                || !result.pushingNow() || !result.pushingLastFrame()
+        // AIZLRZEMZRock_UpdatePlayerPushOffset (sonic3k.asm:44513-44519)
+        // requires both the rock's pushing bit and the same player's saved
+        // Status_Push. A first push by P2 cannot advance P1's push.
+        if (!result.pushingNow() || !result.pushingLastFrame()
                 || !result.preContact().pushing()) {
             return;
         }
@@ -643,15 +583,13 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         }
         pushDistanceRemaining--;
         currentX--;
-        // subq.w #1,x_pos(a1) changes only the ROM integer word and keeps
-        // x_sub untouched (sonic3k.asm:44512-44513).
+        // AIZLRZEMZRock_UpdatePlayerPushOffset (sonic3k.asm:44513-44529)
+        // moves both integer positions, preserving each X fraction.
         NativePositionOps.addXPosPreserveSubpixel(player, -1);
         int halfHeight = SIZE_TABLE[Math.clamp(sizeIndex, 0, SIZE_TABLE.length - 1)][1];
         TerrainCheckResult floor = ObjectTerrainUtils.checkFloorDist(currentX, currentY, halfHeight);
         if (floor.foundSurface()) {
-            // sub_200CC follows each horizontal push with ObjCheckFloorDist and
-            // adds d1 even when the adjacent floor is below the rock
-            // (sonic3k.asm:44514-44515).
+            // Add the floor distance even when the adjacent floor is lower.
             currentY += floor.distance();
         }
     }
@@ -672,14 +610,6 @@ public class AizLrzRockObjectInstance extends AbstractObjectInstance
         return ZoneVariant.UNKNOWN;
     }
 
-    protected SolidCheckpointBatch checkpointAll() {
-        return services().solidExecution().resolveSolidNowAll();
-    }
-
-    private ObjectPlayerQuery playerQuery(PlayableEntity primary) {
-        ObjectPlayerQuery query = services().playerQuery();
-        return new ObjectPlayerQuery(() -> primary, query::sidekicks);
-    }
     /** Homing: a breakable rock; Knuckles-only rocks stay his. Native contact decides the break. */
     @Override public com.openggf.level.objects.homing.HomingTarget homingTarget(com.openggf.game.PlayableEntity player) {
         if (breaking || knucklesOnly && !com.openggf.level.objects.HomingTargets.knuckles(player)) return null;

@@ -10,6 +10,10 @@ under the matching area heading; see the
   flies through space. Look out for the golden Super O and the even rarer
   Hyper O, which changes colour and leaves an afterimage.
 
+- **Angel Island** now bounces the character who breaks a rock from above.
+  If Tails lands on one while Sonic is jumping, Sonic keeps his own jump.
+  If both roll onto the rock together, both bounce.
+
 ## Mods
 
 - **Eggman’s Sky** no longer prints the controls over the objective box

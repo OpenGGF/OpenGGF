@@ -1,5 +1,12 @@
 # Level test coverage backlog
 
+The [Angel Island rock checks](../architecture/validation/levels/s3k-aiz1-sonic.md#breaking-rocks-from-above)
+cover single and simultaneous landings, including a sidekick breaking a
+rock during the leader's jump. [Act 2](../architecture/validation/levels/s3k-aiz2.md)
+adds the Knuckles-only rock. Lava Reef shares the
+[underside](../architecture/validation/levels/s3k-lrz-act1.md) and
+[side](../architecture/validation/levels/s3k-lrz-act2.md) contact code.
+
 The [Chemical Plant openings](../architecture/validation/levels/s2-cpz.md)
 check the displayed slope, steelwork and skyline in both Sonic 2 acts. Act 1
 also checks the ripple through Emerald Hill, the title screen and Level Select,

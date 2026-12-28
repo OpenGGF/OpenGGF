@@ -7,6 +7,11 @@ next allocation. In the drill fight, check the previous sprite pass when a
 bird keeps a target below the visible screen. The hand's last contact and
 the parked hand have different touch-list behaviour.
 
+The [shared rock checks](s3k-aiz1-sonic.md#breaking-rocks-from-above)
+include a sidekick hitting a `$68` rock from below. Only the striking
+character regains their incoming vertical speed. `LRZ1_Sprites`
+(sonic3k.asm:203509-203511) places three of these rocks.
+
 ## Powered release and run animation — 2026-12-01
 
 The standalone Super Tails and powered Knuckles `lrz_2` fixtures both play

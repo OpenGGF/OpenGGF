@@ -25,6 +25,9 @@ breaks on side contact. The focused witness checks that the rock restores
 the incoming speed, chooses the falling direction and preserves the current
 mapping and collision radius. The powered Knuckles replay follows the falling
 animation and movement through the next bonus-room request.
+The [shared rock tests](s3k-aiz1-sonic.md#breaking-rocks-from-above)
+check who keeps their speed on a side break. The `$F4` rocks in
+`LRZ2_Sprites` (sonic3k.asm:203512-203514) keep their Knuckles restriction.
 
 Retained title timing (2026-12-02). The Act 1 results object survives the
 seamless reload and becomes the Act 2 title card. The powered Knuckles replay
