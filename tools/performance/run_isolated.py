@@ -115,7 +115,9 @@ def parse_stage(option):
     args = shlex.split(command)
     if int(seconds) <= 0 or not args or not args[0]:
         raise ValueError('Shared stages require positive whole seconds and a command')
-    if Path(args[0]).name == 'agent-run' or any(Path(arg).name == 'maven_queue.py' for arg in args[:2]):
+    # A Python launcher may have interpreter switches before the script.
+    script = next((arg for arg in args[1:] if not arg.startswith('-')), '')
+    if Path(args[0]).name in ('agent-run', 'maven_queue.py') or Path(script).name == 'maven_queue.py':
         raise ValueError('Run queued commands separately, outside the worktree lock')
     return f'{int(seconds)}s', args
 

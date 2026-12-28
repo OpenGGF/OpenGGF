@@ -248,7 +248,8 @@ Path(sys.argv[1]).write_text(str(Path('audit.json').exists()))
 
     def test_invalid_analysis_stops_before_preparation(self):
         for seconds, command in [('0', 'pass'), ('4', ' '), ('4', '"'), ('4', 'agent-run -- true'),
-                                 ('4', 'python3 tools/testing/maven_queue.py test')]:
+                                 ('4', 'python3 tools/testing/maven_queue.py test'),
+                                 ('4', 'python3 -B tools/testing/maven_queue.py --batch TestCollisionLogic')]:
             with self.subTest(command=command):
                 proc = self.start('pass', '--prepare', '3', 'true', '--analyse', seconds, command)
                 output, _ = proc.communicate(timeout=10)
