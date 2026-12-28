@@ -2091,9 +2091,3 @@ Night, Lava Reef and Death Egg showed writes in Act 1. Lava Reef uses
 `loc_78592` (sonic3k.asm:160135-160144) to request an inline explosion
 cue. The other cases use numbered cues. The checks cover the pattern
 buffer and selected pictures, without certifying every sprite.
-
-For the reports from MILES, see [Launch Base](architecture/validation/levels/s3k-lbz-act2.md#native-widescreen-at-the-act-change),
-[Sandopolis](architecture/validation/levels/s3k-soz-act2.md#detached-boss-art)
-and [Mushroom Hill](architecture/validation/levels/s3k-mhz-act2.md#the-pilots-escape).
-The recorded Sonic and Tails routes did not reproduce Tails walking in the
-air during the Launch Base ship ride. His recovery rules are unchanged.
