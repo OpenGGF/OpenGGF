@@ -21,6 +21,7 @@ import com.openggf.game.startup.StartupRouteResolver;
 import com.openggf.game.startup.TitleActionRoute;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.graphics.FadeManager;
+import com.openggf.graphics.PaletteUploadPresentation;
 
 import java.io.IOException;
 import java.util.function.BiConsumer;
@@ -474,7 +475,11 @@ final class GameLoopNativeMenus {
     void restoreAttractTitle(GameModule root, GameModule module,
             com.openggf.game.rewind.snapshot.GameStateSnapshot progress) {
         close();
-        engineServices.graphics().clearPaletteFadePresentation();
+        var graphics = engineServices.graphics();
+        graphics.clearPaletteFadePresentation();
+        // No more level V-ints will publish the clear. Return to immediate palette
+        // uploads before the logo or title loads its own colours.
+        PaletteUploadPresentation.release(graphics);
         loop.resolveFadeManager().cancel();
         openTitleRuntime(root, module, progress);
     }
