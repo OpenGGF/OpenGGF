@@ -5,6 +5,16 @@ The flight controller queues its entry art before the first level loop. The
 last boss requests the named level exit that starts the rescue. Check the
 queue at entry and the destination at exit.
 
+**Heroes flight (2026-12-28).** `TestHeroesDoomsday` switches leaders before
+a level load at 320 and 352 pixels, checks admission with Sonic in either
+slot, each flyer's tier, the shared countdown and a rewind across a handoff.
+It also covers a teammate without a Super form and a Tails and Knuckles
+team returning to Tails. The native controller clears Player 2 at loc_815DC.
+Heroes keeps eligible followers under the same controller so that none run
+ground collision or take a second hit. Local guided runs covered both boss
+phases, ring loss, retry and the rescue load. The short test skips the Death
+Egg fight. Rewind history starts afresh at a level load.
+
 **Ordinary widescreen flight (2026-12-28).** `TestS3kWidescreenRightEdge`
 plays `ddz-super-fresh-320.bk2` at 352 pixels in Native mode and checks
 visible ship pixels against the ROM layout. Boss Rush already let the

@@ -959,6 +959,13 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
                 && main.getSuperStateController() instanceof Sonic3kSuperStateController powered) {
             powered.advanceSuperPaletteAtAnPal();
         }
+        if (currentZone == Sonic3kZoneIds.ZONE_DDZ && sprites != null) {
+            for (var follower : sprites.getRegisteredSidekicks()) {
+                if (follower.getSuperStateController() instanceof Sonic3kSuperStateController powered) {
+                    powered.advanceSuperPaletteAtAnPal();
+                }
+            }
+        }
         // D01 Animate_Palette precedes SpecialEvents/Process_Sprites. The
         // ordinary animator's post-object tail retains only its late resolution.
         if(endingEvents!=null && currentZone==0x0D && currentAct==1)

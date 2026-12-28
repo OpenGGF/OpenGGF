@@ -5,6 +5,7 @@ import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kSuperStateController;
+import com.openggf.game.sonic3k.S3kHeroesFlight;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.runtime.DdzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
@@ -120,6 +121,10 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
         if (ddz == null || player == null) {
             return;
         }
+        if (routine == 0 && !LevelFrameRuntimeAccess.enteringEncounter(services().levelManager())) {
+            ddz.setTeamInFlight(S3kHeroesFlight.enter(services().spriteManager()));
+            player = services().spriteManager().getMainPlayable();
+        }
         // Slot 4 runs first in Process_Sprites, so the camera here is the one Load_Sprites latched.
         ddz.latchCameraXCoarseBack(services().camera().getX() & 0xFFFF);
         switch (mode) {
@@ -128,6 +133,37 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
             case MODE_WRAP -> updateWrap(ddz, player);
             case MODE_FALL -> updateFall(player);
             default -> throw new IllegalStateException("DDZ controller mode " + mode);
+        }
+        if (ddz.teamInFlight()) flyFormation(player);
+    }
+
+    private static void transform(AbstractPlayableSprite player) {
+        if (player.getSuperStateController() instanceof Sonic3kSuperStateController powered) {
+            powered.startDoomsdayTransformation();
+        } else if (player.getSuperStateController() instanceof com.openggf.sprites.playable.ProfileSuperStateController authored) {
+            authored.startDoomsdayTransformation();
+        }
+    }
+
+    /** One controller owns the flight box, hits, wrap and fall. The wings are scripted
+     * followers, never additional independent physics or collision owners. */
+    private void flyFormation(AbstractPlayableSprite leader) {
+        int wing = 0;
+        for (var member : services().spriteManager().getRegisteredSidekicks()) {
+            ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(member));
+            member.setHidden(false);
+            member.setHighPriority(true);
+            member.setAir(false);
+            member.setRolling(false);
+            member.setDirection(Direction.RIGHT);
+            member.setGSpeed(leader.getGSpeed());
+            member.setXSpeed(leader.getXSpeed());
+            member.setYSpeed(leader.getYSpeed());
+            if (routine != 4) member.setAnimationId(leader.getAnimationId());
+            int rank = wing / 2 + 1;
+            NativePositionOps.writeXPosPreserveSubpixel(member, leader.getCentreX() - rank * 32);
+            NativePositionOps.writeYPosPreserveSubpixel(member, leader.getCentreY() + (wing % 2 == 0 ? -24 : 24) * rank);
+            wing++;
         }
     }
 
@@ -211,8 +247,10 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
         camera.setMaxY((short) 0x120);
         // loc_815DC clears the whole Player_2 object. Zone suppression only
         // hides CPU followers; this native writer must retire the actual roster.
-        com.openggf.sprites.managers.SpriteManagerInternalAccess
-                .retireAllSidekicksForRewind(services().spriteManager());
+        if (!ddz.teamInFlight()) {
+            com.openggf.sprites.managers.SpriteManagerInternalAccess
+                    .retireAllSidekicksForRewind(services().spriteManager());
+        }
         // The private world has no live ring count yet. Its first object
         // pass must not send a low-ring command to the outgoing driver.
         if (!LevelFrameRuntimeAccess.enteringEncounter(services().levelManager())) {
@@ -239,11 +277,8 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
         }
         routine = 4;
         // move.b #$81,object_control / anim $1F / Max_speed... / invincibility / sfx_Whistle.
-        if (player.getSuperStateController() instanceof Sonic3kSuperStateController superState) {
-            superState.startDoomsdayTransformation();
-        } else if (player.getSuperStateController() instanceof com.openggf.sprites.playable.ProfileSuperStateController authored) {
-            authored.startDoomsdayTransformation();
-        }
+        transform(player);
+        for (var member : services().spriteManager().getRegisteredSidekicks()) transform(member);
         if (player.getSuperStateController() == null || !player.getSuperStateController().isSuper()) {
             // Engine extension for donor characters without an S3K powered form: the ROM only reaches
             // here with Sonic, whose SuperHyper_PalCycle clears object_control after Palette_timer $F

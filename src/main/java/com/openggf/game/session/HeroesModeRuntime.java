@@ -3,6 +3,7 @@ package com.openggf.game.session;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameSound;
 import com.openggf.camera.Camera;
+import com.openggf.game.internal.ScriptedTeamFlight;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
@@ -109,7 +110,14 @@ public final class HeroesModeRuntime {
                 && gameplay.getRunPolicy().teamSwitch()
                 && !SpriteManagerInternalAccess.liveInputProtected(sprites)
                 && gameplay.getActiveBonusStageProvider() == NoOpBonusStageProvider.INSTANCE
-                && SpriteManagerInternalAccess.teamOrder(sprites).size() > 1;
+                && (SpriteManagerInternalAccess.teamOrder(sprites).size() > 1 || flight() != null);
+    }
+
+    // A team may have just one eligible flyer. Its ring clock remains the team's.
+    private ScriptedTeamFlight flight() {
+        var registry = gameplay.getZoneRuntimeRegistry();
+        return registry != null && registry.current() instanceof ScriptedTeamFlight flight && flight.teamInFlight()
+                ? flight : null;
     }
 
     /** The team in cycle order: the session's main first, then the sidekicks by chain slot. */
@@ -345,7 +353,8 @@ public final class HeroesModeRuntime {
 
     private void attempt(SpriteManager sprites, int direction) {
         AbstractPlayableSprite leader = sprites.getMainPlayable();
-        String refusal = leaderRefusal(leader);
+        var flight = flight();
+        String refusal = flight == null ? leaderRefusal(leader) : null;
         AbstractPlayableSprite candidate = null;
         if (refusal == null) {
             List<AbstractPlayableSprite> order = team();
@@ -355,7 +364,8 @@ public final class HeroesModeRuntime {
             } else {
                 for (int step = 1; step < order.size() && candidate == null; step++) {
                     AbstractPlayableSprite next = order.get(Math.floorMod(index + direction * step, order.size()));
-                    String reason = candidateRefusal(sprites, next);
+                    String reason = flight == null ? candidateRefusal(sprites, next)
+                            : flight.canTransferControl(leader, next) ? null : "script:flight-locked";
                     if (reason == null) candidate = next;
                     else if (refusal == null) refusal = reason;
                 }
@@ -458,11 +468,13 @@ public final class HeroesModeRuntime {
         Camera camera = gameplay.getCamera();
         int dx = next.getCentreX() - old.getCentreX();
         int dy = next.getCentreY() - old.getCentreY();
-        boolean cut = camera != null && (!camera.isOnScreen(next)
+        var flight = flight();
+        boolean cut = flight == null && camera != null && (!camera.isOnScreen(next)
                 || Math.abs(dx) >= CUT_DISTANCE_X || Math.abs(dy) >= CUT_DISTANCE_Y);
         var view = camera != null ? camera.capture() : null;
 
         SpriteManagerInternalAccess.commitLeaderRole(sprites, old, next);
+        if (flight != null) flight.transferControl(old, next);
         // ROM Reset_Player_Position_Array (sonic3k.asm:22202-22215): the new leader's follow
         // trail restarts at its own position with cleared input/status bytes, so followers do
         // not replay presses recorded while this body was CPU driven.

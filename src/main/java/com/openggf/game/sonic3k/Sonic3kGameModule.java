@@ -850,7 +850,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
      */
     @Override
     public boolean isSidekickSuppressedForZone(int zoneId) {
-        return zoneId == com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_DDZ;
+        return zoneId == com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_DDZ
+                && !S3kHeroesFlight.admitted(com.openggf.game.GameServices.spritesOrNull());
     }
 
     @Override

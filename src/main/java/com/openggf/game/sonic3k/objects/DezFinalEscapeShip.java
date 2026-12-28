@@ -6,6 +6,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.GameOverExit;
 import com.openggf.game.sonic3k.S3kFullSaveGame;
+import com.openggf.game.sonic3k.S3kHeroesFlight;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
@@ -194,12 +195,15 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
         if(exitFade==null) throw new IllegalStateException("Native forced DEZ fade slot unavailable");
     }
     private void finishLevel() {
+        boolean teamFlight = S3kHeroesFlight.admitted(services().spriteManager())
+                && services().gameState().getEmeraldCount() == 7;
+        if (!teamFlight) S3kHeroesFlight.restoreCampaign(services().spriteManager());
         S3kFullSaveGame.complete(services()); pendingDelete=true; status|=0x80; exitFade=null;
         var character=state().playerCharacter();
         // loc_803D6 (sonic3k.asm:171607-171632): every branch leaves the Death Egg boss act;
         // an isolated act completes here instead.
         com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),()->{
-            if((character==PlayerCharacter.SONIC_ALONE || character==PlayerCharacter.SONIC_AND_TAILS)
+            if(teamFlight || (character==PlayerCharacter.SONIC_ALONE || character==PlayerCharacter.SONIC_AND_TAILS)
                     && services().gameState().getEmeraldCount()==7) services().requestZoneAndAct(0xC,0,true);
             else if(character!=PlayerCharacter.KNUCKLES) services().requestZoneAndAct(0xD,1,true);
             else {
