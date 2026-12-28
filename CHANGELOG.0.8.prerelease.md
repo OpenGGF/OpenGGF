@@ -24,6 +24,8 @@ under the matching area heading; see the
   off during the fight. The same goes for Super Sonic running out of
   rings. Borrowed Super forms in Sonic 1 and Sonic CD leave the boss
   music playing too. Thanks to MILES for the report!
+- **Knuckles** now looks hurt when the boulder catches him as a partner in
+  Lava Reef 2. He used to curl into a ball. Thanks to MILES for the picture.
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer
   Hyper O, which changes colour and leaves an afterimage.
