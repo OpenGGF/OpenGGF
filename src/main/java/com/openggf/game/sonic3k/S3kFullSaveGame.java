@@ -13,9 +13,18 @@ public final class S3kFullSaveGame {
      * stores {@code SaveGame_NextLevel[Current_zone_and_act]} (sonic3k.asm:15896-15908);
      * the engine's persistence-only progression requests keep the current location.
      */
-    private static final ThreadLocal<Boolean> SAVE_GAME = new ThreadLocal<>();
+    private static final ScopedValue<Boolean> SAVE_GAME = ScopedValue.newInstance();
 
     private S3kFullSaveGame() { }
+
+    /** Share one Heroes admission decision between the exit and the save writer. */
+    public static boolean completeDeathEgg(ObjectServices services) {
+        boolean teamFlight = S3kHeroesFlight.admitted(services.spriteManager())
+                && services.gameState().getEmeraldCount() == 7;
+        if (!teamFlight) S3kHeroesFlight.restoreCampaign(services.spriteManager());
+        complete(services, teamFlight);
+        return teamFlight;
+    }
 
     /**
      * SaveGame's common return loc_C4CC clears Collected_special_ring_array
@@ -26,6 +35,10 @@ public final class S3kFullSaveGame {
      * missing persistence contexts retain the same runtime behavior.
      */
     public static void complete(ObjectServices services) {
+        complete(services, false);
+    }
+
+    private static void complete(ObjectServices services, boolean teamFlight) {
         // SaveGame / loc_C4B4 (sonic3k.asm:15946-15958) writes the capped
         // lives byte to both the slot and live state.
         if (hasNativeSaveSlot(services.worldSession())) {
@@ -33,13 +46,8 @@ public final class S3kFullSaveGame {
             NativeGameStateOps.restoreLives(state, Math.min(state.getLives() & 0xFF, 99));
         }
         NativeGameStateOps.clearSpecialRingCollection(services.gameState());
-        boolean alreadyCapturing = isCapturingSaveGame();
-        SAVE_GAME.set(Boolean.TRUE);
-        try {
-            services.requestSessionSave(SaveReason.PROGRESSION_SAVE);
-        } finally {
-            if (!alreadyCapturing) SAVE_GAME.remove();
-        }
+        ScopedValue.where(SAVE_GAME, teamFlight)
+                .run(() -> services.requestSessionSave(SaveReason.PROGRESSION_SAVE));
     }
 
     /**
@@ -62,6 +70,10 @@ public final class S3kFullSaveGame {
 
     /** True while the save provider captures the request made by {@link #complete}. */
     public static boolean isCapturingSaveGame() {
-        return Boolean.TRUE.equals(SAVE_GAME.get());
+        return SAVE_GAME.isBound();
+    }
+
+    public static boolean enteringHeroesFlight() {
+        return SAVE_GAME.orElse(false);
     }
 }

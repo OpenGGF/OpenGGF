@@ -193,6 +193,10 @@ If your current leader can't transform, Sonic takes over. You can switch
 between flyers once you can steer. Without Sonic, the character you started
 with determines the ending.
 
+If anyone stayed behind, the first of those teammates in team order
+pilots the Tornado. Otherwise Super Tails lands in the empty cockpit and
+turns back to normal. If Tails wasn't on the team, he flies in to meet you.
+
 A shield moves to the member you control. Invincibility and speed shoes stay
 with the member who collected them.
 Air countdowns follow their bodies when you switch.

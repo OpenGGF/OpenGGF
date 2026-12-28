@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.runtime;
 
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.sonic3k.ending.HeroesRescue;
 import com.openggf.game.sonic3k.ending.S3kEndingState;
 import java.nio.ByteBuffer;
 import java.util.Objects;
@@ -61,7 +62,16 @@ public final class EndingZoneRuntimeState implements S3kZoneRuntimeState, com.op
         }
     }
 
-    public EndingZoneRuntimeState(PlayerCharacter character) { this.character = Objects.requireNonNull(character); }
+    private final HeroesRescue rescue;
+
+    public EndingZoneRuntimeState(PlayerCharacter character) { this(character, null); }
+
+    public EndingZoneRuntimeState(PlayerCharacter character, HeroesRescue rescue) {
+        this.rescue = rescue;
+        this.character = rescue == null ? Objects.requireNonNull(character) : PlayerCharacter.SONIC_AND_TAILS;
+    }
+
+    public HeroesRescue rescue() { return rescue; }
     public S3kEndingState ending() { return ending; }
     @Override public boolean titleEntryFadePending() { return ending.titleEntryFadePending(); }
     @Override public boolean stepTitleEntryFade(com.openggf.level.objects.ObjectServices services) {

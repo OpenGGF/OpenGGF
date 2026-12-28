@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k;
 
 import com.openggf.game.CharacterKey;
+import com.openggf.game.sonic3k.ending.HeroesRescue;
 import com.openggf.game.session.SessionManager;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.managers.SpriteManagerInternalAccess;
@@ -43,20 +44,30 @@ public final class S3kHeroesFlight {
         }
     }
 
-    public static boolean enter(SpriteManager sprites) {
+    /** The campaign was already saved. Only the scene's rider changes. */
+    public static void carryEmerald(SpriteManager sprites) {
+        var sonic = sonic(team(sprites));
+        if (sonic != null) select(sprites, sonic);
+    }
+
+    public static HeroesRescue enter(SpriteManager sprites) {
         var team = team(sprites);
         var sonic = sonic(team);
-        if (sonic == null) return false;
+        if (sonic == null) return null;
         // The initial object pass precedes Heroes' first frame boundary on a cold start.
         for (var member : team) SuperStateInternalAccess.setTeamFormMember(member.getSuperStateController(), true);
-        if (!SuperStateInternalAccess.hasTeamForm(sprites.getMainPlayable().getSuperStateController())) {
-            select(sprites, sonic);
-        }
+        var flyers = team.stream().filter(member -> member == sonic
+                || SuperStateInternalAccess.hasTeamForm(member.getSuperStateController())).toList();
+        if (!flyers.contains(sprites.getMainPlayable())) select(sprites, sonic);
         for (var follower : List.copyOf(sprites.getRegisteredSidekicks())) {
-            if (!team.contains(follower) || !SuperStateInternalAccess.hasTeamForm(follower.getSuperStateController())) {
-                SpriteManagerInternalAccess.retireSidekickForRewind(sprites, follower);
-            }
+            if (!flyers.contains(follower)) SpriteManagerInternalAccess.retireSidekickForRewind(sprites, follower);
         }
-        return true;
+        // The live follower order rotates when the player switches. Use the original
+        // team and the actual flight admission, before a later load resets the forms.
+        for (var member : team) {
+            if (!flyers.contains(member)) return new HeroesRescue(member.characterKey(), false);
+        }
+        return new HeroesRescue(CharacterKey.TAILS,
+                flyers.stream().anyMatch(member -> CharacterKey.TAILS.equals(member.characterKey())));
     }
 }

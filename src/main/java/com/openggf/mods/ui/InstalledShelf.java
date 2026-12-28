@@ -7,7 +7,6 @@ import com.openggf.mods.ui.ModManagerScreen.MenuInput;
 import com.openggf.mods.ui.ModShelfScreen.Item;
 
 import java.util.AbstractList;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntFunction;
@@ -56,13 +55,9 @@ final class InstalledShelf {
             @Override public Row get(int i) { return row.apply(i); }
             @Override public int size() { return size; }
         };
-        var hints = new ArrayList<Hint>();
-        if (size > 1) hints.add(new Hint(input.verticalKey(), text("menu.mods.merge.choose")));
-        hints.add(new Hint(input.horizontalKey(), text("hub.ui.tab_caps")));
-        hints.add(new Hint(input.confirmLabel(), size == 0 ? text("menu.mods.discover.title")
+        var hints = DiscoverShelfView.hints(input, size, size == 0 ? text("menu.mods.discover.title")
                 : enabled == null ? text("menu.mods.merge.details")
-                : text(enabled ? "menu.mods.discover.turn_off" : "menu.mods.discover.turn_on")));
-        hints.add(new Hint(input.detailsLabel(), text("hub.ui.more_caps")));
+                : text(enabled ? "menu.mods.discover.turn_off" : "menu.mods.discover.turn_on"));
         var header = ModShelfScreen.header(session.local(), games, size, true);
         view.render(session.font(), header, true, rows, index, first, session.installedPicture(selected),
                 status, text("menu.mods.catalogue.start"), hints, input.controller(), ticks);

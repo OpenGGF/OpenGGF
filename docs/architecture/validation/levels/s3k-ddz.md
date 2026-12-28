@@ -15,6 +15,13 @@ ground collision or take a second hit. Local guided runs covered both boss
 phases, ring loss, retry and the rescue load. The short test skips the Death
 Egg fight. Rewind history starts afresh at a level load.
 
+`TestS3kSpecialStageSave` loads Tails and Knuckles saves with Sonic in the
+second slot, saves from the Death Egg boss arena, reloads through Data
+Select and checks that the top grade is awarded only at Doomsday's exit.
+The original grade table assumes those campaigns finish earlier.
+Local disk checks also switched from Sonic to each partner and quit during
+flight. The original team and incomplete Doomsday slot survived both loads.
+
 **Ordinary widescreen flight (2026-12-28).** `TestS3kWidescreenRightEdge`
 plays `ddz-super-fresh-320.bk2` at 352 pixels in Native mode and checks
 visible ship pixels against the ROM layout. Boss Rush already let the

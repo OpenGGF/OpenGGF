@@ -194,12 +194,7 @@ final class ModShelfScreen implements AutoCloseable {
         var view = new DiscoverShelfView(touch);
         scroll(view.visible());
         var header = header(snapshot, games, installedCount, false);
-        var hints = new ArrayList<Hint>();
-        if (items.size() > 1) hints.add(new Hint(input.verticalKey(), text("menu.mods.merge.choose")));
-        hints.add(new Hint(input.horizontalKey(), text("hub.ui.tab_caps")));
-        if (!items.isEmpty()) hints.add(new Hint(input.confirmLabel(), text("menu.mods.merge.details")));
-        else hints.add(new Hint(input.backLabel(), text("menu.mods.merge.back")));
-        hints.add(new Hint(input.detailsLabel(), text("hub.ui.more_caps")));
+        var hints = DiscoverShelfView.hints(input, items.size(), items.isEmpty() ? null : text("menu.mods.merge.details"));
         var rows = new AbstractList<Row>() {
             @Override public Row get(int i) {
                 Item item = items.get(i);
