@@ -352,6 +352,72 @@ Cutover step 3 fills in its fingerprints.
 The `official` [rehearsal](../README.md#rehearsing-a-master) checks the first
 listed room with a NEW guest; it expects S1 GHZ1 (`s1:0:0`) as that room's first track.
 
+## Multiplayer stats
+
+Run this on the master, inside its container when using Docker. It reads the
+admin token from the same configuration as the other operator commands and
+uses the authenticated loopback listener. No extra port or client update
+is needed.
+
+```bash
+racing-server stats --config master.yaml
+racing-server stats --config master.yaml --json
+```
+
+For the production AMP instance, once it has a build with the command, run
+
+```bash
+sudo docker exec -e JAVA_HOME=/AMP/openggf-multi/java -e JAVA_TOOL_OPTIONS=-Xmx64m \
+  AMP_OpenGGFMulti-Prod01 /AMP/openggf-multi/server/bin/racing-server stats \
+  --config /AMP/openggf-multi/master.yaml
+```
+
+The summary starts with the live count, then shows today and up to six
+previous UTC days, newest first. `--json` returns the same snapshot as
+`GET /admin/stats`. Each day's `totals` includes all counters. `byGroup` shows
+room events by official game (for example `official/s1`) and combines all
+player-created relays, including private ones, as `playerRelays`. A missing
+group counter means zero.
+
+| Support question | What to check |
+|---|---|
+| Is anyone playing? | `now.players` counts distinct identities admitted to relay rooms, including people waiting. `now.racing` counts those with an active attempt. The daily peaks use the same rules. Master sessions include browsers and probes. A relay or direct join route alone does not establish that someone joined. |
+| Did people race together? | `ROUNDS` counts countdowns. `ROUNDS_WITH_STARTS` requires at least one accepted start. `ROUNDS_WITH_OVERLAP` requires two people racing at once in the same room. `ROUNDS_WITH_TWO_FINISHERS` requires two distinct finishers in one round, even if they took turns. |
+| Did they finish? | `ENTRIES` counts the first accepted attempt per connection per round. Retries add to `ATTEMPTS`. The first accepted finish counts once per entry, even if the player tries again. A reconnect can create a new entry. A finish means the host accepted the claim, before any optional replay verification. |
+| Where did they leave? | `LEFT_WITHOUT_START` counts stays ending before any accepted attempt. `LEFT_UNFINISHED` counts started entries that left without finishing. `NO_FINISH` means the player was still there when the round ended. `INTERRUPTED` covers unresolved entries during a room or server shutdown. |
+| What went wrong? | Look for build or ROM mismatches, capacity or rate limits, other admission refusals, idle timeouts, stalled writes, full outgoing queues and transport errors. `estimatedPlayersWithRaceIssues` counts identities affected by refused starts, rejected finishes or invalid attempt or ghost traffic. A single player can trigger many events. Clock skew, deliberate exits and malformed traffic can also explain these signals. |
+
+`JOIN_RATE_LIMITED` covers both broker limits and exhausted password attempts.
+An incorrect password alone counts as `ROOM_ADMISSION_REJECTED`. Both give the
+player the same denial. `ROUTE_UNAVAILABLE` counts refusals to retire or renew
+a direct route, including failed tunnel fallback. `REMOVALS` counts individual
+players the server removed, including ghost validation kicks and sanctions.
+
+The finish percentage is `FINISHED / (FINISHED + LEFT_UNFINISHED + NO_FINISH)`.
+Open and interrupted entries stay out of that fraction. Events count on the
+day they happen, so an entry may start before midnight and finish the next day.
+Direct rooms (including tunnel fallback) and LAN races run on another host.
+The master cannot see their race outcomes or diagnose a client crash.
+
+Daily player, racer, finisher and issue counts estimate distinct player keys.
+Someone using another key can count twice. Fixed-size bitmaps combine keys
+into buckets that change each UTC day, so collisions are possible. The stats
+file keeps these bitmaps only for the current day, then keeps just totals.
+Neither the report nor the file contains names, IP addresses, fingerprints,
+chat, invite codes or player-supplied labels. Treat the file and backups as
+private operator data. Someone with the file and a known fingerprint could
+check its bucket for likely participation or race issues on the saved day.
+Other keys can share the bucket, so a match is inconclusive.
+
+Collection starts with the first updated master. There is no backfill.
+The master saves changes to `racing-stats.json` in its data directory about
+once a minute and at clean shutdown. A crash can lose recent events and leave
+entries unresolved. Live counts always start empty after a restart.
+`persistence` starts at `pending` on a fresh install. `ok` means history loaded
+or saved, and `write-failed` means the master will retry. With `memory-only`
+the master preserved an unreadable or incompatible file. Stop the master
+and move the damaged file aside or restore a good copy before restarting.
+
 ## Optional verification workers
 
 Not part of the 0.8 launch. Rehearse workers only on an isolated master with
@@ -718,7 +784,7 @@ Paths are under the instance's `openggf-multi/` (`/AMP/openggf-multi/` in its co
 | `master.yaml` | Rewritten by `ops/prestart.sh` at every start |
 | `secrets/admin-token` | Generated at first start. Never backed up |
 | `tls/` | Written by the deploy hook. Never backed up |
-| `data/` | Master identity, `master-identities.db` (trust, sanctions, verdicts, host admissions), recordings, `admin-audit.jsonl` |
+| `data/` | Master identity, `master-identities.db` (trust, sanctions, verdicts, host admissions), recordings, `admin-audit.jsonl`, [`racing-stats.json`](#multiplayer-stats) |
 
 The instance replaces two template stages:
 

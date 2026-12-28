@@ -233,6 +233,9 @@ under the matching area heading; see the
   client cannot send its first message. Joining used to hang.
 - **Large racing rooms** use less temporary memory when choosing which
   nearby ghosts to send to each player.
+- **Multiplayer stats** let server operators see how many people are racing
+  together, how many finish and where joins or races fail. The report covers
+  the last seven UTC days without listing individual players.
 
 ## Installation
 

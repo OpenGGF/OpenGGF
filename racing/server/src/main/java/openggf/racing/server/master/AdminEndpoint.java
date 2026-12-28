@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Loopback-only operator endpoint for readiness, sanctions, host admissions, verifier
- * enrollments, official rooms, moderation of failed checks, attack mode, and audit access.
+ * enrollments, official rooms, racing stats, moderation of failed checks, attack mode, and audit access.
  */
 final class AdminEndpoint implements AutoCloseable {
     private static final int MAX_BODY_BYTES = 64 * 1024;
@@ -60,6 +60,7 @@ final class AdminEndpoint implements AutoCloseable {
         http.createContext("/admin/host-admission/", endpoint::hostAdmission);
         http.createContext("/admin/verifier-enrollment/", endpoint::verifierEnrollment);
         http.createContext("/admin/official-room/", endpoint::officialRoom);
+        http.createContext("/admin/stats", endpoint::stats);
         http.createContext("/admin/moderation/", endpoint::moderation);
         http.createContext("/admin/audit", endpoint::audit);
         http.createContext("/admin/health", endpoint::health);
@@ -70,6 +71,27 @@ final class AdminEndpoint implements AutoCloseable {
 
     int port() {
         return server.getAddress().getPort();
+    }
+
+    private void stats(HttpExchange exchange) throws IOException {
+        if (!authorize(exchange) || !requireMethod(exchange, "GET")) return;
+        if (!"/admin/stats".equals(exchange.getRequestURI().getPath())) {
+            respond(exchange, 404, "not found");
+            return;
+        }
+        String query = exchange.getRequestURI().getRawQuery();
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+        if ("format=text".equals(query)) {
+            respond(exchange, 200, RacingStatsMain.format(master.stats()));
+        } else if (query == null) {
+            byte[] json = JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(master.stats());
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, json.length);
+            exchange.getResponseBody().write(json);
+            exchange.close();
+        } else {
+            respond(exchange, 400, "unknown stats format");
+        }
     }
 
     private void health(HttpExchange exchange) throws IOException {
