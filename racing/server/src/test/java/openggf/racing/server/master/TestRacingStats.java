@@ -78,6 +78,7 @@ class TestRacingStats {
     void leavingBeforeTheFirstStartDoesNotIncludeSpectatingAfterARaceOrShutdown(@TempDir Path dir) {
         try (var file = new RacingStatsFile(dir, () -> NOON)) {
             var room = file.stats().observe(null);
+            room.accept(Activity.ADMISSION_RATE_LIMITED, null);
             room.accept(Activity.JOINED, PLAYER);
             room.accept(Activity.LEFT, PLAYER);
             room.accept(Activity.JOINED, PLAYER);
@@ -90,6 +91,8 @@ class TestRacingStats {
             file.stats().stopping();
             room.accept(Activity.LEFT, PLAYER);
             var totals = file.report().days().getFirst().totals();
+            assertEquals(1, totals.get(JOIN_RATE_LIMITED));
+            assertEquals(0, totals.get(ROOM_ADMISSION_REJECTED));
             assertEquals(1, totals.get(LEFT_WITHOUT_START));
             assertEquals(1, totals.get(NO_FINISH));
             assertEquals(0, totals.get(LEFT_UNFINISHED));

@@ -2,6 +2,7 @@ package openggf.racing.server.master;
 
 import com.openggf.net.host.ConnectionHygiene;
 import com.openggf.net.hub.HubConnection;
+import com.openggf.net.hub.RoomRoundAccess;
 import com.openggf.net.flow.WorkBudget;
 import openggf.racing.protocol.ControlCodec;
 import com.openggf.net.protocol.ControlMessage;
@@ -454,7 +455,9 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
             reserved.close();
             throw new IllegalStateException("reserved room retirement capacity unavailable");
         }
-        submitLifecycle(context, access.loop(), () -> access.room().onDisconnected(peer), reserved);
+        boolean removed = peer instanceof NettyMasterConnection netty && netty.closedByHost;
+        submitLifecycle(context, access.loop(),
+                () -> RoomRoundAccess.disconnected(access.room(), peer, removed), reserved);
     }
 
     private static void submitLifecycle(ChannelHandlerContext context, Executor loop,
@@ -641,6 +644,7 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
         private final ConcurrentLinkedDeque<DeferredWrite> deferredWrites = new ConcurrentLinkedDeque<>();
         private final AtomicLong deferredBytes = new AtomicLong();
         private final AtomicBoolean pressureRetired = new AtomicBoolean();
+        private volatile boolean closedByHost;
         private boolean retryScheduled;
 
         private NettyMasterConnection(Channel channel, String remoteHost, RoomBroker broker) {
@@ -820,6 +824,7 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
                 channel.close();
                 return;
             }
+            closedByHost = true;
             channel.eventLoop().schedule(() -> { channel.close(); }, WRITE_STALL_MILLIS,
                     TimeUnit.MILLISECONDS);
             channel.writeAndFlush(new CloseWebSocketFrame(WebSocketCloseStatus.NORMAL_CLOSURE.code(),

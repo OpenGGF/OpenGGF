@@ -466,9 +466,13 @@ public final class RoomHost {
     }
 
     public void onDisconnected(HubConnection connection) {
+        onDisconnected(connection, false);
+    }
+
+    void onDisconnected(HubConnection connection, boolean removedByHost) {
         Member member = members.remove(connection);
         if (member != null && member.admitted()) {
-            activity(Activity.LEFT, member.fingerprint);
+            activity(removedByHost ? Activity.REMOVED : Activity.LEFT, member.fingerprint);
             removeAdmittedMember(member);
             publishDeparture(member);
         }
@@ -841,7 +845,7 @@ public final class RoomHost {
                     ? null : member.connection.remoteHost();
             if (!isOwner(member) && !RoomAdmissionLimiter.SHARED.allow(member.fingerprint, source, instanceId(),
                     System.currentTimeMillis())) {
-                rejectAdmission(member, "room access denied");
+                rejectAdmission(member, "room access denied", Activity.ADMISSION_RATE_LIMITED);
                 return;
             }
             WorkBudget.Reservation completion = reserveCompletion();
@@ -1308,9 +1312,13 @@ public final class RoomHost {
     }
 
     private void rejectAdmission(Member member, String reason) {
+        rejectAdmission(member, reason, Activity.ADMISSION_REJECTED);
+    }
+
+    private void rejectAdmission(Member member, String reason, Activity failure) {
         member.admission = Admission.CLOSED;
         member.connection.sendText(codec.encode(null, new ControlMessage.JoinRejected(reason)));
-        drop(member, reason);
+        drop(member, reason, failure);
     }
 
     /** Sends {@code changed}'s look to every admitted member except {@code skip}. */

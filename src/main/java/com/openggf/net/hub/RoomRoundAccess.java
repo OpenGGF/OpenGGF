@@ -15,7 +15,7 @@ public final class RoomRoundAccess {
 
     /** Events on the room loop, after the host has decided what to accept. */
     public enum Activity {
-        JOINED, LEFT, REMOVED, CLOSED, ADMISSION_REJECTED, ADMISSION_TIMEOUT, FULL,
+        JOINED, LEFT, REMOVED, CLOSED, ADMISSION_REJECTED, ADMISSION_RATE_LIMITED, ADMISSION_TIMEOUT, FULL,
         ROUND_STARTED, ROUND_ENDED, ATTEMPT_STARTED, ATTEMPT_RESET, START_REFUSED,
         FINISHED, FINISH_REJECTED, INVALID_ATTEMPT, INVALID_GHOST
     }
@@ -26,6 +26,11 @@ public final class RoomRoundAccess {
      */
     public static void observeActivity(RoomHost room, BiConsumer<Activity, String> observer) {
         room.setActivityObserver(observer);
+    }
+
+    /** Relay peers may be removed by the broker or ghost validator outside RoomHost.drop. */
+    public static void disconnected(RoomHost room, HubConnection peer, boolean removedByHost) {
+        room.onDisconnected(peer, removedByHost);
     }
 
     public static void configureIdentity(RoomHost room, ControlMessage.RoomDescriptor descriptor) {

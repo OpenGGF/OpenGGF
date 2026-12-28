@@ -33,7 +33,7 @@ final class RacingStats {
         MASTER_ADMISSIONS, DIRECT_ROUTES, RELAY_ROUTES,
         JOINS, LEFT_WITHOUT_START, ROUNDS, ROUNDS_WITH_STARTS, ROUNDS_WITH_OVERLAP, ROUNDS_WITH_TWO_FINISHERS,
         ENTRIES, ATTEMPTS, RESETS, FINISHED, LEFT_UNFINISHED, NO_FINISH, INTERRUPTED,
-        HANDSHAKE_REJECTED, HANDSHAKE_TIMEOUT, CREATE_REJECTED, INVITE_REJECTED,
+        HANDSHAKE_REJECTED, HANDSHAKE_TIMEOUT, CREATE_REJECTED, INVITE_REJECTED, ROUTE_UNAVAILABLE,
         BUILD_OR_ROM_MISMATCH, CAPACITY_REFUSED, JOIN_RATE_LIMITED, JOIN_REJECTED, ROOM_ADMISSION_REJECTED,
         START_REFUSED, FINISH_REJECTED, INVALID_ATTEMPT, INVALID_GHOST, REMOVALS,
         IDLE_TIMEOUT, WRITE_STALL, OUTBOUND_OVERLOAD, TRANSPORT_ERROR
@@ -82,6 +82,7 @@ final class RacingStats {
                     ? HANDSHAKE_TIMEOUT : HANDSHAKE_REJECTED;
             case ControlMessage.RoomJoinResult route -> "DIRECT".equals(route.routing())
                     ? DIRECT_ROUTES : RELAY_ROUTES;
+            case ControlMessage.RoomRouteUnavailable ignored -> ROUTE_UNAVAILABLE;
             case ControlMessage.RoomJoinRejected rejection -> switch (rejection.reason()) {
                 case RoomBroker.FINGERPRINT_MISMATCH -> BUILD_OR_ROM_MISMATCH;
                 case RoomBroker.ROOM_UNDER_PRESSURE -> CAPACITY_REFUSED;
@@ -177,6 +178,7 @@ final class RacingStats {
                     }
                     case FULL -> add(CAPACITY_REFUSED);
                     case ADMISSION_REJECTED -> add(ROOM_ADMISSION_REJECTED);
+                    case ADMISSION_RATE_LIMITED -> add(JOIN_RATE_LIMITED);
                     case ADMISSION_TIMEOUT -> add(HANDSHAKE_TIMEOUT);
                     case START_REFUSED -> raceIssue(START_REFUSED, identity);
                     case INVALID_ATTEMPT -> raceIssue(INVALID_ATTEMPT, identity);

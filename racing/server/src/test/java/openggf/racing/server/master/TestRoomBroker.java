@@ -99,8 +99,13 @@ class TestRoomBroker {
                 lastMessage(guest)).rooms().getFirst().roomId());
         broker.onText(guest, ControlCodec.encode(guestToken,
                 new ControlMessage.RoomJoinRequest(roomId)));
-        assertInstanceOf(ControlMessage.RoomJoinResult.class, lastMessage(guest));
+        var route = assertInstanceOf(ControlMessage.RoomJoinResult.class, lastMessage(guest));
+        broker.onDisconnected(host);
+        broker.onText(guest, ControlCodec.encode(guestToken, new ControlMessage.RoomRouteRetire(
+                roomId, route.instanceId(), route.grantReference(), route.routeGeneration()), 13));
+        assertInstanceOf(ControlMessage.RoomRouteUnavailable.class, lastMessage(guest));
         var report = stats.report("test");
+        assertTrue(RacingStatsMain.format(report).contains("route unavailable 1"));
         var totals = report.days().getFirst().totals();
         assertEquals(1, totals.get(RacingStats.Metric.JOIN_REJECTED));
         assertEquals(1, totals.get(RacingStats.Metric.DIRECT_ROUTES));

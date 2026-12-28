@@ -387,6 +387,12 @@ group counter means zero.
 | Where did they leave? | `LEFT_WITHOUT_START` counts stays ending before any accepted attempt. `LEFT_UNFINISHED` counts started entries that left without finishing. `NO_FINISH` means the player was still there when the round ended. `INTERRUPTED` covers unresolved entries during a room or server shutdown. |
 | What went wrong? | Look for build or ROM mismatches, capacity or rate limits, other admission refusals, idle timeouts, stalled writes, full outgoing queues and transport errors. `estimatedPlayersWithRaceIssues` counts identities affected by refused starts, rejected finishes or invalid attempt or ghost traffic. A single player can trigger many events. Clock skew, deliberate exits and malformed traffic can also explain these signals. |
 
+`JOIN_RATE_LIMITED` covers both broker limits and exhausted password attempts.
+An incorrect password alone counts as `ROOM_ADMISSION_REJECTED`. Both give the
+player the same denial. `ROUTE_UNAVAILABLE` counts refusals to retire or renew
+a direct route, including failed tunnel fallback. `REMOVALS` counts individual
+players the server removed, including ghost validation kicks and sanctions.
+
 The finish percentage is `FINISHED / (FINISHED + LEFT_UNFINISHED + NO_FINISH)`.
 Open and interrupted entries stay out of that fraction. Events count on the
 day they happen, so an entry may start before midnight and finish the next day.
@@ -399,7 +405,9 @@ into buckets that change each UTC day, so collisions are possible. The stats
 file keeps these bitmaps only for the current day, then keeps just totals.
 Neither the report nor the file contains names, IP addresses, fingerprints,
 chat, invite codes or player-supplied labels. Treat the file and backups as
-private operator data.
+private operator data. Someone with the file and a known fingerprint could
+check its bucket for likely participation or race issues on the saved day.
+Other keys can share the bucket, so a match is inconclusive.
 
 Collection starts with the first updated master. There is no backfill.
 The master saves changes to `racing-stats.json` in its data directory about

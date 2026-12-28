@@ -7,10 +7,13 @@ import com.openggf.net.client.MasterClient;
 import com.openggf.net.client.RaceClient;
 import com.openggf.net.client.RaceConnection;
 import com.openggf.net.ghost.GhostFrame;
+import com.openggf.net.hub.GhostStreamValidator;
 import com.openggf.net.hub.HostRoundEngine;
 import com.openggf.net.identity.PlayerIdentity;
 import com.openggf.net.protocol.ControlMessage;
+import com.openggf.net.protocol.GhostPackets;
 import openggf.racing.server.master.ControlledMasterServer;
+import openggf.racing.server.master.IdentityStore;
 import openggf.racing.server.master.MasterServer;
 import openggf.racing.server.master.OfficialRoomConfig;
 import openggf.racing.server.master.TestMasterServer;
@@ -222,10 +225,42 @@ class TestOfficialRoomEndToEnd {
         assertEquals(2, counts.get("FINISHED").intValue());
         assertEquals(1, counts.get("FINISH_REJECTED").intValue());
         assertEquals(1, counts.get("LEFT_UNFINISHED").intValue());
+        assertEquals(0, counts.get("REMOVALS").intValue());
         assertEquals(0, counts.get("NO_FINISH").intValue());
         assertEquals(1, counts.get("ROUNDS_WITH_OVERLAP").intValue());
         assertEquals(1, counts.get("ROUNDS_WITH_TWO_FINISHERS").intValue());
         assertEquals(2, day.get("byGroup").get("official/s3k").get("FINISHED").intValue());
+    }
+
+    @Test
+    void ghostKickAndBrokerSanctionEachCountAsOneRemoval(@TempDir Path dir) throws Exception {
+        ControlledMasterServer controlled = new ControlledMasterServer();
+        controlled.advance(java.time.Instant.parse("2026-12-25T12:00:00Z").toEpochMilli()
+                - System.currentTimeMillis());
+        server = controlled.start(TestMasterServer.testConfig().withOfficialRooms(List.of(ROOM)), dir);
+        PlayerIdentity a = PlayerIdentity.loadOrCreate(dir.resolve("a"));
+        PlayerIdentity b = PlayerIdentity.loadOrCreate(dir.resolve("b"));
+        RaceConnection first = connect(a, "FIRST").joinRoom(ROOM_ID, a, "FIRST", FP).get(15, TimeUnit.SECONDS);
+        RaceConnection second = connect(b, "SECOND").joinRoom(ROOM_ID, b, "SECOND", FP).get(15, TimeUnit.SECONDS);
+        first.sendControl(new ControlMessage.SetReady(true));
+        second.sendControl(new ControlMessage.SetReady(true));
+        awaitControl(first, ControlMessage.RoundStart.class, 10_000);
+        controlled.finishCountdown(ROOM_ID);
+        first.sendControl(new ControlMessage.AttemptStart(1));
+        for (int i = 0; i < GhostStreamValidator.KICK_THRESHOLD; i++) {
+            first.sendBinary(new byte[]{GhostPackets.TYPE_GHOST_FRAMES});
+        }
+        awaitControl(second, ControlMessage.PlayerLeft.class, 10_000);
+        onBroker(() -> server.sanction(new IdentityStore.SanctionRecord(b.fingerprint(), "BAN",
+                "test", "operator", 0, Long.MAX_VALUE)));
+        awaitEmptyRoom();
+        JsonNode report = stats();
+        assertEquals(0, report.at("/now/players").intValue());
+        var counts = report.at("/days/0/totals");
+        assertEquals(GhostStreamValidator.KICK_THRESHOLD, counts.get("INVALID_GHOST").intValue());
+        assertEquals(2, counts.get("REMOVALS").intValue());
+        assertEquals(1, counts.get("LEFT_UNFINISHED").intValue());
+        assertEquals(1, counts.get("LEFT_WITHOUT_START").intValue());
     }
 
     private JsonNode stats() throws Exception {
