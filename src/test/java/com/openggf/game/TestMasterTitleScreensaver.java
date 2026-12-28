@@ -202,6 +202,52 @@ class TestMasterTitleScreensaver {
     }
 
     @Test
+    void aSmoothScrollCanWakeTheShelfWithoutCyclingGamesOnItsNextNotch() {
+        input.handleMouseMove(160, 72);
+        tick(0);
+        tick(60_000);
+        assertTrue(screen.showingScreensaver());
+        var wheel = MouseWheel.of(input);
+        wheel.scroll(.75);
+        tick(16);
+        assertFalse(screen.showingScreensaver());
+        wheel.scroll(.25);
+        tick(16);
+        assertEquals("s2", screen.getSelectedGameId());
+        tick(48);
+        wheel.scroll(1.5);
+        tick(16);
+        assertEquals("s2", screen.getSelectedGameId());
+        tick(300);
+        wheel.scroll(.5);
+        tick(16);
+        assertEquals("s2", screen.getSelectedGameId(), "the wake scroll leaves no fractional remainder");
+        wheel.scroll(.5);
+        tick(16);
+        assertNotEquals("s2", screen.getSelectedGameId(), "a new smooth scroll still accumulates");
+    }
+
+    @Test
+    void screenshotKeyWakesBeforeTheHostMayTakeAScreenshot() {
+        tick(60_000);
+        input.handleKeyEvent(GLFW_KEY_F12, GLFW_PRESS);
+        assertFalse(TitleInputOwnership.allowsScreenshot(GameMode.MASTER_TITLE_SCREEN, screen));
+        tick(0);
+        assertFalse(screen.showingScreensaver());
+        assertFalse(TitleInputOwnership.allowsScreenshot(GameMode.MASTER_TITLE_SCREEN, screen));
+        input.handleKeyEvent(GLFW_KEY_F12, GLFW_RELEASE);
+        tick(0);
+        input.handleKeyEvent(GLFW_KEY_F12, GLFW_PRESS);
+        assertTrue(input.isKeyPressed(GLFW_KEY_F12));
+        assertTrue(TitleInputOwnership.allowsScreenshot(GameMode.MASTER_TITLE_SCREEN, screen));
+        input.handleKeyEvent(GLFW_KEY_F12, GLFW_RELEASE);
+        tick(0);
+        press(GLFW_KEY_F1);
+        assertTrue(screen.helpOpenForTest());
+        assertTrue(TitleInputOwnership.allowsScreenshot(GameMode.MASTER_TITLE_SCREEN, screen));
+    }
+
+    @Test
     void touchDownWakesButTheDelayedReleaseStillBelongsToTheSaver() {
         var finger = new TouchMenuPointer();
         tick(60_000);

@@ -3949,6 +3949,8 @@ public class MasterTitleScreen {
 
     boolean showingScreensaver() { return idle.showing() && onShelf(); }
 
+    boolean screensaverOwnsInput() { return idle.ownsInput(); }
+
     private boolean onShelf() {
         return !childOwnsInput() && !endPrompt && !libraryOpen && !resumeZooming && suspendZoomTicks == SUSPEND_ZOOM_TICKS;
     }
@@ -3963,7 +3965,7 @@ public class MasterTitleScreen {
 
     /** Menu ownership is intentionally separate from the exported title-screen API. */
     boolean blocksGlobalShortcuts() {
-        return idle.ownsInput() || navigation.zone() != TitleHubNavigation.Zone.CARD || childOwnsInput();
+        return screensaverOwnsInput() || navigation.zone() != TitleHubNavigation.Zone.CARD || childOwnsInput();
     }
 
     boolean acceptsContentDrop() {

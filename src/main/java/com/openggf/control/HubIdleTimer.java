@@ -3,9 +3,11 @@ package com.openggf.control;
 /** Shelf-only input ownership. A wake gesture belongs to the saver through release. */
 public final class HubIdleTimer {
     private static final long DELAY_NANOS = 60_000_000_000L;
+    // Scroll events have no release. Treat a pause of 150 ms as the end of a trackpad fling.
+    private static final long SCROLL_GAP_NANOS = 150_000_000L;
     private long now = Long.MIN_VALUE;
-    private long idleSince, lastPass;
-    private boolean armed, showing, awaitingRelease;
+    private long idleSince, lastPass, lastWakeScroll;
+    private boolean armed, showing, awaitingRelease, wakingScroll;
 
     public boolean update(InputHandler input, boolean enabled) {
         now = input.monotonicNanos();
@@ -19,6 +21,12 @@ public final class HubIdleTimer {
         boolean held = input.menuControlsHeld();
         if (held || input.menuActivity()) {
             boolean consume = ownsInput();
+            if (wakingScroll && now - lastWakeScroll >= SCROLL_GAP_NANOS) wakingScroll = false;
+            if (input.wheel.movedThisPass() && (consume || wakingScroll)) {
+                wakingScroll = true;
+                lastWakeScroll = now;
+            }
+            if (consume || wakingScroll) input.wheel.discard();
             awaitingRelease = consume && held;
             showing = false;
             idleSince = now;
@@ -35,7 +43,7 @@ public final class HubIdleTimer {
     }
 
     public void reset() {
-        armed = showing = awaitingRelease = false;
+        armed = showing = awaitingRelease = wakingScroll = false;
     }
 
     public long nowNanos() { return now; }

@@ -38,9 +38,12 @@ class TestMasterTitleAnimationPixels {
                 assertEquals(0, changed(start, wag, 30, 73), "central letters stay still");
                 assertArrayEquals(idle.pixels(), header(renderer, art, 6).pixels());
                 glViewport(0, 0, 640, 448);
-                glClear(GL_COLOR_BUFFER_BIT);
-                art.drawLogo(renderer, 100, 6_000_000_000L);
-                assertTrue(splitPixels(ScreenshotCapture.captureFramebuffer(220, 448)) > 100,
+                // At idle keys 6 and 15 of the README SVG the two outer tips bend in opposite directions.
+                var apart = header2x(renderer, art, 6);
+                var together = header2x(renderer, art, 15);
+                assertTrue(tipY(apart, 6) + 1 < tipY(together, 6), "upper quill moves down");
+                assertTrue(tipY(apart, 26) > tipY(together, 26) + 1, "lower quill moves up");
+                assertTrue(splitPixels(together) > 100,
                         "smooth logo edges resolve extra detail at 2x");
                 art.drawScreensaver(renderer, 320, 0);
                 assertEquals(0, splitPixels(ScreenshotCapture.captureFramebuffer(640, 448)),
@@ -74,6 +77,24 @@ class TestMasterTitleAnimationPixels {
         glClear(GL_COLOR_BUFFER_BIT);
         art.drawLogo(renderer, 100, seconds * 1_000_000_000L);
         return ScreenshotCapture.captureFramebuffer(110, 224);
+    }
+
+    private RgbaImage header2x(TexturedQuadRenderer renderer, TitleScreenArt art, int idleKey) {
+        glClear(GL_COLOR_BUFFER_BIT);
+        art.drawLogo(renderer, 100, (52L + 4L * idleKey) * 1_000_000_000L / 30);
+        return ScreenshotCapture.captureFramebufferRegion(0, 448 - 44, 220, 44);
+    }
+
+    private double tipY(RgbaImage logo, int top) {
+        int weighted = 0, total = 0;
+        for (int y = top; y < top + 12; y++) {
+            for (int x = 20; x < 24; x++) {
+                int blue = logo.argb(x, y) & 255;
+                weighted += y * blue;
+                total += blue;
+            }
+        }
+        return (double) weighted / total;
     }
 
     private int splitPixels(RgbaImage image) {
