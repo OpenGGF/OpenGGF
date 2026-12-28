@@ -6,6 +6,14 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Hub music** now loops the Special Stage in Sonic 1, Options in Sonic 2,
+  Data Select in Sonic 3 & Knuckles and D.A. Garden in Sonic CD. Data Select
+  follows your soundtrack choice in Game Setup.
+- **Switching games** no longer leaves an unused sound output open if the
+  first frame plays before the speakers are ready.
+- **Paused mods** keep their name on the hub card and when you’re asked
+  whether to end the game.
+
 - **Hub music on Android** now plays when you turn it on in Settings.
   It comes back when you return to OpenGGF from another app. If you unplug
   your headphones, the music stops until you select another game or launch one.
@@ -172,8 +180,9 @@ under the matching area heading; see the
     `OpenGGF-universal-all-mods.jar`. On Android they go away with this
     update, so wait with updating if you are in the middle of one.
 - **Tractor Factor** keeps the tractor on the finish sign until the screen
-  fades to black. The fuel gauge now fades back in with the level after a
-  crash. Other mods that run an act get the same fades for custom player
+  fades to black. The tractor turns through the bends on the IceCap
+  snowboard run. The fuel gauge fades back in with the level after a crash.
+  Other mods that run an act get the same fades for custom player
   sprites, signposts and HUDs.
 - **The Typing of the Hedgehog** no longer lets a wrong pillar answer block
   the next attack. Word highlights, rescue scores, menu clicks and the
@@ -224,6 +233,8 @@ under the matching area heading; see the
   rerun a failed batch one file at a time to identify each error.
 - **Sonic 2 pressure checks** can retry a failed TraceChaser extraction
   without picking up partial files from the previous attempt.
+- **Java 25 builds** spend less time compiling the large rewind and editor
+  tables. The generated classes are unchanged.
 - **Promo audio** rejects WAV files with the wrong sample width before
   mixing. Previously a 24-bit recording could come out as noise.
 - **Playable art verification** rebuilds frames in a temporary folder, so a

@@ -2218,7 +2218,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Narrow, live effects; the visit owner retains every suspension decision and ordering step. */
 	private final class SuspensionCaptureEffects implements GameLoopSuspension.CaptureEffects {
-		private String suspendedCard;
+		@Override public com.openggf.game.MasterTitleEntry.ModGame playingModCard() {
+			return playingCard == null || modCards == null ? null : modCards.game(playingCard);
+		}
 		@Override public com.openggf.game.session.WorldSession publishedWorld() { return SessionManager.getCurrentWorldSession(); }
 		@Override public boolean editorPlaytestActive() { return editorProjectPlaytestActive; }
 		@Override public com.openggf.audio.rewind.AudioLogicalSnapshot captureAudioIfEnabled() {
@@ -2231,14 +2233,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		@Override public int thumbnailWidth() { return (int) projectionWidth; }
 		@Override public int thumbnailHeight() { return (int) realHeight; }
 		@Override public com.openggf.game.launch.SuspendedSettings suspendSettings() {
-			suspendedCard = playingCard;
 			return com.openggf.game.launch.SuspendedSettings.suspend(configService);
 		}
 		@Override public SuspendedGame.CameraPosition captureCameraPosition() { return SuspendedGame.CameraPosition.of(camera); }
 		@Override public void resumeSettings(com.openggf.game.launch.SuspendedSettings settings,
-				com.openggf.game.MasterTitleEntry entry, boolean inLevel) {
-			if (suspendedCard != null) selectModCard(suspendedCard);
-			settings.resume(configService, entry, inLevel);
+				com.openggf.game.MasterTitleEntry.Suspended card) {
+			if (card.mod() != null) selectModCard(card.mod().owner());
+			settings.resume(configService, card.game(), card.inLevel());
 		}
 		@Override public void restoreCamera(SuspendedGame.CameraPosition position) { position.restore(camera); }
 		@Override public void restoreAudio(com.openggf.audio.rewind.AudioLogicalSnapshot snapshot) {

@@ -74,7 +74,7 @@ input:
 
 # ── Audio ──
 audio:
-  hubMusicEnabled: false   # Optional filtered ROM title theme in the hub
+  hubMusicEnabled: false   # Loop music from the selected game in the hub
   hubMusicVolume: 20   # Hub theme volume, 0 to 100 percent
   enabled: true   # Enable music and SFX
   musicVolume: 100   # Music volume, 0 to 100 percent; 0 keeps sound effects without music
