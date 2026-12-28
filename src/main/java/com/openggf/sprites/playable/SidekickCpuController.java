@@ -1570,6 +1570,16 @@ public class SidekickCpuController {
         return catchUpTargetY & 0xFFFF;
     }
 
+    // loc_13D34 (sonic3k.asm:26680-26688) and loc_1BC68 (s2.asm:39238-39245)
+    // take the leader's current path and art priority when flight releases
+    // control. For a glide or jump entry this is the start of the fall,
+    // before either foot tests the floor, not the landing.
+    static void inheritRespawnPlane(AbstractPlayableSprite sidekick, AbstractPlayableSprite leader) {
+        sidekick.setTopSolidBit(leader.getTopSolidBit());
+        sidekick.setLrbSolidBit(leader.getLrbSolidBit());
+        sidekick.setHighPriority(leader.isHighPriority());
+    }
+
     private void updateApproaching() {
         approachFrameCount++;
 
@@ -2836,11 +2846,7 @@ public class SidekickCpuController {
             clearRecoveryGroundingCache();
             sidekick.setAir(true);
             sidekick.setDirection(Direction.RIGHT);
-            // S3K loc_13D34 and S2 loc_1BC68 copy the live leader's
-            // collision plane and art priority when recovery returns control.
-            sidekick.setTopSolidBit(leader.getTopSolidBit());
-            sidekick.setLrbSolidBit(leader.getLrbSolidBit());
-            sidekick.setHighPriority(leader.isHighPriority());
+            inheritRespawnPlane(sidekick, leader);
             // ROM loc_1384A (sonic3k.asm:26253): while object_control bit 0 is
             // set (FLIGHT_AUTO_RECOVERY keeps it high), double_jump_flag is
             // cleared every frame by the dispatcher. On the NORMAL transition

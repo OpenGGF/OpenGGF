@@ -4207,6 +4207,8 @@ The [Death Egg Act 1 original-movie check](../architecture/validation/levels/s3k
 compares both players from a fresh 320-pixel start through row 17,685.
 Opposite interrupt parity changes the next beam hit. Reaching Act 2 on
 the original campaign inputs from that fresh start remains open.
+[Local Death Egg Act 1 captures](../architecture/validation/levels/s3k-dez-act1.md#turbine-lights-and-red-eye-explosions-2026-12-28)
+also check the turbine lamps and Red Eye’s explosion artwork with two partners.
 
 ## Late-zone standalone entry assembly — 2026-12-01
 

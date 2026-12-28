@@ -6,6 +6,13 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Boss Rush** no longer leaves a strip of the previous zone on the left
+  of a wide screen when the next fight starts. Thanks to Amar Aliji,
+  whose Oil Ocean report led us to spot it.
+- **Death Egg Zone Act 1** now shows which of the six yellow lights you’ve
+  hit in the wind tunnel. Each one turns red and stays red, even when a
+  partner hits it. You can also see the explosions when you beat Red Eye.
+  Thanks to MILES for both reports.
 - **Flying Battery 2** now returns from the last star post’s Bonus Stage
   without crashing. **Marble Garden 2** also keeps running at the lower
   star post near the boss with Native widescreen drawing. Thanks to MILES
@@ -30,6 +37,11 @@ under the matching area heading; see the
   off during the fight. The same goes for Super Sonic running out of
   rings. Borrowed Super forms in Sonic 1 and Sonic CD leave the boss
   music playing too. Thanks to MILES for the report!
+- **Returning partners** can land on the same path as you again after gliding
+  or jumping back in. Knuckles could fall through the upper track in Chemical
+  Plant and end up on the one below. Thanks to MILES for reporting it.
+- **Knuckles** now looks hurt when the boulder catches him as a partner in
+  Lava Reef 2. He used to curl into a ball. Thanks to MILES for the picture.
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer
   Hyper O, which changes colour and leaves an afterimage.
@@ -50,6 +62,12 @@ under the matching area heading; see the
   report.
 
 ## Mods
+
+- **Eggman’s Sky** and **Starpost Valley** can now start with a Sonic 3 &
+  Knuckles ROM that has the original artwork but differs elsewhere. The same
+  fix brings back missing pictures in **Slay the Robotnik** and **Flappy
+  Tails**, restores Chaos Mode’s side games and lets Starfall Frontier,
+  Robotnik Tower Defense and Hello Scene start. Thanks to Kofun and MILES.
 
 - **Slay the Robotnik 0.1.4** puts Eggman back in the cockpit of Flame
   Craft, Screw Mobile, Beam Rocket and Big Arm. Some copies of Sonic 3 &

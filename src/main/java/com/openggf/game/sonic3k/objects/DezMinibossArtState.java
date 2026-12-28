@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.game.rewind.RewindStateful;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.Sonic3kPlcLoader;
+import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.timing.HardwareWorkKind;
@@ -22,6 +23,11 @@ final class DezMinibossArtState implements RewindStateful<DezMinibossArtState.Va
                 var plc = Sonic3kPlcLoader.parsePlc(rom, 0x7B);
                 var changed = Sonic3kPlcLoader.applyToLevel(plc, level, rom);
                 Sonic3kPlcLoader.refreshAffectedRenderers(changed, services.levelManager());
+                // PLC_78_79_7A_7B (sonic3k.asm:200137-200140) includes ArtNem_BossExplosion.
+                // The explosion children draw from the shared sprite sheet, outside level art.
+                var render = services.renderManager();
+                var art = render == null ? null : Sonic3kObjectArtProvider.of(render.getArtProvider());
+                if (art != null) art.ensureBossExplosionArtLoaded();
             }
             var physical = services.kosinskiModuleQueue();
             if (physical != null) {
