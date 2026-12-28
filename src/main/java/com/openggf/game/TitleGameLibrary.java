@@ -170,7 +170,7 @@ final class TitleGameLibrary {
     }
 
     void rememberPlayed(MasterTitleEntry card) throws IOException {
-        if (!isMod(card) || !recent.isEmpty() && recent.getFirst().equals(card.gameId())) return;
+        if (!isMod(card) || !recent.isEmpty() && recent.iterator().next().equals(card.gameId())) return;
         var next = new LinkedHashSet<String>();
         next.add(card.gameId());
         recent.stream().filter(id -> find(id) != null).forEach(next::add);
