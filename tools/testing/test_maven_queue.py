@@ -135,6 +135,52 @@ class MavenQueueTests(unittest.TestCase):
         env = maven_queue.build_headless_env({'DISPLAY': ':99'}, keep_display=True)
         self.assertEqual(env['DISPLAY'], ':99')
 
+    def test_compact_maven_only_changes_the_build_jvm_when_requested(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            mvn = root / 'mvn'
+            mvn.write_text(f'#!{sys.executable}\n' + """
+import json, os, sys
+from pathlib import Path
+Path('seen').write_text(json.dumps([sys.argv[1:], os.getenv('MAVEN_OPTS'), os.getenv('JAVA_TOOL_OPTIONS')]))
+""")
+            mvn.chmod(0o700)
+            env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ['PATH'],
+                       MAVEN_OPTS='-Xmx4g -Dmy.property=yes', JAVA_TOOL_OPTIONS='-Djava.io.tmpdir=.')
+            for key in ('JDK_JAVA_OPTIONS', '_JAVA_OPTIONS'):
+                env.pop(key, None)
+            args = [sys.executable, '-B', str(TOOLS_TESTING / 'maven_queue.py'), '--no-roms', '--no-agent-run']
+            for flags in ([], ['--compact-maven']):
+                with self.subTest(flags=flags):
+                    subprocess.run([*args, *flags, '-Dtest=TestFoo', 'test'], env=env, cwd=root,
+                                   capture_output=True, check=True, timeout=10)
+                    command, opts, java = json.loads((root / 'seen').read_text())
+                    self.assertEqual(['-Dmse=off', '-Dopenggf.headless.gl=surfaceless-egl', '-Dtest=TestFoo', 'test'],
+                                     command)
+                    self.assertEqual(env['JAVA_TOOL_OPTIONS'], java)
+                    expected = env['MAVEN_OPTS'].split()
+                    if flags:
+                        expected.extend(['-XX:+UseParallelGC', '-XX:+UseCompactObjectHeaders', '-XX:MaxNewSize=768m'])
+                    self.assertEqual(expected, opts.split())
+
+    def test_compact_maven_rejects_conflicts_before_admission(self):
+        for source, value in [('JAVA_TOOL_OPTIONS', '-XX:+UseG1GC'), ('MAVEN_OPTS', '-Xmn256m'),
+                              ('JDK_JAVA_OPTIONS', '-XX:-UseCompactObjectHeaders'), ('_JAVA_OPTIONS', '-XX:NewSize=1g')]:
+            with self.subTest(source=source), patch.dict(os.environ, {source: value}, clear=True), \
+                    patch.object(maven_queue, 'wrap_with_agent_run', side_effect=AssertionError('admission')):
+                with self.assertRaisesRegex(SystemExit, source):
+                    maven_queue.main(['--compact-maven', 'compile'])
+
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {}, clear=True):
+            root = Path(directory)
+            (root / '.mvn').mkdir()
+            (root / '.mvn/jvm.config').write_text('-XX:MaxNewSize=1g\n')
+            with patch.object(maven_queue, 'repo_root', return_value=root):
+                with self.assertRaisesRegex(SystemExit, 'jvm.config'):
+                    maven_queue.main(['--compact-maven', 'compile'])
+                with self.assertRaisesRegex(SystemExit, 'does not run Maven'):
+                    maven_queue.main(['--suite', 'i18n', '--compact-maven'])
+
     def test_suite_main_uses_surfaceless_egl_and_optional_forks(self):
         opts, extra = maven_queue.parse_wrapper_args(['--suite', 'main', '--forks', '2'])
         steps = maven_queue.build_suite_steps(opts, extra, ['-Ds3k.rom.path=/roms/s3k.gen'])
