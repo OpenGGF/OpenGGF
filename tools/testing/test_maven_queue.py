@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import tempfile
@@ -550,6 +551,36 @@ class MavenQueueTests(unittest.TestCase):
 
 
 class FocusedBatchTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux agent-run signals and leases')
+    def test_scheduler_cancellation_reaps_maven_with_its_lease(self):
+        child = f'#!{sys.executable}\n' + """
+import os, signal, sys
+from pathlib import Path
+def stopped(*_):
+    Path('stopped').touch()
+    sys.exit(0)
+signal.signal(signal.SIGTERM, stopped)
+signal.alarm(5)
+assert os.path.samestat(os.stat('lease'), os.fstat(int(os.environ['AGENT_RUN_LEASE_FD'])))
+os.kill(os.getppid(), int(os.environ['CANCEL']))
+signal.pause()
+"""
+        for sig in (signal.SIGHUP, signal.SIGQUIT, signal.SIGINT, signal.SIGTERM):
+            with self.subTest(sig=sig), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                mvn = root / 'mvn'
+                mvn.write_text(child)
+                mvn.chmod(0o700)
+                with (root / 'lease').open('w') as lease:
+                    env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ['PATH'],
+                               AGENT_RUN_LEASE_FD=str(lease.fileno()), CANCEL=str(int(sig)))
+                    command = [sys.executable, '-B', str(TOOLS_TESTING / 'maven_queue.py'),
+                               '--no-agent-run', '--no-roms', '--batch', 'A']
+                    run = subprocess.run(command, cwd=root, env=env, pass_fds=(lease.fileno(),),
+                                         text=True, capture_output=True, timeout=10)
+                self.assertEqual(130, run.returncode, run.stdout + run.stderr)
+                self.assertTrue((root / 'stopped').exists())
+
     def test_batch_requires_literal_classes_and_one_configuration(self):
         for args in (['--batch'], ['--batch', 'A#method'], ['--batch', '*'], ['--batch', '!A'],
                      ['--batch', 'Foo,Bar'], ['--batch', 'Foo', '-Pguards'],
@@ -594,6 +625,7 @@ raise SystemExit(int(os.environ['STATUS']))
                 with self.subTest(cases=cases, result=result, status=status):
                     env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ['PATH'],
                                CASES=cases, RESULT=result, STATUS=str(status))
+                    env.pop('AGENT_RUN_LEASE_FD', None)
                     run = subprocess.run(command, env=env, cwd=root, text=True, capture_output=True, timeout=10)
                     self.assertEqual(expected, run.returncode, run.stdout + run.stderr)
             runs = (root / 'runs').read_text().splitlines()

@@ -5,11 +5,12 @@ December 2026 queue audit. Surefire can succeed with an unmatched selector
 when another selector in the same command did match.
 """
 from pathlib import Path
+import signal
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
-from diagnostic_process import handle_termination, owned_process
+from diagnostic_process import agent_lease, handle_termination, owned_process
 
 
 def verify(reports, requested):
@@ -35,7 +36,10 @@ def main(command):
     reports = Path(tempfile.mkdtemp(dir=parent, prefix='batch-')).resolve()
     print(f'Focused reports: {reports}', flush=True)
     try:
-        with handle_termination(), owned_process([*command, f'-Dopenggf.surefire.reports={reports}']) as proc:
+        lease = agent_lease()
+        with handle_termination(), owned_process(
+                [*command, f'-Dopenggf.surefire.reports={reports}'],
+                leases=() if lease is None else (lease,)) as proc:
             status = proc.wait()
         if status:
             return status
@@ -50,4 +54,8 @@ def main(command):
 
 
 if __name__ == '__main__':
+    # agent-run forwards these to the worker's group. Maven is in its own
+    # session. Use the SIGTERM path that owned_process defers during spawn.
+    for sig in (signal.SIGHUP, signal.SIGQUIT):
+        signal.signal(sig, lambda *_: signal.raise_signal(signal.SIGTERM))
     raise SystemExit(main(sys.argv[1:]))

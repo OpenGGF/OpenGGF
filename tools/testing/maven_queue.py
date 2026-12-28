@@ -512,7 +512,13 @@ def main(argv=None):
         return 0
 
     with handle_termination(), worktree_build_slot(root) as fd:
-        lease_kwargs = inherited_slot(fd)
+        # An already admitted caller may run --no-agent-run. Keep its
+        # execution lease live through the batch worker and Maven.
+        extra = ()
+        if opts.get('batch') and not use_agent_run and 'AGENT_RUN_LEASE_FD' in env:
+            from diagnostic_process import agent_lease
+            extra = (agent_lease(required=True),)
+        lease_kwargs = inherited_slot(fd, extra)
         for cmd in run_steps:
             proc = subprocess.Popen(cmd, cwd=root, env=env, **lease_kwargs)
             try:
