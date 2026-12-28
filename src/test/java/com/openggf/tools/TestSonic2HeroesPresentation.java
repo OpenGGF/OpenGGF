@@ -8,6 +8,7 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.objects.TornadoObjectInstance;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
+import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.Palette;
@@ -68,6 +69,18 @@ class TestSonic2HeroesPresentation {
                     () -> assertTrue(hasOrange(sky, 136, 118, 30, 28), "Tails rides"),
                     () -> assertTrue(hasOrange(sky, 16, 200, 16, 16), "Tails lives after the reload"));
             checkPilot(session, true);
+        }
+    }
+
+    @Test
+    void sonicCdCanRideWithTheHostTailsPilot() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "scd", CdTestMedia.usaCue(), null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.DISPLAY_COLOR_PROFILE, "RAW_RGB");
+            GameServices.configuration().setSessionOverride(SonicConfiguration.DISPLAY_COLOR_EXPANSION, "FULL");
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_SCZ, 0, settings);
+            for (int i = 0; i < 60; i++) session.step(null);
+            checkPilot(session, false);
         }
     }
 

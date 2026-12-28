@@ -18,7 +18,8 @@ under the matching area heading; see the
 
 - **Sky Chase and Wing Fortress** now show the pilot’s full animation in
   Sonic 2. Only the tips of Sonic’s ears and quills showed when Tails rode
-  on the wing, and Tails sat motionless when he flew the plane.
+  on the wing, and Tails sat motionless when he flew the plane. Borrowing
+  Sonic from Sonic CD no longer crashes the game when Tails pilots.
 
 - **Aquatic Ruin** now shows the bushes Sonic and his teammates run
   behind. Parts of the team could disappear into bare brickwork, and
