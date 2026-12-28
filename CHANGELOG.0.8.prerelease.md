@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 2** — Collect all seven emeralds and Super Sonic now shimmers
+  gold as he flies alongside the Tornado in the ending. Thanks, MILES!
+
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer
   Hyper O, which changes colour and leaves an afterimage.
