@@ -16,9 +16,11 @@ under the matching area heading; see the
   get left behind or start the next act walking the wrong way. Thanks
   to MILES for reporting this.
 
-- **Super Sonic in Sonic 3 & Knuckles** uses Sonic 2's Super poses and
-  colours when you borrow just his sprites. Sonic 1 and Sonic CD have no
-  Super poses of their own, but all four shades of blue now change colour.
+- **Super Sonic** uses Sonic 2's Super poses and all four gold shades
+  when you pair his Sonic 2 sprites with Sonic 3 & Knuckles moves in
+  either game. This also fixes the blue around his eyes in Casino Night.
+  Thanks to MILES for spotting it. Sonic 1 and Sonic CD have no Super
+  poses of their own, but all four shades of blue now change colour.
 - **Heroes mode** gives Tails his Super speed and colours with the seven
   Chaos Emeralds in Sonic 3 & Knuckles. His four Flickies join him with
   the Super Emeralds. The team spends one ring a second, even when you

@@ -90,7 +90,7 @@ public final class CrossGameFeatureInternalAccess {
 
     /** Uses the selected sprite source. Sheets without their own Super presentation return null. */
     public static com.openggf.game.internal.DonorSuperSonicArt.Presentation superSonicArt(AbstractPlayableSprite player) {
-        return player.currentCrossGameFeatures().superSonicArt();
+        return player.currentCrossGameFeatures().superSonicArt(player.currentGameModule());
     }
 
     public static com.openggf.level.Pattern[] loadLifeArt(CrossGameFeatureProvider donation, String character)
