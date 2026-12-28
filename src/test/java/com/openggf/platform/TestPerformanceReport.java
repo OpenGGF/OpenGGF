@@ -91,18 +91,81 @@ class TestPerformanceReport {
         var report = PerformanceReport.active();
         report.scene("S2\nSettings", 60, 60);
         report.play(true, 0);
-        for (int i = 0; i <= 900; i++) report.swappedAt(0, 0, 1 + i * 1_000_000_000L / 60);
+        for (int i = 0; i <= 900; i++) report.swappedAt(0, 0, 1 + i * 1_000_000_000L / 60, 0);
         report.play(false, 0);
         assertEquals(15, report.remaining());
         report.play(true, 0);
-        for (int i = 0; i < 900; i++) report.swappedAt(0, 0, 90_000_000_000L + i * 1_000_000_000L / 60);
+        for (int i = 0; i < 900; i++) report.swappedAt(0, 0, 90_000_000_000L + i * 1_000_000_000L / 60, 0);
         verify(device, never()).save(anyString());
-        report.swappedAt(0, 0, 105_000_000_000L);
+        report.swappedAt(0, 0, 105_000_000_000L, 0);
         verify(device).save(argThat(text -> text.contains("Play time (ms) 30000")
                 && text.contains("GPU  unavailable") && text.lines().skip(6).findFirst().orElseThrow().isBlank()));
         verify(device).close();
         verify(host, never()).shareReport();
         assertNull(PerformanceReport.active());
+    }
+
+    @Test void engineShareUsesWholeSwapIntervalsAndExcludesPausesAndWorkerCpu() {
+        var device = mock(PerformanceReport.Device.class);
+        var report = new PerformanceReport(device);
+        report.scene("Level", 60, 60);
+        report.play(true, 0);
+        report.swappedAt(0, 0, 100, 50);
+        when(device.cpuNanos()).thenReturn(200_000L);
+        report.updated(0);
+        report.workerSound(500);
+        report.swappedAt(0, 0, 300, 200);
+        report.play(false, 0);
+        report.play(true, 0);
+        report.swappedAt(0, 0, 10000, 9000);
+        report.swappedAt(0, 0, 10100, 9030);
+        assertTrue(report.format("", 0).contains("(one core) 60.0%"));
+        assertEquals(1, report.sampleCount(CPU_ONE_UPDATE));
+        assertEquals(200, report.upperMicros(CPU_ONE_UPDATE, 50));
+        verify(device, times(1)).sampleCore();
+        report.swappedAt(0, 0, 10200, -1);
+        assertTrue(report.format("", 0).contains("(one core) unavailable"));
+    }
+
+    @Test void sampledDrawChargesOverlayOnceAndLeavesOtherPicturesUntimedInsideGl() {
+        var host = mock(PerformanceReport.Host.class);
+        var device = mock(PerformanceReport.Device.class);
+        when(host.openReport()).thenReturn(device);
+        PerformanceReport.arm(host);
+        var report = PerformanceReport.active();
+        report.scene("Level", 60, 60);
+        report.play(true, 0);
+        assertEquals(-1, PerformanceReport.beginGl());
+        var now = new java.util.concurrent.atomic.AtomicLong();
+        when(device.cpuNanos()).thenAnswer(call -> now.get());
+        long start = report.beginDraw();
+        long texture = PerformanceReport.beginGl();
+        now.addAndGet(100_000);
+        PerformanceReport.endGl(texture, DRAW_TEXTURE);
+        long buffer = PerformanceReport.beginGl();
+        now.addAndGet(200_000);
+        PerformanceReport.endGl(buffer, DRAW_BUFFER);
+        long submit = PerformanceReport.beginGl();
+        now.addAndGet(300_000);
+        PerformanceReport.endGl(submit, DRAW_SUBMIT);
+        long overlay = report.beginOverlay();
+        assertEquals(-1, PerformanceReport.beginGl());
+        now.addAndGet(400_000);
+        report.endOverlay(overlay);
+        now.addAndGet(500_000);
+        report.drawn(start);
+        report.swappedAt(0, 0, 1, now.get());
+        assertEquals(100, report.upperMicros(DRAW_TEXTURE, 50));
+        assertEquals(200, report.upperMicros(DRAW_BUFFER, 50));
+        assertEquals(300, report.upperMicros(DRAW_SUBMIT, 50));
+        assertEquals(400, report.upperMicros(DRAW_OVERLAY, 50));
+        assertEquals(500, report.upperMicros(DRAW_OTHER, 50));
+        assertEquals(1500, report.upperMicros(DRAW, 50));
+        start = report.beginDraw();
+        assertEquals(-1, PerformanceReport.beginGl());
+        report.drawn(start);
+        report.swappedAt(0, 0, 2, now.get());
+        assertEquals(1, report.sampleCount(DRAW_OTHER));
     }
 
     @Test void onlyActivePlayCountsAndMultipleUpdatesAreSummedPerPicture() {
@@ -122,8 +185,12 @@ class TestPerformanceReport {
         report.beginSwap();
         report.swapped(1);
         assertEquals(3500, report.upperMicros(UPDATE, 50));
+        assertEquals(0, report.sampleCount(CPU_ONE_UPDATE));
+        assertTrue(report.format("", 0).contains("per game update (us) 1750"));
+        assertTrue(report.format("", 0).contains("0/1/2/3/4+ updates 0/0/1/0/0"));
         assertEquals(1300, report.upperMicros(AUDIO, 50));
         assertEquals(1000, report.upperMicros(SWAP, 50));
+        assertEquals(1, report.sampleCount(SWAP_WALL));
         report.play(false, 1);
         report.swapped(2);
         assertEquals(1, report.sampleCount(UPDATE));

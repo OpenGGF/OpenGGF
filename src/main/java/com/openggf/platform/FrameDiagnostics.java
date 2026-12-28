@@ -4,7 +4,10 @@ import java.util.Arrays;
 
 /** Optional live-thread measurements. Samples never feed back into engine pacing. */
 public abstract class FrameDiagnostics {
-    public enum Phase { UPDATE, AUDIO, CAPTURE, DORMANT, DRAW, SWAP, SWAP_GAP, CPU, GPU }
+    public enum Phase {
+        UPDATE, AUDIO, CAPTURE, DORMANT, DRAW, SWAP, SWAP_GAP, CPU, GPU,
+        DRAW_TEXTURE, DRAW_BUFFER, DRAW_SUBMIT, DRAW_OVERLAY, DRAW_OTHER, CPU_ONE_UPDATE, SWAP_WALL
+    }
 
     // 100 us upper bounds through 250 ms, then an explicit overflow bucket.
     private static final int OVERFLOW = 2501;
