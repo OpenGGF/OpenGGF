@@ -232,9 +232,9 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         // sub_82920 (sonic3k.asm:175104-175118) advances the bounds with
         // the flight controller. Plane A is a separate window on the boss
         // body (loc_596BC, sonic3k.asm:119013-119022). Clipping it
-        // against the distant flight camera removes the entire machine.
+        // against the distant flight camera removes the entire machine
+        // in ordinary play as well as in Boss Rush.
         if (getFeatureZoneId() == Sonic3kZoneIds.ZONE_DDZ
-                && com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(GameServices.levelOrNull())
                 && GameServices.zoneRuntimeState() instanceof com.openggf.game.sonic3k.runtime.DdzZoneRuntimeState flight
                 && flight.controllerPresent()) return true;
         // The ending scenes fill a wider picture themselves until their closing art on black.

@@ -1,11 +1,16 @@
 package com.openggf.widescreen;
 
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.GameServices;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.runtime.DdzZoneRuntimeState;
 import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageManager;
 import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageProvider;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.level.render.PlaneRasterizer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
@@ -32,6 +37,44 @@ import static org.junit.jupiter.api.Assertions.*;
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kWidescreenRightEdge {
     private static final String OUT_DIR_PROP = "openggf.test.s3k.widescreen.outDir";
+
+    @Test
+    void doomsdayKeepsTheBossPlaneWithItsSpritesDuringOrdinaryFlight() throws Exception {
+        var rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
+        var movie = new Bk2MovieLoader().load(Path.of("src/test/resources/routes/s3k/ddz-super-fresh-320.bk2"));
+        var settings = new GameplayCaptureSession.Settings(352, "sonic", "", "off", null, null, null,
+                "1111111", false, false, null, null, false, null, false, false, "NATIVE", "NORMAL");
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(rom, Sonic3kZoneIds.ZONE_DDZ, 0, settings);
+            var flight = (DdzZoneRuntimeState) GameServices.zoneRuntimeState();
+            var level = GameServices.level().getCurrentLevel();
+            // sub_59648 (sonic3k.asm:118965-118976) scrolls the ship independently of the
+            // flight camera. Follow its first layout block into the native window.
+            int size = 128;
+            for (var input : movie.getFrames()) {
+                session.step(input);
+                int left = flight.foregroundWindowBase() - flight.displayedForegroundX();
+                int top = 0x100 - flight.displayedForegroundY();
+                if (flight.foregroundWindowBase() != 0x200 || left < 0 || left > 320 - size
+                        || top < 0 || top > 224 - size) continue;
+
+                int[] ship = PlaneRasterizer.rasterize(level, (layer, index, x) -> level.getPattern(index),
+                        PlaneRasterizer.FOREGROUND, flight.foregroundWindowBase(), 0x100, size, size, 0);
+                var frame = session.render();
+                left += CameraPresentationAccess.inset(GameServices.camera());
+                int matches = 0;
+                for (int i = 0; i < ship.length; i++) {
+                    // Black also matches empty sky. Ignore it and allow sprites to cover the hull.
+                    if ((ship[i] & 0xffffff) != 0 && frame.argb(left + i % size, top + i / size) == ship[i]) {
+                        matches++;
+                    }
+                }
+                assertTrue(matches > 1000, "visible ship pixels " + matches);
+                return;
+            }
+            fail("Doomsday ship never entered the window");
+        }
+    }
 
     @ParameterizedTest
     @CsvSource({
