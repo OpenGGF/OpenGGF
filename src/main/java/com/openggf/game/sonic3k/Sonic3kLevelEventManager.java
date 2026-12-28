@@ -638,7 +638,10 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         } else if (zone == Sonic3kZoneIds.ZONE_SSZ) {
             registry.install(new com.openggf.game.sonic3k.runtime.SszZoneRuntimeState(act, playerCharacter));
         } else if (zone == Sonic3kZoneIds.ZONE_INTRO_ENDING && act == 1) {
-            registry.install(new com.openggf.game.sonic3k.runtime.EndingZoneRuntimeState(playerCharacter));
+            var rescue = registry.current() instanceof com.openggf.game.sonic3k.runtime.DdzZoneRuntimeState flight
+                    ? flight.rescue() : null;
+            if (rescue != null) S3kHeroesFlight.carryEmerald(GameServices.sprites());
+            registry.install(new com.openggf.game.sonic3k.runtime.EndingZoneRuntimeState(playerCharacter, rescue));
             // Ending_ScreenInit runs in LevelSetup, which loc_6310 (sonic3k.asm:7788-7796)
             // calls after the level-size and terrain-wait calls. A load that
             // holds behind that wait runs it from prepareInitialScreenObjects instead.

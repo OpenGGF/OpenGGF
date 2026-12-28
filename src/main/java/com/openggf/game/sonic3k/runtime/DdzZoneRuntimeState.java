@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.runtime;
 
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.internal.ScriptedTeamFlight;
+import com.openggf.game.sonic3k.ending.HeroesRescue;
 import com.openggf.sprites.playable.SuperState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
@@ -33,7 +34,7 @@ import java.util.Objects;
  * camera holds only the integer word.
  */
 public final class DdzZoneRuntimeState implements S3kZoneRuntimeState, S3kCameraStoredBounds,
-        com.openggf.game.internal.ScriptedTeamFlight {
+        ScriptedTeamFlight {
     private static final int CAPTURE_BYTES = 4 * Integer.BYTES + 21 * Short.BYTES + 2 + S3kEmeraldPaletteState.SNAPSHOT_BYTES;
 
     private final S3kEmeraldPaletteState emeraldPalette = new S3kEmeraldPaletteState();
@@ -67,7 +68,14 @@ public final class DdzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
     private boolean controllerPresent;
     private boolean teamInFlight;
 
-    public void setTeamInFlight(boolean value) { teamInFlight = value; }
+    // Like playerCharacter, the cast is fixed for the level. Rewinding to
+    // before admission clears teamInFlight and the controller admits afresh.
+    private HeroesRescue rescue;
+    public void setFlightCast(HeroesRescue cast) {
+        rescue = cast;
+        teamInFlight = cast != null;
+    }
+    public HeroesRescue rescue() { return teamInFlight ? rescue : null; }
     @Override public boolean teamInFlight() { return teamInFlight; }
 
     @Override

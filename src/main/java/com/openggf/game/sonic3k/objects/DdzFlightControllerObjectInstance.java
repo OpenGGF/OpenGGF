@@ -122,7 +122,7 @@ public final class DdzFlightControllerObjectInstance extends AbstractDdzObjectIn
             return;
         }
         if (routine == 0 && !LevelFrameRuntimeAccess.enteringEncounter(services().levelManager())) {
-            ddz.setTeamInFlight(S3kHeroesFlight.enter(services().spriteManager()));
+            ddz.setFlightCast(S3kHeroesFlight.enter(services().spriteManager()));
             player = services().spriteManager().getMainPlayable();
         }
         // Slot 4 runs first in Process_Sprites, so the camera here is the one Load_Sprites latched.
