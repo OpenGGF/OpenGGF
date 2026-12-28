@@ -1,6 +1,7 @@
 package com.openggf.trace.timing;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -20,13 +21,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /** Source-level ratchet for the one-way hardware-timing replay input boundary. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TestHardwareTimingAuthorityGuard {
     private static final Path SRC_MAIN = Path.of("src", "main", "java");
     private static final Path SRC_TEST = Path.of("src", "test", "java", "com", "openggf", "trace", "timing");
     private static final List<Path> UNBOUND_REQUEST_REFERENCE_SOURCES = List.of(
             Path.of("src/main/java/com/openggf/tools/audio/parity/s2/S2RequestAwareOracleSchema.java"),
             Path.of("src/main/java/com/openggf/tools/audio/parity/s2/S2RequestAwareOracleRawStream.java"));
-    private static final SourceCatalogueLoader SOURCE_CATALOGUES =
+    private final SourceCatalogueLoader sourceCatalogues =
             new SourceCatalogueLoader(new FileSystemSourceTreeAccess());
     private static final String TIMING_PACKAGE_PREFIX = "com.openggf.trace.timing";
     private static final String JACKSON_MAPPER_FACTORY = "com.openggf.serialization.EngineMappers";
@@ -137,75 +139,41 @@ class TestHardwareTimingAuthorityGuard {
     @Test
     void measurementToolingCannotBecomeRuntimeOrReplayAuthority()
             throws IOException {
-        try (Stream<Path> sources = Files.walk(SRC_MAIN)) {
-            List<String> violations = sources
-                    .filter(path -> path.toString().endsWith(".java"))
-                    .filter(path -> !path.startsWith(
-                            SRC_MAIN.resolve("com/openggf/tools/timing")))
-                    .filter(path -> !path.endsWith(
-                            Path.of("HardwareTimingStreamLoader.java")))
-                    .filter(path -> {
-                        try {
-                            String source = Files.readString(path);
-                            return source.contains("com.openggf.tools.timing")
-                                    || source.contains(
-                                    "\"load_time_measurements.jsonl\"");
-                        } catch (IOException exception) {
-                            throw new java.io.UncheckedIOException(exception);
-                        }
-                    })
-                    .map(SRC_MAIN::relativize)
-                    .map(Path::toString)
-                    .sorted()
-                    .toList();
-            assertEquals(List.of(), violations,
-                    "measurement tooling leaked into runtime/replay authority");
-        }
+        List<String> violations = productionSources().stream()
+                .filter(source -> !source.relativePath().startsWith("com/openggf/tools/timing/"))
+                .filter(source -> !source.fileName().equals("HardwareTimingStreamLoader.java"))
+                .filter(source -> source.content().contains("com.openggf.tools.timing")
+                        || source.content().contains("\"load_time_measurements.jsonl\""))
+                .map(SourceFile::relativePath)
+                .sorted()
+                .toList();
+        assertEquals(List.of(), violations,
+                "measurement tooling leaked into runtime/replay authority");
     }
 
     @Test
     void recordedEdgesCannotSelectProductionServiceBoundaries() throws IOException {
-        try (Stream<Path> sources = Files.walk(SRC_MAIN)) {
-            List<String> violations = sources
-                    .filter(path -> path.toString().endsWith(".java"))
-                    .filter(path -> {
-                        try {
-                            return RECORDED_EDGE_LOOKAHEAD.matcher(
-                                    Files.readString(path)).find();
-                        } catch (IOException exception) {
-                            throw new java.io.UncheckedIOException(exception);
-                        }
-                    })
-                    .map(SRC_MAIN::relativize)
-                    .map(Path::toString)
-                    .sorted()
-                    .toList();
-            assertEquals(List.of(), violations,
-                    "recorded timing must not choose which production boundary runs");
-        }
+        List<String> violations = productionSources().stream()
+                .filter(source -> source.content().contains("hasPendingCompletionAtCurrentRawFrame"))
+                .filter(source -> RECORDED_EDGE_LOOKAHEAD.matcher(source.content()).find())
+                .map(SourceFile::relativePath)
+                .sorted()
+                .toList();
+        assertEquals(List.of(), violations,
+                "recorded timing must not choose which production boundary runs");
     }
 
     @Test
     void recordedHeldTailSignalCannotBePassedToProductionCollaborators()
             throws IOException {
-        try (Stream<Path> sources = Files.walk(SRC_MAIN)) {
-            List<String> violations = sources
-                    .filter(path -> path.toString().endsWith(".java"))
-                    .filter(path -> {
-                        try {
-                            return REPLAY_HELD_TAIL_SIGNAL_ARGUMENT.matcher(
-                                    Files.readString(path)).find();
-                        } catch (IOException exception) {
-                            throw new java.io.UncheckedIOException(exception);
-                        }
-                    })
-                    .map(SRC_MAIN::relativize)
-                    .map(Path::toString)
-                    .sorted()
-                    .toList();
-            assertEquals(List.of(), violations,
-                    "recorded timing must not select what a production owner does");
-        }
+        List<String> violations = productionSources().stream()
+                .filter(source -> source.content().contains("defersLoopTailPreparation"))
+                .filter(source -> REPLAY_HELD_TAIL_SIGNAL_ARGUMENT.matcher(source.content()).find())
+                .map(SourceFile::relativePath)
+                .sorted()
+                .toList();
+        assertEquals(List.of(), violations,
+                "recorded timing must not select what a production owner does");
     }
 
     @Test
@@ -656,7 +624,13 @@ class TestHardwareTimingAuthorityGuard {
                 "class T { Object f = observer::resumeInterruptedChild; }"));
     }
 
+    // The lexical masks below only replace text with whitespace. Check for
+    // required literal fragments before allocating a mask or matching a regex.
+    // Always inspect owner files with general dependency or mutation rules.
     private static List<String> scanInterruptedChild(String path, String source) {
+        if (!source.contains("resumeInterruptedChild")) {
+            return List.of();
+        }
         if (Set.of("com/openggf/game/sonic3k/resources/S3kKosModuleQueue.java",
                 "com/openggf/trace/timing/TraceHardwareTimingBoundaryObserver.java").contains(path)) {
             return List.of();
@@ -773,6 +747,10 @@ class TestHardwareTimingAuthorityGuard {
         String loader = "com/openggf/trace/timing/HardwareTimingStreamLoader.java";
         String owner = "com/openggf/game/soniccd/CdLevelVIntCounter.java";
         String bridge = "com/openggf/game/internal/CdStageLoadInterruptCountAdmission.java";
+        if (!relative.equals(port) && !source.contains("StageLoadInterruptCount")
+                && !source.contains("stage_load_interrupt_count") && !source.contains("CdRunTiming")) {
+            return List.of();
+        }
         String code = stripCommentsAndStrings(source);
         var violations = new ArrayList<String>();
         if (!relative.equals(loader) && source.contains("\"stage_load_interrupt_count\"")) {
@@ -813,6 +791,10 @@ class TestHardwareTimingAuthorityGuard {
     }
 
     private static List<String> scanCdDiscWorkAccess(String relative, String source) {
+        if (!source.contains("DiscWork") && !source.contains("discWork")
+                && !source.contains("serviceHardwareTimingBoundary")) {
+            return List.of();
+        }
         var code = stripCommentsAndStrings(source);
         var violations = new ArrayList<String>();
         if (!Set.of("com/openggf/trace/replay/runs/CdRunReplaySession.java",
@@ -845,6 +827,19 @@ class TestHardwareTimingAuthorityGuard {
         return violations;
     }
 
+    @Test
+    void ownerDependencyChecksApplyEvenWithoutTimingIdentifiers() {
+        String dependency = "import com.openggf.game.GameServices;";
+        assertDetected(scanStageLoadCountAccess("com/openggf/trace/timing/StageLoadInterruptCountReplayPort.java",
+                dependency));
+        assertDetected(scanFadeTimingAccess(FADE_PORT, dependency));
+        assertDetected(scanTitleLagAccess(TITLE_LAG_PORT, dependency));
+        assertDetected(scanResultsSetupTiming(RESULTS_SETUP_PORT, dependency));
+        String mutation = "class T { void f() { GameServices.level(); } }";
+        assertDetected(scanFadeTimingAccess(CD_RUN, mutation));
+        assertDetected(scanResultsSetupTiming(CD_RUN, mutation));
+    }
+
     /**
      * The lost-V-INT admission (contract 2026-11-13 extension): {@code vint_service_timing.jsonl} is named only by its
      * loader, and its loader, schedule and port are reached only from the timing package and the replay's one
@@ -857,8 +852,9 @@ class TestHardwareTimingAuthorityGuard {
         for (SourceFile source : productionSources()) {
             violations.addAll(scanVIntServiceAccess(source.relativePath(), source.content()));
         }
-        for (SourceFile source : SOURCE_CATALOGUES.load(Path.of("src", "test", "java"))) {
-            if (!source.relativePath().startsWith("com/openggf/trace/timing/")) {
+        for (SourceFile source : sourceCatalogues.load(Path.of("src", "test", "java"))) {
+            if (source.content().contains("VIntServiceTiming")
+                    && !source.relativePath().startsWith("com/openggf/trace/timing/")) {
                 violations.addAll(scanAccess(source.relativePath(), stripCommentsAndStrings(source.content()),
                         VINT_SERVICE_TYPES, " reaches the lost-V-INT stream outside its coordinator"));
             }
@@ -927,6 +923,11 @@ class TestHardwareTimingAuthorityGuard {
     }
 
     private static List<String> scanFadeTimingAccess(String relative, String source) {
+        if (!relative.equals(FADE_PORT) && !relative.equals(CD_RUN)
+                && !source.contains("Fade") && !source.contains("special_stage_fade_")
+                && !source.contains("fade_timing")) {
+            return List.of();
+        }
         List<String> violations = new ArrayList<>();
         String code = stripCommentsAndStrings(source);
         if (!relative.equals(FADE_PORT)) {
@@ -975,6 +976,11 @@ class TestHardwareTimingAuthorityGuard {
     }
 
     private static List<String> scanTitleLagAccess(String relative, String source) {
+        if (!relative.equals(TITLE_LAG_PORT) && !source.contains("TitleLag")
+                && !source.contains("title_lag_") && !source.contains("lag_timing")
+                && !source.contains("prepareFirstTitleVSync")) {
+            return List.of();
+        }
         var violations = new ArrayList<String>();
         String code = stripCommentsAndStrings(source);
         if (!TITLE_LAG_PORT.equals(relative)) {
@@ -1024,6 +1030,11 @@ class TestHardwareTimingAuthorityGuard {
     }
 
     private static List<String> scanResultsSetupTiming(String relative, String source) {
+        if (!relative.equals(RESULTS_SETUP_PORT) && !relative.equals(CD_RUN)
+                && !source.contains("ResultsSetup") && !source.contains("resultsSetup")
+                && !source.contains("results_setup")) {
+            return List.of();
+        }
         List<String> violations = new ArrayList<>();
         String code = stripCommentsAndStrings(source);
         if (!relative.equals(RESULTS_SETUP_PORT)) {
@@ -1058,6 +1069,10 @@ class TestHardwareTimingAuthorityGuard {
     }
 
     private static List<String> scanVIntServiceAccess(String relative, String source) {
+        if (!source.contains("VIntService") && !source.contains("vint_service_")
+                && !source.contains("service_timing")) {
+            return List.of();
+        }
         List<String> violations = new ArrayList<>();
         if (!relative.equals("com/openggf/trace/timing/VIntServiceTimingStreamLoader.java")
                 && VINT_SERVICE_FILE_LITERAL.matcher(stripCommentsPreservingStrings(source)).find()) {
@@ -1118,11 +1133,11 @@ class TestHardwareTimingAuthorityGuard {
         return List.of();
     }
 
-    private static List<SourceFile> productionSources() throws IOException {
-        return SOURCE_CATALOGUES.load(SRC_MAIN);
+    private List<SourceFile> productionSources() throws IOException {
+        return sourceCatalogues.load(SRC_MAIN);
     }
 
-    private static SourceFile productionSource(String relativePath) throws IOException {
+    private SourceFile productionSource(String relativePath) throws IOException {
         return productionSources().stream()
                 .filter(source -> source.relativePath().equals(relativePath))
                 .findFirst()
@@ -1151,6 +1166,9 @@ class TestHardwareTimingAuthorityGuard {
     }
 
     private static List<String> scanGameplayTimingParserAccess(String packageName, String fileName, String source) {
+        if (!source.contains(TIMING_PACKAGE_PREFIX)) {
+            return List.of();
+        }
         String typeName = packageName + "." + fileName.replaceFirst("\\.java$", "");
         if (typeName.equals("com.openggf.TraceSessionLauncher")) {
             return List.of();
@@ -1167,6 +1185,9 @@ class TestHardwareTimingAuthorityGuard {
 
     private static List<String> scanUnauthorizedTimingFilenameConstruction(
             String packageName, String fileName, String source) {
+        if (!source.contains("hardware_") && !source.contains("TIMING_FILE")) {
+            return List.of();
+        }
         if (packageName.equals(TIMING_PACKAGE_PREFIX) && fileName.equals("HardwareTimingStreamLoader.java")) {
             return List.of();
         }
@@ -1190,6 +1211,9 @@ class TestHardwareTimingAuthorityGuard {
     }
 
     private static List<String> scanReplayPortApply(String relative, String source) {
+        if (!source.contains("HardwareTimingReplayPort")) {
+            return List.of();
+        }
         if (relative.equals(
                 "com/openggf/trace/timing/TraceHardwareTimingBoundaryObserver.java")) {
             return List.of();
@@ -1221,6 +1245,9 @@ class TestHardwareTimingAuthorityGuard {
 
     private static List<String> scanDeferredAuthorityAdmission(
             String relative, String source) {
+        if (!source.contains("admitRecordedDeferredCompletion")) {
+            return List.of();
+        }
         if (relative.equals(
                 "com/openggf/trace/timing/HardwareTimingReplayPort.java")) {
             return List.of();
@@ -1234,6 +1261,9 @@ class TestHardwareTimingAuthorityGuard {
 
     private static List<String> scanSuppressedObserverApply(
             String relative, String source) {
+        if (!source.contains("applySuppressedRowCompletion")) {
+            return List.of();
+        }
         if (relative.equals(
                 "com/openggf/trace/replay/TraceSuppressedRowClosure.java")
                 || relative.equals(
