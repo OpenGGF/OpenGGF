@@ -280,7 +280,7 @@ class TestModDiscoverScreen {
                 for (boolean touch : List.of(false, true)) {
                     drawn.clear();
                     new DiscoverShelfView(touch).render(shelfFont, header, true, List.of(row), 0, 0,
-                            false, "", List.of(), false, 180);
+                            false, "", "", List.of(), false, 180);
                     var tabs = drawn.stream().filter(ink -> ink.y() == 10).toList();
                     var first = tabs.stream().filter(ink -> ink.value().equals(discover)).findFirst().orElseThrow();
                     var second = tabs.stream().filter(ink -> ink.value().equals(installed)).findFirst().orElseThrow();

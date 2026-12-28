@@ -187,7 +187,7 @@ final class ModShelfScreen implements AutoCloseable {
 
     void feature(PixelFont font, Map<String, Boolean> games, int ticks) {
         Item item = selected();
-        DiscoverShelfView.feature(font, item.row(enabled.contains(item.id()), snapshot, games), picture != null, ticks);
+        DiscoverShelfView.feature(font, item.row(enabled.contains(item.id()), snapshot, games), picture != null, "", ticks);
     }
 
     void render(PixelFont font, boolean touch, MenuInput input, Map<String, Boolean> games, int ticks) {
@@ -207,7 +207,7 @@ final class ModShelfScreen implements AutoCloseable {
             }
             @Override public int size() { return items.size(); }
         };
-        view.render(font, header, false, rows, index, first, picture != null, text("menu.mods.discover.empty"),
+        view.render(font, header, false, rows, index, first, picture != null, "", text("menu.mods.discover.empty"),
                 hints, input.controller(), ticks);
     }
 

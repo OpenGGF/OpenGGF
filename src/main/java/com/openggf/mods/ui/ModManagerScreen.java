@@ -965,7 +965,9 @@ public final class ModManagerScreen {
         List<ReadingLine> rules = readingLines(List.of(UiMessages.text("menu.mods.ui.up_moves_earlier_down_moves_later"),
                 UiMessages.text("menu.mods.ui.dependencies_must_stay_before_their_dependents"), UiMessages.text("menu.mods.merge.choose_apply_to_save_the_new_order")), false);
         int pitch = Math.max(ORDER_ROW, lineHeight());
-        int ruleRoom = rules.size() * lineHeight() + (statusMessage.isBlank() ? 0 : lineHeight() + 4);
+        List<String> notice = statusMessage.isBlank() ? List.of()
+                : com.openggf.game.MenuStyle.wrap(normalizeText(statusMessage), STATUS_WIDTH, SCALE);
+        int ruleRoom = rules.size() * lineHeight() + (notice.isEmpty() ? 0 : notice.size() * lineHeight() + 4);
         int visible = Math.min(ORDER_VISIBLE, Math.max(1, Math.min(ORDER_VISIBLE * ORDER_ROW,
                 190 - ORDER_TOP - 14 - ruleRoom) / pitch));
         text.panel(6, 47, 308, visible * pitch + 8);
@@ -988,7 +990,10 @@ public final class ModManagerScreen {
         text.scrollbar(308, 50, visible * pitch + 2, first, visible, rows.size());
         int y = 47 + visible * pitch + 14;
         for (ReadingLine line : rules) { drawReadingLine(line, y); y += lineHeight(); }
-        if (!statusMessage.isBlank()) text.status(statusMessage, 9, y + 2, Tone.WARNING);
+        for (int i = 0; i < notice.size(); i++) {
+            if (i == 0) text.status(notice.getFirst(), 9, y + 2, Tone.WARNING);
+            else draw(notice.get(i), 20, y + 2 + i * lineHeight(), 1f, .75f, .3f);
+        }
         text.footer(List.of(new Hint(verticalKey(), UiMessages.text("menu.mods.merge.move")),
                 new Hint(detailsLabel, UiMessages.text("menu.mods.ui.details")),
                 new Hint(backLabel, UiMessages.text("menu.mods.merge.actions"))), controller, ticks);

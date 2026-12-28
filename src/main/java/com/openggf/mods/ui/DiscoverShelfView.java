@@ -55,9 +55,9 @@ final class DiscoverShelfView {
     }
 
     void render(PixelFont f, Header header, boolean installed, List<Row> rows, int index,
-                       int first, boolean cover, String empty, List<Hint> hints, boolean controller, int ticks) {
+                       int first, boolean cover, String notice, String empty, List<Hint> hints, boolean controller, int ticks) {
         header(f, header, installed, ticks);
-        body(f, installed, rows, index, first, cover, empty, hints, controller, ticks);
+        body(f, installed, rows, index, first, cover, notice, empty, hints, controller, ticks);
     }
 
     static void header(PixelFont f, Header header, boolean installed, int ticks) {
@@ -74,15 +74,15 @@ final class DiscoverShelfView {
     }
 
     private void body(PixelFont f, boolean installed, List<Row> rows, int index, int first,
-                      boolean cover, String empty, List<Hint> hints, boolean controller, int ticks) {
+                      boolean cover, String notice, String empty, List<Hint> hints, boolean controller, int ticks) {
         if (rows.isEmpty()) {
             icon(f, Icon.FOLDER, 146, 66, CYAN, 1, 4);
-            String message = MenuStyle.pageText(empty, 294, MenuStyle.COMPACT, ticks);
-            compact(f, message, (320 - compactWidth(message)) / 2, 114, TEXT);
+            int y = centred(f, empty, 114, TEXT);
+            centred(f, notice, y + 4, AMBER);
             footer(f, 320, null, hints, controller, ticks);
             return;
         }
-        feature(f, rows.get(index), cover, ticks);
+        feature(f, rows.get(index), cover, notice, ticks);
         for (int i = first; i < Math.min(first + visible(), rows.size()); i++) {
             Row row = rows.get(i);
             int top = 111 + (i - first) * stride();
@@ -113,7 +113,35 @@ final class DiscoverShelfView {
         footer(f, 320, null, hints, controller, ticks);
     }
 
-    static void feature(PixelFont f, Row current, boolean cover, int ticks) {
+    private static int centred(PixelFont f, String message, int y, float[] colour) {
+        for (String line : MenuStyle.wrap(message, 294, MenuStyle.COMPACT)) {
+            compact(f, line, (320 - compactWidth(line)) / 2, y, colour);
+            y += pitch();
+        }
+        return y;
+    }
+
+    static int pitch() { return Math.max(10, compactLineHeight()); }
+
+    private static int creditY() { return 41 + Math.max(14, labelLineHeight() + 1); }
+
+    /** Where a notice stands on the card, whole: under the mod's name, or in its place when a tall script needs the line. */
+    record Notice(int y, List<String> lines, boolean whole) {
+        static Notice of(String message) {
+            var lines = MenuStyle.wrap(message, 170, MenuStyle.COMPACT);
+            int y = lines.size() > room(creditY()) ? 41 : creditY();
+            int room = room(y);
+            if (lines.size() <= room) return new Notice(y, lines, true);
+            // Only a refusal or failure with its own long reason. More > Notices has all of it.
+            var shown = new java.util.ArrayList<>(lines.subList(0, room));
+            shown.add(withEllipsis(shown.removeLast(), 170));
+            return new Notice(y, shown, false);
+        }
+
+        private static int room(int y) { return (103 - y) / pitch(); }
+    }
+
+    static void feature(PixelFont f, Row current, boolean cover, String message, int ticks) {
         fill(f, 8, 35, 304, 70, NAVY);
         outline(f, 8, 35, 304, 70, EDGE, 1, 1);
         outline(f, 12, 39, 106, 62, EDGE, 1, 1);
@@ -121,12 +149,22 @@ final class DiscoverShelfView {
             fill(f, COVER_X, COVER_Y, COVER_W, COVER_H, HEAD);
             icon(f, current.fallback(), 51, 56, CYAN, 1, 4);
         }
-        if (labelWidth(current.name()) <= 181) label(f, current.name(), 124, 41, WHITE);
+        var notice = message.isBlank() ? null : Notice.of(message);
+        int creditY = creditY();
+        if (notice != null && notice.y() < creditY) creditY = notice.y();
+        else if (labelWidth(current.name()) <= 181) label(f, current.name(), 124, 41, WHITE);
         else compact(f, shortened(current.name(), 181), 124, 41, WHITE);
-        int creditY = 41 + Math.max(14, labelLineHeight() + 1);
-        compact(f, MenuStyle.pageText(current.credit(), 181, MenuStyle.COMPACT, ticks), 124, creditY, CYAN);
+        int pitch = pitch();
         int y = creditY + Math.max(13, compactLineHeight() + 1);
-        int pitch = Math.max(10, compactLineHeight());
+        if (notice == null) compact(f, MenuStyle.pageText(current.credit(), 181, MenuStyle.COMPACT, ticks), 124, creditY, CYAN);
+        else {
+            icon(f, Icon.WARNING, 124, creditY, AMBER);
+            for (String line : notice.lines()) {
+                compact(f, line, 135, creditY, AMBER);
+                creditY += pitch;
+            }
+            y = creditY + 3;
+        }
         var lines = MenuStyle.wrap(current.description(), 181, MenuStyle.COMPACT);
         int count = Math.min(3, (102 - y) / pitch);
         if (count <= 0 || lines.isEmpty()) return;
@@ -141,7 +179,7 @@ final class DiscoverShelfView {
         return compactWidth(name) <= width ? name : withEllipsis(name, width);
     }
 
-    private static String withEllipsis(String value, int width) {
+    static String withEllipsis(String value, int width) {
         int room = width - compactWidth("…");
         int end = MenuStyle.fittingPrefix(value, room, MenuStyle.COMPACT);
         if (end < value.length() && !Character.isWhitespace(value.charAt(end))) {
