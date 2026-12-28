@@ -191,6 +191,8 @@ under the matching area heading; see the
   snowboard run. The fuel gauge fades back in with the level after a crash.
   Other mods that run an act get the same fades for custom player
   sprites, signposts and HUDs.
+- **Second Strike** uses the requested ROM, character and partner when
+  creating a launch profile.
 - **The Typing of the Hedgehog** no longer lets a wrong pillar answer block
   the next attack. Word highlights, rescue scores, menu clicks and the
   custom dictionary path now match what you type, earn or select.
