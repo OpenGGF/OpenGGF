@@ -3,6 +3,7 @@ package com.openggf.net.hub;
 import com.openggf.net.protocol.ControlMessage;
 
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /** Internal relay bridge for result ownership without expanding the mod-facing room API. */
@@ -11,6 +12,21 @@ public final class RoomRoundAccess {
                          String character, ControlMessage.AttemptFinish finish) { }
 
     private RoomRoundAccess() { }
+
+    /** Events on the room loop, after the host has decided what to accept. */
+    public enum Activity {
+        JOINED, LEFT, REMOVED, CLOSED, ADMISSION_REJECTED, ADMISSION_TIMEOUT, FULL,
+        ROUND_STARTED, ROUND_ENDED, ATTEMPT_STARTED, ATTEMPT_RESET, START_REFUSED,
+        FINISHED, FINISH_REJECTED, INVALID_ATTEMPT, INVALID_GHOST
+    }
+
+    /**
+     * Install before publishing a relay. The second argument is the admitted identity for
+     * member events only. The observer must never block the room or affect its decisions.
+     */
+    public static void observeActivity(RoomHost room, BiConsumer<Activity, String> observer) {
+        room.setActivityObserver(observer);
+    }
 
     public static void configureIdentity(RoomHost room, ControlMessage.RoomDescriptor descriptor) {
         room.configureIdentity(descriptor);

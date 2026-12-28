@@ -1,6 +1,7 @@
 package com.openggf.net.hub;
 
 import com.openggf.game.EngineOnly;
+import com.openggf.net.hub.RoomRoundAccess.Activity;
 import com.openggf.net.identity.PlayerIdentity;
 import com.openggf.net.flow.WorkBudget;
 import com.openggf.net.protocol.ControlJsonCodec;
@@ -121,6 +122,7 @@ public final class RoomHost {
     private boolean readyRequiredAnnounced = true;
     private final HostRoundEngine round;
     private final RoomHostHooks hooks;
+    private BiConsumer<Activity, String> activityObserver;
     private final ControlJsonCodec codec;
     private final Map<HubConnection, Member> members = new LinkedHashMap<>();
     // A master-run relay room's reason a member may not take part now, or null; read on the
@@ -229,6 +231,7 @@ public final class RoomHost {
                     Member member = memberForSlot(slot);
                     if (member != null) {
                         member.violationsThisRound++;
+                        activity(Activity.INVALID_GHOST, member.fingerprint);
                     }
                     Logger.getLogger(RoomHost.class.getName()).log(
                             Level.WARNING,
@@ -465,6 +468,7 @@ public final class RoomHost {
     public void onDisconnected(HubConnection connection) {
         Member member = members.remove(connection);
         if (member != null && member.admitted()) {
+            activity(Activity.LEFT, member.fingerprint);
             removeAdmittedMember(member);
             publishDeparture(member);
         }
@@ -483,7 +487,7 @@ public final class RoomHost {
             }
         }
         for (Member loiterer : loiterers) {
-            drop(loiterer, "handshake timeout");
+            drop(loiterer, "handshake timeout", Activity.ADMISSION_TIMEOUT);
         }
         if (round.competition() && round.phase() == HostRoundEngine.Phase.RUNNING)
             swaps.drain(now, swapObservations(), this::sendSwap, (slot, detail) -> {
@@ -561,6 +565,7 @@ public final class RoomHost {
         if (passwordChange != null && passwordChange.verifier != null) passwordChange.verifier.close();
         drainCompletions();
         closing = true;
+        activity(Activity.CLOSED, null);
         try {
             for (Member member : List.copyOf(members.values())) {
                 drop(member, reason);
@@ -1082,7 +1087,7 @@ public final class RoomHost {
         if (slot < 0) {
             member.connection.sendText(codec.encode(null,
                     new ControlMessage.JoinRejected("room full")));
-            drop(member, "room full");
+            drop(member, "room full", Activity.FULL);
             return;
         }
         member.admission = Admission.ADMITTED;
@@ -1135,6 +1140,7 @@ public final class RoomHost {
         }
         hub.addPlayer(slot, member.fingerprint, member.connection);
         lobby.addMember(slot, member.connection);
+        activity(Activity.JOINED, member.fingerprint);
         member.connection.sendText(codec.encode(null,
                 new ControlMessage.JoinAccepted(member.token, slot, descriptor(),
                         snapshot)));
@@ -1220,6 +1226,14 @@ public final class RoomHost {
         if (!required) {
             readyEveryone();
         }
+    }
+
+    void setActivityObserver(BiConsumer<Activity, String> observer) {
+        activityObserver = observer;
+    }
+
+    private void activity(Activity event, String fingerprint) {
+        if (activityObserver != null) activityObserver.accept(event, fingerprint);
     }
 
     /** Installs the master's participation refusal; see {@link RoomRoundAccess}. */
@@ -1440,6 +1454,10 @@ public final class RoomHost {
                                 finish.attemptId(), finish.finishFrame(),
                                 finish.ghostStreamHashHex()));
                 if (outcome == null) round.forfeit(member.participantId, "INVALID_FINISH");
+                if (activityObserver != null) {
+                    activity(round.acceptedFinish(member.participantId, finish.attemptId())
+                            ? Activity.FINISHED : Activity.FINISH_REJECTED, member.fingerprint);
+                }
                 clearActiveAttempt(member);
                 // After the reset clearActiveAttempt reported, a finish ends FINISHED
                 // even when uncredited: roster status is coarse course progress (a
@@ -1538,11 +1556,13 @@ public final class RoomHost {
         member.lastAttemptId = attemptId;
         if (!round.startAttempt(member.participantId, attemptId)) {
             member.refusedAttemptId = attemptId;
+            activity(Activity.START_REFUSED, member.fingerprint);
             return;
         }
         member.refusedAttemptId = -1;
         member.activeAttemptId = attemptId;
         hub.onAttemptStart(member.slot, attemptId);
+        activity(Activity.ATTEMPT_STARTED, member.fingerprint);
     }
 
     private void resetAttempt(Member member, int attemptId) {
@@ -1553,6 +1573,7 @@ public final class RoomHost {
             recordAttemptViolation(member, "reset outside matching active attempt");
             return;
         }
+        activity(Activity.ATTEMPT_RESET, member.fingerprint);
         clearActiveAttempt(member);
     }
 
@@ -1581,6 +1602,7 @@ public final class RoomHost {
 
     private void recordAttemptViolation(Member member, String detail) {
         member.violationsThisRound++;
+        activity(Activity.INVALID_ATTEMPT, member.fingerprint);
         Logger.getLogger(RoomHost.class.getName()).log(
                 Level.WARNING,
                 "attempt violation slot=" + member.slot + " fp=" + member.fingerprint
@@ -1592,7 +1614,9 @@ public final class RoomHost {
 
     private void broadcast(ControlMessage message) {
         if (closing) return;
+        if (message instanceof ControlMessage.RoundEnd) activity(Activity.ROUND_ENDED, null);
         if (message instanceof ControlMessage.RoundStart start) {
+            activity(Activity.ROUND_STARTED, null);
             roundSwapEnabled = playerCount() >= 2 && TrackRules.swapsEnabled(start.config());
             for (Member member : members.values()) {
                 if (!member.admitted()) continue;
@@ -1688,7 +1712,15 @@ public final class RoomHost {
     }
 
     private void drop(Member member, String reason) {
+        drop(member, reason, Activity.ADMISSION_REJECTED);
+    }
+
+    private void drop(Member member, String reason, Activity admissionFailure) {
         members.remove(member.connection);
+        if (!closing) {
+            if (member.admitted()) activity(Activity.REMOVED, member.fingerprint);
+            else activity(admissionFailure, null);
+        }
         if (member.admitted()) {
             removeAdmittedMember(member);
         }

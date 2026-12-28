@@ -320,6 +320,11 @@ public final class HostRoundEngine {
         return bests.containsKey(participantId);
     }
 
+    /** A valid slower retry counts as a finish even though it publishes no improvement. */
+    boolean acceptedFinish(String participantId, int attemptId) {
+        return Objects.equals(lastFinishedAttemptByParticipant.get(participantId), attemptId);
+    }
+
     List<Result> results() {
         return sortedBests().stream().map(HostRoundEngine::result).toList();
     }

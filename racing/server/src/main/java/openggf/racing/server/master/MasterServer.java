@@ -63,6 +63,7 @@ public final class MasterServer implements AutoCloseable {
     private final VerifierRegistry verifiers;
     private final VerificationJobQueue verificationJobs;
     private final VerdictConsequences verdictConsequences;
+    private final RacingStatsFile statsFile;
     private final AtomicBoolean closed = new AtomicBoolean();
     private AdminEndpoint admin;
     private OfficialRoomDirector officialRooms;
@@ -77,7 +78,7 @@ public final class MasterServer implements AutoCloseable {
                          RoomBroker broker, RecordingBlobStore recordingBlobs,
                          VerifierRegistry verifiers,
                          VerificationJobQueue verificationJobs,
-                         VerdictConsequences verdictConsequences) {
+                         VerdictConsequences verdictConsequences, RacingStatsFile statsFile) {
         this.config = config;
         this.dataDir = dataDir;
         this.brokerGroup = brokerGroup;
@@ -95,6 +96,7 @@ public final class MasterServer implements AutoCloseable {
         this.verifiers = verifiers;
         this.verificationJobs = verificationJobs;
         this.verdictConsequences = verdictConsequences;
+        this.statsFile = statsFile;
     }
 
     // Netty cancels all future invocations if a periodic task throws.
@@ -166,6 +168,9 @@ public final class MasterServer implements AutoCloseable {
                     ladder, cache, clock, relays, tunnels,
                     key -> ("ARENA".equals(com.openggf.net.protocol.TrackKey.parse(key).kind()) || TimeAttackTrackCatalog.isEligibleKey(key)) && profileExists(profiles, key),
                     verifiers, brokerLoop);
+            RacingStatsFile statsFile = new RacingStatsFile(dataDir, clock);
+            relays.observeStats(statsFile.stats());
+            broker.observeStats(statsFile.stats());
             tunnels.setAccessAdmission(broker::allowRoomText);
             ConnectionHygiene.ConnectionCounter counter =
                     new ConnectionHygiene.ConnectionCounter(MAX_CONNECTIONS_PER_IP);
@@ -236,9 +241,10 @@ public final class MasterServer implements AutoCloseable {
             MasterServer server = new MasterServer(config, dataDir, brokerGroup,
                     relayGroup, channel, clientChannels, List.copyOf(scheduledTasks),
                     store, ladder, registry, tunnels, relays, broker,
-                    recordingBlobs, verifiers, verificationJobs, verdictConsequences);
+                    recordingBlobs, verifiers, verificationJobs, verdictConsequences, statsFile);
             server.officialRooms = director;
             server.admin = AdminEndpoint.start(config, server, dataDir);
+            statsFile.start();
             return server;
         } catch (Throwable failure) {
             if (channel != null) {
@@ -317,6 +323,7 @@ public final class MasterServer implements AutoCloseable {
     public RelayRoomManager relays() { return relays; }
     /** The official-room supervisor; use it on the broker loop ({@link #execute}). */
     OfficialRoomDirector officialRooms() { return officialRooms; }
+    RacingStats.Report stats() { return statsFile.report(); }
     public VerifierRegistry verifiers() { return verifiers; }
     public VerificationJobQueue verificationJobs() { return verificationJobs; }
     public RecordingBlobStore recordingBlobs() { return recordingBlobs; }
@@ -462,6 +469,7 @@ public final class MasterServer implements AutoCloseable {
         if (!closed.compareAndSet(false, true)) {
             return;
         }
+        statsFile.stats().stopping();
         if (admin != null) {
             admin.close();
         }
@@ -475,6 +483,7 @@ public final class MasterServer implements AutoCloseable {
         drain(brokerGroup);
         relayGroup.shutdownGracefully(0, 5, TimeUnit.SECONDS).syncUninterruptibly();
         brokerGroup.shutdownGracefully(0, 5, TimeUnit.SECONDS).syncUninterruptibly();
+        statsFile.close();
         store.close();
     }
 

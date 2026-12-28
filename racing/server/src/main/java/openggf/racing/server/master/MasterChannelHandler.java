@@ -148,7 +148,7 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
     public void userEventTriggered(ChannelHandlerContext context, Object event) throws Exception {
         if (event instanceof WebSocketServerProtocolHandler.HandshakeComplete) {
             if (brokerConnect == null || connection != null || !context.channel().isActive()) return;
-            HubConnection connected = new NettyMasterConnection(context.channel(), remoteHost);
+            HubConnection connected = new NettyMasterConnection(context.channel(), remoteHost, broker);
             connection = connected;
             WorkBudget.Reservation reserved = brokerConnect;
             brokerConnect = null;
@@ -157,6 +157,7 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
         }
         if (event instanceof IdleStateEvent) {
             if (lifecyclePending || capacityPending.get() != null || transferPending != null) return;
+            if (connection != null) broker.transportIssue(RacingStats.Metric.IDLE_TIMEOUT);
             context.close();
             return;
         }
@@ -617,6 +618,7 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
 
     @Override
     public void exceptionCaught(ChannelHandlerContext context, Throwable cause) {
+        if (connection != null) broker.transportIssue(RacingStats.Metric.TRANSPORT_ERROR);
         context.close();
     }
 
@@ -628,6 +630,8 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
         private static final int MAX_CLOSE_REASON_BYTES = 123;
         private final Channel channel;
         private final String remoteHost;
+        private final RoomBroker broker;
+        private final AtomicBoolean writeFailureReported = new AtomicBoolean();
         private final WorkBudget.Account outboundWork = WorkBudget.PROCESS.account(512,
                 8L * 1024 * 1024);
         private final WorkBudget.Account deferredWork = WorkBudget.DEFERRED.account(512,
@@ -639,10 +643,17 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
         private final AtomicBoolean pressureRetired = new AtomicBoolean();
         private boolean retryScheduled;
 
-        private NettyMasterConnection(Channel channel, String remoteHost) {
+        private NettyMasterConnection(Channel channel, String remoteHost, RoomBroker broker) {
             this.channel = channel;
             this.remoteHost = remoteHost;
+            this.broker = broker;
             deferredWork.onPressure(this::evictDeferred);
+        }
+
+        // Several writes can fail together when one socket stalls.
+        private void closeOnWriteFailure(RacingStats.Metric cause) {
+            if (writeFailureReported.compareAndSet(false, true)) broker.transportIssue(cause);
+            channel.close();
         }
 
         private synchronized void discardOutbound() {
@@ -664,7 +675,7 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
                 deferredBytes.addAndGet(-waiting.bytes());
                 waiting.reservation().close();
             }
-            channel.close();
+            closeOnWriteFailure(RacingStats.Metric.OUTBOUND_OVERLOAD);
         }
 
         private synchronized void write(long bytes, Supplier<WebSocketFrame> encoding) {
@@ -677,7 +688,7 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
                     outboundWork, new WorkBudget.Cost(1, bytes));
             if (!admission.accepted()) {
                 if (admission.refusal() == WorkBudget.Refusal.PROCESS) defer(bytes, encoding);
-                else channel.close();
+                else closeOnWriteFailure(RacingStats.Metric.OUTBOUND_OVERLOAD);
                 return;
             }
             send(admission.value(), encoding);
@@ -688,7 +699,7 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
             if (outboundWork.retainedItems() + deferredWrites.size() >= 512
                     || bytes > 8L * 1024 * 1024 - outboundWork.retainedBytes()
                     - deferredBytes.get()) {
-                channel.close();
+                closeOnWriteFailure(RacingStats.Metric.OUTBOUND_OVERLOAD);
                 return;
             }
             WorkBudget.Cost cost = new WorkBudget.Cost(1, bytes);
@@ -696,7 +707,7 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
             while (reserved.isEmpty() && WorkBudget.DEFERRED.evictHeaviest(deferredWork))
                 reserved = WorkBudget.DEFERRED.tryReserve(deferredWork, deferredWork, cost);
             if (reserved.isEmpty()) {
-                channel.close();
+                closeOnWriteFailure(RacingStats.Metric.OUTBOUND_OVERLOAD);
                 return;
             }
             if (pressureRetired.get()) {
@@ -757,7 +768,8 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
             java.util.concurrent.ScheduledFuture<?> deadline = null;
             try {
                 deadline = channel.eventLoop().schedule(() -> {
-                    if (retainedWrites.contains(reservation) && channel.isActive()) channel.close();
+                    if (retainedWrites.contains(reservation) && channel.isActive())
+                        closeOnWriteFailure(RacingStats.Metric.WRITE_STALL);
                 }, WRITE_STALL_MILLIS, TimeUnit.MILLISECONDS);
                 java.util.concurrent.ScheduledFuture<?> scheduled = deadline;
                 frame = encoding.get();
@@ -765,7 +777,7 @@ final class MasterChannelHandler extends SimpleChannelInboundHandler<WebSocketFr
                     scheduled.cancel(false);
                     retainedWrites.remove(reservation);
                     reservation.close();
-                    if (!done.isSuccess() && channel.isActive()) channel.close();
+                    if (!done.isSuccess() && channel.isActive()) closeOnWriteFailure(RacingStats.Metric.TRANSPORT_ERROR);
                     else scheduleRetry();
                 });
             } catch (RuntimeException | Error failure) {

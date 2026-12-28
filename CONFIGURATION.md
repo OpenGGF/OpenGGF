@@ -1144,6 +1144,10 @@ startup; recreate services after rotating files.
 The authenticated `GET /admin/health` endpoint returns 204 when the master's
 listeners are running. `racing-server healthcheck --config master.yaml` checks it
 with bounded HTTP timeouts, without exposing the token in its arguments.
+The same loopback listener serves aggregate [multiplayer stats](racing/deploy/README.md#multiplayer-stats)
+at `GET /admin/stats`. Run `racing-server stats --config master.yaml` on the
+master for a summary or add `--json` for the counters. The master keeps up to
+seven UTC days in `racing-stats.json` under its `--data` directory.
 Operator host admissions use `POST /admin/host-admission/grant` (`fingerprint`,
 `approvedBy`, `identityCheck`, `reason`), `POST /admin/host-admission/withdraw`
 (`fingerprint`, `withdrawnBy`, `reason`) and `GET /admin/host-admission/list`.

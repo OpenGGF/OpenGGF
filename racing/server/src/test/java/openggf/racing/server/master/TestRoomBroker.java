@@ -63,6 +63,8 @@ class TestRoomBroker {
     @Test
     void directRoomIsNotJoinableDuringHostBridgeInstallation(
             @TempDir Path hostDir, @TempDir Path guestDir) throws Exception {
+        var stats = new RacingStats(() -> now);
+        broker.observeStats(stats);
         FakeConnection host = new FakeConnection();
         String hostToken = admit(host, hostDir, "HOST");
         establish(PlayerIdentity.loadOrCreate(hostDir).fingerprint());
@@ -98,6 +100,12 @@ class TestRoomBroker {
         broker.onText(guest, ControlCodec.encode(guestToken,
                 new ControlMessage.RoomJoinRequest(roomId)));
         assertInstanceOf(ControlMessage.RoomJoinResult.class, lastMessage(guest));
+        var report = stats.report("test");
+        var totals = report.days().getFirst().totals();
+        assertEquals(1, totals.get(RacingStats.Metric.JOIN_REJECTED));
+        assertEquals(1, totals.get(RacingStats.Metric.DIRECT_ROUTES));
+        assertEquals(0, totals.get(RacingStats.Metric.JOINS), "a route does not confirm admission");
+        assertEquals(new RacingStats.Live(0, 0, 0), report.now());
     }
 
     @Test

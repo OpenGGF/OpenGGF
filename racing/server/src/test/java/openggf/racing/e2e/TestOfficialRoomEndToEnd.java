@@ -1,5 +1,7 @@
 package openggf.racing.e2e;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.net.client.GhostStreamPublisher;
 import com.openggf.net.client.MasterClient;
 import com.openggf.net.client.RaceClient;
@@ -120,7 +122,7 @@ class TestOfficialRoomEndToEnd {
         assertEquals(0, first.config().zone());
         assertEquals(60, first.config().windowSeconds());
         controlled.finishCountdown(ROOM_ID);
-        runAttempt(player, controlled, 22, 100);
+        runAttempt(player, controlled, 1, 22, 100);
         controlled.advanceRaceTime(ROOM_ID, 60_000 + HostRoundEngine.FINISH_GRACE_MILLIS + 1);
         awaitControl(player, ControlMessage.RoundEnd.class, 10_000);
         // Any credit is handed to the broker from the round's tick, so once the room loop and
@@ -159,6 +161,82 @@ class TestOfficialRoomEndToEnd {
                 .get(15, TimeUnit.SECONDS);
         assertNotNull(back.joinAccepted());
         back.close();
+    }
+
+    @Test
+    void operatorCanDistinguishRetriesFinishersAndEarlyExits(@TempDir Path dir) throws Exception {
+        ControlledMasterServer controlled = new ControlledMasterServer();
+        // Keep the controlled time advances in one UTC stats day, even on a midnight CI run.
+        controlled.advance(java.time.Instant.parse("2026-12-25T12:00:00Z").toEpochMilli()
+                - System.currentTimeMillis());
+        server = controlled.start(TestMasterServer.testConfig().withOfficialRooms(List.of(ROOM)), dir);
+        PlayerIdentity a = PlayerIdentity.loadOrCreate(dir.resolve("a"));
+        PlayerIdentity b = PlayerIdentity.loadOrCreate(dir.resolve("b"));
+        PlayerIdentity c = PlayerIdentity.loadOrCreate(dir.resolve("c"));
+        RaceConnection first = connect(a, "FIRST").joinRoom(ROOM_ID, a, "FIRST", FP).get(15, TimeUnit.SECONDS);
+        RaceConnection second = connect(b, "SECOND").joinRoom(ROOM_ID, b, "SECOND", FP).get(15, TimeUnit.SECONDS);
+        MasterClient browser = connect(c, "BROWSER");
+        browser.listRooms("s3k", 0).get(10, TimeUnit.SECONDS);
+        assertEquals(2, stats().at("/now/players").asInt(), "browsing does not count as playing");
+        first.sendControl(new ControlMessage.SetReady(true));
+        second.sendControl(new ControlMessage.SetReady(true));
+        awaitControl(first, ControlMessage.RoundStart.class, 10_000);
+        awaitControl(second, ControlMessage.RoundStart.class, 10_000);
+        controlled.finishCountdown(ROOM_ID);
+
+        second.sendControl(new ControlMessage.AttemptStart(1));
+        second.sendControl(new ControlMessage.Ping(1));
+        awaitControl(second, ControlMessage.Pong.class, 10_000);
+        assertEquals(1, stats().at("/now/racing").asInt());
+        runAttempt(first, controlled, 1, 20, 100);
+        runAttempt(first, controlled, 2, 25, 100); // valid slower finish, no new score
+        second.sendControl(new ControlMessage.AttemptReset(1));
+        runAttempt(second, controlled, 2, 22, 110);
+        assertEquals(0, stats().at("/now/racing").intValue());
+
+        RaceConnection late = browser.joinRoom(ROOM_ID, c, "BROWSER", FP).get(15, TimeUnit.SECONDS);
+        late.sendControl(new ControlMessage.AttemptStart(1));
+        // No streamed frames to support this finish. Do not trust the coarse FINISHED roster flag.
+        late.sendControl(new ControlMessage.AttemptFinish(1, 22, 7, 29,
+                "ab".repeat(32), "cd".repeat(32), null));
+        late.sendControl(new ControlMessage.Ping(2));
+        awaitControl(late, ControlMessage.Pong.class, 10_000);
+        late.close();
+        await(first, event -> event instanceof RaceClient.Control control
+                && control.message() instanceof ControlMessage.PlayerLeft left
+                && left.slot() == late.joinAccepted().playerSlot(), 10_000);
+        controlled.advanceRaceTime(ROOM_ID, 60_000 + HostRoundEngine.FINISH_GRACE_MILLIS + 1);
+        awaitControl(first, ControlMessage.RoundEnd.class, 10_000);
+        drainRoomLoop();
+
+        JsonNode report = stats();
+        assertFalse(report.toString().contains(a.fingerprint()));
+        assertFalse(report.toString().contains("BROWSER"));
+        JsonNode day = report.at("/days/0");
+        assertEquals(2, day.get("peakRacing").intValue());
+        assertEquals(1, day.get("estimatedPlayersWithRaceIssues").intValue());
+        JsonNode counts = day.get("totals");
+        assertEquals(3, counts.get("ENTRIES").intValue());
+        assertEquals(5, counts.get("ATTEMPTS").intValue());
+        assertEquals(1, counts.get("RESETS").intValue());
+        assertEquals(2, counts.get("FINISHED").intValue());
+        assertEquals(1, counts.get("FINISH_REJECTED").intValue());
+        assertEquals(1, counts.get("LEFT_UNFINISHED").intValue());
+        assertEquals(0, counts.get("NO_FINISH").intValue());
+        assertEquals(1, counts.get("ROUNDS_WITH_OVERLAP").intValue());
+        assertEquals(1, counts.get("ROUNDS_WITH_TWO_FINISHERS").intValue());
+        assertEquals(2, day.get("byGroup").get("official/s3k").get("FINISHED").intValue());
+    }
+
+    private JsonNode stats() throws Exception {
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            URI url = URI.create("http://127.0.0.1:" + server.adminPort() + "/admin/stats");
+            var response = client.send(HttpRequest.newBuilder(url)
+                    .header("Authorization", "Bearer secret-admin-token").GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, response.statusCode(), response.body());
+            return new ObjectMapper().readTree(response.body());
+        }
     }
 
     @Test
@@ -345,21 +423,21 @@ class TestOfficialRoomEndToEnd {
     }
 
     private static void runAttempt(RaceConnection connection, ControlledMasterServer controlled,
-                                   int timeFrames, int x) throws Exception {
+                                   int attempt, int timeFrames, int x) throws Exception {
         GhostStreamPublisher publisher = new GhostStreamPublisher(connection::sendBinary);
-        connection.sendControl(new ControlMessage.AttemptStart(1));
+        connection.sendControl(new ControlMessage.AttemptStart(attempt));
         connection.sendControl(new ControlMessage.Ping(x));
         await(connection, event -> event instanceof RaceClient.Control control
                 && control.message() instanceof ControlMessage.Pong pong
                 && pong.t0ClientMillis() == x, 10_000);
         controlled.advanceRaceTime(ROOM_ID, 500);
-        publisher.beginAttempt(1);
+        publisher.beginAttempt(attempt);
         for (int frame = 0; frame < 30; frame++) {
             publisher.onFrame(new GhostFrame(x + frame, 100, 1, false, false, false, 2, false));
         }
         publisher.finishAttempt();
         int finishFrame = publisher.framesPublished() - 1;
-        connection.sendControl(new ControlMessage.AttemptFinish(1, timeFrames,
+        connection.sendControl(new ControlMessage.AttemptFinish(attempt, timeFrames,
                 finishFrame - timeFrames, finishFrame, "ab".repeat(32),
                 HexFormat.of().formatHex(publisher.streamHashSha256()), null));
         // The room handles one connection's messages in order: the pong proves the finish landed
