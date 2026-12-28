@@ -180,6 +180,18 @@ PAL hardware parity.
 slowly. Try a smaller window and set the display shader to **Off**. Check whether
 other applications are using the GPU.
 
+**Brief freezes with a universal JAR.** Add `-Xlog:gc,safepoint` before
+`-jar` to see whether a freeze coincides with a garbage collection pause.
+If it does and your Java 25 HotSpot build supports ZGC, try
+`java -XX:+UseZGC -jar OpenGGF-universal.jar`. Use the all-mods filename
+if needed and keep `-XstartOnFirstThread` on macOS. Remove `-XX:+UseZGC`
+to revert or if Java rejects it. Native packages are unaffected.
+
+ZGC can shorten pauses but use more CPU time and memory. On a shared Linux
+desktop, a 30,000-frame run peaked at about 1.4 GiB of resident memory
+with ZGC and 0.5 GiB with G1. Frame times didn't consistently improve.
+Keep the default if memory is tight.
+
 ## Garbled graphics or wrong colors
 
 **GPU driver issues.** Check for a driver update and try the game with the

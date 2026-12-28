@@ -83,6 +83,17 @@ pins with `taskset`, and renders the comparison. `--help` lists the rest.
 
 ## 5. Traps
 
+- **Check the GC cause before blaming gameplay.** Log `"-Xlog:gc,safepoint,codecache*"`
+  and compare normal tiering. On OpenJDK 25.0.5.0.3 with
+  `-XX:ActiveProcessorCount=1 -Xms96m -Xmx256m -XX:+UseSerialGC`, adding
+  `-XX:TieredStopAtLevel=1` cut the default code cache reservation from
+  240 to 48 MiB. It triggered `Full (CodeCache GC Threshold)` with space
+  left in both the heap and code cache. In three 8,500-frame LRZ1 runs
+  at `85ebe2278f08` (600 warm-up frames), the median of the longest GC
+  pauses was 25.553 ms. Changing only `-XX:ReservedCodeCacheSize=96m`
+  brought it to 4.272 ms. Normal compiler defaults gave 4.228 ms.
+  A later `Full (Allocation Failure)` on the longer route was a separate
+  heap allocation issue.
 - **Never pace the loop.** The engine finishes a frame well inside its 16.6ms
   budget, so a paced run reports 16.6ms on every runtime and measures nothing.
   The tool does not pace; do not "fix" that.

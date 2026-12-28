@@ -235,6 +235,12 @@ from outside the worktree; the generated artifact manifest keeps the Maven
 `project.build.finalName` setting authoritative. Run queue-wrapper commands from the worktree root so the repository-local JVM
 configuration also keeps Maven-side temporary files inside `target/`.
 
+Both launchers use G1 by default. To try [shorter garbage collection
+pauses](../playing/troubleshooting.md#game-runs-too-fast-or-too-slow) on a
+JDK with ZGC, run `OPENGGF_GC=zgc ./run.sh` or, in Windows Command Prompt,
+run `set "OPENGGF_GC=zgc"` then `run.cmd`. Clear the variable or set it to
+`default` to restore G1. Other values stop the launcher before it builds.
+
 For faster iteration, `dev.sh` (Linux) and `dev.cmd` (Windows) compile only
 changed sources and run directly from `target/classes`. The first offline
 development launch may require `run.sh` or `run.cmd` to populate Maven's local

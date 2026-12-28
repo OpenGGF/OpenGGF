@@ -5,6 +5,15 @@ set -euo pipefail
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$script_dir"
 
+case "${OPENGGF_GC:-default}" in
+    default) gc_options=(-XX:+UseG1GC -XX:MaxGCPauseMillis=5) ;;
+    zgc) gc_options=(-XX:+UseZGC) ;;
+    *)
+        echo "OPENGGF_GC must be default or zgc." >&2
+        exit 2
+        ;;
+esac
+
 # This is a normal, non-certifying local launcher. Keep the distributable in
 # this worktree's target/ directory.
 echo "Preparing OpenGGF: building the engine and bundled mods..."
@@ -35,6 +44,5 @@ exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" \
     --add-exports java.base/java.lang=ALL-UNNAMED \
     --add-exports java.desktop/sun.awt=ALL-UNNAMED \
     --add-exports java.desktop/sun.java2d=ALL-UNNAMED \
-    -XX:+UseG1GC \
-    -XX:MaxGCPauseMillis=5 \
+    "${gc_options[@]}" \
     -jar "$jar"
