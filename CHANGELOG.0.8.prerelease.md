@@ -6,6 +6,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Aquatic Ruin** now shows the bushes Sonic and his teammates run
+  behind. Parts of the team could disappear into bare brickwork, and
+  the same bushes kept repeating along the level. The leaves also keep
+  their place after a checkpoint or rewind. Thanks to MILES for the report.
+
 - **Teams with several followers** stay together when you finish an act
   on the move. Extra followers could keep running through the results,
   get left behind or start the next act walking the wrong way. Thanks

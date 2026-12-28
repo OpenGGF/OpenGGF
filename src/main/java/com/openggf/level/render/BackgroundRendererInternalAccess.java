@@ -1,6 +1,8 @@
 package com.openggf.level.render;
 
 import com.openggf.game.internal.BackgroundColumnRemap.Columns;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.TilePriorityFBO;
 import com.openggf.graphics.TilemapGpuRenderer;
 import com.openggf.util.IntIndexedView;
@@ -54,6 +56,29 @@ public final class BackgroundRendererInternalAccess {
             int period, int sourceHeight, int sourceX, int fineY, int style, float waterline) {
         renderer.prepareTileProjection(tilemap, hScroll, lineVScroll, columnVScroll,
                 period, sourceHeight, sourceX, fineY, style, waterline);
+    }
+
+    /** Keep the logical terrain path available on scaled embedded displays. */
+    public static GraphicsSceneInternalAccess.TerrainOverlay highPriorityOverlay(BackgroundRenderer renderer) {
+        return new GraphicsSceneInternalAccess.TerrainOverlay() {
+            private boolean drawn;
+
+            @Override
+            public boolean canDrawInTerrain(GraphicsManager graphics, int width, int height) {
+                return !drawn && graphics.getBackgroundRenderer() == renderer;
+            }
+
+            @Override
+            public void drawInTerrain() {
+                renderer.renderHighPriorityColour(true);
+                drawn = true;
+            }
+
+            @Override
+            public void execute(int cameraX, int cameraY, int cameraWidth, int cameraHeight) {
+                if (!drawn) renderer.renderHighPriorityColour(false);
+            }
+        };
     }
 
     public static void renderPriorityMask(BackgroundRenderer renderer) {
