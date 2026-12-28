@@ -1495,6 +1495,12 @@ Tempest 1 Good Future. `TestCdPastMusicPause` follows the Palmtree Panic
 Past pause commands to a replacement track. These checks cover requests,
 leaving audible playback and a continuous prize-switch approach open.
 
+[Green Hill 3 camera jumps](../../src/test/java/com/openggf/game/sonic1/TestGreenHillScrollEntry.java)
+check the mountain and hill tiles across the 320-pixel view against the ROM
+layout after a jump from the start to the boss. This covers the two retained
+scenery bands at that destination. Other landing points and widescreen
+routes remain outside this test.
+
 The [S1 boss mechanics matrix](../architecture/audits/2026-10-22-s1-boss-components.md#bounded-verification-and-inherited-gaps)
 records native component, allocation, animation, contact and recreation checks
 for GHZ3, MZ3, SYZ3, LZ3 and SLZ3, plus ROM explosion pixels. Continuous boss
