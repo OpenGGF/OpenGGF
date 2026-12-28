@@ -4,6 +4,7 @@ import com.openggf.net.protocol.ControlMessage;
 import com.openggf.net.protocol.TrackKey;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,14 +44,19 @@ public final class HostRoundEngine {
                   ControlMessage.AttemptFinish finish, String verifyState) { }
 
     private record Best(int slot, String participantId, String fingerprint,
-                        String displayName, String character, int timeFrames,
+                        String displayName, String character, int timeFrames, int bestLapFrames,
                         long achievedOrder, ControlMessage.AttemptFinish finish,
                         String verifyState) {
+        int time(boolean lap) {
+            return lap ? bestLapFrames : timeFrames;
+        }
     }
 
     /** Standings order: faster time first, then the earlier accepted improvement. */
     private static final Comparator<Best> STANDING_ORDER = Comparator
             .comparingInt(Best::timeFrames).thenComparingLong(Best::achievedOrder);
+    private static final Comparator<Best> LAP_ORDER = Comparator
+            .comparingInt(Best::bestLapFrames).thenComparingLong(Best::achievedOrder);
 
     private final LongSupplier hubClockMillis;
     private final Consumer<ControlMessage> broadcaster;
@@ -326,7 +332,7 @@ public final class HostRoundEngine {
     }
 
     List<Result> results() {
-        return sortedBests().stream().map(HostRoundEngine::result).toList();
+        return sortedBests(false, bests.size()).stream().map(HostRoundEngine::result).toList();
     }
 
     private static Result result(Best best) {
@@ -363,11 +369,13 @@ public final class HostRoundEngine {
         if (pass) {
             Best verified = new Best(candidate.slot(), candidate.participantId(),
                     candidate.fingerprint(), candidate.displayName(), candidate.character(),
-                    candidate.timeFrames(), candidate.achievedOrder(), candidate.finish(),
-                    "VERIFIED");
+                    candidate.timeFrames(), candidate.bestLapFrames(), candidate.achievedOrder(),
+                    candidate.finish(), "VERIFIED");
             Best lapFallback = verifiedLapBests.get(participantId);
-            if (lapTime(verified) > 0 && (lapFallback == null || lapTime(verified) < lapTime(lapFallback)))
+            if (verified.bestLapFrames() > 0
+                    && (lapFallback == null || verified.bestLapFrames() < lapFallback.bestLapFrames())) {
                 verifiedLapBests.put(participantId, verified);
+            }
             Best fallback = verifiedBests.get(participantId);
             // A superseded claim that passes replaces a slower fallback; a stale
             // pass slower than the current fallback changes nothing.
@@ -422,9 +430,12 @@ public final class HostRoundEngine {
             }
         }
         Best lapBest = competition() && !verifiedRoom ? competitionClaims.get(participantId) : verifiedLapBests.get(participantId);
-        if (!insideCompetitionWindow(lapBest) || lapTime(lapBest) <= 0) lapBest = null;
+        if (!insideCompetitionWindow(lapBest) || lapBest.bestLapFrames() <= 0) lapBest = null;
         for (Best candidate : pendingCandidates.getOrDefault(participantId, List.of())) {
-            if (insideCompetitionWindow(candidate) && lapTime(candidate) > 0 && (lapBest == null || lapTime(candidate) < lapTime(lapBest))) lapBest = candidate;
+            if (insideCompetitionWindow(candidate) && candidate.bestLapFrames() > 0
+                    && (lapBest == null || candidate.bestLapFrames() < lapBest.bestLapFrames())) {
+                lapBest = candidate;
+            }
         }
         Best previousLap = lapBest == null ? lapBests.remove(participantId) : lapBests.put(participantId, lapBest);
         Best previous = shown == null ? bests.remove(participantId)
@@ -514,13 +525,13 @@ public final class HostRoundEngine {
         lastFinishedAttemptByParticipant.put(participantId, finish.attemptId());
         // Compare with the shown best: each accepted improvement is strictly faster
         // than everything the participant has on display, so one job per improvement.
-        int lap = finish.lapFrames().stream().mapToInt(Integer::intValue).min().orElse(0);
+        int lap = finish.lapFrames().isEmpty() ? 0 : Collections.min(finish.lapFrames());
         Best oldLap = lapBests.get(participantId);
-        boolean betterLap = lap > 0 && (oldLap == null || lap < lapTime(oldLap));
+        boolean betterLap = lap > 0 && (oldLap == null || lap < oldLap.bestLapFrames());
         Best existing = bests.get(participantId);
         if (existing != null && existing.timeFrames() <= finish.timeFrames() && !betterLap) return null;
         Best improved = new Best(slot, participantId, fingerprint,
-                displayName, character, finish.timeFrames(),
+                displayName, character, finish.timeFrames(), lap,
                 achievedCounter++, finish, verifiedRoom ? "PENDING" : "UNVERIFIED");
         if (competition()) { competitionClaims.put(participantId, improved); finishArrivals.put(participantId, now); }
         if (verifiedRoom) {
@@ -530,14 +541,11 @@ public final class HostRoundEngine {
         if (betterLap) lapBests.put(participantId, improved);
         if (existing == null || existing.timeFrames() > improved.timeFrames()) bests.put(participantId, improved);
         if (competition() && !verifiedRoom) refreshCompetitionCutoff();
-        List<Best> sorted = sortedBests();
-        // Keep every finish notification: clients outside the cap also use it
-        // to refresh their around-you page. Reuse this ordering for private rank.
-        broadcaster.accept(new ControlMessage.StandingsDelta(standingsArePublishable()
-                ? broadcastStandings() : List.of()));
-        int rank = standings(sorted).get(sorted.indexOf(bests.get(participantId))).rank();
-        return new FinishOutcome(slot, rank, sorted.indexOf(bests.get(participantId)) >= STANDINGS_BROADCAST_CAP,
-                finish.attemptId());
+        // A lap-only improvement still reports the participant's shown total.
+        Position position = position(bests.get(participantId), false);
+        // Clients outside the cap refresh their around-you page on every improvement.
+        broadcaster.accept(new ControlMessage.StandingsDelta(broadcastStandings()));
+        return new FinishOutcome(slot, position.rank(), position.outsideBroadcastCap(), finish.attemptId());
     }
 
     public void onPlayerLeft(int slot) {
@@ -550,16 +558,7 @@ public final class HostRoundEngine {
     }
 
     public List<ControlMessage.StandingsRow> standings() {
-        if (!standingsArePublishable()) {
-            return List.of();
-        }
-        List<ControlMessage.StandingsRow> rows = new ArrayList<>(standings(sortedBests()));
-        if (competition()) for (String outcome : List.of("DNF", "DNS")) {
-            for (Entrant e : entrants.values()) if (outcome.equals(out.get(e.id())) && !bests.containsKey(e.id()))
-                rows.add(new ControlMessage.StandingsRow(e.slot(), e.name(), e.character(), 0,
-                        rows.size() + 1, verifiedRoom ? "VERIFIED" : "UNVERIFIED", outcome, 0, List.of(), taintedSwap(e.slot())));
-        }
-        return List.copyOf(rows);
+        return page(0, Integer.MAX_VALUE);
     }
 
     void setPublishUnverifiedStandings(boolean publish) {
@@ -574,79 +573,120 @@ public final class HostRoundEngine {
     void setSwapTaint(java.util.function.IntPredicate source) { swapTaint = source; }
     private boolean taintedSwap(int slot) { return swapTaint.test(slot); }
 
-    private List<ControlMessage.StandingsRow> standings(List<Best> sorted) {
-        List<ControlMessage.StandingsRow> rows = new ArrayList<>(sorted.size());
-        for (int index = 0; index < sorted.size(); index++) {
-            Best best = sorted.get(index);
-            rows.add(new ControlMessage.StandingsRow(best.slot(), best.displayName(),
-                    best.character(), best.timeFrames(),
-                    index > 0 && sorted.get(index - 1).timeFrames() == best.timeFrames()
-                        ? rows.get(index - 1).rank() : index + 1, best.verifyState(), "FINISHED",
-                    best.finish().lapFrames().stream().mapToInt(Integer::intValue).min().orElse(0), best.finish().lapFrames(), taintedSwap(best.slot())));
-        }
-        return List.copyOf(rows);
-    }
+    private record Position(int rank, boolean outsideBroadcastCap) { }
 
-    private List<Best> sortedBests() {
-        List<Best> sorted = new ArrayList<>(bests.values());
-        sorted.sort(STANDING_ORDER);
-        return sorted;
-    }
-
-    List<ControlMessage.StandingsRow> page(int page, int pageSize, String board) {
-        if (!"BEST_LAP".equals(board)) return page(page, pageSize);
-        if (!standingsArePublishable() || page < 0 || pageSize < 1) return List.of();
-        List<Best> sorted = new ArrayList<>(lapBests.values());
-        sorted.sort(Comparator.comparingInt(HostRoundEngine::lapTime).thenComparingLong(Best::achievedOrder));
-        List<ControlMessage.StandingsRow> rows = new ArrayList<>();
-        for (int i = 0; i < sorted.size(); i++) {
-            Best b = sorted.get(i);
-            int rank = i > 0 && lapTime(sorted.get(i-1)) == lapTime(b) ? rows.get(i-1).rank() : i+1;
-            rows.add(new ControlMessage.StandingsRow(b.slot(), b.displayName(), b.character(), b.timeFrames(), rank,
-                    b.verifyState(), "FINISHED", lapTime(b), b.finish().lapFrames(), taintedSwap(b.slot())));
+    private Position position(Best shown, boolean lap) {
+        int time = shown.time(lap);
+        int rank = 1;
+        int earlierTies = 0;
+        for (Best other : (lap ? lapBests : bests).values()) {
+            int otherTime = other.time(lap);
+            if (otherTime < time) rank++;
+            else if (otherTime == time && other.achievedOrder() < shown.achievedOrder()) earlierTies++;
         }
-        return rows.stream().skip((long) page * pageSize).limit(pageSize).toList();
+        // Equal times share rank, but each earlier finisher consumes a broadcast row.
+        return new Position(rank, rank + earlierTies > STANDINGS_BROADCAST_CAP);
     }
 
     ControlMessage.RankUpdate rankUpdateForParticipant(String participantId, String board) {
         if (!standingsArePublishable()) return null;
         boolean lap = "BEST_LAP".equals(board);
-        List<Best> sorted = new ArrayList<>((lap ? lapBests : bests).values());
-        java.util.function.ToIntFunction<Best> metric = lap ? HostRoundEngine::lapTime : Best::timeFrames;
-        sorted.sort(Comparator.comparingInt(metric).thenComparingLong(Best::achievedOrder));
-        for (Best best : sorted) if (best.participantId().equals(participantId)) {
-            int time = metric.applyAsInt(best);
-            int rank = 1 + (int) sorted.stream().filter(b -> metric.applyAsInt(b) < time).count();
-            return new ControlMessage.RankUpdate(rank, time, board);
+        Best shown = (lap ? lapBests : bests).get(participantId);
+        return shown == null ? null
+                : new ControlMessage.RankUpdate(position(shown, lap).rank(), shown.time(lap), board);
+    }
+
+    /** Orders at least the requested prefix. For longer ranges, sort all references once. */
+    private List<Best> sortedBests(boolean lap, int limit) {
+        var candidates = (lap ? lapBests : bests).values();
+        Comparator<Best> order = lap ? LAP_ORDER : STANDING_ORDER;
+        if (limit >= candidates.size() || limit > STANDINGS_BROADCAST_CAP) {
+            List<Best> sorted = new ArrayList<>(candidates);
+            sorted.sort(order);
+            return sorted;
         }
-        return null;
+
+        // Keep only the leading entries for broadcasts and the first room page.
+        List<Best> top = new ArrayList<>(limit);
+        for (Best candidate : candidates) {
+            int at = top.size();
+            while (at > 0 && order.compare(candidate, top.get(at - 1)) < 0) at--;
+            if (at == limit) continue;
+            if (top.size() == limit) top.removeLast();
+            top.add(at, candidate);
+        }
+        return top;
     }
 
     public List<ControlMessage.StandingsRow> page(int page, int pageSize) {
-        if (page < 0 || pageSize <= 0) {
-            return List.of();
+        return page(page, pageSize, "TOTAL");
+    }
+
+    List<ControlMessage.StandingsRow> page(int page, int pageSize, String board) {
+        if (page < 0 || pageSize <= 0) return List.of();
+        boolean lap = "BEST_LAP".equals(board);
+        long offset = (long) page * pageSize;
+        int size = boardSize(lap);
+        if (offset >= size) return List.of();
+        int start = (int) offset;
+        int end = (int) Math.min(size, offset + pageSize);
+        List<ControlMessage.StandingsRow> rows = new ArrayList<>(end - start);
+        int finishers = lap ? lapBests.size() : bests.size();
+        if (start < finishers) {
+            List<Best> sorted = sortedBests(lap, end);
+            // Include the preceding times when a tie starts on an earlier page.
+            int rank = 0;
+            for (int i = 0; i < Math.min(end, finishers); i++) {
+                Best best = sorted.get(i);
+                if (i == 0 || best.time(lap) != sorted.get(i - 1).time(lap)) rank = i + 1;
+                if (i < start) continue;
+                rows.add(new ControlMessage.StandingsRow(best.slot(), best.displayName(),
+                        best.character(), best.timeFrames(), rank, best.verifyState(), "FINISHED",
+                        best.bestLapFrames(), best.finish().lapFrames(), taintedSwap(best.slot())));
+            }
         }
-        List<ControlMessage.StandingsRow> rows = standings();
-        long requestedStart = (long) page * pageSize;
-        if (requestedStart >= rows.size()) {
-            return List.of();
+        if (end > finishers) appendNonFinishers(rows, start, end);
+        return List.copyOf(rows);
+    }
+
+    private void appendNonFinishers(List<ControlMessage.StandingsRow> rows, int start, int end) {
+        int index = bests.size();
+        for (String outcome : List.of("DNF", "DNS")) {
+            for (Entrant e : entrants.values()) {
+                if (!outcome.equals(out.get(e.id())) || bests.containsKey(e.id())) continue;
+                if (index >= start) {
+                    rows.add(new ControlMessage.StandingsRow(e.slot(), e.name(), e.character(), 0,
+                            index + 1, verifiedRoom ? "VERIFIED" : "UNVERIFIED", outcome, 0,
+                            List.of(), taintedSwap(e.slot())));
+                }
+                if (++index == end) return;
+            }
         }
-        int start = (int) requestedStart;
-        return List.copyOf(rows.subList(start, Math.min(rows.size(), start + pageSize)));
+    }
+
+    private int boardSize(boolean lap) {
+        if (!standingsArePublishable()) return 0;
+        if (lap) return lapBests.size();
+        int size = bests.size();
+        if (competition()) {
+            // Only registered entrants without a shown finish contribute a DNF or DNS.
+            for (String id : out.keySet()) {
+                if (entrants.containsKey(id) && !bests.containsKey(id)) size++;
+            }
+        }
+        return size;
     }
 
     int totalPages(int pageSize, String board) {
         if (!"BEST_LAP".equals(board)) return totalPages(pageSize);
-        int size = standingsArePublishable() ? lapBests.size() : 0;
-        return (size + pageSize - 1) / pageSize;
+        return (int) ((boardSize(true) + (long) pageSize - 1) / pageSize);
     }
 
     public int totalPages(int pageSize) {
         if (pageSize <= 0) {
             throw new IllegalArgumentException("pageSize must be positive");
         }
-        int size = standings().size();
-        return size == 0 ? 0 : (size + pageSize - 1) / pageSize;
+        return Math.ceilDiv(boardSize(false), pageSize);
     }
 
     public ControlMessage.RoundSnapshot snapshot() {
@@ -655,16 +695,7 @@ public final class HostRoundEngine {
     }
 
     private List<ControlMessage.StandingsRow> broadcastStandings() {
-        if (!standingsArePublishable()) {
-            return List.of();
-        }
-        return standings().stream().limit(STANDINGS_BROADCAST_CAP).toList();
-    }
-
-    private List<ControlMessage.StandingsRow> broadcastStandings(
-            List<Best> sorted) {
-        return standings(sorted.subList(0,
-                Math.min(STANDINGS_BROADCAST_CAP, sorted.size())));
+        return page(0, STANDINGS_BROADCAST_CAP);
     }
 
     private void beginVote() {
@@ -746,8 +777,6 @@ public final class HostRoundEngine {
     private String currentTrackKey() {
         return config == null ? "" : new TrackKey(config.gameId(), config.trackKind(), config.zone(), config.act()).format();
     }
-
-    private static int lapTime(Best best) { return best.finish().lapFrames().stream().mapToInt(Integer::intValue).min().orElse(0); }
 
     private static boolean isSha256Hex(String value) {
         if (value == null || value.length() != 64) {

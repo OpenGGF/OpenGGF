@@ -112,6 +112,9 @@ under the matching area heading; see the
   crash the game at the next title card.
 - **Custom campaigns** resume at the next act after the results in
   Sonic 3 & Knuckles.
+- **Time Attack results** use less memory on the host in busy rooms. The
+  host builds just the rows it needs for the top ten or the page of
+  standings you’re viewing.
 - **Mutators** keep your existing preferences file if it cannot be read.
   Changes still work for the current session. Live rewind uses less memory
   by sharing unchanged mutator settings between frames.
