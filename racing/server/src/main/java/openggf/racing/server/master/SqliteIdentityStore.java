@@ -1,5 +1,7 @@
 package openggf.racing.server.master;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,11 +12,14 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** Single-connection SQLite identity store, confined to the master broker loop. */
 public final class SqliteIdentityStore implements IdentityStore {
+    private static final ObjectMapper JSON = new ObjectMapper();
     private final Connection connection;
 
     public SqliteIdentityStore(Path dbFile) {
@@ -100,9 +105,28 @@ public final class SqliteIdentityStore implements IdentityStore {
                           id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT NOT NULL,
                           cause TEXT NOT NULL, rounds INTEGER NOT NULL, held_at INTEGER NOT NULL,
                           released_at INTEGER, released_by TEXT, release_reason TEXT)""");
+                // Keep existing databases readable. Never infer links from free-form reasons,
+                // reused room slots or timestamps. The old verifier queue was memory-only.
+                if (!hasColumn("sanctions", "moderation_item")) {
+                    statement.execute("ALTER TABLE sanctions ADD COLUMN moderation_item INTEGER");
+                }
+                if (!hasColumn("moderation_items", "claim")) {
+                    statement.execute("ALTER TABLE moderation_items ADD COLUMN claim BLOB");
+                }
             }
         } catch (SQLException | IOException e) {
             throw new IllegalStateException("failed to open identity store at " + dbFile, e);
+        }
+    }
+
+    private boolean hasColumn(String table, String column) throws SQLException {
+        try (PreparedStatement query = connection.prepareStatement(
+                "SELECT 1 FROM pragma_table_info(?) WHERE name = ?")) {
+            query.setString(1, table);
+            query.setString(2, column);
+            try (ResultSet row = query.executeQuery()) {
+                return row.next();
+            }
         }
     }
 
@@ -161,16 +185,16 @@ public final class SqliteIdentityStore implements IdentityStore {
     public void addSanction(SanctionRecord sanction) {
         execute("""
                 INSERT INTO sanctions
-                  (fingerprint, type, reason, issuer, issued_at, expiry)
-                VALUES (?, ?, ?, ?, ?, ?)""", sanction.fingerprint(), sanction.type(),
+                  (fingerprint, type, reason, issuer, issued_at, expiry, moderation_item)
+                VALUES (?, ?, ?, ?, ?, ?, ?)""", sanction.fingerprint(), sanction.type(),
                 sanction.reason(), sanction.issuer(), sanction.issuedAtMillis(),
-                sanction.expiryMillis());
+                sanction.expiryMillis(), sanction.moderationItem());
     }
 
     @Override
     public List<SanctionRecord> activeSanctions(String fingerprint, long nowMillis) {
         try (PreparedStatement statement = connection.prepareStatement("""
-                SELECT type, reason, issuer, issued_at, expiry FROM sanctions
+                SELECT type, reason, issuer, issued_at, expiry, moderation_item FROM sanctions
                 WHERE fingerprint = ? AND expiry > ?
                   AND id NOT IN (SELECT sanction_id FROM sanction_lifts)""")) {
             statement.setString(1, fingerprint);
@@ -180,9 +204,64 @@ public final class SqliteIdentityStore implements IdentityStore {
                 while (row.next()) {
                     sanctions.add(new SanctionRecord(fingerprint, row.getString(1),
                             row.getString(2), row.getString(3), row.getLong(4),
-                            row.getLong(5)));
+                            row.getLong(5), nullableLong(row, 6)));
                 }
                 return List.copyOf(sanctions);
+            }
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    private static Long nullableLong(ResultSet row, int column) throws SQLException {
+        long value = row.getLong(column);
+        return row.wasNull() ? null : value;
+    }
+
+    List<BanRecord> bans(String fingerprint, boolean history, long now) {
+        // Keep a player's current bans on the sanctions_fingerprint_expiry index.
+        String player = fingerprint == null ? "" : " AND s.fingerprint = ?";
+        String active = history ? "" : " AND s.expiry > ? AND l.sanction_id IS NULL";
+        try (PreparedStatement query = connection.prepareStatement("""
+                SELECT s.id, s.fingerprint, s.reason, s.issuer, s.issued_at, s.expiry,
+                       s.moderation_item, i.display_name, m.recording_hash, l.lifted_at, l.lifted_by, l.reason
+                FROM sanctions s LEFT JOIN sanction_lifts l ON l.sanction_id = s.id
+                LEFT JOIN identities i ON i.fingerprint = s.fingerprint
+                LEFT JOIN moderation_items m ON m.id = s.moderation_item AND m.fingerprint = s.fingerprint
+                WHERE s.type = 'BAN'""" + player + active + " ORDER BY s.id DESC")) {
+            int parameter = 1;
+            if (fingerprint != null) query.setString(parameter++, fingerprint);
+            if (!history) query.setLong(parameter, now);
+            try (ResultSet row = query.executeQuery()) {
+                List<BanRecord> result = new ArrayList<>();
+                while (row.next()) {
+                    SanctionRecord sanction = new SanctionRecord(row.getString(2), "BAN",
+                            row.getString(3), row.getString(4), row.getLong(5), row.getLong(6),
+                            nullableLong(row, 7));
+                    result.add(new BanRecord(row.getLong(1), sanction, row.getString(8), row.getString(9),
+                            row.getLong(10), row.getString(11), row.getString(12)));
+                }
+                return List.copyOf(result);
+            }
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    /** Names can collide. A moderator must use a fingerprint for any action. */
+    List<IdentityRecord> lookup(String displayName) {
+        try (PreparedStatement query = connection.prepareStatement("""
+                SELECT fingerprint, first_seen, last_seen, display_name, tier, clean_rounds
+                FROM identities WHERE display_name = ? COLLATE NOCASE
+                ORDER BY last_seen DESC, fingerprint LIMIT 25""")) {
+            query.setString(1, displayName);
+            try (ResultSet row = query.executeQuery()) {
+                List<IdentityRecord> matches = new ArrayList<>();
+                while (row.next()) {
+                    matches.add(new IdentityRecord(row.getString(1), row.getLong(2),
+                            row.getLong(3), row.getString(4), row.getString(5), row.getInt(6)));
+                }
+                return List.copyOf(matches);
             }
         } catch (SQLException e) {
             throw databaseFailure(e);
@@ -454,15 +533,15 @@ public final class SqliteIdentityStore implements IdentityStore {
     }
 
     @Override
-    public long openModerationItem(ModerationItemRecord item) {
+    public long openModerationItem(ModerationItemRecord item, VerificationJobQueue.Job claim) {
         if (!item.open()) {
             throw new IllegalArgumentException("a new moderation item must be open");
         }
         try (PreparedStatement statement = connection.prepareStatement("""
                 INSERT INTO moderation_items
                   (fingerprint, room_id, track_key, job_id, attempt_ref, recording_hash,
-                   result, worker_id, opened_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", Statement.RETURN_GENERATED_KEYS)) {
+                   result, worker_id, opened_at, claim)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", Statement.RETURN_GENERATED_KEYS)) {
             statement.setString(1, item.fingerprint());
             statement.setString(2, item.roomId());
             statement.setString(3, item.trackKey());
@@ -472,13 +551,49 @@ public final class SqliteIdentityStore implements IdentityStore {
             statement.setString(7, item.result());
             statement.setString(8, item.workerId());
             statement.setLong(9, item.openedAtMillis());
+            statement.setBytes(10, claim == null ? null : JSON.writeValueAsBytes(claim));
             statement.executeUpdate();
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 keys.next();
                 return keys.getLong(1);
             }
+        } catch (IOException e) {
+            throw new IllegalStateException("cannot store moderation claim", e);
         } catch (SQLException e) {
             throw databaseFailure(e);
+        }
+    }
+
+    /** Keep one copy of each shared upload, within the normal store quota. */
+    Set<String> retainedRecordings(long since) {
+        try (PreparedStatement query = connection.prepareStatement("""
+                SELECT recording_hash FROM moderation_items
+                WHERE (decided_at IS NULL AND opened_at >= ?)
+                   OR (outcome = 'CONFIRM' AND decided_at >= ?)""")) {
+            query.setLong(1, since);
+            query.setLong(2, since);
+            try (ResultSet row = query.executeQuery()) {
+                Set<String> hashes = new HashSet<>();
+                while (row.next()) hashes.add(row.getString(1));
+                return hashes;
+            }
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        }
+    }
+
+    VerificationJobQueue.Job moderationClaim(long id) {
+        try (PreparedStatement query = connection.prepareStatement(
+                "SELECT claim FROM moderation_items WHERE id = ?")) {
+            query.setLong(1, id);
+            try (ResultSet row = query.executeQuery()) {
+                byte[] claim = row.next() ? row.getBytes(1) : null;
+                return claim == null ? null : JSON.readValue(claim, VerificationJobQueue.Job.class);
+            }
+        } catch (SQLException e) {
+            throw databaseFailure(e);
+        } catch (IOException e) {
+            throw new IllegalStateException("unreadable moderation claim", e);
         }
     }
 

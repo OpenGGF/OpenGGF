@@ -34,3 +34,6 @@ verifierStaleSeconds: 120
 verifierLeaseSeconds: 300
 maxRecordingStorageBytes: 536870912
 recordingRetentionDays: 3
+# Set to a positive number of days to keep uploads for open reviews and
+# confirmed decisions longer. These still count towards maxRecordingStorageBytes.
+moderationReplayDays: 0

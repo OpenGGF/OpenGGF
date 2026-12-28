@@ -10,8 +10,16 @@ public interface IdentityStore extends AutoCloseable {
     }
 
     record SanctionRecord(String fingerprint, String type, String reason, String issuer,
-                          long issuedAtMillis, long expiryMillis) {
+                          long issuedAtMillis, long expiryMillis, Long moderationItem) {
+        public SanctionRecord(String fingerprint, String type, String reason, String issuer,
+                              long issuedAtMillis, long expiryMillis) {
+            this(fingerprint, type, reason, issuer, issuedAtMillis, expiryMillis, null);
+        }
     }
+
+    /** A ban and any subsequent lift. Older and manual bans have no linked item. */
+    record BanRecord(long id, SanctionRecord sanction, String displayName, String recordingHash,
+                     long liftedAtMillis, String liftedBy, String liftReason) { }
 
     record VerdictRecord(String fingerprint, String attemptRef,
                          String inputRecordingHashHex, String result,
@@ -131,8 +139,13 @@ public interface IdentityStore extends AutoCloseable {
     int releaseCleanRoundHolds(String fingerprint, String releasedBy, String reason,
                                long nowMillis);
 
-    /** Records an open moderation item and returns its id. */
-    long openModerationItem(ModerationItemRecord item);
+    /** Records a review without a saved verifier claim. */
+    default long openModerationItem(ModerationItemRecord item) {
+        return openModerationItem(item, null);
+    }
+
+    /** Records a review and its original claim together, returning the review id. */
+    long openModerationItem(ModerationItemRecord item, VerificationJobQueue.Job claim);
 
     Optional<ModerationItemRecord> moderationItem(long id);
 

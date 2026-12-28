@@ -294,6 +294,10 @@ under the matching area heading; see the
 - **Multiplayer stats** let server operators see how many people are racing
   together, how many finish and where joins or races fail. The report covers
   the last seven UTC days without listing individual players.
+- **Multiplayer moderation** lets operators look up a player, check their ban
+  history and issue or lift a ban. When a failed verification led to a ban,
+  a moderator can review the original claim and replay the race offline
+  while the server still has the recording.
 
 ## Installation
 

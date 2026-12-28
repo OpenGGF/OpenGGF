@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.ToIntFunction;
 
 /**
  * Shared transport for operator commands on a running master. It reads the admin port and
@@ -27,6 +28,14 @@ final class AdminCommand {
     /** Sends one admin request; prints a 200 body to {@code out}, anything else to {@code err}. */
     static int send(Path config, String adminPath, String method, Map<String, String> body,
                     PrintStream out, PrintStream err) {
+        return send(config, adminPath, method, body, response -> {
+            out.println(response);
+            return 0;
+        }, err);
+    }
+
+    static int send(Path config, String adminPath, String method, Map<String, String> body,
+                    ToIntFunction<String> onSuccess, PrintStream err) {
         try {
             MasterConfig master = MasterConfig.load(config);
             if (master.adminToken().isBlank()) {
@@ -49,8 +58,7 @@ final class AdminCommand {
                 HttpResponse<String> response = client.send(request.build(),
                         HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() == 200) {
-                    out.println(response.body());
-                    return 0;
+                    return onSuccess.applyAsInt(response.body());
                 }
                 err.println("Refused (" + response.statusCode() + "): " + response.body());
                 return 1;

@@ -50,8 +50,11 @@ Room members see one another's names and finish times. Rooms label this
 **Times shared in this room · Unverified** (compactly **SHARED TIMES · UNVERIFIED**):
 the times stay in the room and the server has not verified them.
 A relay with an available matching verifier can request an input recording
-for a spot check. See the [service assessment](../docs/architecture/audits/2026-12-16-multiplayer-security-08.md)
-for operator controls.
+for a spot check. Operators can [review bans and replay a failed check](deploy/README.md#moderation)
+on a private machine with the matching racing build and ROM. A failed check
+needs a moderator's decision before it can lead to a ban. See the
+[service assessment](../docs/architecture/audits/2026-12-16-multiplayer-security-08.md)
+for other operator controls.
 
 **R** retries an act by default; **Settings > Retry key** captures another keyboard key.
 There are no lives: after a death the animation plays (press jump after half a second to skip

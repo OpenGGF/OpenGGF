@@ -516,9 +516,51 @@ If using a registry with Compose, change the image prefix and pull policy explic
 
 ## Moderation
 
+You can look up a player, see their ban history and issue or lift a ban even
+when the master has no verifier. Only a failed check with a retained upload
+has a replay. A manual ban has no recording attached. The master does not
+record every room or keep video of the players.
+
+### Find a player and check their bans
+
+Run the commands on the master's host, inside its container if applicable.
+They read the port and token from the master YAML and use the loopback admin
+listener. On AMP, use the same container invocation as for `official-rooms`.
+
+```bash
+racing-server moderation --config master.yaml bans
+racing-server moderation --config master.yaml lookup --name "Player One"
+racing-server moderation --config master.yaml bans --fingerprint "$PLAYER" --status all
+```
+
+- `bans` shows active bans and temporary review holds (`softBans`). Add
+  `--status all` for expired and lifted entries, including who lifted a ban and
+  why. A permanent ban has a null `expiresAt`. A timeout is separate.
+- `lookup` matches the last recorded display name, ignoring ASCII case, and
+  returns up to 25 matches, most recent first. Names can change and two
+  people can share one. Check the full 64-character identity fingerprint
+  against the report before using it as `PLAYER`. A name cannot ban someone.
+- A ban confirmed by a moderator now carries the review's `moderationItem`.
+  For a hold, look under `triggerItem` and review all open checks. Use
+  `list --fingerprint "$PLAYER"` to find earlier decisions. The upgrade leaves
+  old bans unlinked where the database never recorded the relationship.
+
+For a report outside verification, choose a duration in whole hours or days,
+such as `24h` or `7d`, or explicitly choose `permanent`. A second manual ban
+on an already banned identity is refused.
+
+```bash
+racing-server moderation --config master.yaml ban --fingerprint "$PLAYER" \
+  --duration 24h --by "Alex" --reason "Repeated abuse in the lobby, report 27"
+racing-server moderation --config master.yaml lift-ban --fingerprint "$PLAYER" \
+  --by "Sam" --reason "Appeal upheld, report 27"
+```
+
+### Review a failed check
+
 A failed verification check rejects that time and opens a moderation item with
-the identity, room, track, job, recording hash, worker key and time. One failed
-check changes nothing else: no ban, and the player keeps their clean rounds.
+the identity, room, track, job, recording hash, worker key and time. The player
+keeps their clean rounds after one failure.
 
 A *soft ban* starts when an identity has `softBanFailedChecks` (default 2)
 undecided items opened within `softBanWindowDays` (default 30). While it lasts:
@@ -530,42 +572,87 @@ undecided items opened within `softBanWindowDays` (default 30). While it lasts:
 - the player can still connect and browse rooms;
 - their clean rounds are held and they earn none.
 
-It has no expiry and is separate from the permanent ban (the `SANCTIONED` tier):
-it ends only when a moderator has decided every open item for that identity. The
-items, soft bans, holds and lifts are kept in the identity database and survive a
-restart. Decisions stamp rows; nothing is deleted.
+The hold ends when a moderator has decided every open item for that identity.
+The items, bans, holds and lifts stay in the identity database across restarts.
 
-Like [host admission](#admit-the-first-host), the command reads the admin port and
-token from the master YAML and reaches only the loopback admin listener:
+Choose the review item ID, which is distinct from the ban ID. Check
+`recordingAvailable` on the item or ban before exporting.
 
 ```bash
-racing-server moderation --config <master.yaml> list [--fingerprint <hex>] [--worker <hex>]
-racing-server moderation --config <master.yaml> decide --item <id> --outcome clear \
-  --by "<moderator>" --reason "<why>"
-racing-server moderation --config <master.yaml> decide --item <id> --outcome confirm \
-  --by "<moderator>" --reason "<why>"
-racing-server moderation --config <master.yaml> lift-ban --fingerprint <hex> \
-  --by "<moderator>" --reason "<why>"
+racing-server moderation --config master.yaml list --fingerprint "$PLAYER"
+racing-server moderation --config master.yaml export --item 42 --out case-42.json \
+  --by "Sam" --reason "Review the disputed finish"
 ```
 
-- `list` prints every item (open or decided) and every soft ban as JSON.
-  `--fingerprint` filters both lists by player. `--worker` narrows only the
-  items, so the player's soft bans still appear even if no checks match that worker.
+With no filter, `list` shows every open and decided item and all holds as JSON.
+`--fingerprint` filters both lists by player. Use `--worker` with a verifier
+key fingerprint to check for failures from the same worker. The player's
+holds still appear even when no checks match that worker.
+
+Export reads only the upload named in the item. A missing
+item returns 404, an expired or missing recording returns 410 and a damaged
+recording returns 409. A rejected export creates no file.
+
+### Watch the replay offline
+
+Keep the export private. It includes player and verifier fingerprints,
+recorded inputs, review details, and for new items the original claim, rules,
+splits and host swap decisions. The recording hash catches file damage.
+Use a fresh export from the master for an appeal because someone can edit a
+local copy. The file contains no ROM or admin credentials.
+
+On a review machine with the matching racing build and your own matching ROM,
+run the following command. You can omit `--video` to compare the claim without
+OpenGL or FFmpeg. Playback has no connection to the master and cannot change a ban.
+
+```bash
+racing-server moderation replay --file case-42.json --rom /path/to/game.gen \
+  --video case-42.mp4
+```
+
+Video needs OpenGL and FFmpeg with `libx264` on the path. On a Linux machine
+without a display, use `JAVA_TOOL_OPTIONS=-Dopenggf.headless.gl=surfaceless-egl`
+with Mesa EGL. Open the silent 60 fps MP4 in a video player to scrub through
+the run. It shows the racer's gameplay, without room chat or other players.
+Use the printed frame counts to compare times. The tool checks that rendering
+agrees with the verifier replay before it publishes a movie. Neither command
+overwrites a file.
+
+Compare the original verdict, local result, finish, time and ghost hash.
+A difference warrants investigation. A successful command means the replay
+ran, even when the claimed time fails verification. Older items with inputs
+but no original claim allow playback only. The tool refuses mismatched ROMs
+or builds and swaps without matching host decisions.
+
+By default the master keeps uploads for `recordingRetentionDays` (3 days).
+To allow more time for reviews and appeals, set `moderationReplayDays: 30`
+in the master YAML. The hourly cleanup then keeps existing uploads for open
+items for 30 days after opening and confirmed items for 30 days after the
+decision. Clearing a check ends that extension. The upload still counts once
+towards `maxRecordingStorageBytes`. The setting cannot restore an expired
+recording. Remove private exports and movies yourself once the review is over.
+
+### Record the decision
+
+```bash
+racing-server moderation --config master.yaml decide --item 42 --outcome clear \
+  --by "Sam" --reason "The original worker used the wrong build"
+```
+
 - `clear` dismisses the item. When no item is left open, the soft ban lifts and
-  the held clean rounds return.
+  the held clean rounds return if no ban is active.
 - `confirm` bans the identity through the ordinary sanction path, for
   `cheatBanDays` (0, the default, is permanent). It also withdraws any host
   admission and disconnects the identity's master sessions.
-- `lift-ban` lifts the identity's active bans, including bans from before
-  moderation existed, and recomputes its tier. Clean rounds held by a ban return;
-  bans from before moderation discarded theirs, so only account age and later
-  rounds count. A withdrawn host admission stays withdrawn; grant it again if needed.
+- `lift-ban` lifts all the identity's active bans and recomputes its tier.
+  Separate timeouts and open holds still apply. Held clean rounds return
+  once the identity is clear. Bans from before moderation discarded those
+  rounds. A withdrawn host admission needs a new review.
 
-Every decision and lift is written to `admin-audit.jsonl` with the moderator and
-reason. An unknown item or a fingerprint with no active ban is refused (404), a
-decided item cannot be decided again (409), and both exit with status 1. Usage
-errors exit with 2. On an AMP instance, run it inside the container as shown for
-`official-rooms`.
+Manual bans, exports, decisions and lifts require a named moderator and
+reason in `admin-audit.jsonl`. A missing item or a lift without an active ban
+returns 404. A second decision on an item returns 409. Refused commands exit
+with status 1 and usage errors with 2.
 
 ## Deployment witness
 
