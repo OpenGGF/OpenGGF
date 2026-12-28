@@ -1,0 +1,32 @@
+package com.openggf.android;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class ScalarUniformsTest {
+    @Test void repeatedPassesKeepValuesUntilAnOverlappingWriteOrRelink() {
+        var uniforms = new ScalarUniforms();
+        uniforms.use(7);
+        assertTrue(uniforms.changed(0, 0));
+        assertFalse(uniforms.changed(0, 0));
+        uniforms.use(11);
+        assertTrue(uniforms.changed(0, 0));
+        uniforms.use(7);
+        assertFalse(uniforms.changed(0, 0));
+        assertTrue(uniforms.changed(0, Float.floatToRawIntBits(-0f)));
+        uniforms.invalidate();
+        assertTrue(uniforms.changed(0, Float.floatToRawIntBits(-0f)));
+    }
+
+    @Test void sparseLocationsAndReusedNamesCanOnlyCauseExtraUploads() {
+        var uniforms = new ScalarUniforms();
+        uniforms.use(1);
+        assertTrue(uniforms.changed(5, 15));
+        assertTrue(uniforms.changed(517, 15));
+        assertTrue(uniforms.changed(5, 15));
+        assertTrue(uniforms.changed(Integer.MAX_VALUE, 0));
+        uniforms.invalidate();
+        uniforms.use(1);
+        assertTrue(uniforms.changed(Integer.MAX_VALUE, 0));
+    }
+}

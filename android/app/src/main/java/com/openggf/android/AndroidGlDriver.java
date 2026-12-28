@@ -3,6 +3,8 @@ package com.openggf.android;
 import android.opengl.GLES30;
 
 import com.openggf.platform.gl.GlDriver;
+import com.openggf.platform.PerformanceReport;
+import static com.openggf.platform.FrameDiagnostics.Phase.*;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -11,6 +13,7 @@ import java.nio.IntBuffer;
 
 /** JNI bindings provided by Android for the engine's OpenGL ES 3.0 operations. */
 final class AndroidGlDriver implements GlDriver {
+    private final ScalarUniforms uniforms = new ScalarUniforms();
     private final Object identity = new Object();
     private final int[] integers = new int[16];
     private final float[] floats = new float[16];
@@ -37,7 +40,9 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glBindFramebuffer(int target, int framebuffer) {
+        long start = PerformanceReport.beginGl();
         GLES30.glBindFramebuffer(target, framebuffer);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_SUBMIT);
     }
 
     @Override public void glBindRenderbuffer(int target, int renderbuffer) {
@@ -73,31 +78,45 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glBlitFramebuffer(int srcX0, int srcY0, int srcX1, int srcY1, int dstX0, int dstY0, int dstX1, int dstY1, int mask, int filter) {
+        long start = PerformanceReport.beginGl();
         GLES30.glBlitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_SUBMIT);
     }
 
     @Override public void glBufferData(int target, FloatBuffer data, int usage) {
+        long start = PerformanceReport.beginGl();
         GLES30.glBufferData(target, data.remaining() * Float.BYTES, data, usage);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_BUFFER);
     }
 
     @Override public void glBufferData(int target, long size, int usage) {
+        long start = PerformanceReport.beginGl();
         GLES30.glBufferData(target, Math.toIntExact(size), null, usage);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_BUFFER);
     }
 
     @Override public void glBufferSubData(int target, long offset, ByteBuffer data) {
+        long start = PerformanceReport.beginGl();
         GLES30.glBufferSubData(target, Math.toIntExact(offset), data.remaining(), data);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_BUFFER);
     }
 
     @Override public void glBufferSubData(int target, long offset, FloatBuffer data) {
+        long start = PerformanceReport.beginGl();
         GLES30.glBufferSubData(target, Math.toIntExact(offset), Math.multiplyExact(data.remaining(), Float.BYTES), data);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_BUFFER);
     }
 
     @Override public void glCopyTexImage2D(int target, int level, int internalformat, int x, int y, int width, int height, int border) {
+        long start = PerformanceReport.beginGl();
         GLES30.glCopyTexImage2D(target, level, internalformat, x, y, width, height, border);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_TEXTURE);
     }
 
     @Override public void glCopyTexSubImage2D(int target, int level, int xoffset, int yoffset, int x, int y, int width, int height) {
+        long start = PerformanceReport.beginGl();
         GLES30.glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_TEXTURE);
     }
 
     @Override public int glCheckFramebufferStatus(int target) {
@@ -105,11 +124,15 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glClear(int mask) {
+        long start = PerformanceReport.beginGl();
         GLES30.glClear(mask);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_SUBMIT);
     }
 
     @Override public void glClearBufferfv(int buffer, int drawbuffer, FloatBuffer value) {
+        long start = PerformanceReport.beginGl();
         GLES30.glClearBufferfv(buffer, drawbuffer, value);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_SUBMIT);
     }
 
     @Override public void glClearColor(float red, float green, float blue, float alpha) {
@@ -151,6 +174,7 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glDeleteProgram(int program) {
+        uniforms.invalidate();
         GLES30.glDeleteProgram(program);
     }
 
@@ -194,16 +218,22 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glDrawArrays(int mode, int first, int count) {
+        long start = PerformanceReport.beginGl();
         GLES30.glDrawArrays(mode, first, count);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_SUBMIT);
     }
 
     @Override public void glDrawArraysInstanced(int mode, int first, int count, int primcount) {
+        long start = PerformanceReport.beginGl();
         GLES30.glDrawArraysInstanced(mode, first, count, primcount);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_SUBMIT);
     }
 
     @Override public void glDrawBuffers(int buf) {
         integers[0] = buf;
+        long start = PerformanceReport.beginGl();
         GLES30.glDrawBuffers(1, integers, 0);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_SUBMIT);
     }
 
     @Override public void glEnable(int target) {
@@ -227,11 +257,15 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glFramebufferRenderbuffer(int target, int attachment, int renderbuffertarget, int renderbuffer) {
+        long start = PerformanceReport.beginGl();
         GLES30.glFramebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_SUBMIT);
     }
 
     @Override public void glFramebufferTexture2D(int target, int attachment, int textarget, int texture, int level) {
+        long start = PerformanceReport.beginGl();
         GLES30.glFramebufferTexture2D(target, attachment, textarget, texture, level);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_SUBMIT);
     }
 
     @Override public int glGenBuffers() {
@@ -359,6 +393,7 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glLinkProgram(int program) {
+        uniforms.invalidate();
         GLES30.glLinkProgram(program);
     }
 
@@ -425,11 +460,15 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glTexImage2D(int target, int level, int internalformat, int width, int height, int border, int format, int type, ByteBuffer pixels) {
+        long start = PerformanceReport.beginGl();
         GLES30.glTexImage2D(target, level, internalformat, width, height, border, format, type, pixels);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_TEXTURE);
     }
 
     @Override public void glTexImage2D(int target, int level, int internalformat, int width, int height, int border, int format, int type, FloatBuffer pixels) {
+        long start = PerformanceReport.beginGl();
         GLES30.glTexImage2D(target, level, internalformat, width, height, border, format, type, pixels);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_TEXTURE);
     }
 
     @Override public void glTexParameteri(int target, int pname, int param) {
@@ -437,11 +476,15 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width, int height, int format, int type, ByteBuffer pixels) {
+        long start = PerformanceReport.beginGl();
         GLES30.glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, pixels);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_TEXTURE);
     }
 
     @Override public void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width, int height, int format, int type, FloatBuffer pixels) {
+        long start = PerformanceReport.beginGl();
         GLES30.glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, pixels);
+        if (start >= 0) PerformanceReport.endGl(start, DRAW_TEXTURE);
     }
 
     @Override public void glTexSubImage2D(int target, int level, int xoffset, int yoffset, int width, int height, int format, int type, long pixels) {
@@ -449,10 +492,12 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glUniform1f(int location, float v0) {
+        if (!uniforms.changed(location, Float.floatToRawIntBits(v0))) return;
         GLES30.glUniform1f(location, v0);
     }
 
     @Override public void glUniform1i(int location, int v0) {
+        if (!uniforms.changed(location, v0)) return;
         GLES30.glUniform1i(location, v0);
     }
 
@@ -481,6 +526,7 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glUniform1fv(int location, float[] value) {
+        uniforms.invalidate();
         GLES30.glUniform1fv(location, value.length, value, 0);
     }
 
@@ -493,6 +539,7 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glUseProgram(int program) {
+        uniforms.use(program);
         GLES30.glUseProgram(program);
     }
 

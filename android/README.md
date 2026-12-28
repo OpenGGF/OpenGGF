@@ -342,6 +342,20 @@ summarises the whole run. Stay in the same act for comparisons. The verdict
 is an estimate. Graphics chip time is unavailable, because the timer queries can
 crash a phone's own graphics driver (seen on a Mali-G78).
 
+The engine CPU percentage compares thread time with elapsed time between
+swaps during play. It includes work outside the timed phases. CPU_ONE_UPDATE
+shows the timed work for pictures with exactly one game update. SWAP_WALL
+includes time waiting in swap, while SWAP measures only CPU time. The report
+also counts batches and divides total update time by the number of updates.
+Process age and the installed compiler settings help compare runs. Every eleventh
+picture splits drawing CPU time into texture and buffer uploads, draws and
+target changes, overlays (including touch controls) and the rest. These
+samples include the cost of reading the clock. Percentiles needn't add up.
+There’s no countdown during measurement. About once a second the game reads
+the thread’s last core and that core’s current frequency if available.
+The readings are consecutive, so the thread may move between them. A star
+marks the driver’s value, which may be the requested speed.
+
 Advanced → Show performance panel turns on the live panel that desktop players
 open with P. It stays on through game launches and level loads until you turn
 it off or close the app.
