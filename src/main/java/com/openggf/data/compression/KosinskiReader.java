@@ -39,6 +39,13 @@ public class KosinskiReader {
                 decoder.compressedBytesConsumed(), decoder.output().length);
     }
 
+    /** The window begins at the first descriptor and ends at the ROM boundary. */
+    static StandardArchiveInfo inspectStandard(KosinskiInspectionWindow input) throws IOException {
+        var count = new Output();
+        int length = decode(new DescriptorInput(input, 0), count, false);
+        return new StandardArchiveInfo(length, count.size);
+    }
+
     /**
      * Decompresses data from the given ReadableByteChannel using the Kosinski algorithm.
      * This method is thread-safe and statically callable.
@@ -51,14 +58,14 @@ public class KosinskiReader {
     public static byte[] decompress(ReadableByteChannel inputChannel, boolean printDebugInformation) throws IOException {
         var output = new Output(1024);
         try (var input = new CompressionChannelInput(inputChannel)) {
-            decode(position -> input.read(), 0, output, printDebugInformation);
+            decode(new DescriptorInput(position -> input.read(), 0), output, printDebugInformation);
         }
         return Arrays.copyOf(output.bytes, output.size);
     }
 
-    private static int decode(ReadByteFunction source, int start, Output output, boolean printDebugInformation)
+    private static int decode(DescriptorInput input, Output output, boolean printDebugInformation)
             throws IOException {
-        var input = new DescriptorInput(source, start);
+        int start = input.position;
         input.refillDescriptor();
 
         // Main decompression loop
@@ -73,7 +80,11 @@ public class KosinskiReader {
                     System.err.printf("%X - Literal match: At %X, value %X%n", position, output.size, value);
                 }
 
-                output.write((byte) value);
+                if (output.bytes == null) {
+                    output.countBytes(0, 1);
+                } else {
+                    output.write((byte) value);
+                }
             } else {
                 // Compressed sequence
                 int distance;
@@ -143,7 +154,11 @@ public class KosinskiReader {
                     }
                 }
 
-                output.copy(distance, count);
+                if (output.bytes == null) {
+                    output.countBytes(distance, count);
+                } else {
+                    output.copy(distance, count);
+                }
             }
         }
 
@@ -199,8 +214,7 @@ public class KosinskiReader {
         if (address < 0 || address + 2 > reader.size()) {
             throw new IOException("Not enough data for Kosinski Moduled header");
         }
-        int encoded = reader.readU16BE(address);
-        int fullSize = encoded == 0xA000 ? 0x8000 : encoded;
+        int fullSize = decodeModuledSize(reader.readU16BE(address));
         return decompressModuled(fullSize, address, reader.size(), reader::readU8);
     }
 
@@ -227,7 +241,7 @@ public class KosinskiReader {
             }
 
             module.size = 0;
-            pos = decode(boundedInput, pos, module, false);
+            pos = decode(new DescriptorInput(boundedInput, pos), module, false);
             int count = Math.min(module.size, fullSize - written);
             System.arraycopy(module.bytes, 0, result, written, count);
             written += count;
@@ -250,23 +264,45 @@ public class KosinskiReader {
      */
     public static ModuledArchiveInfo inspectModuled(byte[] data, int offset)
             throws IOException {
-        int fullSize = decodeModuledSize(data, offset);
-        if (fullSize == 0) {
-            return new ModuledArchiveInfo(2, 0, 0);
-        }
-        int moduleCount = (fullSize + KOSM_MODULE_SIZE - 1) / KOSM_MODULE_SIZE;
-        int pos = offset + 2;
-        for (int module = 0; module < moduleCount; module++) {
+        return inspectModuled(decodeModuledSize(data, offset), offset, data.length, pos -> {
             ResumableKosinskiDecoder decoder =
                     new ResumableKosinskiDecoder(data, pos);
             while (!decoder.complete()) {
                 decoder.step(256);
             }
-            pos += decoder.compressedBytesConsumed();
+            return decoder.compressedBytesConsumed();
+        });
+    }
+
+    /** The queue's inspection limit includes the two-byte header. */
+    static ModuledArchiveInfo inspectModuled(KosinskiInspectionWindow input) throws IOException {
+        int limit = input.size();
+        if (limit < 2) {
+            throw new IOException("Not enough data for Kosinski Moduled header");
+        }
+        int fullSize = decodeModuledSize((input.readU8(0) << 8) | input.readU8(1));
+        var count = new Output();
+        return inspectModuled(fullSize, 0, limit, pos -> {
+            count.size = 0;
+            return decode(new DescriptorInput(input, pos), count, false) - pos;
+        });
+    }
+
+    @FunctionalInterface
+    private interface ModuleInspector {
+        int compressedLength(int start) throws IOException;
+    }
+
+    private static ModuledArchiveInfo inspectModuled(int fullSize, int offset, int limit,
+                                                     ModuleInspector inspector) throws IOException {
+        int moduleCount = (fullSize + KOSM_MODULE_SIZE - 1) / KOSM_MODULE_SIZE;
+        int pos = offset + 2;
+        for (int module = 0; module < moduleCount; module++) {
+            pos += inspector.compressedLength(pos);
             if (module + 1 < moduleCount) {
                 int relative = pos - (offset + 2);
                 pos = offset + 2 + ((relative + 0xF) & ~0xF);
-                if (pos > data.length) {
+                if (pos > limit) {
                     throw new IOException(
                             "Unexpected end of Kosinski Moduled alignment");
                 }
@@ -283,8 +319,10 @@ public class KosinskiReader {
         if (offset < 0 || offset + 2 > data.length) {
             throw new IOException("Not enough data for Kosinski Moduled header");
         }
-        int encoded = ((data[offset] & 0xFF) << 8)
-                | (data[offset + 1] & 0xFF);
+        return decodeModuledSize(((data[offset] & 0xFF) << 8) | (data[offset + 1] & 0xFF));
+    }
+
+    private static int decodeModuledSize(int encoded) {
         // The original Queue_Kos_Module treats the wrapped $A000 header as
         // $8000 bytes before deriving the module count.
         return encoded == 0xA000 ? 0x8000 : encoded;
@@ -323,17 +361,25 @@ public class KosinskiReader {
 
     private static final class DescriptorInput {
         private final ReadByteFunction source;
+        private final KosinskiInspectionWindow window;
         private int position;
         private int descriptor;
         private int bitsRemaining;
 
         private DescriptorInput(ReadByteFunction source, int position) {
             this.source = source;
+            this.window = null;
+            this.position = position;
+        }
+
+        private DescriptorInput(KosinskiInspectionWindow window, int position) {
+            this.window = window;
+            this.source = null;
             this.position = position;
         }
 
         private int read() throws IOException {
-            return source.read(position++);
+            return window == null ? source.read(position++) : window.readU8(position++);
         }
 
         private void refillDescriptor() throws IOException {
@@ -355,6 +401,12 @@ public class KosinskiReader {
     private static final class Output {
         private byte[] bytes;
         private int size;
+
+        // Inspection counts the valid prefix and rejects missing history.
+        // Buffered decompression retains its original zero-filled window.
+        private Output() {
+            bytes = null;
+        }
 
         private Output(int capacity) {
             bytes = new byte[capacity];
@@ -379,6 +431,17 @@ public class KosinskiReader {
             while (size < end) {
                 bytes[size++] = bytes[from++];
             }
+        }
+
+        private void countBytes(int distance, int length) throws IOException {
+            // The first byte of an overlapping copy must already exist.
+            if (distance > size) {
+                throw new IOException("Kosinski backreference precedes output");
+            }
+            if (size + length > MAX_OUTPUT_SIZE) {
+                throw new IOException("Kosinski decompression exceeded maximum output size");
+            }
+            size += length;
         }
 
         private void ensureCapacity(int required) throws IOException {

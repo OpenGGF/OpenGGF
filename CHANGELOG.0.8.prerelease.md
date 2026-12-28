@@ -179,6 +179,8 @@ under the matching area heading; see the
   Replaying an earlier zone keeps that ending. You can pick the last zone
   you finished, including Sky Sanctuary as Knuckles. Data Select shows
   the zone number as you scroll and the right portrait on a clear file.
+- **Sonic 3 & Knuckles** uses less temporary memory when checking the size
+  of compressed level graphics and maps before loading them.
 - **Rewinding in Oil Ocean** restores how far each player has sunk, so you
   have the same time left to jump out. After a rewind the camera follows
   you out of the boss arena as it did on the first pass.

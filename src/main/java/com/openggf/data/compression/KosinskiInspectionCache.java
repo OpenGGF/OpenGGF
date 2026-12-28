@@ -11,13 +11,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Memoises Kosinski archive inspections per ROM.
  *
- * <p>{@link KosinskiReader#inspectStandard} and {@link KosinskiReader#inspectModuled}
- * learn an archive's compressed and decompressed lengths by decoding it in
- * full. Both results are pure functions of the ROM bytes at the source
- * address, so the S3K decompression queues, which need those lengths on the
- * frame that submits a job, can take them from here instead of decoding on
- * that frame. A miss performs the same read and inspection the queues did
- * before, so cached and uncached submissions carry identical descriptors.
+ * <p>On a miss, walk the compressed commands in a view of the ROM and
+ * count the output. Only the lengths and module count are cached. The S3K
+ * queues still own the compressed bytes and prepare the actual output.
  *
  * <p>Thread-safe: a prepared level build may warm entries on its own thread
  * while the frame thread submits jobs.
@@ -35,9 +31,8 @@ public final class KosinskiInspectionCache {
     }
 
     /**
-     * Returns the standard (plain) Kosinski archive info at {@code source},
-     * inspecting the whole remaining ROM on a miss exactly as the direct queue
-     * always did.
+     * A standard stream can run up to the end of the ROM. Its terminator
+     * determines the exact compressed length.
      */
     public static KosinskiReader.StandardArchiveInfo inspectStandard(Rom rom, int source)
             throws IOException {
@@ -55,8 +50,8 @@ public final class KosinskiInspectionCache {
         if (remaining > Integer.MAX_VALUE) {
             throw new IOException("Kosinski stream exceeds Java inspection limit");
         }
-        byte[] inspection = rom.readBytes(source, (int) remaining);
-        KosinskiReader.StandardArchiveInfo info = KosinskiReader.inspectStandard(inspection, 0);
+        int length = (int) remaining;
+        var info = KosinskiReader.inspectStandard(new KosinskiInspectionWindow(rom, source, length));
         perRom.putIfAbsent((long) source, info);
         return info;
     }
@@ -78,9 +73,8 @@ public final class KosinskiInspectionCache {
             throw new IOException("KosM source is outside ROM: 0x"
                     + Integer.toHexString(source));
         }
-        int inspectionLength = (int) Math.min(remaining, MODULED_INSPECTION_LIMIT);
-        byte[] inspection = rom.readBytes(source, inspectionLength);
-        KosinskiReader.ModuledArchiveInfo info = KosinskiReader.inspectModuled(inspection, 0);
+        int length = (int) Math.min(remaining, MODULED_INSPECTION_LIMIT);
+        var info = KosinskiReader.inspectModuled(new KosinskiInspectionWindow(rom, source, length));
         perRom.putIfAbsent((long) source, info);
         return info;
     }
