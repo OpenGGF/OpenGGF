@@ -198,6 +198,12 @@ worktree while the PR needs them; after merge, clean up only when every change
 is accounted for. Direct-to-dev-branch delivery requires explicit opt-in.
 Report the PR, tested commit, checks and remaining state.
 
+When several PRs have explicit merge approval for the same destination,
+agree the order with one lead. Refresh only the next PR for its final CI
+run. Other agents can continue testing and reviewing their changes. Agents
+sharing a clone can [coordinate that turn](tools/git/INTEGRATION.md#final-pr-refreshes)
+without keeping a process or a build reservation alive.
+
 Install the hooks with `tools/testing/install-hooks.sh` and never use `--no-verify`. Non-master, non-merge commits carry all seven documentation trailers matching the staged files. See the [policy hook](.githooks/validate-policy.sh) and [trailer checklist](docs/agent-workflow/documentation-obligation-checklist.md#trailer--filedir-map-authoritative). A `feat`, `fix` or `perf` touching `src/main/` needs a changelog entry or an inline reason.
 
 End AI-assisted commits with one `Co-authored-by` line per contributing
