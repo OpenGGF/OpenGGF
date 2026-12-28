@@ -166,6 +166,12 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
                 public void afterRevert(com.openggf.sprites.playable.AbstractPlayableSprite player) {
                     var level = player.currentLevelManagerIfAvailable();
                     if (level == null || level.getCurrentLevel() == null) return;
+                    if (level.getCurrentLevel() instanceof com.openggf.game.soniccd.level.CdLevel cd) {
+                        // The host handles music now. Do not issue a second stage
+                        // request from the donated controller's deferred expiry.
+                        cd.flags().borrowedRevert = player.getInvincibleFrames() == 1;
+                        if (cd.flags().bossTrackPlaying) return;
+                    }
                     int music = level.getCurrentLevelMusicId();
                     GameServices.audio().stopMusic();
                     if (music >= 0) GameServices.audio().playMusic(music);

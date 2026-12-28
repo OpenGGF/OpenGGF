@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.palette.PaletteWriteSupport;
@@ -1077,6 +1078,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
             if (objectServices.zoneRuntimeState() instanceof LrzZoneRuntimeState lrz) {
                 lrz.setCenterNativeArenaCamera(true);
             }
+            com.openggf.game.sonic3k.events.S3kAizEventWriteSupport.setBossFlag(objectServices, true);
             objectServices.fadeOutMusic();
             // Obj_LRZMiniboss (sonic3k.asm:160077-160085).
             if (objectServices.gameState() != null) objectServices.gameState().setHostedBossArena(true);
@@ -1101,7 +1103,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
                 // mus_Miniboss at $2E, not the $18 that is mus_MinibossK; in the S&K driver
                 // table both ids play the same miniboss track, so this is the ROM's byte rather
                 // than an audible change.
-                objectServices.playMusic(Sonic3kMusic.MINIBOSS_S3.id);
+                S3kLevelMusicRestore.playCurrent(objectServices, Sonic3kMusic.MINIBOSS_S3.id);
             }
         }, nativeFramedCameraX(objectServices.camera()));
         if (arenaGateComplete && !wasComplete) {

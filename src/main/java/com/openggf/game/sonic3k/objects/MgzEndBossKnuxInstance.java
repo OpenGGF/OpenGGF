@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.PlayerControlOwners;
@@ -138,7 +139,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
         if (admissionPhase == STAGING) {
             prepareSharedBossAssetsAfterNativeFade();
             if (cameraGate.updateArena(services().camera(),
-                    () -> services().playMusic(Sonic3kMusic.MINIBOSS_S3.id))) {
+                    () -> S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.MINIBOSS_S3.id))) {
                 admissionPhase = ACTIVE;
             }
             // loc_6C6FA changes the code pointer and returns; children belong
@@ -450,7 +451,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
 
     private void beginPostResultsContinuation() {
         postResultsContinuation = true;
-        services().playMusic(com.openggf.game.sonic3k.audio.S3kLevelMusicRestore.resolve(services(), Sonic3kMusic.MGZ2.id));
+        services().playMusic(S3kLevelMusicRestore.resolve(services(), Sonic3kMusic.MGZ2.id));
         var camera = services().camera();
         if (camera != null) {
             camera.setScrollLocked(true);

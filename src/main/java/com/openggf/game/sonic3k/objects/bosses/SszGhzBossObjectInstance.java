@@ -5,6 +5,7 @@ import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
@@ -455,6 +456,7 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
         }
         // move.b #1,(Boss_flag).w in the init; loc_7A3F8's clr.b is the only thing that clears it.
         setBossFlag(true);
+        S3kLevelMusicRestore.fadeSanctuaryMusic(services(), false);
         // Obj_SSZGHZBoss (sonic3k.asm:162654-162660).
         if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         if (services().kosinskiModuleQueue() != null) {
@@ -636,6 +638,7 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
         if (!escapeRunning) {
             // loc_85674 then loc_7A3CE.
             escapeRunning = true;
+            S3kLevelMusicRestore.fadeSanctuaryMusic(services(), true);
             waitTimer = ESCAPE_FRAMES;
             renderFlipped = true;
             xVel = ESCAPE_X_VEL;

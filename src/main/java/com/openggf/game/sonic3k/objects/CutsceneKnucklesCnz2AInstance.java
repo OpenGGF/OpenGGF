@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
@@ -218,7 +219,7 @@ public class CutsceneKnucklesCnz2AInstance extends AbstractObjectInstance
     private void routineCameraLock() {
         animateRaw();
         if (!cameraGate.update(services().camera(),
-                () -> services().playMusic(Sonic3kMusic.KNUCKLES.id))) {
+                () -> S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.KNUCKLES.id))) {
             return;
         }
         timer = PRE_JUMP_WAIT;

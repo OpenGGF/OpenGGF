@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
@@ -702,7 +703,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         boolean complete = cameraGate.updateArena(camera, () -> {
             var services = tryServices();
             if (services != null) {
-                services.playMusic(Sonic3kMusic.BOSS.id);
+                S3kLevelMusicRestore.playCurrent(services, Sonic3kMusic.BOSS.id);
             }
         });
         if (complete) {
@@ -907,7 +908,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             if (svc.gameState() != null) {
                 svc.gameState().setCurrentBossId(0);
             }
-            svc.playMusic(com.openggf.game.sonic3k.audio.S3kLevelMusicRestore.resolve(svc, Sonic3kMusic.LBZ2.id));
+            svc.playMusic(S3kLevelMusicRestore.resolve(svc, Sonic3kMusic.LBZ2.id));
         }
         ObjectLifetimeOps.deleteNoRespawn(this);
     }

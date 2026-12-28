@@ -5,6 +5,7 @@ import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.difficulty.SkySanctuaryMetropolisRecipe;
 import com.openggf.game.sonic3k.objects.FlickyAttackTarget;
@@ -899,6 +900,7 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
         if (!escapeRunning) {
             // loc_85674 then loc_7AC7A.
             escapeRunning = true;
+            S3kLevelMusicRestore.fadeSanctuaryMusic(services(), true);
             waitTimer = ESCAPE_FRAMES;
             // bset #0,render_flags(a0): loc_7AC7A always leaves to the right.
             renderFlipped = true;
@@ -935,6 +937,7 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
             return;
         }
         setBossFlag(true);
+        S3kLevelMusicRestore.fadeSanctuaryMusic(services(), false);
         // Obj_SSZMTZBoss (sonic3k.asm:163101-163107).
         if (services().gameState() != null) services().gameState().setHostedBossArena(true);
         allOrbsShouldPop = false;

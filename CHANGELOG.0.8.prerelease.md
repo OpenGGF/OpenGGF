@@ -6,6 +6,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sandopolis** now plays the golem’s music when invincibility wears
+  off during the fight. The same goes for Super Sonic running out of
+  rings. Borrowed Super forms in Sonic 1 and Sonic CD leave the boss
+  music playing too. Thanks to MILES for the report!
+
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer
   Hyper O, which changes colour and leaves an afterimage.
