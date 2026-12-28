@@ -203,6 +203,8 @@ under the matching area heading; see the
   black bars. F12 skips empty frames while the window is minimised.
   Saving settings keeps an unreadable number in the file so
   a mistyped music volume no longer becomes a permanent mute.
+- **The main menu** no longer wakes the music worker every frame when
+  Hub music is off.
 - **Sound Select** in Sonic 1 now goes up to CF, so you can play effects
   such as Jump and Signpost.
 - **Speed shoes** now give Sonic 1 songs the right timing, including

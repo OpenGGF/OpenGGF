@@ -12,11 +12,130 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 import static com.openggf.configuration.SonicConfiguration.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestHubMusicController {
+    @Test
+    void disabledUpdatesOnlyNeedWorkToRetireASelection(@TempDir Path directory) {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var jobs = new ArrayDeque<Runnable>();
+        var calls = new ArrayList<String>();
+        try (var controller = new HubMusicController(config, (game, ignored) -> {
+            calls.add("open " + game);
+            return new HubMusicController.Session() {
+                @Override public void volume(int percent, boolean ducked) { calls.add("duck " + ducked); }
+                @Override public void frame() { calls.add("frame"); }
+                @Override public void close() { calls.add("close " + game); }
+            };
+        }, jobs::add)) {
+            for (int i = 0; i < 600; i++) controller.update("s2", false);
+            assertTrue(jobs.isEmpty(), "A disabled menu should not start a worker");
+
+            config.setConfigValue(AUDIO_HUB_MUSIC_ENABLED, true);
+            controller.update("s1", false);
+            controller.update("standalone.game", true);
+            jobs.remove().run();
+            assertTrue(calls.isEmpty(), "A queued open must see the later non-stock selection");
+            assertTrue(jobs.isEmpty());
+
+            for (int i = 0; i < 600; i++) controller.update("s2", false);
+            controller.update("s3k", true);
+            assertEquals(1, jobs.size());
+            jobs.remove().run();
+            controller.update("s3k", true);
+            jobs.remove().run();
+            assertEquals(List.of("open s3k", "duck true", "frame", "duck true", "frame"), calls);
+
+            config.setConfigValue(AUDIO_ENABLED, false);
+            for (int i = 0; i < 600; i++) controller.update("s3k", false);
+            assertEquals(1, jobs.size());
+            jobs.remove().run();
+            assertEquals("close s3k", calls.getLast());
+            for (int i = 0; i < 600; i++) controller.update("s1", true);
+            assertTrue(jobs.isEmpty(), "The worker has already closed the session");
+        }
+        assertTrue(jobs.isEmpty(), "Closing an idle menu needs no worker");
+    }
+
+    @Test
+    void disablingDuringOpenOrSwitchTakesEffectWithoutAnotherUpdate(@TempDir Path directory) throws Exception {
+        var config = SonicConfigurationService.createStandalone(directory);
+        config.setConfigValue(AUDIO_HUB_MUSIC_ENABLED, true);
+        var worker = Executors.newSingleThreadExecutor();
+        var resumeOpen = new CompletableFuture<Void>();
+        var resumeClose = new CompletableFuture<Void>();
+        var calls = new LinkedBlockingQueue<String>();
+        try (var controller = new HubMusicController(config, (game, ignored) -> {
+            calls.add("open " + game);
+            resumeOpen.get(5, TimeUnit.SECONDS);
+            return new HubMusicController.Session() {
+                @Override public void volume(int percent, boolean ducked) { calls.add("volume " + game); }
+                @Override public void frame() { calls.add("frame " + game); }
+                @Override public void close() {
+                    calls.add("close " + game);
+                    if (game.equals("s1")) resumeClose.orTimeout(5, TimeUnit.SECONDS).join();
+                }
+            };
+        }, worker)) {
+            controller.update("s2", false);
+            assertEquals("open s2", calls.poll(5, TimeUnit.SECONDS));
+            config.setConfigValue(AUDIO_HUB_MUSIC_ENABLED, false);
+            controller.update("s2", false);
+            resumeOpen.complete(null);
+            assertEquals("close s2", calls.poll(5, TimeUnit.SECONDS));
+
+            config.setConfigValue(AUDIO_HUB_MUSIC_ENABLED, true);
+            controller.update("s1", false);
+            assertEquals("open s1", calls.poll(5, TimeUnit.SECONDS));
+            assertEquals("volume s1", calls.poll(5, TimeUnit.SECONDS));
+            assertEquals("frame s1", calls.poll(5, TimeUnit.SECONDS));
+
+            controller.update("s3k", false);
+            assertEquals("close s1", calls.poll(5, TimeUnit.SECONDS));
+            config.setConfigValue(AUDIO_HUB_MUSIC_ENABLED, false);
+            controller.update("s3k", false);
+            resumeClose.complete(null);
+            worker.submit(() -> { }).get(5, TimeUnit.SECONDS);
+        } finally {
+            resumeOpen.complete(null);
+            resumeClose.complete(null);
+            assertTrue(worker.awaitTermination(5, TimeUnit.SECONDS));
+        }
+        assertTrue(calls.isEmpty(), "A cancelled switch must not open the next source: " + calls);
+    }
+
+    @Test
+    void disabledUpdatesRetryAStopUntilTheSessionCloses(@TempDir Path directory) {
+        var config = SonicConfigurationService.createStandalone(directory);
+        config.setConfigValue(AUDIO_HUB_MUSIC_ENABLED, true);
+        var jobs = new ArrayDeque<Runnable>();
+        int[] closes = {0};
+        try (var controller = new HubMusicController(config, (game, ignored) -> new HubMusicController.Session() {
+            @Override public void volume(int percent, boolean ducked) { }
+            @Override public void frame() { }
+            @Override public void close() {
+                if (++closes[0] == 1) throw new IllegalStateException("device still busy");
+            }
+        }, jobs::add)) {
+            controller.update("s2", false);
+            jobs.remove().run();
+            config.setConfigValue(AUDIO_HUB_MUSIC_ENABLED, false);
+            controller.update("s2", false);
+            assertThrows(IllegalStateException.class, jobs.remove()::run);
+            controller.update("s2", false);
+            jobs.remove().run();
+            controller.update("s2", false);
+            assertTrue(jobs.isEmpty());
+        }
+        assertEquals(2, closes[0]);
+    }
+
     @Test
     void optionalSessionOwnsVolumeDuckingSwitchAndCleanupWithoutGameplayAudio() {
         SonicConfigurationService config = SonicConfigurationService.createStandalone();
@@ -121,6 +240,9 @@ class TestHubMusicController {
         config.setConfigValue(AUDIO_ENABLED, false);
         controller.update("s2", false);
         assertEquals(2, opens[0]);
+        config.setConfigValue(AUDIO_ENABLED, true);
+        controller.update("s2", false);
+        assertEquals(3, opens[0], "Disabling clears the failed source even without a session");
         controller.close();
     }
 
