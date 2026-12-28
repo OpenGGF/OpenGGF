@@ -33,6 +33,11 @@ under the matching area heading; see the
   It comes back when you return to OpenGGF from another app. If you unplug
   your headphones, the music stops until you select another game or launch one.
 
+- **The OpenGGF logo** spins into life on the games shelf. Leave it for
+  a minute and the O and F fly through space, with the F’s tails spinning
+  like a propeller. Pressing Start wakes the shelf without launching a game.
+  Turn off **Hub screensaver** under **Settings → Display → Picture**.
+
 - **Sonic 1 and Sonic 2 save slots** now open the act you reached, not the
   one you just finished. This also covers Scrap Brain's fall into act 3,
   the way up to Final Zone, giant ring special stages, the Tornado

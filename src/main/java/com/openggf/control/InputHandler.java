@@ -26,6 +26,7 @@ public class InputHandler {
 	boolean[] previousKeys = new boolean[MAX_KEYS];
 	private int latchedPointerPresses;
 	int touchSwipe;
+	boolean menuTouchDown;
 	private final java.util.BitSet touchMenuPresses = new java.util.BitSet(MAX_KEYS);
 	boolean[] mouseButtons = new boolean[MAX_MOUSE_BUTTONS];
 	boolean[] previousMouseButtons = new boolean[MAX_MOUSE_BUTTONS];
@@ -50,6 +51,7 @@ public class InputHandler {
 	private double mouseX;
 	private double mouseY;
 	private boolean mouseInputSeen;
+	private boolean pointerActivity;
 	/** Engine-internal ({@link MouseWheel#of}); not part of the creator API. */
 	final MouseWheel wheel = new MouseWheel(this);
 	private boolean controllerPresentation;
@@ -355,6 +357,7 @@ public class InputHandler {
 
 	public void handleMouseMove(double x, double y) {
 		if (exclusiveHeldInput != null) return;
+		if (!mouseInputSeen || mouseX != x || mouseY != y) pointerActivity = true;
 		mouseX = x;
 		mouseY = y;
 		mouseInputSeen = true;
@@ -363,12 +366,13 @@ public class InputHandler {
 	/** The wheel reaches mouse-input tracking through {@link MouseWheel#scroll}. */
 	void noteMouseInput() {
 		if (exclusiveHeldInput != null) return;
+		pointerActivity = true;
 		mouseInputSeen = true;
 	}
 
 	public void handleMouseButton(int button, int action) {
 		if (exclusiveHeldInput != null) return;
-		mouseInputSeen = true;
+		noteMouseInput();
 		if (button >= 0 && button < MAX_MOUSE_BUTTONS) {
 			if (action == GLFW_PRESS || action == GLFW_REPEAT) {
 				mouseButtons[button] = true;
@@ -924,6 +928,39 @@ public class InputHandler {
 		return logicalOverride == null && gamepadEdgesVisible() && gamepadInputManager.hasPresentationPress();
 	}
 
+	/** Non-consuming shelf activity, including controls without a game binding. */
+	boolean menuControlsHeld() {
+		if (menuTouchDown) return true;
+		for (boolean down : keys) if (down) return true;
+		for (boolean down : mouseButtons) if (down) return true;
+		if (logicalSnapshot.player1().heldMask() != 0 || logicalSnapshot.player1().startHeld()
+				|| logicalSnapshot.player2().heldMask() != 0 || logicalSnapshot.player2().startHeld()) return true;
+		if (gamepadSuppressed || !inputBindings.controllerEnabled()) return false;
+		var pads = gamepadInputManager.physicalDevices();
+		for (int i = 0; i < pads.size(); i++) {
+			var pad = pads.get(i);
+			for (int b = 0; b <= PhysicalGamepad.BUTTON_DPAD_LEFT; b++) if (pad.buttonDown(b)) return true;
+			double deadzone = inputBindings.controllerDeadzone();
+			if (Math.abs(pad.leftX()) > deadzone || Math.abs(pad.leftY()) > deadzone
+					|| Math.abs(pad.rightX()) > deadzone || Math.abs(pad.rightY()) > deadzone
+					|| pad.leftTrigger() > GamepadInputManager.TRIGGER_PULLED
+					|| pad.rightTrigger() > GamepadInputManager.TRIGGER_PULLED) return true;
+		}
+		return false;
+	}
+
+	boolean menuActivity() {
+		if (pointerActivity || latchedPointerPresses != 0 || touchSwipe != 0 || !touchMenuPresses.isEmpty()
+				|| !logicalSnapshot.equals(LogicalInputSnapshot.neutral()) || menuPadPressed()) return true;
+		// A down/up pair can land entirely between two menu updates.
+		for (int i = 0; i < pendingSceneEvents.size(); i++) {
+			var event = pendingSceneEvents.get(i);
+			if (event.pressed() && (event.kind() == PhysicalInputEvent.Kind.KEY
+					|| (!gamepadSuppressed && inputBindings.controllerEnabled()))) return true;
+		}
+		return false;
+	}
+
     boolean menuLibraryPressed() { return gamepadEdgesVisible() && mappedFrameStepPressed(); }
 
 	boolean menuDetailsPressed() { return gamepadEdgesVisible() && gamepadInputManager.isDebugModeTogglePressed(); }
@@ -1065,6 +1102,7 @@ public class InputHandler {
 			}
 		}
 		latchedPointerPresses = 0;
+		pointerActivity = false;
 		touchSwipe = 0;
 		touchMenuPresses.clear();
 		textInput.endFrame();

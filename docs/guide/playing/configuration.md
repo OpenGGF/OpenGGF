@@ -23,6 +23,7 @@ accessible, then restart before saving any changes.
 - [How do I show Miles instead of Tails?](#how-do-i-show-miles-instead-of-tails)
 - [How do I change the window size?](#how-do-i-change-the-window-size)
 - [How do I change fullscreen mode?](#how-do-i-change-fullscreen-mode)
+- [How do I turn off the screensaver?](#how-do-i-turn-off-the-screensaver)
 - [How do I skip the title screen?](#how-do-i-skip-the-title-screen)
 - [How do I start on a specific zone?](#how-do-i-start-on-a-specific-zone)
 - [How do I play as Tails?](#how-do-i-play-as-tails)
@@ -99,6 +100,17 @@ In **Settings > Display**, choose **Window mode**.
 When saving a changed **Window mode**, choose **Keep changes** within 15 seconds
 to save the settings. **Revert display**, Back or timeout restores the old mode
 and leaves your changes available to edit. Unconfirmed modes are not saved.
+
+## How do I turn off the screensaver?
+
+Turn off **Settings → Display → Picture → Hub screensaver** and save.
+The small logo in the corner still animates.
+
+By default, the O and F fly through space after a minute without input
+on the games shelf. Move the mouse, tap the screen or press a key or
+controller button to return. The first input only wakes the shelf, so
+you can press Start without launching a game. You get a fresh minute when
+you return from a game or another menu.
 
 ## How do I skip the title screen?
 

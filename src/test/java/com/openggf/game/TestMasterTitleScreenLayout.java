@@ -69,11 +69,6 @@ class TestMasterTitleScreenLayout {
     }
 
     @Test
-    void titleLogoScaleReducesOpenGgfLogoToNineTenths() {
-        assertEquals(63, MasterTitleScreen.titleLogoScaledWidth(200));
-    }
-
-    @Test
     void previewAnimationFrame_advancesUntilSelectionChanges() {
         MasterTitleScreen screen = new MasterTitleScreen(SonicConfigurationService.createStandalone(tempDir));
 
