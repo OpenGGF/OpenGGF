@@ -53,7 +53,7 @@ public final class CdGoalPost extends CdObject implements ObjectVisualFacing.Non
             if (!plcQueued && level != null && provider != null) {
                 plcQueued = true;
                         int batch = flags().scrollLock ? CdPlcQueue.FAST_BATCH : CdPlcQueue.SLOW_BATCH;
-                plcDrain = CdPlcQueue.framesToDrain(provider.image(), level.payload(), ownPlc, batch);
+                plcDrain = CdPlcQueue.framesToDrain(provider.image(), ownPlc, batch);
                 return false;
             }
             if (--plcDrain > 0) return false;

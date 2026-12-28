@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.player;
 
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.level.CdStageTables;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -12,7 +13,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * File offsets of the tables Sonic CD's player routines read, per stage file, generated
@@ -34,25 +34,25 @@ public final class CdPlayerStageTables {
     public record Entry(int specialChunks, int ramp3dChunks, int waterCurrents, int playerBlocks, int sparkBlocks,
                         int bumperSlopes) { }
 
-    private static final Map<CdStagePayload, Entry> ENTRIES = load();
+    private static final CdStageTables<Map<CdStagePayload, Entry>> ENTRIES =
+            CdStageTables.load(RESOURCE, CdPlayerStageTables::load);
 
     private CdPlayerStageTables() { }
 
-    public static Entry entry(CdStagePayload payload) {
-        return Objects.requireNonNull(ENTRIES.get(Objects.requireNonNull(payload, "payload")),
-                () -> "No player table entry for " + payload);
+    static Entry entry(CdStageImage image) {
+        return ENTRIES.forRelease(image.variant()).get(image.payload());
     }
 
     /** The four {@code specialChunks} bytes: loop, special loop, special roll, roll. */
-    public static int[] specialChunks(CdStagePayload payload, CdStageImage image) {
-        int at = entry(payload).specialChunks();
+    public static int[] specialChunks(CdStageImage image) {
+        int at = entry(image).specialChunks();
         if (at < 0) return null;
         return new int[] {image.u8(at), image.u8(at + 1), image.u8(at + 2), image.u8(at + 3)};
     }
 
     /** {@code .ChunkList}'s IDs up to its negative terminator. */
-    public static int[] ramp3dChunks(CdStagePayload payload, CdStageImage image) {
-        int at = entry(payload).ramp3dChunks();
+    public static int[] ramp3dChunks(CdStageImage image) {
+        int at = entry(image).ramp3dChunks();
         if (at < 0) return new int[0];
         int count = 0;
         while (count < MAX_RAMP_CHUNKS && (image.u8(at + count) & 0x80) == 0) count++;
@@ -67,8 +67,8 @@ public final class CdPlayerStageTables {
      * followed by count+1 block IDs ({@code dbf d6}, src/r5/player_block_check.asm:55-69).
      * Null when the stage's block check has no such table.
      */
-    public static int[] playerBlocks(CdStagePayload payload, CdStageImage image, int list) {
-        int table = entry(payload).playerBlocks();
+    public static int[] playerBlocks(CdStageImage image, int list) {
+        int table = entry(image).playerBlocks();
         if (table < 0) return null;
         int at = table + (short) image.u16(table + 2 * list);
         int[] ids = new int[image.u16(at) + 1];
@@ -81,8 +81,8 @@ public final class CdPlayerStageTables {
      * {@code 2 * list} is the list's offset from the table; the list ends at a negative word,
      * src/r7/player_block_check.asm:28-34). Null when the stage's block check has none.
      */
-    public static int[] sparkBlocks(CdStagePayload payload, CdStageImage image, int list) {
-        int table = entry(payload).sparkBlocks();
+    public static int[] sparkBlocks(CdStageImage image, int list) {
+        int table = entry(image).sparkBlocks();
         if (table < 0) return null;
         int at = table + (short) image.u16(table + 2 * list);
         int count = 0;
@@ -97,16 +97,16 @@ public final class CdPlayerStageTables {
      * {@code slope} (0-2): {@code PlayerBumperCollide} is three word offsets from the table,
      * each to 16 bytes (src/r3/player_block_check.asm:442-447, 485-497). -1 when the stage has none.
      */
-    public static int bumperSlope(CdStagePayload payload, CdStageImage image, int slope, int cell) {
-        int table = entry(payload).bumperSlopes();
+    public static int bumperSlope(CdStageImage image, int slope, int cell) {
+        int table = entry(image).bumperSlopes();
         if (table < 0) return -1;
         return image.u8(table + (short) image.u16(table + 2 * slope) + cell);
     }
 
-    private static Map<CdStagePayload, Entry> load() {
+    private static Map<CdStagePayload, Entry> load(String resource) {
         Map<CdStagePayload, Entry> entries = new EnumMap<>(CdStagePayload.class);
-        try (InputStream stream = CdPlayerStageTables.class.getResourceAsStream(RESOURCE)) {
-            if (stream == null) throw new IllegalStateException("Missing " + RESOURCE);
+        try (InputStream stream = CdPlayerStageTables.class.getResourceAsStream(resource)) {
+            if (stream == null) throw new IllegalStateException("Missing " + resource);
             var reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.US_ASCII));
             String line;
             boolean header = false;
@@ -115,7 +115,7 @@ public final class CdPlayerStageTables {
                 String[] cells = line.split("\t");
                 if (!header) {
                     if (!List.of(cells).equals(COLUMNS)) {
-                        throw new IllegalStateException(RESOURCE + " has unexpected columns");
+                        throw new IllegalStateException(resource + " has unexpected columns");
                     }
                     header = true;
                     continue;
@@ -128,7 +128,7 @@ public final class CdPlayerStageTables {
             throw new UncheckedIOException(e);
         }
         if (entries.size() != CdStagePayload.values().length) {
-            throw new IllegalStateException(RESOURCE + " covers " + entries.size() + " of "
+            throw new IllegalStateException(resource + " covers " + entries.size() + " of "
                     + CdStagePayload.values().length + " stage payloads");
         }
         return Map.copyOf(entries);

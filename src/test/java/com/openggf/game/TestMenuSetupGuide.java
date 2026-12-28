@@ -609,8 +609,8 @@ class TestMenuSetupGuide {
         assertEquals(2, guide.focus(), "Continue stays available without Sonic CD");
         var europe = SyntheticProgramDisc.write(dir.resolve("eu"), CdReleaseVariant.EUROPE);
         guide.acceptFindings(SetupGuideLibrary.locate(europe, SetupGuideLibrary.games()));
-        assertEquals(SetupGuideLibrary.Status.WRONG_RELEASE, guide.status(cd));
-        assertEquals(MediaKind.OTHER_RELEASE, SetupGuideLibrary.locate(europe, SetupGuideLibrary.games()).findings().getFirst().kind());
+        assertEquals(SetupGuideLibrary.Status.FOUND, guide.status(cd));
+        assertEquals(MediaKind.READY, SetupGuideLibrary.locate(europe, SetupGuideLibrary.games()).findings().getFirst().kind());
     }
 
     @Nested class DiscDiscovery {

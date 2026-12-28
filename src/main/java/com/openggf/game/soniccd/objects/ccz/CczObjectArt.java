@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.objects.ccz;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
@@ -88,17 +87,19 @@ public final class CczObjectArt {
     private static final String PREFIX = "cd.ccz.";
 
     private final CdStagePayload loaded;
+    private final CdStageImage image;
     private final List<CdStageVram> sectionVram = new ArrayList<>();
     private int[] sectionBounds = new int[0];
     private final Map<String, String> sheets = new HashMap<>();
 
-    private CczObjectArt(CdStagePayload loaded) {
-        this.loaded = loaded;
+    private CczObjectArt(CdStageImage image) {
+        this.image = image;
+        this.loaded = image.payload();
     }
 
     /** Registers the Collision Chaos sheets for the loaded stage ({@link CczObjects#registerArt}). */
     static void register(CdObjectArtProvider art) throws IOException {
-        art.zoneArt(CczObjectArt.class, () -> new CczObjectArt(art.payload())).registerAll(art, art.image(), art.image().reader());
+        art.zoneArt(CczObjectArt.class, () -> new CczObjectArt(art.image())).registerAll(art, art.image(), art.image().reader());
     }
 
     /** The renderer key of a sheet in the level's chosen section, or {@code null} when it is not loaded. */
@@ -110,13 +111,13 @@ public final class CczObjectArt {
     /** An animator over one of the Collision Chaos script tables, or {@code null} where the stage has none. */
     public static CdAnimator animator(CdObjectArtProvider art, String column, int anim) {
         if (art == null) return null;
-        int table = CczObjectCatalogue.offset(art.payload(), column);
+        int table = CczObjectCatalogue.offset(art.image(), column);
         return table < 0 ? null : new CdAnimator(art.image(), table, anim);
     }
 
     private void registerAll(CdObjectArtProvider art, CdStageImage stage, RomByteReader reader) throws IOException {
-        var stageEntry = CdStageCatalogue.entry(loaded);
-        int ranges = CczObjectCatalogue.offset(loaded, "sectionRanges");
+        var stageEntry = image.entry();
+        int ranges = CczObjectCatalogue.offset(image, "sectionRanges");
         if (ranges >= 0) {
             // SectionRanges, SectionUpdatePLCs, SectionInitPLCs: equal-length word lists, the first ending
             // in $FFFF (Section Data (Act 1 Present).asm:12-31; LoadSectionArt, Section Art Load.asm:7-10).
@@ -189,7 +190,7 @@ public final class CczObjectArt {
      * ({@code asl.w #2,d0; add.b timeZone,d0; add.w d0,d0}); 0 where the stage has no animals.
      */
     private int animalBaseTile(CdStageImage stage, int act) {
-        int list = CczObjectCatalogue.offset(loaded, "animalBaseTiles");
+        int list = CczObjectCatalogue.offset(image, "animalBaseTiles");
         if (list < 0) return 0;
         int timeZone = com.openggf.game.soniccd.level.CdLevel.nativeTimeZone(loaded.stage().period());
         return stage.u16(list + (act * 4 + timeZone) * 2);
@@ -204,13 +205,13 @@ public final class CczObjectArt {
     /** Registers the kind's sheet for every section, sharing one renderer between sections with equal tiles. */
     private void sheet(CdObjectArtProvider art, RomByteReader reader, String kind, String column, int tileWord,
                        int extraPlc) throws IOException {
-        int table = CczObjectCatalogue.offset(loaded, column);
+        int table = CczObjectCatalogue.offset(image, column);
         if (table < 0) return;
         List<SpriteMappingFrame> frames = CdObjectArtProvider.frames(reader, table);
         int span = CdObjectArtProvider.span(frames);
         List<byte[]> seen = new ArrayList<>();
         List<String> keys = new ArrayList<>();
-        var stageEntry = CdStageCatalogue.entry(loaded);
+        var stageEntry = image.entry();
         for (int k = 0; k < sectionVram.size(); k++) {
             CdStageVram vram = sectionVram.get(k);
             if (extraPlc >= 0) {

@@ -94,6 +94,13 @@ public interface HostedGameMedia {
         return openConfiguredMedia(config, progress);
     }
 
+    /** A release can require its own display and audio service cadence for the duration of play. */
+    enum VideoRegion { NTSC, PAL }
+
+    default java.util.Optional<VideoRegion> videoRegion(GameDataSource source) {
+        return java.util.Optional.empty();
+    }
+
     /** Exact configured input path for isolated authoring workers. */
     default Path configuredPath(SonicConfigurationService config) throws IOException {
         throw new IOException(displayName() + " has no authoring source locator");

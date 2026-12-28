@@ -68,7 +68,7 @@ public final class MmzScarab extends MmzObject implements ObjectVisualFacing.Non
 
     private boolean hasArt() {
         var provider = artProvider();
-        return provider == null || MmzObjectCatalogue.offset(provider.payload(), "scarabMappings") >= 0;
+        return provider == null || MmzObjectCatalogue.offset(provider.image(), "scarabMappings") >= 0;
     }
 
     /** {@code timeZone} without bit 7, read live from the campaign owner. */

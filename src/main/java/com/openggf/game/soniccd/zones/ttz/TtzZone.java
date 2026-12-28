@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.zones.ttz;
 
 import com.openggf.game.WaterDataProvider;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.player.CdZonePlayerProfile;
@@ -18,19 +19,19 @@ import java.util.function.Supplier;
  */
 public final class TtzZone implements CdZoneFragment {
     @Override
-    public ZoneScrollHandler createScrollHandler(CdStagePayload payload) {
+    public ZoneScrollHandler createScrollHandler(CdStagePayload payload, CdReleaseVariant variant) {
         return new TtzScrollHandler(payload);
     }
 
     @Override
     public AnimatedPaletteManager createPaletteCycle(CdStagePayload payload, Level level, CdStageImage image) {
-        return TtzPaletteCycle.hasCycle(payload) ? new TtzPaletteCycle(payload, level, image) : null;
+        return TtzPaletteCycle.hasCycle(image) ? new TtzPaletteCycle(payload, level, image) : null;
     }
 
     /** Animated tiles for one stage, or {@code null} when it has none (only R41A has). */
     @Override
     public AnimatedPatternManager createAnimatedTiles(CdStagePayload payload, Level level, CdStageImage image) {
-        return TtzPatternAnimator.hasAnimation(payload) ? new TtzPatternAnimator(payload, level, image) : null;
+        return TtzPatternAnimator.hasAnimation(image) ? new TtzPatternAnimator(level, image) : null;
     }
 
     /**

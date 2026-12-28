@@ -53,7 +53,7 @@ final class QqzSmallBomb extends QqzBomb {
         var image = stageImage();
         var payload = payload();
         if (image == null || payload == null) return;
-        int[] start = QqzBossCatalogue.smallBombStart(image, payload, subtype);
+        int[] start = QqzBossCatalogue.smallBombStart(image, subtype);
         addX(start[0]);
         addY(start[1]);
         xSpeed = start[2];
@@ -88,7 +88,7 @@ final class QqzSmallBomb extends QqzBomb {
         var image = stageImage();
         var payload = payload();
         if (image != null && payload != null) {
-            int[] accel = QqzBossCatalogue.smallBombAccel(image, payload, subtype);
+            int[] accel = QqzBossCatalogue.smallBombAccel(image, subtype);
             xSpeed += accel[0];
             ySpeed += accel[1];
         }

@@ -19,7 +19,7 @@ import static com.openggf.platform.gl.GL.*;
 import static com.openggf.platform.memory.MemoryUtil.memCalloc;
 import static com.openggf.platform.memory.MemoryUtil.memFree;
 
-/** Static Present stamp art from the authenticated USA disc, owned by one Garden visit. */
+/** Static Present stamp art from the authenticated disc, owned by one Garden visit. */
 final class CdGardenPlanetArt {
     private static final Logger LOGGER = Logger.getLogger(CdGardenPlanetArt.class.getName());
     // InitPlanetData (DA Garden/Sub.asm:265-288) places the static art before the animation bank.

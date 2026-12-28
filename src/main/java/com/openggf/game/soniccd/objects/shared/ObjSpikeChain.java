@@ -51,7 +51,7 @@ public final class ObjSpikeChain extends CdObject implements ObjectVisualFacing.
         priority = 1;
         width = 8;
         yRadius = 8;
-        tileWord = SharedObjectCatalogue.offset(payload, "spikeChainTile");
+        tileWord = SharedObjectCatalogue.constant(payload, "spikeChainTile");
         step = getSpawn().subtype() == 0 ? 0x100 : -0x100;
         int count = 4 + (timeZone() != 0 ? 1 : 0) + (timeZone() == 2 ? 1 : 0);   // STAGE_TIME<>0, STAGE_TIME=2 (:73, 83)
         ballSlots = new int[count];
@@ -161,7 +161,7 @@ public final class ObjSpikeChain extends CdObject implements ObjectVisualFacing.
                 if (parent != null) {
                     tileWord = parent.tileWord;
                 } else if (cdLevel() != null) {
-                    tileWord = SharedObjectCatalogue.offset(cdLevel().payload(), "spikeChainTile");
+                    tileWord = SharedObjectCatalogue.constant(cdLevel().payload(), "spikeChainTile");
                 }
                 initialised = true;
             }

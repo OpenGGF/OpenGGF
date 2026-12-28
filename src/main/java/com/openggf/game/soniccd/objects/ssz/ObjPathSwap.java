@@ -49,7 +49,7 @@ public final class ObjPathSwap extends SszObject implements ObjectVisualFacing.N
 
     /** PathSwapObject_0_Routine4 (objects/r7/path_swap.asm:106-108). */
     private void bindAnimationScript(CdObjectArtProvider provider) {
-        var entry = SszObjectCatalogue.entry(provider.payload());
+        var entry = SszObjectCatalogue.entry(provider.image());
         animator.bindScript(provider.image(), entry.pathSwapAnimations());
     }
 

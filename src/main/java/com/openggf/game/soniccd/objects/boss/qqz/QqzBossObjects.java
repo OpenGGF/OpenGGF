@@ -28,7 +28,7 @@ public final class QqzBossObjects implements CdBossFragment {
     @Override
     public void registerArt(CdObjectArtProvider art) throws IOException {
         QqzBossArt.register(art);
-        if (QqzBossCatalogue.offset(art.payload(), "boothMappings") >= 0) {
+        if (QqzBossCatalogue.offset(art.image(), "boothMappings") >= 0) {
             CdCapsule.registerArt(art, QqzBossArt.bossVram(art));
         }
     }

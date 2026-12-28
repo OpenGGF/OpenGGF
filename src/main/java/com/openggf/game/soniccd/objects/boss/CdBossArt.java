@@ -1,6 +1,5 @@
 package com.openggf.game.soniccd.objects.boss;
 
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
 
@@ -20,7 +19,7 @@ public final class CdBossArt {
 
     /** Level-start VRAM after {@code plcs} in order (usually {@link #TITLE_CARD_PLC} then the boss's cue). */
     public static CdStageVram vramAfter(CdObjectArtProvider art, int... plcs) throws IOException {
-        int plcLists = CdStageCatalogue.entry(art.payload()).plcLists();
+        int plcLists = art.image().entry().plcLists();
         CdStageVram vram = art.vram().copy();
         for (int plc : plcs) vram.loadPlc(art.image(), plcLists, plc);
         return vram;

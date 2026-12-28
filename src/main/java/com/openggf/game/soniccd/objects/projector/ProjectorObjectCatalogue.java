@@ -1,6 +1,8 @@
 package com.openggf.game.soniccd.objects.projector;
 
 import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.level.CdStageTables;
 import com.openggf.game.soniccd.objects.art.CdObjectTables;
 
 /**
@@ -10,24 +12,24 @@ import com.openggf.game.soniccd.objects.art.CdObjectTables;
  * projector.
  */
 public final class ProjectorObjectCatalogue {
-    private static final CdObjectTables TABLES = CdObjectTables.load("projector");
+    private static final CdStageTables<CdObjectTables> TABLES = CdObjectTables.regional("projector");
 
     private ProjectorObjectCatalogue() { }
 
-    public static int mappings(CdStagePayload payload) { return TABLES.offset(payload, "projectorMappings"); }
+    public static int mappings(CdStageImage image) { return TABLES.forRelease(image.variant()).offset(image.payload(), "projectorMappings"); }
 
-    public static int schedule(CdStagePayload payload) { return TABLES.offset(payload, "projectorSchedule"); }
+    public static int schedule(CdStageImage image) { return TABLES.forRelease(image.variant()).offset(image.payload(), "projectorSchedule"); }
 
-    public static int animations(CdStagePayload payload) { return TABLES.offset(payload, "projectorAnimations"); }
+    public static int animations(CdStageImage image) { return TABLES.forRelease(image.variant()).offset(image.payload(), "projectorAnimations"); }
 
-    static int animalBaseTiles(CdStagePayload payload) { return TABLES.offset(payload, "animalBaseTiles"); }
+    static int animalBaseTiles(CdStageImage image) { return TABLES.forRelease(image.variant()).offset(image.payload(), "animalBaseTiles"); }
 
-    static int animalMappings(CdStagePayload payload, boolean flying) {
-        return TABLES.offset(payload, flying ? "animalFlyingMappings" : "animalGroundMappings");
+    static int animalMappings(CdStageImage image, boolean flying) {
+        return TABLES.forRelease(image.variant()).offset(image.payload(), flying ? "animalFlyingMappings" : "animalGroundMappings");
     }
 
-    static int animalAnimations(CdStagePayload payload, boolean flying) {
-        return TABLES.offset(payload, flying ? "animalFlyingAnimations" : "animalGroundAnimations");
+    static int animalAnimations(CdStageImage image, boolean flying) {
+        return TABLES.forRelease(image.variant()).offset(image.payload(), flying ? "animalFlyingAnimations" : "animalGroundAnimations");
     }
 
     /**
@@ -35,6 +37,6 @@ public final class ProjectorObjectCatalogue {
      * arena, where the zone's boss reuses the projector's ID.
      */
     public static boolean indexedIn(CdStagePayload payload) {
-        return mappings(payload) >= 0 && payload.stage().actNumber() != 3;
+        return TABLES.usa().offset(payload, "projectorMappings") >= 0 && payload.stage().actNumber() != 3;
     }
 }

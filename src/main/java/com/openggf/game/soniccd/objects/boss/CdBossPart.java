@@ -164,7 +164,7 @@ public abstract class CdBossPart extends CdObject
         CdStageImage image = stageImage();
         var level = cdLevel();
         if (image == null || level == null) return;
-        int table = com.openggf.game.soniccd.level.CdStageCatalogue.entry(level.payload()).paletteTable();
+        int table = level.objectImage().entry().paletteTable();
         int entry = table + id * 8;
         writePalette(image, image.offsetOf(image.u32(entry)), image.u16(entry + 4) - image.u16(table + 4),
                 (image.u16(entry + 6) + 1) * 4);
@@ -175,7 +175,7 @@ public abstract class CdBossPart extends CdObject
         CdStageImage image = stageImage();
         var level = cdLevel();
         if (image == null || level == null) return;
-        int source = CdBossCatalogue.offset(level.payload(), "capsulePalette");
+        int source = CdBossCatalogue.offset(level.objectImage(), "capsulePalette");
         if (source >= 0) writePalette(image, source, 0x10 * 2, 0x20);
     }
 

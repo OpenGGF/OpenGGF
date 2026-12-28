@@ -71,7 +71,7 @@ points to. In 0.8.20261226 this error can appear under **ROM NOT FOUND**.
 
 Let the file transfer finish before trying again. If you use the Linux
 executable, try the same image with the universal JAR on Java 25. On desktop,
-you can also select the original USA `.cue` with all 35 track files beside
+you can also select the original `.cue` with all 35 track files beside
 it. If that works, you can [make a new CHD from that set](game-status.md#disc-setup).
 
 If the problem persists, report the OpenGGF version, operating system, which

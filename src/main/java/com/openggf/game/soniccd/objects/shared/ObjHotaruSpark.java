@@ -61,7 +61,7 @@ public final class ObjHotaruSpark extends CdObject implements TouchResponseProvi
             width = 0x0C;
             yRadius = 0x0C;
             animator = new CdAnimator(artProvider().image(),
-                    SharedObjectCatalogue.offset(cdLevel().payload(), "hotaruSparkAnims"), 0);
+                    SharedObjectCatalogue.offset(artProvider().image(), "hotaruSparkAnims"), 0);
             initialised = true;
         }
         animator.step();                                                 // HotaruObject_1_Routine2 (:543-546)

@@ -66,7 +66,7 @@ public class ObjSwing extends CdObject implements ObjectVisualFacing.NonDirectio
         var payload = level.payload();
         var image = artProvider().image();
         priority = 3;
-        tileWord = SharedObjectCatalogue.offset(payload, "swingTile");
+        tileWord = SharedObjectCatalogue.constant(payload, "swingTile");
         width = 0x20;
         yRadius = 8;
         if (link == 0 && !(this instanceof ObjSwingEnd)) {
@@ -82,7 +82,7 @@ public class ObjSwing extends CdObject implements ObjectVisualFacing.NonDirectio
                         : new ObjSwing(spawn, i, links, anchorX, anchorY, 2));
             }
         }
-        int row = SharedObjectCatalogue.offset(payload, "swingMotion") + ((getSpawn().subtype() & 0xF0) >> 1);
+        int row = SharedObjectCatalogue.offset(artProvider().image(), "swingMotion") + ((getSpawn().subtype() & 0xF0) >> 1);
         angle = image.u16(row);
         accel = (short) image.u16(row + 2);
         maxSpeed = (short) image.u16(row + 4);

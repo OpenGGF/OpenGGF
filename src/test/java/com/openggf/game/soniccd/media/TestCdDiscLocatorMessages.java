@@ -1,11 +1,14 @@
 package com.openggf.game.soniccd.media;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.cd.ChdDiscImage;
 import com.openggf.data.cd.SyntheticChd;
 import com.openggf.data.cd.chd.ChdFormatException;
 import com.openggf.game.internal.HostedGameMedia.MediaKind;
 import com.openggf.game.internal.MediaCheckProgress;
 import com.openggf.game.soniccd.CdReleaseVariant;
+import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.i18n.UiMessages;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,12 +29,36 @@ class TestCdDiscLocatorMessages {
     @BeforeEach @AfterEach void english() { UiMessages.selectLanguage("en"); }
 
     @Test
-    void anotherReleaseIsNamedAndTheSupportedReleaseFollows() throws Exception {
-        Path europe = SyntheticProgramDisc.write(dir.resolve("eu"), CdReleaseVariant.EUROPE);
-        var inspection = CdDiscLocator.inspect(europe);
-        assertEquals(MediaKind.OTHER_RELEASE, inspection.kind());
-        assertEquals(europe.getFileName() + " is the Europe release. OpenGGF plays the USA release of Sonic CD.",
-                inspection.detail());
+    void everyRegionalHeaderIsDiscoverableButNoHeaderAloneAuthorisesPlay() throws Exception {
+        for (var variant : CdReleaseVariant.values()) {
+            Path cue = SyntheticProgramDisc.write(dir.resolve(variant.name()), variant);
+            assertEquals(MediaKind.READY, CdDiscLocator.inspect(cue).kind(), variant.name());
+            try (var ignored = CdTestMedia.withoutDiscProperties()) {
+                var config = SonicConfigurationService.createStandalone(dir);
+                config.setSessionOverride(SonicConfiguration.SONIC_CD_DISC, cue.toString());
+                var media = new CdHostedMedia();
+                assertTrue(media.probe(config).available());
+                var failure = assertThrows(IOException.class, () -> media.openConfiguredMedia(config));
+                assertTrue(failure.getMessage().contains(cue.getFileName().toString()), failure::getMessage);
+                assertTrue(failure.getMessage().contains("35 tracks"), failure::getMessage);
+            }
+        }
+    }
+
+    @Test
+    void folderSearchKeepsAnExistingUsaChoiceAndAnExplicitPathAlwaysWins() throws Exception {
+        try (var ignored = CdTestMedia.withoutDiscProperties()) {
+            var config = SonicConfigurationService.createStandalone(dir);
+            config.setSessionOverride(SonicConfiguration.ROMS_DIRECTORY, dir.toString());
+            Path japan = SyntheticProgramDisc.write(dir.resolve("a"), CdReleaseVariant.JAPAN);
+            assertEquals(japan, CdDiscLocator.locate(config).disc().orElseThrow());
+            Path usa = SyntheticProgramDisc.write(dir.resolve("z"), CdReleaseVariant.USA);
+            assertEquals(usa, CdDiscLocator.locate(config).disc().orElseThrow());
+            config.setSessionOverride(SonicConfiguration.SONIC_CD_DISC, japan.toString());
+            assertEquals(japan, CdDiscLocator.locate(config).disc().orElseThrow());
+            Files.delete(japan.resolveSibling("audio12.bin"));
+            assertFalse(CdDiscLocator.locate(config).found());
+        }
     }
 
     @Test

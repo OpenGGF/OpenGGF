@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.boss.mmz;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.boss.CdBossPart;
 import com.openggf.level.objects.ObjectSpawn;
@@ -1008,7 +1007,7 @@ final class MmzBossEggman extends MmzBossPiece implements TouchResponseAttackabl
         CdStageImage image = image();
         var payload = payload();
         if (image == null || payload == null) return;
-        int table = CdStageCatalogue.entry(payload).paletteTable();
+        int table = image.entry().paletteTable();
         int entry = table + id * 8;
         int source = image.offsetOf(image.u32(entry));
         int destination = image.u16(entry + 4);
@@ -1033,7 +1032,7 @@ final class MmzBossEggman extends MmzBossPiece implements TouchResponseAttackabl
         CdStageImage image = image();
         var payload = payload();
         if (image == null || payload == null) return fadePalette;
-        var entry = CdStageCatalogue.entry(payload);
+        var entry = image.entry();
         int table = entry.paletteTable();
         int levelPalette = image.u8(entry.levelDataIndex() + 15);
         for (int id : new int[] {3, levelPalette}) {

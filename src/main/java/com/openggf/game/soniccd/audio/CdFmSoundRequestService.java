@@ -25,8 +25,9 @@ import java.util.function.IntUnaryOperator;
  * (FM/_Driver.asm:1001-1041), and each Timer B tick plays only {@code sndPlay}
  * ({@code PlaySoundID}, FM/_Driver.asm:774-783). So one effect starts per tick: a second request in the same
  * frame replaces the first when its priority allows. Any track's {@code TrkCmd_Stop} clears
- * {@code curPriority} (TrkCmd_Stop, FM/_Driver.asm:1720-1734). One video frame stands for one driver tick here; the driver
- * runs 59.45 ticks for 59.92 frames per second, so about one frame in 128 has no tick natively.
+ * {@code curPriority} (TrkCmd_Stop, FM/_Driver.asm:1720-1734). The request queue is sampled once per
+ * video frame. The sequencer itself follows Timer B, about 59.45 ticks per second on NTSC
+ * and 58.91 on PAL. Request slots between video frames are not modelled.
  *
  * <p>Sub-CPU commands (music, PCM, CD audio) arrive as music requests and go to
  * {@link CdSubCpuAudio}, whose output this service contributes to the presentation mix.

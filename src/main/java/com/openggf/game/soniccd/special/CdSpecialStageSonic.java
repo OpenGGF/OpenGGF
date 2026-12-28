@@ -1,10 +1,12 @@
 package com.openggf.game.soniccd.special;
 
+import com.openggf.game.soniccd.CdReleaseVariant;
+
 /**
  * Sonic in the special stage ({@code ObjSonic}, Special Stage/Objects/Sonic/Main.asm).
- * USA arithmetic only: every {@code REGION<>EUROPE} branch is the one modelled; the European
- * constants (scaled speeds, gravity, rotation and the 60/50 move factor, Sonic/Main.asm:197-255,
- * 1053-1191) are not built.
+ * Japan and USA use the NTSC constants. The PAL program changes selected operands
+ * and scales movement separately, with signed integer division before multiplying
+ * by the sine and cosine (Sonic/Main.asm:1166-1192).
  *
  * <p>Positions are 16.16 longs as the object holds them (X, Y in the 4096-pixel stamp map, Z the
  * camera height); the sprite's screen Y and its velocity are also 16.16. The routine numbers
@@ -23,6 +25,7 @@ public final class CdSpecialStageSonic {
     static final int GROUND_Z = 0x160;
 
     private final CdSpecialStage stage;
+    private final boolean pal;
     int routine;
     int flags;
     int x;
@@ -48,6 +51,7 @@ public final class CdSpecialStageSonic {
 
     CdSpecialStageSonic(CdSpecialStage stage) {
         this.stage = stage;
+        this.pal = stage.assets().variant() == CdReleaseVariant.EUROPE;
     }
 
     /** {@code ObjSonic} (Sonic/Main.asm:55-131): one object update. */
@@ -126,24 +130,25 @@ public final class CdSpecialStageSonic {
         pitch = 0x80;
     }
 
-    /** {@code ObjSonic_Jump} (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:197-242), USA gravity $A000. */
+    /** {@code ObjSonic_Jump} (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:197-242). */
     private void jump() {
+        int gravity = pal ? 0xC000 : 0xA000;
         spriteY += spriteYVel;
-        spriteYVel += 0xA000;
+        spriteYVel += gravity;
         if (stage.jumpTimer != 0) {
-            spriteYVel += 0xA000;
+            spriteYVel += gravity;
             stage.jumpTimer--;
-            if ((stage.playerHold & 0x70) != 0) spriteYVel -= 0xA000;
+            if ((stage.playerHold & 0x70) != 0) spriteYVel -= gravity;
         }
         land(FLAG_AIR);
         rotate();
         z = ((((GROUND_SPRITE_Y - (spriteY >> 16)) << 2) + GROUND_Z) & 0xFFFF) << 16 | (z & 0xFFFF);
     }
 
-    /** {@code ObjSonic_Float} (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:248-274), USA gravity $2000. */
+    /** {@code ObjSonic_Float} (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:248-274). */
     private void floatUp() {
         spriteY += spriteYVel;
-        spriteYVel += 0x2000;
+        spriteYVel += pal ? 0x2666 : 0x2000;
         land(FLAG_FLOAT);
         rotate();
         z = ((((GROUND_SPRITE_Y - (spriteY >> 16)) << 2) + GROUND_Z) & 0xFFFF) << 16 | (z & 0xFFFF);
@@ -264,7 +269,7 @@ public final class CdSpecialStageSonic {
         switch (type) {
             case 2 -> { // ObjSonic_Fan (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:621-634)
                 routine = FLOAT;
-                spriteYVel = -0x40000;
+                spriteYVel = pal ? -0x48000 : -0x40000;
                 flags |= FLAG_FLOAT;
                 stage.playSound(CdSpecialSound.FAN);
                 stage.deleteSplash();
@@ -276,7 +281,7 @@ public final class CdSpecialStageSonic {
                 }
             }
             case 4 -> { // ObjSonic_Rough (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:652-670)
-                topSpeed = 0x500;
+                topSpeed = pal ? 0x600 : 0x500;
                 if (Integer.compareUnsigned(speed, 0x100) >= 0) {
                     stage.spawnDust();
                     stage.playSound(CdSpecialSound.DUST);
@@ -284,7 +289,7 @@ public final class CdSpecialStageSonic {
             }
             case 5 -> { // ObjSonic_Spring (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:674-687)
                 routine = JUMP;
-                spriteYVel = -0x100000;
+                spriteYVel = pal ? -0x120000 : -0x100000;
                 flags |= FLAG_AIR;
                 stage.playSound(CdSpecialSound.SPRING);
                 stage.deleteSplash();
@@ -360,11 +365,11 @@ public final class CdSpecialStageSonic {
         animation.set(this, 0);
     }
 
-    /** {@code ObjSonic_CheckJump} (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:1020-1043), USA jump velocity -$80000. */
+    /** {@code ObjSonic_CheckJump} (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:1020-1043). */
     private void checkJump() {
         if (stage.stageInactive || (stage.playerTap & 0x70) == 0) return;
         routine = JUMP;
-        spriteYVel = -0x80000;
+        spriteYVel = pal ? -0x90000 : -0x80000;
         stage.jumpTimer = 20;
         flags |= FLAG_AIR;
         bumpTime = 0;
@@ -372,46 +377,48 @@ public final class CdSpecialStageSonic {
         stage.deleteSplash();
     }
 
-    /** {@code ObjSonic_Rotate} (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:1049-1073): 6 angle steps per update (USA). */
+    /** {@code ObjSonic_Rotate} (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:1049-1073). */
     private void rotate() {
         if (stage.stageInactive) return;
+        int step = pal ? 0x73333 : 0x60000;
         if ((stage.playerHold & 0x08) != 0) {
-            yaw = (yaw - 0x60000) & 0x1FFFFFF;
+            yaw = (yaw - step) & 0x1FFFFFF;
             stage.scrollFlags |= 1 << 3;
         }
         if ((stage.playerHold & 0x04) != 0) {
-            yaw = (yaw + 0x60000) & 0x1FFFFFF;
+            yaw = (yaw + step) & 0x1FFFFFF;
             stage.scrollFlags |= 1 << 2;
         }
     }
 
-    /** {@code ObjSonic_HandleSpeed} (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:1106-1160), USA values. */
+    /** {@code ObjSonic_HandleSpeed} (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:1106-1160). */
     private void handleSpeed() {
         if (stage.stageInactive) return;
         if ((stage.playerHold & 0xF) == 2) {
-            speed = (speed - 0x40) & 0xFFFF;
+            speed = (speed - (pal ? 0x4C : 0x40)) & 0xFFFF;
             if ((short) speed < 0x200) speed = 0x200;
             return;
         }
         int top;
         if (shoes != 0) {
             shoes--;
-            top = 0xE00;
+            top = pal ? 0x10CC : 0xE00;
         } else if (routine == HURT) {
-            top = 0x200;
+            top = pal ? 0x266 : 0x200;
         } else {
             top = topSpeed;
         }
-        speed = (speed + 0x20) & 0xFFFF;
+        speed = (speed + (pal ? 0x26 : 0x20)) & 0xFFFF;
         if (Integer.compareUnsigned(top, speed) < 0) speed = top;
     }
 
     /** {@code ObjSonic_Move} (scddisasm/src/Special Stage/Objects/Sonic/Main.asm:1166-1192). */
     private void move() {
         short[] sine = stage.sineTable();
+        int distance = pal ? (short) speed * 60 / 50 : speed;
         int angle = ((yaw >> 16) + 0x180) & 0x1FF;
-        x = (x + CdSpecialMath.muls(CdSpecialMath.cosine(sine, angle), speed)) & 0xFFFFFFF;
-        y = (y + CdSpecialMath.muls(CdSpecialMath.sine(sine, angle), speed)) & 0xFFFFFFF;
+        x = (x + CdSpecialMath.muls(CdSpecialMath.cosine(sine, angle), distance)) & 0xFFFFFFF;
+        y = (y + CdSpecialMath.muls(CdSpecialMath.sine(sine, angle), distance)) & 0xFFFFFFF;
     }
 
     /**

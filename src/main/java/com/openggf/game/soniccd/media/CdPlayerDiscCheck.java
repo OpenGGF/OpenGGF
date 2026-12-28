@@ -92,7 +92,7 @@ final class CdPlayerDiscCheck {
         });
         CdDiscDataSource source = CdDiscDataSource.of(assets);
         try {
-            CdHostedMedia.requireUsa(source, disc.getFileName().toString());
+            CdHostedMedia.requireRetail(source, disc.getFileName().toString());
         } catch (IOException refused) {
             closeQuietly(source, refused);
             if (!assets.identityRecalled()) throw refused;

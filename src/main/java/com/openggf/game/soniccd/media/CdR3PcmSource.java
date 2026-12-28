@@ -9,10 +9,10 @@ import java.io.IOException;
 import java.util.Objects;
 
 /**
- * Exact original-USA R3PCM file custody only. SPX LoadLevel selects R3PCM for R31A
+ * Exact retail R3PCM file custody only. SPX LoadLevel selects R3PCM for R31A
  * (N1ecc5f3af7ccfbe26c6c58c96e6e5bcfdd15d6ff SPX.asm:745-773,976).
  * Collision Chaos.asm:15-19 selects SNCBNK27.S28/BOSS0/shared _Driver.asm.
- * Measured from original complete USA media in memory, never a native-source asset fallback.
+ * Measured from all three retail discs in memory, never a native-source asset fallback.
  * No MMD coordinates, device, code execution, UpdateDriver/lazy InitDriver, clock, output,
  * source-selection invocation, World admission or completed programme acknowledgement is created.
  */
@@ -25,10 +25,9 @@ public final class CdR3PcmSource {
             Objects.requireNonNull(variant);
             Objects.requireNonNull(wholeDiscSha256);
             Objects.requireNonNull(fileSha256);
-            if (variant != CdReleaseVariant.USA
-                    || !CdRetailReleases.USA.normalizedSha256().equals(wholeDiscSha256)
+            if (!CdRetailReleases.forVariant(variant).normalizedSha256().equals(wholeDiscSha256)
                     || !FILE_SHA.equals(fileSha256)) {
-                throw new IllegalArgumentException("Only exact original-USA R3PCM metadata");
+                throw new IllegalArgumentException("Only exact retail R3PCM metadata");
             }
         }
     }
@@ -44,12 +43,7 @@ public final class CdR3PcmSource {
     /** Borrows one open complete-disc pipeline, retaining only the exact finite original R3 file. */
     public static CdR3PcmSource fromPrograms(CdProgramAssets programs) throws IOException {
         Objects.requireNonNull(programs, "actual complete-disc owner");
-        var release = CdRetailReleases.find(programs.identity())
-                .orElseThrow(() -> new IOException("R3PCM requires a known original complete-disc profile"));
-        if (release.variant() != CdReleaseVariant.USA
-                || programs.header().observedVariant().orElse(null) != CdReleaseVariant.USA) {
-            throw new IOException("Only original USA R3PCM is source-qualified");
-        }
+        var release = programs.requireRelease();
         var data = CdPcmFileSource.read(programs, CdPcmFileSource.R3);
         return new CdR3PcmSource(new Source(release.variant(), programs.identity().normalizedSha256(), FILE_SHA), data);
     }

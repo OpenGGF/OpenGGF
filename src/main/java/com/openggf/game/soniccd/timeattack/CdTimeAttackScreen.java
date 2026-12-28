@@ -63,6 +63,7 @@ public final class CdTimeAttackScreen implements NativeMenuScreen {
         if (program == null || exiting) return;
         program.frame(CdTitleScreen.pad(input.logical().player1()));
         audio = program.drainAudio();
+        for (var request : audio) com.openggf.game.GameServices.audio().playMusic(request.command());
         if (program.done()) {
             coordinator.timeAttackSelected(program.exitLevel());
             exiting = true;

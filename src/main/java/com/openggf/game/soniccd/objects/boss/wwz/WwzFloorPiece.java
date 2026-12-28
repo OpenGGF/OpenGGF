@@ -48,7 +48,7 @@ final class WwzFloorPiece extends WwzBossPiece implements ReevaluatingSolidObjec
     private int motion(int offset) {
         var level = cdLevel();
         var image = stageImage();
-        int table = WwzBossCatalogue.offset(level == null ? null : level.payload(), "floorPieceMotion");
+        int table = WwzBossCatalogue.offset(stageImage(), "floorPieceMotion");
         return image == null || table < 0 ? 0 : (short) image.u16(table + row * 0x10 + entry + offset);
     }
 

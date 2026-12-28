@@ -99,7 +99,7 @@ final class WwzAnimatedTiles implements AnimatedPatternManager, StageRingAnimati
             default -> Shape.PLAIN;
         };
         int highest = 0;
-        for (WwzCatalogue.Row row : WwzCatalogue.rows(payload)) {
+        for (WwzCatalogue.Row row : WwzCatalogue.rows(image)) {
             switch (row.kind()) {
                 case "anim_simple", "anim_script" -> {
                     Animator animator = read(image, row, row.kind().equals("anim_script"));
@@ -137,8 +137,8 @@ final class WwzAnimatedTiles implements AnimatedPatternManager, StageRingAnimati
         return tiles;
     }
 
-    static boolean hasAnimation(CdStagePayload payload) {
-        return !WwzCatalogue.rows(payload, "anim_simple").isEmpty() || !WwzCatalogue.rows(payload, "anim_script").isEmpty();
+    static boolean hasAnimation(CdStageImage image) {
+        return !WwzCatalogue.rows(image, "anim_simple").isEmpty() || !WwzCatalogue.rows(image, "anim_script").isEmpty();
     }
 
     private static Animator read(CdStageImage image, WwzCatalogue.Row row, boolean script) {

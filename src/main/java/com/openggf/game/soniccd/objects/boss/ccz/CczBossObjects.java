@@ -31,7 +31,7 @@ public final class CczBossObjects implements CdBossFragment {
     @Override
     public void registerArt(CdObjectArtProvider art) throws IOException {
         CczBossArt.register(art);
-        if (CczBossArt.stage(art.payload())) CdCapsule.registerArt(art, CczBossArt.escapeVram(art));
+        if (CczBossArt.stage(art)) CdCapsule.registerArt(art, CczBossArt.escapeVram(art));
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.openggf.game.launch;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameDataSource;
 import com.openggf.game.GameId;
@@ -30,6 +31,8 @@ public final class HostedMediaLaunch implements AutoCloseable {
     public record Opened(GameModule module, GameDataSource source) { }
 
     private GameDataSource open;
+    private SonicConfigurationService regionConfig;
+    private String appliedRegion;
 
     /** The hosted game the configured game code names, or empty for a cartridge game or an unknown code. */
     public static Optional<GameId> hostedGame(String configuredGame) {
@@ -81,6 +84,15 @@ public final class HostedMediaLaunch implements AutoCloseable {
         GameDataSource source = player ? media.openForPlayer(config, progress)
                 : media.openConfiguredMedia(config, progress);
         open = source;
+        // Bind cadence only to an actual launch. Probes, donors and previews may open a
+        // different disc during another game. Explicit session overrides belong to the caller.
+        if (!config.hasSessionOverride(SonicConfiguration.REGION)) {
+            media.videoRegion(source).ifPresent(region -> {
+                appliedRegion = region.name();
+                regionConfig = config;
+                config.setSessionOverride(SonicConfiguration.REGION, appliedRegion);
+            });
+        }
         LOGGER.info("Opened " + media.displayName() + " from " + source.identity());
         return new Opened(module, source);
     }
@@ -90,6 +102,13 @@ public final class HostedMediaLaunch implements AutoCloseable {
     public void close() {
         GameDataSource held = open;
         open = null;
+        if (regionConfig != null) {
+            if (appliedRegion.equals(regionConfig.getString(SonicConfiguration.REGION))) {
+                regionConfig.clearSessionOverride(SonicConfiguration.REGION);
+            }
+            regionConfig = null;
+            appliedRegion = null;
+        }
         if (held instanceof java.io.Closeable closeable) {
             try {
                 closeable.close();

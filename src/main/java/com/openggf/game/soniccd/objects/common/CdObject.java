@@ -7,6 +7,7 @@ import com.openggf.game.DamageCause;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.internal.ObjectTerrainProbeLayout.SpriteState;
 import com.openggf.game.solid.SolidExecutionFrames;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.audio.CdSoundRequests;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.player.CdSonicAnimation;
@@ -545,6 +546,12 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
     protected com.openggf.game.soniccd.level.CdLevel cdLevel() {
         var levels = services().levelManager();
         return levels != null && levels.getCurrentLevel() instanceof com.openggf.game.soniccd.level.CdLevel cd ? cd : null;
+    }
+
+    /** Standalone authored objects without a disc retain the original default rules. */
+    protected final CdReleaseVariant releaseVariant() {
+        var level = cdLevel();
+        return level == null ? CdReleaseVariant.USA : level.variant();
     }
 
     /** The stage's level flags, or a detached default set outside a level. */

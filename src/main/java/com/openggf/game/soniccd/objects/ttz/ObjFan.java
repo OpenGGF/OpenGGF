@@ -44,7 +44,7 @@ public final class ObjFan extends TtzObject implements ObjectVisualFacing.NonDir
         if (routine == 0) {
             var provider = artProvider();
             if (provider == null) return;
-            variantAB = TtzObjectCatalogue.offset(provider.payload(), "fanABMappings1") >= 0;
+            variantAB = TtzObjectCatalogue.offset(provider.image(), "fanABMappings1") >= 0;
             init();
         }
         int switchIndex = subtype2();

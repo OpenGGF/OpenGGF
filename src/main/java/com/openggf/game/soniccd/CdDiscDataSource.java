@@ -49,6 +49,12 @@ public final class CdDiscDataSource implements GameDataSource, java.io.Closeable
         return assets;
     }
 
+    /** The release belongs to this session, never to the process or a file name. */
+    public CdReleaseVariant variant() {
+        return assets.retailRelease().orElseThrow(() ->
+                new IllegalStateException("Gameplay requires a verified Sonic CD disc")).variant();
+    }
+
     /** Read-only disc identity check before a stage readiness replay starts. */
     public String stageEntryFingerprint(CdStagePayload payload) throws IOException {
         return programEntryFingerprint(payload.file());

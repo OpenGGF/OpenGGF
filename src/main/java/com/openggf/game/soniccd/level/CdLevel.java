@@ -3,6 +3,7 @@ package com.openggf.game.soniccd.level;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.ObjectTerrainProbeLayout;
 import com.openggf.game.soniccd.CdPeriod;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStageDemo;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdZone;
@@ -75,6 +76,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
     }
 
     private final CdStagePayload payload;
+    private final CdStageImage objectImage;
     private final CdStageDemo demo;
     private final List<CdDebugItem> debugItems;
     private final List<com.openggf.game.internal.LevelDebugPlacementProvider.Entry> debugEntries;
@@ -89,6 +91,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
     private com.openggf.game.soniccd.objects.common.CdLevelFlags flags;
 
     public CdStageDemo demo() { return demo; }
+    public CdReleaseVariant variant() { return objectImage.variant(); }
 
     /** The common objects' level flags; goodFuture starts set for a Good Future stage. */
     public com.openggf.game.soniccd.objects.common.CdLevelFlags flags() {
@@ -114,8 +117,9 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
             throws IOException {
         super(zoneIndex);
         this.payload = payload;
+        this.objectImage = objectImage;
         this.demo = demo;
-        this.debugItems = CdDebugItem.read(objectImage, CdStageCatalogue.entry(payload).debugItems());
+        this.debugItems = CdDebugItem.read(objectImage, objectImage.entry().debugItems());
         this.debugEntries = debugItems.stream().map(CdDebugItem::entry).toList();
         this.projectSource = new com.openggf.game.internal.NativeProjectSource(mediaIdentity, payload.name(),
                 payload.stage().zone().nativeRound(), payload.stage().actNumber(), payload.stage().period().name(),
@@ -144,7 +148,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
             // sub_203418 (r3/stage_draw_1b.asm:617-638) streams moving rows from their layer X.
             backgroundRows = staticBackgroundRows(CdCczDataLayout.readBackgroundRows(payload, image));
         } else if (payload.stage().zone() == com.openggf.game.soniccd.CdZone.WACKY_WORKBENCH) {
-            backgroundRows = readWwzBackgroundRows(payload, image);
+            backgroundRows = readWwzBackgroundRows(image);
         } else {
             backgroundRows = null;
         }
@@ -170,7 +174,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
             ObjectSpawn spawn = toSpawn(placement);
             spawns.add(spawn);
             if (spawn.objectId() == RING_OBJECT_ID) {
-                List<com.openggf.level.rings.RingSpawn> group = expandRings(objectImage, payload, spawn, ringSpawns.size());
+                List<com.openggf.level.rings.RingSpawn> group = expandRings(objectImage, spawn, ringSpawns.size());
                 ringSpawns.addAll(group);
                 ringGroups.put(spawn, group);
             }
@@ -178,7 +182,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         objects = List.copyOf(spawns);
         rings = List.copyOf(ringSpawns);
         ringPlacementMapping = java.util.Collections.unmodifiableMap(ringGroups);
-        ringSpriteSheet = com.openggf.game.soniccd.objects.art.CdObjectArtProvider.ringSheet(objectImage, payload,
+        ringSpriteSheet = com.openggf.game.soniccd.objects.art.CdObjectArtProvider.ringSheet(objectImage,
                 com.openggf.game.soniccd.objects.art.CdObjectArtProvider.loadVram(objectImage, payload));
     }
 
@@ -187,11 +191,11 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
      * {@code ObjRing_Deltas[subtype >> 4]} the signed step between rings
      * (Ring/Main.asm:20-35,68-85). The shared ring owner keeps one entry per ring.
      */
-    static List<com.openggf.level.rings.RingSpawn> expandRings(CdStageImage image, CdStagePayload payload,
+    static List<com.openggf.level.rings.RingSpawn> expandRings(CdStageImage image,
                                                                ObjectSpawn spawn, int firstPlacementId) {
         int countMinusOne = spawn.subtype() & 7;
         if (countMinusOne == 7) countMinusOne = 6;
-        int[] delta = ringDelta(image, payload, spawn.subtype());
+        int[] delta = ringDelta(image, spawn.subtype());
         List<com.openggf.level.rings.RingSpawn> group = new ArrayList<>(countMinusOne + 1);
         for (int i = 0; i <= countMinusOne; i++) {
             group.add(new com.openggf.level.rings.RingSpawn(spawn.x() + i * delta[0], spawn.y() + i * delta[1],
@@ -201,13 +205,16 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
     }
 
     /** ObjRing_Deltas (Ring/Main.asm:20-35): signed X/Y bytes indexed by the subtype's high nibble. */
-    public static int[] ringDelta(CdStageImage image, CdStagePayload payload, int subtype) {
-        int at = com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(payload).ringDeltas()
+    public static int[] ringDelta(CdStageImage image, int subtype) {
+        int at = com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(image).ringDeltas()
                 + ((subtype >> 4) & 0xF) * 2;
         return new int[] {(byte) image.u8(at), (byte) image.u8(at + 1)};
     }
 
     public CdStagePayload payload() { return payload; }
+
+    /** The ordinary program supplying objects, also while its separate demo is playing. */
+    public CdStageImage objectImage() { return objectImage; }
 
     /**
      * GetLevelBlock's row index: {@code lsr.w #1 / andi.w #$780} over the 16-row,
@@ -225,15 +232,12 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         return backgroundRows == null ? sourceX : backgroundRows.backgroundLayoutX(sourceX, sourceY);
     }
 
-    private static com.openggf.game.internal.BackgroundRowLayout readWwzBackgroundRows(
-            CdStagePayload payload, CdStageImage image) {
+    private static com.openggf.game.internal.BackgroundRowLayout readWwzBackgroundRows(CdStageImage image) {
         // DrawLevelBG1 (Level/Wacky Workbench/Scroll (Act 1 Present).asm:731-772) and
         // R6StageDrawUpdateBackgroundRow (r6/stage_draw_3d.asm:93-111) select static or streamed rows.
         // Skip the offscreen top row. Static rows draw all 32 blocks from layout X=0;
         // streamed rows use the layout X of their selected layer.
-        var programme = CdR6DataLayout.Programme.valueOf(payload.name());
-        var table = programme.range(payload == CdStagePayload.R61A ? "BGCameraSectIDs" : "R6StageDrawScrollLayerTable");
-        return staticBackgroundRows(image.slice(table.fileOffset(), table.length()));
+        return staticBackgroundRows(image.slice(image.entry().backgroundRows(), 50));
     }
 
     private static com.openggf.game.internal.BackgroundRowLayout staticBackgroundRows(byte[] selectors) {

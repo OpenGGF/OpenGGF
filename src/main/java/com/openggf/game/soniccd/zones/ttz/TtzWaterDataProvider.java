@@ -10,7 +10,6 @@ import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.level.Palette;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -112,7 +111,7 @@ public final class TtzWaterDataProvider implements WaterDataProvider, RewindSnap
     public Palette[] getUnderwaterPalette(Rom rom, int zoneId, int actId, PlayerCharacter character) {
         CdStageImage image = stage.get();
         if (image == null) return null;
-        int table = CdStageCatalogue.entry(payload(zoneId, actId)).paletteTable();
+        int table = image.entry().paletteTable();
         int entry = table + ENTRY_WATER * 8;
         int source = image.offsetOf(image.u32(entry));
         int bytes = (image.u16(entry + 6) + 1) * 4;           // dbf over longwords

@@ -141,13 +141,13 @@ public final class MmzLaser extends MmzObject implements ObjectVisualFacing.NonD
      * R83x's $1D is the bumper (r8/object_index_3.asm:32).
      */
     static boolean indexedIn(com.openggf.game.soniccd.CdStagePayload payload) {
-        return MmzObjectCatalogue.offset(payload, "laserMappings1") >= 0;
+        return MmzObjectCatalogue.has(payload, "laserMappings1");
     }
 
     /** R83x indexes $1D as the bumper (r8/object_index_3.asm), so the Laser stands down where the stage has no laser art. */
     private boolean hasLaserArt() {
         var provider = artProvider();
-        return provider == null || MmzObjectCatalogue.offset(provider.payload(), "laserMappings1") >= 0;
+        return provider == null || MmzObjectCatalogue.offset(provider.image(), "laserMappings1") >= 0;
     }
 
     private void animate() {

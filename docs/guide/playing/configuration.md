@@ -280,7 +280,9 @@ for individual overrides and hub profiles.
 
 Use `source: "scd"` to borrow CD Sonic's
 sprites, timed spin dash, super peel-out and charge sounds in Sonic 1, 2 or 3&K.
-Sonic CD uses the USA disc configured under `roms.soniccd` (CHD or CUE).
+Sonic CD uses the disc configured under `roms.soniccd` (CHD or CUE).
+The disc determines which [release](game-status.md#disc-setup) you play.
+**Japanese graphics** has no effect on that choice.
 Gameplay capture accepts `--donor scd` and can take a disc path via `--donor-media`.
 In Sonic CD, whole-game cartridge presets retain the super peel-out.
 With a custom team, choose Sonic CD charge moves to keep it.

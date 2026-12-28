@@ -1,7 +1,6 @@
 package com.openggf.game.soniccd.scene;
 
 import com.openggf.platform.HexBytes;
-import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.level.CdAssetBytes;
 import com.openggf.game.soniccd.level.CdNemesisAsset;
 import com.openggf.game.soniccd.media.CdTimeWarpPrograms;
@@ -12,7 +11,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Objects;
 
 /**
- * Finite immutable USA WARP views, loaded only from the retained authenticated original programme.
+ * Finite immutable WARP views, loaded only from the retained authenticated original programme.
  * Native pin1ecc5f3a, Time Warp Cutscene/Main.asm:125-161,203-244,939-954 and the Sonic/Sparkle
  * mapping sources. WARP's own mapping format retains LONG pointers, frame counts and every stored
  * leaf; it is not the level's mapping format. The fifth Sparkle leaf is data outside its count4.
@@ -41,8 +40,8 @@ public final class CdWarpAssets {
     public static CdWarpAssets fromPrograms(CdTimeWarpPrograms programs) throws IOException {
         Objects.requireNonNull(programs, "authenticated retained programme bundle");
         var source = Objects.requireNonNull(programs.source(), "actual programme source");
-        if (source.variant() != CdReleaseVariant.USA || !WARP_SHA256.equals(source.warpSha256()))
-            throw new IOException("Finite WARP assets require the authenticated USA programme source");
+        if (!WARP_SHA256.equals(source.warpSha256()))
+            throw new IOException("Finite WARP assets require the authenticated programme source");
         var warp = Objects.requireNonNull(programs.warp(), "actual detached WARP image");
         if (warp.fileBytes() != 7242 || !WARP_SHA256.equals(sha256(warp.readFile(0, warp.fileBytes()))))
             throw new IOException("Retained WARP content differs from its authenticated original");

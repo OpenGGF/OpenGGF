@@ -79,7 +79,7 @@ final class CdModZoneAdapter implements ModZoneAdapter {
         if (source == null) throw new IOException("CD authored rings require a verified Sonic CD disc");
         var payload = CdStagePayload.R11A;
         var image = new CdStageLoader(source).readStage(payload);
-        return CdObjectArtProvider.ringSheet(image, payload, CdObjectArtProvider.loadVram(image, payload));
+        return CdObjectArtProvider.ringSheet(image, CdObjectArtProvider.loadVram(image, payload));
     }
 
     @Override public ModZoneRuntimeProfile runtimeProfile(String owner, ModZoneLevelData data) {

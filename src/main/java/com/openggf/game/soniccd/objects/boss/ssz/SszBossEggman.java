@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.boss.ssz;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -288,7 +287,7 @@ public final class SszBossEggman extends SszBossPiece {
         }
         CdStageImage image = stageImage();
         if (image == null || payload() == null) return;
-        int[] pair = SszBossCatalogue.eggmanSpeed(image, payload(), at);
+        int[] pair = SszBossCatalogue.eggmanSpeed(image, at);
         speedCap = pair[0];
         accelX = pair[1];
     }
@@ -393,7 +392,7 @@ public final class SszBossEggman extends SszBossPiece {
             case 3 -> {
                 CdStageImage image = stageImage();
                 if (image != null && payload() != null) {
-                    camera.setMaxX((short) image.u16(CdStageCatalogue.entry(payload()).camBounds() + 4));
+                    camera.setMaxX((short) image.u16(image.entry().camBounds() + 4));
                 }
             }
             default -> { }
@@ -419,7 +418,7 @@ public final class SszBossEggman extends SszBossPiece {
     private void floorFollow() {
         int distance = floorDistance(0x80);
         if (distance > 8 || distance < -8) {
-            int[] lift = SszMetalSonic.liftNear(stageImage(), payload(), xWord());
+            int[] lift = SszMetalSonic.liftNear(stageImage(), xWord());
             if (lift != null) {
                 addX(lift[1]);
                 addY(lift[2]);
