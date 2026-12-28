@@ -98,6 +98,10 @@ final class ModerationQueue {
         return policy;
     }
 
+    long nowMillis() {
+        return clock.getAsLong();
+    }
+
     /**
      * Opens an item for one accepted failed verdict on {@code job}. Returns true when this
      * item started a soft ban.
@@ -113,7 +117,7 @@ final class ModerationQueue {
         long id = store.openModerationItem(new IdentityStore.ModerationItemRecord(0, fingerprint,
                 job.roomId(), job.trackKey(), job.jobId(), job.attemptRef(),
                 job.inputRecordingHashHex(), verdict.result(),
-                Objects.requireNonNull(workerId, "workerId"), now, 0, null, null, null));
+                Objects.requireNonNull(workerId, "workerId"), now, 0, null, null, null), job);
         int recent = store.openModerationItemsSince(fingerprint,
                 saturatingSubtract(now, policy.softBanWindowMillis()));
         return recent >= policy.softBanFailedChecks() && ladder.startSoftBan(fingerprint, id);
@@ -136,7 +140,7 @@ final class ModerationQueue {
                     : saturatingAdd(now, policy.confirmBanMillis());
             ladder.sanction(new IdentityStore.SanctionRecord(fingerprint, "BAN",
                     "moderation item " + itemId + " confirmed (" + item.result() + "): " + reason,
-                    "moderator:" + decidedBy, now, expiry));
+                    "moderator:" + decidedBy, now, expiry, itemId));
         }
         int openLeft = store.openModerationItemsSince(fingerprint, Long.MIN_VALUE);
         boolean lifted = false;

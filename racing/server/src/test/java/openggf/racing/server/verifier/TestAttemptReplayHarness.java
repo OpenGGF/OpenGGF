@@ -8,13 +8,16 @@ import openggf.timeattack.GhostStore;
 import openggf.timeattack.TimeAttackRuntime;
 
 import com.openggf.audio.AudioManagerInternalAccess;
+import com.openggf.capture.GlReadPixelsGrabber;
 import com.openggf.audio.AudioRules;
 import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.game.arena.MonitorRule;
 import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
 import com.openggf.game.arena.RaceClock;
+import com.openggf.game.arena.RaceEvent;
 import com.openggf.game.arena.RaceEventResult;
 import com.openggf.game.arena.RaceSignal;
+import com.openggf.game.arena.SwapTarget;
 import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.mods.run.TrackKind;
 import com.openggf.tests.rules.RequiresRom;
@@ -31,12 +34,16 @@ import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.SessionManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
+import com.openggf.graphics.OrthoMatrix;
+import com.openggf.level.LevelManager.LevelRenderOptions;
 import com.openggf.mods.run.RunLevelStart;
 import com.openggf.mods.run.RunStep;
 import com.openggf.net.ghost.GhostFrame;
 import com.openggf.net.ghost.GhostFrameCodec;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tools.RecordingFrameDriver;
+import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 
 import org.junit.jupiter.api.Assumptions;
@@ -49,14 +56,91 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.function.IntConsumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestAttemptReplayHarness {
+    @Test
+    @RequiresRom(SonicGame.SONIC_1)
+    void moderationVideoShowsThePlayerAndMatchesTheNonRenderingReplay() throws Exception {
+        Path rom = Path.of(System.getProperty("sonic1.rom.path", "s1.gen"));
+        var input = new AttemptInputRecording(new AttemptStartDescriptor(
+                "s1", 0, 0, "sonic", AttemptReplayHarness.fingerprintForRom(rom)));
+        for (int i = 0; i < 30; i++) input.appendFrame(AbstractPlayableSprite.INPUT_RIGHT, false);
+        checkPresentation(input, rom, frame -> {
+            if (frame != input.frameCount() - 1) return;
+            var camera = GameServices.camera();
+            var player = camera.getFocusedSprite();
+            int x = player.getCentreX() - camera.getX();
+            int y = player.getCentreY() - camera.getY();
+            try (var crop = new GlReadPixelsGrabber(x - 16, 224 - y - 16, 32, 32)) {
+                byte[] picture = crop.grab().clone();
+                // Negative control at the same step and camera, with only the player omitted.
+                GameServices.level().drawWithRenderOptions(GameServices.sprites(),
+                        new LevelRenderOptions(false, true, true, true, true, true, true));
+                GraphicsSceneInternalAccess.flushHostScene(GameServices.graphics());
+                assertFalse(java.util.Arrays.equals(picture, crop.grab()), "missing player in replay");
+            }
+        });
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void moderationVideoShowsTheLiveSwapFlash() throws Exception {
+        Path rom = Path.of(System.getProperty("sonic2.rom.path", "s2.gen"));
+        var input = new AttemptInputRecording(new AttemptStartDescriptor(
+                "s2", 0, 0, "sonic", AttemptReplayHarness.fingerprintForRom(rom),
+                TrackKind.ACT, CompetitionRoomSettings.Mode.COMPETITION, MonitorRule.COMPETITION_ITEMS,
+                GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT, true));
+        // A partner near the start trades places with a runner further down the track.
+        var partner = new SwapTarget(111, 648, 0, 0, false, false, 2, false, 0, 0, 0);
+        for (int i = 0; i < 110; i++) {
+            if (i == 100) input.appendEvent(i, new RaceEvent.SwapApply(42, partner));
+            input.appendFrame(AbstractPlayableSprite.INPUT_RIGHT, false);
+        }
+        checkPresentation(input, rom, frame -> {
+            if (frame != 101) return;
+            try (var pixels = new GlReadPixelsGrabber(320, 224)) {
+                byte[] presented = pixels.grab().clone();
+                // Draw the same world without the swap's palette projection.
+                GameServices.level().drawWithRenderOptions(GameServices.sprites(), LevelRenderOptions.gameplay());
+                GraphicsSceneInternalAccess.flushHostScene(GameServices.graphics());
+                assertFalse(java.util.Arrays.equals(presented, pixels.grab()), "missing swap flash");
+            }
+        });
+    }
+
+    private static void checkPresentation(AttemptInputRecording input, Path rom, IntConsumer inspect) throws Exception {
+        var reference = AttemptReplayHarness.replay(input, rom);
+        assertNull(reference.failureReason());
+        try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            var graphics = EngineServices.current().graphics();
+            try {
+                graphics.setHeadlessMode(false);
+                graphics.init(com.openggf.Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
+                float[] projection = new float[16];
+                OrthoMatrix.ortho2D(projection, 0, 320, 0, 224);
+                graphics.setProjectionMatrixBuffer(projection);
+                graphics.setProjectionWidth(320);
+                int[] count = {0};
+                var rendered = AttemptReplayHarness.replay(input, rom, ignored -> { }, List.of(), arena -> {
+                    ReplayVideo.drawScene(arena);
+                    inspect.accept(count[0]++);
+                });
+                assertEquals(input.frameCount(), count[0]);
+                assertEquals(reference, rendered);
+            } finally {
+                graphics.cleanup();
+            }
+        }
+    }
 
     @Test
     void replayIsDeterministicAndDoctoredInputsDiverge() throws Exception {

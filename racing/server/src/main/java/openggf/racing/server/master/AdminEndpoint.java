@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -451,58 +452,54 @@ final class AdminEndpoint implements AutoCloseable {
     }
 
     /**
-     * Moderation of failed verification checks (see {@link ModerationQueue}). {@code list}
-     * filters both histories by identity and only the items by verifier key.
-     * {@code decide} clears or confirms an open item. {@code lift-ban} lifts an identity's bans.
-     * Like the other audited actions, the check, the audit record and the change run together
-     * on the broker loop, so a refused request leaves no record.
+     * Private moderation records and actions. The broker owns all database and sanction
+     * access. Recording reads and response encoding stay on the admin request thread.
+     * Identity filters apply to both histories. Worker filters apply only to checks.
      */
     private void moderation(HttpExchange exchange) throws IOException {
         if (!authorize(exchange)) {
             return;
         }
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
         switch (exchange.getRequestURI().getPath()) {
-            case "/admin/moderation/list" -> listModeration(exchange);
+            case "/admin/moderation/list" -> listModeration(exchange, false);
+            case "/admin/moderation/bans" -> listModeration(exchange, true);
+            case "/admin/moderation/lookup" -> lookupPlayers(exchange);
+            case "/admin/moderation/ban" -> ban(exchange);
+            case "/admin/moderation/export" -> exportRecording(exchange);
             case "/admin/moderation/decide" -> decideModeration(exchange);
             case "/admin/moderation/lift-ban" -> liftBan(exchange);
             default -> respond(exchange, 404, "not found");
         }
     }
 
-    private void listModeration(HttpExchange exchange) throws IOException {
+    private void listModeration(HttpExchange exchange, boolean bansOnly) throws IOException {
         if (!requireMethod(exchange, "GET")) {
             return;
         }
         try {
             Map<String, String> query = query(exchange);
-            String identity = optionalFingerprint(query.get("fingerprint"), "fingerprint");
-            String worker = optionalFingerprint(query.get("worker"), "worker");
+            String identity = optionalFingerprint(query.remove("fingerprint"), "fingerprint");
+            String worker = bansOnly ? null : optionalFingerprint(query.remove("worker"), "worker");
+            String status = bansOnly ? query.remove("status") : null;
+            if (status != null && !"active".equals(status) && !"all".equals(status)) {
+                throw new IllegalArgumentException("status must be active or all");
+            }
+            if (!query.isEmpty()) throw new IllegalArgumentException("unknown filter");
+            boolean history = !bansOnly || "all".equals(status);
             Map<String, Object> result = new LinkedHashMap<>();
+            List<Map<String, Object>> rows = new java.util.ArrayList<>();
+            result.put(bansOnly ? "bans" : "items", rows);
             runBroker(() -> {
-                java.util.List<Map<String, Object>> items = new java.util.ArrayList<>();
-                for (IdentityStore.ModerationItemRecord item
-                        : master.moderationItems(identity, worker)) {
-                    Map<String, Object> row = new LinkedHashMap<>();
-                    row.put("id", item.id());
-                    row.put("open", item.open());
-                    row.put("fingerprint", item.fingerprint());
-                    row.put("roomId", item.roomId());
-                    row.put("trackKey", item.trackKey());
-                    row.put("jobId", item.jobId());
-                    row.put("attemptRef", item.attemptRef());
-                    row.put("recordingHash", item.recordingHash());
-                    row.put("result", item.result());
-                    row.put("worker", item.workerId());
-                    row.put("openedAt", instant(item.openedAtMillis()));
-                    row.put("decidedAt", item.open() ? null : instant(item.decidedAtMillis()));
-                    row.put("outcome", item.outcome() == null ? null
-                            : item.outcome().toLowerCase(java.util.Locale.ROOT));
-                    row.put("decidedBy", item.decidedBy());
-                    row.put("decisionReason", item.decisionReason());
-                    items.add(row);
+                if (bansOnly) {
+                    long now = master.moderationTime();
+                    for (var ban : master.bans(identity, history, now)) rows.add(banRow(ban, now));
+                } else {
+                    for (var item : master.moderationItems(identity, worker)) rows.add(itemRow(item));
                 }
-                java.util.List<Map<String, Object>> softBans = new java.util.ArrayList<>();
-                for (IdentityStore.SoftBanRecord ban : master.softBans(identity)) {
+                List<Map<String, Object>> softBans = new java.util.ArrayList<>();
+                for (var ban : master.softBans(identity)) {
+                    if (!history && !ban.active()) continue;
                     Map<String, Object> row = new LinkedHashMap<>();
                     row.put("fingerprint", ban.fingerprint());
                     row.put("active", ban.active());
@@ -513,19 +510,163 @@ final class AdminEndpoint implements AutoCloseable {
                     row.put("liftReason", ban.liftReason());
                     softBans.add(row);
                 }
-                result.put("items", items);
                 result.put("softBans", softBans);
             });
-            byte[] json = JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(result);
-            exchange.getResponseHeaders().set("Content-Type", "application/json");
-            exchange.sendResponseHeaders(200, json.length);
-            exchange.getResponseBody().write(json);
-            exchange.close();
+            // File checks and export I/O run off the broker. Availability is a hint only.
+            for (var row : rows) {
+                row.put("recordingAvailable", master.recordingBlobs().present((String) row.get("recordingHash")));
+            }
+            sendJson(exchange, result);
         } catch (IllegalArgumentException e) {
             respond(exchange, 400, e.getMessage());
         } catch (RuntimeException e) {
             respond(exchange, 500, "admin action failed");
         }
+    }
+
+    private static Map<String, Object> itemRow(IdentityStore.ModerationItemRecord item) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", item.id());
+        row.put("open", item.open());
+        row.put("fingerprint", item.fingerprint());
+        row.put("roomId", item.roomId());
+        row.put("trackKey", item.trackKey());
+        row.put("jobId", item.jobId());
+        row.put("attemptRef", item.attemptRef());
+        row.put("recordingHash", item.recordingHash());
+        row.put("result", item.result());
+        row.put("worker", item.workerId());
+        row.put("openedAt", instant(item.openedAtMillis()));
+        row.put("decidedAt", item.open() ? null : instant(item.decidedAtMillis()));
+        row.put("outcome", item.outcome() == null ? null : item.outcome().toLowerCase(java.util.Locale.ROOT));
+        row.put("decidedBy", item.decidedBy());
+        row.put("decisionReason", item.decisionReason());
+        return row;
+    }
+
+    private static Map<String, Object> banRow(IdentityStore.BanRecord ban, long now) {
+        var sanction = ban.sanction();
+        boolean lifted = ban.liftedAtMillis() != 0;
+        boolean permanent = sanction.expiryMillis() == Long.MAX_VALUE;
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", ban.id());
+        row.put("fingerprint", sanction.fingerprint());
+        row.put("displayName", ban.displayName());
+        row.put("status", lifted ? "lifted" : sanction.expiryMillis() <= now ? "expired" : "active");
+        row.put("issuedAt", instant(sanction.issuedAtMillis()));
+        row.put("expiresAt", permanent ? null : instant(sanction.expiryMillis()));
+        String issuer = sanction.issuer();
+        row.put("issuer", issuer != null && issuer.startsWith("token:") ? "admin" : issuer);
+        row.put("reason", sanction.reason());
+        row.put("moderationItem", sanction.moderationItem());
+        row.put("recordingHash", ban.recordingHash());
+        row.put("liftedAt", lifted ? instant(ban.liftedAtMillis()) : null);
+        row.put("liftedBy", ban.liftedBy());
+        row.put("liftReason", ban.liftReason());
+        return row;
+    }
+
+    private void lookupPlayers(HttpExchange exchange) throws IOException {
+        if (!requireMethod(exchange, "GET")) return;
+        try {
+            var query = query(exchange);
+            if (query.size() != 1 || !query.containsKey("name")) {
+                throw new IllegalArgumentException("expected a player name");
+            }
+            String name = operatorText(Map.of("name", query.get("name")), "name");
+            List<Map<String, Object>> players = new java.util.ArrayList<>();
+            runBroker(() -> {
+                for (var player : master.lookupPlayers(name)) {
+                    players.add(Map.of("displayName", player.displayName(),
+                            "fingerprint", player.fingerprint(), "lastSeen", instant(player.lastSeenMillis()),
+                            "banned", master.hasActiveBan(player.fingerprint()),
+                            "softBanned", master.isSoftBanned(player.fingerprint())));
+                }
+            });
+            sendJson(exchange, Map.of("players", players));
+        } catch (IllegalArgumentException e) {
+            respond(exchange, 400, e.getMessage());
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    private void ban(HttpExchange exchange) throws IOException {
+        if (!requireMethod(exchange, "POST")) return;
+        try {
+            var body = body(exchange);
+            String fingerprint = fingerprint(body);
+            String by = operatorText(body, "by");
+            String reason = operatorText(body, "reason");
+            String duration = requiredString(body, "duration");
+            if (!"permanent".equals(duration) && !duration.matches("[1-9][0-9]{0,8}[hd]")) {
+                throw new IllegalArgumentException("duration must be a positive number of hours or days (24h, 7d) or permanent");
+            }
+            runBroker(() -> {
+                if (master.hasActiveBan(fingerprint)) throw new Refused(409, "identity already banned");
+                long now = master.moderationTime();
+                long expiry = Long.MAX_VALUE;
+                if (!"permanent".equals(duration)) {
+                    long count = Long.parseLong(duration.substring(0, duration.length() - 1));
+                    var unit = duration.endsWith("d") ? TimeUnit.DAYS : TimeUnit.HOURS;
+                    expiry = Math.addExact(now, unit.toMillis(count));
+                }
+                appendAudit("moderation:ban", reason, now,
+                        Map.of("fingerprint", fingerprint, "by", by, "duration", duration));
+                master.sanction(new IdentityStore.SanctionRecord(fingerprint, "BAN", reason,
+                        "moderator:" + by, now, expiry));
+            });
+            respond(exchange, 200, "ok: identity banned (" + duration + ")");
+        } catch (Refused e) {
+            respond(exchange, e.status, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            respond(exchange, 400, e.getMessage());
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    private void exportRecording(HttpExchange exchange) throws IOException {
+        if (!requireMethod(exchange, "POST")) return;
+        try {
+            var body = body(exchange);
+            long id = positiveNumber(body, "item");
+            String by = operatorText(body, "by");
+            String reason = operatorText(body, "reason");
+            var item = new AtomicReference<IdentityStore.ModerationItemRecord>();
+            var claim = new AtomicReference<VerificationJobQueue.Job>();
+            runBroker(() -> {
+                item.set(master.moderationItem(id)
+                        .orElseThrow(() -> new Refused(404, "no moderation item with this id")));
+                claim.set(master.moderationClaim(id));
+            });
+            String hash = item.get().recordingHash();
+            ModerationEvidence evidence;
+            try {
+                byte[] recording = master.recordingBlobs().readForReview(hash)
+                        .orElseThrow(() -> new Refused(410, "recording expired or unavailable"));
+                evidence = new ModerationEvidence(ModerationEvidence.VERSION, item.get(), claim.get(), recording);
+            } catch (IllegalArgumentException | IOException damaged) {
+                throw new Refused(409, "recording integrity check failed");
+            }
+            appendAudit("moderation:export", reason, master.moderationTime(),
+                    Map.of("item", id, "by", by, "recordingHash", hash));
+            sendJson(exchange, evidence);
+        } catch (Refused e) {
+            respond(exchange, e.status, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            respond(exchange, 400, e.getMessage());
+        } catch (RuntimeException e) {
+            respond(exchange, 500, "admin action failed");
+        }
+    }
+
+    private static void sendJson(HttpExchange exchange, Object result) throws IOException {
+        byte[] json = JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(result);
+        exchange.getResponseHeaders().set("Content-Type", "application/json");
+        exchange.sendResponseHeaders(200, json.length);
+        exchange.getResponseBody().write(json);
+        exchange.close();
     }
 
     private void decideModeration(HttpExchange exchange) throws IOException {
@@ -551,7 +692,7 @@ final class AdminEndpoint implements AutoCloseable {
                 details.put("item", item);
                 details.put("fingerprint", current.fingerprint());
                 details.put("by", by);
-                appendAudit("moderation:" + outcome.label(), reason, System.currentTimeMillis(),
+                appendAudit("moderation:" + outcome.label(), reason, master.moderationTime(),
                         details);
                 decided.set(master.decideModeration(item, outcome, by, reason));
             });
@@ -591,7 +732,7 @@ final class AdminEndpoint implements AutoCloseable {
                 Map<String, Object> details = new LinkedHashMap<>();
                 details.put("fingerprint", fingerprint);
                 details.put("by", by);
-                appendAudit("moderation:lift-ban", reason, System.currentTimeMillis(), details);
+                appendAudit("moderation:lift-ban", reason, master.moderationTime(), details);
                 try {
                     lifted.set(master.liftBan(fingerprint, by, reason));
                 } catch (ModerationQueue.Refused none) {

@@ -88,7 +88,7 @@ public final class VerifierWorker {
                     body.orElseThrow(), VerificationJobQueue.Job.class);
             String result;
             try {
-                result = decide(job, api.fetchRecording(job.inputRecordingHashHex()));
+                result = decide(job, api.fetchRecording(job.inputRecordingHashHex()), replayer);
             } catch (RuntimeException unavailable) {
                 // Fetch failure is a completed, non-sanctioning VOID decision; only a
                 // worker failure before a decision lets the fixed lease lapse.
@@ -117,7 +117,7 @@ public final class VerifierWorker {
         }
     }
 
-    private String decide(VerificationJobQueue.Job job, byte[] encoded) {
+    static String decide(VerificationJobQueue.Job job, byte[] encoded, Replayer replayer) {
         if (!sha256Hex(encoded).equalsIgnoreCase(job.inputRecordingHashHex())) {
             return VerdictCodec.RESULT_FAIL_DIVERGENT;
         }

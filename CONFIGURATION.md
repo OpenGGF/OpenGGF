@@ -1127,6 +1127,7 @@ These keys belong in the racing server's master YAML (`MasterServerMain
 | `uploadDeadlineSeconds` | `180` | Casual spot-check upload deadline. |
 | `verifiedUploadDeadlineSeconds` | `15` | Verified-room upload deadline. |
 | `recordingRetentionDays` | `3` | Recording blob retention before scheduled deletion. |
+| `moderationReplayDays` | `0` | Optional minimum retention for an existing upload, counted from opening a review or confirming it. Zero keeps the normal recording policy. A clear decision ends the extension. Negative values stop the master. All uploads share `maxRecordingStorageBytes`. |
 | `verdictGraceMillis` | `10000` | Extra verified-room result hold after the upload window. |
 | `spotCheckTopTimes` | `1` | How many top claims of each official-room round to consider when a matching verifier is available. Rooms that players create are never spot-checked. Non-positive values restore the default. A spot check can trigger an input upload and a moderation item. Shared standings stay unverified. |
 | `softBanFailedChecks` | `2` | Undecided failed checks within `softBanWindowDays` that put an identity on hold (a soft ban). One failed check only opens a moderation item, so `1` stops the master; non-positive values restore the default. |
@@ -1174,16 +1175,25 @@ from its rooms, cannot create, join or ready in any room (the refusal reads
 "account on hold while a moderator reviews failed verification checks"), and can
 still connect and browse. Its clean rounds are held and it earns none. The soft ban
 has no expiry and is not the `SANCTIONED` tier; it ends when no item is left open.
-Moderators use `GET /admin/moderation/list` (optional `fingerprint` and `worker`
-query filters), `POST /admin/moderation/decide` (`item`, `outcome` `clear` or
-`confirm`, `by`, `reason`) and `POST /admin/moderation/lift-ban` (`fingerprint`,
-`by`, `reason`), or `racing-server moderation --config master.yaml list|decide|lift-ban ...`.
-`clear` dismisses an item; clearing the last open one lifts the soft ban and
-restores the held clean rounds. `confirm` bans the identity for `cheatBanDays`.
-`lift-ban` lifts an identity's active bans, including bans from before moderation,
-and recomputes its tier; clean rounds held by a ban return, but bans from before
-moderation discarded theirs. Decisions are stamped, never deleted, and every one is
-written to `admin-audit.jsonl`.
+
+Use [`racing-server moderation`](racing/deploy/README.md#moderation) on the
+master host. Its loopback admin routes under `/admin/moderation/` require the
+admin token. Every POST takes a named moderator (`by`) and a `reason` and
+writes to `admin-audit.jsonl`.
+
+| Route | Fields and effect |
+|---|---|
+| `GET lookup` | Exact `name` search. Check the fingerprint before taking action because names can be shared or changed. |
+| `GET bans` | Active bans and holds. Filter by `fingerprint` or use `status=all` to include expired and lifted entries. |
+| `GET list` | Open and decided checks, recording availability and holds. Optional `fingerprint` and `worker` filters. |
+| `POST ban` | `fingerprint` and explicit `duration` in hours or days (`24h`, `7d`) or `permanent`. |
+| `POST export` | `item` returns a private JSON file with the matching recording and the original claim when available. |
+| `POST decide` | `item` and `outcome`. Use `clear` to dismiss a check or `confirm` to ban for `cheatBanDays`. Resolving the last item ends the hold. |
+| `POST lift-ban` | `fingerprint` lifts all active bans for that identity and recomputes its tier. Separate timeouts and open holds still apply. |
+
+Review a saved export offline with `racing-server moderation replay --file case.json --rom game.gen`.
+Add `--video case.mp4` to render a silent movie. Playback never submits a
+verdict. With no verifier, there are no new verification recordings to review.
 
 The verifier CLI takes `--master https://host:27900`, repeated `--rom /path/game.gen`,
 `--data /path/worker-identity`, and either `--registration-token-file /path/token`

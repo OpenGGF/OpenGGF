@@ -142,11 +142,11 @@ public final class MasterServer implements AutoCloseable {
             requireOfficialTrackProfiles(config, profiles);
             RecordingBlobStore recordingBlobs = new RecordingBlobStore(
                     dataDir.resolve("recordings"));
-            SqliteIdentityStore enrollments = store;
+            SqliteIdentityStore identities = store;
             // Only operator-enrolled keys register as workers; see enrollVerifier.
             VerifierRegistry verifiers = new VerifierRegistry(clock,
                     config.verifierStaleSeconds() * 1000L,
-                    workerId -> enrollments.activeVerifierEnrollment(workerId).isPresent());
+                    workerId -> identities.activeVerifierEnrollment(workerId).isPresent());
             VerificationJobQueue verificationJobs = new VerificationJobQueue(clock,
                     config.verifierLeaseSeconds() * 1000L);
             ModerationQueue moderation = new ModerationQueue(store, ladder, clock,
@@ -227,9 +227,9 @@ public final class MasterServer implements AutoCloseable {
                 verifiers.expireStale();
             }), 1, 1, TimeUnit.SECONDS));
             scheduledTasks.add(brokerGroup.next().scheduleAtFixedRate(recurring(() -> {
-                long cutoffMillis = clock.getAsLong()
-                        - config.recordingRetentionDays() * 24L * 3_600_000L;
-                recordingBlobs.deleteOlderThan(cutoffMillis);
+                long now = clock.getAsLong();
+                long cutoffMillis = now - TimeUnit.DAYS.toMillis(config.recordingRetentionDays());
+                collectRecordings(config, identities, recordingBlobs, now);
                 verificationJobs.pruneTerminalBefore(cutoffMillis);
             }), 1, 1, TimeUnit.HOURS));
             OfficialRoomDirector director = new OfficialRoomDirector(config.officialRooms(),
@@ -382,9 +382,32 @@ public final class MasterServer implements AutoCloseable {
         return store.verifierEnrollments();
     }
 
+    static void collectRecordings(MasterConfig config, SqliteIdentityStore identities,
+                                  RecordingBlobStore blobs, long now) {
+        var retained = config.moderationReplayDays() == 0 ? java.util.Set.<String>of()
+                : identities.retainedRecordings(now - TimeUnit.DAYS.toMillis(config.moderationReplayDays()));
+        blobs.deleteOlderThan(now - TimeUnit.DAYS.toMillis(config.recordingRetentionDays()), retained);
+    }
+
+    long moderationTime() {
+        return verdictConsequences.moderation().nowMillis();
+    }
+
+    List<IdentityStore.BanRecord> bans(String fingerprint, boolean history, long now) {
+        return store.bans(fingerprint, history, now);
+    }
+
+    List<IdentityStore.IdentityRecord> lookupPlayers(String displayName) {
+        return store.lookup(displayName);
+    }
+
     /** Checks one item before auditing a decision on the broker loop. */
     Optional<IdentityStore.ModerationItemRecord> moderationItem(long id) {
         return store.moderationItem(id);
+    }
+
+    VerificationJobQueue.Job moderationClaim(long id) {
+        return store.moderationClaim(id);
     }
 
     /** Matching open and decided items, read on the broker loop. */

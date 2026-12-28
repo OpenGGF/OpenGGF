@@ -69,6 +69,18 @@ public final class AttemptReplayHarness {
 
     public static synchronized Result replay(AttemptInputRecording recording, Path romPath,
             Consumer<GhostFrame> frames, java.util.List<openggf.racing.server.master.VerificationJobQueue.SwapReceipt> receipts) {
+        return replay(recording, romPath, frames, receipts, null);
+    }
+
+    /** Only offline playback owns a GL context. Worker replays never initialise graphics. */
+    @FunctionalInterface
+    interface Presentation {
+        void draw(com.openggf.game.arena.HostedArenaSession arena) throws java.io.IOException;
+    }
+
+    static synchronized Result replay(AttemptInputRecording recording, Path romPath,
+            Consumer<GhostFrame> frames, java.util.List<openggf.racing.server.master.VerificationJobQueue.SwapReceipt> receipts,
+            Presentation presentation) {
         Objects.requireNonNull(frames, "frames");
         disableExternalContentForDeterminism();
         Rom rom = new Rom();
@@ -99,13 +111,19 @@ public final class AttemptReplayHarness {
             installReplayAudio(services, rom, module);
 
             if (recording.start().trackKind() == com.openggf.mods.run.TrackKind.ARENA)
-                return replayArena(recording, services, rootModule, frames, receipts);
+                return replayArena(recording, services, rootModule, frames, receipts, presentation);
 
             SessionManager.clear();
             GameplayModeContext mode = SessionManager.openGameplaySession(
                     rootModule, module, StockGameDataSources.pinned(rom, rootModule), null);
             GameplaySessionFactory.attachManagers(mode, services);
-            services.graphics().initHeadless();
+            if (presentation == null) {
+                services.graphics().initHeadless();
+            } else {
+                // A verifier has no GameLoop to bind these. Without the race camera, sprite
+                // commands are flushed relative to the bootstrap camera and leave the screen.
+                services.graphics().bindRuntimeManagedReferences(mode.getCamera(), mode.getFadeManager());
+            }
             TraceReplaySessionBootstrap.resetLevelSubsystemsForReplay();
 
             configuration = services.configuration();
@@ -179,6 +197,7 @@ public final class AttemptReplayHarness {
                 GhostFrameCodec.encode(ghostFrame, encodedFrame, 0);
                 ghostHash.update(encodedFrame);
                 frames.accept(ghostFrame);
+                if (presentation != null) presentation.draw(null);
                 simulated++;
                 if (recording.start().deathRestart() == com.openggf.game.session.GameplayRunPolicy.DeathRestart.FAST_FROM_CHECKPOINT
                         && GameServices.level().consumeRespawnRequest()) {
@@ -258,9 +277,10 @@ public final class AttemptReplayHarness {
 
     private static Result replayArena(AttemptInputRecording recording, EngineContext services,
             GameModule root, Consumer<GhostFrame> frames,
-            java.util.List<openggf.racing.server.master.VerificationJobQueue.SwapReceipt> receipts) throws Exception {
+            java.util.List<openggf.racing.server.master.VerificationJobQueue.SwapReceipt> receipts,
+            Presentation presentation) throws Exception {
         SessionManager.clear();
-        services.graphics().initHeadless();
+        if (presentation == null) services.graphics().initHeadless();
         services.audio().setBackend(new com.openggf.audio.NullAudioBackend());
         var provider = root.getGameService(com.openggf.game.arena.HostedArenaProvider.class);
         if (provider == null) return failure("missing arena provider");
@@ -306,6 +326,7 @@ public final class AttemptReplayHarness {
                 var ghost = withRespawn(com.openggf.mods.run.NativePlayerPose.fromArena(step.pose()).toGhostFrame(false,
                         Math.clamp(step.race().currentLap(),0,15)),arena.respawned());
                 GhostFrameCodec.encode(ghost,bytes,0); hash.update(bytes); frames.accept(ghost);
+                if (presentation != null) presentation.draw(arena);
                 simulated++; previous = mask;
                 if (attempt.phase() == TimeAttackAttempt.Phase.FINISHED) break;
             }

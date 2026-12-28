@@ -9,9 +9,25 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestSqliteIdentityStore {
+    @Test
+    void displayNameSearchPreservesDistinctIdentitiesAndTreatsWildcardsLiterally(@TempDir Path dir) {
+        try (var store = new SqliteIdentityStore(dir.resolve("lookup.db"))) {
+            store.persistOnDurableEvent("first", 1, 10);
+            store.persistOnDurableEvent("second", 1, 20);
+            store.setDisplayName("first", "Player");
+            store.setDisplayName("second", "PLAYER");
+            assertEquals(java.util.List.of("second", "first"), store.lookup("player").stream()
+                    .map(IdentityStore.IdentityRecord::fingerprint).toList());
+            assertTrue(store.lookup("play%").isEmpty());
+            store.setDisplayName("second", "other");
+            assertEquals("first", store.lookup("PLAYER").getFirst().fingerprint());
+        }
+    }
+
     @Test
     void installsHotPathIndexesOnLegacyDatabaseAndReopen(@TempDir Path dir) throws Exception {
         Path db = dir.resolve("ids.db");
@@ -21,10 +37,28 @@ class TestSqliteIdentityStore {
                     + "last_seen INTEGER, display_name TEXT, tier TEXT, clean_rounds INTEGER)");
             statement.execute("CREATE TABLE sanctions (id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT, "
                     + "type TEXT, reason TEXT, issuer TEXT, issued_at INTEGER, expiry INTEGER)");
+            statement.execute("INSERT INTO sanctions VALUES (1, 'old', 'BAN', 'old reason', 'admin', 100, 9000)");
+            statement.execute("INSERT INTO sanctions VALUES (2, 'old', 'TIMEOUT', 'other reason', 'admin', 110, 9500)");
+            statement.execute("""
+                    CREATE TABLE moderation_items (
+                      id INTEGER PRIMARY KEY, fingerprint TEXT, room_id TEXT, track_key TEXT,
+                      job_id TEXT, attempt_ref TEXT, recording_hash TEXT, result TEXT, worker_id TEXT,
+                      opened_at INTEGER, decided_at INTEGER, outcome TEXT, decided_by TEXT, decision_reason TEXT)""");
+            statement.execute("""
+                    INSERT INTO moderation_items VALUES
+                      (1, 'old', 'room', 's1:0:0', 'job', 'attempt', 'hash', 'FAIL_DIVERGENT',
+                       'worker', 90, 100, 'CONFIRM', 'admin', 'old reason')""");
             statement.execute("CREATE TABLE verdicts (id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT, "
                     + "attempt_ref TEXT, input_recording_hash TEXT, result TEXT, verifier_signature TEXT, timestamp INTEGER)");
         }
-        try (SqliteIdentityStore ignored = new SqliteIdentityStore(db)) { }
+        try (SqliteIdentityStore store = new SqliteIdentityStore(db)) {
+            var bans = store.bans(null, false, 300);
+            assertEquals(1, bans.size(), "timeouts are separate from bans");
+            assertEquals("old reason", bans.getFirst().sanction().reason());
+            assertNull(bans.getFirst().sanction().moderationItem(), "do not infer links from timestamps");
+            assertNull(store.moderationClaim(1));
+            assertEquals("hash", store.moderationItem(1).orElseThrow().recordingHash());
+        }
         try (SqliteIdentityStore ignored = new SqliteIdentityStore(db);
              var connection = DriverManager.getConnection("jdbc:sqlite:" + db.toAbsolutePath());
              var statement = connection.createStatement();

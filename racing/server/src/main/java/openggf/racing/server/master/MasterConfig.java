@@ -53,7 +53,8 @@ public record MasterConfig(
         String chatModeLimit,
         List<OfficialRoomConfig> officialRooms,
         int softBanFailedChecks,
-        long softBanWindowDays) {
+        long softBanWindowDays,
+        int moderationReplayDays) {
     private static final long MIN_VERIFIER_STALE_SECONDS = 120;
 
     public MasterConfig {
@@ -65,6 +66,9 @@ public record MasterConfig(
             throw new IllegalArgumentException("softBanFailedChecks must be at least 2");
         }
         softBanWindowDays = softBanWindowDays <= 0 ? 30 : softBanWindowDays;
+        if (moderationReplayDays < 0) {
+            throw new IllegalArgumentException("moderationReplayDays cannot be negative");
+        }
         chatModeLimit = chatModeLimit == null ? "QUICK_CHAT" : chatModeLimit;
         if (com.openggf.net.protocol.ChatMode.parse(chatModeLimit) == null) {
             throw new IllegalArgumentException("chatModeLimit must be FULL_CHAT, QUICK_CHAT or OFF");
@@ -138,7 +142,7 @@ public record MasterConfig(
                 uploadDeadlineSeconds, verifiedUploadDeadlineSeconds, recordingRetentionDays,
                 verdictGraceMillis, spotCheckTopTimes, cheatBanDays, verifierRegistrationToken,
                 verifierStaleSeconds, verifierLeaseSeconds, publicBaseUrl, maxRecordingStorageBytes,
-                recordingUploadMinIntervalMillis, chatModeLimit, officialRooms, 0, 0);
+                recordingUploadMinIntervalMillis, chatModeLimit, officialRooms, 0, 0, 0);
     }
 
     /** Source compatibility for configurations without official rooms. */
@@ -247,7 +251,7 @@ public record MasterConfig(
                 recordingRetentionDays, verdictGraceMillis, spotCheckTopTimes, cheatBanDays,
                 verifierRegistrationToken, verifierStaleSeconds, verifierLeaseSeconds, publicBaseUrl,
                 maxRecordingStorageBytes, recordingUploadMinIntervalMillis, chatModeLimit, rooms,
-                softBanFailedChecks, softBanWindowDays);
+                softBanFailedChecks, softBanWindowDays, moderationReplayDays);
     }
 
     /** The requested relay mode restricted by the public server's configured maximum. */

@@ -9,6 +9,7 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributeView;
 import java.nio.file.attribute.FileTime;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -165,11 +166,31 @@ public final class RecordingBlobStore {
         }
     }
 
-    public synchronized int deleteOlderThan(long cutoffMillis) {
+    boolean present(String hashHex) {
+        return hashHex != null && HASH.matcher(hashHex).matches()
+                && Files.isRegularFile(pathFor(hashHex), LinkOption.NOFOLLOW_LINKS);
+    }
+
+    /** A moderator can read only an item's bounded upload, never a redirected file. */
+    Optional<byte[]> readForReview(String hashHex) throws IOException {
+        if (!present(hashHex)) return Optional.empty();
+        try (InputStream input = Files.newInputStream(pathFor(hashHex), LinkOption.NOFOLLOW_LINKS)) {
+            return Optional.of(input.readNBytes(openggf.timeattack.AttemptInputRecording.MAX_ENCODED_BYTES + 1));
+        } catch (java.nio.file.NoSuchFileException justExpired) {
+            return Optional.empty();
+        }
+    }
+
+    public int deleteOlderThan(long cutoffMillis) {
+        return deleteOlderThan(cutoffMillis, Set.of());
+    }
+
+    synchronized int deleteOlderThan(long cutoffMillis, Set<String> retained) {
         int deleted = 0;
         try (Stream<Path> files = Files.list(dir)) {
             for (Path path : files.filter(path -> Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)).toList()) {
                 if (HASH.matcher(path.getFileName().toString()).matches()
+                        && !retained.contains(path.getFileName().toString())
                         && Files.getLastModifiedTime(path).toMillis() < cutoffMillis) {
                     long size = Files.size(path);
                     if (!Files.deleteIfExists(path)) continue;
