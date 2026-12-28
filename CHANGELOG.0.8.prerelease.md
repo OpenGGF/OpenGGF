@@ -6,6 +6,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Boss Rush** no longer leaves a strip of the previous zone on the left
+  of a wide screen when the next fight starts. Thanks to Amar Aliji,
+  whose Oil Ocean report led us to spot it.
+
 - **Sonic CD’s E key** now gives you all seven Time Stones when Debug tools
   are on. They count just like stones you’ve won: good futures, the good
   ending and Super Sonic if you’ve borrowed a character who can transform.

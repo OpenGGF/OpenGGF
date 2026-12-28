@@ -389,7 +389,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     }
 
     boolean coversViewport(int x) {
-        return joinX - displayedLeft(x) >= level.cachedScreenWidth;
+        return !arenaOwnsRoom() && joinX - displayedLeft(x) >= level.cachedScreenWidth;
     }
 
     private void retireBehind() {
@@ -443,6 +443,13 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     LevelFrameRuntimeAccess.RunwayJoin drawnJoin() { return drawnJoin; }
 
     View view(int x, int y) {
+        // A wide camera can hold the entrance in view for the entire fight.
+        // Stop the wipe, support and HUD split when the arena takes its floor
+        // back. Keep the approach itself for placement and rewind.
+        if (arenaOwnsRoom()) {
+            drawnJoin = null;
+            return null;
+        }
         x = displayedLeft(x);
         // The outgoing animation stays on the live gameplay clock until
         // the support hides it. Only the destination scenery uses its native
