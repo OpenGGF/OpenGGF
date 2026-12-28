@@ -134,7 +134,7 @@ You need JDK 25, Maven and Python 3 with Pillow to package the example art.
 ```sh
 git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
-mvn -Dmse=off -DskipTests package
+mvn -Dmse=off -Dmaven.test.skip=true package
 java -jar target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar
 ```
 

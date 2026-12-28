@@ -30,6 +30,7 @@ import com.openggf.mods.mutators.MutatorSessionState;
 import com.openggf.mods.mutators.MutatorWorldAccess;
 import com.openggf.mods.mutators.OwnedMutator;
 
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
@@ -68,6 +69,7 @@ public final class MutatorStageProbeTool {
     private InputHandler input;
     private SonicConfigurationService config;
     private LiveCaptureAudioHandle audio;
+    private short[] samples;
     private PrintWriter rows;
     private OutputStream pcm;
     private int outer;
@@ -151,8 +153,9 @@ public final class MutatorStageProbeTool {
                     || !boot.hasInstalledHeadlessAudioBackend())
                 throw new IllegalStateException("Maintained input/audio bootstrap identity missing");
             audio = services.audio().beginLiveCaptureAudio(60);
+            samples = new short[audio.maxStereoFramesPerPacket() * 2];
             rows = new PrintWriter(Files.newBufferedWriter(out.resolve("observations.csv")));
-            pcm = Files.newOutputStream(out.resolve("offline-stereo-s16le.pcm"));
+            pcm = new BufferedOutputStream(Files.newOutputStream(out.resolve("offline-stereo-s16le.pcm")));
             row("outer", "phase", "measured", "mode", "world", "level", "provider",
                     "native_epoch", "interactive", "accepted_sample", "native_p1", "native_p2",
                     "p2_supported", "journal_tick", "revision", "speed", "audio_follows",
@@ -289,7 +292,6 @@ public final class MutatorStageProbeTool {
             throw new IllegalStateException("Canonical/external frame ownership invalidates interactive observations");
         loop.stepPresentationFrame();
         Engine.presentOuterAudioFrame(loop, false, false);
-        short[] samples = new short[audio.maxStereoFramesPerPacket() * 2];
         int stereoFrames = audio.drainPresentationFrame(samples);
         for (int i = 0; i < stereoFrames * 2; i++) { pcm.write(samples[i] & 255); pcm.write((samples[i] >>> 8) & 255); }
         outer++;

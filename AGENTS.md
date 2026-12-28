@@ -30,6 +30,7 @@ Carry authorised work through verification and delivery. User instructions overr
 - Give each delegate a bounded outcome, its own files or worktree, focused checks and a stopping condition. Do not add workers that only watch or repeat a review.
 - One lead owns the delivery's validation plan. Workers run focused checks on their own changes.
 - Before launching costly validation, reuse an existing job only when its source, inputs, selection and environment match.
+- [Batch compatible checks](tools/testing/README.md#batching-and-queue-diagnosis) for one source revision and environment. Keep separate runs when a result determines the next input or the checks need fresh processes. Keep the original queue ticket alive while it waits.
 - At each handoff, record the outcome, tested SHA, owners, checks and their limits, live jobs, blocker and next action in the existing task status.
 - Follow the [testing guide](tools/testing/README.md) for Linux `agent-run` execution, suite presets, and timing reports.
 
@@ -51,7 +52,7 @@ python3 tools/testing/maven_queue.py --suite all --forks 2 --no-roms
 python3 tools/testing/maven_queue.py --suite trace
 python3 tools/testing/maven_queue.py --suite segment s1/ghz1_completerun
 python3 tools/testing/maven_queue.py --suite trace-torture --forks 2 --fill-missing
-python3 tools/testing/maven_queue.py -Dmse=off package -DskipTests
+python3 tools/testing/maven_queue.py -Dmse=off package -Dmaven.test.skip=true
 ```
 
 - Maven output belongs in this worktree's `target/`. Never share or copy build trees.

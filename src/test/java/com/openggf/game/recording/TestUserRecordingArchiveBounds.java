@@ -11,6 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -138,6 +139,14 @@ class TestUserRecordingArchiveBounds {
     }
 
     @Test
+    void rejectsInputThatEndsBeforeItsDeclaredSize() throws Exception {
+        Path bad = archive("bad.bk2", 1, null, null, null);
+        declareSize(bad, INPUT, 1_024);
+        assertCatalogRejectedBesideHealthy(bad);
+        assertLaunchRejected(bad);
+    }
+
+    @Test
     void rejectsMisleadingManifestSizeEvenBelowTheImportLimit() throws Exception {
         Path bad = archive("bad.bk2", 1, null, null, null);
         declareSize(bad, MANIFEST, 1);
@@ -173,17 +182,60 @@ class TestUserRecordingArchiveBounds {
 
     @Test
     void lineBudgetCountsUtf8BytesAndPreservesCrLfBoundaries() throws Exception {
-        try (var reader = new Bk2Archive.LineReader(new java.io.ByteArrayInputStream(
+        try (var reader = new Bk2Archive.LineReader(new ByteArrayInputStream(
                 "éé\r\nx\ry\n".getBytes(StandardCharsets.UTF_8)), 32, 4)) {
             assertEquals("éé", reader.readLine());
             assertEquals("x", reader.readLine());
             assertEquals("y", reader.readLine());
             assertNull(reader.readLine());
         }
-        try (var reader = new Bk2Archive.LineReader(new java.io.ByteArrayInputStream(
+        try (var reader = new Bk2Archive.LineReader(new ByteArrayInputStream(
                 "ééé".getBytes(StandardCharsets.UTF_8)), 32, 4)) {
             assertThrows(IOException.class, reader::readLine);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 5})
+    void shortReadsPreserveBlankLinesSplitUtf8AndUnterminatedEof(int chunk) throws Exception {
+        byte[] bytes = "abcd\r\n\nx\r€y\r\nzé".getBytes(StandardCharsets.UTF_8);
+        // Leave the last UTF-8 sequence incomplete to exercise replacement at EOF.
+        var input = new ByteArrayInputStream(bytes, 0, bytes.length - 1) {
+            @Override public int read(byte[] b, int off, int len) {
+                return super.read(b, off, Math.min(chunk, len));
+            }
+        };
+        try (var reader = new Bk2Archive.LineReader(input, bytes.length - 1, 4)) {
+            assertEquals("abcd", reader.readLine());
+            assertEquals("", reader.readLine());
+            assertEquals("x", reader.readLine());
+            assertEquals("€y", reader.readLine());
+            assertEquals("z\uFFFD", reader.readLine());
+            assertNull(reader.readLine());
+            assertNull(reader.readLine());
+        }
+    }
+
+    @Test
+    void splitLineRejectsTheFirstExcessByteWithoutConsumingTheRest() throws Exception {
+        byte[] bytes = "a\n12345b\n".getBytes(StandardCharsets.UTF_8);
+        try (var reader = new Bk2Archive.LineReader(new ByteArrayInputStream(bytes), bytes.length, 4)) {
+            assertEquals("a", reader.readLine());
+            assertThrows(IOException.class, reader::readLine);
+            assertEquals("b", reader.readLine());
+            assertNull(reader.readLine());
+        }
+    }
+
+    @Test
+    void closeDiscardsBufferedLinesAndClosesTheSourceOnce() throws Exception {
+        CountingInput input = new CountingInput('\n');
+        var reader = new Bk2Archive.LineReader(input, 32, 4);
+        assertEquals("", reader.readLine());
+        reader.close();
+        reader.close();
+        assertEquals(1, input.closes);
+        assertThrows(IOException.class, reader::readLine);
     }
 
     @Test
@@ -269,7 +321,9 @@ class TestUserRecordingArchiveBounds {
     private static final class CountingInput extends java.io.InputStream {
         private final int value;
         int count;
+        int closes;
         CountingInput(int value) { this.value = value; }
+        @Override public void close() { closes++; }
         @Override public int read() { count++; return value; }
         @Override public int read(byte[] bytes, int offset, int length) {
             java.util.Arrays.fill(bytes, offset, offset + length, (byte) value);

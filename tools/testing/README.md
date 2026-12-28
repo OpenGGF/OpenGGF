@@ -43,8 +43,12 @@ Any non-preset invocation passes straight through to `mvn` with `-Dmse=off`,
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off compile
 python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestCollisionLogic" test
-python3 tools/testing/maven_queue.py -Dmse=off package -DskipTests
+python3 tools/testing/maven_queue.py -Dmse=off package -Dmaven.test.skip=true
 ```
+
+For a launcher or distribution build, `-Dmaven.test.skip=true` omits both test
+compilation and execution. Use `-DskipTests` instead when a later command needs
+`target/test-classes` without running the tests yet. Neither is a validation run.
 
 The main suite uses desktop GL. PR CI also runs the following pixel tests on
 Mesa OpenGL ES in a separate JVM. Every named class must run without skips.
@@ -169,6 +173,65 @@ Run all Python tooling tests:
 python3 -m unittest discover -s tools/testing -p "test_*.py"
 python3 -m unittest discover -s tools/i18n -p "test_*.py"
 ```
+
+## Batching and queue diagnosis
+
+For one revision, profile, media set and JVM configuration, give Surefire the
+related selectors together. This pays for one queue admission, Maven startup
+and compile. Check the names and skips in the result.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestCollisionLogic,TestSonic3kDecodingUtils" test
+```
+
+For independent cartridge segments, put one relative fixture directory per
+line in a list and pass `--suite segment --segment @target/cold.list`. The
+localiser starts a fresh session for each entry. A continuous run still needs
+its own replay. Keep separate runs for different inputs, process isolation
+or when a failure changes what you need to try next.
+
+Use `agent-run --status` to see the blocking resource. A queue draining for an
+older waiter can leave processors idle while it makes room for that job.
+Keep the pending command alive. If the work can yield to other projects,
+prefix the next sweep with `AGENT_RUN_PRIORITY=background`. Reserve exclusive
+access for measurements that require an idle host.
+
+For a longer view, run the report from the checkout root. Add another
+`--root` for linked worktrees outside this directory. Keep raw logs local.
+
+```bash
+python3 tools/testing/report_compute.py --agents-only --root "$PWD" \
+  "${XDG_STATE_HOME:-$HOME/.local/state}"/agent-run/telemetry*.jsonl*
+```
+
+- Use `--since` and `--until` for an inclusive start and exclusive end by
+  completion time, in ISO format with UTC as the default. Use `--label` for
+  an exact match or `--label-prefix 'route '` for a family of jobs with
+  different run numbers. The prefix is literal and case-sensitive. A generic
+  `mvn` label can cover several workloads.
+- Add `--label mvn --memory-by-request` to separate jobs by requested cores,
+  memory and duration. Each group shows the median and 95th percentile of
+  sampled peak RSS, and how often the peak exceeded the reservation. A short
+  rerun and a fresh compile can request the same memory and use very different
+  amounts. Check sample counts before changing a reservation.
+- Compare the same inputs, fork count and cold or warm build state. CPU
+  core-hours use average cores times sampled wall time. The report compares
+  the average core count and peak process-tree RSS with the requested
+  budgets. A brief spike can exceed a reservation. Both measures are sampled.
+- Queued job-hours add across overlapping jobs. The clock estimate counts
+  overlapping waits once. It uses the full waits of jobs completed in the
+  selected interval, including any time spent waiting before `--since`.
+  For jobs waiting over ten minutes and running under 30 seconds, compare
+  queued and admitted hours. Review nonzero exits for startup failures.
+  When many short jobs succeed, look for independent checks that can share
+  one admission. For a set of route searches, try a complete search and
+  verification first so a missing input or bad command only costs one slot.
+- Each recorded interval has one category, with simultaneous CPU and
+  memory pressure counted together.
+  The report scales polling overshoot back to that job's wait and leaves
+  unexplained time unclassified. Percentiles select the observed value at
+  the zero-based index `floor(p × (n − 1))`. Nonzero exits include expected
+  failures such as negative controls.
 
 ## Checking validation inputs
 

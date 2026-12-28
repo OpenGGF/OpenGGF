@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -617,7 +618,44 @@ class Rewrite {
         archive.closeEntry();
     }
 
-    private static Set<String> classReferences(ClassReader reader) {
+    /**
+     * Whole JDK types replaced by a helper only have the methods the helper declares. A call to
+     * any other method would package cleanly and then crash on the device.
+     */
+    private static final class Replacements {
+        private static final Set<String> OBJECT_METHODS = Set.of("equals(Ljava/lang/Object;)Z", "hashCode()I",
+                "toString()Ljava/lang/String;", "getClass()Ljava/lang/Class;");
+        private final java.util.function.Function<String, byte[]> classes;
+        private final Map<String, Set<String>> methods = new HashMap<>();
+
+        Replacements(java.util.function.Function<String, byte[]> classes) { this.classes = classes; }
+
+        void verify(String caller, String owner, String name, String desc) {
+            if (!owner.startsWith("com/openggf/platform/android/Android") || owner.equals(caller)
+                    || OBJECT_METHODS.contains(name + desc)) return;
+            if (!methods.computeIfAbsent(owner, this::declared).contains(name + desc)) {
+                throw new IllegalStateException(caller + " calls a method the Android replacement does not have: "
+                        + owner + "." + name + desc);
+            }
+        }
+
+        private Set<String> declared(String type) {
+            Set<String> found = new HashSet<>();
+            byte[] data = classes.apply(type);
+            if (data != null) {
+                new ClassReader(data).accept(new ClassVisitor(ASM9) {
+                    @Override public MethodVisitor visitMethod(int access, String name, String desc,
+                            String signature, String[] exceptions) {
+                        found.add(name + desc);
+                        return null;
+                    }
+                }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            }
+            return found;
+        }
+    }
+
+    private static Set<String> classReferences(ClassReader reader, Replacements replacements) {
         Set<String> references = new TreeSet<>();
         var collector = new Remapper(ASM9) {
             @Override public String map(String type) {
@@ -626,6 +664,7 @@ class Rewrite {
             }
 
             @Override public String mapMethodName(String owner, String name, String desc) {
+                replacements.verify(reader.getClassName(), owner, name, desc);
                 Set<String> entryPoints = TOOL_ENTRY_POINTS.get(owner);
                 if (entryPoints != null && !entryPoints.contains(name + desc)) {
                     throw new IllegalStateException(reader.getClassName() + " references desktop tool method "
@@ -669,6 +708,15 @@ class Rewrite {
              var engine = new ZipFile(engineJar.toFile());
              var output = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(destination)))) {
             Hierarchy hierarchy = new Hierarchy(input, engine);
+            var replacements = new Replacements(type -> {
+                var entry = engine.getEntry(type + ".class");
+                if (entry == null) return null;
+                try (var stream = engine.getInputStream(entry)) {
+                    return stream.readAllBytes();
+                } catch (IOException error) {
+                    throw new java.io.UncheckedIOException("Reading " + type, error);
+                }
+            });
             Set<String> missing = new TreeSet<>();
             for (var entry : input.stream().sorted(java.util.Comparator.comparing(ZipEntry::getName)).toList()) {
                 String name = entry.getName();
@@ -689,7 +737,7 @@ class Rewrite {
                 }
                 verifyOverrides(reader.getClassName(), hierarchy);
                 data = rewrite(reader, hierarchy, true);
-                for (String ref : classReferences(new ClassReader(data))) {
+                for (String ref : classReferences(new ClassReader(data), replacements)) {
                     if (input.getEntry(ref + ".class") != null) continue;
                     if (ref.startsWith("org/lwjgl/")
                             || (ref.startsWith("com/openggf/") && engine.getEntry(ref + ".class") == null)) {
@@ -712,7 +760,19 @@ class Rewrite {
         }
         try (var input = new ZipFile(args[0]);
              var output = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(Path.of(args[2]))))) {
+            // PackageRecords reads this temporary engine archive next and
+            // compresses the deliverable. Keep the separate --mod path intact.
+            output.setLevel(Deflater.NO_COMPRESSION);
             Hierarchy hierarchy = new Hierarchy(input);
+            Path helper = Path.of(args[1]);
+            var replacements = new Replacements(type -> {
+                Path file = helper.resolve(type + ".class");
+                try {
+                    return Files.isRegularFile(file) ? Files.readAllBytes(file) : null;
+                } catch (IOException error) {
+                    throw new java.io.UncheckedIOException("Reading " + type, error);
+                }
+            });
             Map<String, ZipEntry> included = new LinkedHashMap<>();
             Map<String, ZipEntry> excluded = new LinkedHashMap<>();
             for (var entry : input.stream().toList()) {
@@ -738,7 +798,7 @@ class Rewrite {
                     if (entryPoints != null) reader = retainToolEntryPoints(reader, entryPoints);
                     verifyOverrides(reader.getClassName(), hierarchy);
                     data = rewrite(reader, hierarchy, false);
-                    refs = classReferences(new ClassReader(data));
+                    refs = classReferences(new ClassReader(data), replacements);
                     if (!reader.getClassName().equals("com/openggf/graphics/text/OpenTypeFace")
                             && refs.stream().anyMatch(ref -> ref.startsWith("org/lwjgl/"))) {
                         throw new IllegalStateException("Unexpected LWJGL reference in " + reader.getClassName());
@@ -757,7 +817,6 @@ class Rewrite {
                 }
                 put(output, name, data);
             }
-            Path helper = Path.of(args[1]);
             try (var paths = Files.walk(helper)) {
                 for (var path : paths.filter(Files::isRegularFile).sorted().toList()) {
                     String name = helper.relativize(path).toString().replace('\\', '/');

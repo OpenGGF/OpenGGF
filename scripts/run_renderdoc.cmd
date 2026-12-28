@@ -34,7 +34,7 @@ if not defined JAVA_EXE (
     exit /b 1
 )
 
-call mvn -Dmse=off -DskipTests package -q
+call mvn -Dmse=off -Dmaven.test.skip=true package -q
 if %ERRORLEVEL% neq 0 exit /b %ERRORLEVEL%
 
 set "JAR="

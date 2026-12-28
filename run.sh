@@ -8,7 +8,7 @@ cd "$script_dir"
 # This is a normal, non-certifying local launcher. Keep the distributable in
 # this worktree's target/ directory.
 echo "Preparing OpenGGF: building the engine and bundled mods..."
-mvn -Dmse=off -DskipTests package -q
+mvn -Dmse=off -Dmaven.test.skip=true package -q
 
 manifest="$script_dir/target/openggf-artifact.properties"
 if [[ ! -f "$manifest" ]]; then

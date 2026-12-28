@@ -3,6 +3,8 @@ package com.openggf.tests.playback;
 import com.openggf.tests.TestTempFiles;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.debug.playback.Bk2SystemAction;
+import com.openggf.debug.playback.Bk2SystemActions;
 import com.openggf.game.recording.UserRecordingWriter;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -68,6 +71,33 @@ public class TestBk2MovieLoader {
         assertTrue((frame2 & AbstractPlayableSprite.INPUT_DOWN) != 0);
         assertTrue((frame2 & AbstractPlayableSprite.INPUT_LEFT) != 0);
         assertTrue((frame2 & AbstractPlayableSprite.INPUT_JUMP) != 0);
+    }
+
+    @Test
+    public void heldRowsKeepTheirOwnFrameNumbersAndBothPadsAndResetBoundaries() throws Exception {
+        String held = "|..|..L.....|...R....|";
+        String p2Start = "|..|..L.....|...R...S|";
+        String reset = "|.r|..L.....|...R...S|";
+        String[] rows = {held, held, held, p2Start, reset, reset, p2Start, held, held};
+        Bk2Movie movie = loader.load(createBk2("""
+                [Input]
+                LogKey:#Power|Reset|#P1 Up|P1 Down|P1 Left|P1 Right|P1 A|P1 B|P1 C|P1 Start|#P2 Up|P2 Down|P2 Left|P2 Right|P2 A|P2 B|P2 C|P2 Start|
+                %s
+                [/Input]
+                """.formatted(String.join("\n", rows))));
+
+        assertEquals(rows.length, movie.getFrameCount());
+        assertSame(movie.getFrame(0).rawLine(), movie.getFrame(1).rawLine());
+        for (int i = 0; i < rows.length; i++) {
+            var frame = movie.getFrame(i);
+            assertEquals(i, frame.frameIndex());
+            assertEquals(rows[i], frame.rawLine());
+            assertEquals(AbstractPlayableSprite.INPUT_LEFT, frame.p1InputMask());
+            assertEquals(AbstractPlayableSprite.INPUT_RIGHT, frame.p2InputMask());
+            assertEquals(i >= 3 && i <= 6, frame.p2StartPressed());
+            assertEquals(i == 4 || i == 5 ? Bk2SystemAction.RESET : Bk2SystemAction.NONE,
+                    Bk2SystemActions.at(movie, i));
+        }
     }
 
     @Test

@@ -88,6 +88,11 @@ public final class CrossGameFeatureInternalAccess {
     public static java.util.Map<Character, CharacterPresentation.Image> nameFont(CrossGameFeatureProvider donation)
             throws java.io.IOException { return donation.donorNameFont(); }
 
+    /** Uses the selected sprite source. Sheets without their own Super presentation return null. */
+    public static com.openggf.game.internal.DonorSuperSonicArt.Presentation superSonicArt(AbstractPlayableSprite player) {
+        return player.currentCrossGameFeatures().superSonicArt();
+    }
+
     public static com.openggf.level.Pattern[] loadLifeArt(CrossGameFeatureProvider donation, String character)
             throws java.io.IOException {
         return donation.loadLifeArt(character);

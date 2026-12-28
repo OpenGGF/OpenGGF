@@ -4,6 +4,7 @@ import com.openggf.platform.HexBytes;
 import com.openggf.serialization.EngineMappers;
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
+import com.openggf.game.internal.DonorSuperSonicArt;
 import com.openggf.game.internal.TeamPreview;
 import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.sonic2.slotmachine.CNZPrizeSoundState;
@@ -963,7 +964,13 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         }
     }
 
-    private static final class Sonic2CrossGameDonorProvider implements CrossGameDonorProvider, com.openggf.game.internal.DonorLifeArt {
+    private static final class Sonic2CrossGameDonorProvider implements CrossGameDonorProvider,
+            com.openggf.game.internal.DonorLifeArt, DonorSuperSonicArt {
+        @Override
+        public DonorSuperSonicArt.Presentation loadSuperSonicArt(RomByteReader reader) {
+            return Sonic2SuperStateController.loadPresentation(reader);
+        }
+
         @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
                 throws java.io.IOException { return Sonic2CharacterFont.title(rom); }
         @Override public int lifeArtAddress(RomByteReader reader, String character) {

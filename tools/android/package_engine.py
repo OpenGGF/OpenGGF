@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_STORED, ZipFile
 
 from common import HERE, JAR, OUTPUT, ROOT, java_source, jdk, tool
 
@@ -173,7 +173,9 @@ def merge(classes, libraries, destination, *, with_example_mods=False):
             output.writestr(name, data)
             seen.add(name)
 
-    with ZipFile(destination, "w", ZIP_DEFLATED) as output:
+    # Rewrite consumes this temporary archive immediately. Only the final
+    # indexed engine JAR needs to pay for compression.
+    with ZipFile(destination, "w", ZIP_STORED) as output:
         for path in sorted(classes.rglob("*")):
             if path.is_file():
                 add(path.relative_to(classes).as_posix(), path.read_bytes())
@@ -226,6 +228,7 @@ def package_engine(build_dir, *, with_example_mods=False):
         merge(classes, libraries, work / "merged.jar", with_example_mods=with_example_mods)
         java_source("Rewrite.java", [tool("asm.jar"), tool("asm-commons.jar")], work / "merged.jar",
                     work / "helper", work / "engine.jar")
+        (work / "merged.jar").unlink()  # Release the larger input before writing the indexed JAR.
         subprocess.run([jdk("javac"), "-proc:none", "--release", "17", "-cp", str(work / "engine.jar"),
                         "-d", str(work / "jackson"), str(HERE / "jackson/JDK14Util$RecordAccessor.java")],
                        check=True)

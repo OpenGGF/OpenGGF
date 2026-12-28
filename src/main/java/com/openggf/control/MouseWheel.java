@@ -10,6 +10,7 @@ package com.openggf.control;
 public final class MouseWheel {
     private final InputHandler owner;
     private double accumulated;
+    private boolean moved;
 
     MouseWheel(InputHandler owner) {
         this.owner = owner;
@@ -24,6 +25,7 @@ public final class MouseWheel {
     public void scroll(double yOffset) {
         if (owner.exclusiveHeldInput != null) return;
         owner.noteMouseInput();
+        moved |= yOffset != 0;
         accumulated += yOffset;
     }
 
@@ -32,8 +34,14 @@ public final class MouseWheel {
         return owner.exclusiveHeldInput == null ? (int) accumulated : 0;
     }
 
+    boolean movedThisPass() { return moved; }
+
+    /** A gesture claimed by the screensaver must not leave a fractional notch behind. */
+    void discard() { accumulated = 0; }
+
     /** Retires this pass's whole notches, keeping any fractional remainder from smooth-scrolling devices. */
     void endPass() {
+        moved = false;
         accumulated -= (int) accumulated;
     }
 }

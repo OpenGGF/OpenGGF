@@ -1110,7 +1110,18 @@ public class SidekickCpuController {
      * reset.
      */
     private void initializeLevelStartSidekickPlacementIfNeeded() {
-        if (levelStartLeaderHistoryPrefillPending) {
+        if (sidekickCount > 1 && leader.isCpuControlled()) {
+            // Only the first follower has a native placement and prefill.
+            // Applying the spawn offset to each successive CPU leader can
+            // put the tail left of zero, which the unsigned level bounds
+            // then clamp to the far end of the new act. Use the same spawn
+            // anchor for the whole team, keeping the chain for normal play.
+            var main = getRootLeader();
+            resetLevelStartFollower(
+                    levelStartLeaderCentreX != Integer.MIN_VALUE ? levelStartLeaderCentreX : main.getCentreX(),
+                    levelStartLeaderCentreY != Integer.MIN_VALUE ? levelStartLeaderCentreY : main.getCentreY());
+            leader.resetPositionAndStatTableHistory();
+        } else if (levelStartLeaderHistoryPrefillPending) {
             levelStartLeaderHistoryPrefillPending = false;
             applyLevelStartSidekickPlacement(false, true);
         } else if (bootstrapPreludePlacementApplied) {

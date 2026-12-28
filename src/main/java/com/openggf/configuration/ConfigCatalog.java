@@ -74,6 +74,8 @@ public final class ConfigCatalog {
         put(DISPLAY_SPRITE_SCANLINE_LIMIT, of("display", "spriteScanlineLimit", BOOL,
                 "Enforce native sprite-table capacity and per-scanline count and pixel-width limits; "
                 + "disabling retains explicit sprite masks"));
+        put(DISPLAY_HUB_SCREENSAVER, of("display", "hubScreensaver", BOOL,
+                "Show the OpenGGF screensaver after one minute without input on the games shelf"));
         put(DISPLAY_WINDOW_AUTOSIZE, of("display", "windowAutosize", BOOL,
                 "Derive the window size from the aspect preset at the 2x baseline"));
         put(DISPLAY_SHADER_LIBRARY_ROOT, of("display", "shaderLibraryRoot", STRING,

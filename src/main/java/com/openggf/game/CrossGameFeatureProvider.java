@@ -752,6 +752,11 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         return art.nameFont(romManager().getSecondaryRom(donorGameId.code()));
     }
 
+    com.openggf.game.internal.DonorSuperSonicArt.Presentation superSonicArt() {
+        return donorProvider instanceof com.openggf.game.internal.DonorSuperSonicArt art
+                ? art.loadSuperSonicArt(donorReader) : null;
+    }
+
     boolean hasLifeArt() {
         return donorProvider instanceof com.openggf.game.internal.DonorLifeArt;
     }
