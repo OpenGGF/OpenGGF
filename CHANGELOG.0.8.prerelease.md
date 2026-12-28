@@ -190,6 +190,9 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Infinite Sonic** shows the game-over menu again when you die. You can
+  restart the run or return to the title screen.
+
 - **The OpenGGF Marketplace** is open. **Mods → Discover** shows our mods with
   covers and descriptions, and gets, updates and removes them on Windows,
   macOS, Linux, Java and Android. Every mod there is made and signed by us,
