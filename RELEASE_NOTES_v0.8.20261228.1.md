@@ -19,8 +19,10 @@ Android 10 to 14 can prepare the games in advance, so slower phones and tablets 
 better from the first minute. OpenGGF asks once and installs itself again to do it.
 
 Sonic 1's special stages have their birds, clouds and fish back. Rocks and spikes no
-longer turn invisible with a big team when the original sprite limits are on. The
-[changelog](CHANGELOG.0.8.md) describes the other fixes in all four games.
+longer turn invisible with a big team when the original sprite limits are on. Sonic 1
+and Sonic 2 saves now show CLEAR when you finish the game; if yours is stuck on the
+last zone, beat its boss once more. The [changelog](CHANGELOG.0.8.md) describes the
+other fixes in all four games.
 
 Thank you to Abdouxgo, EnGamer113, MILES, Ralsei peluche, SYM and Wafi for the reports
 behind this update.

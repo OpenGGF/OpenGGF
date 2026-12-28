@@ -42,12 +42,27 @@ need no changes.
 - **Playable mods** now have their own cards. Start Tractor Factor or
   Eggman’s Sky directly, or pick a Sonic game to play it as usual. Open
   **All cards** with L or the right bumper and pin the ones you play most.
-  **Show card** in a mod’s details takes you to it. Thanks to MILES and
+  **Show card** in a mod’s details takes you to it. Pressing M on a mod’s
+  card lists the mods for its base game. Thanks to MILES and
   Ralsei peluche, who switched a mod on and couldn’t find where to play it.
   Character mods and mutators still apply to the original games.
 
 ## Gameplay and presentation
 
+- **Sonic 1 and Sonic 2 saves** now show CLEAR when you finish the game.
+  Open the slot again to choose a zone. If your save is already on Final
+  Zone or Death Egg, beat the boss there to earn the clear.
+- **Super Sonic and Super Tails** now land on the plane at the end of
+  Wing Fortress with Sonic 3 & Knuckles moves. In Sonic 2’s seven-emerald
+  ending, Super Sonic flies alongside the plane instead of standing in
+  mid-air. Thanks to MILES for reporting all three problems.
+- **Sonic CD’s Sonic** holds on to bars and vines in Sonic 3 & Knuckles and
+  uses his Tidal Tempest colours underwater. In Sonic 1, charging a Spin Dash
+  against a monitor keeps Sonic curled up and releasing it breaks the monitor.
+  Thanks to Wafi.
+- **Sonic 2** shows the SEGA logo and title screen in full colour again
+  after a demo. The screen could stay dark through the next two-player
+  demo as well.
 - **Hub music** now loops the Special Stage in Sonic 1, Options in Sonic 2,
   Data Select in Sonic 3 & Knuckles and D.A. Garden in Sonic CD. Data Select
   follows your soundtrack choice in Game Setup.
@@ -68,7 +83,7 @@ need no changes.
   phones and tablets run them faster from the first minute. Android 15 and
   later do this by themselves. On Android 10 to 14, OpenGGF offers to install
   itself again once. If you choose **Not now**, you can find it later under
-  **Advanced → Speed up this device**. Thanks to Ralsei peluche for the
+  **More → Advanced → Speed up this device**. Thanks to Ralsei peluche for the
   performance reports.
 - **Hold View** (Back, Share or Select) on any controller for one second
   to return to the games shelf, just like holding Escape. Pressing another
