@@ -3,8 +3,9 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import signal
 import selectors
+import shlex
+import signal
 import sys
 import tempfile
 import subprocess
@@ -114,8 +115,11 @@ import fcntl, json, os, subprocess, sys
 from pathlib import Path
 boundary = sys.argv.index('--')
 options = sys.argv[1:boundary]
-assert '--exclusive' in options and '--java-cores' not in options
-for name, expected in [('--cores','2'), ('--mem','1G'), ('--est','2s')]:
+stage = options[options.index('--label')+1].removeprefix('runtime-performance-')
+assert ('--exclusive' in options) == (stage == 'measurement')
+assert '--java-cores' not in options
+estimate = {'prepare': '3s', 'measurement': '2s', 'analyse': '4s'}[stage]
+for name, expected in [('--cores','2'), ('--mem','1G'), ('--est',estimate)]:
     assert options[options.index(name)+1] == expected
 with open('.git/maven-worktree.lock') as tree:
     try: fcntl.flock(tree,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -125,7 +129,7 @@ with open('.git/maven-build-intent.lock', 'a+') as intent:
     fcntl.flock(intent,fcntl.LOCK_EX|fcntl.LOCK_NB)
 with open('admission', 'a+') as lease:
     fcntl.flock(lease,fcntl.LOCK_EX)
-    lease.write('queued\\n')
+    lease.write(stage+'\\n')
     lease.flush()
     os.environ['AGENT_RUN_LEASE_FD'] = str(lease.fileno())
     raise SystemExit(subprocess.call(sys.argv[boundary+1:], pass_fds=(lease.fileno(),), start_new_session=True))
@@ -137,7 +141,7 @@ with open('admission', 'a+') as lease:
     def git(self, *args):
         subprocess.run(['git', *args], cwd=self.root, check=True, capture_output=True)
 
-    def start(self, payload='pass'):
+    def start(self, payload='pass', *options):
         script = f"""
 import sys
 sys.path.insert(0, {str(Path(__file__).resolve().parent)!r})
@@ -147,7 +151,7 @@ raise SystemExit(module.main())
 """
         proc = subprocess.Popen([sys.executable, '-Bu', '-c', script, '--audit-report', str(self.audit),
                                  '--cores', '2', '--mem', '1G', '--estimate-seconds', '1.3',
-                                 '--', sys.executable, '-c', payload],
+                                 *options, '--', sys.executable, '-c', payload],
                                 cwd=self.root, env=self.env, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True)
         self.addCleanup(self.stop, proc)
@@ -202,7 +206,66 @@ raise SystemExit(7)
         self.assertEqual(7, report['exit_code'])
         self.assertTrue(report['exclusive_test_lease'])
         self.assertTrue(report['exclusive_build_activity_lease'])
-        self.assertEqual(['queued'], (self.root / 'admission').read_text().splitlines())
+        self.assertEqual(['measurement'], (self.root / 'admission').read_text().splitlines())
+
+    def test_shared_work_brackets_only_a_successful_measurement(self):
+        # Quoted arguments survive without invoking a shell. Shared work
+        # must have its own lease and no exclusive activity lock.
+        shared = """
+import fcntl, os, sys
+from pathlib import Path
+os.fstat(int(os.environ['AGENT_RUN_LEASE_FD']))
+with open('.git/maven-build-activity.lock', 'a+') as lock:
+    fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+Path(sys.argv[1]).write_text(str(Path('audit.json').exists()))
+"""
+        proc = self.start("from pathlib import Path; assert Path('setup done').read_text() == 'False'",
+                          '--prepare', '3', shlex.join([sys.executable, '-c', shared, 'setup done']),
+                          '--analyse', '4', shlex.join([sys.executable, '-c', shared, 'report done']))
+        output, _ = proc.communicate(timeout=10)
+        self.assertEqual(0, proc.returncode, output)
+        self.assertEqual(['prepare', 'measurement', 'analyse'], (self.root / 'admission').read_text().splitlines())
+        self.assertEqual('True', (self.root / 'report done').read_text())
+
+    def test_first_failed_stage_stops_admission_and_preserves_timing_verdict(self):
+        for failed in ('prepare', 'measurement', 'analyse'):
+            with self.subTest(failed=failed):
+                def payload(stage):
+                    return 'raise SystemExit(9)' if stage == failed else 'pass'
+
+                proc = self.start(payload('measurement'),
+                                  '--prepare', '3', shlex.join([sys.executable, '-c', payload('prepare')]),
+                                  '--analyse', '4', shlex.join([sys.executable, '-c', payload('analyse')]))
+                output, _ = proc.communicate(timeout=10)
+                self.assertEqual(9, proc.returncode, output)
+                stages = ['prepare', 'measurement', 'analyse']
+                self.assertEqual(stages[:stages.index(failed) + 1], (self.root / 'admission').read_text().splitlines())
+                (self.root / 'admission').write_text('')
+                if failed == 'prepare':
+                    self.assertFalse(self.audit.exists())
+                else:
+                    self.assertEqual(9 if failed == 'measurement' else 0, json.loads(self.audit.read_text())['exit_code'])
+
+    def test_invalid_analysis_stops_before_preparation(self):
+        for seconds, command in [('0', 'pass'), ('4', ' '), ('4', '"'), ('4', 'agent-run -- true'),
+                                 ('4', 'python3 tools/testing/maven_queue.py test')]:
+            with self.subTest(command=command):
+                proc = self.start('pass', '--prepare', '3', 'true', '--analyse', seconds, command)
+                output, _ = proc.communicate(timeout=10)
+                self.assertEqual(2, proc.returncode, output)
+                self.assertFalse((self.root / 'admission').exists())
+
+    def test_short_measurement_wakes_on_exit_between_guard_samples(self):
+        # A half-second sleep after the last sample held both exclusive
+        # leases unnecessarily. Exercise a real child without a timing bound.
+        with (self.root / 'lease').open('w') as lease:
+            os.set_inheritable(lease.fileno(), True)
+            with patch.dict(os.environ, AGENT_RUN_LEASE_FD=str(lease.fileno())), \
+                    patch.object(module, 'time', wraps=module.time) as clock, \
+                    patch.object(module, 'interfering_processes', return_value=[]):
+                self.assertEqual(0, module.measure(self.root, self.root, self.audit, sys.executable,
+                                                   '-c', 'import time; time.sleep(.025)'))
+                clock.sleep.assert_not_called()
 
     def test_interference_rejects_batch_and_reaps_owned_leader(self):
         proc = self.start("from pathlib import Path; import time; Path('interference').touch(); time.sleep(30)")

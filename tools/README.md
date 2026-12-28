@@ -506,6 +506,19 @@ of the 2026-11-29 frame-deadline probe kit.
   [Run and interpret the matrix](../docs/architecture/validation/performance/2026-12-20-android-frame-pacing.md#repeat-the-clock-comparison)
   (Android slowdown investigation, 2026-12-20).
 - [Isolated measurements](performance/run_isolated.py) run a prebuilt Linux batch under `agent-run --exclusive`. The launcher locks its own worktree before admission and drains active builds after admission. Idle peer worktrees remain available. It writes an audit and rejects interference detected through `/proc`. Run it directly, outside another allocation. Size the reservation with `--cores`, `--mem` and `--estimate-seconds`.
+
+  Put compilation in the [Maven queue](testing/README.md#build-only-maven-execution-and-queued-tests) first. For a prebuilt measurement, `--prepare` and `--analyse` each take an estimate in whole seconds and one quoted command. Each runs under its own shared reservation with the same CPU and memory budget. For example, from the worktree root with the level sweep classpath ready and a fresh output directory, run
+
+  ```bash
+  mkdir -p target/perf-sweep
+  python3 tools/performance/run_isolated.py --audit-report target/perf-sweep/audit.json \
+    --cores 4 --mem 4G --estimate-seconds 180 \
+    --prepare 10 'jfr configure --input profile jdk.ExecutionSample#period=1ms jdk.NativeMethodSample#period=1ms --output target/perf-sweep/hitch.jfc' \
+    --analyse 20 'python3 tools/performance/level_sweep.py summarise --out target/perf-sweep' \
+    -- python3 tools/performance/level_sweep.py run --out target/perf-sweep --jfr --only '^s1-ghz1$'
+  ```
+
+  The worktree stays locked across all three stages. Use direct commands only, without a nested scheduler or build queue. The launcher splits quoted arguments without a shell and stops on the first nonzero exit. The audit covers only the measurement. Check the sweep log and CSV for the requested case before using the summary. Use a fresh output directory for each new measurement as the sweep resumes existing files.
 - [Level update windows](performance/level_window.py) compare app swap intervals across live host recordings. Run `python3 tools/performance/level_window.py --first 1100 --last 1237 before.csv after.csv` on complete iteration logs from boot. Origin is the [Android title-card investigation](../docs/architecture/validation/performance/2026-12-21-android-title-card.md).
 - `tools/performance/MultiplayerJfrSummary.java`: streams real multiplayer JFR recordings into bounded component/thread attribution, with explicit traffic/capture windows, separate Java/native samples, estimated allocation weights and thresholded socket observations (2026-10-21 Time Attack capacity investigation). Compile before acquiring a measurement lease; run the prebuilt summary class with a bounded heap.
 
