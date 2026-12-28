@@ -137,7 +137,7 @@ public class MasterTitleScreen {
     }
 
     static String localizedDisplayName(MasterTitleEntry entry) {
-        if (entry instanceof MasterTitleEntry.Suspended suspended) return localizedDisplayName(suspended.game());
+        if (entry instanceof MasterTitleEntry.Suspended suspended) return localizedDisplayName(suspended.labelSource());
         if (entry instanceof MasterTitleEntry.Stock stock) return stock.game().localizedDisplayName();
         if (entry instanceof MasterTitleEntry.Hosted hosted && hosted.game() == GameId.SCD) {
             return UiMessages.text("settings.value.scd");
@@ -146,7 +146,7 @@ public class MasterTitleScreen {
     }
 
     static String localizedMenuLabel(MasterTitleEntry entry) {
-        if (entry instanceof MasterTitleEntry.Suspended suspended) return localizedMenuLabel(suspended.game());
+        if (entry instanceof MasterTitleEntry.Suspended suspended) return localizedMenuLabel(suspended.labelSource());
         if (entry instanceof MasterTitleEntry.Stock stock) return stock.game().localizedMenuLabel();
         if (entry instanceof MasterTitleEntry.Hosted hosted && hosted.game() == GameId.SCD) {
             return UiMessages.text("settings.value.scd");
@@ -1829,7 +1829,7 @@ public class MasterTitleScreen {
             return;
         }
         if (endPrompt) {
-            drawChoicePrompt(UiMessages.text("hub.end_game_question", java.util.Map.of("game", localizedMenuLabel(suspended))),
+            drawChoicePrompt(endGameQuestion(),
                     endPromptDetail, new String[] { UiMessages.text("hub.ui.keep_it_paused"), UiMessages.text("hub.ui.end_game") }, endSelected, UiMessages.text("hub.ui.back_caps"));
             return;
         }
@@ -3681,6 +3681,10 @@ public class MasterTitleScreen {
         } else if (navigation.accept()) {
             confirmEndPrompt();
         }
+    }
+
+    String endGameQuestion() {
+        return UiMessages.text("hub.end_game_question", java.util.Map.of("game", localizedMenuLabel(suspended)));
     }
 
     private void confirmEndPrompt() {

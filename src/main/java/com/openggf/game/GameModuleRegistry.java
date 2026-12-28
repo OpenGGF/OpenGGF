@@ -129,17 +129,17 @@ public final class GameModuleRegistry {
         return switch (java.util.Objects.requireNonNull(gameId, "gameId")) {
             case S1 -> new StockMenuAudio(new com.openggf.game.sonic1.audio.Sonic1AudioProfile(),
                     com.openggf.game.sonic1.audio.Sonic1AudioRules.RULES,
-                    com.openggf.game.sonic1.audio.Sonic1Music.TITLE.id);
+                    com.openggf.game.sonic1.audio.Sonic1Music.SPECIAL_STAGE.id);
             case S2 -> new StockMenuAudio(new com.openggf.game.sonic2.audio.Sonic2AudioProfile(),
                     com.openggf.game.sonic2.audio.Sonic2AudioRules.RULES,
-                    com.openggf.game.sonic2.audio.Sonic2Music.TITLE.id);
+                    com.openggf.game.sonic2.audio.Sonic2Music.OPTIONS.id);
             case S3K -> new StockMenuAudio(LaunchProfileStore.usesSonic3Music(gameId.code(), config)
                     ? com.openggf.game.sonic3k.audio.Sonic3kAudioProfile.withSonic3Music()
                     : new com.openggf.game.sonic3k.audio.Sonic3kAudioProfile(),
                     com.openggf.game.sonic3k.audio.Sonic3kAudioRules.RULES,
-                    com.openggf.game.sonic3k.audio.Sonic3kMusic.TITLE.id);
+                    com.openggf.game.sonic3k.audio.Sonic3kMusic.DATA_SELECT.id);
             case SCD -> throw new IllegalArgumentException("Hosted media owns its menu audio source");
-            case STANDALONE -> throw new IllegalArgumentException("Standalone has no stock title theme");
+            case STANDALONE -> throw new IllegalArgumentException("Standalone has no stock menu music");
         };
     }
 
@@ -154,7 +154,7 @@ public final class GameModuleRegistry {
         };
     }
 
-    record StockMenuAudio(com.openggf.audio.GameAudioProfile profile, com.openggf.audio.AudioRules rules, int titleMusicId) { }
+    record StockMenuAudio(com.openggf.audio.GameAudioProfile profile, com.openggf.audio.AudioRules rules, int musicId) { }
 
     /**
      * Returns the bootstrap default module without consulting session state.

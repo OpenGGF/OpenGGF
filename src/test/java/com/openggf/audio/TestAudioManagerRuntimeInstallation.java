@@ -299,6 +299,28 @@ class TestAudioManagerRuntimeInstallation {
     }
 
     @Test
+    void speakerInstalledAfterAnEarlyFrameIsOwnedByTheLiveProducer() {
+        AudioManager audio = AudioManager.getInstance();
+        CountingSinkBackend backend = new CountingSinkBackend();
+        audio.setBackend(backend);
+        var scene = new com.openggf.audio.presentation.ScenePcmSource() {
+            @Override public void render(short[] target, int stereoFrames) { }
+            @Override public void onSpeakerFailure() { throw new AssertionError("Speaker attached successfully"); }
+        };
+        for (int visit = 0; visit < 6; visit++) {
+            audio.resetState();
+            audio.presentFrame(PresentationMode.FORWARD);
+            audio.setScenePcmSource(scene);
+            audio.ensurePresentationSink();
+            audio.presentFrame(PresentationMode.FORWARD);
+        }
+        audio.resetState();
+        assertEquals(7, backend.sinkCreates);
+        assertEquals(backend.sinkCreates, backend.closedSinks);
+        assertEquals(6, backend.acceptedFrames);
+    }
+
+    @Test
     void failedDeviceInitializationInstallsNoDeviceSink() throws Exception {
         AudioManager audio = AudioManager.getInstance();
         audio.resetState();

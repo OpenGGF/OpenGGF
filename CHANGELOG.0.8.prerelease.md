@@ -6,6 +6,14 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Hub music** now loops the Special Stage in Sonic 1, Options in Sonic 2,
+  Data Select in Sonic 3 & Knuckles and D.A. Garden in Sonic CD. Data Select
+  follows your soundtrack choice in Game Setup.
+- **Switching games** no longer leaves an unused sound output open if the
+  first frame plays before the speakers are ready.
+- **Paused mods** keep their name on the hub card and when you’re asked
+  whether to end the game.
+
 - **Hub music on Android** now plays when you turn it on in Settings.
   It comes back when you return to OpenGGF from another app. If you unplug
   your headphones, the music stops until you select another game or launch one.
