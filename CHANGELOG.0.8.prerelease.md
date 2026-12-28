@@ -38,6 +38,10 @@ under the matching area heading; see the
   gold as he flies alongside the Tornado in the ending. Thanks, MILES!
 - **Flying Battery Act 2** no longer shows scraps of the airship above the
   star post to the right of the laser fight on very wide screens.
+- **Flying Battery 2** now returns from the last star post’s Bonus Stage
+  without crashing. **Marble Garden 2** also keeps running at the lower
+  star post near the boss with Native widescreen drawing. Thanks to MILES
+  for the Lava Reef report that led us to both.
 - **Sandopolis** now plays the golem’s music when invincibility wears
   off during the fight. The same goes for Super Sonic running out of
   rings. Borrowed Super forms in Sonic 1 and Sonic CD leave the boss
