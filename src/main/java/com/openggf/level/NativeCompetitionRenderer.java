@@ -5,6 +5,8 @@ import com.openggf.game.rewind.snapshot.CameraSnapshot;
 import com.openggf.game.internal.RetainedPlaneDescriptorSource;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
+import com.openggf.platform.gl.GlesState;
 import com.openggf.graphics.GraphicsProjectionAccess;
 import com.openggf.graphics.RenderProjection;
 import com.openggf.graphics.SpritePresentation;
@@ -57,6 +59,7 @@ public final class NativeCompetitionRenderer implements AutoCloseable {
         this.height = height;
     }
     private FboHelper.FboHandle scratch;
+    private int stencil;
     private boolean drawing;
     private RenderProjection projection() { return new RenderProjection() {
         private final float[] matrix = OrthoMatrix.ortho2D(0, WIDTH, 0, height);
@@ -114,12 +117,14 @@ public final class NativeCompetitionRenderer implements AutoCloseable {
                 glClearColor(((backdropRgb >>> 16) & 255) / 255f,
                         ((backdropRgb >>> 8) & 255) / 255f, (backdropRgb & 255) / 255f, 1);
                 glClear(GL_COLOR_BUFFER_BIT);
-                level.spritePresentationRenderer().withNativeCompetitionView(view, () ->
+                Runnable drawView = () -> level.spritePresentationRenderer().withNativeCompetitionView(view, () ->
                         graphics.executeCapturedCommands(() -> {
                             level.drawWithRenderOptions(context.getSpriteManager(), LevelManager.LevelRenderOptions.tilesOnly());
                             SpritePresentationRenderer.drawNative(graphics, view.sprites(), view.camera().x(),
                                     view.foregroundVScroll(), layer -> true);
                         }, view.camera().x(), view.foregroundVScroll(), WIDTH, height));
+                if (stencil != 0) GraphicsSceneInternalAccess.withOwnedStencil(graphics, scratch.fboId(), drawView);
+                else drawView.run();
                 // Offscreen terrain passes own their whole FBO. Clip only the
                 // completed view, so a split never truncates priority/BG scratch work.
                 glBindFramebuffer(GL_READ_FRAMEBUFFER, scratch.fboId());
@@ -150,9 +155,32 @@ public final class NativeCompetitionRenderer implements AutoCloseable {
         try {
             scratch = FboHelper.createColorOnly(WIDTH, height, GL_CLAMP_TO_EDGE);
             if (scratch == null) throw new IllegalStateException("Cannot create native view framebuffer");
+            if (driver() instanceof GlesState) attachStencil();
         } finally {
             glActiveTexture(active);
             glBindTexture(GL_TEXTURE_2D, texture);
+        }
+    }
+
+    // The two views reuse the same private target. Attach coverage once instead
+    // of inspecting, attaching and detaching a foreign stencil on every view.
+    private void attachStencil() {
+        int previous = glGetInteger(GL_RENDERBUFFER_BINDING);
+        int draw = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
+        try {
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, scratch.fboId());
+            stencil = glGenRenderbuffers();
+            glBindRenderbuffer(GL_RENDERBUFFER, stencil);
+            glRenderbufferStorage(GL_RENDERBUFFER, GL_STENCIL_INDEX8, WIDTH, height);
+            glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_RENDERBUFFER, stencil);
+            if (glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+                glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_RENDERBUFFER, 0);
+                glDeleteRenderbuffers(stencil);
+                stencil = 0;
+            }
+        } finally {
+            glBindRenderbuffer(GL_RENDERBUFFER, previous);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw);
         }
     }
 
@@ -164,6 +192,8 @@ public final class NativeCompetitionRenderer implements AutoCloseable {
 
     @Override public void close() {
         if (drawing) throw new IllegalStateException("Cannot close an active native view");
+        if (stencil != 0) glDeleteRenderbuffers(stencil);
+        stencil = 0;
         FboHelper.destroy(scratch);
         scratch = null;
     }

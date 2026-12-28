@@ -20,7 +20,7 @@ public final class GlesState implements GlDriver {
     private final UniformValues uniforms = new UniformValues();
     private int program = UNKNOWN, array = UNKNOWN, buffer = UNKNOWN, unit = UNKNOWN;
     private int boundProgram = UNKNOWN, boundArray = UNKNOWN, boundBuffer = UNKNOWN, boundUnit = UNKNOWN;
-    private int read = UNKNOWN, draw = UNKNOWN;
+    private int read = UNKNOWN, draw = UNKNOWN, maxTextureSize;
     private final int[] textures = new int[16];
     private final Attribute[] attributes = new Attribute[128];
 
@@ -294,6 +294,9 @@ public final class GlesState implements GlDriver {
         }
         if (pname == GL_STENCIL_CLEAR_VALUE && stencilClear.known) return stencilClear.x;
         switch (pname) {
+            case GL_MAX_TEXTURE_SIZE:
+                if (maxTextureSize == 0) maxTextureSize = gl.glGetInteger(pname);
+                return maxTextureSize;
             case GL_DRAW_FRAMEBUFFER_BINDING:
                 if (draw == UNKNOWN) draw = gl.glGetInteger(pname);
                 return draw;
@@ -311,6 +314,9 @@ public final class GlesState implements GlDriver {
                 break;
             case GL_ACTIVE_TEXTURE:
                 if (unit != UNKNOWN) return unit;
+                break;
+            case GL_SAMPLER_BINDING:
+                selectUnit();
                 break;
             case GL_TEXTURE_BINDING_2D:
                 int i = slot();
@@ -422,8 +428,10 @@ public final class GlesState implements GlDriver {
     }
 
     @Override public void glDeleteFramebuffers(int framebuffer) {
-        if (read == framebuffer) read = 0;
-        if (draw == framebuffer) draw = 0;
+        // A read-only binding can survive deletion on some drivers. Query
+        // each affected target once the next time it is observed.
+        if (read == framebuffer) read = UNKNOWN;
+        if (draw == framebuffer) draw = UNKNOWN;
         gl.glDeleteFramebuffers(framebuffer);
     }
 

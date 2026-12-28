@@ -705,7 +705,8 @@ public class BackgroundRenderer {
         parallaxShader.setNoHScroll(noHScroll);
         parallaxShader.setUsePerLineVScroll(usePerLineVScroll);
         parallaxShader.setUsePerColumnVScroll(usePerColumnVScroll);
-        parallaxShader.setShimmerParams(shimmerFrameCounter, shimmerStyle, shimmerWaterlineScreenY);
+        parallaxShader.setShimmerParams(base == 0 || shimmerStyle != 0 ? shimmerFrameCounter : 0,
+                shimmerStyle, shimmerWaterlineScreenY);
 
         // Bind textures
         glActiveTexture(GL_TEXTURE0 + base);

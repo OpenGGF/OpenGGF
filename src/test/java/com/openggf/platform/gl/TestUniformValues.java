@@ -29,4 +29,16 @@ class TestUniformValues {
         uniforms.use(1);
         assertTrue(uniforms.changed(Integer.MAX_VALUE, 0));
     }
+
+    @Test void matrixWritesSnapshotTheCallerArrayAndRespectRelink() {
+        var uniforms = new UniformValues();
+        float[] projection = new float[16];
+        uniforms.use(5);
+        assertTrue(uniforms.matrixChanged(3, false, projection));
+        projection[0] = 1;
+        assertTrue(uniforms.matrixChanged(3, false, projection));
+        assertFalse(uniforms.matrixChanged(3, false, projection.clone()));
+        uniforms.invalidate();
+        assertTrue(uniforms.matrixChanged(3, false, projection));
+    }
 }

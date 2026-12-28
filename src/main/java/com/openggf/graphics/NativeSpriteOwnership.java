@@ -98,7 +98,9 @@ final class NativeSpriteOwnership implements AutoCloseable {
             begin = (x, y, width, height) -> {
                 if (graphics.nativeSpriteOwnershipActive()) throw new IllegalStateException("Native sprite scope already executing");
                 if (graphics.getSpritePriorityShaderProgram() == null) throw new IllegalStateException("Native sprite priority shader unavailable");
-                scope = open(graphics, layered, graphics.ownedSceneViewport());
+                int[] viewport = graphics.ownedSceneViewport();
+                if (viewport == null) viewport = graphics.nativeSpriteScratch().ownedTargetViewport();
+                scope = open(graphics, layered, viewport);
                 activate.accept(scope);
             };
         }

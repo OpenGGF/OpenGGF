@@ -13,6 +13,11 @@ public final class GraphicsSceneInternalAccess {
         graphics.noteLevelViewport(viewport, foreignTarget);
     }
 
+    /** The target must have a private, disposable 8-bit stencil attachment. */
+    public static void withOwnedStencil(GraphicsManager graphics, int target, Runnable draw) {
+        graphics.nativeSpriteScratch().withOwnedStencil(target, draw);
+    }
+
     public static void flushHostScene(GraphicsManager graphics) {
         graphics.flushHostScene();
     }

@@ -950,7 +950,10 @@ public class TilemapGpuRenderer {
         plane.setClipHorizontal(clipHorizontal);
         plane.setPriorityPass(priorityPass);
         plane.setMaskOutput(maskOutput);
-        plane.setWaterSplit(useUnderwaterPalette, waterlineScreenY);
+        // The stock fragment shader ignores the line on dry passes. Keep it
+        // stable when switching between colour and mask targets.
+        plane.setWaterSplit(useUnderwaterPalette,
+                backgroundShader == null || useUnderwaterPalette ? waterlineScreenY : 0);
         plane.setPerLineScroll(perLineScroll);
         plane.setVdpWrapWidth(perLineScroll ? perLineVdpWrapWidth : 0.0f);
         plane.setVdpWrapHeight(layer == Layer.BACKGROUND ? bgVdpWrapHeight : 0.0f);
@@ -971,7 +974,8 @@ public class TilemapGpuRenderer {
         if (perLineScroll) {
             plane.setScreenHeight(perLineScreenHeight);
         }
-        plane.setShimmerParams(shimmerFrameCounter, shimmerStyle);
+        boolean shimmer = shimmerStyle != 0 || (backgroundProjection != null && backgroundProjection.shimmerStyle() != 0);
+        plane.setShimmerParams(backgroundShader == null || shimmer ? shimmerFrameCounter : 0, shimmerStyle);
 
         PatternAtlas atlas = atlasSource.get();
         int secondPage = atlas != null && atlas.getTextureId() == atlasTextureId ? atlas.getTextureId(1) : 0;

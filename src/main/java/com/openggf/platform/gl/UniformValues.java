@@ -32,7 +32,7 @@ final class UniformValues {
 
     boolean changed(int location, int a, int b, int c, int d) {
         if (location == -1) return false;
-        if (current <= 0) return true;
+        if (current == 0) return true;
         int slot = (current * 73 + location) & (SLOTS - 1);
         int i = slot * 4;
         if (programs[slot] == current && locations[slot] == location
@@ -52,7 +52,7 @@ final class UniformValues {
         if (location == -1) return false;
         int slot = current & (matrices.length - 1);
         float[] matrix = matrices[slot];
-        if (current <= 0 || transpose || value.length != matrix.length) {
+        if (current == 0 || transpose || value.length != matrix.length) {
             Arrays.fill(matrixPrograms, 0);
             return true;
         }
