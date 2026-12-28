@@ -8,6 +8,9 @@ package com.openggf.camera;
 public final class CameraPresentationAccess {
     private CameraPresentationAccess() { }
 
+    /** A detached camera with the same simulation window, for a margin object's on-screen checks. */
+    public static Camera detachedCopy(Camera camera) { return camera.detachedCopy(); }
+
     /** True when the picture is wider than the simulation window (NATIVE draw mode). */
     public static boolean hasMargin(Camera camera) { return camera.hasPresentationMargin(); }
 

@@ -13,16 +13,27 @@ under the matching area heading; see the
   hit in the wind tunnel. Each one turns red and stays red, even when a
   partner hits it. You can also see the explosions when you beat Red Eye.
   Thanks to MILES for both reports.
+- **Lava Reef 2** no longer crashes when you leave a Bonus Stage at the boss
+  checkpoint with Native widescreen drawing. Thanks to MILES for the report.
 - **Sonic CD’s E key** now gives you all seven Time Stones when Debug tools
   are on. They count just like stones you’ve won: good futures, the good
   ending and Super Sonic if you’ve borrowed a character who can transform.
   It used to do nothing you could see or hear. Thanks to sonic52471 for the
   report.
+- **Sky Sanctuary Act 1** no longer has blue blocks across the clouds in
+  Native widescreen. Crouch beside Knuckles and face him after he’s
+  lowered the bridge and he’ll wave you on. The Death Egg stays behind
+  the tower as you run up it. If you’ve brought two partners, both now
+  run up with you. Thanks to MILES for the pictures.
 - **Sonic 3 & Knuckles in Native widescreen** keeps the sky behind
   Marble Garden’s second boss and centres the planet in Death Egg.
   Approaching the gravity pads in Death Egg Act 2 no longer crashes
   the game or leaves Boss Rush waiting for the fight to start.
   Thanks to MILES, whose Sandopolis report led us to check the other rooms.
+- **The Doomsday Zone** now shows the whole boss in widescreen. Parts
+  of the ship used to disappear, and later the robot’s arms and the
+  Master Emerald looked like they were floating on their own. Thanks
+  to MILES for the report!
 - **Sonic 2** — Collect all seven emeralds and Super Sonic now shimmers
   gold as he flies alongside the Tornado in the ending. Thanks, MILES!
 - **Flying Battery Act 2** no longer shows scraps of the airship above the
@@ -71,6 +82,13 @@ under the matching area heading; see the
   is version 0.1.3, which you can get from Discover.
 
 ## Android
+
+- Drawing a level sends fewer settings to the graphics driver. We now skip
+  values the shader already has.
+- **Performance reports** show how busy the game thread was, where drawing
+  took time and which cores and speeds Android let us see. The countdown
+  no longer adds work to each picture. You’ll still see a message when
+  the report is ready. Thanks to Ralsei peluche for the tablet reports!
 
 ## Modding and tools
 

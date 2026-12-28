@@ -827,9 +827,13 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      * Keep both host observations across that restore, including the null (native ID)
      * fallback. An actual rewind still clears them.
      */
-    Runnable captureHostedBossSignalsForProbe() {
+    Runnable preparePresentationProbe(GameStateManager detached) {
         Boolean arena = hostedBossArena;
         boolean defeat = bossDefeatConfirmedThisStep;
+        detached.restore(capture());
+        detached.hostedBossArena = arena;
+        detached.bossDefeatConfirmedThisStep = defeat;
+        detached.signedGravityContribution = signedGravityContribution;
         return () -> {
             hostedBossArena = arena;
             bossDefeatConfirmedThisStep = defeat;

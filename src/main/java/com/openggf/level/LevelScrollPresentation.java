@@ -3,6 +3,7 @@ package com.openggf.level;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.game.render.AdvancedRenderFrameState;
 import com.openggf.graphics.ArenaMaskState;
+import com.openggf.level.scroll.ScrollProjectionPhase;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -19,7 +20,7 @@ final class LevelScrollPresentation {
     private final Registers registers;
     private final int[] horizontal;
     private final short[] backgroundLines, backgroundColumns, foregroundColumns, overrideColumns;
-    private final com.openggf.level.scroll.ScrollProjectionPhase phase;
+    private final ScrollProjectionPhase phase;
     private final int columnPhaseX;
     private final com.openggf.level.scroll.BgTilemapUpdateMode tilemapMode;
     private final com.openggf.game.internal.BackgroundColumnProjection columnProjection;
@@ -54,7 +55,7 @@ final class LevelScrollPresentation {
             short[] backgroundColumns,
             short[] foregroundColumns,
             short[] overrideColumns,
-            com.openggf.level.scroll.ScrollProjectionPhase phase,
+            ScrollProjectionPhase phase,
             int columnPhaseX,
             com.openggf.level.scroll.BgTilemapUpdateMode tilemapMode,
             com.openggf.game.internal.BackgroundColumnProjection columnProjection,
@@ -510,7 +511,8 @@ final class LevelScrollPresentation {
                         (short) (registers.foregroundY() + top),
                         registers.backgroundY(),
                         registers.backgroundX() == Integer.MIN_VALUE
-                                ? Integer.MIN_VALUE
+                                || phase instanceof ScrollProjectionPhase.FixedBackgroundWindow
+                                ? registers.backgroundX()
                                 : registers.backgroundX() + left,
                         registers.backgroundPeriod(),
                         registers.heatHaze(),

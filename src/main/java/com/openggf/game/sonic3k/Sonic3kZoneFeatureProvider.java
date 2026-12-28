@@ -232,9 +232,9 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         // sub_82920 (sonic3k.asm:175104-175118) advances the bounds with
         // the flight controller. Plane A is a separate window on the boss
         // body (loc_596BC, sonic3k.asm:119013-119022). Clipping it
-        // against the distant flight camera removes the entire machine.
+        // against the distant flight camera removes the entire machine
+        // in ordinary play as well as in Boss Rush.
         if (getFeatureZoneId() == Sonic3kZoneIds.ZONE_DDZ
-                && com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(GameServices.levelOrNull())
                 && GameServices.zoneRuntimeState() instanceof com.openggf.game.sonic3k.runtime.DdzZoneRuntimeState flight
                 && flight.controllerPresent()) return true;
         // The ending scenes fill a wider picture themselves until their closing art on black.
@@ -1440,9 +1440,9 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             registry.register(new com.openggf.game.sonic3k.render.SozBgHighPriorityForegroundOverlayEffect());
             registry.register(com.openggf.game.sonic3k.render.SozBgHighPriorityForegroundOverlayEffect.spritePriorityMask());
         }
-        if (zoneIndex == Sonic3kZoneIds.ZONE_SSZ && actIndex == 1) {
-            registry.register(new com.openggf.game.sonic3k.render.SszAct2BackgroundPriorityEffect(false));
-            registry.register(new com.openggf.game.sonic3k.render.SszAct2BackgroundPriorityEffect(true));
+        if (zoneIndex == Sonic3kZoneIds.ZONE_SSZ) {
+            registry.register(new com.openggf.game.sonic3k.render.SszBackgroundPriorityEffect(false));
+            registry.register(new com.openggf.game.sonic3k.render.SszBackgroundPriorityEffect(true));
         }
         if (zoneIndex == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA && actIndex == 0)
             registry.register(new com.openggf.game.sonic3k.render.DezFinalBackgroundPriorityEffect());

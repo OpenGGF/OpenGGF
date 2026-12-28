@@ -88,7 +88,7 @@ final class ProfileInstall implements SpeedSetup {
     private static String profileAsset() { return Build.VERSION.SDK_INT >= 31 ? PROFILE : OLD_PROFILE; }
 
     /** The start of the file Android compiled the APK into, which says how. Empty if it cannot be read. */
-    private static String codeHeader(File apk) {
+    static String codeHeader(File apk) {
         for (String isa : Build.SUPPORTED_ABIS) {
             String folder = isa.startsWith("arm64") ? "arm64" : isa.startsWith("arm") ? "arm" : isa;
             File code = new File(apk.getParentFile(), "oat/" + folder + "/" + apk.getName().replace(".apk", ".odex"));
