@@ -6,6 +6,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Boss Rush** keeps the left laser wall in Wing Fortress, so you can’t
+  jump out of the fight and fall to your death. Casino Night keeps all
+  four flippers and round bumpers when you run in from Aquatic Ruin.
+  Thanks to MILES for both reports.
 - **Boss Rush** no longer leaves a strip of the previous zone on the left
   of a wide screen when the next fight starts. Thanks to Amar Aliji,
   whose Oil Ocean report led us to spot it.
