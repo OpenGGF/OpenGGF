@@ -73,7 +73,8 @@ under the matching area heading; see the
 - **Custom campaigns** resume at the next act after the results in
   Sonic 3 & Knuckles.
 - **Mutators** keep your existing preferences file if it cannot be read.
-  Changes still work for the current session.
+  Changes still work for the current session. Live rewind uses less memory
+  by sharing unchanged mutator settings between frames.
 - **Boss Rush** keeps the floor under you if you reach the Casino Night
   capsule before Eggman leaves. You can also Spin Dash and jump between
   fights without getting stuck on an endless stretch of floor.
