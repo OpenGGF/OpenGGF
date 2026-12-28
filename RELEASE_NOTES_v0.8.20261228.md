@@ -12,8 +12,9 @@ places. Bosses and scenery are fixed in Aquatic Ruin, Oil Ocean, Casino Night,
 Emerald Hill, Launch Base, Mushroom Hill, Marble Zone and Palmtree Panic. The
 [changelog](CHANGELOG.0.8.md) describes each change.
 
-Thank you to Amar Aliji, EnGamer113, MILES, ★Nitr0 the p0rcupine★, Noah_games,
-PappyGD, Pumpkin Sonic, Ralsei peluche and sonic52471 for reporting them.
+Thank you to Amar Aliji, EnGamer113, Jouyoku "Kofun" Metaxas, MILES, ★Nitr0 the
+p0rcupine★, Noah_games, PappyGD, Pumpkin Sonic, Ralsei peluche and sonic52471 for
+reporting them.
 
 Back up your settings and saves before you update. A Sonic 1 or Sonic 2 slot saved
 before this update still opens one act early, so you replay that act once.

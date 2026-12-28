@@ -37,8 +37,8 @@ made for 0.8 need no changes.
 - **Heroes mode in Sonic 3 & Knuckles** gives Tails his Super speed and colours
   with the seven Chaos Emeralds. The team spends one ring a second, even when you
   switch leaders. Thanks to MILES.
-- **Super Sonic in Sonic 3 & Knuckles** uses Sonic 2's Super poses and colours
-  when you borrow just his sprites. Thanks to MILES.
+- **Super Sonic** uses Sonic 2's Super poses and colours when you pair his Sonic 2
+  sprites with Sonic 3 & Knuckles moves, in either game. Thanks to MILES.
 - **Tails** has his two tails again when Sonic 2 borrows him from Sonic 3 &
   Knuckles, and his lives icon no longer has a red face after a Heroes mode
   switch. Thanks to sonic52471.
@@ -75,6 +75,12 @@ made for 0.8 need no changes.
   MILES.
 - **Sonic 1's Marble Zone grass and Scrap Brain bridge** stay in view as you run on
   to the next fight. Thanks to EnGamer113.
+
+## Example mods
+
+- **Eggman's Sky** tells you which Sonic 3 & Knuckles files you need if it can't load
+  Eggman and the Egg Mobile. You could start an expedition with a grey box for a
+  ship. Thanks to Jouyoku "Kofun" Metaxas.
 
 ## Android
 

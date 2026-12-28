@@ -53,6 +53,22 @@
       "reviewed": false
     }
   },
+  "title.rom_required": "ایگ مین اور ایگ موبائل لوڈ نہیں ہو سکے۔ Sonic 3 & Knuckles کی اصل ROM منتخب کریں یا Sonic 3 اور Sonic & Knuckles کو الگ الگ سیٹ کریں۔",
+  "@title.rom_required": {
+    "x-openggf": {
+      "sourceHash": "d491d443ff4abb2a0ab50ff62871873d45bddf9860ac8d4e39ce341dd8ca3b10",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "title.return_to_hub": "مرکزی مینو پر واپس جانے کی تصدیق کریں",
+  "@title.return_to_hub": {
+    "x-openggf": {
+      "sourceHash": "551665c56b2bc4dddbded5fdf6e5b86f421fb9fb507dfcb0b210636ab74e2210",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "title.tagline": "ہر زون سے بنی دنیاؤں کی ایک کہکشاں",
   "@title.tagline": {
     "x-openggf": {
