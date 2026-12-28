@@ -82,6 +82,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     private final com.openggf.sprites.render.ShieldPatternBanks instaShieldBanks =
             new com.openggf.sprites.render.ShieldPatternBanks();
     private SpriteArtSet instaShieldArtSet;
+    private ObjectArtProvider effectArt;
     private DonorCapabilities donorCapabilities;
     private final Map<CanonicalAnimation, Integer> familyAnimationIds = new java.util.EnumMap<>(CanonicalAnimation.class);
     private static final int FAMILY_ANIMATION_BASE = 0x200;
@@ -740,6 +741,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         instaShieldRenderer = null;
         instaShieldBanks.clear();
         instaShieldArtSet = null;
+        effectArt = null;
         donorCapabilities = null;
         active = false;
     }
@@ -748,6 +750,28 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         if (!(donorProvider instanceof com.openggf.game.internal.DonorLifeArt art))
             throw new IOException("Donor does not supply name lettering");
         return art.nameFont(romManager().getSecondaryRom(donorGameId.code()));
+    }
+
+    com.openggf.game.internal.DonorSuperSonicArt.Presentation superSonicArt(GameModule host) {
+        // A moves-only donation leaves the sprite slot on the host. The team root
+        // has no donor reader, so ask the cartridge that supplied the sheet.
+        var source = donorGameId == null ? host.getCrossGameDonorProvider() : donorProvider;
+        if (!(source instanceof com.openggf.game.internal.DonorSuperSonicArt art)) return null;
+        try {
+            var reader = donorGameId == null ? RomByteReader.fromRom(romManager().getRom()) : donorReader;
+            return art.loadSuperSonicArt(reader);
+        } catch (IOException failure) {
+            throw new java.io.UncheckedIOException("Could not load host Super Sonic art", failure);
+        }
+    }
+
+    com.openggf.game.internal.DonorLifeArt.FinishArt finishArt(String character) throws IOException {
+        return donorProvider instanceof com.openggf.game.internal.DonorLifeArt art
+                ? art.finishArt(donorReader, character) : null;
+    }
+
+    boolean hasLifeArt() {
+        return donorProvider instanceof com.openggf.game.internal.DonorLifeArt;
     }
 
     com.openggf.level.Pattern[] loadLifeArt(String character) throws IOException {
@@ -819,6 +843,17 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
 
     public PlayerSpriteRenderer getInstaShieldRenderer() {
         return instaShieldRenderer;
+    }
+
+    ObjectArtProvider effectArt() {
+        if (effectArt == null && donorProvider instanceof com.openggf.game.internal.DonorEffectArt source) {
+            try {
+                effectArt = source.loadEffectArt(romManager().getSecondaryRom(donorGameId.code()), instaShieldBanks);
+            } catch (IOException failure) {
+                throw new java.io.UncheckedIOException("Loading donated effects", failure);
+            }
+        }
+        return effectArt;
     }
 
     PlayerSpriteRenderer getOwnedInstaShieldRenderer(AbstractPlayableSprite owner) {

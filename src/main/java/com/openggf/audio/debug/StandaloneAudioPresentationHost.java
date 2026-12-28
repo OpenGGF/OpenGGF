@@ -15,6 +15,7 @@ import com.openggf.audio.smps.SmpsCoordFlagHandlerOwner;
 import com.openggf.audio.smps.SmpsCoordFlagRuntimeState;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.debug.PerformanceProfiler;
+import com.openggf.platform.PlatformRuntime;
 
 import java.util.Locale;
 import java.util.concurrent.Callable;
@@ -186,7 +187,9 @@ public final class StandaloneAudioPresentationHost
                             }
                         };
                 java.util.function.Consumer<String> onWarning = warning -> LOGGER.warning("Sound-test speaker: " + warning);
-                sink = isolateDevice ? OpenAlPcmSink.openIsolatedDefault(onFailure, onWarning)
+                sink = isolateDevice
+                        ? new QueuedPcmSink(PlatformRuntime.hostOrDesktop().openPcmDevice(true),
+                                onFailure, System::nanoTime, onWarning)
                         : OpenAlPcmSink.openDefault(onFailure, onWarning);
             } catch (Throwable failure) {
                 LOGGER.log(Level.WARNING,
@@ -218,10 +221,10 @@ public final class StandaloneAudioPresentationHost
             throw failure;
         }
         managerRef.set(manager);
-        // AudioManager recognises direct OpenAL sinks. A decorator hides that identity;
+        // AudioManager recognises direct queued sinks. A decorator hides that identity;
         // service its original device here, on the same owner, after PCM delivery.
-        Runnable devicePump = sink != originalSink && originalSink instanceof QueuedPcmSink openAl
-                ? openAl::updateDevice : () -> { };
+        Runnable devicePump = sink != originalSink && originalSink instanceof QueuedPcmSink queued
+                ? queued::updateDevice : () -> { };
         return new StandaloneAudioPresentationHost(boundGameId, manager, ownerExecutor, devicePump);
     }
 

@@ -35,6 +35,35 @@ class TestSidekickCpuControllerLevelStart {
     }
 
     @Test
+    void reloadedChainUsesOneSpawnAnchorEvenNearTheLeftEdge() {
+        var sonic = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        AbstractPlayableSprite leader = sonic;
+        var team = new java.util.ArrayList<TestableTailsSprite>();
+        for (int i = 0; i < 3; i++) {
+            var follower = new TestableTailsSprite("tails_p" + (i + 2), (short) 0, (short) 0);
+            follower.setCpuControlled(true);
+            var cpu = new SidekickCpuController(follower, leader);
+            cpu.setSidekickCount(3);
+            follower.setCpuController(cpu);
+            team.add(follower);
+            leader = follower;
+        }
+        sonic.setCentreX((short) 0x2600);
+        for (var follower : team) follower.getCpuController().update(1);
+        // A donated team has no native P2 placement step. Reuse the same
+        // controllers, as a full act reload does, with a new leader position.
+        sonic.setCentreX((short) 0x50);
+        sonic.setCentreY((short) 0xFC);
+        for (var follower : team) follower.getCpuController().reset();
+        for (var follower : team) {
+            follower.getCpuController().update(1);
+            assertEquals(0x30, follower.getCentreX(), follower.getCode());
+            assertEquals(0x100, follower.getCentreY(), follower.getCode());
+        }
+        assertEquals(0x30, team.get(1).getCentreX(ROM_FOLLOW_DELAY_FRAMES));
+    }
+
+    @Test
     void firstGameplayTickUsesRomSidekickStartPlacementAndFollowInput() {
         TestablePlayableSprite leader = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
         leader.setCentreX((short) 0x60);

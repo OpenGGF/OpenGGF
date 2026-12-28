@@ -178,17 +178,26 @@ respawning or riding an object. If nobody can, the press waits about a third of 
 second and then gives up with the game's error sound. The camera pans to the new
 leader, or cuts when it is far away.
 
-Rings, lives and score belong to the team. The HUD's life icon shows the member
-you control when the game has an icon for that character: Sonic, Tails and
-Knuckles in Sonic 3&K, and Sonic and Tails in Sonic 2. Other characters keep the
-icon of the character you started with. A shield moves to the member you
-control; invincibility and speed shoes stay with the member who collected them.
+Rings, lives and score belong to the team. In Sonic 2 and Sonic 3 & Knuckles
+the lives counter follows Sonic, Tails or Knuckles when you switch. Sonic 2
+borrows Knuckles’ portrait from Sonic 3 & Knuckles. If no icon is available,
+you keep the one you started with.
+
+In Sonic 2 the signpost, act results and Continue icons also follow the leader.
+Sonic and Tails still appear together on the Continue screen. If Tails leads
+the team into Sky Chase, Sonic flies the plane.
+
+A shield moves to the member you control. Invincibility and speed shoes stay
+with the member who collected them.
 Air countdowns follow their bodies when you switch.
 
-When the member you control turns Super, the whole team does; a CPU follower
-cannot start it. Every member takes its own Super or Hyper form when its
-emeralds allow it, with its own colours. A member without a form, such as Tails
-with only the Chaos Emeralds, gets Super invincibility and a gold shield.
+When the member you control turns Super, the whole team joins in. A follower
+can't start the transformation. In Sonic 3 & Knuckles, Tails gets his Super
+speed and colours with all seven Chaos Emeralds. Collect all seven Super
+Emeralds and his four Flickies join him too. A character without a Super form,
+like Sonic 2's Tails, gets invincibility and a gold shield.
+
+The whole team spends one ring per second, even when you switch.
 Everyone reverts together when the rings run out. If switching stops, as in a
 bonus stage or when a recording starts, the members you are not controlling
 leave their Super state and the one you control keeps its own form.

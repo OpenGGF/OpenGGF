@@ -131,7 +131,7 @@ public class SwScrlMcz extends AbstractZoneScrollHandler implements ScrollProjec
         composer.setVscrollFactorBG((short) (bgY + this.shakeOffsetY));
         vscrollFactorFG = (short) (cameraY + this.shakeOffsetY);
 
-        compose(composer, segScroll, tables == null ? null : tables.getMczRowHeights(), cameraX, bgY, shakeOffsetX);
+        compose(composer, segScroll, tables == null ? null : tables.getMczRowHeights(), cameraX, bgY);
 
         composer.copyPackedScrollWordsTo(horizScrollBuf);
         vscrollFactorBG = composer.getVscrollFactorBG();
@@ -294,14 +294,14 @@ public class SwScrlMcz extends AbstractZoneScrollHandler implements ScrollProjec
         return shakeOffsetY;
     }
     private static void compose(ScrollEffectComposer composer, short[] segScroll, byte[] rowHeights,
-                                int cameraX, int bgY, int shakeX) {
+                                int cameraX, int bgY) {
         buildSegmentScrollValues(segScroll, cameraX);
         if (rowHeights == null || rowHeights.length < 24) {
             fillFallback(composer, cameraX);
             return;
         }
-        // Foreground X scroll (constant per scanline, includes horizontal shake)
-        short fgScroll = M68KMath.negWord(cameraX + shakeX);
+        // Shipped code shakes the camera copy only.
+        short fgScroll = M68KMath.negWord(cameraX);
 
         // Treat bgY as vertical position in 512-pixel cycle
         // The parallax bands are based on the UNSHAKEN camera Y.
@@ -364,13 +364,13 @@ public class SwScrlMcz extends AbstractZoneScrollHandler implements ScrollProjec
     @Override
     public ScrollProjectionPhase captureProjection(ScrollProjectionContext context) {
         byte[] rows = tables == null || tables.getMczRowHeights() == null ? null : tables.getMczRowHeights().clone();
-        int shakeX = shakeOffsetX, shakeY = shakeOffsetY;
+        int shakeY = shakeOffsetY;
         return view -> {
             int bgY = context.act() == 0 ? floorUnsignedDiv(view.cameraY(), 3) - 320
                     : floorUnsignedDiv(view.cameraY(), 6) - 16;
             var output = new ScrollEffectComposer(view.height());
             output.setVscrollFactorBG((short) (bgY + shakeY));
-            compose(output, new short[24], rows, view.cameraX(), bgY, shakeX);
+            compose(output, new short[24], rows, view.cameraX(), bgY);
             return Sonic2ProjectionOutput.finish(context, view, output);
         };
     }

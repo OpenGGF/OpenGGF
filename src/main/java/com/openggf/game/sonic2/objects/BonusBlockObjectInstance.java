@@ -210,11 +210,8 @@ public class BonusBlockObjectInstance extends AbstractObjectInstance
     /** ROM collision_property latch set by Touch_Special for P1/P2. */
     private int collisionProperty = 0;
 
-    /** ROM objoff_30 cooldown for the main player. */
-    private int mainPlayerHitCooldown = 0;
-
-    /** ROM objoff_31 cooldown for the first sidekick. */
-    private int sidekickHitCooldown = 0;
+    // ObjD8's objoff_30/31, extended to give each extra partner a separate cooldown.
+    private int[] hitCooldown = new int[2];
 
     /**
      * Passes run in routine 4 after the third hit, or -1 while still in
@@ -311,34 +308,23 @@ public class BonusBlockObjectInstance extends AbstractObjectInstance
 
     private void processPendingTouches(AbstractPlayableSprite player) {
         int pending = collisionProperty;
-        if (pending == 0 && mainPlayerHitCooldown == 0 && sidekickHitCooldown == 0) {
-            return;
+        collisionProperty = 0;
+        int slots = Integer.SIZE - Integer.numberOfLeadingZeros(pending);
+        if (slots > hitCooldown.length) {
+            hitCooldown = java.util.Arrays.copyOf(hitCooldown, slots);
         }
-
-        if (mainPlayerHitCooldown > 0) {
-            mainPlayerHitCooldown--;
-        } else if ((pending & 0x01) != 0 && player != null && !player.isHurt() && !player.getDead()) {
-            handleHit(player);
-            mainPlayerHitCooldown = HIT_COOLDOWN_FRAMES;
-        }
-
-        if (spentPasses >= 0) {
-            collisionProperty = 0;
-            return;
-        }
-
-        if (sidekickHitCooldown > 0) {
-            sidekickHitCooldown--;
-        } else if ((pending & 0x02) != 0) {
-            if (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite sidekick
-                    && !sidekick.isHurt()
-                    && !sidekick.getDead()) {
-                handleHit(sidekick);
-                sidekickHitCooldown = HIT_COOLDOWN_FRAMES;
+        var partners = slots > 1 ? services().playerQuery().sidekicks() : List.<PlayableEntity>of();
+        for (int slot = 0; slot < hitCooldown.length && spentPasses < 0; slot++) {
+            if (hitCooldown[slot] > 0) {
+                hitCooldown[slot]--;
+            } else if ((pending & (1 << slot)) != 0 && slot <= partners.size()) {
+                var actor = slot == 0 ? player : partners.get(slot - 1);
+                if (actor instanceof AbstractPlayableSprite sprite && !sprite.isHurt() && !sprite.getDead()) {
+                    handleHit(sprite);
+                    hitCooldown[slot] = HIT_COOLDOWN_FRAMES;
+                }
             }
         }
-
-        collisionProperty = 0;
     }
 
     /**
@@ -503,11 +489,7 @@ public class BonusBlockObjectInstance extends AbstractObjectInstance
 
     @Override
     public void onTouchResponse(PlayableEntity playerEntity, TouchResponseResult result, int frameCounter) {
-        if (playerEntity instanceof AbstractPlayableSprite sprite && sprite.isCpuControlled()) {
-            collisionProperty |= 0x02;
-        } else {
-            collisionProperty |= 0x01;
-        }
+        collisionProperty |= Sonic2PlayerParticipants.contactBit(services().playerQuery(), playerEntity);
     }
 
     /**

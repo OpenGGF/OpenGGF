@@ -226,7 +226,14 @@ abstract class BossRushSceneFixture {
             config.setConfigValue(id.romGame().configurationKey(), rom.getAbsolutePath());
         }
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
-        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, screenWidth == WIDTH ? "NATIVE_4_3" : screenWidth == 528 ? "ULTRA_21_9" : "WIDE_16_9");
+        config.setConfigValue(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, false);
+        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, switch (screenWidth) {
+            case WIDTH -> "NATIVE_4_3";
+            case 352 -> "WIDE_16_10";
+            case 528 -> "ULTRA_21_9";
+            case 800 -> "SUPER_32_9";
+            default -> "WIDE_16_9";
+        });
         config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
         // Exercise a face button independent of the menu binding.
         config.setConfigValue(SonicConfiguration.P1_B, "B");
@@ -665,8 +672,8 @@ abstract class BossRushSceneFixture {
         if (driver != null && driver.handle != null && driver.result() == null) assertNoGoalCapsule();
     }
 
-    // A positioned encounter runs on into another arena. While the run is
-    // live, the act's goal capsule never appears, not even for one frame.
+    // The last act is still on screen after the result is recorded.
+    // Check every step of the return fade as well as each escape.
     private static void assertNoGoalCapsule() {
         var level = GameServices.levelOrNull();
         var objects = level == null ? null : level.getObjectManager();

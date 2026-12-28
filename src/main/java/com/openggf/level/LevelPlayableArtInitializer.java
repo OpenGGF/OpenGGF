@@ -10,6 +10,7 @@ import com.openggf.sprites.art.SpindashDustArtProvider;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CharacterDefinition;
+import com.openggf.game.CharacterKey;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
@@ -418,7 +419,9 @@ final class LevelPlayableArtInitializer {
     DynamicArtDecisionOwner createAbsentCharacterBankOwner(String character) {
         PlayerSpriteArtProvider artProvider;
         Game game = levelManager.game;
-        if (CrossGameFeatureProvider.isActive() && CrossGameFeatureInternalAccess.customTeam() == null) {
+        // The pilot can be absent from both the team and the donor cartridge.
+        if (CrossGameFeatureProvider.isActive() && CrossGameFeatureInternalAccess.customTeam() == null
+                && CrossGameFeatureInternalAccess.suppliesCharacter(crossGameFeatures, CharacterKey.parsePersisted(character))) {
             artProvider = crossGameFeatures;
         } else if (game instanceof PlayerSpriteArtProvider p) {
             artProvider = p;
@@ -1020,7 +1023,10 @@ final class LevelPlayableArtInitializer {
         cachePlayableBank(playable, tailsRenderer, com.openggf.sprites.render.PlayerResidentBanks.Role.APPENDAGE);
         playable.setTailsTailsController(new TailsTailsController(
                 playable, tailsRenderer, prepared.separate(),
-                createDynamicArtOwner(playable.getCode(), "tails-tails", tailsRenderer)));
+                // Separate tail art loads when drawn. Sonic 2's transfer queue only serves its own
+                // Obj05, so claiming a bank there would leave borrowed tails blank.
+                prepared.separate() ? null
+                        : createDynamicArtOwner(playable.getCode(), "tails-tails", tailsRenderer)));
     }
 
     private DynamicArtDecisionOwner createDynamicArtOwner(

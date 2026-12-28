@@ -1087,7 +1087,46 @@ public class Sonic2ObjectArt {
         }
         List<SpriteMappingFrame> mappings = loadMappingFrames(address(reader, Sonic2Constants.MAP_UNC_OBJB2_A_ADDR));
         Pattern[] combined = createTornadoCombinedPatterns(patterns, mappings);
-        return new ObjectSpriteSheet(combined, mappings, 0, 1);
+        var frames = new ArrayList<>(mappings);
+        addPilotFrames(frames, combined, patterns.length);
+        return new ObjectSpriteSheet(combined, frames, 0, 1);
+    }
+
+    // Distinct DPLC entries in Sonic_pilot_frames and Tails_pilot_frames (s2.asm:79681-79714).
+    private static final List<Integer> PILOT_POSES = List.of(0x2D, 0x2E, 0x2F, 0x30, 0x10, 1, 2, 3, 4);
+    private static final int PROPELLER_FRAMES = 4;
+    private static final int PLANE_FRAMES = 2 * PROPELLER_FRAMES;
+
+    public static int tornadoFrameWithPilot(int planeFrame, int pilotDplc) {
+        int pose = PILOT_POSES.indexOf(pilotDplc);
+        return pose < 0 ? planeFrame : PLANE_FRAMES + pose * PROPELLER_FRAMES + planeFrame % PROPELLER_FRAMES;
+    }
+
+    /**
+     * ObjB2_Animate_Pilot (s2.asm:79652-79680) replaces the player tiles addressed by
+     * Map_objB2_a piece 3. The plane sheet is detached from the player banks, so a
+     * player's DPLC submission cannot change its pixels. Decode the six head tiles
+     * into the gap after the plane body, keeping the original piece order and offsets.
+     */
+    private void addPilotFrames(List<SpriteMappingFrame> frames, Pattern[] combined, int tile) {
+        var sonic = S2SpriteDataLoader.loadDplcFrames(reader, address(reader, Sonic2Constants.MAP_R_UNC_SONIC_ADDR));
+        var tails = S2SpriteDataLoader.loadDplcFrames(reader, address(reader, Sonic2Constants.MAP_R_UNC_TAILS_ADDR));
+        for (int pose : PILOT_POSES) {
+            boolean sonicPilot = pose >= 0x2D;
+            var head = (sonicPilot ? sonic : tails).get(pose).requests().getFirst();
+            int art = sonicPilot ? Sonic2Constants.ART_UNC_SONIC_ADDR : Sonic2Constants.ART_UNC_TAILS_ADDR;
+            copyTornadoRiderPatterns(combined, address(reader, art) + head.startTile() * Pattern.PATTERN_SIZE_IN_ROM,
+                    tile, "TornadoPilot");
+            int first = sonicPilot ? PROPELLER_FRAMES : 0;
+            for (int i = first; i < first + PROPELLER_FRAMES; i++) {
+                var pieces = new ArrayList<>(frames.get(i).pieces());
+                var old = pieces.get(3);
+                pieces.set(3, new SpriteMappingPiece(old.xOffset(), old.yOffset(), old.widthTiles(), old.heightTiles(),
+                        tile, old.hFlip(), old.vFlip(), old.paletteIndex(), old.priority()));
+                frames.add(new SpriteMappingFrame(List.copyOf(pieces)));
+            }
+            tile += TORNADO_RIDER_TILE_COUNT;
+        }
     }
 
     /**

@@ -58,6 +58,36 @@ class TestBossRushEncounters extends BossRushSceneFixture {
     private Handoff handoff;
     private Crossing crossing;
     private boolean drawStrip;
+    @Test
+    void oilOceanCockpitShowsEggmanAboveTheHull() throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            try {
+                boot(true);
+                open(new BossRushTestDriver(3, 3, false, false, 6));
+                approach(ARENA_MIN[6], ARENA_MAX[6], 0);
+                advanceUntil(() -> vulnerableBoss() != null, 700, "submarine arrives");
+                var boss = vulnerableBoss();
+                advanceUntil(() -> boss.getState().routineSecondary == 4, 200, "submarine surfaces");
+                var frame = drawGameplay();
+                int x = boss.getX() - GameServices.camera().getX();
+                int y = boss.getY() - GameServices.camera().getY();
+                // Obj55's 24x16 cockpit includes Eggman's red jacket. The hull behind it is black.
+                int red = 0;
+                for (int row = y - 16; row < y; row++) {
+                    for (int column = x - 7; column < x + 7; column++) {
+                        int rgb = frame.argb(column, row);
+                        if ((rgb >> 16 & 255) > 100 && (rgb >> 8 & 255) < 60) red++;
+                    }
+                }
+                assertTrue(red > 5, "visible red jacket pixels: " + red);
+            } finally {
+                close();
+                GraphicsManager.getInstance().cleanup();
+            }
+        }
+    }
+
     @ParameterizedTest(name = "{0}, cold and retry")
     @CsvSource({
             "EHZ, 0, 0x28F0, 0x2940",
@@ -748,6 +778,30 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         advanceUntil(() -> GameServices.level().getCurrentZone() == 4 || driver.step.playerDead(), 2_000,
                 "the runway hands over to Hill Top");
         assertFalse(driver.step.playerDead(), "the runner survives the hand-over");
+    }
+
+    @Test
+    void casinoNightKeepsTheCapsuleFloorWhenTailsOutrunsTheEscape() throws Exception {
+        boot();
+        open(new BossRushTestDriver(3, 3, false, true, 3, 4).withPitStops("OFF"));
+        approach(ARENA_MIN[3], ARENA_MAX[3], 0);
+        player().setInvulnerableFrames(2_000);
+        defeat(0);
+        player().setInvulnerableFrames(0);
+
+        // Build up speed from the left side and follow Eggman onto the raised exit.
+        int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+        input.handleKeyEvent(left, GLFW_PRESS);
+        for (int i = 0; i < 200; i++) tick();
+        input.handleKeyEvent(left, GLFW_RELEASE);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level()), 900, "the runway starts");
+        assertTrue(driver.handle.viewport().top() + HEIGHT < 0x700, "the bowl is below the screen");
+        for (int i = 0; i < 5; i++) tick();
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        advanceUntil(() -> GameServices.level().getCurrentZone() == 4 || driver.step.playerDead(),
+                2_000, "the runway reaches Hill Top");
+        assertFalse(driver.step.playerDead(), "Tails must still have ground under him");
     }
 
     private static com.openggf.level.objects.boss.AbstractBossInstance bossNamed(String name) {

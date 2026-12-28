@@ -28,6 +28,17 @@ def rewrite_classpath():
     return [tool("asm.jar"), tool("asm-commons.jar")]
 
 
+def compile_helpers(work):
+    """The packager's replacements for JDK types, and the engine classes they call."""
+    engine, helper = work / "engine-platform", work / "helper"
+    platform = ROOT / "src/main/java/com/openggf/platform"
+    subprocess.run([jdk("javac"), "-proc:none", "-implicit:class", "-sourcepath", str(ROOT / "src/main/java"),
+                    "-d", str(engine), str(platform / "HexBytes.java"), str(platform / "EngineThreads.java")], check=True)
+    subprocess.run([jdk("javac"), "-proc:none", "--release", "17", "-cp", str(engine), "-d", str(helper),
+                    str(HERE / "AndroidCompat.java"), str(HERE / "AndroidModCompat.java")], check=True)
+    return engine, helper
+
+
 class PackagingTest(unittest.TestCase):
     def test_examples_link_classes_and_keep_each_verified_asset_archive_private(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -277,6 +288,37 @@ class PackagingTest(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(failure, result.stderr)
 
+    def test_replaced_types_must_have_every_method_that_is_called(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            engine, helper = compile_helpers(work)
+
+            def rewrite(name, body):
+                java = work / (name + ".java")
+                java.write_text("import java.util.HexFormat; class " + name + " {"
+                                "public static void main(String[] args) { byte[] bytes = {1, (byte) 0xab, 3, 4};"
+                                + body + "}}")
+                classes = work / (name + "-classes")
+                subprocess.run([jdk("javac"), "-d", str(classes), str(java)], check=True)
+                merge(classes, [], work / (name + ".jar"))
+                output = work / (name + "-android.jar")
+                return output, subprocess.run(
+                    [jdk("java"), "-cp", os.pathsep.join(map(str, rewrite_classpath())), str(HERE / "Rewrite.java"),
+                     str(work / (name + ".jar")), str(helper), str(output)], capture_output=True, text=True)
+
+            # Boss Rush names a custom route's records with part of a digest.
+            output, result = rewrite("Used", "var hex = HexFormat.of();"
+                                     "System.out.println(hex.formatHex(bytes, 1, 3) + hex.formatHex(bytes)"
+                                     " + hex.withUpperCase().formatHex(bytes, 1, 2) + hex.parseHex(\"ff\")[0]);")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(subprocess.check_output([jdk("java"), "-Xverify:all", "-cp",
+                                                      os.pathsep.join((str(output), str(engine))), "Used"], text=True), "ab0301ab0304AB-1\n")
+
+            _, result = rewrite("Gap", "System.out.println(HexFormat.ofDelimiter(\":\").formatHex(bytes));")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Gap calls a method the Android replacement does not have: "
+                          "com/openggf/platform/android/AndroidModCompat$Hex.ofDelimiter", result.stderr)
+
     def test_api29_rewrites_match_jdk(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
@@ -454,6 +496,7 @@ class PackagingTest(unittest.TestCase):
             mod_classes = work / "mod-classes"
             subprocess.run([jdk("javac"), "-cp", str(classes), "-d", str(mod_classes), str(mod)], check=True)
             subprocess.run([jdk("javac"), "--release", "17", "-cp", str(classes), "-d", str(helper),
+                            str(HERE / "AndroidCompat.java"),
                             str(HERE / "EngineCallerInspectionBootstrap.java")], check=True)
             merge(classes, [], work / "desktop.jar")
             output = work / "android.jar"
@@ -477,8 +520,7 @@ class PackagingTest(unittest.TestCase):
                 }
                 """)
             subprocess.run([jdk("javac"), "-d", str(work), str(record)], check=True)
-            helper = work / "helper"
-            helper.mkdir()
+            _, helper = compile_helpers(work)
             with ZipFile(work / "input.jar", "w") as archive:
                 archive.write(work / "Payload.class", "Payload.class")
             rewritten = work / "rewritten.jar"

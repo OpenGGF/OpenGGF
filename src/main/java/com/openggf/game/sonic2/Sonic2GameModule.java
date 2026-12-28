@@ -4,6 +4,7 @@ import com.openggf.platform.HexBytes;
 import com.openggf.serialization.EngineMappers;
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
+import com.openggf.game.internal.DonorSuperSonicArt;
 import com.openggf.game.internal.TeamPreview;
 import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.sonic2.slotmachine.CNZPrizeSoundState;
@@ -678,7 +679,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     @Override
     public SuperStateController createSuperStateController(
             AbstractPlayableSprite player) {
-        // S2 grants a Super form to Sonic and to nobody else. The whole
+        // Native S2 grants a Super form to Sonic and to nobody else. The whole
         // transformation path lives in Sonic's own object: Sonic_CheckGoSuper
         // is reached from Sonic_JumpHeight inside Obj01_MdJump
         // (docs/s2disasm/s2.asm:37432, :37455), and Sonic_Super is called from
@@ -686,9 +687,12 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         // Super Tails is an S3K feature and needs the super emeralds, which S2
         // does not have. Level setup asks for a controller once per playable,
         // sidekick included, so the decline belongs here: the module is the
-        // owner of "which characters this game lets transform".
+        // owner of "which characters this game lets transform". A borrowed
+        // character uses the move donor's own transformation and emerald rules.
         var moves = CrossGameFeatureInternalAccess.movesFor(player);
-        if (moves != null && (player instanceof Sonic || CrossGameFeatureInternalAccess.customTeam() != null))
+        if (moves != null && player != null && (player instanceof Sonic
+                || CrossGameFeatureInternalAccess.customTeam() != null
+                || CrossGameFeatureInternalAccess.suppliesCharacter(moves, player.characterKey())))
             return moves.createSuperStateController(player);
         if (!(player instanceof Sonic)) return null;
         return new Sonic2SuperStateController(player);
@@ -960,7 +964,13 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         }
     }
 
-    private static final class Sonic2CrossGameDonorProvider implements CrossGameDonorProvider, com.openggf.game.internal.DonorLifeArt {
+    private static final class Sonic2CrossGameDonorProvider implements CrossGameDonorProvider,
+            com.openggf.game.internal.DonorLifeArt, DonorSuperSonicArt {
+        @Override
+        public DonorSuperSonicArt.Presentation loadSuperSonicArt(RomByteReader reader) {
+            return Sonic2SuperStateController.loadPresentation(reader);
+        }
+
         @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
                 throws java.io.IOException { return Sonic2CharacterFont.title(rom); }
         @Override public int lifeArtAddress(RomByteReader reader, String character) {

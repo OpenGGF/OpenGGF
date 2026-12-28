@@ -1,11 +1,12 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.LevelDebugPlacement;
+import com.openggf.game.sonic2.Sonic2ObjectArt;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.save.SaveReason;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.sonic2.Sonic2LevelEventManager;
@@ -482,12 +483,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         }
         initRoutinePending = false;
 
-        // cmpi.w #2,(Player_mode).w / cmpi.b #8,d0 / bhs — the mapping patch
-        // applies only to the visible plane routines below $8 (s2.asm:78805-78811).
-        if (routine < ROUTINE_INVISIBLE_GRABBER
-                && com.openggf.game.session.ActiveGameplayTeamResolver
-                        .resolvePlayerCharacter(services().configuration())
-                        == com.openggf.game.PlayerCharacter.TAILS_ALONE) {
+        // ObjB2_Init applies only to the visible plane routines below $8 (s2.asm:78914-78925).
+        if (routine < ROUTINE_INVISIBLE_GRABBER && sonicPilots()) {
             mappingFrame = 4;
             animId = 1;
         }
@@ -496,9 +493,11 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         return true;
     }
 
-    // ------------------------------------------------------------------------
-    // ObjB2_Animate_Pilot (docs/s2disasm/s2.asm:79651-79714)
-    // ------------------------------------------------------------------------
+    // ObjB2_Animate_Pilot (s2.asm:79652-79680) selects Sonic when Tails rides.
+    private boolean sonicPilots() {
+        return com.openggf.game.sonic2.Sonic2CharacterPresentation.tailsLeads(
+                services().spriteManager(), services().configuration());
+    }
 
     /**
      * Pilot DPLC frame tables, {@code Sonic_pilot_frames} (4 entries) and
@@ -540,13 +539,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         }
         pilotTimer = 8;
 
-        // cmpi.w #2,(Player_mode).w — Player_mode 2 is the Tails-alone team,
-        // where the Tornado's pilot is Sonic and uses the Sonic art bank
-        // (s2.asm:79549-79552, 79561-79565).
-        boolean tailsAlone = com.openggf.game.session.ActiveGameplayTeamResolver
-                .resolvePlayerCharacter(services().configuration())
-                == com.openggf.game.PlayerCharacter.TAILS_ALONE;
-        int[] table = tailsAlone ? SONIC_PILOT_FRAMES : TAILS_PILOT_FRAMES;
+        boolean sonicPilot = sonicPilots();
+        int[] table = sonicPilot ? SONIC_PILOT_FRAMES : TAILS_PILOT_FRAMES;
 
         int cursor = pilotTableCursor + 1;
         if (cursor >= table.length) {
@@ -556,7 +550,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
 
         var levelManager = services().levelManager();
         var owner = levelManager != null
-                ? levelManager.playerArtDplcOwner(tailsAlone ? "sonic" : "tails")
+                ? levelManager.playerArtDplcOwner(sonicPilot ? "sonic" : "tails")
                 : null;
         if (owner != null) {
             owner.observe(table[cursor]);
@@ -688,7 +682,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
                     // ObjB2_SCZ_Finished (s2.asm:78988-78991) ends the act and selects WFZ;
                     // an isolated act completes here instead.
                     com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(), () -> {
-                        services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
+                        com.openggf.level.objects.NativeLevelExitInternalAccess.saveNamedLevelAdvance(
+                                services(), Sonic2ZoneConstants.ZONE_WFZ, 0);
                         com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
                                 services(), Sonic2ZoneConstants.ZONE_WFZ, 0);
                     });
@@ -1001,7 +996,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
                 // ObjB2_Start_DEZ (s2.asm:79312-79319) selects DEZ and ends the act;
                 // an isolated act completes here instead.
                 com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(), () -> {
-                    services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
+                    com.openggf.level.objects.NativeLevelExitInternalAccess.saveNamedLevelAdvance(
+                            services(), Sonic2ZoneConstants.ZONE_DEZ, 0);
                     com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
                             services(), Sonic2ZoneConstants.ZONE_DEZ, 0);
                 });
@@ -1169,16 +1165,21 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        // Map_objB2_a 0..7 piece 3 is the six-tile cockpit (Sonic at -50, Tails at -48).
-        // Draw the pilot before the vehicle so its foreground retains native occlusion.
-        if (Sonic2ObjectArtKeys.TORNADO.equals(key) && mappingFrame >= 0 && mappingFrame < 8
-                && customPilot.draw((com.openggf.game.session.ActiveGameplayTeamResolver
-                        .resolvePlayerCharacter(services().configuration())
-                        == com.openggf.game.PlayerCharacter.TAILS_ALONE
-                        ? SONIC_PILOT_FRAMES : TAILS_PILOT_FRAMES)[pilotTableCursor], currentX, currentY)) {
-            for (int i = 9; i >= 0; i--) if (i != 3)
-                renderer.drawFramePieceByIndex(mappingFrame, i, currentX, currentY, false, false);
-        } else renderer.drawFrameIndex(mappingFrame, currentX, currentY, false, false);
+        int frame = mappingFrame;
+        if (Sonic2ObjectArtKeys.TORNADO.equals(key) && frame >= 0 && frame < 8) {
+            int pilot = (animId == 1 ? SONIC_PILOT_FRAMES : TAILS_PILOT_FRAMES)[pilotTableCursor];
+            if (customPilot.draw(pilot, currentX, currentY)) {
+                for (int i = 9; i >= 0; i--) if (i != 3)
+                    renderer.drawFramePieceByIndex(frame, i, currentX, currentY, false, false);
+                return;
+            }
+            // Every built-in team uses the host's animated cockpit. A replacement
+            // plane sheet with only the original eight mappings keeps its own art.
+            int animated = Sonic2ObjectArt.tornadoFrameWithPilot(frame, pilot);
+            var sheet = renderManager.getSheet(key);
+            if (sheet != null && animated < sheet.getFrameCount()) frame = animated;
+        }
+        renderer.drawFrameIndex(frame, currentX, currentY, false, false);
     }
 
     @Override
@@ -1568,9 +1569,15 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         if (forcedMask == 0) {
             player.clearForcedInputMask();
         } else {
-            // ObjB2 writes the same buttons to the held and pressed bytes of Ctrl_1_Logical
-            // every frame (s2.asm:79163, 79178, 79235), so held and pressed masks match.
+            // ObjB2_Jump_to_plane and ObjB2_Jump_to_ship repeat the press as well as
+            // the hold (s2.asm:79173-79179, 79232-79236). Keep that native word, but
+            // don't let it or a real pad edge start an extra move during either jump.
+            // KiS2 similarly suppresses the press after takeoff to prevent gliding.
             player.setForcedInputMask(forcedMask & (INPUT_UP | INPUT_DOWN | INPUT_RIGHT | INPUT_JUMP));
+            if ((forcedMask & INPUT_JUMP) != 0 && player.getAir()
+                    && (!player.characterKey().isBuiltin() || CrossGameFeatureInternalAccess.movesFor(player) != null)) {
+                player.suppressNextJumpPress();
+            }
         }
         if (lock || forcedMask != 0) {
             controlledPlayers.putIfAbsent(player, Boolean.FALSE);
