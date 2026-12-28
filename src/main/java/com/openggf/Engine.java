@@ -4181,16 +4181,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			renderUserPauseIndicator();
 		}
 
-		var report = PerformanceReport.active();
-		long overlayStart = report == null ? -1 : report.beginOverlay();
+		long overlayStart = PerformanceReport.beginOverlays();
 		renderDiagnosticOverlays(userRecordingSceneSuppressed, playbackHud,
 				performanceOverlayVisible, postFadeRecorder);
 		renderDisplayShaderPickerOverlay();
-		if (report != null) report.endOverlay(overlayStart);
+		PerformanceReport.endOverlays(overlayStart);
 		applyDisplayShaderPhase(ShaderPhase.FINAL);
-		overlayStart = report == null ? -1 : report.beginOverlay();
+		overlayStart = PerformanceReport.beginOverlays();
 		renderWindowOverlays();
-		if (report != null) report.endOverlay(overlayStart);
+		PerformanceReport.endOverlays(overlayStart);
 		// F12 screenshot capture (after all rendering is complete) is the middle
 		// callback: capture pixels first, then screenshot, then window-only REC.
 		LiveCapturePresentationState presentationState = resolveLiveCapturePresentationState(
