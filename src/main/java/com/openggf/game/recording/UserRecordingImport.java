@@ -36,7 +36,7 @@ final class UserRecordingImport {
                 throw new IOException("BK2 contains a recording manifest");
             }
         }
-        return loader.countFrames(path, limits(MAX_FRAMES));
+        return countInputRows(loader, path, MAX_FRAMES);
     }
 
     static UserRecordingManifest readManifest(Path path) throws IOException {
@@ -69,9 +69,19 @@ final class UserRecordingImport {
     }
 
     static int countFrames(Bk2MovieLoader loader, Path path, UserRecordingManifest manifest) throws IOException {
-        int frameCount = loader.countFrames(path, limits(manifest.frameCount()));
+        int frameCount = countInputRows(loader, path, manifest.frameCount());
         checkFrameCount(frameCount, manifest);
         return frameCount;
+    }
+
+    private static int countInputRows(Bk2MovieLoader loader, Path path, int maxFrames) throws IOException {
+        var limits = limits(maxFrames);
+        try {
+            return loader.countFrames(path, limits);
+        } catch (IllegalArgumentException invalidRow) {
+            // Playback rejects malformed Power/Reset fields. Keep that diagnostic on this catalogue entry.
+            throw new IOException(invalidRow.getMessage(), invalidRow);
+        }
     }
 
     private static Bk2MovieLoader.ReadLimits limits(int maxFrames) {
