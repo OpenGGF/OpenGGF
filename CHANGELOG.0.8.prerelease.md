@@ -34,9 +34,9 @@ under the matching area heading; see the
   whether to end the game.
 - **The OpenGGF logo** spins into life on the games shelf. Leave it for
   a minute and the blue O flaps its little wings through space while the
-  F’s tails spin like a propeller. The rare golden Super O glides past
-  without wings, leaving three fading afterimages. Pressing Start wakes
-  the shelf without launching a game.
+  F’s tails spin like a propeller. Look out for the golden Super O and
+  the even rarer Hyper O, which changes colour and leaves an afterimage.
+  Pressing Start wakes the shelf without launching a game.
   Turn off **Hub screensaver** under **Settings → Display → Picture**.
 - **Custom campaigns** made with Sonic 1 or Sonic 2 save the act you reached,
   not the one you just finished.

@@ -71,11 +71,12 @@ class TestMasterTitleAnimationPixels {
                     assertTrue(changed(first, second, 0, width) > 1000);
                     if (width == 528) {
                         checkSuperFlight(renderer, art);
+                        checkHyperFlight(renderer, art);
                     } else {
-                        // The golden O is 88 pixels past the edge, but its last echo is still visible.
-                        art.drawScreensaver(renderer, width, 5 * 320.0 / 49);
-                        assertTrue(rimContrast(ScreenshotCapture.captureFramebuffer(width, 224), 300, 102) > 25,
-                                "the trail crosses the edge after the Super O");
+                        // The live O is beyond the ordinary flight margin. Only the last quill remains.
+                        art.drawScreensaver(renderer, width, 123 + 39 / 60.0);
+                        var exit = ScreenshotCapture.captureFramebuffer(width, 224);
+                        assertEquals(0xb2b6da, exit.argb(314, 103) & 0xffffff, "echo clears the right edge last");
                     }
                     assertEquals(GL_NO_ERROR, glGetError());
                 }
@@ -114,29 +115,39 @@ class TestMasterTitleAnimationPixels {
             assertEquals(0, yellow(picture, 0, 160, 32), "short crest stays close to the rim");
             assertTrue(yellow(picture, 0, 160, 42) > 30, "quills curl up above the O");
             assertEquals(0, yellow(picture, 320, 528, 224), "the neighbouring O is blue");
+            assertTrue((picture.argb(54, 52) >> 16 & 255) > 70 && (picture.argb(67, 66) >> 16 & 255) > 130,
+                    "Super O keeps its two gold speed lines");
+            assertTrue((picture.argb(45, 69) >> 16 & 255) < 40, "no echo behind Super O");
             art.drawScreensaver(renderer, 528, (pass + 1) * 320.0 / 49);
             var later = ScreenshotCapture.captureFramebuffer(528, 224);
             assertTrue(yellow(later, 320, 528, 224) > 400, "same O stays gold past the native edge");
-            // The three earlier positions along the glide are all visible together here.
-            int near = rimContrast(later, 372, 109);
-            int middle = rimContrast(later, 336, 102);
-            int far = rimContrast(later, 300, 102);
-            assertTrue(near > middle && middle > far && far > 25, "each hollow echo fades with distance");
-            assertTrue(rimContrast(picture, 16, 57) > 60 && rimContrast(later, 16, 57) < 20,
-                    "only the golden O leaves an echo behind it");
         }
         assertEquals(1, sightings, "only one Super O in nine foreground flights");
     }
 
-    // Compare the lower rim to the sky in the hole. Average over 4x4 to ignore individual stars.
-    private int rimContrast(RgbaImage image, int centreX, int centreY) {
-        int sum = 0;
-        for (int y = centreY - 2; y < centreY + 2; y++) {
-            for (int x = centreX - 2; x < centreX + 2; x++) {
-                sum += (image.argb(x, y + 8) >> 16 & 255) - (image.argb(x, y) >> 16 & 255);
-            }
-        }
-        return sum / 16;
+    private void checkHyperFlight(TexturedQuadRenderer renderer, TitleScreenArt art) {
+        // At 119 s the lower rim stays at (159, 81) for two ticks. Its one
+        // opaque copy alternates between the two earlier world positions.
+        var even = hyperFrame(renderer, art, 0);
+        var odd = hyperFrame(renderer, art, 1);
+        int rim = even.argb(159, 81);
+        assertEquals(0x79ddff, rim & 0xffffff);
+        assertEquals(rim, odd.argb(159, 81));
+        assertEquals(rim, even.argb(137, 81), "two ticks back");
+        assertNotEquals(rim, even.argb(117, 80));
+        assertEquals(rim, odd.argb(117, 80), "four ticks back");
+        assertNotEquals(rim, odd.argb(137, 81));
+        assertEquals(odd.argb(151, 45), odd.argb(109, 44), "the echo uses the live quill tip");
+
+        var white = hyperFrame(renderer, art, 5);
+        assertEquals(0xffffff, white.argb(163, 81) & 0xffffff);
+        assertEquals(white.argb(163, 81), white.argb(120, 81), "both copies change colour together");
+        assertEquals(0x79ffbb, hyperFrame(renderer, art, 10).argb(167, 82) & 0xffffff);
+    }
+
+    private RgbaImage hyperFrame(TexturedQuadRenderer renderer, TitleScreenArt art, int tick) {
+        art.drawScreensaver(renderer, 528, 119 + tick / 60.0);
+        return ScreenshotCapture.captureFramebuffer(528, 224);
     }
 
     private int yellow(RgbaImage image, int left, int right, int bottom) {

@@ -121,7 +121,7 @@ def comet(source, tilt):
     return pixels(svg, 28, 22)
 
 
-def super_comet(source, tilt):
+def super_comet(source, tilt, palette):
     """Keep the hollow white letter, with three swept-up tips above its rim."""
     svg = ET.Element("svg", viewBox="-61.5 -33 616 616")
     svg.append(source.find("defs"))
@@ -132,7 +132,7 @@ def super_comet(source, tilt):
     ET.SubElement(group, "path", d=crest, fill="#0c32a4", transform="translate(-.7,1)")
     ET.SubElement(group, "path", d=crest, fill="#2f6bff")
     letter(ET.SubElement(svg, "g", mask="url(#o-hollow)"), source, {0, 1})
-    return pixels(svg, 28, 28, {BLUE: (255, 226, 17), DARK: AMBER, SKY: LIGHT, ICE: (255, 188, 48)})
+    return pixels(svg, 28, 28, palette)
 
 
 def wind_strip(atlas, x, rest, bent, tips):
@@ -196,14 +196,18 @@ def space(atlas):
 def export():
     logo = ET.fromstring(SOURCE.read_text().replace(' xmlns="http://www.w3.org/2000/svg"', ""))
     header(logo).save(OUTPUT / "openggf-logo.png")
-    atlas = Image.new("RGBA", (950, 32))
+    atlas = Image.new("RGBA", (1062, 32))
     for i in range(12):
         atlas.paste(propeller(logo, i * pi / 12), (40 * i, 0))
     wind_strip(atlas, 480, comet(logo, 12), comet(logo, 9),
                [(3, 1, 9, 5), (3, 5, 8, 10), (2, 10, 7, 16)])
     space(atlas)
-    wind_strip(atlas, 712, super_comet(logo, 0), super_comet(logo, -4),
-               [(12, 1, 17, 6), (5, 2, 10, 7), (1, 7, 5, 10)])
+    # A silver base lets the Hyper O change colour without a strip per tint.
+    gold = {BLUE: (255, 226, 17), DARK: AMBER, SKY: LIGHT, ICE: (255, 188, 48)}
+    silver = {BLUE: (178, 182, 218), DARK: (76, 75, 132), SKY: (236, 242, 255), ICE: (112, 117, 174)}
+    for x, palette in ((712, gold), (950, silver)):
+        wind_strip(atlas, x, super_comet(logo, 0, palette), super_comet(logo, -4, palette),
+                   [(12, 1, 17, 6), (5, 2, 10, 7), (1, 7, 5, 10)])
     for i, angle in enumerate((31, 19, 3, -15, -36, -57, -72)):
         atlas.paste(wing(angle), (824 + 18 * i, 0))
     atlas.save(OUTPUT / "openggf-flight.png")
