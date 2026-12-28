@@ -14,6 +14,9 @@ under the matching area heading; see the
 - **Sonic 1 and Sonic 2 saves** now show CLEAR when you finish the game.
   Open the slot again to choose a zone. If your save is already on Final
   Zone or Death Egg, beat the boss there to earn the clear.
+- **Sonic 2** shows the SEGA logo and title screen in full colour again
+  after a demo. The screen could stay dark through the next two-player
+  demo as well.
 - **Super Sonic and Super Tails** now land on the plane at the end of
   Wing Fortress with Sonic 3 & Knuckles moves. In Sonic 2’s seven-emerald
   ending, Super Sonic flies alongside the plane instead of standing in
