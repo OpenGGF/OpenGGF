@@ -18,6 +18,7 @@ import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.HeroesModeRuntime;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.badniks.BuzzerBadnikInstance;
@@ -30,12 +31,20 @@ import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
+import com.openggf.game.soniccd.level.CdStageCatalogue;
+import com.openggf.game.soniccd.level.CdStageLoader;
 import com.openggf.game.soniccd.media.CdTestDisc;
+import com.openggf.game.soniccd.player.CdAnimationIds;
+import com.openggf.game.soniccd.player.CdSonicAnimation;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RecordingUnderwaterPaletteUploadOps;
+import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.sprites.render.PlayerResidentBanks;
 import com.openggf.tests.HeadlessTestFixture;
@@ -1066,5 +1075,111 @@ class TestTeamDonations {
         fixture.stepIdleFrames(40);
         assertSame(scripts, sonic.getAnimationSet());
         assertTrue(normal.dataEquals(palette));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"s1+moves=scd", "s1+charge=scd", "scd", "s1+charge=s2", "s1+charge=s3k",
+            "scd+charge=s2", "scd+charge=s3k", "s2", "s3k"})
+    void chargingAtAGreenHillMonitorKeepsTheChargePose(String choices) throws Exception {
+        if (choices.contains("scd")) CdTestMedia.usaCue();
+        var fixture = boot(List.of("sonic"), choices);
+        var sonic = fixture.sprite();
+        fixture.stepIdleFrames(90);
+        var level = GameServices.level();
+        var monitor = level.getCurrentLevel().getObjects().stream()
+                .filter(o -> o.objectId() == Sonic1ObjectIds.MONITOR).findFirst().orElseThrow();
+        NativePositionOps.writeXPosPreserveSubpixel(sonic, monitor.x() - 42);
+        NativePositionOps.writeYPosPreserveSubpixel(sonic, monitor.y() - 6);
+        GameServices.camera().updatePosition(true);
+        level.getObjectManager().reset(GameServices.camera().getX());
+        for (int i = 0; i < 40; i++) fixture.stepFrame(false, false, false, true, false);
+        assertTrue(sonic.getPushing());
+        for (int i = 0; i < 12; i++) fixture.stepFrame(false, true, false, false, false);
+        assertTrue(sonic.getPushing(), "Mon_Solid still has a push to release on charge entry");
+
+        var profile = (ScriptedVelocityAnimationProfile) sonic.getAnimationProfile();
+        var scripts = sonic.getAnimationSet();
+        // Only the Sonic 2 and 3&K sheets in this selection have dedicated charge frames.
+        var frames = new java.util.HashSet<Integer>();
+        if (choices.equals("s2") || choices.equals("s3k")) {
+            frames.addAll(scripts.getScript(profile.getSpindashAnimId()).frames());
+        } else {
+            frames.addAll(scripts.getScript(profile.getRollAnimId()).frames());
+            frames.addAll(scripts.getScript(profile.getRoll2AnimId()).frames());
+        }
+        for (int i = 0; i < 48; i++) {
+            fixture.stepFrame(false, true, false, false, i == 0);
+            assertTrue(SpinDashState.isCharging(sonic), "charge tick " + i);
+            int drawn = PlayableSpriteInternalAccess.drawnMappingFrame(sonic);
+            assertTrue(frames.contains(drawn), "charge tick " + i + " drew " + drawn + " instead of " + frames);
+            assertFalse(level.getObjectManager().isRemembered(monitor));
+        }
+        fixture.stepIdleFrames(5);
+        assertFalse(SpinDashState.isCharging(sonic));
+        assertTrue(level.getObjectManager().isRemembered(monitor), "release breaks the monitor");
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void cdSonicHangsOnTheHydrocityBeltAndUsesHisDiscPosesAndColours() throws Exception {
+        var stage = CdStagePayload.R41A;
+        var image = new CdStageLoader(DISC.borrow()).readStage(stage);
+        var entry = CdStageCatalogue.entry(stage);
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic", "sonic", "sonic"),
+                "s3k,scd,s1", Sonic3kZoneIds.ZONE_HCZ, 0);
+        fixture.stepIdleFrames(90);
+        var team = fixture.gameplayMode().getHeroesMode().team();
+        var level = GameServices.level();
+        var belt = level.getCurrentLevel().getObjects().stream()
+                .filter(o -> o.objectId() == Sonic3kObjectIds.HCZ_CONVEYOR_BELT).findFirst().orElseThrow();
+        for (int i = 0; i < team.size(); i++) {
+            var player = team.get(i);
+            NativePositionOps.writeXPosPreserveSubpixel(player, belt.x() + 150 - 60 * i);
+            NativePositionOps.writeYPosPreserveSubpixel(player, belt.y() + 25);
+            player.setAir(true);
+            player.setGSpeed((short) 0);
+            player.setXSpeed((short) 0);
+            player.setYSpeed((short) 0);
+        }
+        GameServices.camera().updatePosition(true);
+        level.getObjectManager().reset(GameServices.camera().getX());
+        fixture.stepIdleFrames(10);
+        var cd = team.get(1);
+        assertTrue(cd.isObjectMappingFrameControl());
+        var renderer = cd.getSpriteRenderer();
+        var art = PlayerResidentBanks.presentationArt(renderer);
+        var hang = cd.getAnimationSet().getScript(CdAnimationIds.HANG_POLE);
+        int held = PlayableSpriteInternalAccess.drawnMappingFrame(cd);
+        assertTrue(hang.frames().stream().anyMatch(frame ->
+                art.mappingFrames().get(frame).equals(art.mappingFrames().get(held))
+                        && art.dplcFrames().get(frame).equals(art.dplcFrames().get(held))));
+        var context = renderer.getRenderContext();
+        var expected = new Palette();
+        expected.fromSegaFormat(image.paletteEntryFirstLine(entry.paletteTable(), 3));
+        assertTrue(expected.dataEquals(context.getPalette(0)));
+        expected.fromSegaFormat(image.paletteEntryFirstLine(entry.paletteTable(), 0));
+        assertTrue(expected.dataEquals(assertInstanceOf(Palette.class, context.getUnderwaterPalette(0))));
+
+        // The same draw-time resolver serves vines, the rotating bar, chains and the other object poses.
+        var poses = cd.currentGameModule().getDonorCapabilities().getNativeFramePoses();
+        for (var pose : poses.entrySet()) {
+            cd.setMappingFrame(pose.getKey());
+            int drawn = PlayableSpriteInternalAccess.drawnMappingFrame(cd);
+            var key = pose.getValue().key();
+            assertEquals(pose.getKey().intValue(), cd.getMappingFrame(), key);
+            assertFalse(art.mappingFrames().get(drawn).pieces().isEmpty(), key);
+            assertFalse(art.dplcFrames().get(drawn).requests().isEmpty(), key);
+            if (key.startsWith("pole/") || key.equals("hang/crane")) {
+                assertTrue(cd.getAnimationSet().getScript(CdSonicAnimation.HANG).frames().contains(drawn), key);
+            } else if (pose.getValue().fallback() == CanonicalAnimation.HANG) {
+                assertTrue(drawn > 0xFF, key + " uses a grip or swing derived from the bar frames");
+            } else {
+                var animation = key.startsWith("twist/") ? CanonicalAnimation.FLOAT2 : pose.getValue().fallback();
+                var script = cd.getAnimationSet().getScript(cd.resolveAnimationId(animation));
+                assertTrue(script.frames().contains(drawn), key);
+            }
+        }
+        cd.setMappingFrame(0);
+        assertEquals(0, PlayableSpriteInternalAccess.drawnMappingFrame(cd));
     }
 }

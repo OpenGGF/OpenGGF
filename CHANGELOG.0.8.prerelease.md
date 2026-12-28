@@ -6,6 +6,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic CD’s Sonic** holds on to bars and vines in Sonic 3 & Knuckles and
+  uses his Tidal Tempest colours underwater. In Sonic 1, charging a Spin Dash
+  against a monitor keeps Sonic curled up and releasing it breaks the monitor.
+  Thanks to Wafi.
+
 - **Sonic 1 and Sonic 2 saves** now show CLEAR when you finish the game.
   Open the slot again to choose a zone. If your save is already on Final
   Zone or Death Egg, beat the boss there to earn the clear.
