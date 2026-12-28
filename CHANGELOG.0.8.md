@@ -31,6 +31,11 @@ need no changes.
   snowboard run. The fuel gauge fades back in with the level after a crash.
   Other mods that run an act get the same fades for custom player
   sprites, signposts and HUDs.
+- **Starpost Valley** shows the town when you walk off the farm. The screen
+  used to stay black after the title card. You can also faint and wake up
+  the next morning again.
+- **Infinite Sonic** shows the game-over menu again when you die. You can
+  restart the run or return to the title screen.
 - **Second Strike** uses the requested ROM, character and partner when
   creating a launch profile.
 - **The Typing of the Hedgehog** no longer lets a wrong pillar answer block

@@ -3,7 +3,8 @@
 The OpenGGF Marketplace is open. Choose **Mods → Discover** in the game to see our
 mods, get them, update them and remove them, on Android too. We made and signed every
 mod there, and the game checks each one before it runs. Mods you can play, such as
-Tractor Factor, now have their own cards on the games shelf.
+Tractor Factor, now have their own cards on the games shelf. Starpost Valley no longer
+goes black when you leave the farm, and Infinite Sonic has its game-over menu back.
 
 **If you had mods switched on,** keep your `mods` folder as well as your settings and
 saves. Update, open **Mods** and choose **Get all** to bring them back. Time Attack,
