@@ -133,6 +133,7 @@ public class KnucklesRespawnStrategy implements SidekickRespawnStrategy {
             boolean timedOut = approachFrameCount >= GLIDE_TIMEOUT_FRAMES;
             if (xAligned || timedOut) {
                 dropping = true;
+                SidekickCpuController.inheritRespawnPlane(sidekick, leader);
                 sidekick.setControlLocked(false);
                 ObjectControlState.none().applyTo(sidekick);
                 publishDropPose(sidekick);

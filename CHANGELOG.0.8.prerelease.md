@@ -24,6 +24,9 @@ under the matching area heading; see the
   off during the fight. The same goes for Super Sonic running out of
   rings. Borrowed Super forms in Sonic 1 and Sonic CD leave the boss
   music playing too. Thanks to MILES for the report!
+- **Returning partners** can land on the same path as you again after gliding
+  or jumping back in. Knuckles could fall through the upper track in Chemical
+  Plant and end up on the one below. Thanks to MILES for reporting it.
 - **Knuckles** now looks hurt when the boulder catches him as a partner in
   Lava Reef 2. He used to curl into a ball. Thanks to MILES for the picture.
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
