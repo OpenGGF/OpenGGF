@@ -8,6 +8,8 @@ import com.openggf.graphics.color.DisplayColorProfile;
 import com.openggf.level.Pattern;
 import org.junit.jupiter.api.Test;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,6 +47,7 @@ class TestNativeMenuRaster {
 
     @Test void planePaletteThreeColorFIsOrdinaryCramAndSpriteOperatorsFailClosed() {
         assertEquals(0x3F, picture(0xE004, 0, patterns(), List.of(), true).colorIndex(0, 0));
+        assertEquals(5, picture(0x8001, 0, patterns(), List.of(sprite(4, 3, false)), true).colorIndex(0, 0));
         assertThrows(IllegalArgumentException.class, () ->
                 picture(0, 1, patterns(), List.of(sprite(4, 3, false)), true));
         assertEquals(0x3F, picture(0, 1, patterns(), List.of(sprite(4, 3, false)), false).colorIndex(0, 0));
@@ -71,6 +74,62 @@ class TestNativeMenuRaster {
         assertEquals(14, multiFrame.colorIndex(0, 8));
         assertEquals(13, multiFrame.colorIndex(8, 0));
         assertEquals(15, multiFrame.colorIndex(8, 8));
+    }
+
+    @Test void lineScrollWrapsOddSizedPlanesAndFlipsPartialTilesIndependently() {
+        var p = patterns();
+        p[5] = new Pattern() {
+            @Override public byte getPixel(int x, int y) { return (byte) (0xF0 | (1 + x + y)); }
+        };
+        int[] scrollA = new int[NativeMenuRaster.HEIGHT], scrollB = new int[NativeMenuRaster.HEIGHT];
+        scrollA[0] = 3; scrollA[1] = -5;
+        scrollB[0] = -4; scrollB[1] = 12;
+        var a = new NativeMenuRaster.Plane(3, 3, new int[]{
+                0x0805, 0x1005, 0,
+                0, 0, 0,
+                0x4005, 0, 0xB805
+        }, 17, -1, scrollA);
+        var b = new NativeMenuRaster.Plane(5, 1, new int[]{2, 3, 1, 4, 1}, 19, 0, scrollB);
+        scrollA[0] = scrollB[0] = 0;
+        var frame = NativeMenuRaster.compose(a, b, p, List.of(), true, 0);
+
+        // The first three pixels finish A's bottom-right tile, flipped on both axes.
+        assertEquals(0x13, frame.colorIndex(0, 0));
+        assertEquals(0x11, frame.colorIndex(2, 0));
+        assertFalse(frame.shadow(2, 0));
+        assertEquals(0x28, frame.colorIndex(3, 0));
+        assertTrue(frame.shadow(3, 0));
+        assertEquals(0x2C, frame.colorIndex(319, 0));
+        assertEquals(3, frame.colorIndex(0, 1));
+        assertEquals(8, frame.colorIndex(3, 1));
+        // A is transparent here. B crosses its own tile edge, then wraps on the next line.
+        assertEquals(13, frame.colorIndex(11, 0));
+        assertEquals(5, frame.colorIndex(12, 0));
+        assertEquals(5, frame.colorIndex(11, 1));
+        assertEquals(14, frame.colorIndex(12, 1));
+
+        p[5] = new Pattern();
+        var next = NativeMenuRaster.compose(a, b, p, List.of(), true, 0);
+        assertEquals(14, next.colorIndex(0, 0));
+        assertEquals(0x13, frame.colorIndex(0, 0), "the previous picture still owns its pixels");
+    }
+
+    @Test void missingPatternsFailAtTheFirstVisiblePixelInCompositionOrder() {
+        var p = patterns();
+        p[5] = null;
+        int[] words = new int[41];
+        words[40] = 0x7FF;
+        var clear = new NativeMenuRaster.Plane(1, 1, new int[]{0}, 0, 0);
+        var offscreen = new NativeMenuRaster.Plane(41, 1, words, 0, 0);
+        assertEquals(7, NativeMenuRaster.compose(offscreen, clear, p, List.of(), true, 7).colorIndex(319, 0));
+        var lastPixel = new NativeMenuRaster.Plane(41, 1, words, -1, 0);
+        var firstPixel = new NativeMenuRaster.Plane(1, 1, new int[]{5}, 0, 0);
+        assertEquals("Native scene references unavailable ROM pattern 2047", assertThrows(IllegalArgumentException.class,
+                () -> NativeMenuRaster.compose(lastPixel, clear, p, List.of(), true, 7)).getMessage());
+        assertEquals("Native scene references unavailable ROM pattern 5", assertThrows(IllegalArgumentException.class,
+                () -> NativeMenuRaster.compose(lastPixel, firstPixel, p, List.of(), true, 7)).getMessage());
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> NativeMenuRaster.compose(
+                lastPixel, clear, p, List.of(sprite(4, 3, true)), true, 7)).getMessage().contains("operator"));
     }
 
     @Test void shadowUsesNativeDacBeforeExpansionAndFadeIsAppliedBeforeIntensity() {
@@ -116,6 +175,23 @@ class TestNativeMenuRaster {
                 List.of(sprite(3,1,false)),true,0,java.util.Map.of(3,1),java.util.Map.of(1,new int[16]));
         assertEquals(5,hidden.colorIndex(0,0));
         assertEquals(0,hidden.indexedPixels()[0]>>>8);
+    }
+
+    @Test void uploadPacksOpaqueRgbaFromTheBottomRowWithoutReversingColumns() {
+        int width = NativeMenuRaster.WIDTH;
+        int[] pixels = new int[width * NativeMenuRaster.HEIGHT];
+        pixels[0] = 0x012345;
+        pixels[width - 1] = 0x6789AB;
+        pixels[pixels.length - width] = 0xCDEF01;
+        pixels[pixels.length - 1] = 0x234567;
+        var rgba = ByteBuffer.allocateDirect(pixels.length * 4).order(ByteOrder.LITTLE_ENDIAN);
+        NativeMenuRasterRenderer.packRgba(pixels, rgba);
+        assertEquals(pixels.length * 4, rgba.remaining());
+        rgba.order(ByteOrder.BIG_ENDIAN);
+        assertEquals(0xCDEF01FF, rgba.getInt(0));
+        assertEquals(0x234567FF, rgba.getInt((width - 1) * 4));
+        assertEquals(0x012345FF, rgba.getInt((pixels.length - width) * 4));
+        assertEquals(0x6789ABFF, rgba.getInt((pixels.length - 1) * 4));
     }
 
     @Test void widescreenDestinationRectCentersFixedNativeRasterWithoutHorizontalStretch() {

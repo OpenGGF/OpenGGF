@@ -117,37 +117,73 @@ public final class NativeMenuRaster {
             java.util.Map<Integer,int[]> portraitPalettes) {
         Objects.requireNonNull(a, "plane A"); Objects.requireNonNull(b, "plane B");
         if (backdropColorIndex < 0 || backdropColorIndex >= 64) throw new IllegalArgumentException("Backdrop CRAM index");
-        int[] sprites = spritePixels(patterns, nativeSat, patternBanks);
-        int[] pixels = new int[WIDTH * HEIGHT];
-        for (int y = 0; y < HEIGHT; y++) for (int x = 0; x < WIDTH; x++) {
-            int planeA = planePixel(a, patterns, x, y), planeB = planePixel(b, patterns, x, y);
-            boolean aOpaque = (planeA & 15) != 0, bOpaque = (planeB & 15) != 0;
-            boolean aHigh = (planeA & 0x80) != 0, bHigh = (planeB & 0x80) != 0;
-            int background = aOpaque && (aHigh || !bHigh || !bOpaque) ? planeA
-                    : bOpaque ? planeB : backdropColorIndex;
-            boolean backgroundHigh = (background & 0x80) != 0;
-            boolean shadow = shadowHighlight && !aHigh && !bHigh;
-            int sprite = sprites[y * WIDTH + x];
-            if (sprite >= 0 && ((sprite & 0x80) != 0 || !backgroundHigh)) {
-                int color = sprite & 0x3F;
-                if (shadowHighlight && color >= 0x3E)
-                    throw new IllegalArgumentException("Native sprite intensity operator requires a different scene port");
-                background = sprite;
-                // Palette 0..2 color E is the native normal-intensity exception.
-                if ((sprite & 0x80) != 0 || (color & 15) == 14 && color < 0x30) shadow = false;
+        int[] pixels = spritePixels(patterns, nativeSat, patternBanks);
+        // Each sprite pixel is read once, so its slot can hold the result after that read.
+        var rowA = new PlaneRow(a, patterns);
+        var rowB = new PlaneRow(b, patterns);
+        for (int y = 0; y < HEIGHT; y++) {
+            rowA.start(y);
+            rowB.start(y);
+            for (int x = 0; x < WIDTH; x++) {
+                int at = y * WIDTH + x;
+                pixels[at] = merge(rowA.pixel(x), rowB.pixel(x), pixels[at], shadowHighlight, backdropColorIndex);
             }
-            pixels[y * WIDTH + x] = (background & 0x3F) | (background & ~255) | (shadow ? SHADOW : 0);
         }
         return new Picture(pixels, portraitPalettes);
     }
 
-    private static int planePixel(Plane plane, Pattern[] patterns, int x, int y) {
-        int sourceX = Math.floorMod(x - plane.scrollAt(y), plane.widthTiles * 8);
-        int sourceY = Math.floorMod(y + plane.verticalScroll, plane.heightTiles * 8);
-        int word = plane.words[sourceY / 8 * plane.widthTiles + sourceX / 8];
-        int pixel = patternPixel(patterns, word & 0x7FF, sourceX & 7, sourceY & 7,
-                (word & 0x800) != 0, (word & 0x1000) != 0);
-        return pixel | ((word >>> 9) & 0x30) | ((word >>> 8) & 0x80);
+    private static int merge(int planeA, int planeB, int sprite, boolean shadowHighlight, int backdropColorIndex) {
+        boolean aOpaque = (planeA & 15) != 0, bOpaque = (planeB & 15) != 0;
+        boolean aHigh = (planeA & 0x80) != 0, bHigh = (planeB & 0x80) != 0;
+        int background = aOpaque && (aHigh || !bHigh || !bOpaque) ? planeA
+                : bOpaque ? planeB : backdropColorIndex;
+        boolean backgroundHigh = (background & 0x80) != 0;
+        boolean shadow = shadowHighlight && !aHigh && !bHigh;
+        if (sprite >= 0 && ((sprite & 0x80) != 0 || !backgroundHigh)) {
+            int color = sprite & 0x3F;
+            if (shadowHighlight && color >= 0x3E)
+                throw new IllegalArgumentException("Native sprite intensity operator requires a different scene port");
+            background = sprite;
+            // Palette 0..2 color E is the native normal-intensity exception.
+            if ((sprite & 0x80) != 0 || (color & 15) == 14 && color < 0x30) shadow = false;
+        }
+        return (background & 0x3F) | (background & ~255) | (shadow ? SHADOW : 0);
+    }
+
+    /** Reads left to right, decoding a tile only when its first visible pixel is reached. */
+    private static final class PlaneRow {
+        private final Plane plane;
+        private final Pattern[] patterns;
+        private int scroll, rowOffset, pixelY;
+        private Pattern pattern;
+        private int row, flipMask, attributes;
+
+        PlaneRow(Plane plane, Pattern[] patterns) {
+            this.plane = plane;
+            this.patterns = patterns;
+        }
+
+        void start(int y) {
+            scroll = plane.scrollAt(y);
+            int sourceY = Math.floorMod(y + plane.verticalScroll, plane.heightTiles * 8);
+            rowOffset = sourceY / 8 * plane.widthTiles;
+            pixelY = sourceY & 7;
+        }
+
+        int pixel(int x) {
+            int sourceX = x - scroll;
+            // Wrapping by whole tiles leaves the low three bits intact, even for negative scroll.
+            int column = sourceX & 7;
+            if (x == 0 || column == 0) {
+                int wrappedX = Math.floorMod(sourceX, plane.widthTiles * 8);
+                int word = plane.words[rowOffset + wrappedX / 8];
+                pattern = requirePattern(patterns, word & 0x7FF);
+                row = (word & 0x1000) == 0 ? pixelY : 7 - pixelY;
+                flipMask = (word & 0x800) == 0 ? 0 : 7;
+                attributes = ((word >>> 9) & 0x30) | ((word >>> 8) & 0x80);
+            }
+            return attributes | (pattern.getPixel(column ^ flipMask, row) & 15);
+        }
     }
 
     private static int[] spritePixels(Pattern[] patterns, List<SpriteSatEntry> entries, java.util.Map<Integer,Integer> patternBanks) {
@@ -164,7 +200,8 @@ public final class NativeMenuRaster {
                             if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) continue;
                             int at = y * WIDTH + x;
                             if (result[at] >= 0) continue;
-                            int color = patternPixel(patterns, pattern & 0x7FF, col, row, hFlip, vFlip);
+                            int color = requirePattern(patterns, pattern & 0x7FF)
+                                    .getPixel(hFlip ? 7 - col : col, vFlip ? 7 - row : row) & 15;
                             if (color != 0) result[at] = color | (palette & 3) * 16
                                     | (entry.piece().effectiveHighPriority() ? 0x80 : 0)
                                     | (patternBanks.getOrDefault(pattern & 0x7FF, 0) << 8);
@@ -174,9 +211,9 @@ public final class NativeMenuRaster {
         return result;
     }
 
-    private static int patternPixel(Pattern[] patterns, int pattern, int x, int y, boolean hFlip, boolean vFlip) {
+    private static Pattern requirePattern(Pattern[] patterns, int pattern) {
         if (pattern >= patterns.length || patterns[pattern] == null)
             throw new IllegalArgumentException("Native scene references unavailable ROM pattern " + pattern);
-        return patterns[pattern].getPixel(hFlip ? 7 - x : x, vFlip ? 7 - y : y) & 15;
+        return patterns[pattern];
     }
 }

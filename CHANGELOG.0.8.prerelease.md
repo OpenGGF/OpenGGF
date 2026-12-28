@@ -122,6 +122,8 @@ under the matching area heading; see the
 - **Blue Spheres** lets a second player hold Jump without making Tails
   jump again on landing. Tails follows Sonic's jumps at the right time
   and reacts to yellow spheres under manual control.
+- **Blue Spheres and Competition** use less CPU time and allocate less
+  memory to draw their menus and results screens in Sonic 3 & Knuckles.
 - **Glowing Spheres** magnets wait the full 30 frames before grabbing
   you again. Triangle bumpers give you back your midair move.
 - **Saving long recordings** uses less memory. Stopping a recording could

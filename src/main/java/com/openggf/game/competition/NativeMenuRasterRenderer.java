@@ -6,6 +6,7 @@ import com.openggf.graphics.PaletteView;
 import com.openggf.util.FboHelper;
 import com.openggf.platform.memory.MemoryUtil;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.Objects;
 import static com.openggf.platform.gl.GL.*;
 
@@ -53,12 +54,7 @@ public final class NativeMenuRasterRenderer implements AutoCloseable {
                 if (image == null) throw new IllegalStateException("Cannot create native menu image");
                 rgba = MemoryUtil.memAlloc(NativeMenuRaster.WIDTH * NativeMenuRaster.HEIGHT * 4);
             }
-            rgba.clear();
-            for (int y = NativeMenuRaster.HEIGHT - 1; y >= 0; y--) for (int x = 0; x < NativeMenuRaster.WIDTH; x++) {
-                int rgb = pixels[y * NativeMenuRaster.WIDTH + x];
-                rgba.put((byte) (rgb >>> 16)).put((byte) (rgb >>> 8)).put((byte) rgb).put((byte) 255);
-            }
-            rgba.flip();
+            packRgba(pixels, rgba);
             glBindTexture(GL_TEXTURE_2D, image.textureId());
             glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, NativeMenuRaster.WIDTH, NativeMenuRaster.HEIGHT,
                     GL_RGBA, GL_UNSIGNED_BYTE, rgba);
@@ -78,6 +74,18 @@ public final class NativeMenuRasterRenderer implements AutoCloseable {
             if (scissorOn) glEnable(GL_SCISSOR_TEST); else glDisable(GL_SCISSOR_TEST);
             drawing = false;
         }
+    }
+
+    /** Bottom row first for GL. Write R, G, B, A in that order on either host byte order. */
+    static void packRgba(int[] pixels, ByteBuffer rgba) {
+        rgba.clear().order(ByteOrder.BIG_ENDIAN);
+        for (int y = NativeMenuRaster.HEIGHT - 1; y >= 0; y--) {
+            int start = y * NativeMenuRaster.WIDTH;
+            for (int x = 0; x < NativeMenuRaster.WIDTH; x++) {
+                rgba.putInt((pixels[start + x] << 8) | 0xFF);
+            }
+        }
+        rgba.flip().order(ByteOrder.nativeOrder());
     }
 
     /**
