@@ -1,12 +1,17 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.route.RouteFiles;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.Test;
+
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -33,6 +38,26 @@ class TestSszActOnePresentation {
             var tiles = GameServices.level().getTilemapManager();
             assertEquals(0x1C00, tiles.getBgTilemapBaseX());
             assertEquals(64, tiles.getBackgroundTilemapWidthTiles());
+        }
+    }
+
+    @Test
+    void crouchingBesideTheSwitchMakesKnucklesWaveSonicOn() throws Exception {
+        var settings = settings(400, false);
+        var route = RouteFiles.read(Path.of(
+                "src/test/resources/routes/s3k/ssz1-sonic-tails-first-post-320.route.json"));
+        try (var game = new GameplayCaptureSession(settings)) {
+            boot(game, settings);
+            for (int i = 0; i < 1427; i++) game.step(route.tape().row(i).toEngine(i));
+            var knuckles = GameServices.level().getObjectManager().getActiveObjects().stream()
+                    .filter(CutsceneKnucklesSszInstance.class::isInstance)
+                    .map(CutsceneKnucklesSszInstance.class::cast).findFirst().orElseThrow();
+            for (int i = 0; i < 27; i++) game.step(new Bk2FrameInput(i, AbstractPlayableSprite.INPUT_LEFT, 0, false, ""));
+            assertTrue(knuckles.mappingFrameForTest() < 4);
+            for (int i = 0; i < 50; i++) game.step(new Bk2FrameInput(i, AbstractPlayableSprite.INPUT_DOWN, 0, false, ""));
+            assertEquals(4, knuckles.mappingFrameForTest());
+            for (int i = 0; i < 8; i++) game.step(null);
+            assertEquals(5, knuckles.mappingFrameForTest());
         }
     }
 }

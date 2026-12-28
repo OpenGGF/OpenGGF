@@ -7,6 +7,7 @@ import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
@@ -20,6 +21,7 @@ import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.io.IOException;
 import java.util.List;
@@ -62,6 +64,7 @@ public final class CutsceneKnucklesSszInstance extends AbstractObjectInstance
     private static final int ANI_667C1 = 0x667C1;
     private static final int ANI_66719 = 0x66719;
     private static final int ANI_6671F = 0x6671F;
+    private static final int ANI_6672A = 0x6672A;
     private static final int ANI_66824 = 0x66824;
 
     /** {@code bset #6,$38(a0)}: use {@code Map_SSZKnucklesTired}. */
@@ -168,7 +171,7 @@ public final class CutsceneKnucklesSszInstance extends AbstractObjectInstance
             case 0x0E -> loc65876();
             case 0x10 -> loc658BA();
             case 0x12 -> loc658F2(state);
-            default -> loc6594A();
+            default -> loc6594A(player);
         }
     }
 
@@ -348,12 +351,18 @@ public final class CutsceneKnucklesSszInstance extends AbstractObjectInstance
         S3kRawAnimation.set(anim, ANI_6671F);
     }
 
-    /**
-     * {@code loc_6594A}: wait until Knuckles is off the left of the screen or far enough below
-     * it, then write the pseudo-starpost and leave. {@code sub_65FDE}'s "player ducks next to
-     * him" reaction is a presentation-only branch and is recorded as a gap.
-     */
-    private void loc6594A() {
+    /** loc_6594A calls sub_65FDE before advancing the tired Knuckles animation. */
+    private void loc6594A(PlayableEntity player) {
+        if ((flags & 8) == 0 && player instanceof AbstractPlayableSprite sonic
+                && sonic.getAnimationId() == Sonic3kAnimationIds.DUCK.id() && sonic.getRenderHFlip()) {
+            int dx = (short) (sonic.getCentreX() - x);
+            int dy = (short) (sonic.getCentreY() - y);
+            // Find_OtherObject requires P1 on the right. Holding the pose
+            // resets the first wave frame until the player looks away.
+            if (dx >= 0x30 && dx < 0x50 && Math.abs(dy) < 0x20) {
+                S3kRawAnimation.set(anim, ANI_6672A);
+            }
+        }
         scripts().animateMultiDelay(anim, null);
         var camera = services().camera();
         int cameraX = camera.getX() & 0xFFFF;
