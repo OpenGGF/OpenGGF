@@ -114,7 +114,11 @@ A presentation-only layer, `DormantObjectLayer` (level/objects), owned by the
   still restores shared player, RNG and level-event state. It preserves the host’s
   boss signals even though a user rewind clears them. A missing registry entry,
   a placeholder or a request for live work leaves the spawn without a pose (D23).
-  Other failures propagate (D13).
+  The baker catches only its own stackless cancellation signal. It derives
+  from `Error` so ordinary object exception handlers cannot absorb it or
+  mistake it for a failed load. Other failures propagate (D13).
+  Detached probes use foreground terrain because the live camera’s scrolling
+  collision plane belongs to a different location.
 - **When:** once per layout list (a new level load or a spawn-list replacement),
   whenever the display is wider than the simulation window (D10), in slices: each frame
   boundary bakes spawns until it has spent 512 copy updates, inside its own rewind

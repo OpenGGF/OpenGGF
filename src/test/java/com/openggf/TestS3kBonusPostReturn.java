@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import static com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_FBZ;
 import static com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_GUMBALL;
+import static com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_HCZ;
 import static com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_MGZ;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_JUMP;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -29,7 +30,7 @@ class TestS3kBonusPostReturn {
             session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), ZONE_FBZ, 1, settings);
             for (int i = 0; i < 85; i++) session.step(null);
             NativePositionOps.writeXPosPreserveSubpixel(session.player(), 0x2D20);
-            returnFromGumball(session, ZONE_FBZ, 6);
+            returnFromGumball(session, ZONE_FBZ, 1, 6);
             var boss = events().getFbzEvents();
             assertTrue(boss.isBossEventSetupAttempted());
             assertEquals(10, boss.getCloudRewindIds().stream().filter(java.util.Objects::nonNull).count());
@@ -41,7 +42,16 @@ class TestS3kBonusPostReturn {
         var settings = settings(0x3E00, 0x8F8, 352);
         try (var session = new GameplayCaptureSession(settings)) {
             session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), ZONE_MGZ, 1, settings);
-            returnFromGumball(session, ZONE_MGZ, 7);
+            returnFromGumball(session, ZONE_MGZ, 1, 7);
+        }
+    }
+
+    @Test
+    void hydrocityGeyserPreviewCanDeclineArtThroughItsLoadHandler() throws Exception {
+        var settings = settings(0x1580, 0x66C, 352);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), ZONE_HCZ, 0, settings);
+            returnFromGumball(session, ZONE_HCZ, 0, 1);
         }
     }
 
@@ -54,7 +64,7 @@ class TestS3kBonusPostReturn {
                 null, x, y, null, false, false, null, null, false, 50, false, false, "NATIVE", "NORMAL");
     }
 
-    private static void returnFromGumball(GameplayCaptureSession session, int zone, int post) {
+    private static void returnFromGumball(GameplayCaptureSession session, int zone, int act, int post) {
         for (int i = 0; i < 119; i++) session.step(null);
         if (zone == ZONE_MGZ) assertTrue(events().getMgzEvents().backgroundCollisionState().active());
         var jump = new Bk2FrameInput(0, INPUT_JUMP, 1, false, "");
@@ -66,9 +76,10 @@ class TestS3kBonusPostReturn {
                 assertEquals(ZONE_GUMBALL, GameServices.level().getCurrentZone());
                 entered = true;
             }
-            if (entered && mode == GameMode.LEVEL) {
+            // LevelIterationAdmissionController finishes the initial object pass after title release.
+            if (entered && mode == GameMode.LEVEL && !GameServices.level().hasPendingFreshLevelTransitionBoundary()) {
                 assertEquals(zone, GameServices.level().getCurrentZone());
-                assertEquals(1, GameServices.level().getCurrentAct());
+                assertEquals(act, GameServices.level().getCurrentAct());
                 assertEquals(post, GameServices.level().getCheckpointState().getStarPostActivationMark());
                 return;
             }

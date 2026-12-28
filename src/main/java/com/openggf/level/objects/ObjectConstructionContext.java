@@ -153,7 +153,13 @@ public final class ObjectConstructionContext {
         if (isMarginProbe()) throw new LiveSubmissionRequired();
     }
 
-    public static final class LiveSubmissionRequired extends RuntimeException {
+    /**
+     * Unwinds one detached pose to withMarginProbe. This has to pass through
+     * object code that catches Exception to recover from, or add context to,
+     * real loading failures (for example the Hydrocity water wall). Only the
+     * baker handles this exact signal. Other errors propagate unchanged.
+     */
+    public static final class LiveSubmissionRequired extends Error {
         LiveSubmissionRequired() { super(null, null, false, false); }
     }
 
