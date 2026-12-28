@@ -1,3 +1,33 @@
+# OpenGGF 0.8.20261228
+
+28 December 2026. A small update that fixes crashes in Sonic 3 & Knuckles, Boss
+Rush on Android and games with a borrowed Tails, and makes Sonic 1 and Sonic 2
+saves open the right act. Time Attack gameplay and Mod API 0.8.0 are unchanged, so
+players on all five 0.8 releases can race each other in the same rooms, and mods
+made for 0.8 need no changes.
+
+## Crashes
+
+- **Sonic 3 & Knuckles** no longer closes near the end of Angel Island act 1 or
+  the start of Hydrocity act 1 on Windows, Linux and Mac when rewind is on. The Ice
+  Cap mini-boss had the same fault.
+- **Boss Rush** no longer crashes on Android when you start a custom order.
+- **Super Tails** can call his four Flickies in Sonic 1 and Sonic 2 without
+  crashing the game. Hyper Sonic's stars also appear in both games.
+
+## Saves
+
+- **Sonic 1 and Sonic 2 save slots** open the act you reached, not the one you
+  just finished. This also covers Scrap Brain's fall into act 3, the way up to
+  Final Zone, giant ring special stages, the Tornado flights and custom
+  campaigns. A slot saved before this update still opens one act early, so you
+  replay that act once.
+
+## Mod characters
+
+- **Angel Island's intro** keeps its scenery intact when you play as MICA or
+  another mod character.
+
 # OpenGGF 0.8.20261227.1
 
 27 December 2026. A small update that fixes crashes in the two-player games and
