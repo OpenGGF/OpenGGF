@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.game.rewind.schema.RewindCodecs;
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.RecordComponent;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -70,6 +71,8 @@ public final class NativeReflectionAudit {
                     if (!expected.equals(actual)) {
                         throw new IllegalStateException(member + " has codec " + actual + ", expected " + expected);
                     }
+                    checkReadable(member);
+                    checkArrayElements(member.getType());
                 }
                 for (var method : entry.path("methods")) {
                     String name = method.required("name").asText();
@@ -93,6 +96,31 @@ public final class NativeReflectionAudit {
             throw new IllegalStateException("Packaged saves or editor files differ from the Java build");
         }
         System.out.println("PASS cartridge slot, CD backup RAM, editor formats 1-3, art import, campaign package and control greeting");
+    }
+
+    /** The array codec reads its helpers' fields directly, whatever the retained-type list says about them. */
+    private static void checkArrayElements(Class<?> type) {
+        if (!type.isArray()) return;
+        while (type.isArray()) type = type.getComponentType();
+        if (!RewindCodecs.supportsInPlaceStateHolder(type)) return;
+        for (var field : type.getDeclaredFields()) {
+            if (!Modifier.isStatic(field.getModifiers()) && !Modifier.isTransient(field.getModifiers())) checkReadable(field);
+        }
+    }
+
+    /**
+     * Native Image can list a field it did not retain and only fail on access. A null owner
+     * resolves the accessor first, so a retained field gets as far as the null check.
+     */
+    private static void checkReadable(Field field) {
+        try {
+            field.setAccessible(true);
+            field.get(null);
+        } catch (NullPointerException retained) {
+            // Expected: these are instance fields.
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Unreadable rewind field: " + field, e);
+        }
     }
 
     private static Class<?> resolve(JsonNode entry) throws ClassNotFoundException {
