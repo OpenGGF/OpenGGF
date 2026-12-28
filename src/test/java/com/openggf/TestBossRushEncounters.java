@@ -58,6 +58,36 @@ class TestBossRushEncounters extends BossRushSceneFixture {
     private Handoff handoff;
     private Crossing crossing;
     private boolean drawStrip;
+    @Test
+    void oilOceanCockpitShowsEggmanAboveTheHull() throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            try {
+                boot(true);
+                open(new BossRushTestDriver(3, 3, false, false, 6));
+                approach(ARENA_MIN[6], ARENA_MAX[6], 0);
+                advanceUntil(() -> vulnerableBoss() != null, 700, "submarine arrives");
+                var boss = vulnerableBoss();
+                advanceUntil(() -> boss.getState().routineSecondary == 4, 200, "submarine surfaces");
+                var frame = drawGameplay();
+                int x = boss.getX() - GameServices.camera().getX();
+                int y = boss.getY() - GameServices.camera().getY();
+                // Obj55's 24x16 cockpit includes Eggman's red jacket. The hull behind it is black.
+                int red = 0;
+                for (int row = y - 16; row < y; row++) {
+                    for (int column = x - 7; column < x + 7; column++) {
+                        int rgb = frame.argb(column, row);
+                        if ((rgb >> 16 & 255) > 100 && (rgb >> 8 & 255) < 60) red++;
+                    }
+                }
+                assertTrue(red > 5, "visible red jacket pixels: " + red);
+            } finally {
+                close();
+                GraphicsManager.getInstance().cleanup();
+            }
+        }
+    }
+
     @ParameterizedTest(name = "{0}, cold and retry")
     @CsvSource({
             "EHZ, 0, 0x28F0, 0x2940",

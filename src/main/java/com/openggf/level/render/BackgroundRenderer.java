@@ -99,7 +99,10 @@ public class BackgroundRenderer {
     private static final int OPAQUE_COLOUR = 1;
     private static final int KEEP_PRIORITY = 2;
     private int priorityMetadata;
-    private boolean priorityMask;
+    private static final int FULL_COLOUR = 0;
+    private static final int PRIORITY_MASK = 1;
+    private static final int HIGH_COLOUR = 2;
+    private int priorityOutput;
     private boolean priorityReplayReady;
     private int[] priorityHScroll = new int[224];
     private short[] priorityLineVScroll = new short[224];
@@ -549,7 +552,9 @@ public class BackgroundRenderer {
         }
     }
 
-    void renderPriorityMask() { replayBackground(true); }
+    void renderPriorityMask() { replayBackground(PRIORITY_MASK); }
+
+    void renderHighPriorityColour() { replayBackground(HIGH_COLOUR); }
 
     /** Reuse the last complete scroll inputs to cover the right of the
      * outgoing picture. The caller owns the offscreen viewport and target. */
@@ -558,13 +563,13 @@ public class BackgroundRenderer {
         int previous = pinnedDisplayWidth;
         try {
             pinDisplayWidth(width);
-            replayBackground(false);
+            replayBackground(FULL_COLOUR);
         } finally {
             pinDisplayWidth(previous);
         }
     }
 
-    private void replayBackground(boolean mask) {
+    private void replayBackground(int output) {
         if (!initialized || !priorityReplayReady) return;
         var savedColumns = preparedColumns;
         int savedColumnPhase = cinematicColumnPhaseX;
@@ -577,7 +582,7 @@ public class BackgroundRenderer {
         shimmerStyle = priorityShimmerStyle;
         shimmerWaterlineScreenY = priorityShimmerWaterline;
         priorityMetadata = OPAQUE_COLOUR;
-        priorityMask = mask;
+        priorityOutput = output;
         try {
             renderWithScrollWide(priorityHScrollView,
                     priorityLineVScrollLength == 0 ? null : priorityLineVScrollView,
@@ -585,7 +590,7 @@ public class BackgroundRenderer {
                     priorityMidpoint, priorityExtraBuffer, priorityVScroll, priorityNoHScroll);
         } finally {
             priorityMetadata = 0;
-            priorityMask = false;
+            priorityOutput = FULL_COLOUR;
             preparedColumns = savedColumns;
             cinematicColumnPhaseX = savedColumnPhase;
             shimmerFrameCounter = savedShimmerFrame;
@@ -631,7 +636,7 @@ public class BackgroundRenderer {
         parallaxShader.use();
         com.openggf.platform.gl.GL.glUniform1f(cinematicColumnPhaseLocation, cinematicColumnPhaseX);
         com.openggf.platform.gl.GL.glUniform1i(priorityMetadataLocation, priorityMetadata);
-        com.openggf.platform.gl.GL.glUniform1i(priorityMaskLocation, priorityMask ? 1 : 0);
+        com.openggf.platform.gl.GL.glUniform1i(priorityMaskLocation, priorityOutput);
         com.openggf.platform.gl.GL.glUniform1i(remapEnabledLocation, columns != null ? 1 : 0);
         com.openggf.platform.gl.GL.glUniform1i(remapXLocation, 4);
         com.openggf.platform.gl.GL.glUniform1i(remapYLocation, 5);
@@ -651,7 +656,7 @@ public class BackgroundRenderer {
         float viewportY = gm.getViewportY();
         float realWidth = gm.getViewportWidth();
         float realHeight = gm.getViewportHeight();
-        if (priorityMask || logicalColour) {
+        if (priorityOutput == PRIORITY_MASK || logicalColour) {
             // Colour and mask both use the logical target's viewport, even
             // when the host window is scaled or letterboxed.
             if (GraphicsSceneInternalAccess.ownedSceneViewport(gm) != null) {
