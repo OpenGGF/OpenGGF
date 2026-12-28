@@ -24,7 +24,6 @@ under the matching area heading; see the
   off during the fight. The same goes for Super Sonic running out of
   rings. Borrowed Super forms in Sonic 1 and Sonic CD leave the boss
   music playing too. Thanks to MILES for the report!
-
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer
   Hyper O, which changes colour and leaves an afterimage.
@@ -46,7 +45,6 @@ under the matching area heading; see the
 - **Slay the Robotnik 0.1.4** puts Eggman back in the cockpit of Flame
   Craft, Screw Mobile, Beam Rocket and Big Arm. Some copies of Sonic 3 &
   Knuckles showed the machines without their pilot. Thanks, MILES!
-
 - **Eggman’s Sky** no longer prints the controls over the objective box
   after you land. In languages with taller letters the two take turns. This
   is version 0.1.3, which you can get from Discover.
