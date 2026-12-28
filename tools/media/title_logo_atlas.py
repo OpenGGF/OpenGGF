@@ -135,6 +135,19 @@ def super_comet(source, tilt):
     return pixels(svg, 28, 28, {BLUE: (255, 226, 17), DARK: AMBER, SKY: LIGHT, ICE: (255, 188, 48)})
 
 
+def wind_strip(atlas, x, rest, bent, tips):
+    """One still pose, then a gust passing from the upper tip to the lower one.
+
+    Sample only the end of each quill from the tilted drawing. The rim, roots
+    and the rest of the silhouette stay identical in all four poses.
+    """
+    atlas.paste(rest, (x, 0))
+    for box in tips:
+        x += rest.width
+        atlas.paste(rest, (x, 0))
+        atlas.paste(bent.crop(box), (x + box[0], box[1]))
+
+
 def wing(angle):
     """One plump, three-feathered wing. Mirror it at the other shoulder in game."""
     svg = ET.Element("svg", viewBox="-20 -16 24 32")
@@ -186,11 +199,11 @@ def export():
     atlas = Image.new("RGBA", (950, 32))
     for i in range(12):
         atlas.paste(propeller(logo, i * pi / 12), (40 * i, 0))
-    for i, angle in enumerate((7, 12, 17, 21)):
-        atlas.paste(comet(logo, angle), (480 + 28 * i, 0))
+    wind_strip(atlas, 480, comet(logo, 12), comet(logo, 9),
+               [(3, 1, 9, 5), (3, 5, 8, 10), (2, 10, 7, 16)])
     space(atlas)
-    for i, angle in enumerate((-6, -2, 2, 6)):
-        atlas.paste(super_comet(logo, angle), (712 + 28 * i, 0))
+    wind_strip(atlas, 712, super_comet(logo, 0), super_comet(logo, -4),
+               [(12, 1, 17, 6), (5, 2, 10, 7), (1, 7, 5, 10)])
     for i, angle in enumerate((31, 19, 3, -15, -36, -57, -72)):
         atlas.paste(wing(angle), (824 + 18 * i, 0))
     atlas.save(OUTPUT / "openggf-flight.png")

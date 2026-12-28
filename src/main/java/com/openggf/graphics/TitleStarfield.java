@@ -11,6 +11,8 @@ final class TitleStarfield {
     private static final int SKY_WIDTH = 384;
     private static final float ATLAS_WIDTH = 950;
     private static final int GLINT_INTERVAL = 15;
+    private static final double BOB_RATE = 2.4;
+    private static final float[] ECHO_ALPHA = {.55f, .32f, .16f};
     private static final int[] TINTS = {0x8acbff, 0x9897ff, 0xd6efff, 0xffd586};
 
     private record Sprite(float left, float top, float right, float bottom) {
@@ -35,11 +37,22 @@ final class TitleStarfield {
     private static final Sprite[] WING = Sprite.strip(824, 18, 24, 7);
     // Two ticks per pose, with a brief pause at each end of the stroke.
     private static final int[] FLAP = {0, 0, 1, 2, 3, 4, 5, 6, 6, 5, 4, 3, 2, 1};
+    // A gust bends one tip at a time, with a few still frames between gusts.
+    private static final int[] WIND = {0, 1, 2, 3, 0, 0, 1, 2, 3, 0, 0, 0};
 
     // A lane crosses the native screen's centre at y. The same spacing continues
     // into widescreen. Small, distant letters move more slowly than near ones.
-    private record Flight(int x, int y, int speed, int scale, boolean rotor) { }
+    private record Flight(int x, int y, int speed, int scale, boolean rotor) {
+        int yAt(int atX, double phase) {
+            int top = (int) Math.round(y + (atX - 160) * .16 + 4 * Math.sin(phase));
+            return Math.floorMod(top + 48, SCREEN_HEIGHT + 96) - 48;
+        }
+    }
+
     private static final Flight LEAD = new Flight(88, 77, 49, 2, false);
+    // Space the echoes one centre-to-quill length apart so each O stays hollow.
+    private static final int ECHO_SPACING = 18 * LEAD.scale;
+    private static final int SUPER_MARGIN = (ECHO_ALPHA.length + 1) * ECHO_SPACING;
     private static final Flight[] FLIGHTS = {
             new Flight(148, 40, 16, 1, false),
             new Flight(25, 112, 19, 1, true),
@@ -71,10 +84,10 @@ final class TitleStarfield {
                     TINTS[random.nextInt(TINTS.length)], random.nextDouble(2 * Math.PI), i % GLINT_INTERVAL == 0);
         }
         int skyTiles = 2 + width / SKY_WIDTH;
-        int columns = 1 + (width + 2 * MARGIN) / PITCH;
-        // Allow two trails, two wings and a body for each blue O.
+        int columns = 1 + (width + MARGIN + SUPER_MARGIN) / PITCH;
+        // Blue O has two trails, two wings and a body. Super O has echoes, a body and a glint.
         int maxQuads = skyTiles + stars.length + Math.ceilDiv(stars.length, GLINT_INTERVAL)
-                + columns * FLIGHTS.length * 5;
+                + columns * FLIGHTS.length * Math.max(5, ECHO_ALPHA.length + 2);
         vertices = new float[maxQuads * COLORED_QUAD_FLOATS];
     }
 
@@ -95,28 +108,28 @@ final class TitleStarfield {
         for (Flight flight : FLIGHTS) {
             double travel = seconds * flight.speed + flight.x + MARGIN;
             long pass = (long) (travel / PITCH);
-            for (int x = (int) (travel % PITCH) - MARGIN; x < width + MARGIN; x += PITCH, pass--) {
-                double phase = seconds * 2.4 + flight.x - pass * 2;
-                int y = (int) Math.round(flight.y + (x - 160) * .16 + 4 * Math.sin(phase));
-                y = Math.floorMod(y + 48, SCREEN_HEIGHT + 96) - 48;
+            int end = width + (flight == LEAD ? SUPER_MARGIN : MARGIN);
+            for (int x = (int) (travel % PITCH) - MARGIN; x < end; x += PITCH, pass--) {
+                double phase = seconds * BOB_RATE + flight.x - pass * 2;
+                int y = flight.yAt(x, phase);
                 int s = flight.scale;
                 if (flight.rotor) {
                     int blade = Math.floorMod(frame + flight.x - pass, ROTOR.length);
                     quad(ROTOR[blade], x - 20 * s, y - 20 * s, 40 * s, 32 * s, 0xffffff, 1);
-                } else {
-                    int pose = (int) Math.round(1.5 + 1.5 * Math.sin(phase * 1.7));
-                    // Every ninth foreground O (about 59 s). A pass identifies the same
-                    // letter all the way across the viewport, even on a wider screen.
-                    if (flight == LEAD && Math.floorMod(pass, 9) == 4) {
-                        superO(x, y, s, pose, frame);
-                    } else {
-                        int flap = FLAP[Math.floorMod((frame + flight.x - pass * 7) / 2, FLAP.length)];
-                        wingedO(x, y, s, pose, flap);
-                    }
+                } else if (flight == LEAD && Math.floorMod(pass, 9) == 4) {
+                    // Every ninth foreground O (about 59 s), for the whole crossing.
+                    superO(x, y, phase, frame);
+                } else if (x < width + MARGIN) {
+                    int flap = FLAP[Math.floorMod((frame + flight.x - pass * 7) / 2, FLAP.length)];
+                    wingedO(x, y, s, quillPose(phase), flap);
                 }
             }
         }
         renderer.drawColoredTextureBatch(texture, vertices, offset / COLORED_QUAD_FLOATS);
+    }
+
+    private static int quillPose(double phase) {
+        return WIND[Math.floorMod((long) (phase * 4), WIND.length)];
     }
 
     private void wingedO(int x, int y, int s, int pose, int flap) {
@@ -129,10 +142,21 @@ final class TitleStarfield {
         quad(COMET[pose], x - 17 * s, y - 11 * s, 28 * s, 22 * s, 0xffffff, 1);
     }
 
-    private void superO(int x, int y, int s, int pose, long frame) {
-        quad(STREAK, x - 10 * s, y - 5 * s, -15 * s, 1, 0xffed60, .7f);
-        quad(STREAK, x - 7 * s, y + 2 * s, -11 * s, 1, 0xff9b30, .8f);
-        quad(SUPER_O[pose], x - 18 * s, y - 16 * s, 28 * s, 28 * s, 0xffffff, 1);
+    private void superO(int x, int y, double phase, long frame) {
+        int s = LEAD.scale;
+        // Sample the same pass back along its path, oldest first. No frame history is
+        // needed when the saver skips frames or starts drawing at a different width.
+        for (int i = ECHO_ALPHA.length; i > 0; i--) {
+            int distance = i * ECHO_SPACING;
+            int echoX = x - distance;
+            if (echoX + 10 * s <= 0 || echoX - 18 * s >= width) continue;
+            double past = phase - distance * BOB_RATE / LEAD.speed;
+            int echoY = LEAD.yAt(echoX, past);
+            quad(SUPER_O[quillPose(past)], echoX - 18 * s, echoY - 16 * s,
+                    28 * s, 28 * s, 0xfff8bd, ECHO_ALPHA[i - 1]);
+        }
+        if (x - 18 * s >= width) return; // Only the trail is still on screen.
+        quad(SUPER_O[quillPose(phase)], x - 18 * s, y - 16 * s, 28 * s, 28 * s, 0xffffff, 1);
         float shine = Math.abs(frame % 60 - 30) / 30f;
         quad(GLINT, x + 2 * s, y - 10 * s, 7 * s, 7 * s, 0xfff7ae, shine);
     }

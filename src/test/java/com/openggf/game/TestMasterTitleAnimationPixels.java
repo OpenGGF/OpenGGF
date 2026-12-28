@@ -69,7 +69,14 @@ class TestMasterTitleAnimationPixels {
                     art.drawScreensaver(renderer, width, 1);
                     var second = ScreenshotCapture.captureFramebuffer(width, 224);
                     assertTrue(changed(first, second, 0, width) > 1000);
-                    if (width == 528) checkSuperFlight(renderer, art);
+                    if (width == 528) {
+                        checkSuperFlight(renderer, art);
+                    } else {
+                        // The golden O is 88 pixels past the edge, but its last echo is still visible.
+                        art.drawScreensaver(renderer, width, 5 * 320.0 / 49);
+                        assertTrue(rimContrast(ScreenshotCapture.captureFramebuffer(width, 224), 300, 102) > 25,
+                                "the trail crosses the edge after the Super O");
+                    }
                     assertEquals(GL_NO_ERROR, glGetError());
                 }
             } finally {
@@ -110,8 +117,26 @@ class TestMasterTitleAnimationPixels {
             art.drawScreensaver(renderer, 528, (pass + 1) * 320.0 / 49);
             var later = ScreenshotCapture.captureFramebuffer(528, 224);
             assertTrue(yellow(later, 320, 528, 224) > 400, "same O stays gold past the native edge");
+            // The three earlier positions along the glide are all visible together here.
+            int near = rimContrast(later, 372, 109);
+            int middle = rimContrast(later, 336, 102);
+            int far = rimContrast(later, 300, 102);
+            assertTrue(near > middle && middle > far && far > 25, "each hollow echo fades with distance");
+            assertTrue(rimContrast(picture, 16, 57) > 60 && rimContrast(later, 16, 57) < 20,
+                    "only the golden O leaves an echo behind it");
         }
         assertEquals(1, sightings, "only one Super O in nine foreground flights");
+    }
+
+    // Compare the lower rim to the sky in the hole. Average over 4x4 to ignore individual stars.
+    private int rimContrast(RgbaImage image, int centreX, int centreY) {
+        int sum = 0;
+        for (int y = centreY - 2; y < centreY + 2; y++) {
+            for (int x = centreX - 2; x < centreX + 2; x++) {
+                sum += (image.argb(x, y + 8) >> 16 & 255) - (image.argb(x, y) >> 16 & 255);
+            }
+        }
+        return sum / 16;
     }
 
     private int yellow(RgbaImage image, int left, int right, int bottom) {
