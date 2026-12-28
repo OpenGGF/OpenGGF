@@ -99,6 +99,13 @@ public final class CdSceneCoordinator {
         return flow == null ? 0 : flow.timeStones();
     }
 
+    /** Completes the set. False when it is already complete, or in Time Attack, where no stone can be earned. */
+    public boolean giveAllTimeStones() {
+        if (timeAttackMode() || timeStones() == com.openggf.game.soniccd.timetravel.CdTimeTravel.ALL_TIME_STONES) return false;
+        flow().giveAllTimeStones();
+        return true;
+    }
+
     public static boolean isTimeAttack(com.openggf.game.GameModule module) {
         var scenes = module == null ? null : module.getGameService(CdSceneCoordinator.class);
         return scenes != null && scenes.timeAttackMode();
@@ -206,7 +213,12 @@ public final class CdSceneCoordinator {
 
             @Override public void restore(RewindState state) {
                 scorePolicy.restore(state.nextLifeScore());
-                if (flow == null || state.timeAttack() == null) return;
+                if (flow == null) return;
+                if (state.timeAttack() == null) {
+                    // The snapshot predates the program variables, when a direct load had no stones.
+                    flow.clearTimeStones();
+                    return;
+                }
                 if (state.backupRam() != null && flow.backupRam() != null) flow.backupRam().rewindAdapter().restore(state.backupRam());
                 flow.restoreTimeAttackState(state.timeAttack());
             }

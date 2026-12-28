@@ -6,6 +6,13 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 public interface HostedSuperForm {
     boolean canTransform(AbstractPlayableSprite player);
 
+    /**
+     * Debug shortcut: completes the collectibles this host tests in {@link #canTransform}, with the
+     * same consequences as earning them. The host plays its own cue and may refuse in a mode where
+     * the set can't be earned; either way the shared Chaos Emerald count stays out of it.
+     */
+    default void giveAllCollectibles() {}
+
     default void beforeDonorMusic() {}
 
     default void afterRevert(AbstractPlayableSprite player) {}
