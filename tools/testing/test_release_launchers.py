@@ -59,6 +59,7 @@ exit "${JAVA_STATUS:-0}"
             (self.target / artifact).write_text("stub", encoding="utf-8")
         env = os.environ.copy()
         env.pop("JAVA_HOME", None)
+        env.pop("OPENGGF_GC", None)
         env.update(
             PATH=f"{self.bin}{os.pathsep}{env['PATH']}",
             FINAL_NAME=final_name,
@@ -67,7 +68,7 @@ exit "${JAVA_STATUS:-0}"
             **extra_env,
         )
         outside = self.project / "caller outside project"
-        outside.mkdir()
+        outside.mkdir(exist_ok=True)
         return subprocess.run(
             ["bash", str(self.project / "run.sh")],
             cwd=outside,
@@ -123,6 +124,32 @@ exit "${JAVA_STATUS:-0}"
         self.assertEqual(self._java_jar_argument(), str(self.target / current))
         self.assertIn("--enable-native-access=ALL-UNNAMED",
                       self.java_args.read_text().splitlines())
+
+    def test_gc_selection_only_changes_collector_options(self):
+        g1 = ["-XX:+UseG1GC", "-XX:MaxGCPauseMillis=5"]
+        current = "OpenGGF local build-jar-with-dependencies.jar"
+        for profile, options in ((None, g1), ("", g1), ("default", g1), ("zgc", ["-XX:+UseZGC"])):
+            with self.subTest(profile=profile):
+                self.java_args.unlink(missing_ok=True)
+                env = {} if profile is None else {"OPENGGF_GC": profile}
+                result = self._run(final_name="OpenGGF local build", artifacts=(current,), **env)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.java_args.read_text().splitlines(), [
+                    "--enable-native-access=ALL-UNNAMED",
+                    "--add-exports", "java.base/java.lang=ALL-UNNAMED",
+                    "--add-exports", "java.desktop/sun.awt=ALL-UNNAMED",
+                    "--add-exports", "java.desktop/sun.java2d=ALL-UNNAMED",
+                    *options, "-jar", str(self.target / current),
+                ])
+
+    def test_invalid_gc_selection_stops_before_packaging(self):
+        result = self._run(OPENGGF_GC="zgc -Xmx64m")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("OPENGGF_GC", result.stderr)
+        self.assertFalse(self.maven_args.exists())
+        self.assertFalse(self.java_args.exists())
 
     def test_missing_current_artifact_fails_even_when_stale_artifact_exists(self):
         stale = "OpenGGF-0.7.prerelease-jar-with-dependencies.jar"
@@ -182,6 +209,10 @@ class WindowsLauncherContractTests(unittest.TestCase):
         self.assertIn("if not exist \"%JAR%\"", launcher)
         self.assertIn('if defined JAVA_HOME set "OPENGGF_JAVA=%JAVA_HOME%\\bin\\java.exe"', launcher)
         self.assertIn('"%OPENGGF_JAVA%" --enable-native-access=ALL-UNNAMED --add-exports', launcher)
+        self.assertNotIn("%OPENGGF_GC%", launcher)
+        self.assertIn('set "OPENGGF_GC_OPTIONS=-XX:+UseG1GC -XX:MaxGCPauseMillis=5"', launcher)
+        self.assertIn('set "OPENGGF_GC_OPTIONS=-XX:+UseZGC"', launcher)
+        self.assertIn(' %OPENGGF_GC_OPTIONS% -jar "%JAR%"', launcher)
 
 
 if __name__ == "__main__":

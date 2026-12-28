@@ -194,6 +194,9 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Java launchers** support `OPENGGF_GC=zgc` for shorter garbage collection
+  pauses on JDKs with ZGC. [Check the memory cost](docs/guide/playing/troubleshooting.md#game-runs-too-fast-or-too-slow)
+  before trying it. `run.sh` and `run.cmd` still use G1 by default.
 - **Disassembly citation checks** index file names once per scan and read
   references in batches. The commit hook reads the staged files first and
   only opens the disassemblies when a file can introduce a stale citation.
