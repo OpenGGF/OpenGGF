@@ -13,6 +13,10 @@ import java.util.function.Supplier;
  * CD stage the capture is 0 and a restore does nothing.
  */
 public final class CdBossFlagsRewind implements RewindSnapshottable<Integer> {
+    // The native flag byte occupies the low eight bits of the existing snapshot.
+    private static final int BOSS_MUSIC = 1 << 8;
+    private static final int BOSS_TRACK_PLAYING = 1 << 9;
+    private static final int BORROWED_REVERT = 1 << 10;
     private final Supplier<LevelManager> levels;
 
     public CdBossFlagsRewind(Supplier<LevelManager> levels) {
@@ -29,13 +33,23 @@ public final class CdBossFlagsRewind implements RewindSnapshottable<Integer> {
     @Override
     public Integer capture() {
         CdLevel level = level();
-        return level == null ? 0 : level.flags().bossFlags;
+        if (level == null) return 0;
+        var flags = level.flags();
+        return (flags.bossFlags & 0xFF) | (flags.bossMusic ? BOSS_MUSIC : 0)
+                | (flags.bossTrackPlaying ? BOSS_TRACK_PLAYING : 0)
+                | (flags.borrowedRevert ? BORROWED_REVERT : 0);
     }
 
     @Override
     public void restore(Integer snapshot) {
         CdLevel level = level();
-        if (level != null) level.flags().bossFlags = snapshot == null ? 0 : snapshot & 0xFF;
+        if (level != null) {
+            int state = snapshot == null ? 0 : snapshot;
+            level.flags().bossFlags = state & 0xFF;
+            level.flags().bossMusic = (state & BOSS_MUSIC) != 0;
+            level.flags().bossTrackPlaying = (state & BOSS_TRACK_PLAYING) != 0;
+            level.flags().borrowedRevert = (state & BORROWED_REVERT) != 0;
+        }
     }
 
     /** A snapshot taken before this adapter was registered: the level-start value. */

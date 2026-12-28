@@ -384,6 +384,67 @@ class TestTeamDonations {
 
     @ParameterizedTest
     @ValueSource(strings = {"s2", "s3k"})
+    void borrowedSuperLeavesTheLockedSonic1BossSongPlaying(String moves) {
+        var fixture = boot(List.of("sonic"), "s1+moves=" + moves);
+        GameServices.gameState().setScreenLocked(true);
+        try {
+            assertBorrowedFormKeepsBossMusic(fixture.sprite(), () -> fixture.stepIdleFrames(1));
+        } finally {
+            GameServices.gameState().setScreenLocked(false);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"s2", "s3k"})
+    void borrowedSuperLeavesThePalmtreePanicBossSongPlaying(String moves) throws Exception {
+        configureCdTeam("scd+moves=" + moves + ",scd");
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            var stage = CdStagePayload.R13D;
+            var loop = boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(stage),
+                    SonicCdZoneRegistry.actIndex(stage));
+            for (int i = 0; i < 240; i++) loop.step();
+            var player = GameServices.sprites().getMainPlayable();
+            var flags = ((com.openggf.game.soniccd.level.CdLevel) GameServices.level().getCurrentLevel()).flags();
+            com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player, 0xB60);
+            com.openggf.sprites.NativePositionOps.writeYPosResetSubpixel(player, 0x90);
+            GameServices.camera().setX((short) 0xAC0);
+            for (int i = 0; i < 180 && !flags.bossMusic; i++) loop.step();
+            assertTrue(flags.bossMusic, "Eggman has raised the camera and issued SCMD_BOSSMUS");
+            assertBorrowedFormKeepsBossMusic(player, loop::step);
+        }
+    }
+
+    private static void assertBorrowedFormKeepsBossMusic(
+            com.openggf.sprites.playable.AbstractPlayableSprite player, Runnable step) {
+        var timeline = GameServices.audio().commandTimeline();
+        int start = timeline.entryCount();
+        List<Integer> music = new java.util.ArrayList<>();
+        GameServices.audio().setRequestObserver((kind, id) -> {
+            if (kind == com.openggf.audio.AudioRequestObserver.RequestClass.MUSIC) music.add(id);
+        });
+        try {
+            player.giveInvincibility(1);
+            for (int tick = 0; tick < 8; tick++) step.run();
+            assertEquals(0, player.getInvincibleFrames());
+            var controller = player.getSuperStateController();
+            controller.debugActivate();
+            for (int i = 0; i < 60; i++) step.run();
+            assertTrue(player.isSuperSonic());
+            controller.debugDeactivate();
+            for (int i = 0; i < 16; i++) step.run();
+            assertFalse(player.isSuperSonic());
+            assertEquals(List.of(), timeline.entries().stream().skip(start).map(entry -> entry.command())
+                    .filter(command -> command instanceof AudioCommand.PlayMusic || command instanceof AudioCommand.StopMusic)
+                    .toList());
+            assertEquals(List.of(), music, "No stage or stop-disc request during either expiry");
+        } finally {
+            GameServices.audio().setRequestObserver(null);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"s2", "s3k"})
     void borrowedSuperPhysicsKeepTheSonic1Sheet(String moves) {
         var fixture = boot(List.of("sonic"), "s1+moves=" + moves);
         var player = fixture.sprite();

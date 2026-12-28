@@ -295,8 +295,9 @@ public class Sonic2SuperStateController extends SuperStateController
      * one-pass delay of the sound is not reproduced.
      */
     private void startDonatedTransformationAudio(CrossGameFeatureProvider moves) {
-        com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
-        GameServices.audio().playDonorMusic(moves.getDonorGameId(), GameMusic.SUPER);
+        if (com.openggf.game.internal.HostedSuperForm.prepareMusic(player)) {
+            GameServices.audio().playDonorMusic(moves.getDonorGameId(), GameMusic.SUPER);
+        }
         CrossGameFeatureInternalAccess.playTransformationSound(player, moves, Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
     }
 

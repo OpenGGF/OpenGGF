@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
@@ -584,7 +585,7 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
      */
     private void startFight() {
         services().gameState().setCurrentBossId(0x99);
-        services().playMusic(Sonic3kMusic.MINIBOSS_S3.id);
+        S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.MINIBOSS_S3.id);
         state.routine = ROUTINE_LOOP_INIT;
     }
 

@@ -20,6 +20,10 @@ under the matching area heading; see the
   gold as he flies alongside the Tornado in the ending. Thanks, MILES!
 - **Flying Battery Act 2** no longer shows scraps of the airship above the
   star post to the right of the laser fight on very wide screens.
+- **Sandopolis** now plays the golem’s music when invincibility wears
+  off during the fight. The same goes for Super Sonic running out of
+  rings. Borrowed Super forms in Sonic 1 and Sonic CD leave the boss
+  music playing too. Thanks to MILES for the report!
 
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer

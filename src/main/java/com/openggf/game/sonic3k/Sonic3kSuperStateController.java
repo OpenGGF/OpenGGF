@@ -1237,8 +1237,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         }
         // Play invincibility music (S3K Super Sonic uses mus_Invincibility).
         // loc_8160A does not call Sonic_Transform, so a Doomsday form keeps mus_DDZ.
-        if (!doomsdayForm) {
-            com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
+        if (!doomsdayForm && com.openggf.game.internal.HostedSuperForm.prepareMusic(player)) {
             var source = CrossGameFeatureInternalAccess.movesFor(player);
             try {
                 if (source == null) GameServices.audio().playMusic(GameMusic.SUPER);

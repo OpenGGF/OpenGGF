@@ -22,8 +22,12 @@ public interface HostedSuperForm {
         return host == null ? null : host.getGameService(HostedSuperForm.class);
     }
 
-    static void prepareMusic(AbstractPlayableSprite player) {
+    static boolean prepareMusic(AbstractPlayableSprite player) {
+        var module = player.currentGameModule();
+        if (module != null && module.getLevelEventProvider() instanceof PowerUpMusic owner
+                && owner.keepBossMusic(player)) return false;
         var host = forPlayer(player);
         if (host != null) host.beforeDonorMusic();
+        return true;
     }
 }
