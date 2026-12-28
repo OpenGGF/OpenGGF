@@ -318,6 +318,8 @@ of the 2026-11-29 frame-deadline probe kit.
 
 ## Test harness helpers
 
+- [Compute report](testing/report_compute.py) reads local agent-run telemetry for the selected checkout roots. It totals queued job-hours, sampled CPU time and memory overruns without listing commands or thread IDs. See [batching and queue diagnosis](testing/README.md#batching-and-queue-diagnosis).
+
 - [Trace fleet summary](testing/summarize_trace_torture.py) joins the installed fixture paths to a single queued sweep. Use `--reports target/trace-reports --require-complete` to check for missing, incomplete or divergent replays. Add `--cold-list target/cold.list` to select the cartridge levels and bonus stages for separate [standalone checks](../docs/guide/contributing/trace-replay.md#verifying-the-installed-fleet). See the [December 2026 five-game check](../docs/architecture/validation/trace/2026-12-14-five-game-trace-validation.md).
 
 - [`TestSecondStrikeHczAirRecovery`](../src/test/java/com/openggf/tools/TestSecondStrikeHczAirRecovery.java) preserves the fixed, positioned HCZ1 maker114 oxygen hop/return and natural child-recreation/full-world suffix replay. Supply an actual paired jar with `-Dsecondstrike.hcz.air.mod=...`, the original S3K ROM and isolated EGL through the normal test queue; an outer owned-process deadline is separate from JUnit's limit (Second Strike, 2026-10-16).
