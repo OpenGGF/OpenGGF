@@ -9,6 +9,9 @@ under the matching area heading; see the
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer
   Hyper O, which changes colour and leaves an afterimage.
+- **Green Hill in Sonic 1** keeps its mountains and waterfalls when a mod
+  moves the camera across the act in one go. At 320 pixels wide, parts of
+  the scenery could turn into solid blue rectangles.
 - **Sandopolis 1’s boss room** lines up again in wide pictures. With the Native
   widescreen setting (the usual one on Android) the pyramid was drawn to the
   left of the door and the Golem, with a strip of wrong tiles down the right

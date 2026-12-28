@@ -2,7 +2,9 @@ package com.openggf.game.sonic1;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.dataselect.DataSelectPreviewCapture;
+import com.openggf.game.internal.RetainedPlaneDescriptorSource;
 import com.openggf.game.sonic1.credits.Sonic1CreditsManager;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -19,6 +21,32 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestGreenHillScrollEntry {
     private static final GameplayCaptureSession.Settings SETTINGS =
             new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+
+    @Test
+    void snappingTheCameraToTheBossLoadsBothGreenHillSceneryBands() throws Exception {
+        try (var session = new GameplayCaptureSession(SETTINGS)) {
+            session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), 0, 2, SETTINGS);
+            session.step(null);
+            var player = session.player();
+            NativePositionOps.writeXPosPreserveSubpixel(player, 0x2A00);
+            NativePositionOps.writeYPosPreserveSubpixel(player, 0x3AC);
+            player.currentCamera().updatePosition(true);
+            session.step(null);
+
+            assertEquals(0x2960, player.currentCamera().getX());
+            var level = GameServices.level();
+            var plane = ((RetainedPlaneDescriptorSource) level.getZoneFeatureProvider()).backgroundPlane();
+            var scroll = GameServices.parallax();
+            // The mountains and hills use different parts of the layout at this camera position.
+            for (int y : new int[]{64, 112}) {
+                int left = -(short) scroll.getHScroll()[y - scroll.getVscrollFactorBG()];
+                for (int x = left & ~7; x < left + 320; x += 8) {
+                    assertEquals(level.getBackgroundTileDescriptorAtWorld(x, y), plane.descriptorAt(x, y),
+                            "Green Hill background at " + x + ", " + y);
+                }
+            }
+        }
+    }
 
     @Test
     void creditsPublishTheFirstCloudTickAtTheFinalCameraBeforeFadeIn() throws Exception {
