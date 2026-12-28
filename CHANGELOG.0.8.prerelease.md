@@ -219,6 +219,8 @@ under the matching area heading; see the
   title card is showing.
 - **Relay rooms** now close a failed connection and report the error if the
   client cannot send its first message. Joining used to hang.
+- **Large racing rooms** use less temporary memory when choosing which
+  nearby ghosts to send to each player.
 
 ## Installation
 

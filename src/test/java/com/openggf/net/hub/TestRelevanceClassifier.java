@@ -152,6 +152,24 @@ class TestRelevanceClassifier {
     }
 
     @Test
+    void highSlotsExcludeSelfAndRespectSenderChangesAfterRebucketing() {
+        RelevanceClassifier classifier = new RelevanceClassifier();
+        GhostPackets.Viewport viewport = new GhostPackets.Viewport(352, 144, 320, 224);
+        classifier.updatePosition(255, 512, 256);
+        classifier.updatePosition(200, 511, 256);
+        classifier.updatePosition(129, 513, 256);
+        classifier.updatePosition(128, 514, 256);
+        classifier.updatePosition(127, 509, 256);
+        classifier.rebucket();
+        // Slots 129 and 200 tie across a bucket boundary. The lower slot wins.
+        assertArrayEquals(new int[] {129, 200, 128, 127}, classifier.nearSlotsFor(255, viewport));
+
+        classifier.setSenderExcluded(129, true);
+        classifier.remove(128);
+        assertArrayEquals(new int[] {200, 127}, classifier.nearSlotsFor(255, viewport));
+    }
+
+    @Test
     void removingBucketedPeerKeepsReturnedSnapshotsAndLaterQueriesValid() {
         RelevanceClassifier classifier = new RelevanceClassifier();
         classifier.updatePosition(0, 100, 100);
