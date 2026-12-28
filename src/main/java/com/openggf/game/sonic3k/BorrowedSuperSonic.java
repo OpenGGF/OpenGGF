@@ -6,14 +6,15 @@ import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.sprites.animation.SpriteAnimationSet;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
-/** A borrowed Sonic sheet always uses four shades, even when it has no powered poses. */
+/** An earlier Sonic sheet always uses four shades, even when it has no powered poses. */
 record BorrowedSuperSonic(DonorSuperSonicArt.Presentation presentation) {
     static BorrowedSuperSonic load(AbstractPlayableSprite player) {
         // Isolated runs (Time Attack and racing) retain their original animation state.
         if (!CrossGameFeatureInternalAccess.separateMoveArt(player)
-                || !CrossGameFeatureInternalAccess.donatedArt(player)
                 || !GameplayRunRouting.currentPolicy().teamSwitch()) return null;
-        return new BorrowedSuperSonic(CrossGameFeatureInternalAccess.superSonicArt(player));
+        var presentation = CrossGameFeatureInternalAccess.superSonicArt(player);
+        if (presentation == null && !CrossGameFeatureInternalAccess.donatedArt(player)) return null;
+        return new BorrowedSuperSonic(presentation);
     }
 
     SpriteAnimationSet scripts() {

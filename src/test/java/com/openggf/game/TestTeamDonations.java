@@ -5,6 +5,7 @@ import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.audio.rewind.AudioCommand;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.RomGame;
+import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.dataselect.DataSelectSessionController;
 import com.openggf.game.dataselect.NativeDataSelectLaunchFlow;
 import com.openggf.game.launch.DonationPlan;
@@ -18,8 +19,13 @@ import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.HeroesModeRuntime;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
+import com.openggf.game.sonic2.objects.badniks.BuzzerBadnikInstance;
+import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.badniks.BatbotBadnikInstance;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdTestMedia;
@@ -29,6 +35,7 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RecordingUnderwaterPaletteUploadOps;
 import com.openggf.level.Pattern;
 import com.openggf.level.SeamlessLevelTransitionRequest;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.sprites.render.PlayerResidentBanks;
 import com.openggf.tests.HeadlessTestFixture;
@@ -36,6 +43,7 @@ import com.openggf.tests.RomCatalogueFixture;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.GameplayCaptureSession;
 import com.openggf.tools.HeadlessGameBoot;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
@@ -944,5 +952,115 @@ class TestTeamDonations {
         // The starting phase depends on the host fade. Compare a full rotation, including wrap.
         assertTrue(java.util.Collections.indexOfSubList(java.util.stream.Stream.concat(
                 cycle.stream(), cycle.stream()).toList(), observed) >= 0, observed::toString);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"SONIC_2,sonic,s2+moves=s3k", "SONIC_2,tails,s3k", "SONIC_2,knuckles,s3k",
+                "SONIC_3K,sonic,s3k", "SONIC_3K,tails,s3k", "SONIC_3K,knuckles,s3k",
+                "SONIC_2,tails,s2"})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void heroesCpuRunnerAttacksWithTheTeam(MasterTitleScreen.GameEntry host, String partner,
+                                           String source) throws Exception {
+        boolean s3k = host == MasterTitleScreen.GameEntry.SONIC_3K;
+        boolean sonic = partner.equals("sonic");
+        String main = sonic ? "tails" : "sonic";
+        var plan = DonationPlan.parse(s3k ? GameId.S3K : GameId.S2, List.of(main, partner),
+                (s3k || sonic ? "s3k," : "s2+moves=s3k,") + source);
+        var settings = new GameplayCaptureSession.Settings(
+                320, main, partner, "off", null, null, null, "1111111", false, false);
+        try (var session = new GameplayCaptureSession(settings)) {
+            var config = GameServices.configuration();
+            new LaunchProfileApplier(config).apply(LaunchProfile.stockFor(host).withDonations(plan), host);
+            config.setSessionOverride(SonicConfiguration.HEROES_MODE, true);
+            var rom = s3k ? RomTestUtils.ensureSonic3kRomAvailable() : RomTestUtils.ensureSonic2RomAvailable();
+            session.boot(rom.toPath(), s3k ? Sonic3kZoneIds.ZONE_CNZ
+                    : Sonic2ZoneConstants.ZONE_CNZ, s3k ? 1 : 0, settings);
+            for (int i = 0; i < 120; i++) session.step(null);
+            var heroes = SessionManager.getCurrentGameplayMode().getHeroesMode();
+            var leader = session.player();
+            var cpu = heroes.team().getLast();
+            var scripts = cpu.getAnimationSet();
+            var colours = cpu.getSpriteRenderer().getRenderContext().getPalette(0).deepCopy();
+            leader.addRings(100);
+            assertTrue(leader.getSuperStateController().activateFromAirAbility());
+            for (int i = 0; i < 72; i++) session.step(null);
+            assertTrue(heroes.active());
+            assertTrue(cpu.isCpuControlled());
+            assertTrue(cpu.isSuperSonic());
+            // Native Sonic 2 Tails has no powered form, even as leader. He shares the team's
+            // protection and contact attack, but keeps his own speed and palette.
+            boolean hasForm = !source.equals("s2");
+            checkMovement(cpu, hasForm, false);
+            assertEquals(!hasForm, colours.dataEquals(cpu.getSpriteRenderer().getRenderContext().getPalette(0)));
+            if (sonic) {
+                assertNotSame(scripts, cpu.getAnimationSet());
+                if (!s3k) assertTrue(cpu.getMappingFrame() >= 0x72 && cpu.getMappingFrame() <= 0x74);
+            }
+            assertFalse(cpu.applyHurt(cpu.getCentreX() - 1));
+
+            // Only the leader receives input. Wait for the follower to run into open space behind it.
+            int start = cpu.getCentreX();
+            var right = new Bk2FrameInput(0, 8, 0, false, "");
+            boolean accelerated = false;
+            for (int i = 0; i < 70; i++) {
+                int previous = cpu.getGSpeed();
+                session.step(right);
+                if (cpu.getGSpeed() - previous == cpu.getEffectiveRunAccel()) accelerated = true;
+                if (cpu.getCentreX() > start + 6 && cpu.getGSpeed() > 0 && !cpu.getAir()
+                        && leader.getCentreX() - cpu.getCentreX() > 40) break;
+            }
+            assertTrue(accelerated);
+            assertTrue(cpu.getCentreX() > start + 6 && cpu.getGSpeed() > 0 && !cpu.getAir());
+            assertTrue(leader.getCentreX() - cpu.getCentreX() > 40);
+            assertFalse(cpu.getRolling());
+            assertTrue(cpu.isCpuControlled());
+            assertTrue(cpu.getInvulnerable());
+            assertEquals(cpu.getMax(), cpu.getEffectiveMax());
+            assertEquals(cpu.getRunAccel(), cpu.getEffectiveRunAccel());
+            // Only the running partner is close enough to score. Exercise Touch_Enemy
+            // (s2.asm:85479-85486) and Touch_EnemyNormal (sonic3k.asm:20981-21026).
+            var objects = GameServices.level().getObjectManager();
+            int id = s3k ? Sonic3kObjectIds.BATBOT
+                    : Sonic2ObjectIds.BUZZER;
+            var spawn = new ObjectSpawn(cpu.getCentreX() + 8, cpu.getCentreY(), id, 0, 0, false, 0);
+            var enemy = objects.createDynamicObject(() -> s3k
+                    ? new BatbotBadnikInstance(spawn)
+                    : new BuzzerBadnikInstance(spawn));
+            int score = leader.currentGameState().getScore();
+            for (int i = 0; i < 8 && !enemy.isDestroyed(); i++) {
+                session.step(right);
+                assertTrue(cpu.isCpuControlled());
+                assertFalse(cpu.getRolling());
+                assertTrue(leader.getCentreX() > spawn.x() + 32);
+            }
+            assertTrue(enemy.isDestroyed());
+            assertTrue(leader.currentGameState().getScore() > score);
+            assertFalse(cpu.isHurt());
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void sonic2SheetKeepsItsSuperPosesAndFourShadesWithBorrowedMoves() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s3k+sprites=s2",
+                Sonic2ZoneConstants.ZONE_CNZ, 0);
+        fixture.stepIdleFrames(120);
+        var sonic = fixture.sprite();
+        var palette = GameServices.level().getCurrentLevel().getPalette(0);
+        var normal = palette.deepCopy();
+        var scripts = sonic.getAnimationSet();
+        sonic.addRings(100);
+        sonic.currentGameState().restoreS3kEmeraldProgress(java.util.Collections.nCopies(7, 1), false);
+        assertTrue(sonic.getSuperStateController().activateFromAirAbility());
+        fixture.stepIdleFrames(72);
+        assertTrue(sonic.getMappingFrame() >= 0x72 && sonic.getMappingFrame() <= 0x74);
+        assertNotEquals(normal.red(5), palette.red(5));
+        for (int i = 0; i < 10; i++) fixture.stepFrame(false, false, false, true, false);
+        int walk = sonic.getMappingFrame();
+        assertTrue(walk >= 0x75 && walk <= 0x7C || walk >= 0x95 && walk <= 0x9C);
+        sonic.getSuperStateController().debugDeactivate();
+        fixture.stepIdleFrames(40);
+        assertSame(scripts, sonic.getAnimationSet());
+        assertTrue(normal.dataEquals(palette));
     }
 }
