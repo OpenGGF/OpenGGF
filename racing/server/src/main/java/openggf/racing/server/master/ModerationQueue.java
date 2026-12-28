@@ -2,7 +2,6 @@ package openggf.racing.server.master;
 
 import com.openggf.net.protocol.VerdictCodec;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.LongSupplier;
@@ -118,14 +117,6 @@ final class ModerationQueue {
         int recent = store.openModerationItemsSince(fingerprint,
                 saturatingSubtract(now, policy.softBanWindowMillis()));
         return recent >= policy.softBanFailedChecks() && ladder.startSoftBan(fingerprint, id);
-    }
-
-    List<IdentityStore.ModerationItemRecord> items() {
-        return store.moderationItems();
-    }
-
-    List<IdentityStore.SoftBanRecord> softBans() {
-        return store.softBans();
     }
 
     /** Decides one open item; throws {@link Refused} for a missing or decided item. */

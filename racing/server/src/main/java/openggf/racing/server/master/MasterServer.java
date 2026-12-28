@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -381,14 +382,19 @@ public final class MasterServer implements AutoCloseable {
         return store.verifierEnrollments();
     }
 
-    /** Every moderation item, open and decided; invoked on the broker loop. */
-    List<IdentityStore.ModerationItemRecord> moderationItems() {
-        return verdictConsequences.moderation().items();
+    /** Checks one item before auditing a decision on the broker loop. */
+    Optional<IdentityStore.ModerationItemRecord> moderationItem(long id) {
+        return store.moderationItem(id);
     }
 
-    /** Every soft ban, active and lifted; invoked on the broker loop. */
-    List<IdentityStore.SoftBanRecord> softBans() {
-        return verdictConsequences.moderation().softBans();
+    /** Matching open and decided items, read on the broker loop. */
+    List<IdentityStore.ModerationItemRecord> moderationItems(String fingerprint, String workerId) {
+        return store.moderationItems(fingerprint, workerId);
+    }
+
+    /** Active and lifted bans belong to identities, regardless of the reporting worker. */
+    List<IdentityStore.SoftBanRecord> softBans(String fingerprint) {
+        return store.softBans(fingerprint);
     }
 
     /** Whether the identity is soft-banned now; invoked on the broker loop. */

@@ -276,6 +276,9 @@ under the matching area heading; see the
 
 - **Sitar Hero** gives both players the autoplay rests. The full dialogue
   box accepts clicks, and returning from settings keeps the results tally.
+- **Racing server moderation** checks one item by ID before recording a
+  decision. Filtered lists now load only matching records from SQLite,
+  so a long history takes less time and memory to search.
 - **Super Sonic Bros** back throws launch behind you, buffered get-up
   attacks work, and pausing no longer repeats attack effects.
 - **Time Attack** now groups roster updates for a player whose connection

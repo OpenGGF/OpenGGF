@@ -549,6 +549,8 @@ racing-server moderation --config <master.yaml> lift-ban --fingerprint <hex> \
 ```
 
 - `list` prints every item (open or decided) and every soft ban as JSON.
+  `--fingerprint` filters both lists by player. `--worker` narrows only the
+  items, so the player's soft bans still appear even if no checks match that worker.
 - `clear` dismisses the item. When no item is left open, the soft ban lifts and
   the held clean rounds return.
 - `confirm` bans the identity through the ordinary sanction path, for
