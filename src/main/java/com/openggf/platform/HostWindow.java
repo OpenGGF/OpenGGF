@@ -65,6 +65,8 @@ public interface HostWindow extends AutoCloseable {
     }
     void swapBuffers();
     default void swapInterval(int interval) { }
+    /** True only for a composited mobile surface that accepts swap interval zero. */
+    default boolean supportsAsyncSwap() { return false; }
     boolean shouldClose();
     void requestExit();
     default boolean focused() { return true; }

@@ -57,6 +57,7 @@ final class LiveFrameRuntime {
         void swap();
         /** Sole live writer of the window swap interval. */
         void swapInterval(int interval);
+        default boolean supportsAsyncSwap() { return false; }
         void serviceDevice();
     }
 
@@ -69,6 +70,7 @@ final class LiveFrameRuntime {
     private final Owner owner;
     private final LongSupplier clock;
     private final DisplayCadencePolicy policy = new DisplayCadencePolicy();
+    private final MobileSwapPolicy mobileSwap = new MobileSwapPolicy();
     private final InterpolationLoadPolicy load = new InterpolationLoadPolicy();
     private Cadence cadence = EXACT;
     private FixedSimulationScheduler scheduler;
@@ -116,6 +118,7 @@ final class LiveFrameRuntime {
         policy.release();
         load.interrupt();
         if (scheduler != null) scheduler.reset();
+        mobileSwap.reset();
         swapInterval = 0;
         pendingTicks = 0;
         unpresented = false;
@@ -134,7 +137,10 @@ final class LiveFrameRuntime {
         long elapsed = first || changed ? 0 : now - anchor;
         anchor = now;
         sampleRates(now);
-        if (swapInterval == 0) applySwapInterval(1);
+        if (swapInterval == 0 && !mobileSwap.asynchronous()) applySwapInterval(1);
+        if (changed || outputChanged || !host.automaticWindow() || !Objects.equals(boundary, host.boundary())) {
+            resetMobileSwap();
+        }
         if (!host.focused()) {
             interpolationStatus = InterpolationStatus.UNFOCUSED;
             load.interrupt();
@@ -157,6 +163,7 @@ final class LiveFrameRuntime {
         if (cadence instanceof Exact) {
             int interval = policy.nominate(request);
             if (interval > 0 && (!usable || interval == 1)) {
+                resetMobileSwap();
                 policy.probe(request, interval);
                 applySwapInterval(interval);
                 cadence = new Probing(interval, request);
@@ -277,6 +284,13 @@ final class LiveFrameRuntime {
         long wake = anchor + (active && !latestBarrier ? Math.min(tickDelay, batch.nanosUntilRender()) : tickDelay);
         if (mobile && completed > 1) skippedPictures += completed - 1;
         if (!present) return new Step(completed, false, wake, reanchorDelay);
+        // A protected mode can start inside an admitted update. Restore paced
+        // swaps before its picture, without changing any service allowances.
+        boolean tryAsync = mobile && completed > 0 && !probing && !changed && !host.interpolation()
+                && host.automaticWindow() && host.output().advertisedRefreshHz() == regionHz
+                && owner.supportsAsyncSwap() && owner.automaticBatchLimit() == MOBILE_BATCH
+                && !owner.requiresOwnPicture();
+        if (!tryAsync) resetMobileSwap();
         // An optional redraw between services yields when it would delay the next one.
         if (active && completed == 0 && !unpresented && !probing && !forcedPicture && !host.screenshotPending()
                 && !load.optionalFits(anchor + tickDelay - clock.getAsLong(),
@@ -326,6 +340,10 @@ final class LiveFrameRuntime {
             wake = anchor + tickDelay;
         }
         long returned = swap();
+        if (tryAsync) {
+            mobileSwap.observe(returned, batchStart, returned - drawEnded, ceilingPeriod(regionHz), completed);
+            applySwapInterval(mobileSwap.asynchronous() ? 0 : 1);
+        }
         if (eligible && !drawn) {
             load.observeDraw(drawEnded - drawStarted);
             load.observeSwap(returned - drawEnded);
@@ -526,6 +544,11 @@ final class LiveFrameRuntime {
         return true;
     }
 
+    private void resetMobileSwap() {
+        mobileSwap.reset();
+        if (swapInterval == 0) applySwapInterval(1);
+    }
+
     private void applySwapInterval(int interval) {
         if (interval == swapInterval) return;
         owner.swapInterval(interval);
@@ -533,6 +556,7 @@ final class LiveFrameRuntime {
     }
 
     private Step aborted(int completed) {
+        resetMobileSwap();
         load.interrupt();
         toExact();
         scheduler.reset();

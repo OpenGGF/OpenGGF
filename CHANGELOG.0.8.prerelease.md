@@ -111,6 +111,9 @@ under the matching area heading; see the
   took time and which cores and speeds Android let us see. The countdown
   no longer adds work to each picture. You’ll still see a message when
   the report is ready. Thanks to Ralsei peluche for the tablet reports!
+- **Auto pacing** on Android can start the next picture sooner when the
+  game keeps missing refreshes and spending time waiting to show each
+  picture. It switches back if that doesn't help.
 
 ## Modding and tools
 

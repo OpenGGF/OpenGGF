@@ -3673,6 +3673,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				if (gameLoop.protectedInputSession()) return 1;
 				return LiveFrameRuntime.MOBILE_BATCH;
 			}
+			public boolean supportsAsyncSwap() {
+				return getCurrentGameMode() == GameMode.LEVEL && window != null && window.supportsAsyncSwap();
+			}
 			public boolean requiresOwnPicture() {
 				return gameLoop.presentationModeForOuterFrame(liveFrame.displayInputConsumed(), liveFrame.frameStepRequested())
 						!= com.openggf.audio.presentation.PresentationMode.FORWARD;

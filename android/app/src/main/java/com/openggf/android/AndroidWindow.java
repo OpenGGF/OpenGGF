@@ -38,6 +38,7 @@ final class AndroidWindow implements HostWindow {
     private boolean surfaceAvailable = true;
     private Output output = new Output(0, 0);
     private int interval = 1;
+    private boolean asyncSwap;
     private boolean focused = true;
     private RuntimeException presentationFailure;
 
@@ -73,6 +74,7 @@ final class AndroidWindow implements HostWindow {
         boolean surfaceless = extensions != null
                 && Arrays.asList(extensions.split(" ")).contains("EGL_KHR_surfaceless_context");
         config = chooseConfig(surfaceless);
+        asyncSwap = configValue(config, EGL_MIN_SWAP_INTERVAL, new int[1]) == 0;
         eglContext = eglCreateContext(display, config, EGL_NO_CONTEXT,
                 new int[] {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE}, 0);
         require(eglContext != EGL_NO_CONTEXT, "create OpenGL ES 3 context");
@@ -274,6 +276,8 @@ final class AndroidWindow implements HostWindow {
         }
     }
 
+    @Override public boolean supportsAsyncSwap() { return asyncSwap; }
+
     @Override public void swapInterval(int next) {
         interval = Math.max(0, next);
         if (presentationFailure == null && window != EGL_NO_SURFACE) applySwapInterval();
@@ -288,6 +292,10 @@ final class AndroidWindow implements HostWindow {
             rejected = drawable;
             park();
         } else {
+            if (interval == 0) {
+                asyncSwap = false;
+                interval = 1;
+            }
             Log.w("OpenGGF", "Could not set swap interval (EGL 0x" + Integer.toHexString(error) + ")");
         }
     }
