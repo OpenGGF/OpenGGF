@@ -23,6 +23,25 @@ final class NativeSpriteScratch {
     private int width;
     private int height;
     private int attachment = GL_NONE;
+    private int ownedTarget;
+    private final int[] ownedViewport = new int[4];
+
+    /** A private view target may clear its own stencil, even in a captured queue. */
+    void withOwnedStencil(int target, Runnable draw) {
+        int previous = ownedTarget;
+        ownedTarget = target;
+        try {
+            draw.run();
+        } finally {
+            ownedTarget = previous;
+        }
+    }
+
+    int[] ownedTargetViewport() {
+        if (ownedTarget == 0 || glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING) != ownedTarget) return null;
+        glGetIntegerv(GL_VIEWPORT, ownedViewport);
+        return ownedViewport;
+    }
 
     void allowDefaultStencilReuse() {
         defaultStencilOwner = GL.getCapabilities();

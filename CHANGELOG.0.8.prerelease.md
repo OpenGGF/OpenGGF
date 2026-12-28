@@ -92,8 +92,9 @@ under the matching area heading; see the
 
 ## Android
 
-- Drawing a level sends fewer settings to the graphics driver. We now skip
-  values the shader already has.
+- Drawing levels, menus and touch controls sends fewer commands to the
+  graphics driver. The game reuses texture bindings and skips unchanged
+  shader settings.
 - **Performance reports** show how busy the game thread was, where drawing
   took time and which cores and speeds Android let us see. The countdown
   no longer adds work to each picture. You’ll still see a message when

@@ -146,16 +146,29 @@ public final class HScrollBuffer {
             uploadBytes = MemoryUtil.memAlloc(scrollData.length * Float.BYTES);
             uploadBuffer = uploadBytes.asFloatBuffer();
         }
+        // A moving water band commonly changes only the bottom few lines.
+        // Keep a single contiguous transfer even when some middle lines match.
+        int first = 0, end = scrollData.length;
+        boolean tracked = driver() instanceof com.openggf.platform.gl.GlesState;
+        if (tracked && uploadedValid && allocatedLines == end) {
+            while (first < end && uploadedData[first] == scrollData[first]) first++;
+            while (end > first && uploadedData[end - 1] == scrollData[end - 1]) end--;
+        }
         uploadBuffer.clear();
-        uploadBuffer.put(scrollData);
+        uploadBuffer.put(scrollData, first, end - first);
         uploadBytes.clear().limit(scrollData.length * Float.BYTES);
 
+        int previous = 0;
+        if (tracked) {
+            previous = glGetInteger(GL_ACTIVE_TEXTURE);
+            glActiveTexture(GL_TEXTURE0 + (foregroundWord ? 5 : 10));
+        }
         glBindTexture(GL_TEXTURE_2D, textureId);
         if (allocatedLines != scrollData.length) {
             glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, scrollData.length, 1, 0, GL_RED, GL_FLOAT, (FloatBuffer) null);
             allocatedLines = scrollData.length;
         }
-        boolean bufferOffsets = driver().supportsPixelUnpackOffsets();
+        boolean bufferOffsets = !tracked && driver().supportsPixelUnpackOffsets();
         if (bufferOffsets) {
             long offset = unpackStream.stage(uploadBytes);
             try {
@@ -165,9 +178,10 @@ public final class HScrollBuffer {
             }
         } else {
             uploadBuffer.flip();
-            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, scrollData.length, 1, GL_RED, GL_FLOAT, uploadBuffer);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, first, 0, end - first, 1, GL_RED, GL_FLOAT, uploadBuffer);
         }
-        glBindTexture(GL_TEXTURE_2D, 0);
+        if (tracked) glActiveTexture(previous);
+        else glBindTexture(GL_TEXTURE_2D, 0);
         if (uploadedData.length != scrollData.length) uploadedData = new float[scrollData.length];
         System.arraycopy(scrollData, 0, uploadedData, 0, scrollData.length);
         uploadedValid = true;

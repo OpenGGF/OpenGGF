@@ -30,6 +30,7 @@ public class TilemapGpuRenderer {
     }
 
     private TilemapShaderProgram shader;
+    private TilemapShaderProgram backgroundShader;
     private Supplier<PatternAtlas> atlasSource = () -> null;
 
     void setAtlasSource(Supplier<PatternAtlas> atlasSource) {
@@ -321,8 +322,6 @@ public class TilemapGpuRenderer {
     private float upperBandWrapWidthTiles = 0.0f;
     private boolean perColumnVScroll = false;
     private int cinematicColumnPhaseX;
-    private TilemapShaderProgram columnPhaseShader;
-    private int columnPhaseLocation = -1;
     private int cinematicNativeColumnCount;
 
     void setCinematicColumnPhase(int phase) {
@@ -344,6 +343,13 @@ public class TilemapGpuRenderer {
         if (shader == null) {
             shader = new TilemapShaderProgram(shaderPath);
             shader.cacheUniformLocations();
+            if (driver() instanceof com.openggf.platform.gl.GlesState) {
+                // Keep the plane dimensions, wrap and scroll uniforms resident.
+                // Parallax already separates the two draws, so this costs no
+                // extra program switches. Both programs use the same GLSL.
+                backgroundShader = new TilemapShaderProgram(shaderPath);
+                backgroundShader.cacheUniformLocations();
+            }
 
             // Create a dummy 1x1 texture to bind to unused sampler units.
             // This prevents macOS OpenGL driver warnings about unbound samplers
@@ -924,50 +930,52 @@ public class TilemapGpuRenderer {
             glActiveTexture(GL_TEXTURE7);
             glBindTexture(GL_TEXTURE_2D, lineVScrollTextureId != 0 ? lineVScrollTextureId : dummyScrollTextureId);
         }
-        shader.use();
-        if (columnPhaseShader != shader) {
-            columnPhaseShader = shader;
-            columnPhaseLocation = com.openggf.platform.gl.GL.glGetUniformLocation(shader.getProgramId(), "ColumnPhaseX");
-        }
-        com.openggf.platform.gl.GL.glUniform1f(columnPhaseLocation, cinematicColumnPhaseX);
-        shader.cacheUniformLocations();
-        shader.setTotalPaletteLines((float) RenderContext.getTotalPaletteLines());
+        TilemapShaderProgram plane = layer == Layer.BACKGROUND && backgroundShader != null
+                ? backgroundShader : shader;
+        plane.use();
+        plane.cacheUniformLocations();
+        plane.setColumnPhase(cinematicColumnPhaseX);
+        plane.setTotalPaletteLines((float) RenderContext.getTotalPaletteLines());
 
-        shader.setTextureUnits(0, 1, 2, 3, 4);
-        shader.setSecondAtlasTexture(8);
-        shader.setTilemapDimensions(tilemapWidthTiles, tilemapHeightTiles);
-        shader.setTilemapRingBase(renderRingBaseX, renderRingBaseY);
-        shader.setAtlasDimensions(atlasWidth, atlasHeight);
-        shader.setLookupSize(lookupSize);
-        shader.setWindowDimensions(windowWidth, windowHeight);
-        shader.setViewport(viewportX, viewportY, viewportWidth, viewportHeight);
-        shader.setWorldOffset(worldOffsetX, worldOffsetY);
-        shader.setWrapY(wrapY);
-        shader.setClipHorizontal(clipHorizontal);
-        shader.setPriorityPass(priorityPass);
-        shader.setMaskOutput(maskOutput);
-        shader.setWaterSplit(useUnderwaterPalette, waterlineScreenY);
-        shader.setPerLineScroll(perLineScroll);
-        shader.setVdpWrapWidth(perLineScroll ? perLineVdpWrapWidth : 0.0f);
-        shader.setVdpWrapHeight(layer == Layer.BACKGROUND ? bgVdpWrapHeight : 0.0f);
-        shader.setNametableBase(perLineScroll ? perLineNametableBase : 0.0f);
-        shader.setPerLineScrollSampleYOffsetPx(perLineScroll ? perLineScrollSampleYOffsetPx : 0.0f);
-        shader.setUpperBandWrap(layer == Layer.BACKGROUND ? upperBandWrapHeightPx : 0.0f,
+        plane.setTextureUnits(0, 1, 2, 3, 4);
+        plane.setSecondAtlasTexture(8);
+        plane.setTilemapDimensions(tilemapWidthTiles, tilemapHeightTiles);
+        plane.setTilemapRingBase(renderRingBaseX, renderRingBaseY);
+        plane.setAtlasDimensions(atlasWidth, atlasHeight);
+        plane.setLookupSize(lookupSize);
+        plane.setWindowDimensions(windowWidth, windowHeight);
+        plane.setViewport(viewportX, viewportY, viewportWidth, viewportHeight);
+        plane.setWorldOffset(worldOffsetX, worldOffsetY);
+        plane.setWrapY(wrapY);
+        plane.setClipHorizontal(clipHorizontal);
+        plane.setPriorityPass(priorityPass);
+        plane.setMaskOutput(maskOutput);
+        // The stock fragment shader ignores the line on dry passes. Keep it
+        // stable when switching between colour and mask targets.
+        plane.setWaterSplit(useUnderwaterPalette,
+                backgroundShader == null || useUnderwaterPalette ? waterlineScreenY : 0);
+        plane.setPerLineScroll(perLineScroll);
+        plane.setVdpWrapWidth(perLineScroll ? perLineVdpWrapWidth : 0.0f);
+        plane.setVdpWrapHeight(layer == Layer.BACKGROUND ? bgVdpWrapHeight : 0.0f);
+        plane.setNametableBase(perLineScroll ? perLineNametableBase : 0.0f);
+        plane.setPerLineScrollSampleYOffsetPx(perLineScroll ? perLineScrollSampleYOffsetPx : 0.0f);
+        plane.setUpperBandWrap(layer == Layer.BACKGROUND ? upperBandWrapHeightPx : 0.0f,
                 layer == Layer.BACKGROUND ? upperBandWrapWidthTiles : 0.0f);
         // Always assign HScrollTexture to unit 5 to satisfy macOS sampler validation.
-        shader.setHScrollTexture(5);
-        shader.setVScrollColumnTexture(6);
-        shader.setPerColumnVScroll(perColumnVScroll
+        plane.setHScrollTexture(5);
+        plane.setVScrollColumnTexture(6);
+        plane.setPerColumnVScroll(perColumnVScroll
                 || (backgroundProjection != null && backgroundProjection.columnVScrollTexture() != 0));
-        shader.setBackgroundProjection(backgroundProjection);
+        plane.setBackgroundProjection(backgroundProjection);
         // The column texture is sized from the configured screen width, while
         // windowWidth is the FBO render width for BG passes (e.g. 512 at native
         // 320), so the shader must sample with the texture's own entry count.
-        shader.setVScrollColumnCount(columnVScrollBuffer.getEntryCount());
+        plane.setVScrollColumnCount(columnVScrollBuffer.getEntryCount());
         if (perLineScroll) {
-            shader.setScreenHeight(perLineScreenHeight);
+            plane.setScreenHeight(perLineScreenHeight);
         }
-        shader.setShimmerParams(shimmerFrameCounter, shimmerStyle);
+        boolean shimmer = shimmerStyle != 0 || (backgroundProjection != null && backgroundProjection.shimmerStyle() != 0);
+        plane.setShimmerParams(backgroundShader == null || shimmer ? shimmerFrameCounter : 0, shimmerStyle);
 
         PatternAtlas atlas = atlasSource.get();
         int secondPage = atlas != null && atlas.getTextureId() == atlasTextureId ? atlas.getTextureId(1) : 0;
@@ -1009,7 +1017,7 @@ public class TilemapGpuRenderer {
             quadRenderer.draw(0, 0, windowWidth, windowHeight);
         }
 
-        shader.stop();
+        plane.stop();
     }
 
     private void drawWithForegroundVerticalScrollSplit(int width, int height, int viewportX, int viewportY,
@@ -1421,6 +1429,10 @@ public class TilemapGpuRenderer {
     }
 
     public void cleanup() {
+        if (backgroundShader != null) {
+            backgroundShader.cleanup();
+            backgroundShader = null;
+        }
         if (shader != null) {
             shader.cleanup();
             shader = null;
