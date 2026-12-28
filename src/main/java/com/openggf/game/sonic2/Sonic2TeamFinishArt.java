@@ -15,6 +15,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.util.PatternDecompressor;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -37,8 +38,15 @@ public record Sonic2TeamFinishArt(CharacterPresentation.SignFrame board, ObjectS
 
         // Stock S2 has no KNUCKLES frame. Compose the host title letters alongside EOL_Sonic's GOT.
         var image = CharacterNameComposer.compose("KNUCKLES", Sonic2CharacterFont.title(rom), Map.of(), 0).image();
+        // Match EOL_Sonic (s2.asm:28844-28853) with one 2x2 piece per letter. Submitting
+        // all 32 tiles separately crowds the signpost out of the 80-sprite table.
+        var letters = new ArrayList<SpriteMappingPiece>();
+        for (int x = 0; x < image.width(); x += 16) {
+            letters.add(new SpriteMappingPiece(8 - image.width() + x, 0, 2, 2,
+                    letters.size() * 4, false, false, 0, true));
+        }
         var name = new ObjectSpriteSheet(CharacterNameComposer.tiles(image),
-                List.of(new SpriteMappingFrame(Sonic2ResultsName.pieces(image, 0, 8, 0, true))), 0, 1);
+                List.of(new SpriteMappingFrame(List.copyOf(letters))), 0, 1);
         return new Sonic2TeamFinishArt(borrowed.sign(), name, poses);
     }
 

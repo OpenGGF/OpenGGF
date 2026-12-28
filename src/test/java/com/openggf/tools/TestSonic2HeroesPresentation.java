@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -36,11 +37,12 @@ class TestSonic2HeroesPresentation {
     private static final Bk2FrameInput RIGHT =
             new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "");
 
-    @Test
-    void switchedLeadersKeepTheirPortraitsAtTheFinish() throws Exception {
-        var sonic = finish(0, "sonic");
-        var tails = finish(1, "tails");
-        var knuckles = finish(-1, "knuckles");
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void switchedLeadersKeepTheirPortraitsAtTheFinish(boolean limitSprites) throws Exception {
+        var sonic = finish(0, "sonic", limitSprites);
+        var tails = finish(1, "tails", limitSprites);
+        var knuckles = finish(-1, "knuckles", limitSprites);
         // The first two letters sit over the same background for all three leaders.
         assertAll(
                 () -> assertTrue(hasRed(knuckles.hud(), 16, 200, 16, 16), "Knuckles lives"),
@@ -134,8 +136,9 @@ class TestSonic2HeroesPresentation {
 
     private record Finish(RgbaImage hud, RgbaImage card, RgbaImage icons) {}
 
-    private static Finish finish(int direction, String leader) throws Exception {
+    private static Finish finish(int direction, String leader, boolean limitSprites) throws Exception {
         try (var session = switchInEmeraldHill(direction, leader)) {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.DISPLAY_SPRITE_SCANLINE_LIMIT, limitSprites);
             var hud = session.render();
             for (int i = 0; i < 310; i++) session.step(RIGHT);
             var card = session.render();
