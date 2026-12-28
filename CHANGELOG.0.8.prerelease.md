@@ -6,6 +6,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 3 & Knuckles in Native widescreen** keeps the sky behind
+  Marble Garden’s second boss and centres the planet in Death Egg.
+  Approaching the gravity pads in Death Egg Act 2 no longer crashes
+  the game or leaves Boss Rush waiting for the fight to start.
+  Thanks to MILES, whose Sandopolis report led us to check the other rooms.
+
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer
   Hyper O, which changes colour and leaves an afterimage.
