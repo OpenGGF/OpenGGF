@@ -3673,6 +3673,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				if (gameLoop.protectedInputSession()) return 1;
 				return LiveFrameRuntime.MOBILE_BATCH;
 			}
+			public boolean supportsAsyncSwap() {
+				return getCurrentGameMode() == GameMode.LEVEL && window != null && window.supportsAsyncSwap();
+			}
 			public boolean requiresOwnPicture() {
 				return gameLoop.presentationModeForOuterFrame(liveFrame.displayInputConsumed(), liveFrame.frameStepRequested())
 						!= com.openggf.audio.presentation.PresentationMode.FORWARD;
@@ -3702,7 +3705,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				if (report != null) report.beginSwap();
 				long start = diagnostics == null ? 0 : System.nanoTime();
 				sceneFocusPresentation.swapPrepared(swap, liveSceneSubmissionsBefore, gameLoop.modSceneHost.renderedSubmissions());
-				if (report != null) report.swapped(liveFrames.statistics().skippedPictures());
+				if (report != null) {
+					var stats = liveFrames.statistics();
+					report.mobileSwap(stats.swapInterval(), liveFrames.mobileSwapDecision().name());
+					report.swapped(stats.skippedPictures());
+				}
 				if (diagnostics != null) {
 					long now = System.nanoTime();
 					diagnostics.sample(FrameDiagnostics.Phase.SWAP, now - start);

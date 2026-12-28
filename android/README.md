@@ -255,6 +255,13 @@ Accurate FM, which takes more processor time. Performance selects Fast FM,
 turns off interpolation and rewind and sets FPS and display pacing to Auto.
 You can review the changes before saving. Game-specific overrides still apply.
 
+With both frame rate and display pacing on Auto and interpolation off,
+Android can try a shorter wait for the display during level play. The panel
+rate must match the game rate. The game first checks for a second of
+frequent delays and missed pictures. It restores normal pacing if the
+shorter wait doesn't help, when the game has time to spare again, or
+when you pause, rewind or record. Drawing more pictures can use more power.
+
 For local measurements see the [Android performance checks](../docs/architecture/validation/performance/2026-12-26-android-performance.md).
 
 Check your choice on **Ready to play**. Finishing setup saves the ratio as

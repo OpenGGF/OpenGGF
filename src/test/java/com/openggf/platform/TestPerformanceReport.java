@@ -105,6 +105,17 @@ class TestPerformanceReport {
         assertNull(PerformanceReport.active());
     }
 
+    @Test void swapReportRetainsTrialCountAfterRollback() {
+        var report = new PerformanceReport(mock(PerformanceReport.Device.class));
+        report.scene("Level", 60, 60);
+        report.play(true, 0);
+        report.mobileSwap(0, "TRIAL");
+        report.swappedAt(0, 0, 1, 0);
+        report.mobileSwap(1, "NO_GAIN");
+        report.swappedAt(0, 0, 20_000_001, 0);
+        assertTrue(report.format("", 0).contains("interval zero requested on 1/2 pictures. Last decision NO_GAIN."));
+    }
+
     @Test void engineShareUsesWholeSwapIntervalsAndExcludesPausesAndWorkerCpu() {
         var device = mock(PerformanceReport.Device.class);
         var report = new PerformanceReport(device);
