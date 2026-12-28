@@ -43,8 +43,12 @@ Any non-preset invocation passes straight through to `mvn` with `-Dmse=off`,
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off compile
 python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestCollisionLogic" test
-python3 tools/testing/maven_queue.py -Dmse=off package -DskipTests
+python3 tools/testing/maven_queue.py -Dmse=off package -Dmaven.test.skip=true
 ```
+
+For a launcher or distribution build, `-Dmaven.test.skip=true` omits both test
+compilation and execution. Use `-DskipTests` instead when a later command needs
+`target/test-classes` without running the tests yet. Neither is a validation run.
 
 The main suite uses desktop GL. PR CI also runs the following pixel tests on
 Mesa OpenGL ES in a separate JVM. Every named class must run without skips.
