@@ -6,6 +6,7 @@ import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance;
 import com.openggf.game.sonic1.objects.bosses.Sonic1ScrapEggmanInstance;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.game.sonic1.scroll.Sonic1ZoneConstants;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectSpawn;
 
@@ -142,7 +143,10 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
      * collapsing floor object and advances to routine 4.
      */
     private void updateSBZ2Boss() {
-        int camX = camera().getX() & 0xFFFF;
+        // A positioned approach can expose the pit before the wide viewport's
+        // left edge reaches the trigger. Use the runner's native window there.
+        int camX = (LevelFrameRuntimeAccess.enteringEncounter(levelManager())
+                ? LevelFrameRuntimeAccess.bossTriggerX(levelManager()) : camera().getX()) & 0xFFFF;
 
         // cmpi.w #boss_sbz2_x-$1A0,(v_screenposx).w = 0x1EB0
         if (camX < (BOSS_SBZ2_X - 0x1A0)) {

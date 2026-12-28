@@ -60,6 +60,11 @@ under the matching area heading; see the
 - **Boss Rush** keeps the floor under you if you reach the Casino Night
   capsule before Eggman leaves. You can also Spin Dash and jump between
   fights without getting stuck on an endless stretch of floor.
+  In Sonic 1 the grass in Marble Zone and the bridge in Scrap Brain stay
+  in view as you run on. You can reach the next fight in both zones at 32:9.
+  The animal capsule no longer flashes up as a custom run fades to the results.
+- **Sonic CD** keeps the time travel tunnel centred behind Sonic and fills
+  the whole screen in widescreen, going both to the past and to the future.
 - **Time Attack and Boss Rush** save new settings and custom routes separately
   if the original file is damaged or too large to read. Your next edit can
   replace a damaged recovery file without touching the original. Removing

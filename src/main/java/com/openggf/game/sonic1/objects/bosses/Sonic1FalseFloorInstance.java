@@ -3,6 +3,8 @@ package com.openggf.game.sonic1.objects.bosses;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.internal.HostedEncounterEntry;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
@@ -174,10 +176,12 @@ public class Sonic1FalseFloorInstance extends AbstractObjectInstance
         }
 
         // Spawn 8 child blocks (ROM: moveq #7,d6 -> dbf loop = 8 iterations)
+        boolean hosted = LevelFrameRuntimeAccess.enteringEncounter(services().levelManager());
         for (int i = 0; i < CHILD_COUNT; i++) {
             final int childX = CHILD_START_X + (i * CHILD_SPACING);
             final int slot = i;
-            FalseFloorBlock block = spawnFreeChild(() -> new FalseFloorBlock(childX, CHILD_Y, slot));
+            FalseFloorBlock block = spawnFreeChild(() -> hosted
+                    ? new ExitBlock(childX, slot) : new FalseFloorBlock(childX, CHILD_Y, slot));
             childBlocks.add(block);
         }
 
@@ -322,6 +326,18 @@ public class Sonic1FalseFloorInstance extends AbstractObjectInstance
             return;
         }
         childBlocks.add(block);
+    }
+
+    // The runway replaces the master solid at the switch. Keep its eight
+    // display children until the bridge has passed the left edge.
+    private static final class ExitBlock extends FalseFloorBlock implements HostedEncounterEntry.Support {
+        ExitBlock(int x, int index) {
+            super(x, CHILD_Y, index);
+        }
+
+        @Override public boolean supportsRunway() {
+            return services().camera().getX() < SOLID_BASE_X;
+        }
     }
 
     // =========================================================================
