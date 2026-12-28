@@ -1857,6 +1857,8 @@ The retired SOZ2 [Sandworm slot reuse check](../architecture/validation/levels/s
 
 The SOZ2 [rappel rider ring check](../architecture/validation/levels/s3k-soz-act2.md#rappel-wire-rider-ring-collection-2026-12-02) covers Tails collecting a placed ring while the wire owns movement and permits his touch scan.
 
+The SOZ1 [wide Golem room check](../architecture/validation/levels/s3k-soz-act1.md#golem-room-in-wide-pictures-2026-12-28) covers the doorway, door, Golem and floor at every picture width in both draw modes. The same test covers HCZ2's crushing wall and HTZ1's earthquake at 400.
+
 The SOZ1 [Hyper attack check](../architecture/validation/levels/s3k-soz-act1.md#hyper-attack-contact-2026-12-01) covers a placed Skorp's same-slot explosion, repeat contact and rewind recreation.
 
 The SOZ1 [invisible block check](../architecture/validation/levels/s3k-soz-act1.md#invisible-block-push-while-riding-2026-12-02) covers the block's underside edge and the later Rockn shell ride.

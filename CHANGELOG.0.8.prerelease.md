@@ -9,6 +9,13 @@ under the matching area heading; see the
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer
   Hyper O, which changes colour and leaves an afterimage.
+- **Sandopolis 1’s boss room** lines up again in wide pictures. With the Native
+  widescreen setting (the usual one on Android) the pyramid was drawn to the
+  left of the door and the Golem, with a strip of wrong tiles down the right
+  side. Hydrocity 2’s crushing wall, Hill Top’s earthquake caves, Sandopolis 2’s
+  boss and Sky Sanctuary 2’s island had the same fault. The pyramid also rises
+  without jittering against the floor at any width. Thanks to MILES for the
+  pictures.
 
 ## Mods
 
