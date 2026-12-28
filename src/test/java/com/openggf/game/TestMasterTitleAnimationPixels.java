@@ -64,8 +64,8 @@ class TestMasterTitleAnimationPixels {
                     art.drawScreensaver(renderer, width, 1.0 / 6);
                     var down = ScreenshotCapture.captureFramebuffer(width, 224);
                     // The foreground O has moved eight pixels right during the downstroke.
-                    assertTrue(wingY(first, 48, 70) + 10 < wingY(down, 56, 78), "left wing flaps");
-                    assertTrue(wingY(first, 110, 127) + 10 < wingY(down, 118, 135), "right wing flaps");
+                    assertTrue(wingY(first, 48, 70) + 6 < wingY(down, 56, 78), "left wing flaps");
+                    assertTrue(wingY(first, 110, 127) + 6 < wingY(down, 118, 135), "right wing flaps");
                     art.drawScreensaver(renderer, width, 1);
                     var second = ScreenshotCapture.captureFramebuffer(width, 224);
                     assertTrue(changed(first, second, 0, width) > 1000);
@@ -90,8 +90,8 @@ class TestMasterTitleAnimationPixels {
                 }
             }
         }
-        assertTrue(count > 50, "white feathers beside the rim");
-        return (double) sum / count;
+        // Ignore isolated stars. A missing wing has no centre and cannot pass the motion check.
+        return count < 24 ? Double.NaN : (double) sum / count;
     }
 
     private void checkSuperFlight(TexturedQuadRenderer renderer, TitleScreenArt art) {
@@ -102,6 +102,9 @@ class TestMasterTitleAnimationPixels {
             var picture = ScreenshotCapture.captureFramebuffer(528, 224);
             if (yellow(picture, 0, 160, 110) == 0) continue;
             sightings++;
+            assertTrue(Double.isNaN(wingY(picture, 48, 70)) && Double.isNaN(wingY(picture, 110, 127)),
+                    "the Super O glides without wings");
+            assertEquals(0, yellow(picture, 0, 160, 32), "short crest stays close to the rim");
             assertTrue(yellow(picture, 0, 160, 42) > 30, "quills curl up above the O");
             assertEquals(0, yellow(picture, 320, 528, 224), "the neighbouring O is blue");
             art.drawScreensaver(renderer, 528, (pass + 1) * 320.0 / 49);

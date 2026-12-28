@@ -123,29 +123,29 @@ def comet(source, tilt):
 
 def super_comet(source, tilt):
     """Keep the hollow white letter, with three swept-up tips above its rim."""
-    svg = ET.Element("svg", viewBox="-105.5 -143 704 704")
+    svg = ET.Element("svg", viewBox="-61.5 -33 616 616")
     svg.append(source.find("defs"))
     group = ET.SubElement(svg, "g", transform=f"translate(334.5,319) scale(22) rotate({tilt})")
-    crest = ("M 4,-5 C 4,-12 -5,-11 -3,-19.5 Q -10,-16 -6,-9 "
-             "Q -12,-11 -11,-17 C -16,-13 -14,-8 -10,-5 "
-             "Q -16,-7 -16,-12 C -20,-6 -16,-1 -6,0 Z")
+    crest = ("M 4,-5 C 3,-10 -3,-9 -1.5,-14.5 Q -7,-12 -5,-8 "
+             "Q -10,-9 -8.5,-13.5 C -13,-11 -12,-7 -9,-4.5 "
+             "Q -13,-5 -14,-9 C -17,-5 -14,0 -6,1 Z")
     ET.SubElement(group, "path", d=crest, fill="#0c32a4", transform="translate(-.7,1)")
     ET.SubElement(group, "path", d=crest, fill="#2f6bff")
     letter(ET.SubElement(svg, "g", mask="url(#o-hollow)"), source, {0, 1})
-    return pixels(svg, 32, 32, {BLUE: (255, 226, 17), DARK: AMBER, SKY: LIGHT, ICE: (255, 188, 48)})
+    return pixels(svg, 28, 28, {BLUE: (255, 226, 17), DARK: AMBER, SKY: LIGHT, ICE: (255, 188, 48)})
 
 
 def wing(angle):
     """One plump, three-feathered wing. Mirror it at the other shoulder in game."""
-    svg = ET.Element("svg", viewBox="-19 -16 24 32")
+    svg = ET.Element("svg", viewBox="-20 -16 24 32")
     group = ET.SubElement(svg, "g", transform=f"rotate({angle} -2 0)")
     plume = ("M 0,1 Q 0,-4 -6,-4 Q -12,-4 -15,-8 Q -16,-3 -10,-1 "
              "L -14,-2 Q -13,3 -7,2 L -10,4 C -8,7 -1,6 0,1 Z")
     ET.SubElement(group, "path", d=plume, fill="white", stroke="#0c32a4",
-                  **{"stroke-width": "2", "stroke-linejoin": "round", "paint-order": "stroke"})
+                  **{"stroke-width": "2.5", "stroke-linejoin": "round", "paint-order": "stroke"})
     ET.SubElement(group, "path", fill="#2f6bff",
                   d="M-12,-2 Q-8,-1 -5,-2 Q-8,1 -12,-1 Z M-9,2 Q-6,1 -4,1 Q-6,3 -9,3 Z")
-    return pixels(svg, 24, 32, {DARK: (58, 57, 134), BLUE: (124, 151, 224), ICE: (189, 222, 255)})
+    return pixels(svg, 18, 24, {DARK: (58, 57, 134), BLUE: (124, 151, 224), ICE: (189, 222, 255)})
 
 
 def propeller(source, phase):
@@ -183,16 +183,16 @@ def space(atlas):
 def export():
     logo = ET.fromstring(SOURCE.read_text().replace(' xmlns="http://www.w3.org/2000/svg"', ""))
     header(logo).save(OUTPUT / "openggf-logo.png")
-    atlas = Image.new("RGBA", (1008, 32))
+    atlas = Image.new("RGBA", (950, 32))
     for i in range(12):
         atlas.paste(propeller(logo, i * pi / 12), (40 * i, 0))
     for i, angle in enumerate((7, 12, 17, 21)):
         atlas.paste(comet(logo, angle), (480 + 28 * i, 0))
     space(atlas)
     for i, angle in enumerate((-6, -2, 2, 6)):
-        atlas.paste(super_comet(logo, angle), (712 + 32 * i, 0))
+        atlas.paste(super_comet(logo, angle), (712 + 28 * i, 0))
     for i, angle in enumerate((31, 19, 3, -15, -36, -57, -72)):
-        atlas.paste(wing(angle), (840 + 24 * i, 0))
+        atlas.paste(wing(angle), (824 + 18 * i, 0))
     atlas.save(OUTPUT / "openggf-flight.png")
 
 
