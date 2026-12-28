@@ -17,6 +17,17 @@ final class DiscoverShelfView {
     int stride() { return Math.max(touch ? 31 : 23, compactLineHeight() + 8); }
     int visible() { return Math.max(1, 94 / stride()); }
 
+    /** Both tabs must offer an exit even when a row has its own primary action. */
+    static List<Hint> hints(ModManagerScreen.MenuInput input, int size, String action) {
+        var hints = new java.util.ArrayList<Hint>();
+        if (size > 1) hints.add(new Hint(input.verticalKey(), UiMessages.text("menu.mods.merge.choose")));
+        hints.add(new Hint(input.horizontalKey(), UiMessages.text("hub.ui.tab_caps")));
+        if (action != null) hints.add(new Hint(input.confirmLabel(), action));
+        hints.add(new Hint(input.detailsLabel(), UiMessages.text("hub.ui.more_caps")));
+        hints.add(new Hint(input.backLabel(), UiMessages.text("menu.mods.merge.back")));
+        return hints;
+    }
+
     enum Target { NONE, DISCOVER, INSTALLED, MORE }
 
     /** Use the very same widths for the translated captions and the touch regions. */

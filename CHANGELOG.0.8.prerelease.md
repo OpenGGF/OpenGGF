@@ -95,6 +95,13 @@ under the matching area heading; see the
 - Drawing levels, menus and touch controls sends fewer commands to the
   graphics driver. The game reuses texture bindings and skips unchanged
   shader settings.
+- **Mutator Lab** no longer rebuilds the whole list hundreds of times
+  while drawing a single frame. **Mods** has its Back button again on
+  both Discover and Installed. Thanks to WertyBusiness for reporting
+  both problems.
+
+- Drawing a level sends fewer settings to the graphics driver. We now skip
+  values the shader already has.
 - **Performance reports** show how busy the game thread was, where drawing
   took time and which cores and speeds Android let us see. The countdown
   no longer adds work to each picture. You’ll still see a message when

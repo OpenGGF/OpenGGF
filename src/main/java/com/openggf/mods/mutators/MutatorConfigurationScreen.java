@@ -201,7 +201,52 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         for (int i = 0; i < owned.size(); i++) if (owned.get(i).key().equals(key)) return i;
         return 0;
     }
+    // Geometry asks for the same rows many times while fitting groups and interpolating focus.
+    // Share one snapshot within a draw or hit test. Never carry it across edits, a level change
+    // or a restore, and finish hit testing before activating the selected row.
+    private static final class Layout {
+        final List<Row> rows;
+        final List<MutatorSessionState.Pending> pending;
+        final Map<String, MutatorSessionState.Configuration> requested;
+        final Set<MutatorCapability> capabilities;
+        String boundary;
+        final Set<Row> twoLines = new HashSet<>();
+
+        Layout(List<Row> rows, MutatorSessionState settings, Set<MutatorCapability> capabilities) {
+            this.rows = rows;
+            this.pending = settings.pending();
+            this.requested = settings.requested();
+            this.capabilities = capabilities;
+        }
+    }
+    private Layout layout;
+
+    private void beginLayout(List<Row> choices) {
+        if (page != Page.LIST && page != Page.OPTIONS) return;
+        layout = new Layout(choices, settings, capabilities());
+        layout.boundary = findSharedBoundary();
+        if (!groupedOptions()) {
+            for (Row item : choices) {
+                if (needsSecondLine(item)) layout.twoLines.add(item);
+            }
+        }
+    }
+
+    private Map<String, MutatorSessionState.Configuration> requestedValues() {
+        return layout == null ? settings.requested() : layout.requested;
+    }
+
+    private List<MutatorSessionState.Pending> pendingEdits() {
+        return layout == null ? settings.pending() : layout.pending;
+    }
+
+    private Set<MutatorCapability> capabilities() {
+        if (layout != null) return layout.capabilities;
+        return support == null ? Set.of() : support.capabilities(world.getCurrentZone(), world.getCurrentAct());
+    }
+
     private List<Row> rows() {
+        if (layout != null) return layout.rows;
         var rows = new ArrayList<Row>();
         if (page == Page.HOME) {
             rows.add(new Row(null,null,startLabel(),Action.START));
@@ -226,7 +271,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         return List.copyOf(rows);
     }
     private OwnedMutator definition(String key) {
-        return settings.definitions().stream().filter(owned -> owned.key().equals(key)).findFirst().orElseThrow();
+        return settings.requireDefinition(key);
     }
 
     private void handle(InputHandler input) {
@@ -258,11 +303,23 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             int target = Math.clamp(row - pointer.wheel(), 0, choices.size() - 1);
             if (target != row) { row = target; notice = ""; sound(Cue.NAVIGATE); }
         }
-        int top = rowsTop(), first = firstVisibleRow(), count = visibleCount(choices,first);
-        if (pointer.leftPressed()) for (int i=0;i<count;i++) {
-            if (pointer.over(rowLeft(),rowY(choices, first, first+i, top),rowWidth(),rowHeight(choices.get(first+i)))) {
-                row=first+i; activate(choices.get(row)); break;
+        if (!pointer.leftPressed()) return;
+        int hit = -1;
+        try {
+            beginLayout(choices);
+            int top = rowsTop(), first = firstVisibleRow(), count = visibleCount(choices,first);
+            for (int i=first; i<first+count; i++) {
+                if (pointer.over(rowLeft(),rowY(choices, first, i, top),rowWidth(),rowHeight(choices.get(i)))) {
+                    hit = i;
+                    break;
+                }
             }
+        } finally {
+            layout = null;
+        }
+        if (hit >= 0) {
+            row = hit;
+            activate(choices.get(row));
         }
     }
     private void back() {
@@ -348,7 +405,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
 
     private void edit(Row item, int direction) {
         var d=definition(item.key()).definition();
-        var value=settings.requested().get(item.key());
+        var value=requestedValues().get(item.key());
         String unavailable=unavailable(item);
         // A saved unavailable toggle can always be turned off; unavailable options never edit.
         if (!unavailable.isBlank() && (item.option()!=null || !value.enabled())) {
@@ -386,7 +443,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     private MutatorScope scopeOf(Row item) {
         var d=definition(item.key()).definition();
         if (item.option()!=null) return d.optionScope(item.option());
-        return settings.requested().get(item.key()).enabled()?d.enableScope():d.disableScope();
+        return requestedValues().get(item.key()).enabled()?d.enableScope():d.disableScope();
     }
     private boolean adjustable(Row item) {
         return item.action()==Action.OPTION || item.action()==Action.ENABLE || item.action()==Action.MUTATOR;
@@ -394,13 +451,13 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     /** Presentation eligibility mirrors edit's refusal, including clearing a saved unavailable toggle. */
     private boolean editable(Row item) {
         return adjustable(item) && (unavailable(item).isBlank()
-                || item.option()==null && settings.requested().get(item.key()).enabled());
+                || item.option()==null && requestedValues().get(item.key()).enabled());
     }
     private String startLabel() { return support == null ? UiMessages.text("mutator.mutator_configuration_screen.start_game_5zdeds") : support.startLabel(); }
     private String unavailable(Row item) {
         if (item.key()==null || support==null) return "";
         var definition=definition(item.key()).definition();
-        if (!support.capabilities(world.getCurrentZone(),world.getCurrentAct()).containsAll(definition.capabilities())) {
+        if (!capabilities().containsAll(definition.capabilities())) {
             String reason=support.optionUnavailableReason(definition.localId(),item.option()==null?"":item.option());
             return (reason.isBlank() ? UiMessages.text("mutator.mutator_configuration_screen.unavailable_for_this_game_or_art_profile_122i5po") : reason);
         }
@@ -441,33 +498,32 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         return page==Page.OPTIONS && definition(selectedKey).definition().options().stream()
                 .anyMatch(option -> option instanceof MutatorOption.Checkbox check && !check.group().isBlank());
     }
-    private int rowHeight() { return Math.max(homeCard() ? HOME_ROW : page==Page.HELP || singleLineOptions() ? 15 : 24, MenuChrome.compactLineHeight()+5); }
+    private int rowHeight() { return Math.max(homeCard() ? HOME_ROW : 15, MenuChrome.compactLineHeight()+5); }
     /**
      * A row is two lines only when it has its own second line (a status tag or a timing other than
      * the band's); rows that share the band's timing, and action rows, are one line.
      */
     private boolean secondLine(Row item) {
-        return !homeCard() && page!=Page.HELP && item.key()!=null && !singleLineOptions()
-                && !(statusTag(item).isBlank() && rowGuidance(item).equals(sharedBoundary()));
+        if (layout != null) return layout.twoLines.contains(item);
+        return !homeCard() && page != Page.HELP && !groupedOptions() && needsSecondLine(item);
     }
-    private int rowHeight(Row item) { return Math.max(homeCard() ? HOME_ROW : secondLine(item) ? 24 : 15, MenuChrome.compactLineHeight()*(secondLine(item)?2:1)+5); }
+    private boolean needsSecondLine(Row item) {
+        return item.key() != null && !(statusTag(item).isBlank() && rowGuidance(item).equals(sharedBoundary()));
+    }
+    private int rowHeight(Row item) {
+        boolean two = secondLine(item);
+        return Math.max(homeCard() ? HOME_ROW : two ? 24 : 15, MenuChrome.compactLineHeight() * (two ? 2 : 1) + 5);
+    }
     private int capacity() { return page==Page.HOME?3:7; }
-    /**
-     * Options rows are one line when nothing row-specific remains to say: grouped checkboxes, or
-     * every row applying at the same boundary, which the band names once ({@link #sharedBoundary}).
-     */
-    private boolean singleLineOptions() {
-        if (groupedOptions()) return true;
-        String shared=sharedBoundary();
-        return shared!=null && rows().stream().filter(item -> item.key()!=null)
-                .allMatch(item -> statusTag(item).isBlank() && shared.equals(rowGuidance(item)));
-    }
     /**
      * On the mutator list and an options page, the timing most rows share ("Applies at Resume"),
      * named once in the section band; rows that differ (pending, unavailable, another boundary)
      * keep their own line.
      */
     private String sharedBoundary() {
+        return layout == null ? findSharedBoundary() : layout.boundary;
+    }
+    private String findSharedBoundary() {
         if (page!=Page.OPTIONS && page!=Page.LIST) return null;
         Map<String,Integer> counts=new java.util.LinkedHashMap<>();
         for (Row item:rows()) if (item.key()!=null && statusTag(item).isBlank()) counts.merge(rowGuidance(item),1,Integer::sum);
@@ -540,10 +596,18 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         MenuChrome.compact(font,MenuChrome.fitCompact(status.isBlank()
                 ? UiMessages.text("mutator.mutator_configuration_screen.mutators_native_rom_play_bwf9m2", Map.of("value0",Integer.toString(settings.definitions().size()))) : status,cw-16),
                 cx+8,y0+3,status.isBlank()?MenuChrome.MUTED:MenuChrome.RED);
-        renderRows(rows(),rowLeft(),rowsTop()+slide,rowWidth(),rowHeight(),false);
+        renderRows(rows(),rowLeft(),rowsTop()+slide,rowWidth(),false);
         renderFooter();
     }
     private void renderPage(boolean overlay) {
+        try {
+            beginLayout(rows());
+            drawPage(overlay);
+        } finally {
+            layout = null;
+        }
+    }
+    private void drawPage(boolean overlay) {
         int w=width(), x=left(), pw=panelWidth();
         String location=inGameplay && !MutatorWorldAccess.supportedCell(world)
                 ? UiMessages.text("mutator.mutator_configuration_screen.not_supported_here_effects_are_suspended_dmbgr5") : support==null ? UiMessages.text("mutator.mutator_configuration_screen.native_gameplay_mxqwhb")
@@ -582,7 +646,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             }
         }
         var visible=rows();
-        renderRows(visible,rowLeft(),rowsTop(),rowWidth(),rowHeight(),page!=Page.HELP);
+        renderRows(visible,rowLeft(),rowsTop(),rowWidth(),page!=Page.HELP);
         if (page!=Page.HELP) {
             var lines=MenuStyle.wrap(detail(visible),pw-12,MenuStyle.COMPACT);
             MenuChrome.descriptionBox(font,x,detailTop(),pw,footerTop()-detailTop(),lines,
@@ -658,7 +722,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         hints.add(MenuChrome.hint(MenuChrome.detailsKey(lastInput),UiMessages.text("menu.path.details_caps")));
         MenuChrome.footer(font,width(),"",hints,MenuChrome.controller(lastInput),age);
     }
-    private void renderRows(List<Row> visible, int x, int top, int width, int rh, boolean values) {
+    private void renderRows(List<Row> visible, int x, int top, int width, boolean values) {
         int first=firstVisibleRow(), count=visibleCount(visible,first);
         // Keep the gold frame outside each row's fill, with room before captions and details.
         for(int i=0;i<count;i++) {
@@ -694,8 +758,8 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             if(values && item.key()!=null) {
                 String val=value(item);
                 if(toggle) {
-                    boolean on=item.option()==null?settings.requested().get(item.key()).enabled()
-                            :(Boolean)settings.requested().get(item.key()).options().get(item.option());
+                    boolean on=item.option()==null?requestedValues().get(item.key()).enabled()
+                            :(Boolean)requestedValues().get(item.key()).options().get(item.option());
                     String shown=on?UiMessages.text("mutator.menu.on"):UiMessages.text("mutator.menu.off");
                     // Switch then word, the same order as Settings rows.
                     int wordX=right-MenuChrome.compactWidth(shown);
@@ -736,7 +800,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     }
     /** Same 85px cyan track and 3x8 gold thumb as Settings' hub-music slider. */
     private void renderSlider(MutatorOption.IntegerSlider slider, Row item, int x, int y, boolean available) {
-        int number=(Integer)settings.requested().get(item.key()).options().get(item.option());
+        int number=(Integer)requestedValues().get(item.key()).options().get(item.option());
         long span=Math.max(1L,(long)slider.maximum()-slider.minimum());
         int fill=(int)(((long)number-slider.minimum())*85/span);
         int nativeMark=(int)(((long)slider.defaultValue()-slider.minimum())*85/span);
@@ -748,19 +812,19 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     }
     private boolean changed(Row item) {
         if(item.key()==null) return false;
-        var requested=settings.requested().get(item.key());
+        var requested=requestedValues().get(item.key());
         var defaults=definition(item.key()).definition().defaults();
         return item.option()==null?requested.enabled() || !requested.options().equals(defaults)
                 :!Objects.equals(requested.options().get(item.option()),defaults.get(item.option()));
     }
     private boolean pending(Row item) {
-        return item.key()!=null && settings.pending().stream()
+        return item.key()!=null && pendingEdits().stream()
                 .anyMatch(p->p.key().equals(item.key()) && Objects.equals(p.optionId(),item.option()));
     }
     private String statusTag(Row item) {
         if(item.key()==null) return "";
         if(!unavailable(item).isBlank()) return UiMessages.text("mutator.menu.unavailable");
-        var edit=settings.pending().stream()
+        var edit=pendingEdits().stream()
                 .filter(p->p.key().equals(item.key()) && Objects.equals(p.optionId(),item.option())).findFirst();
         if(edit.isEmpty()) return "";
         if(edit.get().reason().contains("edit")) return UiMessages.text("mutator.menu.edit_to_apply");
@@ -772,7 +836,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     }
     /** The tag names the pending boundary; this line names the value still admitted now. */
     private String rowGuidance(Row item) {
-        if(!unavailable(item).isBlank()) return item.option()==null && settings.requested().get(item.key()).enabled()
+        if(!unavailable(item).isBlank()) return item.option()==null && requestedValues().get(item.key()).enabled()
                 ?UiMessages.text("mutator.menu.change_to_switch_off"):UiMessages.text("mutator.menu.not_supported_here");
         if(!pending(item)) return scope(item);
         var admitted=settings.admitted().get(item.key());
@@ -791,7 +855,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             String unavailable=unavailable(current);
             if (!unavailable.isBlank()) return unavailable;
             var d=definition(current.key()).definition();
-            Set<MutatorCapability> available=support==null?Set.of():support.capabilities(world.getCurrentZone(),world.getCurrentAct());
+            Set<MutatorCapability> available=capabilities();
             if (d.capabilities().contains(MutatorCapability.RINGFALL) && settings.effective().levelPolicy(available).noRings())
                 return UiMessages.text("mutator.mutator_configuration_screen.no_rings_prevents_main_level_spills_ringfall_stays_read_13gxzzu");
             if (d.capabilities().contains(MutatorCapability.BIG_HEAD)
@@ -807,7 +871,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             var owned=definition(current.key());
             return current.option()!=null ? owned.optionHelp(current.option()) : owned.description();
         }
-        int pending=settings.pending().size();
+        int pending=pendingEdits().size();
         if (pending>0) return UiMessages.text("mutator.pending_edits",Map.of("count",pending));
         var active=settings.definitions().stream().filter(o->settings.admitted().get(o.key()).enabled())
                 .map(OwnedMutator::title).toList();
@@ -831,7 +895,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
             paragraphs.add(owned.ownerModId());
             paragraphs.add(owned.title());
             paragraphs.add(owned.description());
-            var requested=settings.requested().get(current.key());
+            var requested=requestedValues().get(current.key());
             if(current.option()!=null) {
                 var option=d.option(current.option());
                 paragraphs.add(owned.optionLabel(option.id()));
@@ -925,7 +989,7 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
     }
     private String value(Row item) {
         if(item.key()==null) return "";
-        var requested=settings.requested().get(item.key());
+        var requested=requestedValues().get(item.key());
         if(item.option()==null && requested.enabled()) return UiMessages.text("mutator.menu.on");
         if (!unavailable(item).isBlank()) return UiMessages.text("mutator.value.unavailable");
         if(item.option()==null) return UiMessages.text("mutator.menu.off");
@@ -944,13 +1008,13 @@ public final class MutatorConfigurationScreen implements TitleScreenProvider, Le
         String unavailable=unavailable(item);
         if(!unavailable.isBlank()) {
             // No boundary applies here: name the reason, or how to clear a toggle saved before it became unavailable.
-            if(item.option()==null && settings.requested().get(item.key()).enabled()) return UiMessages.text("mutator.mutator_configuration_screen.unavailable_here_change_to_switch_off_9sxx44");
+            if(item.option()==null && requestedValues().get(item.key()).enabled()) return UiMessages.text("mutator.mutator_configuration_screen.unavailable_here_change_to_switch_off_9sxx44");
             int sentence=unavailable.indexOf(". ");
             return sentence<0?unavailable:unavailable.substring(0,sentence+1);
         }
         var admitted=settings.admitted().get(item.key());
         MutatorScope scope=scopeOf(item);
-        var pendingEdit=settings.pending().stream().filter(p->p.key().equals(item.key()) && Objects.equals(p.optionId(),item.option())).findFirst();
+        var pendingEdit=pendingEdits().stream().filter(p->p.key().equals(item.key()) && Objects.equals(p.optionId(),item.option())).findFirst();
         boolean pending=pendingEdit.isPresent();
         if (pending && pendingEdit.get().reason().contains("edit")) return UiMessages.text("mutator.mutator_configuration_screen.history_differs_edit_to_apply_vcctur");
         // Before play every boundary is the Start load; in play the row names the menu choice that applies it.
