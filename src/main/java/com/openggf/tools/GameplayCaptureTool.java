@@ -16,6 +16,7 @@ import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.PictureSelection;
 
+import java.io.BufferedOutputStream;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
@@ -161,7 +162,9 @@ public final class GameplayCaptureTool {
             try (var presentationInput = arguments.interactivePacing()
                         ? MutatorGameplayCaptureTool.PresentationInput.install(session.loop()) : null;
                  var capture = arguments.audio() ? audio.beginLiveCaptureAudio(arguments.fps()) : null;
-                 var pcm = arguments.audio() ? Files.newOutputStream(outDir.resolve("audio.pcm")) : java.io.OutputStream.nullOutputStream()) {
+                 var pcm = arguments.audio()
+                         ? new BufferedOutputStream(Files.newOutputStream(outDir.resolve("audio.pcm")))
+                         : java.io.OutputStream.nullOutputStream()) {
                 if (capture!=null && (capture.frameRate()!=arguments.fps() || capture.sampleRate()!=sampleRate))
                     throw new IllegalArgumentException("Audio clock differs from capture settings");
                 short[] samples = capture==null ? new short[0] : new short[capture.maxStereoFramesPerPacket()*2];
