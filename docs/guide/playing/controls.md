@@ -185,10 +185,13 @@ icon of the character you started with. A shield moves to the member you
 control; invincibility and speed shoes stay with the member who collected them.
 Air countdowns follow their bodies when you switch.
 
-When the member you control turns Super, the whole team does; a CPU follower
-cannot start it. Every member takes its own Super or Hyper form when its
-emeralds allow it, with its own colours. A member without a form, such as Tails
-with only the Chaos Emeralds, gets Super invincibility and a gold shield.
+When the member you control turns Super, the whole team joins in. A follower
+can't start the transformation. In Sonic 3 & Knuckles, Tails gets his Super
+speed and colours with all seven Chaos Emeralds. Collect all seven Super
+Emeralds and his four Flickies join him too. A character without a Super form,
+like Sonic 2's Tails, gets invincibility and a gold shield.
+
+The whole team spends one ring per second, even when you switch.
 Everyone reverts together when the rings run out. If switching stops, as in a
 bonus stage or when a recording starts, the members you are not controlling
 leave their Super state and the one you control keeps its own form.

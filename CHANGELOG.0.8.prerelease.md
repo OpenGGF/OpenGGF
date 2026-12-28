@@ -6,6 +6,14 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Super Sonic in Sonic 3 & Knuckles** uses Sonic 2's Super poses and
+  colours when you borrow just his sprites. Sonic 1 and Sonic CD have no
+  Super poses of their own, but all four shades of blue now change colour.
+- **Heroes mode** gives Tails his Super speed and colours with the seven
+  Chaos Emeralds in Sonic 3 & Knuckles. His four Flickies join him with
+  the Super Emeralds. The team spends one ring a second, even when you
+  switch leaders. Thanks to MILES for both reports.
+
 - **Hub music** now loops the Special Stage in Sonic 1, Options in Sonic 2,
   Data Select in Sonic 3 & Knuckles and D.A. Garden in Sonic CD. Data Select
   follows your soundtrack choice in Game Setup.

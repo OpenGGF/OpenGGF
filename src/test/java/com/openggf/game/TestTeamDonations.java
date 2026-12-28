@@ -39,6 +39,8 @@ import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.HeadlessGameBoot;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
+import com.openggf.game.sonic3k.objects.SuperTailsFlickyFlockObjectInstance;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -773,5 +775,174 @@ class TestTeamDonations {
             assertEquals(player.getMappingFrame(), PlayableSpriteInternalAccess.drawnMappingFrame(player));
             fixture.stepFrame(false, true, false, false, false);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void heroesKeepOneClockAndTheirOwnFormsAcrossSwitchesAndRewind(boolean superEmeralds) {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic", "tails", "knuckles"),
+                "s3k+sprites=s2,s3k,s3k", Sonic3kZoneIds.ZONE_CNZ, 1);
+        var heroes = fixture.gameplayMode().getHeroesMode();
+        var team = heroes.team();
+        var sonic = team.getFirst();
+        var tails = team.get(1);
+        fixture.stepIdleFrames(120);
+        sonic.addRings(100);
+        var states = java.util.Collections.nCopies(7, superEmeralds ? 3 : 1);
+        sonic.currentGameState().restoreS3kEmeraldProgress(states, superEmeralds);
+        var rewind = fixture.gameplayMode().getRewindRegistry();
+        var normal = rewind.capture();
+        var scripts = sonic.getAnimationSet();
+        var colours = sonic.getSpriteRenderer().getRenderContext().getPalette(0);
+        var normalColours = colours.deepCopy();
+        var tailsColours = tails.getSpriteRenderer().getRenderContext().getPalette(0);
+        var normalTails = tailsColours.deepCopy();
+        assertTrue(sonic.getSuperStateController().activateFromAirAbility());
+        fixture.stepIdleFrames(12);
+        var transforming = rewind.capture();
+        fixture.stepIdleFrames(47);
+        assertEquals(100, sonic.getRingCount());
+        assertTrue(sonic.getMappingFrame() >= 0x72 && sonic.getMappingFrame() <= 0x74);
+        assertNotEquals(normalColours.red(5), colours.red(5));
+        assertFalse(tailsColours.dataEquals(normalTails));
+        var powered = rewind.capture();
+        for (int leader = 0; leader < 3; leader++) {
+            assertSame(team.get(leader), GameServices.sprites().getMainPlayable());
+            for (var member : team) {
+                assertTrue(member.getInvulnerable());
+                checkMovement(member, true, false);
+                member.updateWaterState(member.getCentreY() - 1);
+                checkMovement(member, true, true);
+                member.updateWaterState(member.getCentreY() + 1);
+                checkMovement(member, true, false);
+            }
+            assertEquals(superEmeralds, GameServices.level().getObjectManager().getActiveObjects().stream()
+                    .anyMatch(o -> o instanceof SuperTailsFlickyFlockObjectInstance flock && flock.isBoundTo(tails)));
+            heroes.requestSwitch(1);
+            fixture.stepIdleFrames(1);
+            assertEquals(99 - leader, sonic.getRingCount());
+            fixture.stepIdleFrames(59);
+            assertEquals(99 - leader, sonic.getRingCount());
+        }
+        sonic.addRings(1 - sonic.getRingCount());
+        fixture.stepIdleFrames(1);
+        for (var member : team) {
+            assertFalse(member.isSuperSonic());
+            checkMovement(member, false, false);
+            member.updateWaterState(member.getCentreY() - 1);
+            checkMovement(member, false, true);
+            member.updateWaterState(member.getCentreY() + 1);
+        }
+        fixture.stepIdleFrames(40);
+        assertSame(scripts, sonic.getAnimationSet());
+        assertTrue(normalColours.dataEquals(colours));
+        assertTrue(normalTails.dataEquals(tailsColours));
+        rewind.restore(powered);
+        assertNotSame(scripts, sonic.getAnimationSet());
+        fixture.stepIdleFrames(1);
+        assertEquals(99, sonic.getRingCount());
+        rewind.restore(transforming);
+        fixture.stepIdleFrames(47);
+        assertEquals(100, sonic.getRingCount());
+        for (var member : team) checkMovement(member, true, false);
+        rewind.restore(normal);
+        assertSame(scripts, sonic.getAnimationSet());
+        assertTrue(normalColours.dataEquals(colours));
+        for (var member : team) checkMovement(member, false, false);
+    }
+
+    private static void checkMovement(AbstractPlayableSprite player, boolean powered, boolean wet) {
+        // Sonic_Transform (sonic3k.asm:23542-23546), Tails_Transform (sonic3k.asm:28720-28724),
+        // Knux_Transform (sonic3k.asm:32651-32655). Water entry replaces all three words in
+        // Sonic_InWater (sonic3k.asm:22261-22268), Tails_Water (sonic3k.asm:27480-27487)
+        // and loc_166F6 (sonic3k.asm:30601-30608). Only Sonic_Jump (sonic3k.asm:23342-23350)
+        // raises the dry impulse. See Tails_Jump (sonic3k.asm:28578-28581) and Knux_Jump (sonic3k.asm:32494-32497).
+        boolean sonic = player.characterKey().equals(CharacterKey.SONIC);
+        boolean knuckles = player.characterKey().equals(CharacterKey.KNUCKLES);
+        int divisor = wet ? 2 : 1;
+        int jump = wet ? (knuckles ? 0x300 : 0x380) : knuckles ? 0x600 : powered && sonic ? 0x800 : 0x680;
+        assertEquals((!powered ? 0x600 : sonic ? 0xA00 : 0x800) / divisor, player.getMax());
+        assertEquals((!powered ? 0xC : sonic ? 0x30 : 0x18) / divisor, player.getRunAccel());
+        assertEquals((!powered ? 0x80 : sonic ? 0x100 : 0xC0) / divisor, player.getRunDecel());
+        assertEquals(jump, player.getJump());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"s1", "s2", "scd"})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void borrowedSonicUsesOnlyHisSheetsPoweredFramesAndRestoresAllFourShades(String sheet) throws Exception {
+        if (sheet.equals("scd")) CdTestMedia.usaCue();
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic"),
+                "s3k+sprites=" + sheet, Sonic3kZoneIds.ZONE_CNZ, 1);
+        fixture.stepIdleFrames(120);
+        var sonic = fixture.sprite();
+        var renderer = sonic.getSpriteRenderer();
+        var scripts = sonic.getAnimationSet();
+        var context = renderer.getRenderContext();
+        var palette = context.getPalette(0);
+        var normal = palette.deepCopy();
+        var water = context.getUnderwaterPalette(0) instanceof com.openggf.level.Palette row ? row : null;
+        var normalWater = water == null ? null : water.deepCopy();
+        sonic.addRings(100);
+        sonic.currentGameState().restoreS3kEmeraldProgress(java.util.Collections.nCopies(7, 1), false);
+        sonic.setAir(true);
+        com.openggf.sprites.NativePositionOps.writeYPosPreserveSubpixel(sonic, sonic.getCentreY() - 20);
+        assertTrue(sonic.getSuperStateController().activateFromAirAbility());
+        fixture.stepIdleFrames(12);
+        if (sheet.equals("s2")) {
+            assertEquals(0x1F, sonic.getAnimationId());
+            assertTrue(sonic.getMappingFrame() >= 0x6D && sonic.getMappingFrame() <= 0x71);
+        }
+        fixture.stepIdleFrames(67);
+        assertSame(renderer, sonic.getSpriteRenderer());
+        assertNotEquals(normal.red(5), palette.red(5));
+        if (water != null) assertFalse(water.dataEquals(normalWater));
+        if (sheet.equals("s2")) {
+            // SAnim_Super (s2.asm:38517-38542) and SuperSonicAniData (s2.asm:38773-38819).
+            assertTrue(sonic.getMappingFrame() >= 0x72 && sonic.getMappingFrame() <= 0x74);
+            assertEquals(scripts.getScript(2), sonic.getAnimationSet().getScript(2));
+            checkSonic2Cycle(fixture, palette);
+            fixture.stepFrame(false, false, false, true, false);
+            assertEquals(0x30, sonic.getGSpeed());
+            for (int i = 1; i < 10; i++) fixture.stepFrame(false, false, false, true, false);
+            int walk = sonic.getMappingFrame();
+            assertTrue(walk >= 0x75 && walk <= 0x7C || walk >= 0x95 && walk <= 0x9C, "normal or bright Super walk");
+            for (int i = 0; i < 50; i++) fixture.stepFrame(false, false, false, true, false);
+            assertEquals(0xA00, sonic.getGSpeed());
+            assertTrue(sonic.getMappingFrame() == 0xB5 || sonic.getMappingFrame() == 0xB9);
+            for (int i = 0; i < 8; i++) fixture.stepFrame(false, true, false, false, false);
+            assertTrue(sonic.getRolling());
+            assertTrue(scripts.getScript(sonic.getAnimationId()).frames().contains(sonic.getMappingFrame()));
+        } else {
+            assertSame(scripts, sonic.getAnimationSet());
+        }
+        sonic.getSuperStateController().debugDeactivate();
+        fixture.stepIdleFrames(40);
+        assertSame(scripts, sonic.getAnimationSet());
+        assertTrue(normal.dataEquals(palette));
+        if (water != null) assertTrue(water.dataEquals(normalWater));
+    }
+
+    private static void checkSonic2Cycle(HeadlessTestFixture fixture, com.openggf.level.Palette palette)
+            throws Exception {
+        // PalCycle_SuperSonic (s2.asm:3199-3221), fixBugs=0 excludes $78.
+        var rom = com.openggf.data.RomByteReader.fromRom(GameServices.rom().getSecondaryRom("s2"));
+        int base = com.openggf.game.sonic2.Sonic2RomAddresses.address(rom,
+                com.openggf.game.sonic2.constants.Sonic2Constants.CYCLING_PAL_SS_TRANSFORMATION_ADDR);
+        var cycle = new java.util.ArrayList<List<Integer>>();
+        for (int offset = 0x30; offset < 0x78; offset += 8) {
+            int frame = base + offset;
+            cycle.add(java.util.stream.IntStream.range(0, 4).mapToObj(i -> rom.readU16BE(frame + i * 2)).toList());
+        }
+        var observed = new java.util.ArrayList<List<Integer>>();
+        for (int i = 0; i < cycle.size(); i++) {
+            observed.add(java.util.stream.IntStream.rangeClosed(2, 5)
+                    .mapToObj(index -> PaletteWriteSupport.segaWordFromColor(palette.getColor(index))).toList());
+            fixture.stepIdleFrames(8);
+        }
+        // The starting phase depends on the host fade. Compare a full rotation, including wrap.
+        assertTrue(java.util.Collections.indexOfSubList(java.util.stream.Stream.concat(
+                cycle.stream(), cycle.stream()).toList(), observed) >= 0, observed::toString);
     }
 }

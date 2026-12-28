@@ -213,16 +213,15 @@ public final class HeroesModeRuntime {
      * transforms under its own form rules, and each member's palette cycle writes its own palette
      * (the main character's line 0, or a sidekick's own palette context). Sonic becomes Super or
      * Hyper Sonic, Knuckles Super or Hyper Knuckles, and Tails with the Super Emeralds becomes
-     * Super Tails, whoever leads. A member the game would not let transform (Tails with only the
-     * Chaos Emeralds, or a character without a Super form) gets Super invincibility on its normal
-     * physics and the team's gold shield ({@link TeamSuperShield}). One member drains the shared
-     * rings once per frame; when they run out the whole team reverts together. Stateless:
-     * everything is derived from the bodies' rewind-captured forms at each frame boundary.
+     * Super Tails with his Flickies, whoever leads. With the Chaos Emeralds he shares
+     * the team's powered movement and colours. Members without a form get Super
+     * invincibility and the gold shield ({@link TeamSuperShield}).
      */
     private void coordinateTeamSuper(SpriteManager sprites) {
         List<AbstractPlayableSprite> team = team();
         for (AbstractPlayableSprite member : team) {
             SuperStateInternalAccess.setTeamFormMember(member.getSuperStateController(), true);
+            SuperStateInternalAccess.setTeamDrainSuppressed(member.getSuperStateController(), true);
         }
         AbstractPlayableSprite leader = sprites.getMainPlayable();
         AbstractPlayableSprite owner = null;
@@ -233,10 +232,18 @@ public final class HeroesModeRuntime {
             // No member holds a Super form: invincibility granted for the team ends.
             for (AbstractPlayableSprite member : team) {
                 if (member.isSuperSonic()) member.setSuperSonic(false);
-                SuperStateInternalAccess.setTeamDrainSuppressed(member.getSuperStateController(), false);
             }
             teamShield.release();
             return;
+        }
+        // Every controller carries the same rewind-captured countdown. Tick once here,
+        // even if a switch changes which bodies run ordinary control this frame.
+        // Heroes uses one second, unlike SonicKnux_SuperHyper (sonic3k.asm:23615-23629),
+        // whose shipped FixBugs=0 branch includes zero and takes 61 ticks.
+        int sharedDrainCounter = SuperStateInternalAccess.getTeamRingDrainCounter(owner.getSuperStateController());
+        if (owner.getRingCount() > 0 && --sharedDrainCounter <= 0) {
+            owner.addRings(-1);
+            sharedDrainCounter = 60;
         }
         if (owner.getRingCount() <= 0) {
             for (AbstractPlayableSprite member : team) {
@@ -245,16 +252,6 @@ public final class HeroesModeRuntime {
             }
             return;
         }
-        AbstractPlayableSprite activeDrainer = null;
-        for (AbstractPlayableSprite member : team) {
-            if (inSuperForm(member)
-                    && !SuperStateInternalAccess.isTeamDrainSuppressed(member.getSuperStateController())) {
-                activeDrainer = member;
-                break;
-            }
-        }
-        int sharedDrainCounter = SuperStateInternalAccess.getTeamRingDrainCounter(
-                (activeDrainer != null ? activeDrainer : owner).getSuperStateController());
         for (AbstractPlayableSprite member : team) {
             var form = member.getSuperStateController();
             if (!inSuperForm(member) && !member.getDead()
@@ -264,7 +261,6 @@ public final class HeroesModeRuntime {
             if (inSuperForm(member)) {
                 SuperStateInternalAccess.setTeamRingDrainCounter(form, sharedDrainCounter);
             }
-            SuperStateInternalAccess.setTeamDrainSuppressed(form, member != owner);
         }
     }
 
@@ -279,7 +275,7 @@ public final class HeroesModeRuntime {
         AbstractPlayableSprite leader = sprites.getMainPlayable();
         for (AbstractPlayableSprite member : team()) {
             var form = member.getSuperStateController();
-            SuperStateInternalAccess.setTeamFormMember(form, true);
+            SuperStateInternalAccess.setTeamFormMember(form, false);
             SuperStateInternalAccess.setTeamDrainSuppressed(form, false);
             if (member != leader) SuperStateInternalAccess.revertWithTeam(form);
             if (joinedWithoutForm(member)) member.setSuperSonic(false);
