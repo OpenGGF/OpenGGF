@@ -18,11 +18,23 @@ class TestUniformValues {
         assertTrue(uniforms.changed(0, Float.floatToRawIntBits(-0f)));
     }
 
+    @Test void alternatingPlanesKeepTheirDenseInputs() {
+        var uniforms = new UniformValues();
+        for (int pass = 0; pass < 2; pass++) {
+            for (int program = 1; program <= 8; program++) {
+                uniforms.use(program);
+                for (int location = 0; location < 48; location++) {
+                    assertEquals(pass == 0, uniforms.changed(location, program));
+                }
+            }
+        }
+    }
+
     @Test void sparseLocationsAndReusedNamesCanOnlyCauseExtraUploads() {
         var uniforms = new UniformValues();
         uniforms.use(1);
         assertTrue(uniforms.changed(5, 15));
-        assertTrue(uniforms.changed(517, 15));
+        assertTrue(uniforms.changed(1029, 15));
         assertTrue(uniforms.changed(5, 15));
         assertTrue(uniforms.changed(Integer.MAX_VALUE, 0));
         uniforms.invalidate();

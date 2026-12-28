@@ -7,7 +7,8 @@ import java.util.Arrays;
  * storage even for sparse driver locations. Collisions only cost another write.
  */
 final class UniformValues {
-    private static final int SLOTS = 512;
+    private static final int LOCATIONS_PER_PROGRAM = 64;
+    private static final int SLOTS = 16 * LOCATIONS_PER_PROGRAM;
     private final int[] programs = new int[SLOTS];
     private final int[] locations = new int[SLOTS];
     private final int[] values = new int[SLOTS * 4];
@@ -33,7 +34,9 @@ final class UniformValues {
     boolean changed(int location, int a, int b, int c, int d) {
         if (location == -1) return false;
         if (current == 0) return true;
-        int slot = (current * 73 + location) & (SLOTS - 1);
+        // Keep dense uniform ranges disjoint. Overlapping them can make two
+        // alternating plane programs evict every input on every pass.
+        int slot = (current * LOCATIONS_PER_PROGRAM + location) & (SLOTS - 1);
         int i = slot * 4;
         if (programs[slot] == current && locations[slot] == location
                 && values[i] == a && values[i + 1] == b && values[i + 2] == c && values[i + 3] == d) {
