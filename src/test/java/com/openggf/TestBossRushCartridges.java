@@ -3,6 +3,7 @@ package com.openggf;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
+import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance.FalseFloorBlock;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.tests.TestSessionOutputPaths;
@@ -21,6 +22,63 @@ import static org.lwjgl.glfw.GLFW.*;
 
 /** Runs the real bundled host against stock level events, bosses, rest inputs and retries. */
 class TestBossRushCartridges extends BossRushClassicRoute {
+    @ParameterizedTest
+    @ValueSource(ints = {320, 400, 800})
+    void marbleKeepsTheGrassUnderTheRunnerWhenTheShipLeaves(int width) throws Exception {
+        screenWidth = width;
+        boot(false, List.of("s1"));
+        open(new BossRushTestDriver("MZ", "SYZ").withPitStops("OFF"));
+        approach("MZ");
+        resolve("MZ");
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(driver::startsRunway, 900, "Marble escape");
+        var level = GameServices.level();
+        var camera = GameServices.camera();
+        assertEquals(width, camera.getWidth());
+        int y = player().getCentreY();
+        int x = player().getCentreX();
+        int left = camera.getX();
+        // The grassy slope behind Sonic is still visible when the ship retires.
+        int grass = level.getChunkDescAt((byte) 0, 0x1A10, 0x2B0).get();
+        tick();
+        assertEquals(grass, level.getChunkDescAt((byte) 0, 0x1A10, 0x2B0).get());
+        assertTrue(Math.abs(player().getCentreY() - y) <= 2, "the bank must not drop out from under Sonic");
+        assertTrue(player().getCentreX() >= x && camera.getX() >= left, "the runway must not push Sonic back");
+        // The widest picture reaches the end of the map with the slope
+        // still in view. Follow that same column through each camera wrap.
+        int column = 0x1A10;
+        for (int i = 0; column >= camera.getX() && i < 120; i++) {
+            assertSame(level, GameServices.level());
+            assertEquals(grass, level.getChunkDescAt((byte) 0, column, 0x2B0).get());
+            left = camera.getX();
+            tick();
+            if (camera.getX() < left) column -= 256;
+        }
+        assertTrue(column < camera.getX(), "scroll past the bank");
+        com.openggf.level.PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        advanceUntil(() -> GameServices.level() != level, 1200, "run through to Spring Yard");
+        approach("SYZ");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {320, 400, 800})
+    void scrapBrainReachesTheFinalZoneThroughTheSupplyStop(int width) throws Exception {
+        screenWidth = width;
+        boot(false, List.of("s1"));
+        open(new BossRushTestDriver("SBZ", "FZ").withPitStops("EVERY_3RD"));
+        approach("SBZ");
+        assertFalse(player().getDead());
+        assertEquals(1, driver.loads);
+        advanceUntil(() -> driver.loads != 1 || driver.startsRunway(), 900, "reach the switch");
+        assertEquals(1, driver.loads, "the false floor must be in place before the runner crosses it");
+        tick();
+        assertEquals(8, GameServices.level().getObjectManager().getActiveObjects().stream()
+                .filter(FalseFloorBlock.class::isInstance).count(), "the bridge stays in view after the switch");
+        depart("SBZ");
+        approach("FZ");
+        assertEquals(1, driver.loads);
+    }
+
     @ParameterizedTest
     @CsvSource({"s1,GHZ", "s1,MZ", "s1,SYZ", "s1,LZ", "s1,SLZ", "s1,SBZ", "s1,FZ", "s2,WFZ", "s2,DEZ1"})
     void retry(String game, String id) throws Exception {
