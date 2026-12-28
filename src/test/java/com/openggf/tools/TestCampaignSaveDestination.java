@@ -14,6 +14,8 @@ import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic1.objects.Sonic1ResultsScreenObjectInstance;
+import com.openggf.game.sonic1.objects.bosses.Sonic1FZBossInstance;
+import com.openggf.game.sonic2.objects.bosses.Sonic2DeathEggRobotInstance;
 import com.openggf.game.sonic2.objects.ResultsScreenObjectInstance;
 import com.openggf.game.sonic2.objects.TornadoObjectInstance;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -148,6 +150,54 @@ class TestCampaignSaveDestination {
         assertEquals(false, payload("s2").get("clear"));
     }
 
+    @Test
+    @RequiresRom(SonicGame.SONIC_1)
+    void finalZoneEscapeClearsTheSlotBeforeTheEndingLevelLoads() throws Exception {
+        assertClearRestart("s1", 6, session -> {
+            var boss = GameServices.level().getObjectManager().createDynamicObject(
+                    () -> new Sonic1FZBossInstance(new ObjectSpawn(0x2700, 0x590, 0x85, 0, 0, false, 0)));
+            boss.getState().routineSecondary = 14;
+            boss.getState().xFixed = 0x2900 << 16;
+            boss.update(1, session.player());
+            for (int i = 0; i < 600 && here().zone() != 7; i++) session.step(null);
+            assertEquals(7, here().zone());
+        });
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void deathEggRobotFadeClearsTheSlot() throws Exception {
+        assertClearRestart("s2", 10, session -> {
+            var boss = GameServices.level().getObjectManager().createDynamicObjectWithReservedSlot(
+                    () -> new Sonic2DeathEggRobotInstance(new ObjectSpawn(0x800, 0x14C, 0xC7, 0, 0, false, 0)));
+            boss.getState().defeated = true;
+            set(boss, "bodyRoutine", 0xE);
+            set(boss, "defeatPhase", 8);
+            set(boss, "fadeTimer", 1);
+            boss.update(1, session.player());
+            awaitMode(session, GameMode.ENDING_CUTSCENE);
+        });
+    }
+
+    private void assertClearRestart(String game, int zone, Exit exit) throws Exception {
+        System.setProperty(SavePaths.ROOT_PROPERTY, saves.toString());
+        writeSlot(game, at(zone, 0));
+        try (var session = open(game)) {
+            continueSlot(session, game, at(zone, 0));
+            assertEquals(false, payload(game).get("clear"));
+            GameServices.gameState().markEmeraldCollected(0);
+            exit.leave(session);
+        }
+        assertEquals(at(zone, 0), saved(game));
+        assertEquals(true, payload(game).get("clear"));
+        assertEquals(List.of(0), payload(game).get("chaosEmeralds"));
+        try (var session = open(game)) {
+            launchSlot(session, game, at(0, 0), DataSelectActionType.CLEAR_RESTART);
+            assertTrue(GameServices.gameState().hasEmerald(0));
+        }
+        assertEquals(true, payload(game).get("clear"));
+    }
+
     private static void place(GameplayCaptureSession session, int x, int y, int cameraX, int cameraMaxX) {
         var player = session.player();
         player.setAir(true);
@@ -243,6 +293,11 @@ class TestCampaignSaveDestination {
     /** Chooses Continue on slot 1 in the donated menu and plays into the level it opens. */
     private static void continueSlot(GameplayCaptureSession session, String game, DataSelectDestination expected)
             throws Exception {
+        launchSlot(session, game, expected, DataSelectActionType.LOAD_SLOT);
+    }
+
+    private static void launchSlot(GameplayCaptureSession session, String game, DataSelectDestination expected,
+                                   DataSelectActionType action) throws Exception {
         var loop = session.loop();
         var menu = assertInstanceOf(AbstractDataSelectProvider.class, loop.getDataSelectProvider());
         menu.initialize();
@@ -252,7 +307,7 @@ class TestCampaignSaveDestination {
             session.stepPresentation(new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "slot 1"), input);
             session.stepPresentation(null, input);
             var choice = menu.getSessionController().confirmSelection();
-            assertEquals(DataSelectActionType.LOAD_SLOT, choice.type());
+            assertEquals(action, choice.type());
             assertEquals(expected, at(choice.zone(), choice.act()), "Continue destination");
             session.stepPresentation(new Bk2FrameInput(0, 0, InputActionMasks.ACTION_A, false, "load"), input);
             for (int i = 0; i < 600 && loop.getCurrentGameMode() != GameMode.LEVEL; i++) {
