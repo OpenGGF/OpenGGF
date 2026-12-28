@@ -121,7 +121,7 @@ desktop. **Putt-Putt Paradise** shows only Practice and Local Two Players on
 Android: Host and Join need a typed address and show no message when nobody
 answers. The plain `release` type still builds without mods.
 
-Three more built-in mods have Android limits:
+Three more mods have Android limits:
 
 - **Post Two Ambush** (`hardened-s3k`) starts only with Sonic alone and a 4:3
   picture. Choose both in the Sonic 3&K **Game Setup** before you press
@@ -148,9 +148,9 @@ Open **Mods → Discover** on the game shelf. Swipe left and right to change
 category or up and down to browse. Tap an example to read its description, then
 tap **Show in Mods**. Tap its row to switch it on and choose **Apply**.
 The app remembers your choices.
-For example, **Act Practice** appears under **Extras**. **Flappy Tails**
-launches when you open Sonic 3 & Knuckles. Try one startup replacement at a
-time for each game. Mods still require their usual games and play settings.
+Playable mods such as **Flappy Tails** and **Act Practice** then have their own
+cards on the games shelf, or under **All cards** when the shelf is full. You can
+leave several switched on. Mods still require their usual games and play settings.
 
 In mod scenes, steer with the directional pad and use **A**, **B**, **C**
 and **Start**. Tap or drag on the picture for mouse controls. Android Back

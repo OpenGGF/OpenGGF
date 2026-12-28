@@ -33191,11 +33191,27 @@
       "reviewed": false
     }
   },
-  "menu.mods.discover.extras": "Une fois activé, ouvrez Extras.",
-  "@menu.mods.discover.extras": {
+  "menu.mods.discover.card": "Après avoir choisi Appliquer, sa carte sera sur l’étagère de jeux ou dans Toutes les cartes.",
+  "@menu.mods.discover.card": {
     "x-openggf": {
-      "sourceHash": "1f4b2564161691f38d57094dbb4a3013012f5997801380bda7e14ffc4363e970",
-      "origin": "gemini-4-neon",
+      "sourceHash": "42735526904afb93cd65587b2a2a49a4191b518bc4e1b49bc695cd6f28aa6b28",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.card_ready": "Sa carte est sur l’étagère de jeux ou dans Toutes les cartes.",
+  "@menu.mods.discover.card_ready": {
+    "x-openggf": {
+      "sourceHash": "7f27bd156bf73d0e9798a8acfddd3c9f2f97ee5c48937a52d134654c068ea3bc",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.show_card": "Voir la carte",
+  "@menu.mods.discover.show_card": {
+    "x-openggf": {
+      "sourceHash": "a6373c226259fe89387451cb145d3ada66acc27ee5bd6a9f97313e9bf2e9d7da",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -33495,10 +33511,10 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.held_keep": "Pour y jouer d’ici là, utilisez votre ancien fichier OpenGGF-universal-all-mods.jar.",
+  "menu.mods.missing.held_keep": "Pour y jouer d’ici là, utilisez le fichier OpenGGF-universal-all-mods.jar.",
   "@menu.mods.missing.held_keep": {
     "x-openggf": {
-      "sourceHash": "f17871b6779df5bac4b44fa067335c49db25c5a2a49a0a92bee1b5e6e96d2a0a",
+      "sourceHash": "5cedff3c540f4bbf2c7a1ad6a1210b7fa7f06dcd93618dd26101bcee7792d215",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

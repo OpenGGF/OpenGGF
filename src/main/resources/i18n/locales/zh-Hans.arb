@@ -33191,11 +33191,27 @@
       "reviewed": false
     }
   },
-  "menu.mods.discover.extras": "启用后，请打开额外内容。",
-  "@menu.mods.discover.extras": {
+  "menu.mods.discover.card": "应用后，可在游戏架或“全部卡片”中找到它的卡片。",
+  "@menu.mods.discover.card": {
     "x-openggf": {
-      "sourceHash": "1f4b2564161691f38d57094dbb4a3013012f5997801380bda7e14ffc4363e970",
-      "origin": "gemini-4-neon",
+      "sourceHash": "42735526904afb93cd65587b2a2a49a4191b518bc4e1b49bc695cd6f28aa6b28",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.card_ready": "它的卡片在游戏架或“全部卡片”中。",
+  "@menu.mods.discover.card_ready": {
+    "x-openggf": {
+      "sourceHash": "7f27bd156bf73d0e9798a8acfddd3c9f2f97ee5c48937a52d134654c068ea3bc",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.show_card": "查看卡片",
+  "@menu.mods.discover.show_card": {
+    "x-openggf": {
+      "sourceHash": "a6373c226259fe89387451cb145d3ada66acc27ee5bd6a9f97313e9bf2e9d7da",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -33495,10 +33511,10 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.held_keep": "在此之前想继续玩，请使用你的旧版 OpenGGF-universal-all-mods.jar。",
+  "menu.mods.missing.held_keep": "在此之前想继续玩，请使用OpenGGF-universal-all-mods.jar。",
   "@menu.mods.missing.held_keep": {
     "x-openggf": {
-      "sourceHash": "f17871b6779df5bac4b44fa067335c49db25c5a2a49a0a92bee1b5e6e96d2a0a",
+      "sourceHash": "5cedff3c540f4bbf2c7a1ad6a1210b7fa7f06dcd93618dd26101bcee7792d215",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

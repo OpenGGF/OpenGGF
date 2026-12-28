@@ -124,8 +124,9 @@ class PublishChecks(unittest.TestCase):
     def packages(self, status='candidate'):
         (self.root / 'mod-api-release-policy.properties').write_text(
             f'currentStatus={status}\ncurrentApi=0.8.0\n')
-        self.market()
+        self.open_market()
         self.write_packages()
+        self.write_mods(self.signed_mods())
 
     def write_packages(self, identity=IDENTITY, settings=None):
         notice = (ROOT / release_artifacts.NOTICE).read_bytes()
@@ -245,18 +246,27 @@ class PublishChecks(unittest.TestCase):
                 archive.writestr(name, data)
         return path
 
-    def test_an_open_market_needs_the_whole_signed_file_for_players_without_a_connection(self):
+    def test_a_release_needs_an_open_market_and_the_whole_signed_file(self):
         self.packages()
-        closed = self.files()
-        self.open_market()
-        self.write_packages()
+        held = self.write_mods(self.signed_mods())
+        *others, path = self.files()
+        self.assertEqual(held, path)
+        path.unlink()
         with self.assertRaises(FileNotFoundError):
             self.files()
+        pins = self.root / 'src/main/resources' / release_artifacts.SETTINGS
+        saved = pins.read_bytes()
+        self.market()
+        self.write_packages()
+        with self.assertRaisesRegex(ValueError, 'marketplace settings are empty'):
+            self.files()
+        pins.write_bytes(saved)
+        self.write_packages()
         good = self.signed_mods()
         newer = self.signed_mods(code=self.other_code_key, **{'boss-rush': {'version': '99.0'}})
         for files in (good, newer):
             path = self.write_mods(files)
-            self.assertEqual(closed + [path], self.files())
+            self.assertEqual([*others, path], self.files())
         package, cover = (next(name for name in good if name.startswith(folder)) for folder in ('packages', 'previews'))
         for why, bad in {
                 'No list key': {**good, 'catalogue.sig': b''},
@@ -329,7 +339,7 @@ class PublishChecks(unittest.TestCase):
     def test_missing_macos_is_optional_but_other_archives_are_required(self):
         self.packages()
         required = self.files()
-        self.assertEqual(4, len(required))
+        self.assertEqual(5, len(required))
         with self.assertRaises(FileNotFoundError):
             self.files(macos=True)
         for path in required:
@@ -375,7 +385,7 @@ class PublishChecks(unittest.TestCase):
             self.assertEqual(expected.read_text().strip(), (project / 'LICENSE').read_text().strip(), str(project))
 
     def test_all_mods_edition_bundles_the_default_set_and_every_example_mod(self):
-        # Catch catalogue drift before the release workflow opens the finished JAR.
+        # The Marketplace, the Android example build and the all-mods JAR read this list.
         ns = {'m': 'http://maven.apache.org/POM/4.0.0'}
         pom = ElementTree.parse(ROOT / 'pom.xml').getroot()
 

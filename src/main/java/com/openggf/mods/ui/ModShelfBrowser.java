@@ -25,12 +25,13 @@ import static com.openggf.mods.ui.ModManagerScreen.over;
 
 /** One visit to Discover. The manager owns Apply, the file chooser and rebuilding its draft after changes. */
 final class ModShelfBrowser implements AutoCloseable {
-    enum Result { NONE, CACHED, CLOSE, INSTALLED, RELOAD, IMPORT, LOCATE, BUILT_IN, TOGGLE, REPORT, DISCOVER }
+    enum Result { NONE, CACHED, CLOSE, INSTALLED, RELOAD, IMPORT, LOCATE, BUILT_IN, TOGGLE, REPORT, DISCOVER, CARD }
     enum Action {
         CURRENT("menu.mods.catalogue.loading"), GET("menu.mods.discover.get"), UPDATE("menu.mods.catalogue.update"),
         REMOVE("menu.mods.catalogue.remove"), ROLLBACK("menu.mods.catalogue.rollback"),
         SCREENSHOTS("menu.mods.catalogue.preview"), REFRESH("menu.mods.catalogue.refresh"),
         IMPORT("hub.ui.import_content"), IMPORT_ALL("menu.mods.missing.import"), TURN_ON("menu.mods.discover.turn_on"), TURN_OFF("menu.mods.discover.turn_off"),
+        CARD("menu.mods.discover.show_card"),
         INFO("menu.details.more"), LESSON("menu.mods.ui.details"), REPORT("menu.mods.ui.mod_details_caps"),
         GET_ALL("menu.mods.missing.all"), LATER("menu.mods.missing.later"), FORGET("menu.mods.missing.forget"),
         TOLD("menu.text.ok_caps"),
@@ -87,7 +88,11 @@ final class ModShelfBrowser implements AutoCloseable {
     private boolean fromInstalled, info, localDetail, offering;
     private Map<String, ModManifest> manifests = Map.of();
 
+    private Set<String> cards = Set.of();
+
     void manifests(Map<String, ModManifest> values) { manifests = values; }
+    /** The mods with a card on the title now. */
+    void cards(Set<String> ids) { cards = ids; }
 
     void installedDetails() {
         fromInstalled = true;
@@ -96,6 +101,22 @@ final class ModShelfBrowser implements AutoCloseable {
     }
 
     private boolean showingDetails() { return detail != null || localDetail; }
+
+    private boolean hasCard() { return enabled.contains(selected().id()) && cards.contains(selected().id()); }
+
+    private boolean canRollBack() {
+        return detail != null && detail.installed() != null && !detail.usesBuiltIn() && detail.state() != State.ID_CONFLICT
+                && detail.previous() != null && detail.state() != State.WITHDRAWN && !snapshot.feed(detail.source()).expired();
+    }
+
+    /** Where the player finds a mod on this device, or null. Only our own mods are known before they are on. */
+    private String directions() {
+        var item = selected();
+        if (hasCard()) return text("menu.mods.discover.card_ready");
+        if (enabled.contains(item.id()) || item.cover() == null
+                || item.entry() != null && (item.entry().source() != Source.OPENGGF || !item.entry().playable())) return null;
+        return ModDiscoverScreen.Listing.directions(item.id(), item.game());
+    }
 
     private Action toggle() {
         return enabled.contains(selected().id()) ? Action.TURN_OFF : Action.TURN_ON;
@@ -187,10 +208,12 @@ final class ModShelfBrowser implements AutoCloseable {
             if (fromInstalled && manifests.containsKey(selected().id())) extra.add(Action.REPORT);
             if (detail != null && !detail.screenshots().isEmpty() && detail.state() != State.WITHDRAWN)
                 extra.add(Action.SCREENSHOTS);
+            if (canRollBack() && hasCard()) extra.add(Action.ROLLBACK); // Six buttons don't fit beside Show card.
             extra.add(Action.BACK);
             return extra;
         }
-        if (localDetail) return List.of(toggle(), Action.INFO, Action.BACK);
+        if (localDetail) return hasCard() ? List.of(Action.CARD, toggle(), Action.INFO, Action.BACK)
+                : List.of(toggle(), Action.INFO, Action.BACK);
         if (offering && error == null)
             return offered(snapshot).isEmpty() ? List.of(Action.TOLD)
                     : waiting() ? List.of(Action.REFRESH, Action.IMPORT_ALL, Action.LATER, Action.FORGET)
@@ -204,10 +227,12 @@ final class ModShelfBrowser implements AutoCloseable {
             actions.add(Action.IMPORT); // A download saved as a file needs no connection.
         }
         if (detail.state() == State.NEEDS_GAME) actions.add(Action.LOCATE);
-        if (actions.isEmpty() && detail.playable() && detail.state() != State.WITHDRAWN) actions.add(toggle());
+        if (actions.isEmpty() && detail.playable() && detail.state() != State.WITHDRAWN) {
+            if (hasCard()) actions.add(Action.CARD);
+            actions.add(toggle());
+        }
         if (detail.installed() != null && !detail.usesBuiltIn() && detail.state() != State.ID_CONFLICT) {
-            if (detail.previous() != null && detail.state() != State.WITHDRAWN && !snapshot.feed(detail.source()).expired())
-                actions.add(Action.ROLLBACK);
+            if (canRollBack() && !hasCard()) actions.add(Action.ROLLBACK);
             actions.add(Action.REMOVE);
         }
         actions.add(Action.INFO);
@@ -506,6 +531,7 @@ final class ModShelfBrowser implements AutoCloseable {
             case LOCATE -> { return Result.LOCATE; }
             case IMPORT, IMPORT_ALL -> { return Result.IMPORT; }
             case TURN_ON, TURN_OFF -> { return Result.TOGGLE; }
+            case CARD -> { return Result.CARD; }
             case LESSON -> { info = false; choice = offset = 0; return Result.BUILT_IN; }
             case REPORT -> { return Result.REPORT; }
             case INFO -> { info = true; choice = offset = 0; }
@@ -523,7 +549,10 @@ final class ModShelfBrowser implements AutoCloseable {
     private static int pitch() { return Math.max(11, compactLineHeight() + 1); }
     private static int actionY() { return FOOTER_Y - Math.max(26, pitch() + 11); }
     private int panelY() { return !showingDetails() ? 35 : 109; }
-    private int visible() { return Math.max(1, (actionY() - panelY() - 18) / pitch()); }
+    private int panelHeight() { return actionY() - panelY() - 8; }
+    /** Space above the text. The tallest scripts give up a pixel or two of it for a third line. */
+    private int inset() { return Math.clamp(panelHeight() - 3 * pitch(), 3, 6); }
+    private int visible() { return Math.max(1, (panelHeight() - inset()) / pitch()); }
     /** Where each button starts, and where the next one would. Equal widths, unless a caption needs more than its share. */
     private static int[] buttons(List<Action> actions) {
         int count = actions.size();
@@ -618,6 +647,7 @@ final class ModShelfBrowser implements AutoCloseable {
         } else if (localDetail) {
             var manifest = selected().local().manifest();
             paragraphs.add("v" + manifest.version());
+            if (directions() != null) paragraphs.add(directions());
             requirements(paragraphs, manifest.baseGame(), manifest);
             paragraphs.add(manifest.description());
         } else if (offering && offered(snapshot).isEmpty()) {
@@ -644,6 +674,7 @@ final class ModShelfBrowser implements AutoCloseable {
                 paragraphs.add(release(detail.installed(), detail.offered()));
             else if (detail.installed() != null) paragraphs.add(release(detail.installed()));
             else if (detail.offered() != null) paragraphs.add(release(detail.offered()));
+            if (directions() != null) paragraphs.add(directions());
             String game = detail.state() == State.NEEDS_GAME ? detail.needs() : detail.baseGame();
             requirements(paragraphs, game, manifests.get(detail.id()));
             if (detail.state() == State.WITHDRAWN) paragraphs.add(text("menu.mods.catalogue.withdrawnNote"));
@@ -674,11 +705,11 @@ final class ModShelfBrowser implements AutoCloseable {
             scrollable = lines.size() > visible();
             offset = Math.min(offset, Math.max(0, lines.size() - visible()));
             if (showingDetails()) list.feature(font, games, ticks);
-            int top = panelY(), height = actionY() - top - 8;
+            int top = panelY(), height = panelHeight();
             fill(font, 8, top, 304, height, NAVY);
             outline(font, 8, top, 304, height, EDGE, 1, 1);
             for (int i = 0; i < visible() && i + offset < lines.size(); i++)
-                compact(font, lines.get(i + offset), 15, top + 6 + i * pitch(), error != null ? AMBER : i == 0 ? CYAN : TEXT);
+                compact(font, lines.get(i + offset), 15, top + inset() + i * pitch(), error != null ? AMBER : i == 0 ? CYAN : TEXT);
             scrollbar(font, 305, top + 5, height - 10, offset, visible(), lines.size());
             if (busy() && transfer != null && transfer.total() > 0) {
                 int width = (int) Math.clamp(284.0 * transfer.done() / transfer.total(), 0, 284);

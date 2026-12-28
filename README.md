@@ -123,8 +123,9 @@ lock-on dumps, and separate Sonic 3 and Sonic & Knuckles ROMs. See
 
 For the universal JAR, use Java 25. On macOS run
 `java -XstartOnFirstThread -jar OpenGGF-universal.jar`. On Windows or Linux
-run `java -jar OpenGGF-universal.jar`. Substitute `OpenGGF-universal-all-mods.jar`
-to get all the bundled examples. Mod authors can download the
+run `java -jar OpenGGF-universal.jar`. Get more of our mods from **Mods → Discover**
+in the game. `OpenGGF-universal-all-mods.jar` has them all inside; this is the last
+release with it. Mod authors can download the
 [Creator Kit](docs/modding/getting-started.md) from the same release.
 
 ### Build from source

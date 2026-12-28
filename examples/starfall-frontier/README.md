@@ -143,10 +143,9 @@ through `ggfmod package`. The jar is
 `target/examples/starfall-frontier/starfall-frontier.jar`. `--install` copies
 it to this checkout's `mods/`, enables it, and grants code trust to that exact
 jar hash, preserving other mod state. At the master title, open Mod Manager and
-choose Apply, then select **Sonic 3 & Knuckles**. The mod requests a 528 × 224 logical viewport.
-Other installed mods remain enabled; later applicable startup scenes take
-precedence. Use Mod Manager to disable Starfall Frontier when you want the
-stock S3K title again. This code mod does not run in native-image releases.
+choose Apply, then start the **Starfall Frontier** card. The mod requests a 528 × 224 logical viewport.
+Other installed mods remain enabled and keep their own cards. Sonic 3 & Knuckles
+still opens the original game. This code mod does not run in native-image releases.
 
 `--run` uses the existing engine configuration and its ROM paths. The generic
 runner also supports an isolated launch with an explicit ROM:

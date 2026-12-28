@@ -57,8 +57,8 @@ class TestModDiscoverScreen {
         assertTrue(render().containsAll(List.of("Bundled with OpenGGF", "1 / 2", "Flight", "Sky")));
         assertFalse(render().contains("Local version"));
         press(Key.LEFT); // Last populated category.
-        assertTrue(render().containsAll(List.of("Adventures", "Visit other planets", "1 / 1",
-                "Once enabled, start S3K from the shelf.")));
+        assertTrue(render().containsAll(List.of("Adventures", "Visit other planets", "1 / 1")));
+        assertTrue(render().stream().anyMatch(line -> line.startsWith("After Apply, find its card")), render().toString());
         press(Key.DETAILS);
         assertTrue(render().containsAll(List.of("Show in Mods", "Visit other planets", "By Alice, Bob  v1.2.3")));
         press(Key.BACK, Key.BACK);
@@ -280,7 +280,7 @@ class TestModDiscoverScreen {
                 for (boolean touch : List.of(false, true)) {
                     drawn.clear();
                     new DiscoverShelfView(touch).render(shelfFont, header, true, List.of(row), 0, 0,
-                            false, "", List.of(), false, 180);
+                            false, "", "", List.of(), false, 180);
                     var tabs = drawn.stream().filter(ink -> ink.y() == 10).toList();
                     var first = tabs.stream().filter(ink -> ink.value().equals(discover)).findFirst().orElseThrow();
                     var second = tabs.stream().filter(ink -> ink.value().equals(installed)).findFirst().orElseThrow();

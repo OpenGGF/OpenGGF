@@ -57,8 +57,8 @@ register the mod and `com.openggf.mods.scene` for the scene itself.
 
 ## 1. Register a startup scene
 
-A **patch** mod registers a startup scene. When the player picks the mod's base game on
-the master title, the scene opens instead of that game's title screen.
+A **patch** mod registers a startup scene. While the mod is on, it has its own card on
+the games shelf, and Start on that card opens the scene. The original game keeps its card.
 
 ```yaml
 # src/main/resources/META-INF/openggf-mod.yaml
@@ -92,8 +92,8 @@ public final class HelloSceneMod implements GgfMod {
 }
 ```
 
-A mod registers at most one startup scene (a second call fails registration). If several
-enabled mods register one for the same game, the mod applied last in load order wins.
+A mod registers at most one startup scene (a second call fails registration). Several
+enabled mods can register one for the same game: each card opens its own mod's scene.
 
 Use `baseGame: any` for a game-independent ROM-backed startup scene or a mod that
 plays in several stock games. It registers the same scene on each installed stock
@@ -906,7 +906,7 @@ The class's Javadoc lists every option and script step. To get the classpath fil
 
 | What you see | Why, and what to do |
 |---|---|
-| The stock title screen opens instead of your scene | The mod is not enabled (or not trusted) in the Mod Manager; another enabled mod later in load order also registers a startup scene; or test mode is on (`debug.testMode.enabled`), which skips startup scenes. |
+| The stock title screen opens instead of your scene | You started the original game's card instead of the mod's; the mod is not enabled (or not trusted) in the Mod Manager, so it has no card; or test mode is on (`debug.testMode.enabled`), which skips startup scenes. |
 | `ggfmod package` fails with `STATIC_STATE_UNSUPPORTED` | A mod class has mutable static state, an unsupported enum payload, a static collection or array, or arbitrary initialization. Move the state onto your scene or an object it owns; use `static final` numbers and strings for kinds. |
 | The mod is disabled and the Mod Manager shows a finding | One of your scene calls threw an exception. The finding and the engine log say which. |
 | Reading a mod file from the scene fails | Mod files can only be read during `register`. Read them there and pass the bytes to the scene. |

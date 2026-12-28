@@ -650,7 +650,7 @@ jobs:
           path: target/OpenGGF-creator-kit.zip
           if-no-files-found: error
 
-      # Empty marketplace settings make no file, and the release check then expects none.
+      # Empty marketplace settings make no file, and the release check then stops the release.
       - name: Collect the marketplace's mods for players without a connection
         id: offline-mods
         if: matrix.edition == 'standard'
@@ -884,7 +884,7 @@ jobs:
           name: openggf-universal-jar-all-mods
           path: artifacts/openggf-universal-jar-all-mods
 
-      # The check below stops a release that has the marketplace but not this file.
+      # The check below stops a release without this file.
       - name: Download the marketplace's mods
         continue-on-error: true
         uses: actions/download-artifact@v8

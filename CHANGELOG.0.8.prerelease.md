@@ -169,6 +169,23 @@ under the matching area heading; see the
 
 ## Mods
 
+- **The OpenGGF Marketplace** is open. **Mods → Discover** shows our mods with
+  covers and descriptions, and gets, updates and removes them on Windows,
+  macOS, Linux, Java and Android. Every mod there is made and signed by us,
+  and the game checks it before it runs.
+  - Time Attack, Boss Rush and MICA & TALON still come with every download.
+    Our other mods are now separate, on Android too.
+  - `OpenGGF-universal-all-mods.jar` still has every mod inside. This is the
+    last release with that file. It can also get newer versions from Discover.
+  - **To get back the mods you had switched on,** update, open **Mods** and
+    choose **Get all**. Your choices, their order and your saves are kept.
+  - **No connection?** Download `OpenGGF-mods.zip` from the release page on
+    another device and pick it with **Import**. It has every mod in one file.
+  - **Second Strike** and **Post Two Ambush** aren't in the Marketplace yet
+    because they aren't finished. Discover will offer each one when it is
+    ready. Until then you can play them in
+    `OpenGGF-universal-all-mods.jar`. On Android they go away with this
+    update, so wait with updating if you are in the middle of one.
 - **Tractor Factor** keeps the tractor on the finish sign until the screen
   fades to black. The tractor turns through the bends on the IceCap
   snowboard run. The fuel gauge fades back in with the level after a crash.
@@ -185,6 +202,7 @@ under the matching area heading; see the
 - **Playable mods** now have their own cards. Start Tractor Factor or
   Eggman’s Sky directly, or pick a Sonic game to play it as usual. Open
   **All cards** with L or the right bumper and pin the ones you play most.
+  **Show card** in a mod’s details takes you to it.
   Character mods and mutators still apply to the original games.
 
 ## Multiplayer

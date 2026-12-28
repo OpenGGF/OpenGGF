@@ -48,6 +48,55 @@ class TestModShelfBrowser {
         assertTrue(page.lines().contains("Built in · v1.0"), page.lines().toString());
     }
 
+    @Test void detailsSayWhereAModIsAndOpenItsCard() {
+        String later = "After Apply, find its card on the games shelf or in All cards.";
+        String now = "Its card is on the games shelf or in All cards.";
+        for (String id : List.of("tractor-factor", "eggmans-sky", "sonic-survivors")) {
+            details(id, Source.OPENGGF, Set.of(), Set.of());
+            assertTrue(said().contains(later), said());
+            assertFalse(page.actions().contains(Action.CARD));
+            details(id, Source.OPENGGF, Set.of(id), Set.of(id));
+            assertTrue(said().contains(now), said());
+            assertEquals(Action.CARD, page.actions().getFirst());
+            assertEquals(Result.CARD, enter(0));
+            details(id, Source.OPENGGF, Set.of(id), Set.of()); // It failed to load, so there is no card.
+            assertFalse(said().contains("card"), said());
+            assertFalse(page.actions().contains(Action.CARD));
+        }
+        details("mica-and-talon", Source.OPENGGF, Set.of(), Set.of());
+        assertTrue(said().contains("Once enabled, choose a player in Game Setup."), said());
+        details("emerald-remix", Source.OPENGGF, Set.of(), Set.of());
+        assertTrue(said().contains("Once enabled, start S2 from the shelf."), said());
+        details("example-mutators", Source.OPENGGF, Set.of(), Set.of());
+        assertFalse(said().contains("Once") || said().contains("card"), said());
+        details("tractor-factor", Source.REVIEWED_DATA, Set.of(), Set.of());
+        assertFalse(said().contains("card"), "someone else's mod with our ID: " + said());
+    }
+
+    @Test void rollBackMovesToMoreBesideShowCard() {
+        var shown = new Entry("flappy-tails", Source.OPENGGF, Kind.GAME, "Shown", "About it", List.of("Alice"), "s3k",
+                new Screenshot("d".repeat(64), 100, 104, 60), List.of(), null, NEW, OLD, State.INSTALLED, true, "");
+        page = new ModShelfBrowser(market, new Snapshot(List.of(shown), false, false), List.of(), Set.of("flappy-tails"), 0, null);
+        enter(0);
+        assertEquals(List.of(Action.TURN_OFF, Action.ROLLBACK, Action.REMOVE, Action.INFO, Action.BACK), page.actions());
+        page.cards(Set.of("flappy-tails"));
+        assertEquals(List.of(Action.CARD, Action.TURN_OFF, Action.REMOVE, Action.INFO, Action.BACK), page.actions());
+        enter(page.actions().indexOf(Action.INFO));
+        assertEquals(List.of(Action.ROLLBACK, Action.BACK), page.actions());
+        enter(0);
+        assertEquals(List.of(Action.CANCEL, Action.ROLLBACK), page.actions(), "it still asks first");
+    }
+
+    private String said() { return String.join(" ", page.lines()); }
+
+    private void details(String id, Source source, Set<String> on, Set<String> cards) {
+        var shown = new Entry(id, source, Kind.GAME, "Shown", "About it", List.of("Alice"), id.equals("example-mutators") ? "any" : "s2",
+                new Screenshot("d".repeat(64), 100, 104, 60), List.of(), null, OLD, null, State.INSTALLED, true, "");
+        page = new ModShelfBrowser(market, new Snapshot(List.of(shown), false, false), List.of(), on, 0, null);
+        page.cards(cards);
+        enter(0);
+    }
+
     private void open(Snapshot snapshot) {
         try { doReturn(snapshot).when(market).current(); } catch (ShelfException impossible) { throw new AssertionError(impossible); }
         page = new ModShelfBrowser(market, snapshot, List.of(), Set.of(), 0, null);
@@ -120,7 +169,7 @@ class TestModShelfBrowser {
             assertEquals(List.of(Action.TOLD), page.actions());
             String text = String.join(" ", page.lines()).replace("- ", "-");
             assertTrue(text.startsWith("Not in the Marketplace yet: Strike"), text);
-            assertTrue(text.endsWith("use your older OpenGGF-universal-all-mods.jar."), text);
+            assertTrue(text.endsWith("until then, use OpenGGF-universal-all-mods.jar."), text);
             assertFalse(text.contains("Connect") || text.contains("Get your mods back"), text);
             ModShelfBrowser.android = true;
             try {

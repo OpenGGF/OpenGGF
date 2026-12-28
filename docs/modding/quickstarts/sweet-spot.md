@@ -199,5 +199,5 @@ Disable the mod, apply again and start Sonic 2. The normal title should return.
   The project lives one directory up and beside it.
 - **The counter still appears.** Edit the file under `src/main/java`. Close
   the old window, rebuild successfully and launch the new classes directory.
-- **Another scene opens.** Disable other Sonic 2 startup scenes and apply
-  your changes. Only one startup scene can win for a game.
+- **Another scene opens.** Every enabled playable mod has its own card on the
+  games shelf. Go back to the title and start Sweet Spot's card.

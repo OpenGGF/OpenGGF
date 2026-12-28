@@ -103,7 +103,8 @@ trace and time-attack modes can exclude external mods.
 
 ## Playing a mod
 
-After **Apply**, select the mod’s card and press Start. You can leave several
+After **Apply**, select the mod’s card and press Start. **Show card** in the mod’s
+details takes you to it. You can leave several
 playable mods enabled. Each card runs with its required mods. The Sonic cards
 still start the original games with your character mods and mutators. A mod
 that adds both a menu and a character or other changes keeps those changes
@@ -173,9 +174,8 @@ The examples in the JVM distribution appear in **Mods** with a
 the build pins their exact JAR hashes. The engine still validates each example.
 
 On desktop, the Time Attack and Boss Rush examples start enabled.
-The MICA and TALON example and the extra examples in
-`OpenGGF-universal-all-mods.jar` start disabled. Enable the mod you want to play
-and choose **Apply**.
+The MICA and TALON example and the other mods in
+`OpenGGF-universal-all-mods.jar` start disabled. Enable one and choose **Apply**.
 Saved choices survive upgrades
 (see [trust](concepts/trust.md#first-party-bundled-mods-a-deliberate-narrowing)).
 

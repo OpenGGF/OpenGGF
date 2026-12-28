@@ -187,7 +187,7 @@ final class ModShelfScreen implements AutoCloseable {
 
     void feature(PixelFont font, Map<String, Boolean> games, int ticks) {
         Item item = selected();
-        DiscoverShelfView.feature(font, item.row(enabled.contains(item.id()), snapshot, games), picture != null, ticks);
+        DiscoverShelfView.feature(font, item.row(enabled.contains(item.id()), snapshot, games), picture != null, "", ticks);
     }
 
     void render(PixelFont font, boolean touch, MenuInput input, Map<String, Boolean> games, int ticks) {
@@ -207,18 +207,22 @@ final class ModShelfScreen implements AutoCloseable {
             }
             @Override public int size() { return items.size(); }
         };
-        view.render(font, header, false, rows, index, first, picture != null, text("menu.mods.discover.empty"),
+        view.render(font, header, false, rows, index, first, picture != null, "", text("menu.mods.discover.empty"),
                 hints, input.controller(), ticks);
     }
 
     /** Installed reads the saved list without going online, so it can't say whether the player is offline. */
     static Header header(ModShelf.Snapshot snapshot, Map<String, Boolean> games, int installedCount, boolean installed) {
         boolean current = installed || !snapshot.offline() && !snapshot.expired();
-        String found = games.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
-                .sorted().map(MenuChrome::gameBadgeText).collect(Collectors.joining(" · "));
+        var found = games.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
+                .sorted().map(MenuChrome::gameBadgeText).toList();
+        var labels = new ArrayList<String>();
+        if (found.size() == 1) labels.add(text("menu.mods.discover.rom_found", Map.of("game", found.getFirst())));
+        labels.add(String.join(" · ", found));
+        labels.add(String.join(" ", found));
         String banner = !current ? text(snapshot.expired() ? "menu.mods.catalogue.expired" : "menu.mods.catalogue.offline")
                 : found.isEmpty() ? text("menu.mods.catalogue.missing")
-                : text("menu.mods.discover.rom_found", Map.of("game", found));
+                : DiscoverShelfView.fitting(installedCount, labels);
         return new Header(text("launch.item.mods"), installedCount, banner, current);
     }
 }

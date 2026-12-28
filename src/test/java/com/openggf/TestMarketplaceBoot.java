@@ -95,7 +95,7 @@ class TestMarketplaceBoot {
         assertEquals(List.of(new ModState.Entry(ID, true, 0)), new ModStateStore(mods).load().state().entries(),
                 "trust comes from the signature at each start and is never saved");
 
-        feed.close(); // Playing needs the keys in the build, not the feed.
+        feed.turnOff(); // Playing needs the keys in the build, not the feed.
         try (var unsigned = boot()) {
             assertNull(unsigned.shelf());
             assertTrue(unsigned.processCatalog().effective().orderedEnabled().isEmpty(), "no key, no code");
@@ -219,10 +219,12 @@ class TestMarketplaceBoot {
     }
 
     /** A code mod with a German name, which only a full read of the package can show. */
-    private Path official(String id, String name, String german) throws Exception {
+    private Path official(String id, String name, String german) throws Exception { return official(id, name, german, "1.0.0"); }
+
+    private Path official(String id, String name, String german, String version) throws Exception {
         var entries = new LinkedHashMap<String, byte[]>();
-        for (byte[] jar : List.of(TestBundledModBoot.modJar(id, "1.0.0"),
-                TestBundledModBoot.modJarWithCatalog(id, "1.0.0", name, german)))
+        for (byte[] jar : List.of(TestBundledModBoot.modJar(id, version),
+                TestBundledModBoot.modJarWithCatalog(id, version, name, german)))
             try (var in = new JarInputStream(new ByteArrayInputStream(jar))) {
                 for (var entry = in.getNextEntry(); entry != null; entry = in.getNextEntry())
                     entries.put(entry.getName(), in.readAllBytes());
@@ -449,6 +451,46 @@ class TestMarketplaceBoot {
         }
     }
 
+    /**
+     * The all-mods JAR has the mods inside and also reads the live list. The player moves to it with a download,
+     * then back, for a copy inside which is older than the listed one, the same and newer.
+     */
+    @Test void theAllModsJarShowsEachModOnceUsesItsNewestVersionAndLosesNoneOnTheWayBack() throws Exception {
+        String golf = "putt-putt-paradise", flappy = "flappy-tails", held = "second-strike";
+        feed.holdBack(held);
+        feed.publish(official(golf, "Golf", "Golf", "1.1.0"), official(flappy, "Flappy", "Flappy", "1.1.0"));
+        var saved = new ModStateStore(mods);
+        var choices = List.of(new ModState.Entry(flappy, true, 0), new ModState.Entry(held, true, 1), new ModState.Entry(golf, true, 2));
+        saved.save(new ModState(1, choices));
+        try (var standard = boot()) {
+            var offer = standard.shelf().refresh(new Transfer()).entries().stream().filter(entry -> entry.id().equals(golf)).findFirst();
+            standard.shelf().install(offer.orElseThrow(), new Transfer());
+        }
+        for (String inside : List.of("1.0.0", "1.1.0", "1.2.0")) {
+            boolean older = inside.equals("1.0.0"), newer = inside.equals("1.2.0");
+            var allMods = bundle(inside, false, golf, flappy, held);
+            try (var boot = boot(allMods)) {
+                assertEquals(List.of(flappy, held, golf), enabled(boot));
+                assertEquals(List.of(inside, inside, newer ? "1.2.0" : "1.1.0"), boot.processCatalog().effective().orderedEnabled().stream()
+                        .map(mod -> mod.manifest().version().toString()).toList(), "a download is used only when it is newer");
+                assertTrue(boot.processCatalog().scanned().stream().allMatch(ModDescriptor.class::isInstance), "nothing to warn about");
+                assertFalse(boot.modsToGetBack());
+                var shelf = boot.shelf().refresh(new Transfer());
+                assertTrue(shelf.missing().isEmpty());
+                assertEquals(List.of(golf, flappy), shelf.entries().stream().map(ModShelf.Entry::id).toList());
+                assertEquals(!older, shelf.entries().getFirst().usesBuiltIn(), "and only then can it be removed");
+                if (older) assertEquals(State.UPDATE_AVAILABLE, shelf.entries().getLast().state());
+                else shelf.entries().forEach(TestMarketplaceBoot::assertNothingNewer);
+                assertEquals(3, boot.createManager(null).screen().rows().size(), "one row for each mod");
+            }
+            try (var standard = boot()) {
+                assertEquals(List.of(golf), enabled(standard), "the download is still there");
+                assertEquals(List.of(flappy, held), standard.shelf().current().missing().stream().map(ModShelf.Missing::id).toList());
+            }
+            assertEquals(choices, saved.load().state().entries());
+        }
+    }
+
     @Test void aModWhichStartsOnStaysOnWhenItIsUpdatedAndTheChoiceToSwitchItOffIsKept() throws Exception {
         var game = bundle("1.0.0", true, ID);
         updateBuiltIn(game, "1.1.0");
@@ -503,7 +545,7 @@ class TestMarketplaceBoot {
             assertNothingNewer(after);
         }
         try (var boot = boot(game)) { assertRuns(boot, "1.0.0"); }
-        feed.close();
+        feed.turnOff();
         try (var boot = boot(game)) { assertRuns(boot, "1.0.0"); }
     }
 

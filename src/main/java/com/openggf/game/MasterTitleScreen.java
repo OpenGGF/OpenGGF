@@ -655,11 +655,13 @@ public class MasterTitleScreen {
                 modApplyPending = true;
                 return;
             }
-            if (modManagerScreen == menu && menu.consumeCloseRequested()) {
+            String card = menu.consumeCardRequest();
+            if (modManagerScreen == menu && (card != null || menu.consumeCloseRequested())) {
                 menu.close();
                 releaseModScreenshot();
                 modManagerScreen = null;
                 if (entrySource != null) replaceEntries(entrySource.get());
+                if (card != null) showCard(card);
                 if (launchConfigPanel != null && selectedEntry() instanceof MasterTitleEntry.Stock stock) {
                     launchConfigPanel.setEnabledMods(enabledModsByGame.getOrDefault(stock.game(), List.of()));
                     launchConfigPanel.resumeAfterMods();
@@ -2258,6 +2260,17 @@ public class MasterTitleScreen {
         playConfirmSound();
     }
 
+    /** Selects a mod's card, in All cards when the short shelf leaves it out. The player still starts it. */
+    private void showCard(String owner) {
+        childInputPending = true;
+        navigation.focus(TitleHubNavigation.Zone.CARD);
+        for (int i = 0; i < entries.size(); i++) {
+            if (entries.get(i).gameId().equals(owner)) { setSelectedIndex(i); return; }
+        }
+        library.open(owner);
+        libraryOpen = true;
+    }
+
     private void closeGameLibrary() {
         libraryOpen = false;
         refreshShelf();
@@ -3799,6 +3812,8 @@ public class MasterTitleScreen {
                     modManagerScreenFactory.create(font), "mod manager screen");
             modManagerScreen.setGameFilter(gameId);
             updateModCartridges();
+            // Game Setup resumes when the manager closes, so its visits stay in the manager.
+            if (launchConfigPanel == null) modManagerScreen.setModCards(library.mods());
             modManagerScreen.suppressInputUntilNeutral();
         } else {
             modManagerOpenHandler.run();
@@ -3983,6 +3998,9 @@ public class MasterTitleScreen {
         default void setGameFilter(String gameId) { }
         default void setCartridgeAvailability(Map<String, Boolean> availability) { }
         default String consumeLocateRomRequest() { return null; }
+        /** The mods whose card {@link #consumeCardRequest} may ask for. */
+        default void setModCards(java.util.Set<String> ids) { }
+        default String consumeCardRequest() { return null; }
         void update(InputHandler input);
         void render();
         boolean consumeCloseRequested();

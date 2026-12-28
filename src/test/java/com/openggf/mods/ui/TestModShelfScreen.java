@@ -1,5 +1,6 @@
 package com.openggf.mods.ui;
 
+import com.openggf.i18n.UiMessages;
 import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
 import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.mods.marketplace.ModShelf.*;
@@ -180,6 +181,26 @@ class TestModShelfScreen {
             verify(market).screenshot(eq(SECOND), any());
         } finally {
             release.countDown();
+        }
+    }
+
+    @Test void theGamesFoundAreOneLabelInEveryLanguage() {
+        var snapshot = new Snapshot(List.of(), false, false);
+        try {
+            for (var language : UiMessages.languages()) {
+                UiMessages.selectLanguage(language.tag());
+                for (int installed : List.of(3, 24)) {
+                    for (var games : List.of(Map.of("s3k", true), Map.of("scd", true), Map.of("s1", true, "s2", true, "s3k", false),
+                            Map.of("s1", true, "s2", true, "s3k", true, "scd", true))) {
+                        String label = ModShelfScreen.header(snapshot, games, installed, false).found();
+                        for (var game : games.entrySet())
+                            assertEquals(game.getValue(), label.contains(com.openggf.game.MenuChrome.gameBadgeText(game.getKey())), label);
+                        assertEquals(label, DiscoverShelfView.fitting(installed, List.of(label, "")), language.tag() + " splits " + label);
+                    }
+                }
+            }
+        } finally {
+            UiMessages.selectLanguage("en");
         }
     }
 }

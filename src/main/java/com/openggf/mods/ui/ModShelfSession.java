@@ -38,7 +38,10 @@ final class ModShelfSession implements AutoCloseable {
     private Image texture;
     private boolean cover;
 
+    private Set<String> cards = Set.of();
+
     void manifests(Map<String, ModManifest> values) { manifests = Map.copyOf(values); }
+    void cards(Set<String> ids) { cards = Set.copyOf(ids); }
     PixelFont font() { return font; }
 
     ModShelf.Snapshot local() {
@@ -59,6 +62,7 @@ final class ModShelfSession implements AutoCloseable {
         var builtIns = item.local() == null ? List.<ModDiscoverScreen.Listing>of() : List.of(item.local());
         page = new ModShelfBrowser(market, local(), builtIns, enabled, count, item.id());
         page.manifests(manifests);
+        page.cards(cards);
         page.installedDetails();
     }
 
@@ -83,6 +87,7 @@ final class ModShelfSession implements AutoCloseable {
     void open(List<ModDiscoverScreen.Listing> builtIns, Set<String> enabled, int installed, String lastId) {
         page = new ModShelfBrowser(market, snapshot, builtIns, enabled, installed, lastId);
         page.manifests(manifests);
+        page.cards(cards);
     }
 
     boolean open() { return page != null; }

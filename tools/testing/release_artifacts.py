@@ -137,10 +137,11 @@ def release_files(root, macos, version, commit):
         check_identity(path, version, commit, root)
         files.append(path)
     pins = market_settings.load(settings)
-    if pins['open']:
-        path = artifacts / 'openggf-offline-mods/OpenGGF-mods.zip'
-        check_offline_mods(path, pins, version)
-        files.append(path)
+    if not pins['open']:
+        raise ValueError('The marketplace settings are empty, so players could not get the mods most packages leave out')
+    path = artifacts / 'openggf-offline-mods/OpenGGF-mods.zip'
+    check_offline_mods(path, pins, version)
+    files.append(path)
     if policy['currentStatus'] == 'published':
         path = artifacts / 'openggf-creator-kit/OpenGGF-creator-kit.zip'
         check_kit(path, version, policy['currentApi'], commit)
