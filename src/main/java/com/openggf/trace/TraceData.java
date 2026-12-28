@@ -1494,6 +1494,22 @@ public class TraceData {
                 Collections.emptyMap(), Set.of(), false);
     }
 
+    private static TraceEvent readAuxEvent(String line, boolean strictAdvertisedEvents) {
+        // A string match only selects a candidate. Check the actual event field
+        // with the same Jackson factory that reads every other row.
+        if (line.contains("\"object_near\"")) {
+            try (var parser = AUX_MAPPER.createParser(line)) {
+                TraceEvent.ObjectNear near = TraceEvent.ObjectNear.readFlat(parser);
+                if (near != null) {
+                    return near;
+                }
+            } catch (IOException | NumberFormatException ignored) {
+                // Let the regular decoder report the original row and cause.
+            }
+        }
+        return TraceEvent.parseJsonLine(line, AUX_MAPPER, strictAdvertisedEvents);
+    }
+
     private static ReplayAuxLoadResult loadAuxEventsForReplay(
             Path auxPath, TraceMetadata metadata) throws IOException {
         Map<Integer, List<TraceEvent>> map = new HashMap<>();
@@ -1515,8 +1531,7 @@ public class TraceData {
                     deferredAny = true;
                     continue;
                 }
-                TraceEvent event = TraceEvent.parseJsonLine(
-                        trimmed, AUX_MAPPER, strictAdvertisedEvents);
+                TraceEvent event = readAuxEvent(trimmed, strictAdvertisedEvents);
                 map.computeIfAbsent(event.frame(), k -> new ArrayList<>()).add(event);
             }
         }
@@ -1640,8 +1655,7 @@ public class TraceData {
             while ((line = reader.readLine()) != null) {
                 String trimmed = line.trim();
                 if (!trimmed.isEmpty()) {
-                    TraceEvent event = TraceEvent.parseJsonLine(
-                            trimmed, AUX_MAPPER, strictAdvertisedEvents);
+                    TraceEvent event = readAuxEvent(trimmed, strictAdvertisedEvents);
                     map.computeIfAbsent(event.frame(), k -> new ArrayList<>()).add(event);
                 }
             }

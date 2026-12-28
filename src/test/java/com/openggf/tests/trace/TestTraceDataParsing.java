@@ -644,6 +644,48 @@ public class TestTraceDataParsing {
     }
 
     @Test
+    void nearbyObjectsMatchFullDecoderAcrossCompactAndExtendedRows() throws IOException {
+        Path aux = TestTempFiles.createTempFile("nearby-objects", ".jsonl");
+        List<String> rows = """
+                {"frame":24,"vfc":25,"event":"object_near","slot":1,"type":"0x02","x":"0xFFFE","y":"0x8000","routine":"0x04","status":"0x10"}
+                {"slot":2,"character":"tails","frame":24,"x":"bad-ignored","x":"0x0180","event":"object_near"}
+                {"event":"object_near","frame":24,"slot":3,"character":"  ","type":"0x0001365C"}
+                {"event":"object_near","frame":24,"slot":"4","character":null,"obj_frame":"0x03","routine2":"0x04","objoff_3c":"0x0010"}
+                {"event":"object_near","frame":24,"slot":5,"objoff_34":"0x05","objoff_36":"0x06","objoff_38":"0x07","objoff_32":"0x03"}
+                {"event":"object_near","frame":24,"slot":6,"obj_frame":"0x06","routine2":"0x07","objoff_3c":"0x00010004"}
+                {"event":"object_near","frame":24,"slot":7,"type":"0x00","extra":{"x":"0x0001"}}
+                {"event":"state_snapshot","frame":24,"description":"object_near"}
+                """.lines().toList();
+        Files.write(aux, rows);
+        ObjectMapper mapper = new ObjectMapper();
+        assertEquals(rows.stream().map(row -> TraceEvent.parseJsonLine(row, mapper)).toList(),
+                TraceData.loadAuxEvents(aux).get(24));
+    }
+
+    @Test
+    void invalidNearbyObjectsKeepRowErrorsAndStrictEventChecks() throws IOException {
+        TraceMetadata metadata = metadataAdvertising(List.of("dynamic_art_transfer_state_per_frame"));
+        Path aux = TestTempFiles.createTempFile("invalid-nearby-object", ".jsonl");
+        ObjectMapper mapper = new ObjectMapper();
+        for (String row : """
+                {"event":"object_near","frame":2147483648,"slot":1}
+                {"event":"object_near","frame":1.0,"slot":1}
+                {"event":"object_near","frame":1}
+                {"event":"object_near","frame":1,"slot":1,"x":"oops"}
+                {"event":"object_near","frame":1,"slot":1,"event":"unknown_event"}
+                {"event":"object_near","frame":1,"slot":1
+                """.lines().toList()) {
+            Files.writeString(aux, row);
+            var expected = assertThrows(IllegalArgumentException.class,
+                    () -> TraceEvent.parseJsonLine(row, mapper, true), row);
+            var actual = assertThrows(IllegalArgumentException.class,
+                    () -> TraceData.loadAuxEvents(aux, metadata), row);
+            assertEquals(expected.getMessage(), actual.getMessage());
+            assertEquals(expected.getCause().getClass(), actual.getCause().getClass());
+        }
+    }
+
+    @Test
     void parsesCharacterScopedAuxEvents() {
         TraceEvent modeEvent = TraceEvent.parseJsonLine(
             """
