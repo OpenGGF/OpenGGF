@@ -133,10 +133,10 @@ release with it. Mod authors can download the
 You need JDK 25, Maven and Python 3 with Pillow to package the example art.
 
 ```sh
-git clone --branch v0.8.20261228.1 https://github.com/OpenGGF/OpenGGF.git
+git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
-mvn -Dmse=off -Dmaven.test.skip=true -Dopenggf.multiplayer.channel=master package
-java -jar target/OpenGGF-0.8.20261228.1-jar-with-dependencies.jar
+mvn -Dmse=off -Dmaven.test.skip=true package
+java -jar target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar
 ```
 
 On macOS, add `-XstartOnFirstThread` before `-jar`. If you plan to contribute, follow

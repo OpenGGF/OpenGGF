@@ -135,10 +135,10 @@ MICA and TALON example art. See
 terminal:
 
 ```bash
-git clone --branch v0.8.20261228.1 https://github.com/OpenGGF/OpenGGF.git
+git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 tools/testing/install-hooks.sh
-python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true -Dopenggf.multiplayer.channel=master package
+python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true package
 ```
 
 The last command packages without running tests. For development validation,
@@ -152,7 +152,7 @@ Put your `.gen`, `.bin` or `.md` cartridge images beside `pom.xml`.
 Then run the game.
 
 ```bash
-java -jar target/OpenGGF-0.8.20261228.1-jar-with-dependencies.jar
+java -jar target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar
 ```
 
 On macOS, add `-XstartOnFirstThread` before `-jar`. The filename follows the
