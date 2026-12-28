@@ -5,7 +5,6 @@ import com.openggf.serialization.EngineMappers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.version.BuildIdentity;
 
@@ -75,8 +74,7 @@ public final class UserRecordingCatalog {
             if (UserRecordingImport.hasManifest(path)) {
                 return new InspectedMovie.Recording(new UserRecordingCatalog().readEntry(path, currentIdentity));
             }
-            return new InspectedMovie.Movie(path,
-                    UserRecordingImport.loadBareMovie(loader, path).getFrameCount(), null);
+            return new InspectedMovie.Movie(path, UserRecordingImport.countBareFrames(loader, path), null);
         } catch (IOException | SecurityException ex) {
             return new InspectedMovie.Movie(path, 0, loadError(path, ex));
         }
@@ -112,8 +110,7 @@ public final class UserRecordingCatalog {
 
         try {
             manifest = UserRecordingImport.readManifest(path);
-            Bk2Movie movie = UserRecordingImport.loadMovie(movieLoader, path, manifest);
-            frameCount = movie.getFrameCount();
+            frameCount = UserRecordingImport.countFrames(movieLoader, path, manifest);
         } catch (IOException ex) {
             loadError = loadError(path, ex);
         }

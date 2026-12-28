@@ -2487,6 +2487,31 @@ public final class LevelRenderer {
         }
     }
 
+    // Called only for effects that replay the high background above low foreground.
+    // Test the whole horizontal period so even a one-line scroll band is covered.
+    // For a remapped or wrapped source, keep the draw rather than risk a false miss.
+    boolean mayShowHighBackgroundTiles() {
+        if (cinematicBackground != null || pendingBgColumns != null || pendingBgVScrollData != null
+                || pendingBgVScrollColumnData != null || pendingBgTilePassRingBaseYTiles != 0
+                || currentAdvancedRenderFrameState.reversePlaneAssignment()) return true;
+        var tiles = lm.getTilemapManager();
+        if (tiles == null || tiles.getBackgroundVdpWrapHeightTiles() != 0) return true;
+        byte[] map = tiles.getBackgroundTilemapData();
+        int y = pendingBgTilePassAlignedBgY + pendingBgVOffset;
+        int end = y + lm.cachedScreenHeight;
+        if (map == null || y < 0 || end > tiles.getBackgroundTilemapHeightTiles() * Pattern.PATTERN_HEIGHT) {
+            return true;
+        }
+        int stride = tiles.getBackgroundTilemapWidthTiles() * 4;
+        int first = y / Pattern.PATTERN_HEIGHT;
+        int last = (end - 1) / Pattern.PATTERN_HEIGHT;
+        // LevelTilemapManager packs the priority bit in the green byte.
+        for (int i = first * stride + 1; i < (last + 1) * stride; i += 4) {
+            if (map[i] < 0) return true;
+        }
+        return false;
+    }
+
     record BackgroundTilemapSampling(int compositorWorldAnchorX, int tilePassWorldOffsetY) {
     }
 
