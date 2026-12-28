@@ -88,6 +88,22 @@ class TestEngineSettingsScreen {
     }
 
     @Test
+    void hubScreensaverChangesOnSaveAndPersistsInDisplaySettings() {
+        Fixture f = new Fixture();
+        f.focus(DISPLAY_HUB_SCREENSAVER);
+        assertTrue(f.texts().contains("Hub screensaver"));
+        f.assertTextBounds(320);
+        f.assertTextBounds(400);
+        f.press(GLFW_KEY_RIGHT);
+        assertTrue(f.config.getBoolean(DISPLAY_HUB_SCREENSAVER));
+        f.press(GLFW_KEY_ESCAPE);
+        f.press(GLFW_KEY_ENTER);
+        assertTrue(f.screen.consumeApplied());
+        assertFalse(f.config.getBoolean(DISPLAY_HUB_SCREENSAVER));
+        assertFalse(SonicConfigurationService.createStandalone(directory).getBoolean(DISPLAY_HUB_SCREENSAVER));
+    }
+
+    @Test
     void spriteScanlineLimitIsEditableAndPersistsOnTheDisplayPage() {
         var key = ConfigCatalog.byPath("display.spriteScanlineLimit");
         assertNotNull(key, "sprite scanline limit must be a persisted setting");

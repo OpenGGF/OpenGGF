@@ -795,6 +795,9 @@ public enum SonicConfiguration {
 	@EngineOnly LAUNCH_CD_DONATIONS,
 	@EngineOnly LAUNCH_S1_DONATIONS,
 	@EngineOnly LAUNCH_S2_DONATIONS,
-	@EngineOnly LAUNCH_S3K_DONATIONS;
+	@EngineOnly LAUNCH_S3K_DONATIONS,
+
+	/** Let the games shelf show the OpenGGF screensaver after a minute without input. */
+	@EngineOnly DISPLAY_HUB_SCREENSAVER;
 
 }

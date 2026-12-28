@@ -1,5 +1,13 @@
 {
   "@@locale": "en",
+  "settings.key.display_hub_screensaver.label": "Hub screensaver",
+  "@settings.key.display_hub_screensaver.label": {
+    "description": "Toggle for the screensaver on the main game selection screen."
+  },
+  "settings.key.display_hub_screensaver.help": "After a minute idle, the logo flies through space.",
+  "@settings.key.display_hub_screensaver.help": {
+    "description": "The OpenGGF letters fly through a starfield on the games shelf. The first input wakes it."
+  },
   "settings.key.display_japanese_graphics.label": "Japanese graphics",
   "@settings.key.display_japanese_graphics.label": {
     "description": "Settings label for the Japanese console artwork in Sonic 2 and Sonic 3 & Knuckles."

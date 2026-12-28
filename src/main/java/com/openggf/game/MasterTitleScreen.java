@@ -6,6 +6,7 @@ import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.game.preview.TitlePreviewProvider.Sequence;
 
 import com.openggf.TraceSessionLauncher;
+import com.openggf.control.HubIdleTimer;
 import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
@@ -22,6 +23,7 @@ import com.openggf.game.launch.HubProgressStore;
 import com.openggf.graphics.PngTextureLoader;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.TexturedQuadRenderer;
+import com.openggf.graphics.TitleScreenArt;
 import com.openggf.graphics.SolidColorTexture;
 import com.openggf.graphics.text.HostText;
 import com.openggf.graphics.text.HostTextContext;
@@ -65,12 +67,6 @@ public class MasterTitleScreen {
     private static final Logger LOGGER = Logger.getLogger(MasterTitleScreen.class.getName());
     static final int SCREEN_W = 320;
     private static final int SCREEN_H = 224;
-    /** The logo's top row and height inside the 24-row hub header. */
-    private static final int TITLE_LOGO_TOP = 1, TITLE_LOGO_H = 22;
-    private static final int TITLE_LOGO_BASE_SCALE_NUMERATOR = 35;
-    private static final int TITLE_LOGO_BASE_SCALE_DENOMINATOR = 100;
-    private static final int TITLE_LOGO_SCALE_NUMERATOR = 9;
-    private static final int TITLE_LOGO_SCALE_DENOMINATOR = 10;
 
     record PreviewLayout(int width, int height, float x, float y) {
     }
@@ -244,8 +240,8 @@ public class MasterTitleScreen {
             (entry, options) -> LOGGER.info("User recording playback callback not configured.");
     private int bgTextureId;
     private int solidWhiteTextureId; // 1x1 white texture for solid color overlays
-    private int titleTextId;
-    private int titleTextWidth, titleTextHeight;
+    private final TitleScreenArt branding = new TitleScreenArt();
+    private final HubIdleTimer idle = new HubIdleTimer();
     private int cloudLargeTextureId;
     private int cloudLargeWidth, cloudLargeHeight;
     private int cloudSmallTextureId;
@@ -439,10 +435,7 @@ public class MasterTitleScreen {
             // Create 1x1 solid white texture for overlays
             solidWhiteTextureId = SolidColorTexture.createWhite();
 
-            // Final frame of docs/assets/brand/openggf-logo-animated.svg at 8x the drawn height
-            titleTextId = PngTextureLoader.loadSmoothTexture("titlescreen/openggf-logo.png");
-            titleTextWidth = PngTextureLoader.getLastWidth();
-            titleTextHeight = PngTextureLoader.getLastHeight();
+            branding.initialize();
 
             // Load cloud textures
             cloudLargeTextureId = PngTextureLoader.loadTexture("titlescreen/cloud-l.png");
@@ -492,13 +485,18 @@ public class MasterTitleScreen {
 
     private void updateMenu(InputHandler inputHandler) {
         menuInput = inputHandler;
-        navigation.capture(inputHandler);
-        pointer = readPointer(inputHandler);
-        frameCounter++;
         if (hubMusic != null) hubMusic.update(getSelectedGameId(), settingsScreen != null || helpOpen || toolsOpen
                 || romLocator != null || onboarding != null || speedPage != null || setupGuide != null || licences != null || quitPrompt || endPrompt || supportNotice != null
                 || state != State.ACTIVE);
         finishHostedPreviews();
+        if (idle.update(inputHandler, onShelf() && configService.getBoolean(SonicConfiguration.DISPLAY_HUB_SCREENSAVER))) {
+            // Baseline the waking pointer so the next stationary frame cannot move focus.
+            if (!idle.showing()) pointer = readPointer(inputHandler);
+            return;
+        }
+        navigation.capture(inputHandler);
+        pointer = readPointer(inputHandler);
+        frameCounter++;
         advancePreviewAnimationFrame();
         advanceHubAnimation();
         if (resumeZooming) {
@@ -1791,6 +1789,10 @@ public class MasterTitleScreen {
     }
 
     private void drawContent() {
+        if (showingScreensaver()) {
+            branding.drawScreensaver(renderer, viewportWidth, idle.seconds());
+            return;
+        }
         if (catalogLoad != null) {
             MenuStyle.page(font, viewportWidth, catalogLoadingTitle, UiMessages.text("hub.ui.reading_catalog"));
             MenuStyle.label(font, UiMessages.text("hub.loading", java.util.Map.of("dots", ".".repeat((frameCounter / 20) % 4))), 14, 84, viewportWidth - 28, 1, 1, 1);
@@ -2428,13 +2430,8 @@ public class MasterTitleScreen {
         box(0, HUB_HEADER_H - 2, w, 1, 1f, 0.84f, 0.3f, 1f);
         box(0, HUB_HEADER_H - 1, w, 1, 0.4f, 0.27f, 0.02f, 1f);
         font.endMegaBatch();
-        // Keep OpenGGF branding and ROM-decoded game logos, never mockup artwork.
         int room = layout.tabs().isEmpty() ? w - 16 : layout.tabs().getFirst().x() - 16;
-        // The smooth high-resolution logo fills 22 header rows, shrinking only when tabs crowd it.
-        int logoH = TITLE_LOGO_H;
-        int logoW = titleTextHeight == 0 ? 1 : titleTextWidth * logoH / titleTextHeight;
-        if (logoW > room) { logoW = Math.max(1, room); logoH = Math.max(1, titleTextHeight * logoW / Math.max(1, titleTextWidth)); }
-        renderer.drawTexture(titleTextId, 8, SCREEN_H - TITLE_LOGO_TOP - logoH, logoW, logoH);
+        branding.drawLogo(renderer, room, idle.nowNanos());
         font.beginMegaBatch();
         TitleHubNavigation.Tab[] tabs = navigation.tabs();
         for (int i = 0; i < tabs.length; i++) {
@@ -3352,20 +3349,7 @@ public class MasterTitleScreen {
      * @param width projection width in pixels (e.g. 320, 400, 528)
      */
     public void setViewportWidth(int width) {
-        this.viewportWidth = Math.max(SCREEN_W, width);
-    }
-
-    static int titleLogoScaledWidth(int sourceWidth) {
-        return scaledTitleLogoDimension(sourceWidth);
-    }
-
-    private static int scaledTitleLogoDimension(int sourceDimension) {
-        int scaled = sourceDimension
-                * TITLE_LOGO_BASE_SCALE_NUMERATOR
-                * TITLE_LOGO_SCALE_NUMERATOR
-                / TITLE_LOGO_BASE_SCALE_DENOMINATOR
-                / TITLE_LOGO_SCALE_DENOMINATOR;
-        return Math.max(1, scaled);
+        viewportWidth = Math.max(SCREEN_W, width);
     }
 
     static String expectedRomFilename(GameEntry entry) {
@@ -3924,7 +3908,8 @@ public class MasterTitleScreen {
         if (font != null) font.cleanup();
         PngTextureLoader.deleteTexture(bgTextureId);
         PngTextureLoader.deleteTexture(solidWhiteTextureId);
-        PngTextureLoader.deleteTexture(titleTextId);
+        branding.cleanup();
+        idle.reset();
         PngTextureLoader.deleteTexture(cloudLargeTextureId);
         PngTextureLoader.deleteTexture(cloudSmallTextureId);
         romPreviews.values().forEach(preview -> {
@@ -3962,13 +3947,25 @@ public class MasterTitleScreen {
         ModManagerView create(PixelFont font);
     }
 
+    boolean showingScreensaver() { return idle.showing() && onShelf(); }
+
+    boolean screensaverOwnsInput() { return idle.ownsInput(); }
+
+    private boolean onShelf() {
+        return !childOwnsInput() && !endPrompt && !libraryOpen && !resumeZooming && suspendZoomTicks == SUSPEND_ZOOM_TICKS;
+    }
+
+    private boolean childOwnsInput() {
+        return state != State.ACTIVE || quitPrompt || childInputPending || supportNotice != null
+                || settingsScreen != null || launchConfigPanel != null || modManagerScreen != null
+                || playbackBrowser != null || standaloneActionOpen || extrasOpen || toolsOpen || helpOpen
+                || romLocator != null || onboarding != null || speedPage != null || setupGuide != null
+                || licences != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
+    }
+
     /** Menu ownership is intentionally separate from the exported title-screen API. */
     boolean blocksGlobalShortcuts() {
-        return state != State.ACTIVE || navigation.zone() != TitleHubNavigation.Zone.CARD || quitPrompt || childInputPending
-                || supportNotice != null
-                || settingsScreen != null || launchConfigPanel != null || modManagerScreen != null
-                || playbackBrowser != null || standaloneActionOpen || extrasOpen
-                || toolsOpen || helpOpen || romLocator != null || onboarding != null || speedPage != null || setupGuide != null || licences != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
+        return screensaverOwnsInput() || navigation.zone() != TitleHubNavigation.Zone.CARD || childOwnsInput();
     }
 
     boolean acceptsContentDrop() {
