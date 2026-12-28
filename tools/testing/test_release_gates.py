@@ -339,7 +339,7 @@ class PublishChecks(unittest.TestCase):
     def test_missing_macos_is_optional_but_other_archives_are_required(self):
         self.packages()
         required = self.files()
-        self.assertEqual(4, len(required))
+        self.assertEqual(5, len(required))
         with self.assertRaises(FileNotFoundError):
             self.files(macos=True)
         for path in required:
