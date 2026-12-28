@@ -19,6 +19,12 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Eggman’s Sky** and **Starpost Valley** can now start with a Sonic 3 &
+  Knuckles ROM that has the original artwork but differs elsewhere. The same
+  fix brings back missing pictures in **Slay the Robotnik** and **Flappy
+  Tails**, restores Chaos Mode’s side games and lets Starfall Frontier,
+  Robotnik Tower Defense and Hello Scene start. Thanks to Kofun and MILES.
+
 - **Eggman’s Sky** no longer prints the controls over the objective box
   after you land. In languages with taller letters the two take turns. This
   is version 0.1.3, which you can get from Discover.

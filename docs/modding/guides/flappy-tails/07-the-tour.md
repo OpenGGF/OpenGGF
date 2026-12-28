@@ -79,7 +79,7 @@ int[] palette = new PaletteAssembly().rom(rom, PAL_SONIC_TAILS, 0, 16).rom(rom, 
 SceneSpriteSet buggernaut = cache.sprites(StockSceneArt.S3K_BUGGERNAUT, palette);
 ```
 
-Palette ROM addresses come from the disassembly's listing file (for example, `Pal_HCZ1` is `0x0A8D9C`), never from source line numbers. `StockSceneArt` verifies the ROM's SHA-1 hash before decoding. On an unrecognised ROM revision it throws, and `FlappyScene` draws a simple stand-in rather than garbled colours.
+Palette ROM addresses come from the disassembly's listing file (for example, `Pal_HCZ1` is `0x0A8D9C`), never from source line numbers. `StockSceneArt` accepts S3&K images with the same sprite data, even when other bytes differ. If a sprite's source data is missing or changed, the recipe throws and `FlappyScene` draws a simple stand-in rather than garbled colours.
 
 ## Try changing it
 
