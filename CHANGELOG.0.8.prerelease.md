@@ -13,7 +13,8 @@ under the matching area heading; see the
   report.
 - **Sky Sanctuary Act 1** no longer has blue blocks across the clouds in
   Native widescreen. Crouch beside Knuckles and face him after he’s
-  lowered the bridge and he’ll wave you on. Thanks to MILES for the pictures.
+  lowered the bridge and he’ll wave you on. The Death Egg stays behind
+  the tower as you run up it. Thanks to MILES for the pictures.
 - **Sonic 3 & Knuckles in Native widescreen** keeps the sky behind
   Marble Garden’s second boss and centres the planet in Death Egg.
   Approaching the gravity pads in Death Egg Act 2 no longer crashes

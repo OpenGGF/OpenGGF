@@ -1440,9 +1440,9 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             registry.register(new com.openggf.game.sonic3k.render.SozBgHighPriorityForegroundOverlayEffect());
             registry.register(com.openggf.game.sonic3k.render.SozBgHighPriorityForegroundOverlayEffect.spritePriorityMask());
         }
-        if (zoneIndex == Sonic3kZoneIds.ZONE_SSZ && actIndex == 1) {
-            registry.register(new com.openggf.game.sonic3k.render.SszAct2BackgroundPriorityEffect(false));
-            registry.register(new com.openggf.game.sonic3k.render.SszAct2BackgroundPriorityEffect(true));
+        if (zoneIndex == Sonic3kZoneIds.ZONE_SSZ) {
+            registry.register(new com.openggf.game.sonic3k.render.SszBackgroundPriorityEffect(false));
+            registry.register(new com.openggf.game.sonic3k.render.SszBackgroundPriorityEffect(true));
         }
         if (zoneIndex == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA && actIndex == 0)
             registry.register(new com.openggf.game.sonic3k.render.DezFinalBackgroundPriorityEffect());

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
@@ -58,6 +59,28 @@ class TestSszActOnePresentation {
             assertEquals(4, knuckles.mappingFrameForTest());
             for (int i = 0; i < 8; i++) game.step(null);
             assertEquals(5, knuckles.mappingFrameForTest());
+        }
+    }
+
+    @Test
+    void towerStaysInFrontOfTheDeathEgg() throws Exception {
+        for (int width : new int[]{320, 400}) {
+            var settings = settings(width, true);
+            try (var game = new GameplayCaptureSession(settings)) {
+                boot(game, settings);
+                for (int i = 0; i <= 900; i++) game.step(null);
+                var picture = game.render();
+                int centre = 160 + CameraPresentationAccess.inset(GameServices.camera());
+                // Bright green tower tiles on both sides of its centre, above the front ramp.
+                for (int dx : new int[]{-40, 40}) {
+                    int green = 0;
+                    for (int y = 84; y < 124; y++) {
+                        int rgb = picture.argb(centre + dx, y);
+                        if (((rgb >> 8) & 255) > (rgb & 255)) green++;
+                    }
+                    assertTrue(green > 16, "Missing tower at " + dx + " in " + width);
+                }
+            }
         }
     }
 }
