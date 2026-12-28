@@ -10,6 +10,7 @@ import com.openggf.sprites.art.SpindashDustArtProvider;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CharacterDefinition;
+import com.openggf.game.CharacterKey;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
@@ -418,7 +419,9 @@ final class LevelPlayableArtInitializer {
     DynamicArtDecisionOwner createAbsentCharacterBankOwner(String character) {
         PlayerSpriteArtProvider artProvider;
         Game game = levelManager.game;
-        if (CrossGameFeatureProvider.isActive() && CrossGameFeatureInternalAccess.customTeam() == null) {
+        // The pilot can be absent from both the team and the donor cartridge.
+        if (CrossGameFeatureProvider.isActive() && CrossGameFeatureInternalAccess.customTeam() == null
+                && CrossGameFeatureInternalAccess.suppliesCharacter(crossGameFeatures, CharacterKey.parsePersisted(character))) {
             artProvider = crossGameFeatures;
         } else if (game instanceof PlayerSpriteArtProvider p) {
             artProvider = p;

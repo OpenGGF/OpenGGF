@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.sonic2.Sonic2ObjectArt;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -1568,9 +1569,15 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         if (forcedMask == 0) {
             player.clearForcedInputMask();
         } else {
-            // ObjB2 writes the same buttons to the held and pressed bytes of Ctrl_1_Logical
-            // every frame (s2.asm:79163, 79178, 79235), so held and pressed masks match.
+            // ObjB2_Jump_to_plane and ObjB2_Jump_to_ship repeat the press as well as
+            // the hold (s2.asm:79173-79179, 79232-79236). Keep that native word, but
+            // don't let it or a real pad edge start an extra move during either jump.
+            // KiS2 similarly suppresses the press after takeoff to prevent gliding.
             player.setForcedInputMask(forcedMask & (INPUT_UP | INPUT_DOWN | INPUT_RIGHT | INPUT_JUMP));
+            if ((forcedMask & INPUT_JUMP) != 0 && player.getAir()
+                    && (!player.characterKey().isBuiltin() || CrossGameFeatureInternalAccess.movesFor(player) != null)) {
+                player.suppressNextJumpPress();
+            }
         }
         if (lock || forcedMask != 0) {
             controlledPlayers.putIfAbsent(player, Boolean.FALSE);

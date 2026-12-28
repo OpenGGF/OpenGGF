@@ -49,6 +49,9 @@ made for 0.8 need no changes.
 
 ## Levels and bosses
 
+- **Wing Fortress** can be finished when Tails has his Sonic 3 & Knuckles moves. He
+  could start flying during the automatic jump, miss the plane and fall. Thanks to
+  MILES.
 - **Aquatic Ruin** shows the bushes Sonic and his teammates run behind. Parts of
   the team could disappear into bare brickwork, and the same bushes kept
   repeating along the level. Thanks to MILES.
