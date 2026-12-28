@@ -67,6 +67,10 @@ under the matching area heading; see the
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer
   Hyper O, which changes colour and leaves an afterimage.
+- **Sonic 1 on Android** now shows your results and moves on to the next
+  act or special stage when Mica leads. The game could get stuck after
+  the signpost turned, even when Mica played solo. Thanks to Ralsei peluche
+  for the report.
 - **Green Hill in Sonic 1** keeps its mountains and waterfalls when a mod
   moves the camera across the act in one go. At 320 pixels wide, parts of
   the scenery could turn into solid blue rectangles.

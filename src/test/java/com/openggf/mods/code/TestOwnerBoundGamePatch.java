@@ -2,6 +2,7 @@ package com.openggf.mods.code;
 
 import com.openggf.game.GameModule;
 import com.openggf.game.TitleScreenProvider;
+import com.openggf.game.internal.NativeFixedLevelObjectPass;
 import com.openggf.game.patch.*;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.io.*;
@@ -92,6 +93,22 @@ public class TestOwnerBoundGamePatch {
         assertEquals(Set.of("registered-owner", "dependent"), fixture.disabled().get());
         assertEquals("MOD_CALLBACK_FAILED", fixture.findings().findingsFor("registered-owner").getFirst().code());
         assertTrue(fixture.findings().findingsFor("claimed-other-owner").isEmpty());
+    }
+
+    @Test void forwardedNativeResultsPassRunsEvenWhenAndroidAllocatesItPerLookup() throws Exception {
+        var base = mock(GameModule.class);
+        var updates = new java.util.concurrent.atomic.AtomicInteger();
+        // Android desugars Sonic 1's stateless lambda to a new instance on every lookup.
+        when(base.getGameService(NativeFixedLevelObjectPass.class)).thenAnswer(ignored ->
+                new NativeFixedLevelObjectPass() {
+                    @Override public void beforeDynamicObjects() { updates.incrementAndGet(); }
+                });
+        var module = wrap(base, new Patched(base, new Mode(null), null), fixture());
+
+        var pass = NativeFixedLevelObjectPass.forModule(module);
+        assertNotNull(pass);
+        pass.beforeDynamicObjects();
+        assertEquals(1, updates.get());
     }
 
     @Test void noSaveAndFreshEntryQueriesRemainOwnedCallbacks() throws Exception {
