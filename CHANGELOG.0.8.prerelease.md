@@ -56,6 +56,11 @@ under the matching area heading; see the
   from the arena wall again, as they do in the original. The pipes used to stay
   drawn in front of the fight. In widescreen the doors clear the whole visible
   arena.
+- **Original sprite limits** no longer hide rocks, spikes, platforms, rings and
+  enemies that should be on screen. Things beyond the edge of the screen were
+  using up the limit, and a large team made it worse. As in the original games,
+  they no longer count. Partners the original games never had don't count
+  either. This applies to every game. Thanks to Wafi for the report.
 - **Sonic 1** now shows Tails’ face and name on the lives counter when
   you play as Tails from Sonic 2 or Sonic 3 & Knuckles.
 - **Sonic 1 special stages** can animate 32 items at once. A busy maze

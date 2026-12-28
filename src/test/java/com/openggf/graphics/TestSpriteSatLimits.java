@@ -65,6 +65,25 @@ class TestSpriteSatLimits {
         assertEquals(SpriteSatEntry.UNCLIPPED_TOP, unlimitedBody.visibleTopY());
     }
 
+    @Test void partnersBeyondTheNativeRosterTakeNoBudgetButStayMasked() {
+        var entries = new ArrayList<SpriteSatEntry>();
+        for (int i = 0; i < 90; i++) entries.add(partner(piece(40, 20, 4, 1, i)));
+        entries.add(piece(100, 20, 4, 1, 200));
+        var result = SpriteSatMaskPostProcessor.process(entries, false);
+        assertEquals(entries, result, "the partners and the object behind them all draw in full");
+
+        // A mask still hides a partner submitted behind it, and a partner never arms one.
+        var masked = List.of(partner(piece(8, 20, 1, 1, 1)), piece(-128, 20, 1, 1, 2), piece(80, 20, 1, 1, 3));
+        assertTrue(SpriteSatMaskPostProcessor.process(masked, false).contains(masked.getLast()));
+        var armed = List.of(piece(8, 20, 1, 1, 1), piece(-128, 20, 1, 1, 2), partner(piece(80, 20, 1, 1, 3)));
+        assertFalse(SpriteSatMaskPostProcessor.process(armed, false).contains(armed.getLast()));
+    }
+
+    private static SpriteSatEntry partner(SpriteSatEntry e) {
+        return new SpriteSatEntry(e.priorityBucket(), e.piece(), e.visibleTopY(), e.visibleBottomY(),
+                e.presentationSubject(), null, e.tileOcclusionPaletteMask(), e.pixelOperation(), null, null, true);
+    }
+
     private static List<SpriteSatEntry> withoutLineLimits(List<SpriteSatEntry> entries, boolean masks,
             SpriteSatMaskPostProcessor.Raster raster) {
         return SpriteSatMaskPostProcessor.processLogicalReusable(entries, masks,

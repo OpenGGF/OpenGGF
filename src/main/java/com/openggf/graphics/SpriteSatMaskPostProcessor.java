@@ -20,7 +20,9 @@ import java.util.List;
  *
  * <p>Gameplay ghosts are presentation-only: native entries retain their table, line
  * and pixel budgets when ghosts are interleaved. Ghosts are clipped by the mask at
- * their submission position, but never arm one or become a native marker/companion.</p>
+ * their submission position, but never arm one or become a native marker/companion.
+ * Partners beyond the game's own roster follow the same rule, so a large team cannot push
+ * the level's objects out of the table ({@link SpriteSatEntry#outsideNativeTable()}).</p>
  */
 public final class SpriteSatMaskPostProcessor {
     private static final int MASK_TILE_WORD = 0x7C0;
@@ -176,7 +178,7 @@ public final class SpriteSatMaskPostProcessor {
         for (int i = 0; i < size; i++) {
             SpriteSatEntry entry = entries.get(i);
             SpritePiece piece = entry.piece();
-            boolean ghost = entry.isGhost();
+            boolean ghost = entry.outsideNativeTable();
             if (spriteMaskEnabled && !ghost && isMaskMarkerPiece(piece) && hasFollowingNonGhost(entries, i)) {
                 return false;
             }
@@ -213,7 +215,7 @@ public final class SpriteSatMaskPostProcessor {
             int emittedNative = 0;
             for (int i = 0; i < size; i++) {
                 SpriteSatEntry entry = entries.get(i);
-                if (entry.isGhost() || emittedNative++ < tableSprites) {
+                if (entry.outsideNativeTable() || emittedNative++ < tableSprites) {
                     emitFastVisible(entry, rasterX, rasterY, rasterRight, rasterBottom, output);
                 }
             }
@@ -254,14 +256,14 @@ public final class SpriteSatMaskPostProcessor {
         }
     }
 
-    private static boolean isMaskMarkerPiece(SpritePiece piece) {
+    static boolean isMaskMarkerPiece(SpritePiece piece) {
         return piece.rawTileWordLow11() == MASK_TILE_WORD && !piece.hFlip() && !piece.vFlip()
                 && !piece.piecePriority() && (piece.paletteIndex() & 3) == 0;
     }
 
     private static boolean hasFollowingNonGhost(List<SpriteSatEntry> entries, int index) {
         for (int next = index + 1, size = entries.size(); next < size; next++) {
-            if (!entries.get(next).isGhost()) return true;
+            if (!entries.get(next).outsideNativeTable()) return true;
         }
         return false;
     }
@@ -303,7 +305,7 @@ public final class SpriteSatMaskPostProcessor {
         int tableSprites = raster.tableSprites();
         for (int slot = 0; slot < ordered; slot++) {
             int index = scratch.order[slot];
-            if (!scanlineLimits || entries.get(index).isGhost() || nativeEntries++ < tableSprites) {
+            if (!scanlineLimits || entries.get(index).outsideNativeTable() || nativeEntries++ < tableSprites) {
                 scratch.order[total++] = index;
             }
         }
@@ -327,7 +329,7 @@ public final class SpriteSatMaskPostProcessor {
             SpriteSatEntry entry = entries.get(index);
             SpritePiece piece = entry.piece();
             scratch.width[slot] = piece.widthTiles();
-            scratch.ghost[slot] = entry.isGhost();
+            scratch.ghost[slot] = entry.outsideNativeTable();
             scratch.inside[slot] = piece.endXExclusive() > rasterX && piece.x() < rasterRight;
             int rawX = scratch.xOverride[index];
             if (rawX < 0) {
@@ -426,11 +428,11 @@ public final class SpriteSatMaskPostProcessor {
 
     private static int maskCompanion(List<SpriteSatEntry> entries, int index) {
         SpriteSatEntry entry = entries.get(index);
-        if (entry.isGhost() || entry.piece().rawTileWordLow11() != MASK_TILE_WORD || entry.piece().hFlip() || entry.piece().vFlip()
+        if (entry.outsideNativeTable() || entry.piece().rawTileWordLow11() != MASK_TILE_WORD || entry.piece().hFlip() || entry.piece().vFlip()
                 || entry.piece().piecePriority() || (entry.piece().paletteIndex() & 3) != 0) return -1;
         // Ghosts do not occupy the native SAT link that selects the companion.
         for (int next = index + 1; next < entries.size(); next++) {
-            if (!entries.get(next).isGhost()) return next;
+            if (!entries.get(next).outsideNativeTable()) return next;
         }
         return -1;
     }
