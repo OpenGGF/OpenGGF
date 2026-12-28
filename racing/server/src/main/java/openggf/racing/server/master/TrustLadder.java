@@ -124,8 +124,7 @@ public final class TrustLadder {
         long firstSeen = store.find(fingerprint)
                 .map(IdentityStore.IdentityRecord::firstSeenMillis)
                 .orElseGet(() -> cache.firstSeenOf(fingerprint));
-        store.persistOnDurableEvent(fingerprint, firstSeen, now);
-        store.recordCleanRound(fingerprint, now);
+        store.persistCleanRound(fingerprint, firstSeen, now);
         lastAccrualMillis.put(fingerprint, now);
         tierOf(fingerprint);
     }
@@ -135,8 +134,7 @@ public final class TrustLadder {
         long firstSeen = store.find(fingerprint)
                 .map(IdentityStore.IdentityRecord::firstSeenMillis)
                 .orElseGet(() -> cache.firstSeenOf(fingerprint));
-        store.persistOnDurableEvent(fingerprint, firstSeen, now);
-        store.setDisplayName(fingerprint, displayName);
+        store.persistDisplayNameClaim(fingerprint, firstSeen, now, displayName);
     }
 
     public void sanction(IdentityStore.SanctionRecord record) {

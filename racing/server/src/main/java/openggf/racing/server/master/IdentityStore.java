@@ -73,6 +73,13 @@ public interface IdentityStore extends AutoCloseable {
 
     void persistOnDurableEvent(String fingerprint, long firstSeenMillis, long nowMillis);
 
+    /** Records one clean round and last seen atomically. Only new identities take firstSeenMillis. */
+    void persistCleanRound(String fingerprint, long firstSeenMillis, long nowMillis);
+
+    /** Records the claimed name and last seen atomically. Only new identities take firstSeenMillis. */
+    void persistDisplayNameClaim(String fingerprint, long firstSeenMillis, long nowMillis,
+                                 String displayName);
+
     void recordCleanRound(String fingerprint, long nowMillis);
 
     void resetCleanRounds(String fingerprint);

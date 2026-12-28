@@ -229,6 +229,8 @@ under the matching area heading; see the
 
 ## Multiplayer
 
+- **The racing server** now saves each clean round or display name claim
+  and the player's last visit in a single database write.
 - **Sitar Hero** gives both players the autoplay rests. The full dialogue
   box accepts clicks, and returning from settings keeps the results tally.
 - **Super Sonic Bros** back throws launch behind you, buffered get-up
