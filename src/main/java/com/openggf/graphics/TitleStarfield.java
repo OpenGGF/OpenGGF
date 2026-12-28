@@ -86,8 +86,9 @@ final class TitleStarfield {
             // menu pixels even when the framebuffer is several times larger.
             int length = (int) (1 + speed * speed / 10500);
             if (length >= 3) length = 6 * ((length + 3) / 6);
+            // Android 14 and older have no Random.nextDouble(bound).
             stars[i] = new Star(random.nextInt(width + 48), random.nextInt(SCREEN_HEIGHT), speed, length,
-                    TINTS[random.nextInt(TINTS.length)], random.nextDouble(2 * Math.PI), i % GLINT_INTERVAL == 0);
+                    TINTS[random.nextInt(TINTS.length)], 2 * Math.PI * random.nextDouble(), i % GLINT_INTERVAL == 0);
         }
         int skyTiles = 2 + width / SKY_WIDTH;
         int columns = 1 + (width + MARGIN + HYPER_MARGIN) / PITCH;
