@@ -25,11 +25,11 @@ import java.util.List;
 final class Sonic3kContinueScreenArt {
     // Verified against locked-on CRC32 63522553: ContinueScreen LEA operands and
     // byte-for-byte compressed/palette blobs. Mappings are S3K six-byte pieces.
-    static final int PALETTE = 0x5CBCA;
+    static final int PALETTE = com.openggf.game.sonic3k.constants.Sonic3kConstants.CONTINUE_PALETTE_ADDR;
     static final int MAP_SPRITES = 0x5CC4A;
     static final int MAP_ICONS = 0x5CD00;
     static final int ART_SPRITES = 0x5CD66;
-    static final int ART_ICONS = 0x5D3C6;
+    static final int ART_ICONS = com.openggf.game.sonic3k.constants.Sonic3kConstants.ART_NEM_CONTINUE_ICONS_ADDR;
     static final int ART_DIGITS = 0x5D788;
     static final int ART_TEXT = 0xDDE34;
     static final int TEXT_MAPPING = 0x5B566;

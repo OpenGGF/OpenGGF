@@ -6,6 +6,21 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Heroes mode in Sonic 2** now shows the leader on the lives counter,
+  signpost, act results and Continue icons. Knuckles stays on the sign when
+  the results appear, even with sprite limits on. If you take Tails into Sky
+  Chase, Sonic flies the plane so you don’t see two Tails. Thanks to MILES
+  for reporting these.
+
+- **Sky Chase and Wing Fortress** now show the pilot’s full animation in
+  Sonic 2. Only the tips of Sonic’s ears and quills showed when Tails rode
+  on the wing, and Tails sat motionless when he flew the plane.
+
+- **Aquatic Ruin** now shows the bushes Sonic and his teammates run
+  behind. Parts of the team could disappear into bare brickwork, and
+  the same bushes kept repeating along the level. The leaves also keep
+  their place after a checkpoint or rewind. Thanks to MILES for the report.
+
 - **Sonic 2** shows Eggman in the Oil Ocean submarine again and changes
   his expression as he escapes Emerald Hill. Casino Night bumpers and
   bonus blocks bounce the teammate who touched them, even with several

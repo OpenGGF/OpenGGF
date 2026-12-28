@@ -6,12 +6,23 @@ import com.openggf.game.*;
 import com.openggf.game.presentation.CharacterNameComposer;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.level.Pattern;
+import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
+import com.openggf.sprites.playable.PlayableArchetype;
 import java.io.IOException;
 import java.util.Map;
 
 /** Internal S2 projection of the module-owned, owner-bounded presentation supplier. */
 public final class Sonic2CharacterPresentation {
     private Sonic2CharacterPresentation() { }
+
+    /** Player_mode for pictures only. Keep the launch team for loading, physics and replay. */
+    public static boolean tailsLeads(SpriteManager sprites, SonicConfigurationService config) {
+        var switched = SpriteManagerInternalAccess.controlledLeaderOverride(sprites);
+        return switched == null
+                ? ActiveGameplayTeamResolver.resolvePlayerCharacter(config) == PlayerCharacter.TAILS_ALONE
+                : PlayableArchetype.isTails(switched);
+    }
 
     public static CharacterPresentation resolve(GameModule module, SonicConfigurationService config) throws IOException {
         if (module == null) return null;
