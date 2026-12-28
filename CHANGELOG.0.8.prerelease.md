@@ -58,6 +58,9 @@ under the matching area heading; see the
   arena.
 - **Sonic 1** now shows Tails’ face and name on the lives counter when
   you play as Tails from Sonic 2 or Sonic 3 & Knuckles.
+- **Sonic 1 special stages** show the birds and clouds, fish and bubbles
+  and the chequerboard between them again. Thanks to Abdouxgo for the
+  screenshots in [#1461](https://github.com/OpenGGF/OpenGGF/issues/1461).
 - **Sonic 1 special stages** can animate 32 items at once. A busy maze
   could lose the emerald animation that ends the stage. Crossing empty
   space between a ghost block and its switch also cancels the switch.
