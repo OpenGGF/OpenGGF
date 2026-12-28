@@ -30,6 +30,10 @@ under the matching area heading; see the
   Approaching the gravity pads in Death Egg Act 2 no longer crashes
   the game or leaves Boss Rush waiting for the fight to start.
   Thanks to MILES, whose Sandopolis report led us to check the other rooms.
+- **The Doomsday Zone** now shows the whole boss in widescreen. Parts
+  of the ship used to disappear, and later the robot’s arms and the
+  Master Emerald looked like they were floating on their own. Thanks
+  to MILES for the report!
 - **Sonic 2** — Collect all seven emeralds and Super Sonic now shimmers
   gold as he flies alongside the Tornado in the ending. Thanks, MILES!
 - **Flying Battery Act 2** no longer shows scraps of the airship above the
