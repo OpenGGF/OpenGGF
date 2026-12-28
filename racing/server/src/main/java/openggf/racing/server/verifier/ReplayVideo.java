@@ -6,6 +6,9 @@ import com.openggf.capture.FfmpegEncoder;
 import com.openggf.capture.GlReadPixelsGrabber;
 import com.openggf.game.GameServices;
 import com.openggf.game.arena.HostedArenaSession;
+import com.openggf.game.arena.RaceSwapRuntime;
+import com.openggf.game.session.SessionManager;
+import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.level.LevelManager.LevelRenderOptions;
 import com.openggf.tools.HeadlessGameBoot;
@@ -75,6 +78,18 @@ final class ReplayVideo implements AttemptReplayHarness.Presentation {
         GL11.glViewport(0, 0, WIDTH, HEIGHT);
         graphics.setViewport(0, 0, WIDTH, HEIGHT);
         graphics.runPendingRenderThreadTasks();
+        var mode = SessionManager.getCurrentGameplayMode();
+        var swaps = arena == null ? RaceSwapRuntime.applier(mode.getWorldSession().getGameModule())
+                : arena.raceSwaps();
+        // Keep the same visual cue as a live race when the host moves the player.
+        if (swaps != null && mode.getRunPolicy().swapEnabled()) {
+            swaps.draw(mode, graphics, () -> drawWorld(arena, graphics));
+        } else {
+            drawWorld(arena, graphics);
+        }
+    }
+
+    private static void drawWorld(HostedArenaSession arena, GraphicsManager graphics) {
         if (arena == null) {
             var level = GameServices.level();
             level.setClearColor();

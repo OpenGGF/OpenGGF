@@ -614,9 +614,11 @@ Video needs OpenGL and FFmpeg with `libx264` on the path. On a Linux machine
 without a display, use `JAVA_TOOL_OPTIONS=-Dopenggf.headless.gl=surfaceless-egl`
 with Mesa EGL. Open the silent 60 fps MP4 in a video player to scrub through
 the run. It shows the racer's gameplay, without room chat or other players.
-Use the printed frame counts to compare times. The tool checks that rendering
-agrees with the verifier replay before it publishes a movie. Neither command
-overwrites a file.
+Use the printed frame counts to compare times. For each swap, the report
+gives the host's decision, the frame (starting at zero) and the video time.
+Check those entries before treating a sudden position change as suspicious.
+The tool checks that rendering agrees with the verifier replay before it
+publishes a movie. Neither command overwrites a file.
 
 Compare the original verdict, local result, finish, time and ghost hash.
 A difference warrants investigation. A successful command means the replay

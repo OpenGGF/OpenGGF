@@ -9,7 +9,9 @@ import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 /** Offline review only. No master, worker credentials, verdict submissions or sanctions. */
 public final class ModerationReplay {
@@ -55,6 +57,13 @@ public final class ModerationReplay {
             out.printf("Replayed %d frames   Finished %s   Race time %s%n", result.framesSimulated(),
                     result.finished() ? "yes" : "no",
                     result.finished() ? result.finalTimeFrames() + " frames" : "unavailable");
+            for (var swap : receipts.stream().sorted(Comparator.comparingInt(SwapReceipt::applyFrame)).toList()) {
+                if (swap.applyFrame() >= result.framesSimulated()) break;
+                long millis = Math.round(swap.applyFrame() * 1000.0 / 60);
+                out.printf(Locale.ROOT, "Host swap %d   %s   Frame %d   %02d:%02d.%03d%n",
+                        swap.swapId(), label(swap.outcome()), swap.applyFrame(),
+                        millis / 60_000, millis / 1000 % 60, millis % 1000);
+            }
             if (claim == null) {
                 out.println("Original claim unavailable for this older item. Playback only.");
             } else {
