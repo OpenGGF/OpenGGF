@@ -15,6 +15,10 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Slay the Robotnik 0.1.4** puts Eggman back in the cockpit of Flame
+  Craft, Screw Mobile, Beam Rocket and Big Arm. Some copies of Sonic 3 &
+  Knuckles showed the machines without their pilot. Thanks, MILES!
+
 - **Eggman’s Sky** no longer prints the controls over the objective box
   after you land. In languages with taller letters the two take turns. This
   is version 0.1.3, which you can get from Discover.

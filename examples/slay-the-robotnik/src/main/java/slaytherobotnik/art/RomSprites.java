@@ -71,7 +71,7 @@ final class RomSprites {
             case "aiz_end_boss" -> rom.sprites(RomSpriteRequest.of(
                     0x365260, Compression.KOSINSKI_MODULED, // ArtKosM_AIZEndBoss
                     0x361FD6, 1), bossPalette(rom, PAL_AIZ_END_BOSS)); // Map_AIZEndBoss
-            case "robotnik_ship" -> named(rom, cache, StockSceneArt.S3K_ROBOTNIK_SHIP, aiz(rom));             // Map_RobotnikShip (head 0-3, Egg Mobile 5)
+            case "robotnik_ship" -> robotnikShip(rom, aiz(rom));
             case "boss_explosion" -> rom.sprites(RomSpriteRequest.of(
                     0x0D73CE, Compression.NEMESIS,       // ArtNem_BossExplosion
                     0x083FFC, 0), aiz(rom));             // Map_BossExplosion
@@ -138,8 +138,8 @@ final class RomSprites {
             case "lbz_final_boss2_l0" -> rom.sprites(RomSpriteRequest.of(
                     0x376874, Compression.KOSINSKI_MODULED, // the rear hazard sprite uses line 0
                     0x364A96, 0), zoneBoss(rom, PAL_LBZ, PAL_LBZ_FINAL_BOSS2));
-            case "robotnik_ship_lbz" -> named(rom, cache, StockSceneArt.S3K_ROBOTNIK_SHIP, zone(rom, PAL_LBZ));
-            case "robotnik_ship_hcz" -> named(rom, cache, StockSceneArt.S3K_ROBOTNIK_SHIP, zone(rom, PAL_HCZ));
+            case "robotnik_ship_lbz" -> robotnikShip(rom, zone(rom, PAL_LBZ));
+            case "robotnik_ship_hcz" -> robotnikShip(rom, zone(rom, PAL_HCZ));
 
             // ---- Sky Sanctuary ----
             case "mecha_sonic" -> mecha(rom, PAL_MECHA);
@@ -272,6 +272,13 @@ final class RomSprites {
                     0x00A50A, 2), rom.palette(PAL_SSTAGE, 64)); // Map_SStageRing
             default -> null;
         };
+    }
+
+    // Request the pilot and cockpit from the same S3K layout as the machines.
+    // A whole-image check rejected both on lock-ons with identical boss art.
+    private static SceneSpriteSet robotnikShip(SceneRomArt rom, int[] palette) {
+        return rom.sprites(RomSpriteRequest.of(
+                0x0D771E, Compression.NEMESIS, 0x06820C, 0), palette); // ArtNem_RobotnikShip / Map_RobotnikShip
     }
 
     private static SceneSpriteSet named(SceneRomArt rom, SceneArtCache cache, StockSceneArt recipe, int[] palette) {
