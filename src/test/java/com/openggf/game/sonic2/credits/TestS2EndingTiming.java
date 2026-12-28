@@ -19,7 +19,10 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 
 class TestS2EndingTiming {
-    private final Sonic2EndingCutsceneManager scene = new Sonic2EndingCutsceneManager();
+    private final java.util.List<Integer> playerFrames = new java.util.ArrayList<>();
+    private final Sonic2EndingCutsceneManager scene = new Sonic2EndingCutsceneManager(decision -> {
+        if (decision.owner().equals("sonic")) playerFrames.add(decision.mappingFrame());
+    });
 
     private void set(String name, Object value) throws Exception {
         var field = scene.getClass().getDeclaredField(name);
@@ -188,6 +191,23 @@ class TestS2EndingTiming {
         assertEquals(0x100 << 8, y.getInt(first), "ObjCB_Init returns at its spawn position");
         scene.update();
         assertTrue(y.getInt(first) < (0x100 << 8));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void superSonicKeepsFlyingBesideThePlaneWhenTheBirdsArrive() throws Exception {
+        scene.initialize(GameServices.rom().getRom());
+        set("routine", Sonic2EndingArt.EndingRoutine.SUPER_SONIC);
+        step("enterCharacterAppear");
+        for (int i = 0; i < 800; i++) scene.update();
+        assertEquals(0xC0, read("charOnTornadoX"));
+        assertEquals(0x90, read("charOnTornadoY"));
+        playerFrames.clear();
+        for (int i = 0; i < 4; i++) scene.update();
+        assertEquals(4, playerFrames.size());
+        assertEquals(java.util.Set.of(0xB5, 0xB9), java.util.Set.copyOf(playerFrames));
+        assertEquals(playerFrames.get(0), playerFrames.get(2));
+        assertEquals(playerFrames.get(1), playerFrames.get(3));
     }
 
     @Test
