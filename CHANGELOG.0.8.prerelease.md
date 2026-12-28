@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Starpost Valley** now shows the town when you walk off the farm.
+  The screen used to stay black after the title card.
+
 - **Sonic 1 and Sonic 2 saves** now show CLEAR when you finish the game.
   Open the slot again to choose a zone. If your save is already on Final
   Zone or Death Egg, beat the boss there to earn the clear.
