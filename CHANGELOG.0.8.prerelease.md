@@ -168,6 +168,8 @@ under the matching area heading; see the
   desync check for every frame. The import size limits stay the same.
 - **Japanese recording and playback details** can wrap after a Latin name even
   when there is no space before the next word.
+- **Menus** use less CPU time and memory when fitting long names, scrolling
+  file paths and wrapping recording details.
 - **Fullscreen startup** now shows the game window with exclusive fullscreen
   saved on macOS and Wayland. This also fixes borderless startup on Wayland.
 - **Palmtree Panic** no longer shows a strip of bare background past the end
