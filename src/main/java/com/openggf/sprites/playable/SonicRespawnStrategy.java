@@ -248,6 +248,7 @@ public class SonicRespawnStrategy implements SidekickRespawnStrategy {
                 // Top of the arc: hand over to normal physics so the fall can
                 // land on terrain or on a solid object.
                 jumpInPhase = JumpInPhase.FALLING;
+                SidekickCpuController.inheritRespawnPlane(sidekick, leader);
                 sidekick.setControlLocked(false);
                 ObjectControlState.none().applyTo(sidekick);
                 sidekick.setForcedAnimationId(-1);

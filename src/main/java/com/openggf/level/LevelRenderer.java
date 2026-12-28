@@ -2014,6 +2014,7 @@ public final class LevelRenderer {
             }
         } else if (lm.runway.approach != null) {
             var view = lm.runway.approach.view(presentationCameraXWithShake(), presentationCameraY());
+            if (view == null) return;
             lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.drawRunway(
                     lm.graphicsManager, view.edge(), view.dx(), view.dy(), view.floor(), view.period(),
                     view.width(), view.height(), options.includePlayerSprites() && view.actor() != null
