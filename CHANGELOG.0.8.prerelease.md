@@ -6,6 +6,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Teams with several followers** stay together when you finish an act
+  on the move. Extra followers could keep running through the results,
+  get left behind or start the next act walking the wrong way. Thanks
+  to MILES for reporting this.
+
 - **Super Sonic in Sonic 3 & Knuckles** uses Sonic 2's Super poses and
   colours when you borrow just his sprites. Sonic 1 and Sonic CD have no
   Super poses of their own, but all four shades of blue now change colour.
