@@ -164,8 +164,9 @@ under the matching area heading; see the
 ## Mods
 
 - **Tractor Factor** keeps the tractor on the finish sign until the screen
-  fades to black. The fuel gauge now fades back in with the level after a
-  crash. Other mods that run an act get the same fades for custom player
+  fades to black. The tractor turns through the bends on the IceCap
+  snowboard run. The fuel gauge fades back in with the level after a crash.
+  Other mods that run an act get the same fades for custom player
   sprites, signposts and HUDs.
 - **Second Strike** uses the requested ROM, character and partner when
   creating a launch profile.
