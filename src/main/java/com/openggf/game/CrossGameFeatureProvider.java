@@ -430,14 +430,13 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         return donorArt;
     }
 
-    /** Sonic 3 & Knuckles writes hanging poses straight to the sprite. Earlier sheets lack them. */
+    /** Prefer a grip from above. Only a sheet with just a sideways grip needs a quarter turn. */
     private SpriteArtSet withUprightHang(SpriteArtSet art, DonorCapabilities caps) {
         if (!active || GameServices.module().getGameId() != GameId.S3K || art.animationSet() == null) return art;
-        for (var pose : List.of(CanonicalAnimation.HANG2, CanonicalAnimation.HANG)) {
+        for (var pose : List.of(CanonicalAnimation.HANG2, CanonicalAnimation.HANG_POLE, CanonicalAnimation.HANG)) {
             for (var family : caps.getAnimationFamilies().entrySet()) {
                 var script = family.getValue().animation() == pose
                         ? art.animationSet().getScript(family.getKey()) : null;
-                // Sonic CD's grip is blank on the ordinary sheet: only Tidal Tempest's disc file draws it.
                 if (script != null && script.frames().stream().noneMatch(
                         frame -> art.mappingFrames().get(frame).pieces().isEmpty())) {
                     return com.openggf.sprites.art.UprightHangArt.extend(art, script.frames(),
@@ -552,6 +551,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
      * Loads the donor's native underwater character palette when available.
      */
     public Palette loadUnderwaterCharacterPalette(String characterCode) {
+        if (hostedDonor != null) return hostedDonor.underwaterPalette().deepCopy();
         if (donorProvider == null || donorReader == null) {
             return null;
         }

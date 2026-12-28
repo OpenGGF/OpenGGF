@@ -6,6 +6,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic CD’s Sonic** holds on to bars and vines in Sonic 3 & Knuckles and
+  uses his Tidal Tempest colours underwater. In Sonic 1, charging a Spin Dash
+  against a monitor keeps Sonic curled up and releasing it breaks the monitor.
+  Thanks to Wafi.
+
 - **Hub music** now loops the Special Stage in Sonic 1, Options in Sonic 2,
   Data Select in Sonic 3 & Knuckles and D.A. Garden in Sonic CD. Data Select
   follows your soundtrack choice in Game Setup.
