@@ -5,6 +5,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.RomImageCatalogue;
 import com.openggf.mods.ModDescriptor;
 import com.openggf.platform.HostCapabilities;
+import com.openggf.platform.HostGamepads;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.PcmDevice;
 import com.openggf.mods.code.IsolatedModLoader;
@@ -70,6 +71,10 @@ public final class WorkerHost implements ModExecutionHost, RomImageCatalogue.Pro
         if (window != null || config == null) throw new IllegalStateException();
         window = new WorkerWindow(platform, events, input, output, audio, config, storage.saves());
         return window;
+    }
+
+    @Override public HostGamepads gamepads() {
+        return () -> window == null ? List.of() : window.gamepads().pollDevices();
     }
 
     @Override public HostCapabilities capabilities() { return HostCapabilities.BASIC; }

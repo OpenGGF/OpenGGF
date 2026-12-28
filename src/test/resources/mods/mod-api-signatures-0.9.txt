@@ -1660,14 +1660,19 @@ CF-CONSTANT FIELD com.openggf.mods.run.RunHandle$StopView LEFT_PLATFORM I 80
 CF-CONSTANT FIELD com.openggf.mods.run.RunHandle$StopView RIGHT_PLATFORM I 208
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons A I 64
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons ACTIONS I 112
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons ALL_ACTIONS I 1904
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons B I 16
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons C I 32
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons DIRECTIONS I 15
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons DOWN I 2
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons EXTRA_ACTIONS I 1792
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons LEFT I 4
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons RIGHT I 8
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons START I 128
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons UP I 1
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons X I 256
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons Y I 512
+CF-CONSTANT FIELD com.openggf.mods.scene.SceneButtons Z I 1024
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneClipboard MAX_TEXT_LENGTH I 4096
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys A I 65
 CF-CONSTANT FIELD com.openggf.mods.scene.SceneKeys APOSTROPHE I 39
@@ -1916,6 +1921,7 @@ CONSTRUCTOR com.openggf.control.ActionReducer public  <init>(com.openggf.control
 CONSTRUCTOR com.openggf.control.GamepadStateSource$DeviceState public  <init>(int,java.lang.String,boolean,boolean[],float,float)
 CONSTRUCTOR com.openggf.control.GamepadStateSource$DeviceState public  <init>(int,java.lang.String,boolean,boolean[],float,float,float,float,float,float)
 CONSTRUCTOR com.openggf.control.InputBindings public  <init>(int,int,int,int,int,int,int,int,int,int,int,int,int,int,int,int,boolean,double,java.lang.String,java.lang.String,int,int,int)
+CONSTRUCTOR com.openggf.control.InputBindings public  <init>(int,int,int,int,int,int,int,int,int,int,int,int,int,int,int,int,int,int,int,int,int,int,boolean,double,java.lang.String,java.lang.String,int,int,int)
 CONSTRUCTOR com.openggf.control.InputHandler public  <init>()
 CONSTRUCTOR com.openggf.control.InputHandler public  <init>(java.util.function.Supplier<com.openggf.control.InputBindings>)
 CONSTRUCTOR com.openggf.control.InputHandler public  <init>(java.util.function.Supplier<com.openggf.control.InputBindings>,com.openggf.control.GamepadStateSource)
@@ -3149,6 +3155,9 @@ FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openg
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P1_A
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P1_B
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P1_C
+FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P1_X
+FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P1_Y
+FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P1_Z
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P2_A
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P2_B
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P2_C
@@ -3158,6 +3167,9 @@ FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openg
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P2_RIGHT
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P2_START
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P2_UP
+FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P2_X
+FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P2_Y
+FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration P2_Z
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration PAUSE_KEY
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration PLAYBACK_FAST_RATE_KEY
 FIELD com.openggf.configuration.SonicConfiguration public,static,final com.openggf.configuration.SonicConfiguration PLAYBACK_JUMP_BACK_KEY
@@ -3226,6 +3238,9 @@ FIELD com.openggf.control.ButtonPrompts$Button public,static,final com.openggf.c
 FIELD com.openggf.control.ButtonPrompts$Button public,static,final com.openggf.control.ButtonPrompts$Button C
 FIELD com.openggf.control.ButtonPrompts$Button public,static,final com.openggf.control.ButtonPrompts$Button REWIND
 FIELD com.openggf.control.ButtonPrompts$Button public,static,final com.openggf.control.ButtonPrompts$Button START
+FIELD com.openggf.control.ButtonPrompts$Button public,static,final com.openggf.control.ButtonPrompts$Button X
+FIELD com.openggf.control.ButtonPrompts$Button public,static,final com.openggf.control.ButtonPrompts$Button Y
+FIELD com.openggf.control.ButtonPrompts$Button public,static,final com.openggf.control.ButtonPrompts$Button Z
 FIELD com.openggf.control.PhysicalGamepad public,static,final int AXIS_LEFT_TRIGGER
 FIELD com.openggf.control.PhysicalGamepad public,static,final int AXIS_LEFT_X
 FIELD com.openggf.control.PhysicalGamepad public,static,final int AXIS_LEFT_Y
@@ -3254,6 +3269,9 @@ FIELD com.openggf.control.PhysicalInputEvent$Kind public,static,final com.opengg
 FIELD com.openggf.control.PlayerInputState$Action public,static,final com.openggf.control.PlayerInputState$Action A
 FIELD com.openggf.control.PlayerInputState$Action public,static,final com.openggf.control.PlayerInputState$Action B
 FIELD com.openggf.control.PlayerInputState$Action public,static,final com.openggf.control.PlayerInputState$Action C
+FIELD com.openggf.control.PlayerInputState$Action public,static,final com.openggf.control.PlayerInputState$Action X
+FIELD com.openggf.control.PlayerInputState$Action public,static,final com.openggf.control.PlayerInputState$Action Y
+FIELD com.openggf.control.PlayerInputState$Action public,static,final com.openggf.control.PlayerInputState$Action Z
 FIELD com.openggf.debug.DebugColor public,static,final com.openggf.debug.DebugColor BLACK
 FIELD com.openggf.debug.DebugColor public,static,final com.openggf.debug.DebugColor BLUE
 FIELD com.openggf.debug.DebugColor public,static,final com.openggf.debug.DebugColor CYAN
@@ -4410,14 +4428,19 @@ FIELD com.openggf.mods.scene.RomSpriteRequest$DplcLayout public,static,final com
 FIELD com.openggf.mods.scene.RomSpriteRequest$DplcLayout public,static,final com.openggf.mods.scene.RomSpriteRequest$DplcLayout PLAYER
 FIELD com.openggf.mods.scene.SceneButtons public,static,final int A
 FIELD com.openggf.mods.scene.SceneButtons public,static,final int ACTIONS
+FIELD com.openggf.mods.scene.SceneButtons public,static,final int ALL_ACTIONS
 FIELD com.openggf.mods.scene.SceneButtons public,static,final int B
 FIELD com.openggf.mods.scene.SceneButtons public,static,final int C
 FIELD com.openggf.mods.scene.SceneButtons public,static,final int DIRECTIONS
 FIELD com.openggf.mods.scene.SceneButtons public,static,final int DOWN
+FIELD com.openggf.mods.scene.SceneButtons public,static,final int EXTRA_ACTIONS
 FIELD com.openggf.mods.scene.SceneButtons public,static,final int LEFT
 FIELD com.openggf.mods.scene.SceneButtons public,static,final int RIGHT
 FIELD com.openggf.mods.scene.SceneButtons public,static,final int START
 FIELD com.openggf.mods.scene.SceneButtons public,static,final int UP
+FIELD com.openggf.mods.scene.SceneButtons public,static,final int X
+FIELD com.openggf.mods.scene.SceneButtons public,static,final int Y
+FIELD com.openggf.mods.scene.SceneButtons public,static,final int Z
 FIELD com.openggf.mods.scene.SceneClipboard public,static,final int MAX_TEXT_LENGTH
 FIELD com.openggf.mods.scene.SceneClipboard$Result public,static,final com.openggf.mods.scene.SceneClipboard$Result DENIED
 FIELD com.openggf.mods.scene.SceneClipboard$Result public,static,final com.openggf.mods.scene.SceneClipboard$Result PENDING
@@ -5959,6 +5982,9 @@ METHOD com.openggf.control.InputBindings public  int p1Left()
 METHOD com.openggf.control.InputBindings public  int p1Right()
 METHOD com.openggf.control.InputBindings public  int p1Start()
 METHOD com.openggf.control.InputBindings public  int p1Up()
+METHOD com.openggf.control.InputBindings public  int p1X()
+METHOD com.openggf.control.InputBindings public  int p1Y()
+METHOD com.openggf.control.InputBindings public  int p1Z()
 METHOD com.openggf.control.InputBindings public  int p2A()
 METHOD com.openggf.control.InputBindings public  int p2B()
 METHOD com.openggf.control.InputBindings public  int p2C()
@@ -5967,6 +5993,9 @@ METHOD com.openggf.control.InputBindings public  int p2Left()
 METHOD com.openggf.control.InputBindings public  int p2Right()
 METHOD com.openggf.control.InputBindings public  int p2Start()
 METHOD com.openggf.control.InputBindings public  int p2Up()
+METHOD com.openggf.control.InputBindings public  int p2X()
+METHOD com.openggf.control.InputBindings public  int p2Y()
+METHOD com.openggf.control.InputBindings public  int p2Z()
 METHOD com.openggf.control.InputBindings public  int rewindKey()
 METHOD com.openggf.control.InputBindings public  java.lang.String controllerPlayer1()
 METHOD com.openggf.control.InputBindings public  java.lang.String controllerPlayer2()
@@ -17322,6 +17351,9 @@ RECORD-COMPONENT com.openggf.control.InputBindings p1Left int
 RECORD-COMPONENT com.openggf.control.InputBindings p1Right int
 RECORD-COMPONENT com.openggf.control.InputBindings p1Start int
 RECORD-COMPONENT com.openggf.control.InputBindings p1Up int
+RECORD-COMPONENT com.openggf.control.InputBindings p1X int
+RECORD-COMPONENT com.openggf.control.InputBindings p1Y int
+RECORD-COMPONENT com.openggf.control.InputBindings p1Z int
 RECORD-COMPONENT com.openggf.control.InputBindings p2A int
 RECORD-COMPONENT com.openggf.control.InputBindings p2B int
 RECORD-COMPONENT com.openggf.control.InputBindings p2C int
@@ -17330,6 +17362,9 @@ RECORD-COMPONENT com.openggf.control.InputBindings p2Left int
 RECORD-COMPONENT com.openggf.control.InputBindings p2Right int
 RECORD-COMPONENT com.openggf.control.InputBindings p2Start int
 RECORD-COMPONENT com.openggf.control.InputBindings p2Up int
+RECORD-COMPONENT com.openggf.control.InputBindings p2X int
+RECORD-COMPONENT com.openggf.control.InputBindings p2Y int
+RECORD-COMPONENT com.openggf.control.InputBindings p2Z int
 RECORD-COMPONENT com.openggf.control.InputBindings rewindKey int
 RECORD-COMPONENT com.openggf.control.LogicalInputSnapshot anyActionPressed boolean
 RECORD-COMPONENT com.openggf.control.LogicalInputSnapshot debugAltDown boolean

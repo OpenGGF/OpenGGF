@@ -1,5 +1,6 @@
 package com.openggf.sprites.managers;
 
+import com.openggf.control.InputActionMasks;
 import com.openggf.level.LevelMotionOwners;
 
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL;
@@ -1194,8 +1195,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 							effectiveJump = (!controlLocked && jump) || forcedJump;
 							effectiveTest = !controlLocked && context.testButton();
 							recordedLogicalJumpPress = !controlLocked
-                                    && (actorInput != null ? actorInput.actionPressedMask()
-                                        : nativeSecondController ? input.p2ActionPressedMask() : input.p1ActionPressedMask()) != 0;
+                                    && InputActionMasks.hasNativeAction(actorInput != null ? actorInput.actionPressedMask()
+                                        : nativeSecondController ? input.p2ActionPressedMask() : input.p1ActionPressedMask());
 						} else {
 							effectiveRight = false;
 							effectiveLeft = false;

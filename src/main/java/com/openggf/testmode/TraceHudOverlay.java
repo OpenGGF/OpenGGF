@@ -5,6 +5,7 @@ import com.openggf.GameLoop;
 import com.openggf.TraceSessionLauncher;
 import com.openggf.debug.DebugColor;
 import com.openggf.debug.playback.PlaybackDebugManager;
+import com.openggf.debug.playback.RecordedInputSnapshots;
 import com.openggf.configuration.GlfwKeyNameResolver;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
@@ -12,7 +13,6 @@ import com.openggf.game.MenuChrome;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PixelFontTextRenderer;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.Severity;
 import com.openggf.trace.TraceHudModel;
 import com.openggf.trace.live.LiveTraceComparator;
@@ -207,11 +207,8 @@ public final class TraceHudOverlay implements TraceSessionOverlay {
         }
         add(lines, "Errors: " + model.errorCount() + "   Warnings: " + model.warningCount()
                 + "   Lag: " + model.laggedFrames(), columns, model.errorCount() > 0 ? T_RED : T_TEXT);
-        int action = model.recentActionMask(), input = model.recentInputMask();
-        String keys = "" + bit(action, 1, 'A') + bit(action, 2, 'B') + bit(action, 4, 'C')
-                + bit(input, AbstractPlayableSprite.INPUT_UP, 'U') + bit(input, AbstractPlayableSprite.INPUT_DOWN, 'D')
-                + bit(input, AbstractPlayableSprite.INPUT_LEFT, 'L') + bit(input, AbstractPlayableSprite.INPUT_RIGHT, 'R')
-                + (model.recentStartPressed() ? 'S' : '.');
+        String keys = RecordedInputSnapshots.describeButtons(
+                model.recentInputMask(), model.recentActionMask(), model.recentStartPressed());
         add(lines, "Input: " + keys, columns, T_GREEN);
         String notice = rewindStatusSupplier.get();
         if (notice != null && !notice.isBlank()) add(lines, notice, columns, T_CYAN);
@@ -288,10 +285,6 @@ public final class TraceHudOverlay implements TraceSessionOverlay {
     /** Supplies the transport cursor when the replay owns a bounded movie span. */
     public void setPlaybackStatusSupplier(Supplier<TracePlaybackStatus> supplier) {
         this.playbackStatusSupplier = supplier;
-    }
-
-    private static char bit(int mask, int flag, char letter) {
-        return (mask & flag) != 0 ? letter : '.';
     }
 
     static String configuredPauseKeyLabel() {

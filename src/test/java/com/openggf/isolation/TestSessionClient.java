@@ -2,17 +2,25 @@ package com.openggf.isolation;
 
 import com.openggf.InputBindingFactory;
 import com.openggf.ModManagerScreenHost.Pointer;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
+import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
+import com.openggf.control.PlayerInputState;
+import com.openggf.isolation.multiplayer.LogicalControllerMask;
 import com.openggf.mods.scene.SceneKeys;
 import com.openggf.platform.HostWindow;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -34,6 +42,55 @@ import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_Y;
 @Timeout(12)
 class TestSessionClient {
     @TempDir Path root;
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void workerKeepsPadsIndependentAndDeliversStartOnce(boolean startBound) throws Exception {
+        var config = SonicConfigurationService.createStandalone(root);
+        if (!startBound) config.setSessionOverride(SonicConfiguration.START, -1);
+        var dispatch = new SessionInput.Dispatch(config);
+        var worker = new InputHandler(InputBindingFactory.supplier(config), () -> dispatch.pollDevices().stream()
+                .map(p -> GamepadStateSource.DeviceState.connected(p.id(), p.name(), p.buttons(), p.axes())).toList());
+        var events = new HostWindow.Events() {
+            @Override public void key(int key, int action, int modifiers) {
+                assertEquals(SceneKeys.ENTER, key, "Only the worker's Start shortcut is a key");
+                worker.handleKeyEvent(key, action);
+            }
+        };
+        var first = PlayerInputState.of(8, 0, InputActionMasks.ACTION_X, InputActionMasks.ACTION_Z, false, false);
+        var second = PlayerInputState.of(0, 0, InputActionMasks.ACTION_B | InputActionMasks.ACTION_Y,
+                InputActionMasks.ACTION_C, true, false);
+        var input = SessionInput.NONE.paired(SessionInput.mask(first), SessionInput.mask(second));
+        var bytes = new ByteArrayOutputStream();
+        input.write(new DataOutputStream(bytes));
+        var received = SessionInput.read(new DataInputStream(new ByteArrayInputStream(bytes.toByteArray())));
+        assertEquals(input, received);
+        dispatch.deliver(events, received);
+        worker.refreshLogicalSnapshot();
+        var p1 = worker.logical().player1();
+        var p2 = worker.logical().player2();
+        assertEquals(InputActionMasks.ACTION_X | InputActionMasks.ACTION_Z, p1.actionPressedMask());
+        assertEquals(8, p1.heldMask());
+        assertFalse(p1.startHeld());
+        assertEquals(InputActionMasks.ACTION_B | InputActionMasks.ACTION_C | InputActionMasks.ACTION_Y, p2.actionPressedMask());
+        assertTrue(p2.startPressed());
+        worker.update();
+        // Older scenes read Enter to confirm and use pad Start for a separate action.
+        dispatch.deliver(events, SessionInput.NONE.paired(LogicalControllerMask.START | LogicalControllerMask.BUTTON_X, 0));
+        worker.refreshLogicalSnapshot();
+        assertTrue(worker.logical().player1().startPressed());
+        assertTrue(worker.logical().player1().actionHeld(PlayerInputState.Action.X));
+        assertEquals(startBound, worker.isKeyPressed(SceneKeys.ENTER));
+        assertEquals(!startBound, InputHandlerInternalAccess.player1WithoutKeyboard(worker).startPressed());
+        assertFalse(worker.logical().player2().startHeld());
+        worker.update();
+        dispatch.deliver(events, SessionInput.NONE);
+        worker.refreshLogicalSnapshot();
+        assertFalse(worker.isKeyDown(SceneKeys.ENTER));
+        assertEquals(PlayerInputState.neutral(), worker.logical().player1());
+        assertEquals(PlayerInputState.neutral(), worker.logical().player2());
+        assertThrows(IllegalArgumentException.class, () -> SessionInput.NONE.paired(0x800, 0));
+    }
 
     @Test void detailsReachesTheWorkerMenuWithoutEnablingTypingOrSendingGameplayKeys() throws Exception {
         var player = new InputHandler();

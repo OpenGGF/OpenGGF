@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.mutators;
 
+import com.openggf.control.InputActionMasks;
 import com.openggf.LevelFrameContext;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.game.CheckpointState;
@@ -198,7 +199,7 @@ public final class NativeMutatorRuntime implements WorldSessionPolicyState,
             } else if (policy instanceof ProjectileRulePolicy projectile
                     && projectile.kind() == ProjectileRulePolicy.Kind.PLAYER_FIRE) {
                 clocks.merge(entry.activationId(),1,Integer::sum);
-                if (input.player1().actionPressedMask() != 0) firePlayerShot(entry, player);
+                if (InputActionMasks.hasNativeAction(input.player1().actionPressedMask())) firePlayerShot(entry, player);
             }
         }
         prepareEncounterPalettes();

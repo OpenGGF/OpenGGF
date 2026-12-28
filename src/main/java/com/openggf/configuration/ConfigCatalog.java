@@ -160,6 +160,9 @@ public final class ConfigCatalog {
         put(P1_A, of("input.player1", "a", KEY, "Player 1: action button A"));
         put(P1_B, of("input.player1", "b", KEY, "Player 1: action button B"));
         put(P1_C, of("input.player1", "c", KEY, "Player 1: action button C"));
+        put(P1_X, of("input.player1", "x", KEY, "Player 1: action button X"));
+        put(P1_Y, of("input.player1", "y", KEY, "Player 1: action button Y"));
+        put(P1_Z, of("input.player1", "z", KEY, "Player 1: action button Z"));
         put(JUMP, derived(KEY,
                 "Deprecated flat-key compatibility alias for Player 1 action button A"));
         put(START, of("input.player1", "start", KEY,
@@ -171,6 +174,9 @@ public final class ConfigCatalog {
         put(P2_A, of("input.player2", "a", KEY, "Player 2: action button A"));
         put(P2_B, of("input.player2", "b", KEY, "Player 2: action button B"));
         put(P2_C, of("input.player2", "c", KEY, "Player 2: action button C"));
+        put(P2_X, of("input.player2", "x", KEY, "Player 2: action button X"));
+        put(P2_Y, of("input.player2", "y", KEY, "Player 2: action button Y"));
+        put(P2_Z, of("input.player2", "z", KEY, "Player 2: action button Z"));
         put(P2_JUMP, derived(KEY,
                 "Deprecated flat-key compatibility alias for Player 2 action button A"));
         put(P2_START, of("input.player2", "start", KEY, "Player 2: start"));

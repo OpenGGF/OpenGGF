@@ -316,9 +316,33 @@
   "@settings.key.p1_c.label": {
     "description": "Settings label for stable configuration key P1_C (input.player1.c)."
   },
+  "settings.key.p1_x.label": "Player 1 X",
+  "@settings.key.p1_x.label": {
+    "description": "Settings label for stable configuration key P1_X (input.player1.x)."
+  },
+  "settings.key.p1_y.label": "Player 1 Y",
+  "@settings.key.p1_y.label": {
+    "description": "Settings label for stable configuration key P1_Y (input.player1.y)."
+  },
+  "settings.key.p1_z.label": "Player 1 Z",
+  "@settings.key.p1_z.label": {
+    "description": "Settings label for stable configuration key P1_Z (input.player1.z)."
+  },
   "settings.key.p1_c.help": "Player 1: action button C",
   "@settings.key.p1_c.help": {
     "description": "Settings help for stable configuration key P1_C. Technical YAML documentation remains separate."
+  },
+  "settings.key.p1_x.help": "Player 1: action button X",
+  "@settings.key.p1_x.help": {
+    "description": "Settings help for stable configuration key P1_X. Technical YAML documentation remains separate."
+  },
+  "settings.key.p1_y.help": "Player 1: action button Y",
+  "@settings.key.p1_y.help": {
+    "description": "Settings help for stable configuration key P1_Y. Technical YAML documentation remains separate."
+  },
+  "settings.key.p1_z.help": "Player 1: action button Z",
+  "@settings.key.p1_z.help": {
+    "description": "Settings help for stable configuration key P1_Z. Technical YAML documentation remains separate."
   },
   "settings.key.start.label": "Player 1 Start",
   "@settings.key.start.label": {
@@ -380,9 +404,33 @@
   "@settings.key.p2_c.label": {
     "description": "Settings label for stable configuration key P2_C (input.player2.c)."
   },
+  "settings.key.p2_x.label": "Player 2 X",
+  "@settings.key.p2_x.label": {
+    "description": "Settings label for stable configuration key P2_X (input.player2.x)."
+  },
+  "settings.key.p2_y.label": "Player 2 Y",
+  "@settings.key.p2_y.label": {
+    "description": "Settings label for stable configuration key P2_Y (input.player2.y)."
+  },
+  "settings.key.p2_z.label": "Player 2 Z",
+  "@settings.key.p2_z.label": {
+    "description": "Settings label for stable configuration key P2_Z (input.player2.z)."
+  },
   "settings.key.p2_c.help": "Player 2: action button C",
   "@settings.key.p2_c.help": {
     "description": "Settings help for stable configuration key P2_C. Technical YAML documentation remains separate."
+  },
+  "settings.key.p2_x.help": "Player 2: action button X",
+  "@settings.key.p2_x.help": {
+    "description": "Settings help for stable configuration key P2_X. Technical YAML documentation remains separate."
+  },
+  "settings.key.p2_y.help": "Player 2: action button Y",
+  "@settings.key.p2_y.help": {
+    "description": "Settings help for stable configuration key P2_Y. Technical YAML documentation remains separate."
+  },
+  "settings.key.p2_z.help": "Player 2: action button Z",
+  "@settings.key.p2_z.help": {
+    "description": "Settings help for stable configuration key P2_Z. Technical YAML documentation remains separate."
   },
   "settings.key.p2_start.label": "Player 2 Start",
   "@settings.key.p2_start.label": {
@@ -2512,6 +2560,18 @@
   "settings.button.c": "C",
   "@settings.button.c": {
     "description": "OpenGGF host UI: settings.button.c. Preserve the complete message and its named arguments."
+  },
+  "settings.button.x": "X",
+  "@settings.button.x": {
+    "description": "OpenGGF host UI: settings.button.x. Preserve the complete message and its named arguments."
+  },
+  "settings.button.y": "Y",
+  "@settings.button.y": {
+    "description": "OpenGGF host UI: settings.button.y. Preserve the complete message and its named arguments."
+  },
+  "settings.button.z": "Z",
+  "@settings.button.z": {
+    "description": "OpenGGF host UI: settings.button.z. Preserve the complete message and its named arguments."
   },
   "settings.button.start": "Start",
   "@settings.button.start": {

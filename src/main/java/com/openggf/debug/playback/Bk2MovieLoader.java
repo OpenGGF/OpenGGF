@@ -1,5 +1,6 @@
 package com.openggf.debug.playback;
 
+import com.openggf.control.InputActionMasks;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.io.IOException;
@@ -244,10 +245,13 @@ public final class Bk2MovieLoader {
         if (bindings == null || bindings.bindings().isEmpty()) {
             return ParsedLane.EMPTY;
         }
-        boolean a = isPressed(bindings.bindings().get(Button.A), fields);
-        boolean b = isPressed(bindings.bindings().get(Button.B), fields);
-        boolean c = isPressed(bindings.bindings().get(Button.C), fields);
-        int actionMask = (a ? 0x01 : 0) | (b ? 0x02 : 0) | (c ? 0x04 : 0);
+        int actionMask = 0;
+        if (isPressed(bindings.bindings().get(Button.A), fields)) actionMask |= InputActionMasks.ACTION_A;
+        if (isPressed(bindings.bindings().get(Button.B), fields)) actionMask |= InputActionMasks.ACTION_B;
+        if (isPressed(bindings.bindings().get(Button.C), fields)) actionMask |= InputActionMasks.ACTION_C;
+        if (isPressed(bindings.bindings().get(Button.X), fields)) actionMask |= InputActionMasks.ACTION_X;
+        if (isPressed(bindings.bindings().get(Button.Y), fields)) actionMask |= InputActionMasks.ACTION_Y;
+        if (isPressed(bindings.bindings().get(Button.Z), fields)) actionMask |= InputActionMasks.ACTION_Z;
 
         int mask = 0;
         if (isPressed(bindings.bindings().get(Button.UP), fields)) {
@@ -262,11 +266,8 @@ public final class Bk2MovieLoader {
         if (isPressed(bindings.bindings().get(Button.RIGHT), fields)) {
             mask |= AbstractPlayableSprite.INPUT_RIGHT;
         }
-        if (a || b || c) {
-            mask |= AbstractPlayableSprite.INPUT_JUMP;
-        }
         boolean startPressed = isPressed(bindings.bindings().get(Button.START), fields);
-        return new ParsedLane(mask, actionMask, startPressed);
+        return new ParsedLane(RecordedInputSnapshots.gameplayMask(mask, actionMask), actionMask, startPressed);
     }
 
     private static FrameBindings resolveBindings(List<String> logKeyFields, List<String> firstFrameFields, Lane lane) {
@@ -427,6 +428,9 @@ public final class Bk2MovieLoader {
             case "a" -> map.putIfAbsent(Button.A, binding);
             case "b" -> map.putIfAbsent(Button.B, binding);
             case "c" -> map.putIfAbsent(Button.C, binding);
+            case "x" -> map.putIfAbsent(Button.X, binding);
+            case "y" -> map.putIfAbsent(Button.Y, binding);
+            case "z" -> map.putIfAbsent(Button.Z, binding);
             case "start" -> map.putIfAbsent(Button.START, binding);
             default -> {
                 // Not a recognised Genesis-pad button leaf; ignore.
@@ -443,6 +447,9 @@ public final class Bk2MovieLoader {
         putCharBindingIfFound(map, Button.A, fieldIndex, groupedToken.indexOf('A'));
         putCharBindingIfFound(map, Button.B, fieldIndex, groupedToken.indexOf('B'));
         putCharBindingIfFound(map, Button.C, fieldIndex, groupedToken.indexOf('C'));
+        putCharBindingIfFound(map, Button.X, fieldIndex, groupedToken.indexOf('X'));
+        putCharBindingIfFound(map, Button.Y, fieldIndex, groupedToken.indexOf('Y'));
+        putCharBindingIfFound(map, Button.Z, fieldIndex, groupedToken.indexOf('Z'));
     }
 
     private static void putCharBindingIfFound(EnumMap<Button, FieldBinding> map, Button button, int fieldIndex,
@@ -503,7 +510,7 @@ public final class Bk2MovieLoader {
     }
 
     private enum Button {
-        UP, DOWN, LEFT, RIGHT, START, A, B, C
+        UP, DOWN, LEFT, RIGHT, START, A, B, C, X, Y, Z
     }
 
     /** Which controller-lane to resolve bindings for. */

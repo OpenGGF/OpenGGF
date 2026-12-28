@@ -190,10 +190,10 @@ enters a slot from outside them starts a fresh countdown with full air, as a
 water entry does; this applies to Sonic 1's single slot and to the third member
 of a Sonic 2 or Sonic 3&K team, which has no native countdown.
 
-Switching is refused for trace replay and recording, demos, Competition, Time
-Attack and bonus or special stages. Presses are physical controls outside the
-recorded Genesis input rows; the rewind tape logs them by sprite frame so a
-replayed frame applies the same press. See the
+Switching is off during recording, movie playback, trace replay, demos,
+Competition, Time Attack and bonus or special stages. Input rows carry X and Z.
+Live rewind also logs the resolved switch by sprite frame so it can reproduce
+the keyboard shortcuts and simultaneous presses that cancel each other. See the
 [player guide](../guide/playing/controls.md#heroes-mode).
 
 ## TAS hardware-level limits

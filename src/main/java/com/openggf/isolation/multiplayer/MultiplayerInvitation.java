@@ -19,7 +19,7 @@ public final class MultiplayerInvitation {
     public static final int PROTOCOL_VERSION = WireProtocol.PROTOCOL_VERSION;
     public static final int SESSION_ID_BYTES = WireProtocol.SESSION_ID_BYTES;
     public static final int SHARED_KEY_BYTES = MultiplayerCrypto.KEY_BYTES;
-    public static final String TOKEN_PREFIX = "ogmp1.";
+    public static final String TOKEN_PREFIX = "ogmp" + PROTOCOL_VERSION + ".";
 
     private static final int MAX_HOST_LENGTH = 253;
     private static final int FIXED_HEADER_BYTES =
@@ -81,7 +81,7 @@ public final class MultiplayerInvitation {
                 expiresAt);
     }
 
-    /** Parses an out-of-band {@code ogmp1.<base64url>} invitation token. */
+    /** Parses an out-of-band {@code ogmp2.<base64url>} invitation token. */
     public static MultiplayerInvitation parseToken(String token) {
         Objects.requireNonNull(token, "token");
         String trimmed = token.trim();

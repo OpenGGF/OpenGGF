@@ -3,6 +3,7 @@ package com.openggf.trace.replay;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.debug.playback.RecordedInputSnapshots;
 import com.openggf.game.GameDataSource;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
@@ -13,7 +14,6 @@ import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.media.CdHostedMedia;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.TraceData;
 import com.openggf.trace.TraceFiles;
 import com.openggf.trace.TraceExecutionPhase;
@@ -77,7 +77,7 @@ public final class CdStageReplaySession {
             throw new IOException("BK2 does not contain the recorded row span at offset " + offset);
         }
         for (int row = 0; row < trace.frameCount(); row++) {
-            validateInput(row, trace.getFrame(row), inputMask(movie.getFrame(offset + row)));
+            validateInput(row, trace.getFrame(row), RecordedInputSnapshots.player1GameplayMask(movie.getFrame(offset + row)));
         }
         return new CdStageReplaySession(trace, stage, movie, timing);
     }
@@ -191,10 +191,6 @@ public final class CdStageReplaySession {
             case MAIN_LOOP -> mainLoop.getAsInt();
         };
         return commitRow(row, input);
-    }
-
-    private static int inputMask(Bk2FrameInput input) {
-        return input.p1InputMask() | (input.p1ActionMask() != 0 ? AbstractPlayableSprite.INPUT_JUMP : 0);
     }
 
     private static void validateInput(int row, TraceFrame raw, int input) {

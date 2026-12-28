@@ -23,6 +23,10 @@ public final class UserRecordingWriter {
             "#P1 Up|P1 Down|P1 Left|P1 Right|P1 Start|P1 A|P1 B|P1 C|"
                     + "#P2 Up|P2 Down|P2 Left|P2 Right|P2 Start|P2 A|P2 B|P2 C|";
 
+    private static final String SIX_BUTTON_LOG_KEY =
+            "#P1 Up|P1 Down|P1 Left|P1 Right|P1 Start|P1 A|P1 B|P1 C|P1 X|P1 Y|P1 Z|"
+                    + "#P2 Up|P2 Down|P2 Left|P2 Right|P2 Start|P2 A|P2 B|P2 C|P2 X|P2 Y|P2 Z|";
+
     private static final ObjectMapper SIDECAR_MAPPER = EngineMappers.json();
 
     private UserRecordingWriter() {
@@ -86,7 +90,7 @@ public final class UserRecordingWriter {
     private static void validateActionMask(String fieldName, int frame, int actionMask) {
         if ((actionMask & ~InputActionMasks.ACTION_ALL) != 0) {
             throw new IllegalArgumentException(fieldName + " at frame " + frame
-                    + " has bits outside supported A/B/C action mask 0x"
+                    + " has bits outside supported six-button action mask 0x"
                     + Integer.toHexString(InputActionMasks.ACTION_ALL));
         }
     }
@@ -131,12 +135,15 @@ public final class UserRecordingWriter {
     private static String inputLog(List<RecordedFrameInput> inputs) {
         StringBuilder builder = new StringBuilder();
         builder.append("[Input]\n");
-        builder.append("LogKey:").append(LOG_KEY).append('\n');
+        // Keep the original byte-for-byte log layout unless a row needs the extra columns.
+        boolean six = inputs.stream().anyMatch(row ->
+                ((row.p1ActionMask() | row.p2ActionMask()) & InputActionMasks.ACTION_XYZ) != 0);
+        builder.append("LogKey:").append(six ? SIX_BUTTON_LOG_KEY : LOG_KEY).append('\n');
         for (RecordedFrameInput input : inputs) {
             builder.append('|')
-                    .append(controllerField(input.p1InputMask(), input.p1ActionMask(), input.p1Start()))
+                    .append(controllerField(input.p1InputMask(), input.p1ActionMask(), input.p1Start(), six))
                     .append('|')
-                    .append(controllerField(input.p2InputMask(), input.p2ActionMask(), input.p2Start()))
+                    .append(controllerField(input.p2InputMask(), input.p2ActionMask(), input.p2Start(), six))
                     .append('|')
                     .append('\n');
         }
@@ -144,8 +151,8 @@ public final class UserRecordingWriter {
         return builder.toString();
     }
 
-    private static String controllerField(int inputMask, int actionMask, boolean start) {
-        char[] field = "........".toCharArray();
+    private static String controllerField(int inputMask, int actionMask, boolean start, boolean six) {
+        char[] field = (six ? "..........." : "........").toCharArray();
         if ((inputMask & AbstractPlayableSprite.INPUT_UP) != 0) {
             field[0] = 'U';
         }
@@ -161,9 +168,9 @@ public final class UserRecordingWriter {
         if (start) {
             field[4] = 'S';
         }
-        boolean hasExplicitAction = (actionMask & InputActionMasks.ACTION_ALL) != 0;
+        boolean hasExplicitJump = InputActionMasks.hasNativeAction(actionMask);
         if ((actionMask & InputActionMasks.ACTION_A) != 0
-                || (!hasExplicitAction && (inputMask & AbstractPlayableSprite.INPUT_JUMP) != 0)) {
+                || (!hasExplicitJump && (inputMask & AbstractPlayableSprite.INPUT_JUMP) != 0)) {
             field[5] = 'A';
         }
         if ((actionMask & InputActionMasks.ACTION_B) != 0) {
@@ -171,6 +178,11 @@ public final class UserRecordingWriter {
         }
         if ((actionMask & InputActionMasks.ACTION_C) != 0) {
             field[7] = 'C';
+        }
+        if (six) {
+            if ((actionMask & InputActionMasks.ACTION_X) != 0) field[8] = 'X';
+            if ((actionMask & InputActionMasks.ACTION_Y) != 0) field[9] = 'Y';
+            if ((actionMask & InputActionMasks.ACTION_Z) != 0) field[10] = 'Z';
         }
         return new String(field);
     }

@@ -6,6 +6,7 @@ import com.openggf.level.objects.TouchResponseProvider;
 import java.util.List;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.route.InputScriptCompiler;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -173,17 +174,7 @@ public final class DezFinalRouteAuthorTool {
     private static String scriptButtons(Bk2FrameInput input) {
         if(input.p2InputMask()!=0 || input.p2ActionMask()!=0 || input.p2StartPressed())
             throw new IllegalArgumentException("Incoming route must be solo P1 input");
-        var buttons=new java.util.ArrayList<String>();
-        int mask=input.p1InputMask();
-        if((mask&1)!=0) buttons.add("U");
-        if((mask&2)!=0) buttons.add("D");
-        if((mask&4)!=0) buttons.add("L");
-        if((mask&8)!=0) buttons.add("R");
-        if((input.p1ActionMask()&1)!=0) buttons.add("A");
-        if((input.p1ActionMask()&2)!=0) buttons.add("B");
-        if((input.p1ActionMask()&4)!=0) buttons.add("C");
-        if(input.p1StartPressed()) buttons.add("S");
-        return buttons.isEmpty()?"-":String.join("+",buttons);
+        return InputScriptCompiler.describeLane(input.p1InputMask(), input.p1ActionMask(), input.p1StartPressed());
     }
 
     private static List<ObjectInstance> objects(String type) {

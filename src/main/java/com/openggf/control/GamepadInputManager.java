@@ -1,5 +1,6 @@
 package com.openggf.control;
 
+import com.openggf.platform.HostGamepads;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.ArrayList;
@@ -10,6 +11,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.Objects;
 
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_AXIS_LEFT_TRIGGER;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_A;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_B;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_BACK;
@@ -19,6 +22,7 @@ import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_DPAD_RIGHT;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_DPAD_UP;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_THUMB;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_START;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_X;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_Y;
@@ -36,10 +40,6 @@ public class GamepadInputManager {
     private boolean backButtonPressed;
     private boolean previousFrameStepButtonHeld;
     private boolean frameStepTogglePressed;
-    private boolean previousLeftTriggerHeld;
-    private boolean leftTriggerPressed;
-    private boolean previousRightTriggerHeld;
-    private boolean rightTriggerPressed;
     // Presentation history is per physical device, independent of gameplay mappings
     // and replay overrides. Connecting a pad establishes a baseline, not an action.
     private final Map<Integer, Long> presentationHeld = new HashMap<>();
@@ -63,9 +63,13 @@ public class GamepadInputManager {
     static final int ACTION_A_BUTTON = GLFW_GAMEPAD_BUTTON_X;
     static final int ACTION_B_BUTTON = GLFW_GAMEPAD_BUTTON_A;
     static final int ACTION_C_BUTTON = GLFW_GAMEPAD_BUTTON_B;
+    // The triggers keep their Heroes directions. North and the bumpers retain their host shortcuts.
+    static final int ACTION_X_AXIS = GLFW_GAMEPAD_AXIS_LEFT_TRIGGER;
+    static final int ACTION_Y_BUTTON = GLFW_GAMEPAD_BUTTON_RIGHT_THUMB;
+    static final int ACTION_Z_AXIS = GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER;
     static final int START_BUTTON = GLFW_GAMEPAD_BUTTON_START;
     static final int REWIND_BUTTON = GLFW_GAMEPAD_BUTTON_LEFT_BUMPER;
-    /** Trigger axes rest at -1; past this they count as pulled (Heroes-mode switch). */
+    /** Trigger axes rest at -1; past this they count as pulled. */
     static final float TRIGGER_PULLED = 0.5f;
 
     ControllerPromptStyle presentationStyle() { return presentationStyle; }
@@ -84,21 +88,17 @@ public class GamepadInputManager {
     // Physical observation and prompt-family history are deliberately independent.
     record LogicalHistory(PlayerInputState p1, PlayerInputState p2,
                           boolean debugHeld, boolean debugPressed, boolean rewind,
-                          boolean backHeld, boolean backPressed, boolean stepHeld, boolean stepPressed,
-                          boolean leftTriggerHeld, boolean leftTriggerPressed,
-                          boolean rightTriggerHeld, boolean rightTriggerPressed) {
+                          boolean backHeld, boolean backPressed, boolean stepHeld, boolean stepPressed) {
         LogicalHistory withPlayerStatesFrom(LogicalHistory observed) {
             return new LogicalHistory(observed.p1, observed.p2, debugHeld, debugPressed, rewind,
-                    backHeld, backPressed, stepHeld, stepPressed,
-                    leftTriggerHeld, leftTriggerPressed, rightTriggerHeld, rightTriggerPressed);
+                    backHeld, backPressed, stepHeld, stepPressed);
         }
     }
 
     LogicalHistory logicalHistory() {
         return new LogicalHistory(previousP1, previousP2,
                 previousDebugModeButtonHeld, debugModeTogglePressed, rewindHeld,
-                previousBackButtonHeld, backButtonPressed, previousFrameStepButtonHeld, frameStepTogglePressed,
-                previousLeftTriggerHeld, leftTriggerPressed, previousRightTriggerHeld, rightTriggerPressed);
+                previousBackButtonHeld, backButtonPressed, previousFrameStepButtonHeld, frameStepTogglePressed);
     }
 
     void restoreLogicalHistory(LogicalHistory history) {
@@ -107,8 +107,6 @@ public class GamepadInputManager {
         rewindHeld = history.rewind();
         previousBackButtonHeld = history.backHeld(); backButtonPressed = history.backPressed();
         previousFrameStepButtonHeld = history.stepHeld(); frameStepTogglePressed = history.stepPressed();
-        previousLeftTriggerHeld = history.leftTriggerHeld(); leftTriggerPressed = history.leftTriggerPressed();
-        previousRightTriggerHeld = history.rightTriggerHeld(); rightTriggerPressed = history.rightTriggerPressed();
     }
 
     public LogicalInputSnapshot poll(InputBindings bindings) {
@@ -155,13 +153,6 @@ public class GamepadInputManager {
         frameStepTogglePressed = frameStepButtonHeld && !previousFrameStepButtonHeld;
         previousFrameStepButtonHeld = frameStepButtonHeld;
 
-        boolean leftTriggerHeld = primary != null && primary.leftTrigger() > TRIGGER_PULLED;
-        leftTriggerPressed = leftTriggerHeld && !previousLeftTriggerHeld;
-        previousLeftTriggerHeld = leftTriggerHeld;
-        boolean rightTriggerHeld = primary != null && primary.rightTrigger() > TRIGGER_PULLED;
-        rightTriggerPressed = rightTriggerHeld && !previousRightTriggerHeld;
-        previousRightTriggerHeld = rightTriggerHeld;
-
         return LogicalInputSnapshot.ofPlayers(p1, p2);
     }
 
@@ -198,19 +189,6 @@ public class GamepadInputManager {
      */
     public boolean isFrameStepTogglePressed() {
         return frameStepTogglePressed;
-    }
-
-    /**
-     * Edge-triggered: true only on the frame the primary pad's left trigger (LT/L2) is
-     * pulled past {@link #TRIGGER_PULLED}. Heroes mode hands control to the previous member.
-     */
-    public boolean isLeftTriggerPressed() {
-        return leftTriggerPressed;
-    }
-
-    /** Edge-triggered right trigger (RT/R2): Heroes mode hands control to the next member. */
-    public boolean isRightTriggerPressed() {
-        return rightTriggerPressed;
     }
 
     boolean hasPresentationPress() {
@@ -252,6 +230,8 @@ public class GamepadInputManager {
             if (ly > ((prevBits & (1L << 33)) != 0 ? deadzone * 0.5 : deadzone)) held |= 1L << 33;
             if (-lx > ((prevBits & (1L << 34)) != 0 ? deadzone * 0.5 : deadzone)) held |= 1L << 34;
             if (lx > ((prevBits & (1L << 35)) != 0 ? deadzone * 0.5 : deadzone)) held |= 1L << 35;
+            if (device.leftTrigger() > TRIGGER_PULLED) held |= 1L << 36;
+            if (device.rightTrigger() > TRIGGER_PULLED) held |= 1L << 37;
             if ((previous != null && (held & ~previous) != 0)
                     || (stateSource instanceof TouchControls && previous == null && held != 0)) {
                 presentationPress = true;
@@ -266,7 +246,8 @@ public class GamepadInputManager {
     }
 
     private void assign(int player, GamepadStateSource.DeviceState device, boolean primary) {
-        playerStyles[player] = ControllerPromptStyle.forName(device.name());
+        playerStyles[player] = device.joystickId() == TouchControls.DEVICE_ID
+                ? ControllerPromptStyle.TOUCH : ControllerPromptStyle.forName(device.name());
         playerPrimary[player] = primary;
     }
 
@@ -393,6 +374,24 @@ public class GamepadInputManager {
         return mask;
     }
 
+    /** Recreate a standard pad from a worker's logical controls, independent of its keyboard bindings. */
+    public static HostGamepads.Sample virtualPad(int id, int directions, int actions, boolean start) {
+        boolean[] buttons = new boolean[WindowInputCodes.GAMEPAD_BUTTON_LAST + 1];
+        buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP] = (directions & AbstractPlayableSprite.INPUT_UP) != 0;
+        buttons[GLFW_GAMEPAD_BUTTON_DPAD_DOWN] = (directions & AbstractPlayableSprite.INPUT_DOWN) != 0;
+        buttons[GLFW_GAMEPAD_BUTTON_DPAD_LEFT] = (directions & AbstractPlayableSprite.INPUT_LEFT) != 0;
+        buttons[GLFW_GAMEPAD_BUTTON_DPAD_RIGHT] = (directions & AbstractPlayableSprite.INPUT_RIGHT) != 0;
+        buttons[ACTION_A_BUTTON] = (actions & InputActionMasks.ACTION_A) != 0;
+        buttons[ACTION_B_BUTTON] = (actions & InputActionMasks.ACTION_B) != 0;
+        buttons[ACTION_C_BUTTON] = (actions & InputActionMasks.ACTION_C) != 0;
+        buttons[ACTION_Y_BUTTON] = (actions & InputActionMasks.ACTION_Y) != 0;
+        buttons[START_BUTTON] = start;
+        float[] axes = new float[6];
+        axes[ACTION_X_AXIS] = (actions & InputActionMasks.ACTION_X) != 0 ? 1 : -1;
+        axes[ACTION_Z_AXIS] = (actions & InputActionMasks.ACTION_Z) != 0 ? 1 : -1;
+        return new HostGamepads.Sample(id, "Player " + (id + 1), buttons, axes);
+    }
+
     private int actionMask(GamepadStateSource.DeviceState device) {
         int mask = 0;
         if (device.buttonDown(ACTION_A_BUTTON)) {
@@ -404,6 +403,9 @@ public class GamepadInputManager {
         if (device.buttonDown(ACTION_C_BUTTON)) {
             mask |= InputActionMasks.ACTION_C;
         }
+        if (device.leftTrigger() > TRIGGER_PULLED) mask |= InputActionMasks.ACTION_X;
+        if (device.buttonDown(ACTION_Y_BUTTON)) mask |= InputActionMasks.ACTION_Y;
+        if (device.rightTrigger() > TRIGGER_PULLED) mask |= InputActionMasks.ACTION_Z;
         return mask;
     }
 
@@ -425,9 +427,5 @@ public class GamepadInputManager {
         backButtonPressed = false;
         previousFrameStepButtonHeld = false;
         frameStepTogglePressed = false;
-        previousLeftTriggerHeld = false;
-        leftTriggerPressed = false;
-        previousRightTriggerHeld = false;
-        rightTriggerPressed = false;
     }
 }

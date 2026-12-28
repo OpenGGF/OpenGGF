@@ -960,6 +960,9 @@ public class SonicConfigurationService {
 		putDefaultKey(SonicConfiguration.P1_A, GLFW_KEY_SPACE);
 		putDefault(SonicConfiguration.P1_B, "");
 		putDefault(SonicConfiguration.P1_C, "");
+		putDefault(SonicConfiguration.P1_X, "");
+		putDefault(SonicConfiguration.P1_Y, "");
+		putDefault(SonicConfiguration.P1_Z, "");
 		putDefaultKey(SonicConfiguration.START, GLFW_KEY_ENTER);
 		putDefaultKey(SonicConfiguration.P2_UP, GLFW_KEY_I);
 		putDefaultKey(SonicConfiguration.P2_DOWN, GLFW_KEY_K);
@@ -968,6 +971,9 @@ public class SonicConfigurationService {
 		putDefaultKey(SonicConfiguration.P2_A, GLFW_KEY_RIGHT_SHIFT);
 		putDefault(SonicConfiguration.P2_B, "");
 		putDefault(SonicConfiguration.P2_C, "");
+		putDefault(SonicConfiguration.P2_X, "");
+		putDefault(SonicConfiguration.P2_Y, "");
+		putDefault(SonicConfiguration.P2_Z, "");
 		putDefaultKey(SonicConfiguration.P2_START, GLFW_KEY_BACKSPACE);
 		putDefault(SonicConfiguration.CONTROLLER_ENABLED, true);
 		putDefault(SonicConfiguration.CONTROLLER_DEADZONE, 0.35);

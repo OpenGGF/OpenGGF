@@ -1,18 +1,17 @@
 package com.openggf.debug.playback;
 
+import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameMode;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.function.BooleanSupplier;
@@ -33,9 +32,7 @@ public final class PlaybackDebugManager {
     private PlaybackTimelineController timeline;
     private boolean enabled;
     private String statusMessage = "Playback disabled";
-    private int lastAppliedMask;
-    private boolean lastAppliedStart;
-    private int previousActionMask;
+    private Bk2FrameInput lastAppliedFrame;
     private boolean startPressedBeforePoll;
     private int pendingP1ActionPressMask;
     private boolean currentForcedStartPress;
@@ -220,22 +217,20 @@ public final class PlaybackDebugManager {
 
     public synchronized int getCurrentForcedInputMask() {
         getCurrentLogicalInputSnapshot();
-        return lastAppliedMask;
+        return lastAppliedFrame == null ? 0 : lastAppliedFrame.p1InputMask();
     }
 
-    /** Returns the selected BK2 row as ROM-visible held and edge input. */
+    /** Returns the selected BK2 row as logical held and edge input, including X/Y/Z. */
     public synchronized LogicalInputSnapshot getCurrentLogicalInputSnapshot() {
         if (movie == null || timeline == null) {
-            lastAppliedMask = 0;
-            lastAppliedStart = false;
+            lastAppliedFrame = null;
             pendingP1ActionPressMask = 0;
             currentForcedStartPress = false;
             startPressedBeforePoll = false;
             return LogicalInputSnapshot.neutral();
         }
         if (!timeline.isPlaying()) {
-            lastAppliedMask = 0;
-            lastAppliedStart = false;
+            lastAppliedFrame = null;
             pendingP1ActionPressMask = 0;
             currentForcedStartPress = false;
             startPressedBeforePoll = false;
@@ -247,8 +242,7 @@ public final class PlaybackDebugManager {
                     preparedAppliedFrame, preparedAppliedPredecessor,
                     pendingP1ActionPressMask);
         }
-        lastAppliedMask = preparedAppliedFrame.p1InputMask();
-        lastAppliedStart = preparedAppliedFrame.p1StartPressed();
+        lastAppliedFrame = preparedAppliedFrame;
         preparedInputApplied = true;
 
         return RecordedInputSnapshots.fromBk2(
@@ -297,7 +291,6 @@ public final class PlaybackDebugManager {
         currentForcedStartPress = applied.p1StartPressed() && !previousStart;
         Bk2FrameInput earlier = previousStart ? previousPoll(appliedIndex - 1) : null;
         startPressedBeforePoll = previousStart && (earlier == null || !earlier.p1StartPressed());
-        previousActionMask = applied.p1ActionMask();
     }
 
     private Bk2FrameInput previousPoll(int index) {
@@ -318,11 +311,11 @@ public final class PlaybackDebugManager {
         if (index < 0 || index >= movie.getFrameCount()) {
             return -1;
         }
-        return validationInputMask(movie.getFrame(index));
+        return RecordedInputSnapshots.player1GameplayMask(movie.getFrame(index));
     }
 
     public synchronized boolean isCurrentForcedJumpPress() {
-        return pendingP1ActionPressMask != 0;
+        return InputActionMasks.hasNativeAction(pendingP1ActionPressMask);
     }
 
     public synchronized boolean isCurrentForcedStartPress() {
@@ -593,10 +586,7 @@ public final class PlaybackDebugManager {
             return;
         }
         timeline.seekAndPlay(frame, playing);
-        int cursor = timeline.getCursorFrame();
-        previousActionMask = cursor > 0 ? movie.getFrame(cursor - 1).p1ActionMask() : 0;
-        lastAppliedMask = 0;
-        lastAppliedStart = false;
+        lastAppliedFrame = null;
         pendingP1ActionPressMask = 0;
         currentForcedStartPress = false;
         currentTickSuppressed = false;
@@ -604,11 +594,9 @@ public final class PlaybackDebugManager {
     }
 
     public synchronized void clearLastAppliedState() {
-        lastAppliedMask = 0;
-        lastAppliedStart = false;
+        lastAppliedFrame = null;
         pendingP1ActionPressMask = 0;
         currentForcedStartPress = false;
-        previousActionMask = 0;
         startPressedBeforePoll = false;
     }
 
@@ -624,15 +612,6 @@ public final class PlaybackDebugManager {
         currentForcedStartPress = false;
         startPressedBeforePoll = false;
     }
-
-    private static int validationInputMask(Bk2FrameInput frame) {
-        int mask = frame.p1InputMask();
-        if (frame.p1ActionMask() != 0) {
-            mask |= AbstractPlayableSprite.INPUT_JUMP;
-        }
-        return mask;
-    }
-
 
     public synchronized List<String> buildOverlayLines(GameMode mode) {
         if (mode != null) {
@@ -672,7 +651,7 @@ public final class PlaybackDebugManager {
         if (firstActiveFrame >= 0) {
             lines.add("First Active: " + firstActiveFrame);
         }
-        lines.add("Input: " + formatInput(lastAppliedMask, lastAppliedStart));
+        lines.add("Input: " + formatInput(lastAppliedFrame));
         lines.add(statusMessage);
         return lines;
     }
@@ -777,20 +756,14 @@ public final class PlaybackDebugManager {
         return com.openggf.platform.PlatformRuntime.storage().userPath(path).normalize();
     }
 
-    private static String formatInput(int mask, boolean start) {
-        StringBuilder sb = new StringBuilder(8);
-        sb.append((mask & AbstractPlayableSprite.INPUT_UP) != 0 ? 'U' : '.');
-        sb.append((mask & AbstractPlayableSprite.INPUT_DOWN) != 0 ? 'D' : '.');
-        sb.append((mask & AbstractPlayableSprite.INPUT_LEFT) != 0 ? 'L' : '.');
-        sb.append((mask & AbstractPlayableSprite.INPUT_RIGHT) != 0 ? 'R' : '.');
-        sb.append((mask & AbstractPlayableSprite.INPUT_JUMP) != 0 ? 'J' : '.');
-        sb.append(start ? 'S' : '.');
-        return sb.toString().toUpperCase(Locale.ROOT);
+    private static String formatInput(Bk2FrameInput frame) {
+        return frame == null ? RecordedInputSnapshots.describeButtons(0, 0, false)
+                : RecordedInputSnapshots.describeButtons(frame.p1InputMask(), frame.p1ActionMask(), frame.p1StartPressed());
     }
 
     private static int findFirstActiveFrame(Bk2Movie movie) {
         for (Bk2FrameInput frame : movie.getFrames()) {
-            if (frame.p1InputMask() != 0 || frame.p1StartPressed()) {
+            if (frame.p1InputMask() != 0 || frame.p1ActionMask() != 0 || frame.p1StartPressed()) {
                 return frame.frameIndex();
             }
         }
@@ -825,7 +798,7 @@ public final class PlaybackDebugManager {
                 timeline.getCursorFrame(),
                 movie.getFrameCount() - 1,
                 timeline.getRate(),
-                formatInput(frame.p1InputMask(), frame.p1StartPressed()),
+                formatInput(frame),
                 firstActiveFrame,
                 statusMessage);
         LOGGER.log(level, summary);

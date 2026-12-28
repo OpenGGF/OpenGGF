@@ -24,6 +24,10 @@ public final class TouchControls implements GamepadStateSource {
     private static final int BUTTON_B = bit(GamepadInputManager.ACTION_B_BUTTON);
     private static final int START = bit(GAMEPAD_BUTTON_START);
     private static final int BUTTON_C = bit(GamepadInputManager.ACTION_C_BUTTON);
+    // Reserve two contact bits beyond the standard buttons for the virtual trigger axes.
+    private static final int BUTTON_X = bit(GAMEPAD_BUTTON_LAST + 1);
+    private static final int BUTTON_Y = bit(GamepadInputManager.ACTION_Y_BUTTON);
+    private static final int BUTTON_Z = bit(GAMEPAD_BUTTON_LAST + 2);
 
     private static final int REWIND = bit(GamepadInputManager.REWIND_BUTTON);
     private static final double FALLBACK_PIXELS_PER_MM = 160 / 25.4;
@@ -34,12 +38,15 @@ public final class TouchControls implements GamepadStateSource {
         }
     }
 
-    /** Scenes distinguish all three actions and Start. The usual jump disc serves as A. */
-    public record SceneButtons(Disc b, Disc c, Disc start) {
-        private int buttonAt(double x, double y, int padding) {
-            if (b.contains(x, y, padding)) return BUTTON_B;
-            if (c.contains(x, y, padding)) return BUTTON_C;
-            return start.contains(x, y, padding) ? START : 0;
+    /** The A disc also serves as the layout's primary control. */
+    public record SceneButtons(Disc a, Disc b, Disc c, Disc x, Disc y, Disc z, Disc start) {
+        private int buttonAt(double px, double py, int padding) {
+            if (b.contains(px, py, padding)) return BUTTON_B;
+            if (c.contains(px, py, padding)) return BUTTON_C;
+            if (x.contains(px, py, padding)) return BUTTON_X;
+            if (y.contains(px, py, padding)) return BUTTON_Y;
+            if (z.contains(px, py, padding)) return BUTTON_Z;
+            return start.contains(px, py, padding) ? START : 0;
         }
     }
 
@@ -68,10 +75,10 @@ public final class TouchControls implements GamepadStateSource {
             int right = (int) Math.floor((framebufferWidth - safe.right()) / scale) - margin;
             int top = (int) Math.ceil(safe.top() / scale) + margin;
             int bottom = (int) Math.floor((framebufferHeight - safe.bottom()) / scale) - margin;
-            boolean scene = context.primary == ABC;
+            boolean six = context.primary == SIX_BUTTONS;
             boolean clearCenter = framebufferWidth * 9L >= framebufferHeight * 20L;
             // Inside the picture, keep A and the pad clear of the standard scene key hints.
-            if (scene && !clearCenter) {
+            if (context == TouchControlContext.SCENE && !clearCenter) {
                 int footer = (int) ((height - 224) / 2) + com.openggf.mods.ui.MenuTheme.FOOTER_Y;
                 bottom = Math.min(bottom, footer);
             }
@@ -91,9 +98,7 @@ public final class TouchControls implements GamepadStateSource {
             Side secondary = preferences.onRight(Control.PAUSE) ? east : west;
             Side history = preferences.onRight(Control.REWIND) ? east : west;
             int padding = Math.max(2, (int) Math.round(2 * mm));
-            // In an isolated game, Start occupies the corner opposite Pause.
-            if (scene) history = secondary;
-            if (scene) padding = Math.min(padding, (bottom - top) / 48);
+            if (six) padding = Math.min(padding, (bottom - top) / 48);
             int gap = 2 * padding + 2;
             int heightLimit = (bottom - top) / 4;
 
@@ -102,11 +107,18 @@ public final class TouchControls implements GamepadStateSource {
             boolean showRewind = rewindAllowed && context.rewind;
             boolean paired = showPause && showRewind && secondary == history;
             int smallLimit = paired ? (secondary.width() - gap) / 4 : secondary.width() / 2;
-            if (scene) smallLimit = Math.min(smallLimit, 16);
+            if (six) smallLimit = Math.min(smallLimit, 16);
             int smallRadius = radius(4.5 * mm * size, smallLimit, heightLimit / 2);
-            int rewindRadius = paired ? smallRadius : radius(4.5 * mm * size, history.width() / 2, heightLimit / 2);
+            // With six actions, Start occupies the corner opposite Pause. Rewind sits next
+            // to the corner control on its configured side, including mirrored layouts.
+            Side startSide = secondary == west ? east : west;
+            boolean pairStart = six && showRewind && history == startSide;
+            int startLimit = pairStart ? (startSide.width() - gap) / 4 : startSide.width() / 2;
+            int startRadius = six ? radius(5.5 * mm * size, startLimit, Math.min(18, heightLimit / 2)) : 0;
+            int rewindRadius = paired ? smallRadius : pairStart ? startRadius
+                    : radius(4.5 * mm * size, history.width() / 2, heightLimit / 2);
             Disc pause = new Disc(secondary.x(smallRadius, 0), top + smallRadius, showPause ? smallRadius : 0);
-            Disc rewind = new Disc(history.x(rewindRadius, paired ? 2 * smallRadius + gap : 0),
+            Disc rewind = new Disc(history.x(rewindRadius, paired || pairStart ? 2 * rewindRadius + gap : 0),
                     top + rewindRadius, showRewind ? rewindRadius : 0);
 
             int padTop = top;
@@ -119,59 +131,60 @@ public final class TouchControls implements GamepadStateSource {
             int jumpRadius = context.primary != NONE ? radius(9.5 * mm * size, action.width() / 2, heightLimit) : 0;
             int jumpBottom = action.bottom - lift;
             SceneButtons buttons = null;
-            if (scene) {
-                // Keep the middle of the picture available for scenes with pointer targets.
-                Side startSide = secondary == west ? east : west;
-                int r = radius(5.5 * mm * size, startSide.width() / 2, Math.min(18, heightLimit / 2));
-                Disc start = new Disc(startSide.x(r, 0), top + r, r);
-                padTop = top + 2 * Math.max(r, smallRadius) + gap;
+            Disc jump;
+            if (six) {
+                Disc start = new Disc(startSide.x(startRadius, 0), top + startRadius, startRadius);
+                padTop = top + 2 * Math.max(smallRadius, startRadius) + gap;
                 if (movement == action) {
-                    padRadius = Math.min(padRadius, Math.max(0, (jumpBottom - padTop - 3 * gap) / 5));
+                    // Reserve an independent steering area below the six actions.
+                    padRadius = Math.min(padRadius, Math.max(0, (jumpBottom - padTop - 3 * gap) / 6));
                     jumpBottom -= 2 * padRadius + gap;
                 }
-                jumpRadius = radius(6.5 * mm * size, action.width() / 2, (jumpBottom - padTop - 2 * gap) / 6);
-                int x = action.x(jumpRadius, margin);
-                int step = 2 * jumpRadius + gap;
-                buttons = new SceneButtons(new Disc(x, jumpBottom - jumpRadius - step, jumpRadius),
-                        new Disc(x, jumpBottom - jumpRadius - 2 * step, jumpRadius), start);
-            } else if (movement == action && padRadius > 0 && jumpRadius > 0) {
-                // Jump sits above the pad. Preserve both hit halos and room for the slide hint,
-                // shrinking the controls together only when this side runs out of height.
-                int separation = Math.max(20, gap);
-                int available = Math.max(0, (jumpBottom - padTop - gap - separation) / 2);
-                int requested = padRadius + jumpRadius;
-                if (requested > available) {
-                    padRadius = (int) Math.round((double) available * padRadius / requested);
-                    jumpRadius = available - padRadius;
+                buttons = sixButtons(action, padTop, jumpBottom, gap, 6.5 * mm * size, start);
+                jump = buttons.a();
+                if (movement == action) padTop = jumpBottom + gap;
+                padRadius = Math.min(padRadius, Math.max(0, movement.bottom - padTop) / 2);
+            } else {
+                if (movement == action && padRadius > 0 && jumpRadius > 0) {
+                    // Jump sits above the pad. Preserve both hit halos and room for the slide hint,
+                    // shrinking the controls together only when this side runs out of height.
+                    int separation = Math.max(20, gap);
+                    int available = Math.max(0, (jumpBottom - padTop - gap - separation) / 2);
+                    int requested = padRadius + jumpRadius;
+                    if (requested > available) {
+                        padRadius = (int) Math.round((double) available * padRadius / requested);
+                        jumpRadius = available - padRadius;
+                    }
+                    jumpBottom -= 2 * padRadius + separation;
+                    padTop = jumpBottom + 2;
                 }
-                jumpBottom -= 2 * padRadius + separation;
-                padTop = jumpBottom + 2;
+                jump = new Disc(action.x(jumpRadius, margin), jumpBottom - jumpRadius, jumpRadius);
             }
             Disc pad = new Disc(movement.x(padRadius, margin),
                     Math.max(padTop + padRadius, movement.bottom - lift - padRadius), padRadius);
-            Disc jump = new Disc(action.x(jumpRadius, margin), jumpBottom - jumpRadius, jumpRadius);
-            if (context.startButton()) {
-                buttons = new SceneButtons(new Disc(0, 0, 0), new Disc(0, 0, 0),
-                        startDisc(secondary, top, smallRadius, gap, List.of(pause, rewind, jump, pad)));
-            }
             return new Layout(scale, width, height, pad, jump, pause, rewind, buttons,
                     movement.left, movement.right, padTop, bottom, movement.bottom, padding);
         }
 
-        /** Beside pause and rewind, else under them: the first spot clear of every other control. */
-        private static Disc startDisc(Side side, int top, int radius, int gap, List<Disc> others) {
-            int step = 2 * radius + gap;
-            for (int row = 0; row < 3; row++) {
-                for (int column = 0; column < 3; column++) {
-                    Disc candidate = new Disc(side.x(radius, column * step), top + radius + row * step, radius);
-                    if (candidate.y() + radius <= side.bottom && others.stream().noneMatch(other -> other.radius() > 0
-                            && Math.hypot(candidate.x() - other.x(), candidate.y() - other.y())
-                                    < candidate.radius() + other.radius() + gap)) {
-                        return candidate;
-                    }
-                }
+        private static SceneButtons sixButtons(Side side, int top, int bottom, int gap, double desired, Disc start) {
+            // Prefer XYZ over ABC. In a narrow margin, turn the rows into two columns
+            // with the A/B/C column on the outside, nearest the thumb.
+            int height = bottom - top;
+            int rowRadius = radius(desired, (side.width() - 2 * gap) / 6, (height - gap) / 4);
+            int columnRadius = radius(desired, (side.width() - gap) / 4, (height - 2 * gap) / 6);
+            int r = Math.max(rowRadius, columnRadius);
+            int step = 2 * r + gap;
+            int y = bottom - r;
+            if (rowRadius >= columnRadius) {
+                int x = side.x(r, side.rightHand ? 2 * step : 0);
+                return new SceneButtons(new Disc(x, y, r), new Disc(x + step, y, r), new Disc(x + 2 * step, y, r),
+                        new Disc(x, y - step, r), new Disc(x + step, y - step, r),
+                        new Disc(x + 2 * step, y - step, r), start);
             }
-            return new Disc(0, 0, 0);
+            int x = side.x(r, 0);
+            int inner = side.x(r, step);
+            return new SceneButtons(new Disc(x, y, r), new Disc(x, y - step, r), new Disc(x, y - 2 * step, r),
+                    new Disc(inner, y, r), new Disc(inner, y - step, r), new Disc(inner, y - 2 * step, r), start);
         }
 
         private record Side(int left, int right, int bottom, boolean rightHand) {
@@ -322,7 +335,7 @@ public final class TouchControls implements GamepadStateSource {
         int pressed = held & ~previous;
         if ((pressed & DIRECTIONS) != 0) latched = (latched & ~DIRECTIONS) | (held & DIRECTIONS);
         latched |= pressed & ~(DIRECTIONS | REWIND);
-        return (pressed & (JUMP | START | BUTTON_B | BUTTON_C)) != 0;
+        return (pressed & (JUMP | START | BUTTON_B | BUTTON_C | BUTTON_X | BUTTON_Y | BUTTON_Z)) != 0;
     }
 
     private int buttons(int pointer, Layout layout, double x, double y, boolean floating) {
@@ -420,7 +433,8 @@ public final class TouchControls implements GamepadStateSource {
         boolean[] buttons = new boolean[GAMEPAD_BUTTON_LAST + 1];
         for (int i = 0; i < buttons.length; i++) buttons[i] = (sample & bit(i)) != 0;
         lastTouchSample = sample;
-        cachedTouchDeviceList = List.of(DeviceState.connected(DEVICE_ID, "Touch controls", buttons, 0, 0));
+        cachedTouchDeviceList = List.of(new DeviceState(DEVICE_ID, "Touch controls", true, buttons,
+                0, 0, 0, 0, (sample & BUTTON_X) != 0 ? 1 : -1, (sample & BUTTON_Z) != 0 ? 1 : -1));
         return cachedTouchDeviceList;
     }
 
@@ -442,7 +456,7 @@ public final class TouchControls implements GamepadStateSource {
     public record Appearance(Disc pad, Disc thumb, boolean showSlideHint,
                              boolean up, boolean down, boolean left, boolean right,
                              boolean jump, boolean rewind, boolean secondary,
-                             boolean b, boolean c, boolean start) {
+                             boolean b, boolean c, boolean x, boolean y, boolean z, boolean start) {
         public boolean steering() { return up || down || left || right; }
     }
 
@@ -463,6 +477,7 @@ public final class TouchControls implements GamepadStateSource {
         return new Appearance(pad, thumb, context.floating() && !hasSteered,
                 (held & UP) != 0, (held & DOWN) != 0, (held & LEFT) != 0, (held & RIGHT) != 0,
                 (active & primary) != 0, (held & REWIND) != 0, secondaryPressed,
-                (active & BUTTON_B) != 0, (active & BUTTON_C) != 0, (active & START) != 0);
+                (active & BUTTON_B) != 0, (active & BUTTON_C) != 0, (active & BUTTON_X) != 0,
+                (active & BUTTON_Y) != 0, (active & BUTTON_Z) != 0, (active & START) != 0);
     }
 }

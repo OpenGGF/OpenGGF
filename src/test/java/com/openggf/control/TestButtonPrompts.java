@@ -58,6 +58,12 @@ class TestButtonPrompts {
         assertEquals("Square", label(1, ButtonPrompts.Button.A));
         assertEquals("Cross", label(1, ButtonPrompts.Button.B));
         assertEquals("Options", label(1, ButtonPrompts.Button.START));
+        assertEquals("LT", label(0, ButtonPrompts.Button.X));
+        assertEquals("R3", label(0, ButtonPrompts.Button.Y));
+        assertEquals("RT", label(0, ButtonPrompts.Button.Z));
+        assertEquals("L2", label(1, ButtonPrompts.Button.X));
+        assertEquals("R3", label(1, ButtonPrompts.Button.Y));
+        assertEquals("R2", label(1, ButtonPrompts.Button.Z));
         assertEquals("LB", label(0, ButtonPrompts.Button.REWIND), "primary pad owns the rewind bumper");
         assertEquals("R", label(1, ButtonPrompts.Button.REWIND), "a secondary pad has no rewind bumper");
     }

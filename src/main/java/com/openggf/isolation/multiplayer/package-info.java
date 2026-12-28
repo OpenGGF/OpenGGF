@@ -5,7 +5,7 @@
  * <ul>
  *   <li>Only the trusted host instantiates and operates this package; isolated mod workers never
  *       receive references to hosts, clients, sockets, invitations, identities, or raw wire bytes.</li>
- *   <li>The wire protocol carries only host-sampled 8-bit logical controller button masks
+ *   <li>The wire protocol carries only host-sampled 11-bit logical controller button masks
  *       ({@link com.openggf.isolation.multiplayer.LogicalControllerMask}), keepalives, and
  *       shutdown notices. No arbitrary mod payloads, RPCs, paths, saves, or results exist.</li>
  *   <li>Sessions require an explicit out-of-band pre-paired invitation bound to a matching

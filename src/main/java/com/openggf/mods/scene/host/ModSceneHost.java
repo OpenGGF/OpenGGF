@@ -882,7 +882,7 @@ public final class ModSceneHost {
                 pressedButtons = (pressedButtons & ~SceneButtons.START) | (pads.startPressed() ? SceneButtons.START : 0);
             }
             repeatedButtons = 0;
-            for (int bit = 1; bit <= SceneButtons.START; bit <<= 1) {
+            for (int bit = 1; bit <= SceneButtons.Z; bit <<= 1) {
                 if (repeat.pulse(bit, ticks, (heldButtons & bit) != 0, (pressedButtons & bit) != 0)) {
                     repeatedButtons |= bit;
                 }
@@ -996,16 +996,12 @@ public final class ModSceneHost {
             return music;
         }
 
-        /** Player 1's held or pressed state as {@link SceneButtons} bits (the pad's SACBRLDU byte). */
+        /** Player 1's held or pressed state as {@link SceneButtons} bits. */
         private static int buttons(PlayerInputState pad, boolean held) {
             int directions = (held ? pad.heldMask() : pad.pressedMask()) & SceneButtons.DIRECTIONS;
             int actions = held ? pad.actionHeldMask() : pad.actionPressedMask();
             boolean start = held ? pad.startHeld() : pad.startPressed();
-            return directions
-                    | ((actions & InputActionMasks.ACTION_A) != 0 ? SceneButtons.A : 0)
-                    | ((actions & InputActionMasks.ACTION_B) != 0 ? SceneButtons.B : 0)
-                    | ((actions & InputActionMasks.ACTION_C) != 0 ? SceneButtons.C : 0)
-                    | (start ? SceneButtons.START : 0);
+            return directions | InputActionMasks.toSixButtonBits(actions) | (start ? SceneButtons.START : 0);
         }
 
         private SceneMouse readMouse(InputHandler handler) {

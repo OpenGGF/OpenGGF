@@ -1,13 +1,40 @@
 package com.openggf.debug.playback;
 
+import com.openggf.control.InputActionMasks;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.Objects;
 
 public final class RecordedInputSnapshots {
 
     private RecordedInputSnapshots() {
+    }
+
+    /** Preserve an explicit jump on older rows. Only A/B/C can supply a missing jump bit. */
+    public static int gameplayMask(int inputMask, int actionMask) {
+        return InputActionMasks.hasNativeAction(actionMask)
+                ? inputMask | AbstractPlayableSprite.INPUT_JUMP : inputMask;
+    }
+
+    /** The direction and jump bits that a recorded P1 row supplies to gameplay and trace comparison. */
+    public static int player1GameplayMask(Bk2FrameInput frame) {
+        return gameplayMask(frame.p1InputMask(), frame.p1ActionMask());
+    }
+
+    /** Fixed positions keep the playback and trace overlays aligned as the held buttons change. */
+    public static String describeButtons(int input, int action, boolean start) {
+        return "" + bit(action, InputActionMasks.ACTION_A, 'A') + bit(action, InputActionMasks.ACTION_B, 'B')
+                + bit(action, InputActionMasks.ACTION_C, 'C') + bit(action, InputActionMasks.ACTION_X, 'X')
+                + bit(action, InputActionMasks.ACTION_Y, 'Y') + bit(action, InputActionMasks.ACTION_Z, 'Z')
+                + bit(input, AbstractPlayableSprite.INPUT_UP, 'U') + bit(input, AbstractPlayableSprite.INPUT_DOWN, 'D')
+                + bit(input, AbstractPlayableSprite.INPUT_LEFT, 'L') + bit(input, AbstractPlayableSprite.INPUT_RIGHT, 'R')
+                + (start ? 'S' : '.');
+    }
+
+    private static char bit(int mask, int flag, char letter) {
+        return (mask & flag) != 0 ? letter : '.';
     }
 
     public static LogicalInputSnapshot fromBk2(Bk2FrameInput current, Bk2FrameInput previous) {

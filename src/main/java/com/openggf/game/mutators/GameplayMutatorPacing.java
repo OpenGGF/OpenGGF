@@ -1,5 +1,6 @@
 package com.openggf.game.mutators;
 
+import com.openggf.control.InputActionMasks;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
 import com.openggf.game.rewind.RewindSnapshottable;
@@ -61,11 +62,12 @@ public final class GameplayMutatorPacing implements RewindSnapshottable<Gameplay
         int actions = ((accepted & 0x40) != 0 ? 1 : 0)
                 | ((accepted & 0x10) != 0 ? 2 : 0) | ((accepted & 0x20) != 0 ? 4 : 0);
         return PlayerInputState.of(player.heldMask(), player.pressedMask() & ~(accepted & 0x0f),
-                player.actionHeldMask(), player.actionPressedMask() & ~actions,
+                player.actionHeldMask(), player.actionPressedMask() & InputActionMasks.ACTION_ABC & ~actions,
                 player.startHeld(), player.startPressed() && (accepted & 0x80) == 0);
     }
     private static boolean hasEdges(PlayerInputState player) {
-        return player.pressedMask() != 0 || player.actionPressedMask() != 0 || player.startPressed();
+        // The native pad can acknowledge only directions, the combined A/B/C press and Start.
+        return player.pressedMask() != 0 || player.startPressed();
     }
 
     public void clearPendingInput() {

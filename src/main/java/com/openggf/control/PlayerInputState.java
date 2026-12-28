@@ -13,12 +13,15 @@ public record PlayerInputState(
         boolean startHeld,
         boolean startPressed) {
 
-    /** Logical Mega Drive action buttons (A, B, C). */
+    /** Only A, B and C contribute to the combined jump bit. */
     @com.openggf.game.ModApi
     public enum Action {
         A(InputActionMasks.ACTION_A),
         B(InputActionMasks.ACTION_B),
-        C(InputActionMasks.ACTION_C);
+        C(InputActionMasks.ACTION_C),
+        X(InputActionMasks.ACTION_X),
+        Y(InputActionMasks.ACTION_Y),
+        Z(InputActionMasks.ACTION_Z);
 
         private final int bit;
 
@@ -40,9 +43,9 @@ public record PlayerInputState(
         actionHeldMask = InputActionMasks.sanitizeActionMask(actionHeldMask);
         actionPressedMask = InputActionMasks.sanitizeActionMask(actionPressedMask);
         heldMask = sanitizeDirectionMask(heldMask)
-                | (actionHeldMask != 0 ? AbstractPlayableSprite.INPUT_JUMP : 0);
+                | (InputActionMasks.hasNativeAction(actionHeldMask) ? AbstractPlayableSprite.INPUT_JUMP : 0);
         pressedMask = sanitizeDirectionMask(pressedMask)
-                | (actionPressedMask != 0 ? AbstractPlayableSprite.INPUT_JUMP : 0);
+                | (InputActionMasks.hasNativeAction(actionPressedMask) ? AbstractPlayableSprite.INPUT_JUMP : 0);
     }
 
     private static final PlayerInputState NEUTRAL = new PlayerInputState(0, 0, 0, 0, false, false);
@@ -60,8 +63,8 @@ public record PlayerInputState(
             boolean startPressed) {
         if ((heldMask & DIRECTION_MASK) == 0
                 && (pressedMask & DIRECTION_MASK) == 0
-                && (actionHeldMask & (InputActionMasks.ACTION_A | InputActionMasks.ACTION_B | InputActionMasks.ACTION_C)) == 0
-                && (actionPressedMask & (InputActionMasks.ACTION_A | InputActionMasks.ACTION_B | InputActionMasks.ACTION_C)) == 0
+                && (actionHeldMask & InputActionMasks.ACTION_ALL) == 0
+                && (actionPressedMask & InputActionMasks.ACTION_ALL) == 0
                 && !startHeld
                 && !startPressed) {
             return NEUTRAL;

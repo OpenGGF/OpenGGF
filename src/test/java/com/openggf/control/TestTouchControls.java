@@ -183,7 +183,8 @@ class TestTouchControls {
                 var layout = TouchControls.Layout.fit(960, 640, 0, 960, viewportHeight,
                         HostWindow.Insets.NONE, 240 / 25.4, TouchControlContext.SCENE, true, preferences);
                 double footer = (layout.height() - 224) / 2 + com.openggf.mods.ui.MenuTheme.FOOTER_Y;
-                for (var disc : List.of(layout.pad(), layout.jump(), layout.scene().b(), layout.scene().c())) {
+                for (var disc : List.of(layout.pad(), layout.jump(), layout.scene().b(), layout.scene().c(),
+                        layout.scene().x(), layout.scene().y(), layout.scene().z())) {
                     assertTrue(disc.radius() > 0);
                     assertTrue(disc.y() + disc.radius() + layout.hitPadding() <= footer, disc.toString());
                 }
@@ -200,20 +201,27 @@ class TestTouchControls {
             var layout = TouchControls.Layout.fit(1520, 720, 117, 1286, 720,
                     HostWindow.Insets.NONE, 300 / 25.4, TouchControlContext.SCENE, false, preferences);
             assertFalse(layout.contains(layout.width() / 2, layout.height() / 2, false));
-            var discs = List.of(layout.jump(), layout.scene().b(), layout.scene().c(), layout.scene().start());
-            int[] actions = {GamepadInputManager.ACTION_A_BUTTON, GamepadInputManager.ACTION_B_BUTTON,
-                    GamepadInputManager.ACTION_C_BUTTON, GamepadInputManager.START_BUTTON};
+            var discs = List.of(layout.jump(), layout.scene().b(), layout.scene().c(),
+                    layout.scene().x(), layout.scene().y(), layout.scene().z(), layout.scene().start());
+            var input = new InputHandler(com.openggf.InputBindingFactory.standaloneSupplier(), controls);
             var pad = layout.pad();
             controls.touch(1, DOWN, layout, pad.x() + pad.radius() / 2, pad.y(), false);
-            for (int i = 0; i < actions.length; i++) {
+            for (int i = 0; i < discs.size(); i++) {
                 var disc = discs.get(i);
                 assertTrue(layout.contains(disc.x(), disc.y(), false));
                 assertFalse(layout.secondaryAt(disc.x(), disc.y()));
                 controls.touch(2, DOWN, layout, disc.x(), disc.y(), false);
                 controls.touch(2, UP, layout, disc.x(), disc.y(), false);
-                var state = sample(controls);
-                assertTrue(state.buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT));
-                for (int j = 0; j < actions.length; j++) assertEquals(i == j, state.buttonDown(actions[j]));
+                input.refreshLogicalSnapshot();
+                var state = input.logical().player1();
+                assertTrue(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT));
+                assertEquals(i < 6 ? 1 << i : 0, state.actionPressedMask());
+                assertEquals(i == 6, state.startPressed());
+                if (i < 6) {
+                    var button = ButtonPrompts.Button.valueOf("ABCXYZ".substring(i, i + 1));
+                    assertEquals(button.name(), ButtonPrompts.label(input, 0, button).orElseThrow());
+                }
+                input.update();
                 controls.acknowledge();
             }
             controls.cancel();
@@ -221,24 +229,65 @@ class TestTouchControls {
     }
 
     @Test
-    void modGameplayAddsAStartDiscOutsideThePadAndStockGameplayHasNone() {
+    void sixButtonTargetsStaySeparateWithSharedSidesAndSimultaneousContacts() {
+        for (int mask = 0; mask < 16; mask++) {
+            var right = EnumSet.noneOf(Control.class);
+            for (Control control : Control.values()) {
+                if ((mask & (1 << control.ordinal())) != 0) right.add(control);
+            }
+            var preferences = new TouchPreferences(125, 100, right, true);
+            for (var context : List.of(TouchControlContext.SCENE, TouchControlContext.SIX_BUTTON_GAMEPLAY)) {
+                var phone = TouchControls.Layout.fit(2400, 1080, 235, 1930, 1080,
+                        new HostWindow.Insets(78, 63, 24, 84), 420 / 25.4, context, true, preferences);
+                var tablet = TouchControls.Layout.fit(960, 640, 0, 960, 640,
+                        HostWindow.Insets.NONE, 300 / 25.4, context, true, preferences);
+                for (var layout : List.of(phone, tablet)) {
+                    var extra = layout.scene();
+                    var discs = List.of(layout.pad(), layout.jump(), extra.b(), extra.c(),
+                            extra.x(), extra.y(), extra.z(), extra.start(), layout.pause(), layout.rewind());
+                    for (var disc : discs) {
+                        assertTrue(disc.radius() >= 5, disc::toString);
+                        assertTrue(disc.x() >= disc.radius() && disc.x() + disc.radius() <= layout.width());
+                        assertTrue(disc.y() >= disc.radius() && disc.y() + disc.radius() <= layout.height());
+                        assertEquals(disc == layout.pad(), layout.inPadZone(disc.x(), disc.y()));
+                        for (var other : discs) {
+                            if (disc == other) continue;
+                            assertTrue(Math.hypot(disc.x() - other.x(), disc.y() - other.y())
+                                    > disc.radius() + other.radius() + 2 * layout.hitPadding(),
+                                    () -> disc + " overlaps " + other + " in " + layout);
+                        }
+                    }
+                    var controls = enabledControls();
+                    controls.context(context);
+                    controls.touch(1, DOWN, layout, extra.x().x(), extra.x().y(), context.floating());
+                    controls.touch(2, DOWN, layout, extra.y().x(), extra.y().y(), context.floating());
+                    controls.touch(3, DOWN, layout, extra.z().x(), extra.z().y(), context.floating());
+                    var input = new InputHandler(com.openggf.InputBindingFactory.standaloneSupplier(), controls);
+                    input.refreshLogicalSnapshot();
+                    assertEquals(InputActionMasks.ACTION_XYZ, input.logical().player1().actionHeldMask());
+                    assertFalse(input.logical().anyActionPressed());
+                }
+            }
+        }
+    }
+
+    @Test
+    void sixButtonGameplayAddsAStartDiscOutsideThePadAndStockGameplayHasNone() {
         assertEquals(TouchControlContext.GAMEPLAY,
-                com.openggf.game.TouchControlContexts.withModStart(TouchControlContext.GAMEPLAY, false));
-        assertEquals(TouchControlContext.MOD_GAMEPLAY,
-                com.openggf.game.TouchControlContexts.withModStart(TouchControlContext.GAMEPLAY, true));
+                com.openggf.game.TouchControlContexts.withSixButtons(TouchControlContext.GAMEPLAY, false));
+        assertEquals(TouchControlContext.SIX_BUTTON_GAMEPLAY,
+                com.openggf.game.TouchControlContexts.withSixButtons(TouchControlContext.GAMEPLAY, true));
         assertEquals(TouchControlContext.MENU,
-                com.openggf.game.TouchControlContexts.withModStart(TouchControlContext.MENU, true));
+                com.openggf.game.TouchControlContexts.withSixButtons(TouchControlContext.MENU, true));
         for (var preferences : List.of(TouchPreferences.DEFAULT,
                 new TouchPreferences(125, 100, Set.of(Control.PAUSE, Control.REWIND), true))) {
             var stock = TouchControls.Layout.fit(2400, 1080, 235, 1930, 1080,
                     HostWindow.Insets.NONE, 16.5, TouchControlContext.GAMEPLAY, true, preferences);
             assertNull(stock.scene());
             var layout = TouchControls.Layout.fit(2400, 1080, 235, 1930, 1080,
-                    HostWindow.Insets.NONE, 16.5, TouchControlContext.MOD_GAMEPLAY, true, preferences);
-            assertEquals(stock.pad(), layout.pad());
-            assertEquals(stock.jump(), layout.jump());
-            assertEquals(stock.pause(), layout.pause());
-            assertEquals(stock.rewind(), layout.rewind());
+                    HostWindow.Insets.NONE, 16.5, TouchControlContext.SIX_BUTTON_GAMEPLAY, true, preferences);
+            assertTrue(layout.jump().radius() > 0);
+            assertTrue(stock.jump().radius() > layout.jump().radius(), "keep the large stock Jump button");
             var start = layout.scene().start();
             assertTrue(start.radius() > 0);
             for (var other : List.of(layout.pause(), layout.rewind(), layout.jump())) {
@@ -247,7 +296,7 @@ class TestTouchControls {
             }
             assertFalse(layout.inPadZone(start.x(), start.y()));
             var controls = enabledControls();
-            controls.context(TouchControlContext.MOD_GAMEPLAY);
+            controls.context(TouchControlContext.SIX_BUTTON_GAMEPLAY);
             controls.touch(1, DOWN, layout, start.x(), start.y(), true);
             controls.touch(1, UP, layout, start.x(), start.y(), true);
             var state = sample(controls);
@@ -454,10 +503,34 @@ class TestTouchControls {
                 assertEquals(0, channelAt(pad.x() - pad.radius(), pad.y() - pad.radius(), 2));
                 assertEquals(0, channelAt(240, pad.y(), 2));
                 assertTrue(channelAt(jump.x(), jump.y(), 0) > 200);
+
+                controls.cancel();
+                var mode = TouchControlContext.SIX_BUTTON_GAMEPLAY;
+                controls.context(mode);
+                var six = TouchControls.Layout.fit(480, 240, 40, 400, 224,
+                        HostWindow.Insets.NONE, 6.3, mode, true, TouchPreferences.DEFAULT);
+                var z = six.scene().z();
+                controls.touch(2, DOWN, six, z.x(), z.y(), true);
+                glClear(GL_COLOR_BUFFER_BIT);
+                new TouchControlsRenderer().draw(six, controls.appearance(six), renderer,
+                        mode, TouchStageControls.Directions.ALL, 1f);
+                var picture = ScreenshotCapture.captureFramebuffer(480, 240);
+                assertTrue(hasGold(picture, z));
+                assertFalse(hasGold(picture, six.scene().y()));
+                assertFalse(hasGold(picture, six.scene().c()));
             } finally {
                 renderer.cleanup();
             }
         }
+    }
+
+    private static boolean hasGold(com.openggf.graphics.RgbaImage image, TouchControls.Disc disc) {
+        for (int y = disc.y() - disc.radius(); y <= disc.y() + disc.radius(); y++) {
+            for (int x = disc.x() - disc.radius(); x <= disc.x() + disc.radius(); x++) {
+                if (image.argb(x, y) == com.openggf.mods.ui.MenuTheme.GOLD) return true;
+            }
+        }
+        return false;
     }
 
     @Test

@@ -18,6 +18,7 @@ import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_DPAD_UP;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_LAST;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_THUMB;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_X;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_Y;
 
@@ -36,6 +37,28 @@ class TestGamepadInputManager {
         assertEquals(expectedActions, p1.actionPressedMask());
         assertTrue((p1.heldMask() & AbstractPlayableSprite.INPUT_JUMP) != 0);
         assertTrue((p1.pressedMask() & AbstractPlayableSprite.INPUT_JUMP) != 0);
+    }
+
+    @Test
+    void extraButtonsFollowAssignedPadsWithoutFiringJumpStartOrHostShortcuts() {
+        var source = new FakeGamepadStateSource();
+        source.setDevices(
+                GamepadStateSource.DeviceState.connected(0, "Xbox", buttons(GLFW_GAMEPAD_BUTTON_RIGHT_THUMB),
+                        new float[]{0, 0, 0, 0, 0.51f, 0.5f}),
+                GamepadStateSource.DeviceState.connected(1, "DualSense", buttons(),
+                        new float[]{0, 0, 0, 0, -1, 1}));
+        var manager = new GamepadInputManager(source);
+        var both = enabledBindings("auto", "auto");
+        var edge = manager.poll(both);
+        assertEquals(InputActionMasks.ACTION_X | InputActionMasks.ACTION_Y, edge.player1().actionPressedMask());
+        assertEquals(InputActionMasks.ACTION_Z, edge.player2().actionPressedMask());
+        assertEquals(0, edge.player1().heldMask() | edge.player2().heldMask());
+        assertFalse(edge.anyActionPressed() || edge.menuAccept() || edge.menuBack() || edge.menuStart());
+        assertFalse(manager.isDebugModeTogglePressed() || manager.isFrameStepTogglePressed() || manager.isRewindHeld());
+        var held = manager.poll(both);
+        assertEquals(edge.player1().actionPressedMask(), held.player1().actionHeldMask());
+        assertEquals(edge.player2().actionPressedMask(), held.player2().actionHeldMask());
+        assertEquals(0, held.player1().actionPressedMask() | held.player2().actionPressedMask());
     }
 
     @Test

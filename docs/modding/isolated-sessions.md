@@ -102,11 +102,19 @@ Press **Esc**, use the controller Back button or tap **II**. **Send Back to game
 
 A mod controls the picture inside its game. It can imitate a dialog. Leave through the player's own pause button before managing files or connections. OpenGGF never asks you to type account credentials into a mod.
 
+The game receives two logical controllers. Each carries the directions, A, B,
+C, X, Y, Z and Start. Your keyboard bindings stay in the player. A bound button
+works even when typing is off. For compatibility with older scenes, Player 1
+Start uses the game's own Start key (Enter by default). A scene that reads
+Enter directly can still use it to confirm without also triggering pad Start.
+
 For a typing game, pause and choose **Typing controls**, then **Allow while focused**. The group receives printable ASCII and selected game keys. This option starts off, turns off when focus leaves the game, and is unavailable while paired.
 
 ## Pair a second controller
 
-On desktop, both players choose the same package versions in the same order and grant the same games. Pairing defaults to the same computer. For a private LAN, the host can set `-Dopenggf.modPairAddress=192.168.1.23` when starting Java, substituting the computer's own private IPv4 address.
+Use matching desktop builds. Six-button pairing uses version 2 invitations
+(`ogmp2.`). Older builds cannot join. Both players choose the same package
+versions in the same order and grant the same games. Pairing defaults to the same computer. For a private LAN, the host can set `-Dopenggf.modPairAddress=192.168.1.23` when starting Java, substituting the computer's own private IPv4 address.
 
 1. The host chooses **Invite second controller**, then **Copy private invite**. Share it privately with the intended guest. The invitation contains a secret. Clipboard history or sync can retain it.
 2. The guest copies the invitation, chooses **Paste invite from clipboard**, checks the displayed address and chooses **Connect**.

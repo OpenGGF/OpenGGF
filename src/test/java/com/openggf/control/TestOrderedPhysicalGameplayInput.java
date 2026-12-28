@@ -32,6 +32,25 @@ class TestOrderedPhysicalGameplayInput {
             return result;
         }
     }
+    @Test void triggerTapsSurviveBetweenPollsAndShareOneHeroesSwitchEdgeWithTheLegacyKeys() {
+        pads.leftTrigger = 1;
+        input.pollPhysicalGamepads();
+        pads.leftTrigger = -1;
+        input.pollPhysicalGamepads();
+        assertEquals(InputActionMasks.ACTION_X, sample().actionPressedMask());
+        assertEquals(-1, input.heroesSwitchPress(GLFW_KEY_A, GLFW_KEY_S));
+        assertFalse(input.logical().player1().startHeld());
+        assertEquals(PlayerInputState.neutral(), sample());
+        assertEquals(0, input.heroesSwitchPress(GLFW_KEY_A, GLFW_KEY_S));
+        key(GLFW_KEY_A, true);
+        pads.rightTrigger = 1;
+        try (var pass = InputHandlerInternalAccess.openInputPass(input)) {
+            input.refreshLogicalSnapshot();
+            assertEquals(InputActionMasks.ACTION_Z, input.logical().player1().actionPressedMask());
+            assertEquals(0, input.heroesSwitchPress(GLFW_KEY_A, GLFW_KEY_S), "opposite directions cancel");
+            input.update();
+        }
+    }
     @Test void callbackTapSurvivesPhysicalSceneDrainAndHostHandoff() {
         key(GLFW_KEY_SPACE, true); key(GLFW_KEY_SPACE, false);
         assertEquals(2, input.capturePhysicalInput().events().size());
@@ -300,11 +319,13 @@ class TestOrderedPhysicalGameplayInput {
         boolean b;
         boolean connected = true;
         float x;
+        float leftTrigger = -1, rightTrigger = -1;
         public List<DeviceState> pollDevices() {
             if (!connected) return List.of();
             boolean[] buttons = new boolean[GLFW_GAMEPAD_BUTTON_LAST + 1];
             buttons[GLFW_GAMEPAD_BUTTON_A] = b;
-            return List.of(DeviceState.connected(0, "pad", buttons, x, 0));
+            return List.of(DeviceState.connected(0, "pad", buttons,
+                    new float[]{x, 0, 0, 0, leftTrigger, rightTrigger}));
         }
     }
 
@@ -321,7 +342,7 @@ class TestOrderedPhysicalGameplayInput {
             for (int step = 0; step < steps; step++) {
                 int operation = random.nextInt(steps == 6000 && step < 5900 ? 1 : 12);
                 if (operation < 8) {
-                    int control = random.nextInt(OrderedGameplayInput.KEY_COUNT + 16);
+                    int control = random.nextInt(OrderedGameplayInput.CONTROL_COUNT);
                     boolean down = random.nextBoolean();
                     whole.observe(control, down);
                     each.observe(control, down);

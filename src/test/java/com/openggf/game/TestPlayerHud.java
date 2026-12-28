@@ -63,6 +63,7 @@ class TestPlayerHud {
                 input.update();
                 input.handleKeyEvent(GLFW_KEY_SPACE, GLFW_PRESS);
                 buttons[GLFW_GAMEPAD_BUTTON_DPAD_RIGHT] = true;
+                buttons[GLFW_GAMEPAD_BUTTON_RIGHT_THUMB] = true;
                 buttons[GLFW_GAMEPAD_BUTTON_A] = true; // physical south maps to Mega Drive B
                 input.refreshLogicalSnapshot();
                 var live = input.logical();
@@ -73,8 +74,11 @@ class TestPlayerHud {
                 before.appendFrame(input, config);
                 var first = picture(loop, text);
                 assertEquals(MenuTheme.GOLD, first.argb(148, 207), "right");
-                assertEquals(MenuTheme.GOLD, first.argb(165, 206), "A");
-                assertEquals(MenuTheme.GOLD, first.argb(173, 204), "B");
+                assertEquals(MenuTheme.GOLD, first.argb(163, 206), "A");
+                assertEquals(MenuTheme.GOLD, first.argb(171, 205), "B");
+                assertEquals(MenuTheme.GOLD, first.argb(171, 198), "Y");
+                assertNotEquals(MenuTheme.GOLD, first.argb(163, 200), "X");
+                assertNotEquals(MenuTheme.GOLD, first.argb(179, 201), "Z");
                 assertArrayEquals(first.pixels(), picture(loop, text).pixels());
                 var after = new LiveRewindInputSource();
                 after.appendFrame(input, config);
@@ -92,19 +96,22 @@ class TestPlayerHud {
                 sampled = polls.get();
 
                 // Held across BK2 rows, with a pending press-only A and a different port two.
-                var row = new Bk2FrameInput(2, INPUT_DOWN | INPUT_LEFT, ACTION_C, true,
-                        INPUT_UP | INPUT_RIGHT, ACTION_B, false, "");
-                var replay = RecordedInputSnapshots.fromBk2(row, row, ACTION_A);
+                var row = new Bk2FrameInput(2, INPUT_DOWN | INPUT_LEFT, ACTION_C | ACTION_X | ACTION_Z, true,
+                        INPUT_UP | INPUT_RIGHT, ACTION_B | ACTION_Y, false, "");
+                var replay = RecordedInputSnapshots.fromBk2(row, row, ACTION_A | ACTION_Y);
                 input.setLogicalOverride(replay);
                 loop.setGameMode(GameMode.SPECIAL_STAGE);
                 var frame = picture(loop, text);
                 assertEquals(MenuTheme.GOLD, frame.argb(144, 211), "down");
                 assertEquals(MenuTheme.GOLD, frame.argb(140, 207), "left");
-                assertEquals(MenuTheme.GOLD, frame.argb(181, 202), "C");
-                assertEquals(MenuTheme.GOLD, frame.argb(174, 199), "Start");
-                assertNotEquals(MenuTheme.GOLD, frame.argb(165, 206), "edge without hold");
+                assertEquals(MenuTheme.GOLD, frame.argb(179, 204), "C");
+                assertEquals(MenuTheme.GOLD, frame.argb(157, 203), "Start");
+                assertNotEquals(MenuTheme.GOLD, frame.argb(163, 206), "edge without hold");
                 assertNotEquals(MenuTheme.GOLD, frame.argb(144, 202), "port two");
-                assertNotEquals(MenuTheme.GOLD, frame.argb(173, 204), "port two");
+                assertNotEquals(MenuTheme.GOLD, frame.argb(171, 205), "port two");
+                assertEquals(MenuTheme.GOLD, frame.argb(163, 200), "X");
+                assertNotEquals(MenuTheme.GOLD, frame.argb(171, 198), "Y pressed but only P2 holds it");
+                assertEquals(MenuTheme.GOLD, frame.argb(179, 201), "Z");
                 assertSame(replay, input.logical());
                 assertTrue(input.hasLogicalOverride());
                 assertEquals(sampled, polls.get());

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.control.InputActionMasks.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class TestFadeWindowRetimeTool {
@@ -37,7 +38,8 @@ class TestFadeWindowRetimeTool {
 
     @Test
     void scriptKeepsBothLanesInRuns() {
-        var frames = List.of(pad(0, 8), pad(1, 8), new Bk2FrameInput(2, 0, 1, false, 2, 0, false, ""), pad(3, 0));
-        assertEquals("2 R / -\n1 A / D\n1 - / -\n", FadeWindowRetimeTool.script(frames));
+        var frames = List.of(pad(0, 8), pad(1, 8),
+                new Bk2FrameInput(2, 0, ACTION_A | ACTION_X, false, 2, ACTION_Y | ACTION_Z, true, ""), pad(3, 0));
+        assertEquals("2 R / -\n1 A+X / D+Y+Z+S\n1 - / -\n", FadeWindowRetimeTool.script(frames));
     }
 }

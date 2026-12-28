@@ -22,9 +22,15 @@ one.
 Live Player 1 Start and `input.pause` toggle one visible pause, including audio.
 Recorded playback retains ROM-native Start behavior for accurate replays.
 
-Keyboard B and C action bindings are intentionally unbound by default. All
-three Mega Drive actions act as jump buttons during platforming gameplay when
-bound.
+In **Settings → Controls**, choose **Player 1** or **Player 2** and scroll
+down to bind B, C, X, Y and Z. They start unbound on the keyboard. A, B and C
+all jump during platforming. The original games ignore X, Y and Z. Mods can
+use all six buttons, and [Heroes mode](#heroes-mode) uses X and Z.
+
+On a touchscreen, mod scenes, modded levels and Heroes mode show six action
+buttons on the side you chose for Jump. Regular levels keep the large Jump
+button. The [input visualiser](configuration.md#how-do-i-show-which-buttons-im-holding)
+shows player one's held buttons, including X, Y and Z.
 
 In Sonic 2, outside Competition, these Player 2 bindings control the configured
 sidekick/manual-input path. In Competition (2 PLAYER on the title) they control
@@ -44,14 +50,16 @@ screens do not support held gameplay rewind.
 ## Gamepads
 
 Controller input is enabled by default through GLFW's gamepad API. D-pad and
-left stick feed movement. Face buttons use position-based Mega Drive action
-mapping:
+left stick feed movement. Both players use the same button layout.
 
 | Position | Mega Drive action | Xbox label | PlayStation label |
 |----------|-------------------|------------|-------------------|
 | West | A | X | Square |
 | South | B | A | Cross |
 | East | C | B | Circle |
+| Left trigger | X | LT | L2 |
+| Right stick click | Y | R3 | R3 |
+| Right trigger | Z | RT | R2 |
 
 The startup disclaimer, master title, and S3K-style data select accept
 controller input. On data select screens, east/C is Back; A, B, and Start
@@ -75,8 +83,6 @@ connected pad:
 | North face button | Y | Triangle | Toggle movement with **Debug tools** and **Engine free-fly** enabled |
 | Left bumper | LB | L1 | Hold to rewind live gameplay (`rewind.liveKey`) |
 | Right bumper | RB | R1 | Advance one frame while paused (`debug.keys.frameStep`) |
-| Left trigger | LT | L2 | [Heroes mode](#heroes-mode): take control of the previous team member |
-| Right trigger | RT | R2 | [Heroes mode](#heroes-mode): take control of the next team member |
 | Back button | View | Select | Open/close the per-game options panel on the main menu (stands in for `Tab` in that flow only) |
 | Start | Start | Options | Pause / unpause (`input.pause`, same as Enter -- shows the top-right `PAUSE` plate and halts audio). Keyboard Player 1 Start uses this same pause. |
 
@@ -162,16 +168,20 @@ Turn on **Heroes mode** in **Settings → Gameplay** (`characters.heroesMode`).
 With a sidekick team, you can then take control of another team member during a
 level. The member you leave behind follows as a CPU sidekick.
 
-| Key | Gamepad | Action |
-|-----|---------|--------|
-| A | Left trigger (LT/L2) | Take control of the previous team member (`characters.heroesSwitchBackKey`) |
-| S | Right trigger (RT/R2) | Take control of the next team member (`characters.heroesSwitchForwardKey`) |
+| Player 1 button | Gamepad | Keyboard shortcut | Action |
+|-----------------|---------|-------------------|--------|
+| X | Left trigger (LT/L2) | A (`characters.heroesSwitchBackKey`) | Previous team member |
+| Z | Right trigger (RT/R2) | S (`characters.heroesSwitchForwardKey`) | Next team member |
+
+Each press switches once. Pressing both directions together cancels the
+switch. The shortcuts work even if X and Z have no keyboard bindings.
 
 Heroes mode needs sidekicks. Sonic 2 and Sonic 3&K have their own; Sonic 1 and
 Sonic CD need **Borrow from** in Game Setup or a mod that adds characters. Settings
-greys the switch out when the selected game has no sidekicks. Switching is off
-during trace replay and recording, in Competition and Time Attack, and in special
-and bonus stages.
+greys the switch out when the selected game has no sidekicks. Recordings store
+X, Y and Z for the input visualiser. Heroes switching stays off while recording,
+playing a movie or replaying a trace. It's also off during demos, in Competition
+and Time Attack, and in special and bonus stages.
 
 A switch skips members that cannot take over right now, such as one that is hurt,
 respawning or riding an object. If nobody can, the press waits about a third of a

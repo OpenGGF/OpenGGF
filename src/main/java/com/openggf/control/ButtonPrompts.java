@@ -21,7 +21,7 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE;
 public final class ButtonPrompts {
     /** Logical Genesis buttons plus the shared rewind control. */
     @com.openggf.game.ModApi
-    public enum Button { A, B, C, START, REWIND }
+    public enum Button { A, B, C, START, REWIND, X, Y, Z }
 
     private ButtonPrompts() {
     }
@@ -53,14 +53,20 @@ public final class ButtonPrompts {
      */
     static Optional<String> padLabel(InputHandler input, int player, Button button) {
         ControllerPromptStyle style = input.playerControllerStyle(player);
-        return style == null || button == Button.REWIND && !input.playerPadIsPrimary(player)
-                ? Optional.empty() : Optional.of(style.button(switch (button) {
-                    case A -> GamepadInputManager.ACTION_A_BUTTON;
-                    case B -> GamepadInputManager.ACTION_B_BUTTON;
-                    case C -> GamepadInputManager.ACTION_C_BUTTON;
-                    case START -> GamepadInputManager.START_BUTTON;
-                    case REWIND -> GamepadInputManager.REWIND_BUTTON;
-                }));
+        if (style == null || button == Button.REWIND && !input.playerPadIsPrimary(player)) return Optional.empty();
+        if (style == ControllerPromptStyle.TOUCH && button != Button.REWIND && button != Button.START) {
+            return Optional.of(button.name());
+        }
+        return Optional.of(switch (button) {
+            case A -> style.button(GamepadInputManager.ACTION_A_BUTTON);
+            case B -> style.button(GamepadInputManager.ACTION_B_BUTTON);
+            case C -> style.button(GamepadInputManager.ACTION_C_BUTTON);
+            case X -> style.axis(GamepadInputManager.ACTION_X_AXIS, 1);
+            case Y -> style.button(GamepadInputManager.ACTION_Y_BUTTON);
+            case Z -> style.axis(GamepadInputManager.ACTION_Z_AXIS, 1);
+            case START -> style.button(GamepadInputManager.START_BUTTON);
+            case REWIND -> style.button(GamepadInputManager.REWIND_BUTTON);
+        });
     }
 
     /** Readable GLFW key name ("Right Shift", "Keypad Enter", "F5"); empty for an unbound key. */
@@ -83,6 +89,9 @@ public final class ButtonPrompts {
             case A -> player == 0 ? bindings.p1A() : bindings.p2A();
             case B -> player == 0 ? bindings.p1B() : bindings.p2B();
             case C -> player == 0 ? bindings.p1C() : bindings.p2C();
+            case X -> player == 0 ? bindings.p1X() : bindings.p2X();
+            case Y -> player == 0 ? bindings.p1Y() : bindings.p2Y();
+            case Z -> player == 0 ? bindings.p1Z() : bindings.p2Z();
             case START -> player == 0 ? bindings.p1Start() : bindings.p2Start();
             case REWIND -> bindings.rewindKey();
         };

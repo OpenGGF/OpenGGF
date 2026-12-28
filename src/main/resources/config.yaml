@@ -62,6 +62,9 @@ input:
     a: SPACE   # Player 1: action button A
     b: ""   # Player 1: action button B
     c: ""   # Player 1: action button C
+    x: ""   # Player 1: action button X
+    y: ""   # Player 1: action button Y
+    z: ""   # Player 1: action button Z
     start: ENTER   # Player 1: start / pause (same visible pause as input.pause)
   player2:
     up: I   # Player 2: look up
@@ -71,6 +74,9 @@ input:
     a: RIGHT_SHIFT   # Player 2: action button A
     b: ""   # Player 2: action button B
     c: ""   # Player 2: action button C
+    x: ""   # Player 2: action button X
+    y: ""   # Player 2: action button Y
+    z: ""   # Player 2: action button Z
     start: BACKSPACE   # Player 2: start
 
 # ── Audio ──

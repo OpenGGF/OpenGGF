@@ -18,7 +18,8 @@ import java.util.Arrays;
  */
 final class WireProtocol {
     static final byte[] MAGIC = { 'O', 'G', 'M', 'P' };
-    static final int PROTOCOL_VERSION = 1;
+    static final int PROTOCOL_VERSION = 2;
+    static final String DOMAIN = "openggf-iso-mp-v" + PROTOCOL_VERSION;
     static final int SESSION_ID_BYTES = 16;
 
     static final byte MSG_CLIENT_HELLO = 0x01;
@@ -43,9 +44,9 @@ final class WireProtocol {
     static final int MAX_CIPHERTEXT_BYTES = INPUT_PLAINTEXT_BYTES + MultiplayerCrypto.GCM_TAG_BYTES;
 
     private static final byte[] CLIENT_HELLO_MAC_DOMAIN =
-            "openggf-iso-mp-v1-client-hello".getBytes(StandardCharsets.US_ASCII);
+            (DOMAIN + "-client-hello").getBytes(StandardCharsets.US_ASCII);
     private static final byte[] SERVER_HELLO_MAC_DOMAIN =
-            "openggf-iso-mp-v1-server-hello".getBytes(StandardCharsets.US_ASCII);
+            (DOMAIN + "-server-hello").getBytes(StandardCharsets.US_ASCII);
 
     private WireProtocol() {
     }
@@ -285,12 +286,13 @@ final class WireProtocol {
         }
         return switch (frameType) {
             case FRAME_INPUT_STATE -> {
-                if (plaintext[1] != 0) {
+                // The low byte keeps Start at bit 7. Only X/Y/Z occupy the high byte.
+                int mask = Byte.toUnsignedInt(plaintext[0]) | (Byte.toUnsignedInt(plaintext[1]) << 8);
+                if (!LogicalControllerMask.isValid(mask)) {
                     throw new MultiplayerRejectedException(
                             MultiplayerRejectionReason.PROTOCOL_VIOLATION,
-                            "Non-zero reserved byte in input frame");
+                            "Non-zero reserved bits in input frame");
                 }
-                int mask = plaintext[0] & LogicalControllerMask.ALL_BUTTONS;
                 yield new DecryptedFrame(frameType, sequence, mask, (byte) 0);
             }
             case FRAME_KEEPALIVE -> new DecryptedFrame(frameType, sequence, LogicalControllerMask.NEUTRAL, (byte) 0);

@@ -37,7 +37,7 @@ import java.util.function.LongSupplier;
  *   <li>Observe {@link #pendingJoinRequest()} (or register {@link #setConsentListener(Consumer)})
  *       and call {@link #approveJoin(String)} or {@link #denyJoin(String)} for explicit user consent.</li>
  *   <li>Poll {@link #pollSecondPlayerMask()} each gameplay tick to obtain a single sanitized
- *       8-bit logical button mask (always fails closed to {@code 0} when disconnected or stale).</li>
+ *       11-bit logical button mask (always fails closed to {@code 0} when disconnected or stale).</li>
  *   <li>Call {@link #stop()} / {@link #close()} to tear down sockets, threads, and secret keys.</li>
  * </ol>
  */
@@ -253,7 +253,7 @@ public final class RestrictedMultiplayerHost implements AutoCloseable {
     }
 
     /**
-     * Non-blocking poll for the remote second player's current sanitized 8-bit logical button mask.
+     * Non-blocking poll for the remote second player's current sanitized 11-bit logical button mask.
      *
      * <p>Always returns {@link LogicalControllerMask#NEUTRAL} ({@code 0}) when no peer is
      * connected or when remote input has gone stale past {@link MultiplayerLimits#inputStaleTimeout()}.

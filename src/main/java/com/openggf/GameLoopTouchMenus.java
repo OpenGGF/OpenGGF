@@ -54,6 +54,11 @@ final class GameLoopTouchMenus {
             var player = view.getFocusedSprite();
             if (player != null && player.isControlLocked()) return TouchControlContext.CINEMATIC;
         }
+        if (context == TouchControlContext.GAMEPLAY) {
+            var gameplay = loop.resolveGameplayModeContext();
+            var heroes = gameplay == null ? null : gameplay.getHeroesMode();
+            if (heroes != null && heroes.usesSwitchControls()) return TouchControlContext.SIX_BUTTON_GAMEPLAY;
+        }
         if (!modal && currentGameMode == GameMode.SPECIAL_STAGE_RESULTS && specialStageLifecycle.ownsStartInput()) {
             return TouchControlContext.CONFIRM;
         }
