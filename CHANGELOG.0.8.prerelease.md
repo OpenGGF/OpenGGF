@@ -33,6 +33,12 @@ under the matching area heading; see the
   the way up to Final Zone, giant ring special stages, the Tornado
   flights and custom campaigns. A slot saved before this update still
   opens one act early, so you replay that act once.
+- **Sonic 3 & Knuckles** keeps the lift and its pole intact when you play
+  straight through to Launch Base Act 2 in widescreen. Knuckles no longer
+  reappears at the edge of the screen after he falls. Eggman also loses his
+  dazed look when he flies away at the end of Mushroom Hill. Thanks to MILES
+  for the reports.
+
 - **Sonic 3 & Knuckles** no longer closes near the end of Angel Island act 1
   when rewind is on. This hit the Windows, Linux and Mac downloads, and
   Hydrocity's breakable bars and hand launchers and the Ice Cap mini-boss
