@@ -18,6 +18,8 @@ under the matching area heading; see the
   Thanks to MILES, whose Sandopolis report led us to check the other rooms.
 - **Sonic 2** — Collect all seven emeralds and Super Sonic now shimmers
   gold as he flies alongside the Tornado in the ending. Thanks, MILES!
+- **Flying Battery Act 2** no longer shows scraps of the airship above the
+  star post to the right of the laser fight on very wide screens.
 
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer
