@@ -209,22 +209,24 @@ public final class GameplayCaptureTool {
                             && ((frame - arguments.captureFrom()) % arguments.every() == 0
                             || arguments.stills().contains(frame));
                     if (wanted) {
-                        PictureSelection selection = pacedBlend ? session.presentationPicture() : PictureSelection.LATEST;
-                        RgbaImage image = pacedBlend ? session.render(selection)
-                                : arguments.picturesPerFrame() == 1 ? session.render()
-                                : writePhasedPictures(session, arguments, frame, framesDir, pngs, pictures);
                         if (arguments.picturesPerFrame() == 1) {
+                            PictureSelection selection = pacedBlend ? session.presentationPicture() : PictureSelection.LATEST;
+                            RgbaImage image = pacedBlend ? session.render(selection) : session.render();
                             Path png = framesDir.resolve(String.format(Locale.ROOT, "%05d.png", frame));
-                            ScreenshotCapture.savePNG(image, png);
+                            ScreenshotCapture.saveFramePNG(image, png);
                             if (pacedBlend) {
                                 String alpha = selection instanceof PictureSelection.Between between
                                         ? Double.toString(between.alpha()) : "";
                                 writePictureRow(pictures, pngs.size(), frame, 0, alpha, session.lastMotionOutcome(), png);
                             }
                             pngs.add(png);
+                        } else {
+                            writePhasedPictures(session, arguments, frame, framesDir, pngs, pictures);
                         }
                         if (arguments.stills().contains(frame)) {
-                            ScreenshotCapture.savePNG(image, outDir.resolve(String.format(Locale.ROOT, "still-%05d.png", frame)));
+                            // As before, a still of a phased frame shows the last picture.
+                            Path still = outDir.resolve(String.format(Locale.ROOT, "still-%05d.png", frame));
+                            Files.copy(pngs.getLast(), still, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                         }
                     }
                     if (session.player().getDead()) {
@@ -293,27 +295,24 @@ public final class GameplayCaptureTool {
 
     /**
      * Writes {@code --pictures-per-frame} pictures of the newest logic frame as
-     * {@code frames/<frame>-<phase>.png} and returns the last. With {@code --interpolation} each is the
+     * {@code frames/<frame>-<phase>.png} in phase order. With {@code --interpolation} each is the
      * production picture at its {@link #picturePhase}; without it the exact picture is drawn once and
      * repeated, so an interpolated and an exact capture share a picture rate.
      */
-    private static RgbaImage writePhasedPictures(GameplayCaptureSession session, Arguments arguments, int frame,
-                                                 Path framesDir, List<Path> pngs, BufferedWriter pictures) throws IOException {
+    private static void writePhasedPictures(GameplayCaptureSession session, Arguments arguments, int frame,
+                                            Path framesDir, List<Path> pngs, BufferedWriter pictures) throws IOException {
         int count = arguments.picturesPerFrame();
-        RgbaImage image = null;
         Path exact = null;
         for (int phase = 0; phase < count; phase++) {
             Path png = framesDir.resolve(String.format(Locale.ROOT, "%05d-%02d.png", frame, phase));
             String alpha = "", outcome = "EXACT";
             if (arguments.interpolation()) {
                 PictureSelection selection = picturePhase(phase, count);
-                image = session.render(selection);
-                ScreenshotCapture.savePNG(image, png);
+                ScreenshotCapture.saveFramePNG(session.render(selection), png);
                 alpha = Double.toString(((PictureSelection.Between) selection).alpha());
                 outcome = session.lastMotionOutcome();
             } else if (exact == null) {
-                image = session.render();
-                ScreenshotCapture.savePNG(image, png);
+                ScreenshotCapture.saveFramePNG(session.render(), png);
                 exact = png;
             } else {
                 Files.copy(exact, png, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -321,7 +320,6 @@ public final class GameplayCaptureTool {
             writePictureRow(pictures, pngs.size(), frame, phase, alpha, outcome, png);
             pngs.add(png);
         }
-        return image;
     }
 
     private static void writePictureRow(BufferedWriter pictures, int index, int frame, int phase,
