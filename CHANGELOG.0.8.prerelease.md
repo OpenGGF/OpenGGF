@@ -169,6 +169,8 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Mutator Lab and Sonic3K Chaos Mode** reuse the list of effects each game
+  supports, saving memory on repeated checks during play.
 - **Tractor Factor** keeps the tractor on the finish sign until the screen
   fades to black. The tractor turns through the bends on the IceCap
   snowboard run. The fuel gauge fades back in with the level after a crash.

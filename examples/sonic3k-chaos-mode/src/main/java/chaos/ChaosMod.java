@@ -64,13 +64,14 @@ public final class ChaosMod implements GgfMod {
     public static final class NativeSupport implements MutatorSupportProfile {
         private final java.util.function.BooleanSupplier donorActive;
         private final ModMessages messages;
+        private final Set<MutatorCapability> nativeCapabilities = Set.copyOf(EnumSet.allOf(MutatorCapability.class));
         public NativeSupport(java.util.function.BooleanSupplier donorActive) {this(donorActive,null);}
         public NativeSupport(java.util.function.BooleanSupplier donorActive,ModMessages messages) {
             this.donorActive=Objects.requireNonNull(donorActive);
             this.messages=messages;
         }
         @Override public Set<MutatorCapability> capabilities(int zone,int act) {
-            return donorActive.getAsBoolean() || zone<0 || zone>13 || act<0 || act>1?Set.of():Set.copyOf(EnumSet.allOf(MutatorCapability.class));
+            return donorActive.getAsBoolean() || zone<0 || zone>13 || act<0 || act>1 ? Set.of() : nativeCapabilities;
         }
         @Override public boolean supportsPlayer(String key,boolean leader) {return Set.of("sonic","tails","knuckles").contains(key);}
         @Override public boolean supportsPlayer(MutatorCapability capability,String key,boolean leader) {
