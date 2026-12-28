@@ -21,6 +21,7 @@ import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.SidekickCpuController;
 
 import java.util.List;
 
@@ -74,6 +75,9 @@ public final class SszArrivalControllerObjectInstance extends AbstractObjectInst
     private static final int SWING_ACCELERATION = 0x800;
     /** {@code Obj_57E34}: {@code move.w #$60,subtype(a1)}. */
     static final int CUTSCENE_SPAWNER_DELAY = 0x60;
+
+    /** loc_57D18 sets the follower's delay to twelve updates. */
+    private static final int FOLLOWER_DELAY = 0x0C;
 
     public static final int PHASE_INIT = 0;
     public static final int PHASE_RISE = 1;
@@ -223,15 +227,33 @@ public final class SszArrivalControllerObjectInstance extends AbstractObjectInst
         if (services().currentAct() != 0) {
             // move.b #7,art_tile(a1) bit set: act 2 draws Knuckles in front of the plane.
             sprite.setHighPriority(true);
-        } else if (CharacterKey.SONIC.equals(sprite.characterKey()) && sidekick() != null) {
-            // Player_mode == 0 belongs to Sonic with P2, not a Tails-led configured team.
-            spawnArrivalHelperFromContinuation();
+        } else {
+            releaseFollowers(sprite);
         }
         services().camera().setScrollLocked(false);
         if (beam != null) {
             beam.startContracting();
         }
         phase = PHASE_SWING;
+    }
+
+    private void releaseFollowers(AbstractPlayableSprite leader) {
+        var followers = services().playerQuery().sidekicks();
+        if (followers.isEmpty()) return;
+        // Keep Player_mode 0's original allocation and dispatch order for Sonic's P2.
+        boolean nativePair = CharacterKey.SONIC.equals(leader.characterKey());
+        if (nativePair) spawnArrivalHelperFromContinuation();
+
+        // SSZ1 parks every CPU follower. Give each additional parked player its
+        // own Obj_57DCC arc, continuing the spacing after the preceding runner.
+        for (int i = nativePair ? 1 : 0; i < followers.size(); i++) {
+            if (!(followers.get(i) instanceof AbstractPlayableSprite follower)) continue;
+            var cpu = follower.getCpuController();
+            if (cpu == null || cpu.getState() != SidekickCpuController.State.DORMANT_MARKER) continue;
+            int delay = (i + 1) * FOLLOWER_DELAY;
+            spawnChild(() -> new SszTailsArrivalHelperObjectInstance(
+                    new ObjectSpawn(x, releaseBaseY, 0, delay, 0, false, 0), follower));
+        }
     }
 
     /**
@@ -254,7 +276,7 @@ public final class SszArrivalControllerObjectInstance extends AbstractObjectInst
             try {
                 var helper = ObjectConstructionContext.with(services(), targetSlot,
                         () -> new SszTailsArrivalHelperObjectInstance(
-                                new ObjectSpawn(x, releaseBaseY, 0, 0x0C, 0, false, 0), sidekick()));
+                                new ObjectSpawn(x, releaseBaseY, 0, FOLLOWER_DELAY, 0, false, 0), sidekick()));
                 ObjectLifetimeOps.addDynamicAtReservedSlot(manager, helper, targetSlot);
             } catch (RuntimeException | Error failure) {
                 if (managed) manager.releaseDynamicSlot(targetSlot);
