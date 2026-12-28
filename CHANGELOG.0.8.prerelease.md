@@ -238,6 +238,11 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Eggman’s Sky** now tells you which Sonic 3 & Knuckles files you need
+  if it can’t load Eggman and the Egg Mobile. You could previously start
+  an expedition with a grey box for a ship.
+  Thanks to Jouyoku "Kofun" Metaxas for reporting this.
+
 - **Tractor Factor** keeps the tractor on the finish sign until the screen
   fades to black. The tractor turns through the bends on the IceCap
   snowboard run. The fuel gauge fades back in with the level after a crash.
