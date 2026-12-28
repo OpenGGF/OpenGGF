@@ -289,12 +289,19 @@ it with `--fixture-state` and `state_frame`. For trace row r the frame is
 [`compare_trace_checkpoint_pixels.py`](compare_trace_checkpoint_pixels.py) pairs those
 frames with a full-run `TraceCaptureTool` MKV at scale 1, skipping lag rows (the MKV has
 no frame for them), and compares 3-bit Genesis colour with optional masked rectangles.
+Pass all the desired rows in one call, e.g. `--rows 0:18000:60`. FFmpeg
+can extract a regular survey in one pass and stop at the last selected frame.
+Lag gaps split a regular stride into separate ranges in the same filter.
+Very large irregular selections may use more than one pass to fit the command
+line. Temporary engine frames live under `--output`, so choose a disk-backed
+directory with room for the selected images.
 See the SOZ plan section "Presentation follow-up: native pixel checkpoint survey".
 
 ## Focused checks
 
 ```bash
 python3 tools/bizhawk/test_native_capture.py
+python3 -m unittest discover -s tools/bizhawk -p 'test_compare_trace_checkpoint_pixels.py'
 python3 src/test/resources/bizhawk/fbz_framebuffer_probe_test.py
 lua5.4 tools/bizhawk/test_fbz_boundary_fixture.lua tools/bizhawk/capture_fbz_boundary_fixture.lua
 ```
