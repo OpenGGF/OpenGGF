@@ -607,6 +607,15 @@ before virtual calls, preserving trusted host subclasses while rejecting creator
 overrides. The Survivors font adoption exposed this boundary in focused session
 `38496`; see [framework readiness](plans/2026-10-07-mod-framework-product-readiness.md).
 
+**Pattern batches need the render target’s height when they start.**
+The batch flips tile Y coordinates as it queues them. The shader reads the
+matrix later, when the batch draws. In Sonic 1’s special stages, changing
+only the matrix left the flip at 224 and clipped the top 288 rows of each
+512-pixel plane. Open a scoped framebuffer projection before starting the
+batch, flush it inside that scope and use the same matrix for the deferred
+draw. Test both halves of the plane with real tiles. Clearing colour stripes
+directly on the framebuffer bypasses the coordinate conversion.
+
 **A title can select a different viewport after manager construction.** Refresh
 the camera dimensions before level load, and rebuild render geometry from the
 resolved presentation configuration. Trace playback intentionally keeps a320px
