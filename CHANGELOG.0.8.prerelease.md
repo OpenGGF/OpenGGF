@@ -6,6 +6,47 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Wing Fortress in Sonic 2** can be finished with Tails using his Sonic 3
+  & Knuckles moves. He could start flying during the automatic jump, miss
+  the plane and fall to his death. Thanks to MILES for the video.
+
+- **Heroes mode in Sonic 2** now shows the leader on the lives counter,
+  signpost, act results and Continue icons. Knuckles stays on the sign when
+  the results appear, even with sprite limits on. If you take Tails into Sky
+  Chase, Sonic flies the plane so you don’t see two Tails. Thanks to MILES
+  for reporting these.
+
+- **Sky Chase and Wing Fortress** now show the pilot’s full animation in
+  Sonic 2. Only the tips of Sonic’s ears and quills showed when Tails rode
+  on the wing, and Tails sat motionless when he flew the plane. Borrowing
+  Sonic from Sonic CD no longer crashes the game when Tails pilots.
+
+- **Aquatic Ruin** now shows the bushes Sonic and his teammates run
+  behind. Parts of the team could disappear into bare brickwork, and
+  the same bushes kept repeating along the level. The leaves also keep
+  their place after a checkpoint or rewind and as you enter Aquatic Ruin
+  in Boss Rush. Thanks to MILES for the report.
+
+- **Sonic 2** shows Eggman in the Oil Ocean submarine again and changes
+  his expression as he escapes Emerald Hill. Casino Night bumpers and
+  bonus blocks bounce the teammate who touched them, even with several
+  followers. Thanks to MILES for reporting these.
+
+- **Teams with several followers** stay together when you finish an act
+  on the move. Extra followers could keep running through the results,
+  get left behind or start the next act walking the wrong way. Thanks
+  to MILES for reporting this.
+
+- **Super Sonic** uses Sonic 2's Super poses and all four gold shades
+  when you pair his Sonic 2 sprites with Sonic 3 & Knuckles moves in
+  either game. This also fixes the blue around his eyes in Casino Night.
+  Thanks to MILES for spotting it. Sonic 1 and Sonic CD have no Super
+  poses of their own, but all four shades of blue now change colour.
+- **Heroes mode** gives Tails his Super speed and colours with the seven
+  Chaos Emeralds in Sonic 3 & Knuckles. His four Flickies join him with
+  the Super Emeralds. The team spends one ring a second, even when you
+  switch leaders. Thanks to MILES for both reports.
+
 - **Hub music** now loops the Special Stage in Sonic 1, Options in Sonic 2,
   Data Select in Sonic 3 & Knuckles and D.A. Garden in Sonic CD. Data Select
   follows your soundtrack choice in Game Setup.
@@ -20,11 +61,23 @@ under the matching area heading; see the
   It comes back when you return to OpenGGF from another app. If you unplug
   your headphones, the music stops until you select another game or launch one.
 
+- **The OpenGGF logo** spins into life on the games shelf. Leave it for
+  a minute and the O and F fly through space, with the F’s tails spinning
+  like a propeller. Pressing Start wakes the shelf without launching a game.
+  Turn off **Hub screensaver** under **Settings → Display → Picture**.
+
 - **Sonic 1 and Sonic 2 save slots** now open the act you reached, not the
   one you just finished. This also covers Scrap Brain's fall into act 3,
   the way up to Final Zone, giant ring special stages, the Tornado
   flights and custom campaigns. A slot saved before this update still
   opens one act early, so you replay that act once.
+- **Sonic 3 & Knuckles** keeps the lift and its pole intact when you play
+  straight through to Launch Base Act 2 in widescreen. Knuckles no longer
+  reappears at the edge of the screen after he falls. Tails and other
+  partners now fall when the ledge beside the Egg Mobile disappears.
+  Eggman also loses his dazed look when he flies away at the end of
+  Mushroom Hill. Thanks to MILES for the reports.
+
 - **Sonic 3 & Knuckles** no longer closes near the end of Angel Island act 1
   when rewind is on. This hit the Windows, Linux and Mac downloads, and
   Hydrocity's breakable bars and hand launchers and the Ice Cap mini-boss
@@ -33,6 +86,9 @@ under the matching area heading; see the
   without crashing the game. Hyper Sonic’s stars also appear in both games.
 - **Tails** has his two tails again when Sonic 2 borrows him from
   Sonic 3 & Knuckles.
+- **Marble Zone** in Sonic 1 now has upright flames that spread over the
+  platform in the boss fight. The nozzle under Eggman’s ship flashes white
+  with the rest of it when you hit him. Both fixes also apply in Boss Rush.
 - **A borrowed Sonic** keeps his own colours after Angel Island's plane intro.
   Sonic 1's Sonic with Sonic 3 & Knuckles moves used to come out of it
   slightly paler.
@@ -61,8 +117,12 @@ under the matching area heading; see the
   crash the game at the next title card.
 - **Custom campaigns** resume at the next act after the results in
   Sonic 3 & Knuckles.
+- **Time Attack results** use less memory on the host in busy rooms. The
+  host builds just the rows it needs for the top ten or the page of
+  standings you’re viewing.
 - **Mutators** keep your existing preferences file if it cannot be read.
-  Changes still work for the current session.
+  Changes still work for the current session. Live rewind uses less memory
+  by sharing unchanged mutator settings between frames.
 - **Boss Rush** keeps the floor under you if you reach the Casino Night
   capsule before Eggman leaves. You can also Spin Dash and jump between
   fights without getting stuck on an endless stretch of floor.
@@ -84,8 +144,13 @@ under the matching area heading; see the
 - **Sonic 1 special stages** can animate 32 items at once. A busy maze
   could lose the emerald animation that ends the stage. Crossing empty
   space between a ghost block and its switch also cancels the switch.
+- **The setup guide** checks for changes to your Sonic CD disc in the
+  background on **Your games** and **Ready to play**. It used to search
+  your ROM folder several times per frame, slowing down large libraries.
 - **Resuming Sonic CD** picks up the rewind and debug settings you saved
   for the game in Game Setup.
+- **Sonic CD’s animated logo** uses less CPU the first time each frame
+  appears on the games shelf.
 - **Sonic CD special stages** offer another time UFO if the clock drops
   below 20 seconds again after you break the first one.
 - **Blue Spheres** lets a second player hold Jump without making Tails
@@ -93,8 +158,12 @@ under the matching area heading; see the
   and reacts to yellow spheres under manual control.
 - **Glowing Spheres** magnets wait the full 30 frames before grabbing
   you again. Triangle bumpers give you back your midair move.
+- **Saving long recordings** uses less memory. Stopping a recording could
+  previously run the game out of memory while it built the BK2 file.
 - **Pausing a game** now hides its overlays on the main menu. Chaos Mode
   banners no longer cover the menu buttons.
+- **BK2 recordings** load faster, especially long recordings with a
+  desync check for every frame. The import size limits stay the same.
 - **Japanese recording and playback details** can wrap after a Latin name even
   when there is no space before the next word.
 - **Fullscreen startup** now shows the game window with exclusive fullscreen
@@ -106,9 +175,15 @@ under the matching area heading; see the
   same frame after a rewind.
 - **Star Light Zone** has its foreground girders back. In Sonic CD,
   Quartz Quadrant 2 changes its background scroll at the right point.
+- **Recordings** no longer keep every frame in memory after you stop,
+  even if the game can't save the file.
 - **Sound** in Sonic CD now pauses with the game when you replace a Past
   track. Tidal Tempest prize rings chime on collection. In Sonic 1, you
   can hear Scrap Brain flamethrowers start just out of view.
+- **The Playback browser** uses less memory to list long recordings. It
+  checks each input log as it goes and loads the controller inputs for
+  every frame when you start playback. A malformed Power or Reset field
+  now marks just that recording as invalid, keeping the others visible.
 - **Rewind** brings back the flood and rumble in Labyrinth Act 3.
   A newly spawned object waits for its first turn before it can hurt
   you, companions keep their last input and later tile edits redraw
@@ -190,6 +265,10 @@ under the matching area heading; see the
     ready. Until then you can play them in your older
     `OpenGGF-universal-all-mods.jar`. On Android they go away with this
     update, so wait with updating if you are in the middle of one.
+- **Eggman’s Sky** now tells you which Sonic 3 & Knuckles files you need
+  if it can’t load Eggman and the Egg Mobile. You could previously start
+  an expedition with a grey box for a ship.
+  Thanks to Jouyoku "Kofun" Metaxas for reporting this.
 - **Tractor Factor** keeps the tractor on the finish sign until the screen
   fades to black. The tractor turns through the bends on the IceCap
   snowboard run. The fuel gauge fades back in with the level after a crash.
@@ -211,15 +290,31 @@ under the matching area heading; see the
 
 - **Sitar Hero** gives both players the autoplay rests. The full dialogue
   box accepts clicks, and returning from settings keeps the results tally.
+- **Racing server moderation** checks one item by ID before recording a
+  decision. Filtered lists now load only matching records from SQLite,
+  so a long history takes less time and memory to search.
 - **Super Sonic Bros** back throws launch behind you, buffered get-up
   attacks work, and pausing no longer repeats attack effects.
+- **Time Attack** now groups roster updates for a player whose connection
+  falls behind. Since 0.7, several players finishing together could fill
+  that player's queue and disconnect them. In direct rooms, the progress
+  estimate also drops a run if the player resets after a delayed update.
 - **Time Attack** lets you use the lobby menu and leave the room while the
   title card is showing.
 - **Relay rooms** now close a failed connection and report the error if the
   client cannot send its first message. Joining used to hang.
+- **Large racing rooms** use less temporary memory when choosing which
+  nearby ghosts to send to each player.
+- **Multiplayer stats** let server operators see how many people are racing
+  together, how many finish and where joins or races fail. The report covers
+  the last seven UTC days without listing individual players.
 
 ## Installation
 
+- **ROM folders** with several copies of the same game use less memory at
+  startup. OpenGGF still prefers a verified copy, then the first in name order.
+  OpenGGF retries cancelled checks and won’t use a changed lock-on dump
+  for another game.
 - **Crash reports** can open the issue form even with a long list of mods.
   The crash screen also shows the full button labels in every language,
   even in a 4:3 window.
@@ -232,6 +327,9 @@ under the matching area heading; see the
 - **Disassembly citation checks** index file names once per scan and read
   references in batches. The commit hook reads the staged files first and
   only opens the disassemblies when a file can introduce a stale citation.
+- **Packaging** the engine for local play, Stageplay, RenderDoc, benchmarks
+  and distribution skips the test compiler. The test jobs still compile and
+  run the same suites, and the creator kit still builds and checks the SDK.
 - **Rewind checks** now report 228 object types whose cited tests no longer
   demonstrate a restore. The sweep lists these separately from isolated checks
   and the 38 remaining graph test references.
@@ -242,6 +340,8 @@ under the matching area heading; see the
   leaves earlier results alone.
 - **Android portability checks** compile bundled shaders in batches and
   rerun a failed batch one file at a time to identify each error.
+- **BK2 playback** uses less memory when loading recordings with long
+  stretches of unchanged input. Every frame keeps its original number.
 - **Sonic 2 pressure checks** can retry a failed TraceChaser extraction
   without picking up partial files from the previous attempt.
 - **Java 25 builds** spend less time compiling the large rewind and editor
@@ -251,6 +351,8 @@ under the matching area heading; see the
 - **Playable art verification** rebuilds frames in a temporary folder, so a
   mismatch leaves your PNGs and manifest intact. The MICA check reads its
   recipe from the production folder.
+- **Gameplay captures** and the mutator stage probe write audio in blocks.
+  This cuts file operations without changing the samples or their timing.
 - **Bundled mods** keep their own classes and resources when two project
   folders share a name.
 - **The PowerShell character sample** writes the runner image inside the

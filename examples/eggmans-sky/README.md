@@ -16,8 +16,11 @@ Players need no API key or network connection.
 
 - A matching OpenGGF build with `SceneRomArt.levelKit` and streaming
   `SceneImage`s.
-- **Sonic 3 & Knuckles** (locked-on), set up as for the stock game. **Sonic 1** and **Sonic 2**
-  are optional: when supplied, their zones join the galaxy as more biomes (55 in all).
+- **Sonic 3 & Knuckles** supplies Eggman and the Egg Mobile. Use the original
+  4 MiB lock-on image (CRC32 `63522553`) or select **Sonic 3** and **Sonic & Knuckles**
+  in their separate cartridge slots. If the ship cannot load, check the selected
+  files and reopen the mod. Your expedition stays saved.
+- **Sonic 1** and **Sonic 2** are optional. Their zones add more biomes (55 in all).
 
 ## Build and run
 

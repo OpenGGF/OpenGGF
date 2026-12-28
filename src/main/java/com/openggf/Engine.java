@@ -4016,7 +4016,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void observeScreenshotRequests() {
-		screenshotRequested |= inputHandler.isKeyPressed(GLFW_KEY_F12);
+		screenshotRequested |= inputHandler.isKeyPressed(GLFW_KEY_F12)
+				&& com.openggf.game.TitleInputOwnership.allowsScreenshot(getCurrentGameMode(), masterTitleScreen);
 		if (isUserPauseScreenshotSuppressionKeyPressed(inputHandler)) {
 			userPauseIndicatorHiddenUntilNanos = userPauseIndicatorHiddenUntilAfterScreenshotKey(System.nanoTime());
 		}

@@ -752,6 +752,24 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         return art.nameFont(romManager().getSecondaryRom(donorGameId.code()));
     }
 
+    com.openggf.game.internal.DonorSuperSonicArt.Presentation superSonicArt(GameModule host) {
+        // A moves-only donation leaves the sprite slot on the host. The team root
+        // has no donor reader, so ask the cartridge that supplied the sheet.
+        var source = donorGameId == null ? host.getCrossGameDonorProvider() : donorProvider;
+        if (!(source instanceof com.openggf.game.internal.DonorSuperSonicArt art)) return null;
+        try {
+            var reader = donorGameId == null ? RomByteReader.fromRom(romManager().getRom()) : donorReader;
+            return art.loadSuperSonicArt(reader);
+        } catch (IOException failure) {
+            throw new java.io.UncheckedIOException("Could not load host Super Sonic art", failure);
+        }
+    }
+
+    com.openggf.game.internal.DonorLifeArt.FinishArt finishArt(String character) throws IOException {
+        return donorProvider instanceof com.openggf.game.internal.DonorLifeArt art
+                ? art.finishArt(donorReader, character) : null;
+    }
+
     boolean hasLifeArt() {
         return donorProvider instanceof com.openggf.game.internal.DonorLifeArt;
     }

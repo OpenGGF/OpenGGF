@@ -302,6 +302,7 @@ advertising those outcomes. Rebuild the mod against the published 0.8.0 API.
 ```bash
 python3 racing/server/build.py
 target/racing-server/racing-server master --config master.yaml
+target/racing-server/racing-server stats --config master.yaml
 target/racing-server/racing-server verifier --master https://host:27900 --registration-token-file /path/to/verifier-token --rom s3k.gen --data ./verifier-data
 target/racing-server/racing-server load-test --n 256 --duration 30 --mix adversarial
 target/racing-server/racing-server socket-stress --transport relay --players 4 --duration 1 --mix mixed
@@ -311,6 +312,13 @@ target/racing-server/racing-server fingerprint s1.gen s2.gen s3k.gen
 `fingerprint` prints the determinism fingerprint players report for each ROM with this build
 (`--version <engine version>` names another build), for an official room's
 `determinismFingerprint`.
+
+The master counts activity in the relay rooms it hosts. Its authenticated
+[multiplayer stats](deploy/README.md#multiplayer-stats) show current players,
+daily participation estimates, finishes and signs of trouble. The stats keep
+no names, IP addresses, player fingerprints or chat. Direct and LAN race
+results stay with their hosts. Run `stats` alongside the master and add
+`--json` to read the counters from a script.
 
 The verifier embeds the engine to replay attempts, so build it from the same engine commit as the
 clients it verifies. Master settings are documented in

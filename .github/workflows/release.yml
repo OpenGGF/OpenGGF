@@ -626,7 +626,7 @@ jobs:
 
       - name: Build universal JVM jar
         shell: bash
-        run: mvn -Dmse=off verify -Puniversal-jar -DskipTests -B -Dopenggf.multiplayer.channel=master
+        run: mvn -Dmse=off verify -Puniversal-jar -Dmaven.test.skip=true -B -Dopenggf.multiplayer.channel=master
 
       - name: Assemble creator kit for a published API
         id: creator-kit

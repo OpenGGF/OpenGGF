@@ -208,6 +208,8 @@ class TestMasterTransportLifecycle {
     void stalledMasterPhysicalWritesKeepAnItemReservationUntilClose(@TempDir Path dir)
             throws Exception {
         try (var fixture = new TestRoomBrokerAdversarial.Fixture(dir)) {
+            var stats = new RacingStats(() -> 0L);
+            fixture.broker.observeStats(stats);
             int before = WorkBudget.PROCESS.retainedItems();
             HeldWrites held = new HeldWrites();
             var handler = new MasterChannelHandler(fixture.broker, fixture.relays,
@@ -223,6 +225,7 @@ class TestMasterTransportLifecycle {
                 assertTrue(channel.isActive());
                 peer.sendBinary(new byte[0]);
                 assertFalse(channel.isActive(), "the 513th held write must retire the peer");
+                assertEquals(1L, stats.report("test").days().getFirst().totals().get(RacingStats.Metric.OUTBOUND_OVERLOAD));
                 assertEquals(before, WorkBudget.PROCESS.retainedItems());
             } finally {
                 channel.finishAndReleaseAll();
@@ -234,6 +237,8 @@ class TestMasterTransportLifecycle {
     @Test
     void stalledMasterPhysicalWriteExpiresWithoutReaderIdle(@TempDir Path dir) throws Exception {
         try (var fixture = new TestRoomBrokerAdversarial.Fixture(dir)) {
+            var stats = new RacingStats(() -> 0L);
+            fixture.broker.observeStats(stats);
             int before = WorkBudget.PROCESS.retainedItems();
             HeldWrites held = new HeldWrites();
             var handler = new MasterChannelHandler(fixture.broker, fixture.relays,
@@ -248,6 +253,7 @@ class TestMasterTransportLifecycle {
                 channel.advanceTimeBy(2_100, TimeUnit.MILLISECONDS);
                 channel.runScheduledPendingTasks();
                 assertFalse(channel.isActive(), "a held write cannot live on reader-idle traffic");
+                assertEquals(1L, stats.report("test").days().getFirst().totals().get(RacingStats.Metric.WRITE_STALL));
                 assertEquals(before, WorkBudget.PROCESS.retainedItems());
             } finally {
                 channel.finishAndReleaseAll();

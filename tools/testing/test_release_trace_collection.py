@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -129,6 +130,53 @@ class BeginTests(unittest.TestCase):
         self.fx.reports.mkdir(parents=True); (self.fx.reports / "TEST-old.xml").write_text("<testsuite/>")
         with self.assertRaises(crt.EvidenceError):
             self.fx.begin()
+
+    def test_shared_fixture_read_keeps_both_digest_formats(self):
+        tree = self.fx.tree
+        sources = ['src/main/java/com/openggf/Engine.java',
+                   'src/test/java/com/openggf/tests/trace/TestFakeTraceReplay.java']
+        traces = ['src/test/resources/traces/s1/aux_state.jsonl.gz',
+                  'src/test/resources/traces/s1/physics.csv']
+        # Span multiple reads with a short final chunk. Check an empty sibling
+        # whose name must still contribute to the source digest alone.
+        large = tree / traces[0]
+        large.write_bytes(bytes(range(256)) * 2051)
+        sibling = 'src/test/resources/traces-other'
+        (tree / sibling).touch()
+
+        def entries(paths):
+            return b''.join(p.encode() + b'\0' + (tree / p).read_bytes() for p in paths)
+
+        expected_source = entries(sources + traces + [sibling]) + (tree / 'pom.xml').read_bytes()
+        expected_fixtures = entries(traces)
+        opened = []
+        original = Path.open
+
+        def observe(path, *args, **kwargs):
+            opened.append(path)
+            return original(path, *args, **kwargs)
+
+        with patch.object(Path, 'open', observe):
+            result = crt.source_state(tree)
+        self.assertEqual(1, opened.count(large))
+        self.assertEqual(hashlib.sha256(expected_source).hexdigest(), result['source_digest'])
+        self.assertEqual(hashlib.sha256(expected_fixtures).hexdigest(), result['fixtures'])
+        self.assertEqual([sources[1]], result['test_inventory'])
+
+    def test_linked_traces_remain_in_the_separate_fixture_inventory(self):
+        tree = self.fx.tree
+        traces = tree / 'src/test/resources/traces'
+        original = crt.source_state(tree)
+        elsewhere = tree.parent / 'recordings'
+        traces.rename(elsewhere)
+        without_traces = crt.source_state(tree)
+        try:
+            traces.symlink_to(elsewhere, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest('directory symlinks unavailable')
+        linked = crt.source_state(tree)
+        self.assertEqual(original['fixtures'], linked['fixtures'])
+        self.assertEqual(without_traces['source_digest'], linked['source_digest'])
 
     def test_source_digest_covers_working_tree_content_not_just_head(self):
         before = crt.source_state(self.fx.tree)["source_digest"]

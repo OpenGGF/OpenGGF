@@ -19,6 +19,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -97,15 +98,22 @@ class TestRomCompositeImages {
                 SyntheticRomImages.S1_TITLE, null));
         PhysicalImage unverified = PhysicalImage.probe(lookalike);
 
-        RomImageCatalogue catalogue = new RomImageCatalogue(List.of(unverified, verified), Map.of(), false);
+        // Check the disk path before the already-loaded copy of the same verified image.
+        PhysicalImage cold = PhysicalImage.probe(real.toPath());
+        RomImageCatalogue catalogue = new RomImageCatalogue(List.of(unverified, cold, verified), Map.of(), false);
         Resolution resolution = catalogue.resolve(RomIdentity.S1).orElseThrow();
         assertEquals(Source.VERIFIED_IMAGE, resolution.source());
+        assertSame(cold, resolution.parts().getFirst().image());
         assertEquals(verified.path(), resolution.wholeImagePath().orElseThrow());
+        assertEquals(verified.fingerprint(), cold.fingerprint());
 
+        // A later explicit open must read the discarded fallback for the first time.
+        Files.write(lookalike, SyntheticRomImages.image(SyntheticRomImages.S1_SIZE, (byte) 0x6B,
+                SyntheticRomImages.S1_TITLE, null));
         RomImageCatalogue explicit = new RomImageCatalogue(List.of(unverified, verified),
                 Map.of(RomIdentity.S1, unverified), false);
         assertEquals(Source.EXPLICIT_KEY, explicit.resolve(RomIdentity.S1).orElseThrow().source());
-        assertEquals(0x5A, explicit.open(RomIdentity.S1).readU8(0x1000));
+        assertEquals(0x6B, explicit.open(RomIdentity.S1).readU8(0x1000));
     }
 
     @Test

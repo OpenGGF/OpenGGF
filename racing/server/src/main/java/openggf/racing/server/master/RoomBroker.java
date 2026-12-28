@@ -80,6 +80,10 @@ public final class RoomBroker {
     }
 
     private static final int STRIKE_LIMIT = 3;
+    static final String HANDSHAKE_TIMEOUT_REASON = "handshake timeout";
+    static final String FINGERPRINT_MISMATCH = "determinism fingerprint mismatch";
+    static final String ROOM_UNDER_PRESSURE = "room under pressure";
+    static final String JOIN_RATE_LIMITED = "join rate limited";
     private static final long ADMISSION_TIMEOUT_MILLIS = 5_000;
     private static final long LIST_INTERVAL_MILLIS = 2_000;
     private static final long JOIN_WINDOW_MILLIS = 10_000;
@@ -273,6 +277,14 @@ public final class RoomBroker {
     private long nextGcMillis;
     private long registrationGeneration;
     private int pendingCreateCount;
+    private RacingStats stats;
+
+    /** Installed before binding. The collector also accepts direct updates from transport loops. */
+    void observeStats(RacingStats stats) { this.stats = stats; }
+
+    void transportIssue(RacingStats.Metric issue) {
+        if (stats != null) stats.count(issue);
+    }
 
     public RoomBroker(PlayerIdentity masterIdentity, MasterConfig config,
                       SessionRegistry registry, IdentityStore store, TrustLadder ladder,
@@ -451,7 +463,7 @@ public final class RoomBroker {
             }
             if (member.state != State.ADMITTED && member.state != State.HANDED_OFF
                     && now - member.connectedAtMillis > ADMISSION_TIMEOUT_MILLIS) {
-                reject(member, "handshake timeout");
+                reject(member, HANDSHAKE_TIMEOUT_REASON);
             }
         }
         List<SessionRegistry.RoomEntry> directRooms = registry.list(null).stream()
@@ -526,6 +538,7 @@ public final class RoomBroker {
         Member member = members.get(connection);
         if (member == null || member.state != State.HANDED_OFF
                 || !passwordSources.admit(connection.remoteHost())) {
+            if (stats != null) stats.count(RacingStats.Metric.JOIN_RATE_LIMITED);
             connection.sendText(ControlCodec.encode(null,
                     new ControlMessage.JoinRejected("room admission rate limited")));
             return false;
@@ -965,7 +978,7 @@ public final class RoomBroker {
         }
         String problem;
         if (member.joinRequests.size() >= JOIN_LIMIT) {
-            problem = "join rate limited";
+            problem = JOIN_RATE_LIMITED;
         } else {
             member.joinRequests.addLast(now);
             problem = joinProblem(member, room);
@@ -1105,7 +1118,7 @@ public final class RoomBroker {
         if (ladder.isBanned(member.fingerprint)) return "account sanctioned";
         if (ladder.isSoftBanned(member.fingerprint)) return TrustLadder.SOFT_BAN_REFUSAL;
         if (!java.util.Objects.equals(member.determinismFingerprint, room.determinismFingerprint())) {
-            return "determinism fingerprint mismatch";
+            return FINGERPRINT_MISMATCH;
         }
         if (room.descriptor().verified()
                 && ladder.tierOf(member.fingerprint) != TrustLadder.Tier.TRUSTED) {
@@ -1116,7 +1129,7 @@ public final class RoomBroker {
         // Keep the NEW-identity pressure policy; the room enforces actual capacity.
         boolean underPressure = room.playerCount() * 5 >= room.descriptor().maxPlayers() * 4;
         if (underPressure && ladder.tierOf(member.fingerprint) == TrustLadder.Tier.NEW) {
-            return "room under pressure";
+            return ROOM_UNDER_PRESSURE;
         }
         return null;
     }
@@ -1405,11 +1418,13 @@ public final class RoomBroker {
         }
     }
 
-    private static void send(Member member, ControlMessage message) {
+    private void send(Member member, ControlMessage message) {
+        if (stats != null) stats.brokerReply(message);
         member.connection.sendText(ControlCodec.encode(null, message));
     }
 
-    private static void send(Member member, ControlMessage message, long requestId) {
+    private void send(Member member, ControlMessage message, long requestId) {
+        if (stats != null) stats.brokerReply(message);
         member.connection.sendText(ControlCodec.encode(null, message, requestId));
     }
 }

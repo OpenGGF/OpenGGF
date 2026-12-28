@@ -34576,5 +34576,21 @@
       "sourceHash": "a2fb09863eee783ae2487853fbb20b6ddcd3ba4e92cbeaa8fda5ecd79ee32c05",
       "reviewed": false
     }
+  },
+  "settings.key.display_hub_screensaver.label": "ภาพพักหน้าจอในฮับ",
+  "@settings.key.display_hub_screensaver.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "14a781eb649c0156e5228c091edfaed5488a1039ae96b1e7f5676d51c13457b9",
+      "reviewed": false
+    }
+  },
+  "settings.key.display_hub_screensaver.help": "เมื่อไม่มีการใช้งาน 1 นาที โลโก้จะบินไปในอวกาศ",
+  "@settings.key.display_hub_screensaver.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "57f0e175970db48028c559011a0244ea5c5c8100338c185865c11433c916bd44",
+      "reviewed": false
+    }
   }
 }

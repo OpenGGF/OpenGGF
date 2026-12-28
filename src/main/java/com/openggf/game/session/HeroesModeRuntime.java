@@ -125,7 +125,11 @@ public final class HeroesModeRuntime {
         int press = takePress(input, counter);
         if (!active()) {
             SpriteManagerInternalAccess.setPendingSwitch(sprites, 0, 0);
-            if (everActive) releaseTeamSuper(sprites);
+            if (everActive) {
+                releaseTeamSuper(sprites);
+                // A zone can retire the followers but keep the switched leader and build a fresh HUD.
+                if (SpriteManagerInternalAccess.controlledLeaderOverride(sprites) != null) syncLifeIcon(sprites);
+            }
             return;
         }
         everActive = true;
@@ -141,11 +145,8 @@ public final class HeroesModeRuntime {
     // ------------------------------------------------------------------
 
     /**
-     * The HUD's life icon follows the controlled leader when the game's own ROM has an icon for
-     * that character (S3K: Sonic, Tails, Knuckles; S2: Sonic, Tails); its face draws on the
-     * leader's own palette context, as a sidekick body does. A borrowed leader's palette is in the
-     * donor's colour order, so the face comes from the donor too. A character without a ROM icon here
-     * (a donor's or a mod's) keeps the starting character's icon. Presentation only.
+     * The host supplies the leader's name and layout. Borrowed faces draw on the leader's own
+     * palette context, as a sidekick body does. Without art keep the starting character's icon.
      */
     private void syncLifeIcon(SpriteManager sprites) {
         var level = gameplay.getLevelManager();
@@ -169,8 +170,14 @@ public final class HeroesModeRuntime {
         } else if (leader.characterKey().isBuiltin() && level.getGameModule() != null
                 && com.openggf.game.ObjectArtOverlayProvider.owner(level.getGameModule().getObjectArtProvider())
                         instanceof com.openggf.game.internal.TeamLifeIconArt icons) {
-            art = withBorrowedFace(icons.hudStaticArtForLifeIcon(leader.characterKey().persisted()), leader);
-            line = fallback -> ownPaletteLine(leader, fallback);
+            try {
+                var donor = com.openggf.game.CrossGameFeatureInternalAccess.borrowedLifeArt(leader);
+                art = icons.hudStaticArtForLifeIcon(leader.characterKey().persisted(), donor);
+                if (art != null && donor != null) art = withBorrowedFace(art, donor);
+                line = fallback -> ownPaletteLine(leader, fallback, donor != null);
+            } catch (java.io.IOException failure) {
+                throw new java.io.UncheckedIOException(failure);
+            }
         }
         if (art == null || !com.openggf.level.LevelHudCoverAccess.showLifeIcon(level, art, line)) {
             iconRefusal = "no-rom-icon:" + leader.characterKey();
@@ -180,26 +187,19 @@ public final class HeroesModeRuntime {
 
     /** Replaces the lives frame's 2x2 face with the donor's; the name stays the host's. */
     private static com.openggf.level.objects.HudStaticArt withBorrowedFace(
-            com.openggf.level.objects.HudStaticArt art, AbstractPlayableSprite leader) {
-        if (art == null) return null;
-        com.openggf.level.Pattern[] face;
-        try {
-            face = com.openggf.game.CrossGameFeatureInternalAccess.borrowedFace(leader);
-        } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
-        if (face == null) return art;
+            com.openggf.level.objects.HudStaticArt art, com.openggf.level.Pattern[] face) {
         var patterns = art.patterns().clone();
-        System.arraycopy(face, 0, patterns, art.livesFrame().pieces().getFirst().tileIndex(), face.length);
+        System.arraycopy(face, 0, patterns, art.livesFrame().pieces().getFirst().tileIndex(), 4);
         return new com.openggf.level.objects.HudStaticArt(patterns, art.scoreFrame(), art.debugScoreFrame(),
                 art.timeFrame(), art.timeFlashFrame(), art.ringsFrame(), art.ringsFlashFrame(), art.livesFrame());
     }
 
     /** The palette line a body's own palette context gives logical line 0, or {@code fallback}. */
-    private static int ownPaletteLine(AbstractPlayableSprite body, int fallback) {
+    private static int ownPaletteLine(AbstractPlayableSprite body, int fallback, boolean borrowedFace) {
         var renderer = body.getSpriteRenderer();
         var context = renderer != null ? renderer.getRenderContext() : null;
-        return context != null && com.openggf.graphics.RenderContext.getSidekickContexts().contains(context)
+        // A donor can share a palette between Sonic and Tails without allocating a sidekick row.
+        return context != null && (borrowedFace || com.openggf.graphics.RenderContext.getSidekickContexts().contains(context))
                 ? context.getEffectivePaletteLine(fallback) : fallback;
     }
 
@@ -213,16 +213,15 @@ public final class HeroesModeRuntime {
      * transforms under its own form rules, and each member's palette cycle writes its own palette
      * (the main character's line 0, or a sidekick's own palette context). Sonic becomes Super or
      * Hyper Sonic, Knuckles Super or Hyper Knuckles, and Tails with the Super Emeralds becomes
-     * Super Tails, whoever leads. A member the game would not let transform (Tails with only the
-     * Chaos Emeralds, or a character without a Super form) gets Super invincibility on its normal
-     * physics and the team's gold shield ({@link TeamSuperShield}). One member drains the shared
-     * rings once per frame; when they run out the whole team reverts together. Stateless:
-     * everything is derived from the bodies' rewind-captured forms at each frame boundary.
+     * Super Tails with his Flickies, whoever leads. With the Chaos Emeralds he shares
+     * the team's powered movement and colours. Members without a form get Super
+     * invincibility and the gold shield ({@link TeamSuperShield}).
      */
     private void coordinateTeamSuper(SpriteManager sprites) {
         List<AbstractPlayableSprite> team = team();
         for (AbstractPlayableSprite member : team) {
             SuperStateInternalAccess.setTeamFormMember(member.getSuperStateController(), true);
+            SuperStateInternalAccess.setTeamDrainSuppressed(member.getSuperStateController(), true);
         }
         AbstractPlayableSprite leader = sprites.getMainPlayable();
         AbstractPlayableSprite owner = null;
@@ -233,10 +232,18 @@ public final class HeroesModeRuntime {
             // No member holds a Super form: invincibility granted for the team ends.
             for (AbstractPlayableSprite member : team) {
                 if (member.isSuperSonic()) member.setSuperSonic(false);
-                SuperStateInternalAccess.setTeamDrainSuppressed(member.getSuperStateController(), false);
             }
             teamShield.release();
             return;
+        }
+        // Every controller carries the same rewind-captured countdown. Tick once here,
+        // even if a switch changes which bodies run ordinary control this frame.
+        // Heroes uses one second, unlike SonicKnux_SuperHyper (sonic3k.asm:23615-23629),
+        // whose shipped FixBugs=0 branch includes zero and takes 61 ticks.
+        int sharedDrainCounter = SuperStateInternalAccess.getTeamRingDrainCounter(owner.getSuperStateController());
+        if (owner.getRingCount() > 0 && --sharedDrainCounter <= 0) {
+            owner.addRings(-1);
+            sharedDrainCounter = 60;
         }
         if (owner.getRingCount() <= 0) {
             for (AbstractPlayableSprite member : team) {
@@ -245,16 +252,6 @@ public final class HeroesModeRuntime {
             }
             return;
         }
-        AbstractPlayableSprite activeDrainer = null;
-        for (AbstractPlayableSprite member : team) {
-            if (inSuperForm(member)
-                    && !SuperStateInternalAccess.isTeamDrainSuppressed(member.getSuperStateController())) {
-                activeDrainer = member;
-                break;
-            }
-        }
-        int sharedDrainCounter = SuperStateInternalAccess.getTeamRingDrainCounter(
-                (activeDrainer != null ? activeDrainer : owner).getSuperStateController());
         for (AbstractPlayableSprite member : team) {
             var form = member.getSuperStateController();
             if (!inSuperForm(member) && !member.getDead()
@@ -264,7 +261,6 @@ public final class HeroesModeRuntime {
             if (inSuperForm(member)) {
                 SuperStateInternalAccess.setTeamRingDrainCounter(form, sharedDrainCounter);
             }
-            SuperStateInternalAccess.setTeamDrainSuppressed(form, member != owner);
         }
     }
 
@@ -279,7 +275,7 @@ public final class HeroesModeRuntime {
         AbstractPlayableSprite leader = sprites.getMainPlayable();
         for (AbstractPlayableSprite member : team()) {
             var form = member.getSuperStateController();
-            SuperStateInternalAccess.setTeamFormMember(form, true);
+            SuperStateInternalAccess.setTeamFormMember(form, false);
             SuperStateInternalAccess.setTeamDrainSuppressed(form, false);
             if (member != leader) SuperStateInternalAccess.revertWithTeam(form);
             if (joinedWithoutForm(member)) member.setSuperSonic(false);

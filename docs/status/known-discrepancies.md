@@ -149,15 +149,19 @@ Load-time choices (layout, palette, 1-up icon) follow the team chosen at level
 start; `Player_mode` never changes mid-level.
 
 Status: the elemental shield moves to the new leader; invincibility and speed
-shoes stay with their body. Super is a team state: when the controlled leader
-transforms, every member takes its own Super or Hyper form under that body's
-own emerald rules. A CPU follower's own triggers (jump, air ability, Super
-monitor) do not start a form. Super Tails joins from any team position. This is
-a feature divergence: the ROM allows Super Tails only when Tails plays alone
-(the `Player_mode` gate in `Tails_Test_For_Flight`, `sonic3k.asm:28669-28678`).
-The shared rings drain once per frame and the team reverts together. When
-switching becomes unavailable mid-Super (a recording, demo or playback starts,
-or a bonus stage), the team's grants end: members without a form lose the
+shoes stay with their body. When the leader transforms, the whole team joins.
+A CPU follower's own jump, air ability or Super monitor cannot start a form.
+In Sonic 3 & Knuckles, Tails gets his Super speed, colours and invincibility
+with either complete emerald set. Only the Super Emeralds bring his four
+Flickies. The original requires Tails alone and seven Super Emeralds
+(`Tails_Test_For_Flight` at `sonic3k.asm:28669-28678` and
+`Tails_Transform` at `sonic3k.asm:28712-28723`).
+Heroes mode spends one ring every 60 level frames across the whole team,
+including when the leader changes. The original takes 61 frames because
+`SonicKnux_SuperHyper` (`sonic3k.asm:23615-23629`) counts zero too.
+Everyone reverts together. When switching becomes unavailable mid-Super
+(a recording, demo, playback or bonus stage starts), the team grants end.
+Members without a form lose the
 invincibility, followers leave the forms the team gave them, and the leader
 keeps its own form and drains the rings normally.
 
@@ -167,8 +171,7 @@ context. This applies with the setting off too. Before, a CPU sidekick that
 transformed (for example Knuckles in a Sonic, Tails and Knuckles team) wrote
 its Super colours to line 0 and recoloured Sonic.
 
-A member without a form (Tails with only the Chaos Emeralds, Sonic 2 Tails, a
-donor body without Super art) gets Super invincibility and a gold-tinted shield
+A member without a form, such as Sonic 2 Tails, gets Super invincibility and a gold-tinted shield
 while the team is Super. No game draws this. The shield uses ROM art and ROM
 colours: in Sonic 3&K the Bubble Shield (`Obj_BubbleShield`,
 `sonic3k.asm:34917-34956`) with colours $C and $D taken from Super Sonic's

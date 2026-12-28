@@ -1,0 +1,51 @@
+package com.openggf.tools;
+
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.game.GameServices;
+import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+@Isolated
+@RequiresRom(SonicGame.SONIC_2)
+class TestWfzScriptedJump {
+    @ParameterizedTest
+    @ValueSource(ints = {320, 400})
+    void borrowedTailsRidesThePlaneAndGrabsTheShip(int width) throws Exception {
+        var donor = RomTestUtils.ensureSonic3kRomAvailable();
+        assumeTrue(donor != null, "S3K moves require the donor cartridge");
+        // Drop onto the gantry after the boss. Both jumps, the ride and the exit are live.
+        var settings = new GameplayCaptureSession.Settings(width, "tails", "", "s3k",
+                donor.toPath(), 0x2D20, 0x584);
+        try (var session = new GameplayCaptureSession(settings)) {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.HEROES_MODE, false);
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_WFZ, 0, settings);
+            GameServices.camera().setMaxY((short) 0x720); // Sonic2WFZBossInstance defeat boundary
+            var tails = session.player();
+            tails.addRings(82);
+            assertNotNull(tails.getTailsFlightController());
+            var press = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_JUMP | AbstractPlayableSprite.INPUT_LEFT,
+                    1, false, "");
+            int jumps = 0;
+            for (int i = 0; i < 3400 && GameServices.level().getCurrentZone() == Sonic2ZoneConstants.ZONE_WFZ; i++) {
+                boolean jumping = tails.isJumping();
+                // Neutral at native width. Try to interrupt both jumps on widescreen.
+                session.step(width == 400 && tails.isControlLocked() && i % 2 == 0 ? press : null);
+                if (!jumping && tails.isJumping()) jumps++;
+                assertFalse(tails.getTailsFlightController().isActive(), "Scripted jump started flight");
+                assertFalse(tails.getDead());
+            }
+            assertEquals(2, jumps);
+            assertEquals(Sonic2ZoneConstants.ZONE_DEZ, GameServices.level().getCurrentZone());
+        }
+    }
+}

@@ -53,6 +53,22 @@
       "reviewed": false
     }
   },
+  "title.rom_required": "Eggman und das Egg Mobile konnten nicht geladen werden. Wähle das Original-ROM von Sonic 3 & Knuckles oder richte Sonic 3 und Sonic & Knuckles getrennt ein.",
+  "@title.rom_required": {
+    "x-openggf": {
+      "sourceHash": "d491d443ff4abb2a0ab50ff62871873d45bddf9860ac8d4e39ce341dd8ca3b10",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "title.return_to_hub": "Bestätigen, um zum Hauptmenü zurückzukehren",
+  "@title.return_to_hub": {
+    "x-openggf": {
+      "sourceHash": "551665c56b2bc4dddbded5fdf6e5b86f421fb9fb507dfcb0b210636ab74e2210",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "title.tagline": "Eine Galaxie voller Welten aus jeder Zone",
   "@title.tagline": {
     "x-openggf": {

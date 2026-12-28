@@ -98,6 +98,18 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     private final List<PatternSpriteRenderer> rendererOrder = new ArrayList<>();
 
     // Results screen uses separate namespace
+    private final Map<com.openggf.game.CharacterKey, Sonic2TeamFinishArt> teamPictures = new HashMap<>();
+
+    Sonic2TeamFinishArt teamFinishArt(com.openggf.sprites.playable.AbstractPlayableSprite leader) {
+        return teamPictures.computeIfAbsent(leader.characterKey(), key -> {
+            try {
+                return Sonic2TeamFinishArt.load(sceneRom, leader);
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
+            }
+        });
+    }
+
     private PatternSpriteRenderer resultsRenderer;
     private ObjectSpriteSheet resultsSheet;
     private Pattern[] hudDigitPatterns;
@@ -229,6 +241,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         loadEpoch++;
 
         // Clear previous registrations
+        teamPictures.clear();
         renderers.clear();
         sheets.clear();
         animations.clear();
@@ -851,10 +864,15 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         }
     }
 
-    /**
-     * Heroes mode uses Sonic's or the regional Tails life bank. Knuckles has none
-     * in this ROM (only a donor's), so it returns null and the HUD keeps its icon.
-     */
+    @Override
+    public HudStaticArt hudStaticArtForLifeIcon(String characterCode, Pattern[] donor) {
+        if (!"knuckles".equalsIgnoreCase(characterCode)) return hudStaticArtForLifeIcon(characterCode);
+        if (hudTextPatterns == null || donor == null) return null;
+        // Solo Knuckles uses the same K.T.E lettering. Leave the face in the donor's colour order.
+        KnucklesLifeIconConversion.convertName(donor);
+        return Sonic2HudStaticArtFactory.create(hudTextPatterns, donor, true);
+    }
+
     @Override
     public HudStaticArt hudStaticArtForLifeIcon(String characterCode) {
         int addr;

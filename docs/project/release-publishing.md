@@ -315,7 +315,7 @@ macOS and Linux. Each image also audits retained members and loads bundled Time
 Attack through normal Engine boot before packaging. To check the pipeline locally with a test payload:
 
 ```bash
-python3 tools/testing/maven_queue.py -Dmse=off -DskipTests -Puniversal-jar \
+python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true -Puniversal-jar \
     -Dopenggf.bundled.mods=examples/hello-scene package
 ```
 

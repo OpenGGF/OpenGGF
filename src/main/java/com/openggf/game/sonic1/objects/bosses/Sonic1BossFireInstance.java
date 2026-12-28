@@ -27,7 +27,8 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
         implements TouchResponseProvider, RewindRecreatable, ObjectVisualFacing.Source {
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // Horizontal flame travel owns direction; vertical flame animation flips are not logical horizontal facing.
-        return animId == 2 ? (xVel < 0 ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT) : ObjectVisualFacing.Basis.NON_DIRECTIONAL;
+        if (xVel == 0 || animId == 1) return ObjectVisualFacing.Basis.NON_DIRECTIONAL;
+        return xVel < 0 ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
     }
 
     // Main routine (obRoutine)
@@ -58,8 +59,6 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
     private static final int ANIM_SPEED = ANIM_RELOAD + 1;
     private static final int[] VERT_ANIM_FRAMES = {0, 0, 1, 1};
     private static final boolean[] VERT_ANIM_HFLIP = {false, true, false, true};
-    private static final int[] HORIZ_ANIM_FRAMES = {3, 3, 4, 4};
-    private static final boolean[] HORIZ_ANIM_VFLIP = {false, true, false, true};
     private static final int VERT_COLLIDE_FRAME = 2;
 
     private static final int Y_RADIUS = 8;
@@ -85,11 +84,10 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
     // Status/GFX flags used by AnimateSprite path
     private boolean statusHFlip; // obStatus bit 0
     private boolean statusVFlip; // obStatus bit 1
-    @SuppressWarnings("unused")
     private boolean gfxHighBit;  // obGfx bit 7
 
     // Animation state
-    private int animId;          // 0=vertical, 1=vertical collide, 2=horizontal
+    private int animId;          // 0=vertical, 1=vertical collide
     private int animStep;
     private int animTimer;
     private int collideAnimTimer;
@@ -261,12 +259,10 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
         savedY = currentY;
         edgeX = currentX;
         counter29 = 3;
-        animId = 2;
-        animStep = 0;
-        animTimer = 0;
         collisionActive = true;
 
-        // Spawn mirrored twin by copying parent state then negating X speed.
+        // BossFire_MakeFlame copies the running vertical animation too.
+        // Reverse just the twin's velocity and keep both flames in phase.
         if (services().objectManager() != null) {
             spawnFreeChild(() -> {
                 Sonic1BossFireInstance twin = new Sonic1BossFireInstance(this);
@@ -385,17 +381,20 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
             return; // single collide frame handled in rendering + timer above
         }
 
+        // AnimateSprite loads the first frame on tick one. Its reload of five
+        // keeps that frame through tick six, then tick seven advances it.
+        if (animTimer == ANIM_SPEED) {
+            animStep = (animStep + 1) & 3;
+            animTimer = 0;
+        }
         animTimer++;
-        if (animTimer < ANIM_SPEED) {
-            return;
-        }
+    }
 
-        animTimer = 0;
-        if (animId == 2) {
-            animStep = (animStep + 1) & 3;
-        } else {
-            animStep = (animStep + 1) & 3;
-        }
+    @Override
+    public boolean isHighPriority() {
+        // BossFire_MakeFlame and BossFire_TempFire set the art priority bit.
+        // BossFire_FallEdge clears it as the flame drops behind the ledge.
+        return gfxHighBit;
     }
 
     private TerrainCheckResult checkFloorDist() {
@@ -433,22 +432,9 @@ public class Sonic1BossFireInstance extends AbstractObjectInstance
         PatternSpriteRenderer renderer = getRenderer(ObjectArtKeys.MZ_FIREBALL);
         if (renderer == null) return;
 
-        int frameIndex;
-        boolean hFlip = statusHFlip;
-        boolean vFlip = statusVFlip;
-
-        if (animId == 1) {
-            frameIndex = VERT_COLLIDE_FRAME;
-        } else if (animId == 2) {
-            frameIndex = HORIZ_ANIM_FRAMES[animStep];
-            // Horizontal fire frames are authored facing right; mirror for leftward travel.
-            hFlip ^= (xVel < 0);
-            vFlip ^= HORIZ_ANIM_VFLIP[animStep];
-        } else {
-            frameIndex = VERT_ANIM_FRAMES[animStep];
-            hFlip ^= VERT_ANIM_HFLIP[animStep];
-        }
-
-        renderer.drawFrameIndex(frameIndex, currentX, currentY, hFlip, vFlip);
+        boolean burningOut = animId == 1;
+        int frameIndex = burningOut ? VERT_COLLIDE_FRAME : VERT_ANIM_FRAMES[animStep];
+        boolean hFlip = statusHFlip ^ (!burningOut && VERT_ANIM_HFLIP[animStep]);
+        renderer.drawFrameIndex(frameIndex, currentX, currentY, hFlip, statusVFlip);
     }
 }
