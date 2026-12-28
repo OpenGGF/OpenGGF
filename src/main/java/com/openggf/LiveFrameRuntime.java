@@ -25,7 +25,7 @@ final class LiveFrameRuntime {
     // At most two intervening updates without a picture on a slow phone.
     static final int MOBILE_BATCH = 3;
     static final long MAX_DEBT_NANOS = 250_000_000L;
-    // An unfocused window only watches for focus; about 30 polls a second is enough.
+    // An inactive window can wait for events between these housekeeping passes.
     static final long UNFOCUSED_WAIT_NANOS = 33_000_000L;
     private static final long SECOND = 1_000_000_000L;
     private static final long NO_REANCHOR = -1;
@@ -96,18 +96,22 @@ final class LiveFrameRuntime {
     /** Caller polls first, then waits until the returned absolute deadline. */
     Iteration iterate() {
         Step step;
+        HostState host;
         try {
-            step = run();
+            long now = clock.getAsLong();
+            host = owner.hostState();
+            step = run(now, host);
         } finally {
             owner.serviceDevice();
         }
-        if (step.reanchorDelay() == NO_REANCHOR) {
-            return new Iteration(step.services(), step.presented(), step.wakeAtNanos());
+        long wake = step.wakeAtNanos();
+        if (step.reanchorDelay() != NO_REANCHOR) {
+            // Transition work is excluded from the new boundary; ordinary work and swap time
+            // remain part of the following interval.
+            anchor = clock.getAsLong();
+            wake = anchor + step.reanchorDelay();
         }
-        // Transition work is excluded from the new boundary; ordinary work and swap time
-        // remain part of the following interval.
-        anchor = clock.getAsLong();
-        return new Iteration(step.services(), step.presented(), anchor + step.reanchorDelay());
+        return new Iteration(step.services(), step.presented(), wake, !host.focused());
     }
 
     /** Retire pacing debt without using a window or audio device while its surface is absent. */
@@ -122,9 +126,7 @@ final class LiveFrameRuntime {
         suspended = true;
     }
 
-    private Step run() {
-        long now = clock.getAsLong();
-        HostState host = owner.hostState();
+    private Step run(long now, HostState host) {
         boolean first = scheduler == null;
         boolean changed = configure(host);
         // Load history belongs to one output; a new monitor, mode or rate starts fresh even at a fixed cap.
@@ -568,7 +570,8 @@ final class LiveFrameRuntime {
     /** Either an absolute wake, or a delay from the completion clock after a transition. */
     private record Step(int services, boolean presented, long wakeAtNanos, long reanchorDelay) { }
 
-    record Iteration(int services, boolean presented, long wakeAtNanos) { }
+    /** A focused iteration can also finish with no work, so only the focus gate selects an event wait. */
+    record Iteration(int services, boolean presented, long wakeAtNanos, boolean waitingForFocus) { }
     record Statistics(int regionHz, int pictureCap, String cadence, String reason, double measuredPresentHz,
                       int swapInterval, long services, long pictures, long swaps,
                       long pendingTicks, long discardedWallNanos, long lateServices, long skippedPictures,

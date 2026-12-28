@@ -319,6 +319,7 @@ class TestLiveFrameRuntime {
         screen.after = () -> engine.getGameLoop().toggleUserPause();
         assertEquals(1, iterate(runtime, 100_000_000).services());
         assertTrue(engine.getGameLoop().isUserPaused());
+        assertFalse(runtime.iterate().waitingForFocus(), "the pause menu still needs active input");
         assertEquals(0, runtime.statistics().pendingTicks());
         screen.after = () -> { };
         engine.getGameLoop().toggleUserPause();
@@ -635,6 +636,7 @@ class TestLiveFrameRuntime {
         int services = screen.samples.size();
         field("paused", true);
         var unfocused = runtime.iterate();
+        assertTrue(unfocused.waitingForFocus());
         assertEquals(0, unfocused.services());
         assertFalse(unfocused.presented());
         assertEquals(now + LiveFrameRuntime.UNFOCUSED_WAIT_NANOS, unfocused.wakeAtNanos());
@@ -642,6 +644,7 @@ class TestLiveFrameRuntime {
         now += 10 * SECOND;
         field("paused", false);
         var regained = runtime.iterate();
+        assertFalse(regained.waitingForFocus(), "a focused zero-service iteration still polls input");
         assertEquals(0, regained.services(), "regaining focus rebases without forward admission");
         assertEquals(services, screen.samples.size());
         assertEquals("PROBING", runtime.statistics().cadence());
@@ -692,6 +695,7 @@ class TestLiveFrameRuntime {
         runtime.iterate();
         field("paused", true);
         var unfocused = iterate(runtime, 20 * SECOND);
+        assertTrue(unfocused.waitingForFocus());
         assertEquals(0, unfocused.services());
         assertFalse(unfocused.presented());
         assertEquals(now + LiveFrameRuntime.UNFOCUSED_WAIT_NANOS, unfocused.wakeAtNanos(), "unfocused waits, never spins");

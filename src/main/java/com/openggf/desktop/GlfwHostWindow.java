@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 import static org.lwjgl.glfw.Callbacks.glfwFreeCallbacks;
 import static org.lwjgl.glfw.GLFW.*;
 
-final class GlfwHostWindow implements HostWindow {
+final class GlfwHostWindow implements HostWindow.EventWaiter {
     private long handle;
     private boolean initialized;
     private DisplayWindowController display;
@@ -110,6 +110,18 @@ final class GlfwHostWindow implements HostWindow {
         return display.output();
     }
     @Override public void pollEvents() { glfwPollEvents(); }
+    @Override public void waitEvents(long timeoutNanos) {
+        int platform = glfwGetPlatform();
+        if (platform == GLFW_PLATFORM_NULL) {
+            // The null platform has no event queue to block on.
+            java.util.concurrent.locks.LockSupport.parkNanos(timeoutNanos);
+        } else if (platform == GLFW_PLATFORM_WIN32) {
+            // GLFW truncates to whole milliseconds on Win32. A sub-millisecond tail would spin.
+            glfwWaitEventsTimeout(Math.ceilDiv(timeoutNanos, 1_000_000L) / 1_000.0);
+        } else {
+            glfwWaitEventsTimeout(timeoutNanos / 1_000_000_000.0);
+        }
+    }
     @Override public void swapBuffers() { glfwSwapBuffers(handle); }
     @Override public void swapInterval(int interval) { glfwSwapInterval(interval); }
     @Override public boolean shouldClose() { return glfwWindowShouldClose(handle); }

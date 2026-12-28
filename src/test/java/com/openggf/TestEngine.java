@@ -7,6 +7,7 @@ import com.openggf.game.session.EngineContext;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.MasterTitleScreen;
+import com.openggf.game.TitleCardProvider;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.audio.AudioManager;
@@ -30,7 +31,9 @@ import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
+import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.TouchControlContext;
 import com.openggf.control.TouchControls;
 import com.openggf.game.nativemenu.NativeExtra;
@@ -39,6 +42,7 @@ import com.openggf.game.EngineSettingsScreen;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplaySessionFactory;
+import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSession;
@@ -48,6 +52,10 @@ import com.openggf.tools.PresentationOffscreenTestContext;
 import static com.openggf.platform.gl.GL.*;
 import com.openggf.camera.Camera;
 import com.openggf.level.LevelManager;
+import com.openggf.mods.run.RunEndReason;
+import com.openggf.mods.run.RunHost;
+import com.openggf.mods.run.RunSpec;
+import com.openggf.mods.run.TrackKind;
 import com.openggf.sprites.playable.Knuckles;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.game.RomDetectionService;
@@ -64,6 +72,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
@@ -74,6 +85,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongConsumer;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -85,6 +98,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
@@ -99,6 +113,12 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_A;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_BACK;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_START;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE;
+import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
+import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 @Isolated
 class TestEngine {
@@ -199,6 +219,240 @@ class TestEngine {
         assertNull(loop.getNativeMenuScreen());
         verify(screen).reset();
         verify(title, never()).initialize();
+    }
+
+    private static HostWindow.Events attachWindow(Engine engine, HostWindow.EventWaiter window) throws Exception {
+        when(window.textInput(any())).thenReturn(mock(HostWindow.TextInput.class));
+        setPrivateField(engine, "window", window);
+        invokePrivateMethod(engine, "installEditorTextInputCallback", new Class<?>[]{});
+        return (HostWindow.Events) invokePrivateMethod(engine, "windowEvents", new Class<?>[]{});
+    }
+
+    @Test
+    void competitionAndArenasKeepActivePollingWhenTheWindowLosesFocus() throws Exception {
+        var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), mock(GraphicsManager.class));
+        engine.setInputHandler(new InputHandler());
+        var events = attachWindow(engine, mock(HostWindow.EventWaiter.class));
+        var runtime = engine.createLiveFrameRuntime(new Engine.LiveEndpoints(picture -> { }, () -> { },
+                interval -> { }, () -> DisplayOutput.UNKNOWN, () -> false, () -> 0));
+        var runs = engine.getGameLoop().hostedRuns;
+        for (var spec : List.of(new RunSpec("s2", 0, 0, "sonic", GameplayRunPolicy.competition()),
+                new RunSpec("s2", 0, 0, "sonic", GameplayRunPolicy.isolatedAct(), null, TrackKind.ARENA))) {
+            runs.begin(spec, new RunHost() { });
+            try {
+                events.focused(false);
+                assertFalse(runtime.iterate().waitingForFocus());
+                events.iconified(true);
+                assertFalse(runtime.iterate().waitingForFocus());
+                events.iconified(false);
+                events.focused(true);
+            } finally {
+                runs.end(RunEndReason.LEFT);
+            }
+        }
+        events.focused(false);
+        assertTrue(runtime.iterate().waitingForFocus(), "the same window can pause after leaving multiplayer");
+    }
+
+    @Test
+    void inactiveWaitDispatchesTheRegainBatchWithoutPollingPadsOnUnrelatedEvents() throws Exception {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        var engine = newTestEngine(config, mock(GraphicsManager.class));
+        var polls = new AtomicInteger();
+        var input = new InputHandler(InputBindingFactory.supplier(config), () -> {
+            polls.incrementAndGet();
+            return List.of();
+        });
+        engine.setInputHandler(input);
+        var window = mock(HostWindow.EventWaiter.class);
+        var events = attachWindow(engine, window);
+        events.focused(false);
+        events.iconified(true);
+        var waits = new AtomicInteger();
+        doAnswer(call -> {
+            switch (waits.incrementAndGet()) {
+                case 1 -> events.pointerMoved(12, 15);
+                case 2 -> {
+                    assertEquals(0, polls.get(), "pointer motion must not trigger a controller scan");
+                    events.iconified(false);
+                    events.focused(true);
+                    events.key(GLFW_KEY_SPACE, GLFW_PRESS, 0);
+                    events.key(GLFW_KEY_SPACE, GLFW_RELEASE, 0);
+                }
+                default -> throw new AssertionError("Focus must end the wait immediately");
+            }
+            return null;
+        }).when(window).waitEvents(anyLong());
+
+        // A distant deadline keeps this callback-driven test independent of host scheduling.
+        var idle = new LiveFrameRuntime.Iteration(0, false, System.nanoTime() + 5_000_000_000L, true);
+        invokePrivateMethod(engine, "waitForFrameDeadline", new Class<?>[]{LiveFrameRuntime.Iteration.class}, idle);
+        assertEquals(2, waits.get());
+        assertEquals(1, polls.get(), "sample the controllers once on activation");
+        assertFalse(engine.getGameLoop().isPaused());
+        var tap = input.capturePhysicalInput().events();
+        assertEquals(2, tap.size());
+        assertTrue(tap.getFirst().pressed());
+        assertTrue(tap.getLast().released());
+        assertTrue(input.capturePhysicalInput().events().isEmpty());
+        try (var pass = InputHandlerInternalAccess.openInputPass(input)) {
+            input.refreshLogicalSnapshot();
+            assertEquals(InputActionMasks.ACTION_A, input.logical().player1().actionPressedMask());
+        }
+    }
+
+    @ParameterizedTest(name = "Start down on return = {0}, down at first frame = {1}")
+    @CsvSource({"true, false", "true, true", "false, false", "false, true"})
+    void titleCardPausesOnlyForANewStartPressAfterFocusReturns(boolean downAtRegain, boolean downAtFrame)
+            throws Exception {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        var audio = AudioManagerInternalAccess.createDeviceFreePresentation();
+        var engine = newTestEngine(config, new GraphicsManager(), audio);
+        var loop = engine.getGameLoop();
+        try {
+            var gameplay = SessionManager.openGameplaySession(new Sonic2GameModule());
+            GameplaySessionFactory.attachManagers(gameplay, EngineServices.current());
+            loop.setGameplayMode(gameplay);
+            loop.setGameMode(GameMode.TITLE_CARD);
+            var title = mock(TitleCardProvider.class);
+            when(title.shouldAdvanceVblankClockDuringLockedPhase()).thenReturn(true);
+            TitleCardLifecycleTestAccess.provider(loop, title);
+
+            boolean[] buttons = new boolean[GLFW_GAMEPAD_BUTTON_START + 1];
+            var input = new InputHandler(InputBindingFactory.supplier(config),
+                    () -> List.of(GamepadStateSource.DeviceState.connected(0, "Pad", buttons, 0, 0)));
+            engine.setInputHandler(input);
+            var window = mock(HostWindow.EventWaiter.class);
+            var events = attachWindow(engine, window);
+            events.focused(false);
+            input.pollPhysicalGamepads();
+            doAnswer(call -> {
+                buttons[GLFW_GAMEPAD_BUTTON_START] = downAtRegain;
+                events.focused(true);
+                return null;
+            }).when(window).waitEvents(anyLong());
+
+            var idle = new LiveFrameRuntime.Iteration(0, false, System.nanoTime() + 5_000_000_000L, true);
+            invokePrivateMethod(engine, "waitForFrameDeadline", new Class<?>[]{LiveFrameRuntime.Iteration.class}, idle);
+            // Start is down at the first outer poll. It may be released before the next tick.
+            buttons[GLFW_GAMEPAD_BUTTON_START] = true;
+            input.pollPhysicalGamepads();
+            buttons[GLFW_GAMEPAD_BUTTON_START] = downAtFrame;
+            input.pollPhysicalGamepads();
+            engine.advanceFrame();
+
+            assertEquals(!downAtRegain, loop.isUserPaused());
+        } finally {
+            loop.closePresence();
+            audio.destroy();
+        }
+    }
+
+    private enum ViewInterruption { CHORD, RELEASE, OTHER_PAD }
+
+    @ParameterizedTest
+    @EnumSource(ViewInterruption.class)
+    void pendingViewHoldObservesBriefInterruptionsWhileWaitingForFocus(ViewInterruption interruption) throws Exception {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        var engine = newTestEngine(config, new GraphicsManager());
+        var loop = engine.getGameLoop();
+        var nanos = new AtomicLong();
+        boolean[] first = new boolean[GLFW_GAMEPAD_BUTTON_BACK + 1];
+        boolean[] second = new boolean[first.length];
+        var input = new InputHandler(InputBindingFactory.supplier(config), () -> List.of(
+                GamepadStateSource.DeviceState.connected(0, "Xbox", first, 0, 0),
+                GamepadStateSource.DeviceState.connected(1, "DualSense", second, 0, 0)), nanos::get);
+        engine.setInputHandler(input);
+        var window = mock(HostWindow.EventWaiter.class);
+        var events = attachWindow(engine, window);
+        second[GLFW_GAMEPAD_BUTTON_BACK] = true;
+        tickView(loop, nanos, 59);
+        var controller = loop.getEscapeToMasterTitleController();
+        assertEquals(59 / 60.0, controller.progress());
+        events.focused(false);
+        assertTrue(loop.isPaused());
+        input.pollPhysicalGamepads();
+
+        // The pad changes at 4 and 12 ms without waking the window. Focus returns at 20 ms.
+        // Only the engine's polls can observe the interruption before the activation sample.
+        long start = nanos.get();
+        LongConsumer advance = delay -> {
+            long elapsed = Math.min(20_000_000L, nanos.get() - start + delay);
+            nanos.set(start + elapsed);
+            boolean during = elapsed >= 4_000_000L && elapsed < 12_000_000L;
+            first[GLFW_GAMEPAD_BUTTON_A] = during && interruption == ViewInterruption.OTHER_PAD;
+            second[GLFW_GAMEPAD_BUTTON_A] = during && interruption == ViewInterruption.CHORD;
+            second[GLFW_GAMEPAD_BUTTON_BACK] = !during || interruption != ViewInterruption.RELEASE;
+            if (elapsed == 20_000_000L) events.focused(true);
+        };
+        doAnswer(call -> { advance.accept(2_000_000L); return null; }).when(window).pollEvents();
+        doAnswer(call -> { advance.accept(call.getArgument(0)); return null; }).when(window).waitEvents(anyLong());
+        var idle = new LiveFrameRuntime.Iteration(0, false, System.nanoTime() + 5_000_000_000L, true);
+        invokePrivateMethod(engine, "waitForFrameDeadline", new Class<?>[]{LiveFrameRuntime.Iteration.class}, idle);
+
+        assertFalse(loop.isPaused());
+        var changes = input.capturePhysicalInput().events();
+        tickView(loop, nanos, 1);
+        assertEquals(interruption == ViewInterruption.OTHER_PAD, controller.transitionStarted(),
+                "return to the shelf on the first resumed tick");
+        assertEquals(2, changes.size(), "the scene still sees both physical edges");
+        if (interruption == ViewInterruption.OTHER_PAD) return;
+
+        verify(window).waitEvents(anyLong()); // Back to idle as soon as the original hold ends.
+        if (interruption == ViewInterruption.CHORD) {
+            tickView(loop, nanos, 60);
+            assertFalse(controller.transitionStarted(), "a chord cancels until release");
+            second[GLFW_GAMEPAD_BUTTON_BACK] = false;
+            tickView(loop, nanos, 1);
+            second[GLFW_GAMEPAD_BUTTON_BACK] = true;
+            tickView(loop, nanos, 1);
+        }
+        tickView(loop, nanos, 58);
+        assertFalse(controller.transitionStarted());
+        tickView(loop, nanos, 1);
+        assertTrue(controller.transitionStarted(), "a fresh hold can still return to the shelf");
+    }
+
+    private static void tickView(GameLoop loop, AtomicLong nanos, int frames) {
+        var input = loop.getInputHandler();
+        input.pollPhysicalGamepads();
+        for (int i = 0; i < frames; i++) {
+            nanos.addAndGet(16_666_667L);
+            input.refreshLogicalSnapshot();
+            loop.getEscapeToMasterTitleController().update(loop.getCurrentGameMode(), input);
+            input.update();
+        }
+    }
+
+    @Test
+    void inactiveWaitStopsOnInterruptionExpiryCloseOrSuspension() throws Exception {
+        var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), mock(GraphicsManager.class));
+        engine.setInputHandler(new InputHandler());
+        var window = mock(HostWindow.EventWaiter.class);
+        var events = attachWindow(engine, window);
+        events.focused(false);
+        var signature = new Class<?>[]{LiveFrameRuntime.Iteration.class};
+        var expired = new LiveFrameRuntime.Iteration(0, false, System.nanoTime() - 1, true);
+        invokePrivateMethod(engine, "waitForFrameDeadline", signature, expired);
+        var idle = new LiveFrameRuntime.Iteration(0, false, System.nanoTime() + 5_000_000_000L, true);
+        try {
+            Thread.currentThread().interrupt();
+            invokePrivateMethod(engine, "waitForFrameDeadline", signature, idle);
+            assertTrue(Thread.currentThread().isInterrupted());
+        } finally {
+            Thread.interrupted();
+        }
+        when(window.shouldClose()).thenReturn(true, false);
+        invokePrivateMethod(engine, "waitForFrameDeadline", signature, idle);
+        verify(window, never()).waitEvents(anyLong());
+
+        doAnswer(call -> {
+            events.lifecycle(HostWindow.Lifecycle.SURFACE_LOST);
+            return null;
+        }).doThrow(new AssertionError("Suspension must return to the lifecycle owner"))
+                .when(window).waitEvents(anyLong());
+        invokePrivateMethod(engine, "waitForFrameDeadline", signature, idle);
+        verify(window).waitEvents(anyLong());
     }
 
     @Test

@@ -905,16 +905,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				if (textInputWindow != null) textInputWindow.focus(focused);
 				if (editorChrome != null) editorChrome.focus(focused);
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
-				paused = applyWindowActivation(focused || gameLoop.hostedRuns.continuesWithoutFocus(), inputHandler,
-						gameLoop::pause, gameLoop::resume, () -> gameLoop.modSceneHost.windowFocusChanged(focused),
+				paused = applyWindowActivation(focused || gameLoop.hostedRuns.continuesWithoutFocus(),
+						() -> gameLoop.modSceneHost.windowFocusChanged(focused),
 						() -> sceneFocusPresentation.withdraw(window::swapBuffers));
 			}
 			public void iconified(boolean iconified) {
 				observeWindowActivation();
 				if (textInputWindow != null) textInputWindow.focus(!iconified && window.focused());
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
-				paused = applyWindowActivation(!iconified || gameLoop.hostedRuns.continuesWithoutFocus(), inputHandler,
-						gameLoop::pause, gameLoop::resume, () -> gameLoop.modSceneHost.windowIconifyChanged(iconified),
+				paused = applyWindowActivation(!iconified || gameLoop.hostedRuns.continuesWithoutFocus(),
+						() -> gameLoop.modSceneHost.windowIconifyChanged(iconified),
 						() -> sceneFocusPresentation.withdraw(window::swapBuffers));
 			}
 			public void key(int key, int action, int modifiers) {
@@ -3580,7 +3580,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				reshape(windowWidth, windowHeight);
 			}
 			// Work, capture backpressure and swap time count against this absolute deadline.
-			waitForFrameDeadline(liveFrames.iterate().wakeAtNanos());
+			waitForFrameDeadline(liveFrames.iterate());
 			if (diagnostics != null) reportIteration(diagnostics, (int) Math.round(frameRate));
 		}
 		if (schedulingRegistry != null) schedulingRegistry.deregisterPostRestoreCallback("live-scheduling");
@@ -3822,10 +3822,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * can reach a scene. All GLFW calls stay on the window thread. This is an observation
 	 * cadence, not a hardware timestamp guarantee: rendering and OS scheduling can delay
 	 * a poll. Only the final quarter-millisecond retains the existing precision spin.
-	 * An unfocused window waits here too, on the runtime's longer deadline.
+	 * A window paused by focus loss can instead wake on events until its next device service.
 	 */
-	private void waitForFrameDeadline(long deadlineNanos) {
+	private void waitForFrameDeadline(LiveFrameRuntime.Iteration frame) {
+		long deadlineNanos = frame.wakeAtNanos();
+		var focusWaiter = frame.waitingForFocus() && window instanceof HostWindow.EventWaiter waiter ? waiter : null;
 		while (!window.shouldClose()) {
+			// A release or chord can end before the activation sample. Keep polling only
+			// until the View press that earned progress before focus loss ends.
+			if (focusWaiter != null && !gameLoop.getEscapeToMasterTitleController().hasPendingViewHold(inputHandler)) {
+				waitForWindowActivation(focusWaiter, deadlineNanos);
+				return;
+			}
 			long remainingNanos = deadlineNanos - System.nanoTime();
 			if (remainingNanos <= 0) return;
 			if (remainingNanos <= 250_000) {
@@ -3841,9 +3849,23 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 			pollWindowEvents();
 			gameLoop.modSceneHost.flushClipboardWrites();
-			if (hostSuspended()) return;
+			if (hostSuspended() || (focusWaiter != null && !paused)) return;
 			inputHandler.pollPhysicalGamepads();
 			com.openggf.audio.AudioManagerInternalAccess.serviceDevice(audioManager);
+		}
+	}
+
+	/** Unrelated events must neither extend the deadline nor trigger a full device poll. */
+	private void waitForWindowActivation(HostWindow.EventWaiter waiter, long deadlineNanos) {
+		while (paused && !hostSuspended() && !window.shouldClose() && !Thread.currentThread().isInterrupted()) {
+			long remainingNanos = deadlineNanos - System.nanoTime();
+			if (remainingNanos <= 0) return;
+			try {
+				waiter.waitEvents(remainingNanos);
+			} finally {
+				textInputWindow.endEvents();
+			}
+			gameLoop.modSceneHost.flushClipboardWrites();
 		}
 	}
 
@@ -4397,12 +4419,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 *
 	 * @return the engine's new paused state
 	 */
-	static boolean applyWindowActivation(boolean active, InputHandler inputHandler,
-			Runnable pause, Runnable resume, Runnable notifyScene, Runnable withdrawScene) {
+	private boolean applyWindowActivation(boolean active, Runnable notifyScene, Runnable withdrawScene) {
+		if (active && paused && window instanceof HostWindow.EventWaiter && inputHandler != null) {
+			// A timed wait can miss the start of a press. Sample held buttons before
+			// clearKeyState() discards background edges and endEvents() delivers new keys.
+			inputHandler.pollPhysicalGamepads();
+		}
 		notifyScene.run();
-		boolean paused = applyWindowActivation(active, inputHandler, pause, resume);
-		if (paused) withdrawScene.run();
-		return paused;
+		boolean nextPaused = applyWindowActivation(active, inputHandler, gameLoop::pause, gameLoop::resume);
+		if (nextPaused) withdrawScene.run();
+		return nextPaused;
 	}
 
 	static boolean applyWindowActivation(boolean active, InputHandler inputHandler,

@@ -128,6 +128,11 @@ public final class EscapeToMasterTitleController {
         return false;
     }
 
+    /** Only the same uninterrupted press can carry progress into the next tick. */
+    boolean hasPendingViewHold(InputHandler input) {
+        return view != null && !view.cancelled() && view == ViewHold.current(input);
+    }
+
     private boolean pastTapInterval() {
         return progress >= MOD_TAP_FRAMES / (double) HOLD_FRAMES;
     }

@@ -18,6 +18,22 @@ class TestGlfwHostWindow {
             new DisplayWindowController.Monitor(2, 0, 0, 1366, 768, 60);
 
     @Test
+    void timedWaitKeepsSubMillisecondRemaindersBlockingOnWindows() {
+        var window = mock(GlfwHostWindow.class, CALLS_REAL_METHODS);
+        try (var glfw = mockStatic(GLFW.class)) {
+            glfw.when(GLFW::glfwGetPlatform).thenReturn(GLFW.GLFW_PLATFORM_WIN32);
+            window.waitEvents(125_000);
+            window.waitEvents(32_900_000);
+            glfw.verify(() -> GLFW.glfwWaitEventsTimeout(0.001));
+            glfw.verify(() -> GLFW.glfwWaitEventsTimeout(0.033));
+
+            glfw.when(GLFW::glfwGetPlatform).thenReturn(GLFW.GLFW_PLATFORM_X11);
+            window.waitEvents(125_000);
+            glfw.verify(() -> GLFW.glfwWaitEventsTimeout(0.000125));
+        }
+    }
+
+    @Test
     void hiddenStartupWindowIsShownBeforeAttachingTheMonitorOnWaylandAndCocoa() {
         checkEarlyShow(GLFW.GLFW_PLATFORM_WAYLAND, DisplayWindowController.Mode.BORDERLESS);
         checkEarlyShow(GLFW.GLFW_PLATFORM_WAYLAND, DisplayWindowController.Mode.FULLSCREEN);

@@ -611,7 +611,7 @@ class TestArchitecturalSourceGuard {
         assertTrue(source.contains("window::swapInterval, () -> {"));
         assertTrue(source.contains("var output = window.output();"));
         assertTrue(source.contains("() -> com.openggf.audio.AudioManagerInternalAccess.speakerRateRegulated(audioManager), System::nanoTime));"));
-        assertTrue(source.contains("waitForFrameDeadline(liveFrames.iterate().wakeAtNanos());"));
+        assertTrue(source.contains("waitForFrameDeadline(liveFrames.iterate());"));
         assertEquals(1, Pattern.compile("window\\s*(?:::|\\.)\\s*swapInterval").matcher(source).results().count(),
                 "LiveFrameRuntime is the sole live swap-interval writer");
         assertTrue(source.contains("sceneFocusPresentation.swapPrepared(swap, liveSceneSubmissionsBefore, gameLoop.modSceneHost.renderedSubmissions())"));
