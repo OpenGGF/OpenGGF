@@ -1,10 +1,9 @@
 package com.openggf.level;
 
 import com.openggf.game.GameServices;
-import com.openggf.game.soniccd.CdDiscDataSource;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.level.scroll.ScrollProjection;
 import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.ScrollView;
@@ -12,6 +11,7 @@ import com.openggf.tests.TestEnvironment;
 import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -28,6 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * has to show the same background there as the frame before it, or the backdrop jumps as the scroll stops and starts.
  */
 class TestSonicCdStoppedScrollPicture {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     @BeforeEach
     @AfterEach
     void reset() { TestEnvironment.resetAll(); }
@@ -37,8 +40,8 @@ class TestSonicCdStoppedScrollPicture {
     void aStoppedScrollKeepsTheBackgroundOfAWidePictureHeldAtTheEdge(int zone, int stage) throws Exception {
         var settings = new GameplayCaptureSession.Settings(528, "sonic", "", "off", null, null, null, null,
                 false, false, null, null, false, null, false, false, "NATIVE", "NORMAL");
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var session = new GameplayCaptureSession(settings)) {
+        var disc = DISC.borrow();
+        try (var session = new GameplayCaptureSession(settings)) {
             session.boot(disc, new SonicCdGameModule(), zone, stage, settings);
             var level = GameServices.level();
             var flags = ((CdLevel) level.getCurrentLevel()).flags();

@@ -4,10 +4,10 @@ import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.ccz.CczIntroSpikes;
 import com.openggf.game.soniccd.objects.ccz.CczPocket;
 import com.openggf.game.soniccd.objects.common.CdCheckpoint;
@@ -19,6 +19,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,10 +35,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * CczIntroSpikes shards (R31A), CdCheckpoint$Ball (R11A), CczPocket$Child (R32A), and ObjSpikeChain$Ball (R62A/C/D).
  */
 class TestCdChildRestoreFidelity {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     @Test
     void introSpikeShardsRestoreMotionCollisionAndExpiry() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R31A);
             var sonic = GameServices.camera().getFocusedSprite();
             var level = (CdLevel) GameServices.level().getCurrentLevel();
@@ -66,8 +70,8 @@ class TestCdChildRestoreFidelity {
 
     @Test
     void timeStarsKeepTheirFourTrailsDuringWarpAcceleration() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R51A);
             var sonic = GameServices.camera().getFocusedSprite();
             var travel = CdTimeTravel.of(sonic.currentGameModule());
@@ -92,8 +96,8 @@ class TestCdChildRestoreFidelity {
 
     @Test
     void checkpointBallRestoresLinkSpinAndAnimation() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R11A);
             var sonic = GameServices.camera().getFocusedSprite();
             var level = (CdLevel) GameServices.level().getCurrentLevel();
@@ -143,8 +147,8 @@ class TestCdChildRestoreFidelity {
 
     @Test
     void pocketChildRestoresCaptureReleaseAndExpiry() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R32A);
             var sonic = GameServices.camera().getFocusedSprite();
             var level = (CdLevel) GameServices.level().getCurrentLevel();
@@ -188,8 +192,8 @@ class TestCdChildRestoreFidelity {
     }
 
     private static void verifySpikeChain(CdStagePayload payload, int expectedBalls) throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, payload);
             var sonic = GameServices.camera().getFocusedSprite();
             var level = (CdLevel) GameServices.level().getCurrentLevel();

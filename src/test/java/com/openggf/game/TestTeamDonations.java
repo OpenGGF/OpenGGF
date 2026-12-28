@@ -26,11 +26,11 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.badniks.BatbotBadnikInstance;
-import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RecordingUnderwaterPaletteUploadOps;
 import com.openggf.level.Pattern;
@@ -52,6 +52,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -68,6 +69,9 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /** Production boot, animation binding and Heroes control transfers with real cartridge and disc sources. */
 @RequiresRom(SonicGame.SONIC_1)
 class TestTeamDonations {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private final Map<SonicConfiguration, Object> overrides = new EnumMap<>(SonicConfiguration.class);
     private RomCatalogueFixture media;
 
@@ -529,8 +533,8 @@ class TestTeamDonations {
     @Test
     void twoCdSonicsHaveIndependentStageColoursWhenOneBorrowsSuperMoves() throws Exception {
         configureCdTeam("scd,scd+moves=s2");
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var loop = boot.boot(disc, new SonicCdGameModule(), 0, 0);
             var heroes = SessionManager.getCurrentGameplayMode().getHeroesMode();
             var second = heroes.team().getLast();
@@ -554,8 +558,8 @@ class TestTeamDonations {
     @ValueSource(strings = {"scd+moves=s2,scd", "scd+moves=s3k,scd", "scd,scd+moves=s2", "scd,scd+moves=s3k"})
     void tidalTempestOnlyChangesTheTransformingSonicsColours(String team) throws Exception {
         configureCdTeam(team);
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             int zone = SonicCdZoneRegistry.zoneIndex(CdStagePayload.R41A);
             int act = SonicCdZoneRegistry.actIndex(CdStagePayload.R41A);
             var loop = boot.boot(disc, new SonicCdGameModule(), zone, act);

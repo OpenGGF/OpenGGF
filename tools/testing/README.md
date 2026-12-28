@@ -142,6 +142,13 @@ root (or, from a linked worktree, the main checkout) and passes absolute
 `-Dsoniccd.disc.path=` properties. Passing any ROM property explicitly overrides
 discovery for that invocation.
 
+Sonic CD tests that only read the USA disc can register a static
+`@RegisterExtension CdTestDisc` and call `borrow()` in the cases that need it.
+The first call opens and hashes the disc. Later calls check the descriptor
+and backing tracks, and JUnit closes it after the class. Each test still
+owns its boot and game session. Open a separate disc for tests of media
+identity, lifetime or changes to the input.
+
 ## Release and trace helpers
 
 - `tools/testing/classify_surefire_skips.py` + `tools/testing/release-skip-policy.json`:

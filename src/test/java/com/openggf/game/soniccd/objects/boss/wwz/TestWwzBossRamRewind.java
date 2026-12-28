@@ -4,12 +4,12 @@ import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.zones.wwz.WwzStageState;
 import com.openggf.level.objects.ObjectManager;
@@ -17,6 +17,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +38,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * that restoring back into the boss fight restores the bound RAM and replays Eggman identically.
  */
 class TestWwzBossRamRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private static final int BLOCK_ID_MASK = 0x7FF;
     private static final int BOUNCE_BLOCK_ID = 0x21F;
     private static final int FLOOR_BOUNCE_Y_SPEED = -0x1600;
@@ -46,8 +50,8 @@ class TestWwzBossRamRewind {
 
     @Test
     void r63cRestoresBeforeBossRamBindingAndBackToFight() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R63C);
             var levels = GameServices.level();
             var level = (CdLevel) levels.getCurrentLevel();
@@ -129,8 +133,8 @@ class TestWwzBossRamRewind {
 
     @Test
     void r63dPreWriteConductorCaptureClearsMutatedBossRamOnRestore() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R63D);
             var levels = GameServices.level();
             var level = (CdLevel) levels.getCurrentLevel();

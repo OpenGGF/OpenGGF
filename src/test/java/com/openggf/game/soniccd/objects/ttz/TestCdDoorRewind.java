@@ -4,16 +4,17 @@ import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.shared.ObjHDoor;
 import com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue;
 import com.openggf.game.soniccd.objects.shared.SharedSwitchFlags;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,13 +22,16 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestCdDoorRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private static final GameplayCaptureSession.Settings SETTINGS =
             new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
 
     @Test
     void bigDoorRebuildsAllThreeCopiesWithTheirOriginalMotionAndLifetime() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var game = new GameplayCaptureSession(SETTINGS)) {
+        var disc = DISC.borrow();
+        try (var game = new GameplayCaptureSession(SETTINGS)) {
             boot(game, disc, CdStagePayload.R42A);
             var door = approach(game, 0x25);
             GameServices.module().getGameService(SharedSwitchFlags.class).set(door.subtype(), 0x40);
@@ -60,8 +64,8 @@ class TestCdDoorRewind {
 
     @Test
     void horizontalDoorBecomesSolidAgainOnTheSameTurn() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var game = new GameplayCaptureSession(SETTINGS)) {
+        var disc = DISC.borrow();
+        try (var game = new GameplayCaptureSession(SETTINGS)) {
             boot(game, disc, CdStagePayload.R12A);
             var door = approach(game, SharedObjectCatalogue.offset(CdStagePayload.R12A, "hDoorId"));
             var player = game.player();
