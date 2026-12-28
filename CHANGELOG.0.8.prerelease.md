@@ -135,6 +135,8 @@ under the matching area heading; see the
   if the original file is damaged or too large to read. Your next edit can
   replace a damaged recovery file without touching the original. Removing
   the original keeps your recovered settings and routes available.
+- **Time Attack’s Competition menu** now uses less temporary memory by
+  reusing each game's track list while you choose a race.
 - **Sonic CD Metallic Madness act 3:** the opening boss doors clear the pipes
   from the arena wall again, as they do in the original. The pipes used to stay
   drawn in front of the fight. In widescreen the doors clear the whole visible

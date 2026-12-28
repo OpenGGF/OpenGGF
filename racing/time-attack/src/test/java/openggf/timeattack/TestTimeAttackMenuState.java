@@ -1,10 +1,12 @@
 package openggf.timeattack;
 
+import com.openggf.game.arena.MonitorRule;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -224,6 +226,70 @@ class TestTimeAttackMenuState {
 
     private static void focus(TimeAttackMenuState state, TimeAttackMenuState.Row row) {
         while (state.focusedRow() != row) state.moveFocus(1);
+    }
+
+    @Test
+    void switchingHostsAndGamesKeepsOpenersSeparateFromTheDefaultVotePool(@TempDir Path root) {
+        TimeAttackMenuState state = hosted("s3k", root);
+        focus(state, TimeAttackMenuState.Row.RACE_MODE);
+        state.adjust(1);
+        var competition = new ArrayList<>(TimeAttackTrackCatalog.tracksFor("s3k"));
+        competition.addAll(TimeAttackTrackCatalog.arenas());
+        assertEquals(competition, state.currentTracks());
+
+        focus(state, TimeAttackMenuState.Row.ZONE);
+        state.adjust(-1); // Arena zero shares a zone and act with Angel Island 1.
+        assertEquals("s3k:arena:0", state.currentTrackKey());
+        focus(state, TimeAttackMenuState.Row.MODE);
+        state.adjust(1); // Join always races Time Attack.
+        assertEquals(TimeAttackTrackCatalog.tracksFor("s3k"), state.currentTracks());
+        assertEquals("s3k:0:0", state.currentTrackKey());
+        state.adjust(1); // Browse can host Competition again.
+        assertEquals(competition, state.currentTracks());
+
+        focus(state, TimeAttackMenuState.Row.GAME);
+        state.adjust(-1);
+        assertEquals(TimeAttackTrackCatalog.tracksFor("s2"), state.currentTracks());
+        assertFalse(state.visibleRows().contains(TimeAttackMenuState.Row.LAPS));
+        assertEquals(List.of(MonitorRule.NORMAL, MonitorRule.OFF), state.legalMonitors(),
+                "S2's default pool includes capsule acts that cannot use randomised monitors");
+        state.adjust(-1);
+        assertEquals(CompetitionRoomSettings.Mode.TIME_ATTACK, state.raceMode());
+        assertEquals(TimeAttackTrackCatalog.tracksFor("s1"), state.currentTracks());
+        assertEquals(List.of(MonitorRule.NORMAL), state.legalMonitors());
+    }
+
+    @Test
+    void roomUsesTheLivePoolAndTheOpeningTrackEvenWhenThePoolNameStaysTheSame(@TempDir Path root) {
+        List<String> keys = new ArrayList<>(List.of("s3k:0:0", "s3k:1:0", "s3k:2:0"));
+        var pools = new TimeAttackMenuState.PoolChoices() {
+            @Override public List<String> names(String gameId) { return List.of("Race"); }
+            @Override public String chosen(String gameId) { return "Race"; }
+            @Override public void choose(String gameId, String name) { }
+            @Override public List<String> keys(String gameId, String name) { return keys; }
+        };
+        var state = new TimeAttackMenuState(List.of("s3k"), "s3k", new GhostStore(root), pools);
+        focus(state, TimeAttackMenuState.Row.MODE);
+        state.adjust(1);
+        focus(state, TimeAttackMenuState.Row.RACE_MODE);
+        state.adjust(1);
+        assertFalse(state.visibleRows().contains(TimeAttackMenuState.Row.LAPS));
+        assertEquals(List.of(MonitorRule.NORMAL, MonitorRule.OFF), state.legalMonitors());
+
+        keys.clear();
+        keys.addAll(List.of("s3k:arena:0", "s3k:arena:1", "s3k:arena:2"));
+        assertTrue(state.visibleRows().contains(TimeAttackMenuState.Row.LAPS));
+        assertEquals(List.of(MonitorRule.OFF), state.legalMonitors(), "the opening act still counts");
+        focus(state, TimeAttackMenuState.Row.ZONE);
+        state.adjust(-1);
+        assertEquals(List.of(MonitorRule.COMPETITION_ITEMS, MonitorRule.OFF), state.legalMonitors());
+
+        focus(state, TimeAttackMenuState.Row.RACE_MODE);
+        state.adjust(-1);
+        assertTrue(state.poolIllegalForMode(), "the saved arenas are illegal in Time Attack");
+        keys.clear();
+        keys.addAll(List.of("s3k:0:0", "s3k:1:0", "s3k:2:0"));
+        assertEquals(List.of(MonitorRule.NORMAL), state.legalMonitors());
     }
 
     @Test
