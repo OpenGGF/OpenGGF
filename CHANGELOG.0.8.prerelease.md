@@ -133,6 +133,9 @@ under the matching area heading; see the
 - **Sonic 1 special stages** can animate 32 items at once. A busy maze
   could lose the emerald animation that ends the stage. Crossing empty
   space between a ghost block and its switch also cancels the switch.
+- **The setup guide** checks for changes to your Sonic CD disc in the
+  background on **Your games** and **Ready to play**. It used to search
+  your ROM folder several times per frame, slowing down large libraries.
 - **Resuming Sonic CD** picks up the rewind and debug settings you saved
   for the game in Game Setup.
 - **Sonic CD’s animated logo** uses less CPU the first time each frame
