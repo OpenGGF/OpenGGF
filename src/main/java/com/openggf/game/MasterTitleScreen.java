@@ -742,7 +742,7 @@ public class MasterTitleScreen {
         boolean openMods = modsShortcut && !modsShortcutHeld;
         modsShortcutHeld = modsShortcut;
         if (openMods) {
-            openModManager(navigation.zone() == TitleHubNavigation.Zone.TABS ? null : getSelectedGameId());
+            openModManager(navigation.zone() == TitleHubNavigation.Zone.TABS ? null : modFilterFor(selectedEntry()));
             return;
         }
         int recordKey = configService.getInt(SonicConfiguration.RECORDING_RECORD_KEY);
@@ -3802,6 +3802,17 @@ public class MasterTitleScreen {
     void reopenModManager(String selectedId) {
         openModManager();
         if (modManagerScreen != null) modManagerScreen.focusInstalled(selectedId);
+    }
+
+    /** The game whose mods a card lists: a mod's own card uses its base game. Null lists every mod. */
+    private static String modFilterFor(MasterTitleEntry entry) {
+        return switch (entry) {
+            case MasterTitleEntry.ModGame card -> "any".equals(card.baseGame()) ? null : card.baseGame();
+            case MasterTitleEntry.Standalone ignored -> null;
+            case MasterTitleEntry.Library ignored -> null;
+            case null -> null;
+            default -> entry.gameId();
+        };
     }
 
     private void openModManager(String gameId) {
