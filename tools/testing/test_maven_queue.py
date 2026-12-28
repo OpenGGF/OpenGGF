@@ -426,10 +426,10 @@ sys.exit(9 if worker.exists() else 17)
             scheduler.chmod(0o755)
             env = {'PATH': temp + os.pathsep + os.environ['PATH'], 'CI': 'false'}
             with patch.dict(os.environ, env), patch.object(maven_queue, 'repo_root', return_value=root):
-                for flags in (['--no-agent-run'], []):
-                    with self.subTest(flags=flags), subprocess.Popen(
+                for args in (['--no-agent-run', 'compile'], ['compile'], ['--no-agent-run', '--batch', 'A']):
+                    with self.subTest(args=args), subprocess.Popen(
                             [sys.executable, '-c', 'raise SystemExit(37)']) as unrelated:
-                        status = maven_queue.main([*flags, '--no-roms', 'compile'])
+                        status = maven_queue.main(['--no-roms', *args])
                         self.assertEqual(17, status)
                         self.assertEqual(37, unrelated.wait())
 
@@ -866,6 +866,56 @@ raise SystemExit(23)
 
 
 class FocusedBatchTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == 'linux', 'Linux child subreaping and scheduler signals')
+    def test_queue_cancellation_and_worker_loss_retire_the_focused_build(self):
+        from diagnostic_process import owned_child_reaper
+
+        # Isolate the queue's group. Maven and the focused worker each start a
+        # separate session, outside the reach of the scheduler's group signal.
+        runner = ('import os, resource, sys, maven_queue; '
+                  'resource.setrlimit(resource.RLIMIT_CORE, (0, 0)); '
+                  'os.environ["QUEUE_PID"] = str(os.getpid()); sys.exit(maven_queue.main())')
+        child = f'#!{sys.executable}\n' + """
+import os, signal, time
+from pathlib import Path
+queue = int(os.environ['QUEUE_PID'])
+worker = os.getppid()
+assert worker > 1 and worker != queue and os.getsid(worker) == worker
+assert os.getsid(queue) == queue and os.getsid(0) == os.getpid()
+Path('children').write_text(f'{worker} {os.getpid()}')
+sig = int(os.environ['CANCEL'])
+if sig == signal.SIGKILL:
+    os.kill(worker, sig)
+else:
+    os.killpg(queue, sig)
+time.sleep(2)
+"""
+        for sig in (signal.SIGHUP, signal.SIGQUIT, signal.SIGKILL):
+            with self.subTest(sig=sig), tempfile.TemporaryDirectory() as directory, owned_child_reaper():
+                root = Path(directory)
+                mvn = root / 'mvn'
+                mvn.write_text(child)
+                mvn.chmod(0o700)
+                env = dict(os.environ, PATH=directory + os.pathsep + os.environ['PATH'],
+                           PYTHONPATH=str(TOOLS_TESTING), CANCEL=str(int(sig)))
+                env.pop('AGENT_RUN_LEASE_FD', None)
+                run = subprocess.run([sys.executable, '-B', '-c', runner, '--no-agent-run', '--no-roms',
+                                      '--batch', 'A'], cwd=root, start_new_session=True, env=env, timeout=10)
+                children = list(map(int, (root / 'children').read_text().split()))
+                try:
+                    self.assertEqual((-sig) % 256 if sig == signal.SIGKILL else 130, run.returncode)
+                    for pid in children:
+                        with self.assertRaises(ProcessLookupError):
+                            os.kill(pid, 0)
+                    with maven_queue.worktree_build_slot(root, deadline=0):
+                        pass
+                finally:
+                    for pid in children:
+                        try:
+                            os.waitpid(pid, 0)
+                        except ChildProcessError:
+                            pass
+
     @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux agent-run signals and leases')
     def test_scheduler_cancellation_reaps_maven_with_its_lease(self):
         child = f'#!{sys.executable}\n' + """

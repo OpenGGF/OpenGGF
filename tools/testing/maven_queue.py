@@ -140,18 +140,22 @@ def inherited_slot(fd, extra=()):
 
 
 @contextmanager
-def handle_termination():
-    """Route SIGTERM through KeyboardInterrupt so subprocess cleanup runs."""
-    previous = signal.getsignal(signal.SIGTERM)
-
+def handle_termination(*, scheduler_signals=False):
+    """Route cancellation through KeyboardInterrupt so subprocess cleanup runs."""
     def terminate(signum, frame):
         raise KeyboardInterrupt
 
-    signal.signal(signal.SIGTERM, terminate)
+    previous = {signal.SIGTERM: signal.signal(signal.SIGTERM, terminate)}
     try:
+        if scheduler_signals:
+            # The worker has its own session. Forward group cancellation
+            # through SIGTERM so owned_process can defer it during spawn.
+            for sig in (signal.SIGHUP, signal.SIGQUIT):
+                previous[sig] = signal.signal(sig, lambda *_: signal.raise_signal(signal.SIGTERM))
         yield
     finally:
-        signal.signal(signal.SIGTERM, previous)
+        for sig, handler in reversed(previous.items()):
+            signal.signal(sig, handler)
 
 
 def is_test_invocation(mvn_args):
@@ -596,15 +600,16 @@ def main(argv=None):
         from .diagnostic_process import agent_lease, owned_process, wait_for_owned_process
     else:
         from diagnostic_process import agent_lease, owned_process, wait_for_owned_process
-    with handle_termination(), worktree_build_slot(root) as fd:
+    with handle_termination(scheduler_signals=True), worktree_build_slot(root) as fd:
         # An already admitted caller may run --no-agent-run. Keep its
         # execution lease live through the batch worker and Maven.
         extra = ()
         if opts.get('batch') and not use_agent_run and 'AGENT_RUN_LEASE_FD' in env:
             extra = (agent_lease(required=True),)
         try:
+            # A direct focused worker also starts Maven in a new session.
             with owned_process(wrapped, cwd=root, env=env, leases=(fd, *extra), grace=15,
-                               track_payload=wrapped != command) as proc:
+                               track_payload=wrapped != command or bool(opts.get('batch'))) as proc:
                 return wait_for_owned_process(proc)
         except KeyboardInterrupt:
             return 130
