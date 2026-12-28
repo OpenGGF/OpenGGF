@@ -9,12 +9,13 @@ final class TitleStarfield {
     private static final int SCREEN_HEIGHT = 224;
     private static final int MARGIN = 64, PITCH = 320;
     private static final int SKY_WIDTH = 384;
+    private static final float ATLAS_WIDTH = 1008;
     private static final int GLINT_INTERVAL = 15;
     private static final int[] TINTS = {0x8acbff, 0x9897ff, 0xd6efff, 0xffd586};
 
     private record Sprite(float left, float top, float right, float bottom) {
         static Sprite at(int x, int y, int width, int height) {
-            return new Sprite(x / 712f, 1 - y / 32f, (x + width) / 712f, 1 - (y + height) / 32f);
+            return new Sprite(x / ATLAS_WIDTH, 1 - y / 32f, (x + width) / ATLAS_WIDTH, 1 - (y + height) / 32f);
         }
 
         static Sprite[] strip(int x, int width, int height, int count) {
@@ -30,16 +31,21 @@ final class TitleStarfield {
     private static final Sprite STREAK = Sprite.at(688, 0, 24, 1);
     private static final Sprite POINT = Sprite.at(688, 0, 1, 1);
     private static final Sprite GLINT = Sprite.at(688, 2, 7, 7);
+    private static final Sprite[] SUPER_O = Sprite.strip(712, 32, 32, 4);
+    private static final Sprite[] WING = Sprite.strip(840, 24, 32, 7);
+    // Two ticks per pose, with a brief pause at each end of the stroke.
+    private static final int[] FLAP = {0, 0, 1, 2, 3, 4, 5, 6, 6, 5, 4, 3, 2, 1};
 
     // A lane crosses the native screen's centre at y. The same spacing continues
     // into widescreen. Small, distant letters move more slowly than near ones.
     private record Flight(int x, int y, int speed, int scale, boolean rotor) { }
+    private static final Flight LEAD = new Flight(88, 77, 49, 2, false);
     private static final Flight[] FLIGHTS = {
             new Flight(148, 40, 16, 1, false),
             new Flight(25, 112, 19, 1, true),
             new Flight(296, 186, 17, 1, false),
             new Flight(248, 6, 31, 2, false),
-            new Flight(88, 77, 49, 2, false),
+            LEAD,
             new Flight(218, 151, 40, 2, true),
             new Flight(71, 218, 33, 2, false)
     };
@@ -66,7 +72,9 @@ final class TitleStarfield {
         }
         int skyTiles = 2 + width / SKY_WIDTH;
         int columns = 1 + (width + 2 * MARGIN) / PITCH;
-        int maxQuads = skyTiles + stars.length + Math.ceilDiv(stars.length, GLINT_INTERVAL) + columns * FLIGHTS.length * 3;
+        // An O has two trails, two wings and a body. Only the lead lane can sparkle.
+        int maxQuads = skyTiles + stars.length + Math.ceilDiv(stars.length, GLINT_INTERVAL)
+                + columns * (FLIGHTS.length * 5 + 1);
         vertices = new float[maxQuads * COLORED_QUAD_FLOATS];
     }
 
@@ -83,7 +91,7 @@ final class TitleStarfield {
         }
         // A 60 Hz tick in nanoseconds can land just short of a whole frame.
         // Rounding keeps all twelve rotor poses in the cycle.
-        long rotorFrame = Math.round(seconds * 60);
+        long frame = Math.round(seconds * 60);
         for (Flight flight : FLIGHTS) {
             double travel = seconds * flight.speed + flight.x + MARGIN;
             long pass = (long) (travel / PITCH);
@@ -93,17 +101,34 @@ final class TitleStarfield {
                 y = Math.floorMod(y + 48, SCREEN_HEIGHT + 96) - 48;
                 int s = flight.scale;
                 if (flight.rotor) {
-                    int blade = Math.floorMod(rotorFrame + flight.x - pass, ROTOR.length);
+                    int blade = Math.floorMod(frame + flight.x - pass, ROTOR.length);
                     quad(ROTOR[blade], x - 20 * s, y - 20 * s, 40 * s, 32 * s, 0xffffff, 1);
                 } else {
+                    // Every ninth foreground O (about 59 s). A pass identifies the same
+                    // letter all the way across the viewport, even on a wider screen.
+                    boolean golden = flight == LEAD && Math.floorMod(pass, 9) == 4;
+                    int flap = FLAP[Math.floorMod((frame + flight.x - pass * 7) / 2, FLAP.length)];
                     int pose = (int) Math.round(1.5 + 1.5 * Math.sin(phase * 1.7));
-                    quad(STREAK, x - 13 * s, y - 5 * s, -12 * s, 1, 0x49aaff, .6f);
-                    quad(STREAK, x - 15 * s, y + 2 * s, -6 * s, 1, 0x497bff, .7f);
-                    quad(COMET[pose], x - 17 * s, y - 11 * s, 28 * s, 22 * s, 0xffffff, 1);
+                    comet(x, y, s, pose, flap, golden);
                 }
             }
         }
         renderer.drawColoredTextureBatch(texture, vertices, offset / COLORED_QUAD_FLOATS);
+    }
+
+    private void comet(int x, int y, int s, int pose, int flap, boolean golden) {
+        y += (3 - flap) * s / 2;
+        quad(STREAK, x - 13 * s, y - 5 * s, -12 * s, 1, golden ? 0xffed60 : 0x49aaff, .6f);
+        quad(STREAK, x - 15 * s, y + 2 * s, -6 * s, 1, golden ? 0xff9b30 : 0x497bff, .7f);
+        // Mirror the far wing. Both hinges sit behind the rim so the tips stay in front.
+        quad(WING[flap], x + 25 * s, y - 14 * s, -24 * s, 32 * s, 0xe0eaff, 1);
+        quad(WING[flap], x - 26 * s, y - 11 * s, 24 * s, 32 * s, 0xffffff, 1);
+        if (golden) {
+            quad(SUPER_O[pose], x - 20 * s, y - 21 * s, 32 * s, 32 * s, 0xffffff, 1);
+            quad(GLINT, x + 2 * s, y - 10 * s, 7 * s, 7 * s, 0xfff7ae, flap / 6f);
+        } else {
+            quad(COMET[pose], x - 17 * s, y - 11 * s, 28 * s, 22 * s, 0xffffff, 1);
+        }
     }
 
     private void quad(Sprite sprite, int x, int top, int w, int h, int rgb, float alpha) {

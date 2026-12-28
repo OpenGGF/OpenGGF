@@ -61,9 +61,15 @@ class TestMasterTitleAnimationPixels {
                         if (r > 225 && g > 150 && b < 100) gold++;
                     }
                     assertTrue(white > 150 && gold > 80, "both O and F are visible");
+                    art.drawScreensaver(renderer, width, 1.0 / 6);
+                    var down = ScreenshotCapture.captureFramebuffer(width, 224);
+                    // The foreground O has moved eight pixels right during the downstroke.
+                    assertTrue(wingY(first, 48, 70) + 10 < wingY(down, 56, 78), "left wing flaps");
+                    assertTrue(wingY(first, 110, 127) + 10 < wingY(down, 118, 135), "right wing flaps");
                     art.drawScreensaver(renderer, width, 1);
                     var second = ScreenshotCapture.captureFramebuffer(width, 224);
                     assertTrue(changed(first, second, 0, width) > 1000);
+                    if (width == 528) checkSuperFlight(renderer, art);
                     assertEquals(GL_NO_ERROR, glGetError());
                 }
             } finally {
@@ -71,6 +77,49 @@ class TestMasterTitleAnimationPixels {
                 renderer.cleanup();
             }
         }
+    }
+
+    private double wingY(RgbaImage image, int left, int right) {
+        int sum = 0, count = 0;
+        for (int y = 48; y < 104; y++) {
+            for (int x = left; x < right; x++) {
+                int rgb = image.argb(x, y);
+                if ((rgb >> 16 & 255) > 155 && (rgb & 255) > 210) {
+                    sum += y;
+                    count++;
+                }
+            }
+        }
+        assertTrue(count > 50, "white feathers beside the rim");
+        return (double) sum / count;
+    }
+
+    private void checkSuperFlight(TexturedQuadRenderer renderer, TitleScreenArt art) {
+        // At 528 pixels wide the previous O is still visible as the next one enters.
+        int sightings = 0;
+        for (int pass = 0; pass < 9; pass++) {
+            art.drawScreensaver(renderer, 528, pass * 320.0 / 49);
+            var picture = ScreenshotCapture.captureFramebuffer(528, 224);
+            if (yellow(picture, 0, 160, 110) == 0) continue;
+            sightings++;
+            assertTrue(yellow(picture, 0, 160, 42) > 30, "quills curl up above the O");
+            assertEquals(0, yellow(picture, 320, 528, 224), "the neighbouring O is blue");
+            art.drawScreensaver(renderer, 528, (pass + 1) * 320.0 / 49);
+            var later = ScreenshotCapture.captureFramebuffer(528, 224);
+            assertTrue(yellow(later, 320, 528, 224) > 400, "same O stays gold past the native edge");
+        }
+        assertEquals(1, sightings, "only one Super O in nine foreground flights");
+    }
+
+    private int yellow(RgbaImage image, int left, int right, int bottom) {
+        int count = 0;
+        for (int y = 0; y < bottom; y++) {
+            for (int x = left; x < right; x++) {
+                // The F's rotor is a darker gold.
+                if ((image.argb(x, y) & 0xffffff) == 0xffe211) count++;
+            }
+        }
+        return count;
     }
 
     private RgbaImage header(TexturedQuadRenderer renderer, TitleScreenArt art, long seconds) {

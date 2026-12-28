@@ -33,8 +33,9 @@ under the matching area heading; see the
 - **Paused mods** keep their name on the hub card and when you’re asked
   whether to end the game.
 - **The OpenGGF logo** spins into life on the games shelf. Leave it for
-  a minute and the O and F fly through space, with the F’s tails spinning
-  like a propeller. Pressing Start wakes the shelf without launching a game.
+  a minute and the O flaps its wings through space while the F’s tails spin
+  like a propeller. Look out for the rare golden Super O with its quills
+  curled up. Pressing Start wakes the shelf without launching a game.
   Turn off **Hub screensaver** under **Settings → Display → Picture**.
 - **Custom campaigns** made with Sonic 1 or Sonic 2 save the act you reached,
   not the one you just finished.
