@@ -30,7 +30,8 @@ final class SszLaunchWorld {
                 new ObjectSpawn(0, 0, 0, 0, 0, false, 0)));
         state.launch().initialize();
         advanceColumns(services, state);
-        for (var candidate : services.playerQuery().playersFor(ObjectPlayerParticipationPolicy.NATIVE_P1_P2)) {
+        for (var candidate : services.playerQuery().playersFor(
+                ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)) {
             if (candidate instanceof AbstractPlayableSprite sprite) {
                 ObjectControlState.none().applyTo(sprite);
                 sprite.setAir(false);

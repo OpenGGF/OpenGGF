@@ -83,4 +83,22 @@ class TestSszActOnePresentation {
             }
         }
     }
+
+    @Test
+    void thirdRunnerFollowsTheSameSpiralBehindTails() throws Exception {
+        var settings = settings(400, true);
+        try (var game = new GameplayCaptureSession(settings)) {
+            boot(game, settings);
+            for (int i = 0; i < 50; i++) game.step(null);
+            var team = GameServices.sprites().getRegisteredSidekicks();
+            var tails = team.getFirst();
+            var knuckles = team.get(1);
+            assertTrue(knuckles.getYSpeed() < 0, "The third runner jumps off the platform too");
+            for (int i = 50; i < 600; i++) game.step(null);
+            int x = tails.getCentreX(), y = tails.getCentreY();
+            for (int i = 0; i < 8; i++) game.step(null);
+            assertEquals(x, knuckles.getCentreX());
+            assertEquals(y - 4, knuckles.getCentreY(), "Only Tails has the short sprite offset");
+        }
+    }
 }
