@@ -9,6 +9,10 @@ under the matching area heading; see the
 - **Boss Rush** no longer leaves a strip of the previous zone on the left
   of a wide screen when the next fight starts. Thanks to Amar Aliji,
   whose Oil Ocean report led us to spot it.
+- **Death Egg Zone Act 1** now shows which of the six yellow lights you’ve
+  hit in the wind tunnel. Each one turns red and stays red, even when a
+  partner hits it. You can also see the explosions when you beat Red Eye.
+  Thanks to MILES for both reports.
 
 - **Sonic CD’s E key** now gives you all seven Time Stones when Debug tools
   are on. They count just like stones you’ve won: good futures, the good
