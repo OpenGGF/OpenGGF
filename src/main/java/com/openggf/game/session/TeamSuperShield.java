@@ -12,8 +12,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 /**
  * Heroes mode's gold team shield: the game's own shield art, drawn with its blue entries replaced
  * by gold from the ROM's Super palette (see {@link TeamSuperShieldArt}), around each member that
- * shares the team's Super invincibility without a Super form of its own (Tails with only the
- * Chaos Emeralds, or a character with no Super art).
+ * shares the team's Super invincibility without a Super form of its own.
  *
  * <p>Presentation only: it reads and writes no shield state, and its palette rows are private
  * ({@link AppearancePalettes}), so line 0 and the member's real shield are untouched.
