@@ -14,6 +14,8 @@ public interface PlatformHost {
     default CompletableFuture<PickedModPackage> pickModPackage() { return null; }
 
     default FrameDiagnostics diagnostics() { return null; }
+    /** A one-time step which prepares the game's code before play, or null when the host has none. */
+    default SpeedSetup speedSetup() { return null; }
     HostWindow openWindow(String title, int width, int height, HostWindow.Events events);
     StorageLocations storage();
     HostCapabilities capabilities();

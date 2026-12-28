@@ -57,10 +57,11 @@ to another host later without a new build. A `pages.dev` address can't.
    Check: `TestMarketplacePins` passes. Then build that branch with the Release workflow and, on each
    platform, get a mod, play it, restart and remove it. **Merging this pull request is what opens the
    marketplace to players**, with the next release. From then on the Release workflow also attaches
-   `OpenGGF-mods.zip`, made by [`offline.py`](../../tools/modding/marketplace/offline.py) from the live list, and
-   the release check refuses a release without it. It checks our signatures, every file, and that all mods in
-   `mods.json` are there, in the version of that checkout or a newer one. So whenever a release is built, the
-   marketplace must be up, its list must not have expired, and **new and changed mods must already be in it**.
+   `OpenGGF-mods.zip`, made by [`offline.py`](../../tools/modding/marketplace/offline.py) from the live list,
+   and the release check refuses a release without it. It checks our signatures, every file, and that all mods
+   in `mods.json` which aren't held back are there, and no other, in the version of that checkout or a newer
+   one. So whenever a release is built, the marketplace must be up, its list must not have expired, and **new
+   and changed mods must already be in it**.
    To look before a release:
 
        python3 tools/modding/marketplace/offline.py --output /path/to/OpenGGF-mods.zip
@@ -79,6 +80,10 @@ to another host later without a new build. A `pages.dev` address can't.
 Raise the version of every mod that changed. To tell players what is new, add a line to
 [`mods.json`](../../tools/modding/marketplace/mods.json). Raise `minimumEngine` there only when a mod needs a
 newer build than the first one with a marketplace.
+
+**A mod which isn't ready** stays out with a `"heldBack"` line in `mods.json` that says why. It is then not
+built, and neither the check of a signed list nor a release accepts a list which has it. Players who had it on
+from an all-mods download are told so, once. To list it, delete that line, then publish.
 
 1. **Build and check the mods**, from a clean checkout of the released code.
 
@@ -133,8 +138,8 @@ Then `openggf-market upload`. Check: `openggf-market check` counts them as withd
 - That file stops loading for everyone the next time their game reads the list, and **can never be listed
   again**. Saves are kept. Players who are offline keep it until then.
 - **To repair it, publish a higher version.** Players who had the bad one are then offered the update.
-- The next release waits until the marketplace has every mod again: publish the repair, or take the mod out of
-  `mods.json` and out of the `all-builtin-mods` list in `pom.xml`.
+- The next release waits until the marketplace has every mod again: publish the repair, hold the mod back, or
+  take it out of `mods.json` and out of the `all-builtin-mods` list in `pom.xml`.
 - The copy built into the game is not affected, and takes over again for those players.
 - A mod which another one needs can only be withdrawn together with it.
 

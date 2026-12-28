@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
@@ -114,7 +115,8 @@ class TestMarketplaceBuild {
         Path feed = build("out", "{\"sample\":{\"kind\":\"GAME\"}}").resolve("feed");
         String list = Files.readString(temp.resolve("keys/test-list.pub")), code = Files.readString(temp.resolve("keys/test-code.pub"));
         Path checked = temp.resolve("checked");
-        MarketplaceBuild.verify(feed, new ObjectMapper().readTree("{}"), list, code, checked);
+        var settings = new ObjectMapper().readTree("{\"mods\":{\"sample\":{\"kind\":\"GAME\"}}}");
+        MarketplaceBuild.verify(feed, settings, list, code, checked);
         assertTrue(Files.readString(checked.resolve("review.md")).contains("Revision 1, expires "));
         assertTrue(Files.exists(checked.resolve("downloads/sample-1.0.0.zip")));
         assertTrue(Files.exists(checked.resolve("downloads/OpenGGF-mods.zip")));
@@ -122,8 +124,16 @@ class TestMarketplaceBuild {
 
         // The list key alone must not be enough.
         Path refused = temp.resolve("refused");
-        assertThrows(IOException.class, () -> MarketplaceBuild.verify(feed, new ObjectMapper().readTree("{}"), list, list, refused));
+        assertThrows(IOException.class, () -> MarketplaceBuild.verify(feed, settings, list, list, refused));
         assertFalse(Files.exists(refused));
+
+        // Nor is a signature, for a mod which this checkout does not offer.
+        for (String why : List.of("Not listed", "Unfinished")) {
+            var without = new ObjectMapper().readTree(why.equals("Unfinished") ? "{\"mods\":{},\"heldBack\":{\"sample\":\"Unfinished\"}}" : "{}");
+            assertTrue(assertThrows(IOException.class, () -> MarketplaceBuild.verify(feed, without, list, code, refused))
+                    .getMessage().startsWith("sample: " + why));
+            assertFalse(Files.exists(refused));
+        }
     }
 
     @Test void neverPublishesTimeAttack() throws Exception {

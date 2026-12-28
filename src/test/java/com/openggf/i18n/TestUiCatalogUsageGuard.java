@@ -8,6 +8,7 @@ import com.sun.source.util.TreePathScanner;
 import com.sun.source.util.TreeScanner;
 import com.sun.source.util.Trees;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeKind;
@@ -98,17 +99,36 @@ class TestUiCatalogUsageGuard {
         assertTrue(errors.isEmpty(), () -> String.join("\n", errors));
     }
 
-    /** The host and each project two levels down that ships an English catalog. */
     static List<Path> catalogModules() throws java.io.IOException {
-        List<Path> modules = new ArrayList<>(List.of(Path.of("")));
-        try (var groups = Files.newDirectoryStream(Path.of(""), Files::isDirectory)) {
-            for (Path group : groups) try (var projects = Files.newDirectoryStream(group, Files::isDirectory)) {
-                for (Path project : projects)
-                    if (Files.isDirectory(project.resolve("src/main/resources/i18n/source"))) modules.add(project);
+        return catalogModules(Path.of(""));
+    }
+
+    /** The host and each project two levels down that ships an English catalog. */
+    static List<Path> catalogModules(Path root) throws java.io.IOException {
+        List<Path> modules = new ArrayList<>(List.of(root));
+        try (var groups = Files.newDirectoryStream(root, Files::isDirectory)) {
+            for (Path group : groups) {
+                // Each linked checkout has a host catalog at exactly the same depth as a mod.
+                if (group.getFileName().toString().equals(".worktrees")) continue;
+                try (var projects = Files.newDirectoryStream(group, Files::isDirectory)) {
+                    for (Path project : projects)
+                        if (Files.isDirectory(project.resolve("src/main/resources/i18n/source"))) modules.add(project);
+                }
             }
         }
         Collections.sort(modules);
         return modules;
+    }
+
+    @Test
+    void catalogDiscoveryStaysInsideThisCheckout(@TempDir Path root) throws Exception {
+        Path example = root.resolve("examples/example");
+        Path otherGroup = root.resolve("racing/time-attack");
+        for (Path project : List.of(example, otherGroup, root.resolve(".worktrees/other-branch"))) {
+            Files.createDirectories(project.resolve("src/main/resources/i18n/source"));
+        }
+        Files.createDirectories(root.resolve("examples/no-catalog/src/main/java"));
+        assertEquals(List.of(root, example, otherGroup), catalogModules(root));
     }
 
     private static final Set<String> MESSAGE_OWNERS = Set.of("com.openggf.i18n.UiMessages",

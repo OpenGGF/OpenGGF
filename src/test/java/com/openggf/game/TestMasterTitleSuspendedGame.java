@@ -183,6 +183,28 @@ class TestMasterTitleSuspendedGame {
                 TitleHubNavigation.Action.END), screen.hubActionsForTest());
     }
 
+    @Test void pausedModKeepsItsNameForTheCardAndEndPromptAndItsBaseForSetupAndResume() {
+        var screen = screenWithSuspendedGame();
+        var mod = new MasterTitleEntry.ModGame("sonic-survivors", "Sonic Survivors", "s2", false,
+                java.util.Set.of("sonic", "tails"));
+        var paused = new MasterTitleEntry.Suspended(SONIC_2_EHZ.game(), "Emerald Hill, Act 1", true, mod);
+        screen.setSuspendedGame(paused, 0, 0, null);
+        assertEquals(mod.displayName(), MasterTitleScreen.localizedDisplayName(screen.entriesForTest().getFirst()));
+        assertEquals("s2", screen.getSelectedGameId());
+        press(screen, GLFW_KEY_TAB);
+        assertTrue(screen.isLaunchConfigPanelOpenForTest());
+        press(screen, GLFW_KEY_ESCAPE);
+        press(screen, GLFW_KEY_LEFT);
+        press(screen, GLFW_KEY_ENTER);
+        assertTrue(screen.isEndPromptOpenForTest());
+        assertTrue(screen.endGameQuestion().contains(mod.displayName()), screen.endGameQuestion());
+        press(screen, GLFW_KEY_ENTER);
+        press(screen, GLFW_KEY_RIGHT);
+        press(screen, GLFW_KEY_ENTER);
+        assertTrue(screen.consumeResumeRequest());
+        assertEquals(0, ended.get());
+    }
+
     @Test void enterOnThePausedCardResumesInsteadOfLaunching() {
         var screen = screenWithSuspendedGame();
 

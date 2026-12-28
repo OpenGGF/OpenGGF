@@ -143,7 +143,8 @@ public final class HeroesModeRuntime {
     /**
      * The HUD's life icon follows the controlled leader when the game's own ROM has an icon for
      * that character (S3K: Sonic, Tails, Knuckles; S2: Sonic, Tails); its face draws on the
-     * leader's own palette context, as a sidekick body does. A character without a ROM icon here
+     * leader's own palette context, as a sidekick body does. A borrowed leader's palette is in the
+     * donor's colour order, so the face comes from the donor too. A character without a ROM icon here
      * (a donor's or a mod's) keeps the starting character's icon. Presentation only.
      */
     private void syncLifeIcon(SpriteManager sprites) {
@@ -168,13 +169,30 @@ public final class HeroesModeRuntime {
         } else if (leader.characterKey().isBuiltin() && level.getGameModule() != null
                 && com.openggf.game.ObjectArtOverlayProvider.owner(level.getGameModule().getObjectArtProvider())
                         instanceof com.openggf.game.internal.TeamLifeIconArt icons) {
-            art = icons.hudStaticArtForLifeIcon(leader.characterKey().persisted());
+            art = withBorrowedFace(icons.hudStaticArtForLifeIcon(leader.characterKey().persisted()), leader);
             line = fallback -> ownPaletteLine(leader, fallback);
         }
         if (art == null || !com.openggf.level.LevelHudCoverAccess.showLifeIcon(level, art, line)) {
             iconRefusal = "no-rom-icon:" + leader.characterKey();
             com.openggf.level.LevelHudCoverAccess.showLifeIcon(level, startHudArt, null);
         }
+    }
+
+    /** Replaces the lives frame's 2x2 face with the donor's; the name stays the host's. */
+    private static com.openggf.level.objects.HudStaticArt withBorrowedFace(
+            com.openggf.level.objects.HudStaticArt art, AbstractPlayableSprite leader) {
+        if (art == null) return null;
+        com.openggf.level.Pattern[] face;
+        try {
+            face = com.openggf.game.CrossGameFeatureInternalAccess.borrowedFace(leader);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        if (face == null) return art;
+        var patterns = art.patterns().clone();
+        System.arraycopy(face, 0, patterns, art.livesFrame().pieces().getFirst().tileIndex(), face.length);
+        return new com.openggf.level.objects.HudStaticArt(patterns, art.scoreFrame(), art.debugScoreFrame(),
+                art.timeFrame(), art.timeFlashFrame(), art.ringsFrame(), art.ringsFlashFrame(), art.livesFrame());
     }
 
     /** The palette line a body's own palette context gives logical line 0, or {@code fallback}. */

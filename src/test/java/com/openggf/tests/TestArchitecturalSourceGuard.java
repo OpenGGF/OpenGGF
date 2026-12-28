@@ -49,10 +49,11 @@ class TestArchitecturalSourceGuard {
             "private com.openggf.game.session.GameplayModeContext parkedOwner;");
     private static final Map<String, String> SUSPENSION_EFFECT_CONTRACTS = Map.of(
             "CaptureEffects", """
-                WorldSession publishedWorld(); boolean editorPlaytestActive(); AudioLogicalSnapshot captureAudioIfEnabled();
+                WorldSession publishedWorld(); MasterTitleEntry.ModGame playingModCard();
+                boolean editorPlaytestActive(); AudioLogicalSnapshot captureAudioIfEnabled();
                 void fadeMusic(); RgbaImage captureViewportThumbnail(); int thumbnailWidth(); int thumbnailHeight();
                 SuspendedSettings suspendSettings(); SuspendedGame.CameraPosition captureCameraPosition();
-                void resumeSettings(SuspendedSettings settings, MasterTitleEntry entry, boolean inLevel);
+                void resumeSettings(SuspendedSettings settings, MasterTitleEntry.Suspended card);
                 void restoreCamera(SuspendedGame.CameraPosition position); void restoreAudio(AudioLogicalSnapshot snapshot);
                 """,
             "HubEffects", """

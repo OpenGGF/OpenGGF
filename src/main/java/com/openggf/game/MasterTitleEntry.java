@@ -1,11 +1,12 @@
 package com.openggf.game;
 
 import java.util.Objects;
+import java.util.Set;
 
 /** Immutable master-title selection model for stock, hosted-media and standalone games, and a suspended one. */
 public sealed interface MasterTitleEntry
-        permits MasterTitleEntry.Stock, MasterTitleEntry.Hosted, MasterTitleEntry.Standalone,
-        MasterTitleEntry.Suspended {
+        permits MasterTitleEntry.Stock, MasterTitleEntry.Hosted, MasterTitleEntry.ModCard,
+        MasterTitleEntry.Suspended, MasterTitleEntry.Library {
     String displayName();
     String menuLabel();
     String gameId();
@@ -40,16 +41,38 @@ public sealed interface MasterTitleEntry
         @Override public String gameId() { return game.code(); }
     }
 
-    record Standalone(String owner, String displayName, boolean continueAvailable)
-            implements MasterTitleEntry {
+    sealed interface ModCard extends MasterTitleEntry permits ModGame, Standalone {
+        String owner();
+        @Override default String menuLabel() { return displayName(); }
+        @Override default String gameId() { return owner(); }
+    }
+
+    /** An empty leader set means the scene supplies its own team. */
+    record ModGame(String owner, String displayName, String baseGame, boolean titleScene,
+                   Set<String> hostLeaders) implements ModCard {
+        public ModGame {
+            hostLeaders = Set.copyOf(hostLeaders);
+            owner = ModKeySyntax.requireManifestId(owner);
+            Objects.requireNonNull(displayName, "displayName");
+            if (!"any".equals(baseGame)) MasterTitleScreen.GameEntry.fromGameId(baseGame);
+        }
+    }
+
+    record Library() implements MasterTitleEntry {
+        @Override public String displayName() {
+            return com.openggf.i18n.UiMessages.text("hub.library.title");
+        }
+        @Override public String menuLabel() { return displayName(); }
+        @Override public String gameId() { return ""; }
+    }
+
+    record Standalone(String owner, String displayName, boolean continueAvailable) implements ModCard {
         public Standalone {
             owner = ModKeySyntax.requireManifestId(owner);
             if (displayName == null || displayName.isBlank()) {
                 throw new IllegalArgumentException("Standalone display name is required");
             }
         }
-        @Override public String menuLabel() { return displayName; }
-        @Override public String gameId() { return owner; }
     }
 
     /**
@@ -57,7 +80,11 @@ public sealed interface MasterTitleEntry
      * and resumes the game; it is never launched, so it has no {@link Launch}. {@code inLevel}
      * says it was paused in a level, where a new aspect can take effect on resume.
      */
-    record Suspended(MasterTitleEntry game, String location, boolean inLevel) implements MasterTitleEntry {
+    record Suspended(MasterTitleEntry game, String location, boolean inLevel, ModGame mod) implements MasterTitleEntry {
+        public Suspended(MasterTitleEntry game, String location, boolean inLevel) {
+            this(game, location, inLevel, null);
+        }
+
         public Suspended {
             Objects.requireNonNull(game, "game");
             if (!(game instanceof Stock) && !(game instanceof Hosted)) {
@@ -65,8 +92,10 @@ public sealed interface MasterTitleEntry
             }
             location = location == null ? "" : location;
         }
-        @Override public String displayName() { return game.displayName(); }
-        @Override public String menuLabel() { return game.menuLabel(); }
+        // The launching card supplies the name. Game Setup and live settings use the running game.
+        MasterTitleEntry labelSource() { return mod == null ? game : mod; }
+        @Override public String displayName() { return labelSource().displayName(); }
+        @Override public String menuLabel() { return labelSource().menuLabel(); }
         @Override public String gameId() { return game.gameId(); }
     }
 

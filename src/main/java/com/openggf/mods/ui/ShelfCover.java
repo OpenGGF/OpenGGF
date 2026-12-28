@@ -11,7 +11,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 
 /** At most one outstanding read per page, even when selection changes rapidly. */
-final class ShelfCover implements AutoCloseable {
+public final class ShelfCover implements AutoCloseable {
     /**
      * @param own    the ID to look for among the covers this game ships, or null for a mod which isn't ours
      * @param signed the cover in the signed list, or null
@@ -63,6 +63,17 @@ final class ShelfCover implements AutoCloseable {
         }
         return ours == null ? null : CatalogueFiles.image(ours, new Screenshot(CatalogueFiles.sha256(ours), ours.length,
                 ModShelf.COVER_WIDTH, ModShelf.COVER_HEIGHT));
+    }
+
+    /** Read only the packaged, bounded thumbnail. Never open the catalogue or a mod on the render thread. */
+    public static com.openggf.game.preview.TitlePreviewProvider.Image card(String id) throws IOException {
+        byte[] bytes = shipped(com.openggf.game.ModKeySyntax.requireManifestId(id));
+        if (bytes == null) return null;
+        var image = CatalogueFiles.image(bytes, new Screenshot(CatalogueFiles.sha256(bytes), bytes.length,
+                ModShelf.COVER_WIDTH, ModShelf.COVER_HEIGHT));
+        var rgba = java.nio.ByteBuffer.allocate(image.pixels().length * 4);
+        for (int pixel : image.pixels()) rgba.putInt(Integer.rotateLeft(pixel, 8));
+        return new com.openggf.game.preview.TitlePreviewProvider.Image(image.getWidth(), image.getHeight(), rgba.array());
     }
 
     /** One of the files in tools/modding/marketplace/covers, which the marketplace publishes too. */

@@ -1,7 +1,6 @@
 package com.openggf.game.sonic1.objects;
 
 import com.openggf.camera.Camera;
-import com.openggf.game.save.SaveReason;
 import com.openggf.game.sonic1.audio.Sonic1Music;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic1.audio.Sonic1Sfx;
@@ -461,6 +460,8 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         com.openggf.game.mutators.LevelMutatorPolicyAccess.publish(services(),
                 com.openggf.game.mutators.StageEntryKind.SPECIAL, stageEntryPermit,
                 () -> {
+                    // Got_NextLevel selects the next level before the stage; the stage's own save follows it.
+                    com.openggf.level.objects.NativeLevelExitInternalAccess.saveResultsAdvance(services());
                     services().advanceToSpecialStageEntryRoutine();
                     com.openggf.level.objects.NativeLevelExitInternalAccess
                             .endSourceComparisonAtRomModeChange(services());
@@ -471,7 +472,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         LOGGER.info("S1 Results screen complete, starting fade to black");
 
         // Persist progression before the level transition
-        services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
+        com.openggf.level.objects.NativeLevelExitInternalAccess.saveResultsAdvance(services());
 
         // ROM Got_NextLevel writes move.w #1,(f_restart).w from inside
         // ExecuteObjects (docs/s1disasm/_incObj/3A Got Through Card.asm:207).
