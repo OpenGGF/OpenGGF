@@ -822,6 +822,20 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         hostedBossArena = active;
     }
 
+    /**
+     * A detached presentation probe restores rewind state in the middle of the live run.
+     * Keep both host observations across that restore, including the null (native ID)
+     * fallback. An actual rewind still clears them.
+     */
+    Runnable captureHostedBossSignalsForProbe() {
+        Boolean arena = hostedBossArena;
+        boolean defeat = bossDefeatConfirmedThisStep;
+        return () -> {
+            hostedBossArena = arena;
+            bossDefeatConfirmedThisStep = defeat;
+        };
+    }
+
     /** The native defeat entry was confirmed during the hosted step. */
     @EngineOnly
     public boolean isBossDefeatConfirmedThisStep() {

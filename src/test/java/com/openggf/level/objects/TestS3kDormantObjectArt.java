@@ -79,10 +79,14 @@ class TestS3kDormantObjectArt {
         var level = GameServices.level().getCurrentLevel();
         var before = pixels(level);
         var layer = objects.dormantLayer;
+        // A boss can claim the room before the last slice of margin art is ready.
+        var state = GameServices.gameState();
+        state.setHostedBossArena(true);
         var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
         for (int slice = 0; !layer.bakeComplete() && slice < 256; slice++) {
             objects.prepareDormantPresentation(rewind);
         }
+        assertTrue(state.hostedBossArenaActive(), "preparing the margins lost the live Boss Rush trigger");
         assertTrue(layer.bakeComplete(), layer::bakeSummary);
         assertArrayEquals(before, pixels(level), "detached poses must leave the live pattern buffer intact");
 
