@@ -56,6 +56,8 @@ final class Sonic2RunwayBackground {
             int step = LevelConstants.CHUNK_WIDTH;
             int[] sources = new int[width / step];
             for (int i = 0; i < sources.length; i++) sources[i] = i * step;
+            // The prepared plane stays as built; columns stream into this copy.
+            var streamed = new ZonePictureSource.Picture(width, height, plane.argb().clone());
             return new PreparedRunwayBackground(plane, height, scroll, ignored -> {
                 int left = Math.floorDiv(handler.getBgCameraX(), step) * step;
                 int base = Math.floorMod(left, geometry.bgContiguousWidthPx());
@@ -66,11 +68,11 @@ final class Sonic2RunwayBackground {
                     int[] column = PlaneRasterizer.rasterize(level, tiles,
                             PlaneRasterizer.BACKGROUND, source, 0, step, height, backdrop);
                     for (int y = 0; y < height; y++) {
-                        System.arraycopy(column, y * step, plane.argb(), y * width + slot, step);
+                        System.arraycopy(column, y * step, streamed.argb(), y * width + slot, step);
                     }
                     sources[slot / step] = source;
                 }
-                return plane;
+                return streamed;
             }, clock);
         }
         if (stream == null) return new PreparedRunwayBackground(plane, height, scroll, null, clock);
