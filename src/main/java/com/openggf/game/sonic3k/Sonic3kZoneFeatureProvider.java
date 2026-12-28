@@ -911,7 +911,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
 
     private boolean extendedSozPyramid(com.openggf.game.sonic3k.runtime.SozZoneRuntimeState state) {
         return state.actIndex() == 0 && state.backgroundPlaneWindowActive()
-                && GameServices.camera().getWidth() > 320;
+                && com.openggf.camera.CameraPresentationAccess.width(GameServices.camera()) > 320;
     }
 
     /**
