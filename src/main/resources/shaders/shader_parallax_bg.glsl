@@ -48,7 +48,7 @@ uniform vec3 BackdropColor;
 uniform float FillTransparentWithBackdrop;
 // 0, ordinary RGBA. 1, present metadata as opaque colour. 2, retain it for sprites.
 uniform int PriorityMetadata;
-uniform int PriorityMaskOutput; // 0 full colour, 1 sprite mask, 2 high-priority colour
+uniform int PriorityMaskOutput;
 
 // FBO allocation width (actual GPU texture size, may be larger than BGTextureWidth)
 uniform float FBOAllocationWidth;
@@ -171,10 +171,6 @@ void main()
         // Only nontransparent high tiles in the completed background image
         // cover low sprites. Decode the palette line for palette-aware masks.
         if (color.a < 0.49) discard;
-        if (PriorityMaskOutput == 2) {
-            FragColor = vec4(color.rgb, 1.0);
-            return;
-        }
         float paletteIndex = clamp(round((color.a - 0.5) * 8.0), 0.0, 3.0);
         FragColor = vec4(1.0, paletteIndex / 3.0, 0.0, 1.0);
         return;

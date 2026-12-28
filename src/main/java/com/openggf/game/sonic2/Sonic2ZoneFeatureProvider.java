@@ -21,7 +21,6 @@ import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.objects.CPZPylonObjectInstance;
 import com.openggf.game.sonic2.objects.WaterSurfaceObjectInstance;
 import com.openggf.game.sonic2.render.HtzEarthquakeBgOverlayEffect;
-import com.openggf.level.render.BackgroundRendererInternalAccess;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PreparedLevelGraphics;
@@ -137,25 +136,6 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         @Override
         public void render(SpecialRenderEffectContext context) {
             renderCnzSlotOverlay(context.camera());
-        }
-    };
-    // The near bushes scroll on the rear plane (SwScrl_ARZ, s2.asm:17676-17712).
-    // Their high pixels cover low bricks as well as low sprites. Replay the same
-    // parallax sample used by the sprite mask, before the high foreground pass.
-    private final SpecialRenderEffect arzFoliage = new SpecialRenderEffect() {
-        @Override
-        public SpecialRenderEffectStage stage() {
-            return SpecialRenderEffectStage.AFTER_FOREGROUND;
-        }
-
-        @Override
-        public void render(SpecialRenderEffectContext context) {
-            var graphics = context.graphicsManager();
-            var background = graphics.getBackgroundRenderer();
-            if (background != null && graphics.isGlInitialized()) {
-                graphics.registerCommand((x, y, width, height) ->
-                        BackgroundRendererInternalAccess.renderHighPriorityColour(background));
-            }
         }
     };
     private final SpecialRenderEffect htzEarthquakeBgOverlayEffect = new HtzEarthquakeBgOverlayEffect();
@@ -433,9 +413,6 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         }
         if (zoneIndex == Sonic2ZoneConstants.ROM_ZONE_HTZ) {
             registry.register(htzEarthquakeBgOverlayEffect);
-        }
-        if (zoneIndex == Sonic2ZoneConstants.ROM_ZONE_ARZ) {
-            registry.register(arzFoliage);
         }
         if ((zoneIndex == Sonic2ZoneConstants.ROM_ZONE_CPZ && actIndex == 1)
                 || zoneIndex == Sonic2ZoneConstants.ROM_ZONE_ARZ) {

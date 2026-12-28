@@ -56,11 +56,6 @@ public final class BackgroundRendererInternalAccess {
                 period, sourceHeight, sourceX, fineY, style, waterline);
     }
 
-    /** Replay only opaque high-priority pixels above the low foreground pass. */
-    public static void renderHighPriorityColour(BackgroundRenderer renderer) {
-        renderer.renderHighPriorityColour();
-    }
-
     public static void renderPriorityMask(BackgroundRenderer renderer) {
         renderer.renderPriorityMask();
     }
