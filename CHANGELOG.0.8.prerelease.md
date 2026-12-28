@@ -89,7 +89,13 @@ under the matching area heading; see the
   Knuckles ROM that has the original artwork but differs elsewhere. The same
   fix brings back missing pictures in **Slay the Robotnik** and **Flappy
   Tails**, restores Chaos Mode’s side games and lets Starfall Frontier,
-  Robotnik Tower Defense and Hello Scene start. Thanks to Kofun and MILES.
+  Robotnik Tower Defense and Hello Scene start. Thanks to Kofun, MILES
+  and Amar Aliji.
+
+- **Post Two Ambush** accepts both copies of Sonic 3 & Knuckles that
+  differ only in the region letter. If you need a different ROM or
+  settings, the title now tells you what to change instead of turning
+  the mod off.
 
 - **Slay the Robotnik 0.1.4** puts Eggman back in the cockpit of Flame
   Craft, Screw Mobile, Beam Rocket and Big Arm. Some copies of Sonic 3 &
