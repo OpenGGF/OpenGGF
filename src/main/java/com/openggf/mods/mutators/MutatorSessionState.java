@@ -407,7 +407,7 @@ public final class MutatorSessionState implements AutoCloseable {
         if (aborted) throw new IllegalStateException("Mutator session aborted; start a new session");
     }
 
-    private OwnedMutator requireDefinition(String key) {
+    OwnedMutator requireDefinition(String key) {
         OwnedMutator owned = definitions.get(key);
         if (owned == null) throw new IllegalArgumentException("Unknown mutator: " + key);
         return owned;
