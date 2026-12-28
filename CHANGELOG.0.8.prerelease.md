@@ -6,6 +6,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic CD’s Sonic** holds on to bars and vines in Sonic 3 & Knuckles and
+  uses his Tidal Tempest colours underwater. In Sonic 1, charging a Spin Dash
+  against a monitor keeps Sonic curled up and releasing it breaks the monitor.
+  Thanks to Wafi.
+
 - **Starpost Valley** now shows the town when you walk off the farm.
   The screen used to stay black after the title card.
 

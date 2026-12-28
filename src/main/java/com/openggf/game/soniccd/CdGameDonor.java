@@ -16,6 +16,7 @@ import com.openggf.game.soniccd.level.CdStageLoader;
 import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.soniccd.player.CdAnimationIds;
 import com.openggf.game.soniccd.player.CdSonicAnimation;
+import com.openggf.level.Palette;
 import com.openggf.sprites.art.PlayerSpriteArtProvider;
 
 import java.io.IOException;
@@ -25,7 +26,11 @@ import java.util.Set;
 
 /** Prepares CD Sonic and the detached MDINIT FM bank for a cartridge host. */
 final class CdGameDonor implements HostedGameDonor.Source {
-    private static final CdStagePayload ART_SOURCE = CdStagePayload.R11A;
+    // Palmtree Panic leaves grip mappings blank. Tidal Tempest has both scripts' tiles
+    // and Sonic's underwater colours. Its breakable pole uses the sideways PlayerHangAnim
+    // (loc_206A80, objects/r4/break_pole.asm:39-45). Wacky Workbench uses the upright
+    // PlayerHang2Anim on bars (PlayerCheckHangBarAttach, objects/r6/player.asm:305-317).
+    private static final CdStagePayload ART_SOURCE = CdStagePayload.R41A;
 
     static DonorCapabilities capabilities() {
         return CAPABILITIES;
@@ -52,7 +57,10 @@ final class CdGameDonor implements HostedGameDonor.Source {
             var effects = new CdFmSmpsLoader(CdFmSoundAssets.fromPrograms(disc.assets()));
             PlayerSpriteArtProvider playerArt = character ->
                     character != null && "sonic".equalsIgnoreCase(character.trim()) ? art : null;
-            return new HostedGameDonor(CAPABILITIES, playerArt, palette,
+            // InitStageLoadWaterPalette (r4/main.asm:297-301) loads entry 0.
+            var underwater = new Palette();
+            underwater.fromSegaFormat(image.paletteEntryFirstLine(entry.paletteTable(), 0));
+            return new HostedGameDonor(CAPABILITIES, playerArt, palette, underwater,
                     SonicCdAudioProfile.forDonation(), effects);
         }
     }
