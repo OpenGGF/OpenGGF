@@ -186,9 +186,10 @@ Input comes as named buttons and keys, never raw numbers:
 
 - `buttonDown(b)`, `buttonPressed(b)` and `buttonRepeated(b)` read player 1's pad (and the
   keyboard keys the player mapped to it) with `SceneButtons` (`UP`, `DOWN`, `LEFT`, `RIGHT`,
-  `A`, `B`, `C`, `START`; combine with `|` for "any of these"). `buttonRepeated` is true when a
-  button goes down and then every 4 ticks after it has been held for 24, like the engine's
-  own menus: use it to move cursors.
+  `A`, `B`, `C`, `X`, `Y`, `Z` and `START`). Combine buttons with `|` to match any of them.
+  `SceneButtons.ACTIONS` still matches A, B or C. Use `EXTRA_ACTIONS` for X, Y or Z and
+  `ALL_ACTIONS` for any of the six. `buttonRepeated` fires on press and then every 4 ticks
+  after the player has held the button for 24 ticks.
 - `keyDown(k)` and `keyPressed(k)` read the keyboard with `SceneKeys` (`ENTER`, `ESCAPE`,
   `A`..`Z`, `DIGIT_0`..`DIGIT_9`, `F1`..`F12`, ...).
 - `typedText()` is the text typed since the previous tick: characters after the player's
@@ -198,9 +199,9 @@ Input comes as named buttons and keys, never raw numbers:
   `com.openggf.mods.ui.NameFont`; the scene font covers ASCII only.
 - By Genesis convention **A or C (or Start) confirms and B goes back**; scenes follow it, so
   `input().menuAccept()` is A, C or Start and `input().menuBack()` is B. `input()` also has
-  both players' raw state.
+  both players' raw state. X, Y and Z have no built-in menu or jump action.
 - Name those buttons as the player presses them with `ctx.buttonLabel(button, controller)`
-  (`ButtonPrompts.Button.A`, `B`, `C`, `START`): `false` gives player 1's bound key ("Space" for
+  (`ButtonPrompts.Button.A`, `B`, `C`, `X`, `Y`, `Z`, `START`): `false` gives player 1's bound key ("Space" for
   A by default, remaps followed), `true` the physical button on player 1's assigned pad in that
   pad's family. Genesis A is the west button ("X" on Xbox, "Square" on PlayStation, "West"
   otherwise) and B the south one ("A", "Cross", "South"), so a fixed "A" cap points an Xbox player
@@ -209,6 +210,12 @@ Input comes as named buttons and keys, never raw numbers:
   without live input) means name the Genesis button. The label never changes what a press does.
   If you also read Enter or Escape yourself, compare a binding with `ButtonPrompts.keyName(key)`
   so a key the player bound to the opposite button does one thing; Time Attack and Act Practice do.
+
+For example, use `ctx.buttonPressed(SceneButtons.X)` to follow the player's binding,
+left trigger or X on the touch pad. `ctx.keyPressed(SceneKeys.X)` asks for the X key
+itself. For player two, use `ctx.input().player2().actionPressed(PlayerInputState.Action.X)`.
+Both players can use `actionHeld` for a continuous action. The
+[controls guide](../../guide/playing/controls.md#gamepads) lists the physical mappings.
 
 Slay the Robotnik's `ui/Controls` turns all of this into the few verbs its screens use.
 

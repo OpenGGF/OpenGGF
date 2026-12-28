@@ -87,7 +87,7 @@ public class InputHandler {
         // when its retained gameplay prefix reaches the canonical pass.
         if (logicalSnapshot.player1().startPressed()) {
             orderedGameplay.discard(control -> control == inputBindings.p1Start()
-                    || control == OrderedGameplayInput.KEY_COUNT + 7, admittedPhysicalSample());
+                    || control == OrderedGameplayInput.P1_START, admittedPhysicalSample());
         }
         inputPass.previewGameplay = true;
         refreshLogicalSnapshot();
@@ -98,9 +98,11 @@ public class InputHandler {
         return key == inputBindings.p1Up() || key == inputBindings.p1Down()
                 || key == inputBindings.p1Left() || key == inputBindings.p1Right()
                 || key == inputBindings.p1A() || key == inputBindings.p1B() || key == inputBindings.p1C()
+                || key == inputBindings.p1X() || key == inputBindings.p1Y() || key == inputBindings.p1Z()
                 || key == inputBindings.p1Start() || key == inputBindings.p2Up() || key == inputBindings.p2Down()
                 || key == inputBindings.p2Left() || key == inputBindings.p2Right()
                 || key == inputBindings.p2A() || key == inputBindings.p2B() || key == inputBindings.p2C()
+                || key == inputBindings.p2X() || key == inputBindings.p2Y() || key == inputBindings.p2Z()
                 || key == inputBindings.p2Start();
     }
 
@@ -858,28 +860,15 @@ public class InputHandler {
 		return logicalOverride != null ? logicalOverride : menuGamepadSnapshot;
 	}
 
-	/**
-	 * Heroes-mode switch press this frame: -1 hands control to the previous team member, +1 to
-	 * the next, 0 neither (or both). The configured keys and the primary pad's triggers (LT back,
-	 * RT forward) are physical controls; replayed logical rows never carry them, so a logical
-	 * override reads 0 and the switch owner replays its own press log instead.
-	 */
+	/** P1 X/Z and the legacy Heroes keys share one switch edge. Opposite requests cancel. */
 	public int heroesSwitchPress(int backKey, int forwardKey) {
-		if (exclusiveHeldInput != null || logicalOverride != null) return 0;
-		boolean pads = gamepadEdgesVisible();
-		boolean back = isRawKeyPressed(backKey) || pads && mappedLeftTriggerPressed();
-		boolean forward = isRawKeyPressed(forwardKey) || pads && mappedRightTriggerPressed();
+		if (exclusiveHeldInput != null) return 0;
+		var player = logical().player1();
+		boolean back = player.actionPressed(PlayerInputState.Action.X)
+				|| logicalOverride == null && isRawKeyPressed(backKey);
+		boolean forward = player.actionPressed(PlayerInputState.Action.Z)
+				|| logicalOverride == null && isRawKeyPressed(forwardKey);
 		return back == forward ? 0 : back ? -1 : 1;
-	}
-
-	private boolean mappedLeftTriggerPressed() {
-		return mappingKeyboard && inputPass != null ? inputPass.priorGamepad.leftTriggerPressed()
-				: gamepadInputManager.isLeftTriggerPressed();
-	}
-
-	private boolean mappedRightTriggerPressed() {
-		return mappingKeyboard && inputPass != null ? inputPass.priorGamepad.rightTriggerPressed()
-				: gamepadInputManager.isRightTriggerPressed();
 	}
 
 	private boolean gamepadEdgesVisible() {

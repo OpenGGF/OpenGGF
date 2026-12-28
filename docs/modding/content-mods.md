@@ -429,8 +429,10 @@ context.registerInputFilter(new ModInputFilterContribution(destination, raw ->
 The engine records the raw `InputHandler.logical()` snapshot first, then applies the
 filter downstream. Trace playback and rewind re-simulation therefore replay the same
 raw snapshot and reapply the filter deterministically. `PlayerInputState` reconstructs
-the legacy jump bits from `actionHeldMask` and `actionPressedMask`; preserve those
-action masks when suppressing directions or jump will be lost.
+jump from A, B and C. Preserve both action masks when suppressing directions so
+all six buttons survive. Use `raw.actionPressed(PlayerInputState.Action.Y)` to
+detect a new Y press or `raw.actionHeld(PlayerInputState.Action.Y)` to check a hold.
+With Heroes mode active, Player 1 X and Z also switch team members.
 
 `registerHudProfile(new ModHudProfileContribution(destination, profile))` installs a
 row-only presentation over the existing SCORE, TIME, RINGS, and LIVES labels and

@@ -6,6 +6,7 @@ import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
+import com.openggf.control.PlayerInputState;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.NoOpBonusStageProvider;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
@@ -34,9 +35,10 @@ import java.util.TreeMap;
  * {@link #BUFFER_FRAMES} frames, then drops with the refusal sound. Cycling skips members that
  * cannot take control now.
  *
- * <p>Replay: switch presses are physical controls outside the recorded Genesis input rows. Each
- * live press is logged against {@link SpriteManager#getFrameCounter()}, which the sprites rewind
- * snapshot captures, and a replayed frame (logical input override) re-applies the logged press.
+ * <p>Replay: X/Z travel with recorded input. The legacy keyboard shortcuts and programmatic
+ * requests also need a history for live rewind. Each resolved press is logged against
+ * {@link SpriteManager#getFrameCounter()}, which the sprites rewind snapshot captures.
+ * A replayed frame (logical input override) re-applies the logged press.
  * A new live press discards logged presses from its frame on, the same way new input overwrites
  * the rewind tape's future. Rewind never crosses a level load (the load resets the history), so
  * the log is cleared when the level changes.
@@ -99,6 +101,11 @@ public final class HeroesModeRuntime {
     public boolean enabled() {
         if (enabled == null) enabled = config != null && config.getBoolean(SonicConfiguration.HEROES_MODE);
         return enabled;
+    }
+
+    /** Keep the same touch layout through temporary lockouts without latching settings at draw time. */
+    public boolean usesSwitchControls() {
+        return everActive;
     }
 
     /** Whether switching is admitted for this run and moment. */
@@ -335,14 +342,18 @@ public final class HeroesModeRuntime {
             pressLogLevel = level;
         }
         boolean replaying = input == null || input.hasLogicalOverride();
-        if (replaying && programmatic == 0) {
-            return pressLog.getOrDefault(counter, 0);
-        }
         int press = programmatic != 0 ? programmatic
-                : input.heroesSwitchPress(config.getInt(SonicConfiguration.HEROES_SWITCH_BACK_KEY),
+                : input == null ? 0 : input.heroesSwitchPress(config.getInt(SonicConfiguration.HEROES_SWITCH_BACK_KEY),
                         config.getInt(SonicConfiguration.HEROES_SWITCH_FORWARD_KEY));
+        if (replaying && programmatic == 0) {
+            return pressLog.getOrDefault(counter, press);
+        }
         pressLog.tailMap(counter, true).clear();
-        if (press != 0) pressLog.put(counter, press);
+        // Preserve a cancellation with the opposite keyboard shortcut when replay only carries X/Z.
+        if (press != 0 || input != null && (input.logical().player1().actionPressed(PlayerInputState.Action.X)
+                || input.logical().player1().actionPressed(PlayerInputState.Action.Z))) {
+            pressLog.put(counter, press);
+        }
         return press;
     }
 

@@ -111,6 +111,8 @@ class TestRouteTapeCodec {
         assertThrows(IllegalArgumentException.class, () -> new PadRow(0x100, 0));
         var debug = new Bk2FrameInput(0, 0, 0, false, 0, 0, false, true, false, false, false, false, "");
         assertThrows(IllegalArgumentException.class, () -> PadRow.fromEngine(debug));
+        assertThrows(IllegalArgumentException.class, () -> PadRow.fromEngine(
+                new Bk2FrameInput(0, 0, 0, false, 0, InputActionMasks.ACTION_XYZ, false, "")));
         // A jump bit with no action button is A, as the input-log writer emits it.
         assertEquals(PadRow.of(PlayerSlot.P1, PhysicalButton.A),
                 PadRow.fromEngine(new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_JUMP, 0, false, "")));

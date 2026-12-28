@@ -98,9 +98,10 @@ class TestRestrictedMultiplayerLoopback {
                 assertEquals(RestrictedMultiplayerClient.ClientState.CONNECTED, guest.state());
                 assertFalse(host.status().hasActiveInvitation(), "invitation must be single-use once admitted");
 
-                // Submit mask with extra upper bits to verify strict 8-bit sanitization.
-                int desiredMask = LogicalControllerMask.RIGHT | LogicalControllerMask.BUTTON_A | LogicalControllerMask.START;
-                guest.submitLocalMask(desiredMask | 0xFFFF_FF00);
+                // Submit mask with extra upper bits to verify strict 11-bit sanitization.
+                int desiredMask = LogicalControllerMask.RIGHT | LogicalControllerMask.BUTTON_A | LogicalControllerMask.START
+                        | LogicalControllerMask.BUTTON_X | LogicalControllerMask.BUTTON_Z;
+                guest.submitLocalMask(desiredMask | 0xFFFF_F800);
                 awaitCondition(() -> host.pollSecondPlayerMask() == desiredMask, 2_000);
 
                 RemoteInputSample sample = host.pollSecondPlayerSample();
@@ -457,14 +458,14 @@ class TestRestrictedMultiplayerLoopback {
             sendValidInput(out, keys, invite, 1L, LogicalControllerMask.BUTTON_B);
         }, MultiplayerRejectionReason.REPLAY_DETECTED);
 
-        // 3. Non-zero reserved byte inside encrypted INPUT_STATE.
+        // 3. Non-zero reserved bit inside encrypted INPUT_STATE.
         verifyRawSessionViolation(fastLimits(), (socket, keys, invite, out) -> {
             sendValidInput(out, keys, invite, 1L, LogicalControllerMask.BUTTON_A);
             byte[] aad = WireProtocol.buildFrameAad(invite.sessionId(), CONTENT_A.toByteArray(),
                     WireProtocol.FRAME_INPUT_STATE, 2L);
             byte[] cipher = MultiplayerCrypto.encryptGcm(
                     keys.outboundKey(false), keys.outboundIvSalt(false), 2L, aad,
-                    new byte[] { (byte) LogicalControllerMask.BUTTON_B, 0x01 });
+                    new byte[] { (byte) LogicalControllerMask.BUTTON_B, 0x08 });
             writeRawFrame(out, WireProtocol.FRAME_INPUT_STATE, 2L, cipher);
         }, MultiplayerRejectionReason.PROTOCOL_VIOLATION);
 

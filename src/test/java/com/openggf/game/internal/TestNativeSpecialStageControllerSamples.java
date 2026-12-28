@@ -3,6 +3,8 @@ package com.openggf.game.internal;
 import com.openggf.control.InputActionMasks;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
+import com.openggf.game.JoypadPressSnapshot;
+import com.openggf.game.SpecialStageInputMapper;
 import com.openggf.game.mutators.GameplayMutatorPacing;
 import com.openggf.game.mutators.GameplayMutatorPolicy;
 import org.junit.jupiter.api.Test;
@@ -10,6 +12,20 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestNativeSpecialStageControllerSamples {
+    @Test void extraButtonsStayVisibleWithoutEnteringNativeBytesOrWaitingForAcknowledgement() {
+        var pacing = new GameplayMutatorPacing(() -> GameplayMutatorPolicy.STOCK);
+        var extra = PlayerInputState.of(0, 0, InputActionMasks.ACTION_XYZ, InputActionMasks.ACTION_XYZ, false, false);
+        pacing.retain(LogicalInputSnapshot.ofPlayers(extra, extra));
+        var visible = NativeSpecialStageInput.sample(extra, pacing.pendingPlayer1(), 0);
+        assertEquals(extra, visible);
+        assertEquals(new SpecialStageInputMapper.MappedInput(0, 0, 0, 0),
+                SpecialStageInputMapper.map(LogicalInputSnapshot.ofPlayers(visible, extra)));
+        assertEquals(JoypadPressSnapshot.NONE,
+                new JoypadPressSnapshot(visible.actionPressedMask(), false, extra.actionPressedMask(), false));
+        pacing.acknowledgeNativeSamples(0, 0);
+        assertFalse(pacing.hasPendingInput());
+    }
+
     @Test void releasedTapIsNativeHeldAndPressedThenAcknowledgedOnlyOnAcceptedSample() {
         var pacing = new GameplayMutatorPacing(() -> GameplayMutatorPolicy.STOCK);
         var tap = PlayerInputState.of(0, 0, 0, InputActionMasks.ACTION_B, false, false);

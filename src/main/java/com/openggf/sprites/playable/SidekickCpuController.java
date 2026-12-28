@@ -1,5 +1,6 @@
 package com.openggf.sprites.playable;
 
+import com.openggf.control.InputActionMasks;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameSound;
 import com.openggf.camera.Camera;
@@ -399,8 +400,8 @@ public class SidekickCpuController {
             inputDown = (input.heldMask() & AbstractPlayableSprite.INPUT_DOWN) != 0;
             inputLeft = (input.heldMask() & AbstractPlayableSprite.INPUT_LEFT) != 0;
             inputRight = (input.heldMask() & AbstractPlayableSprite.INPUT_RIGHT) != 0;
-            inputJump = input.actionHeldMask() != 0;
-            inputJumpPress = input.actionPressedMask() != 0;
+            inputJump = InputActionMasks.hasNativeAction(input.actionHeldMask());
+            inputJumpPress = InputActionMasks.hasNativeAction(input.actionPressedMask());
             diagnosticCtrl2HeldLatch = input.heldMask();
             diagnosticCtrl2PressedLatch = input.pressedMask();
             beginNormalStepDiagnostics("leased_native_carry");

@@ -1,10 +1,11 @@
 package com.openggf.isolation.multiplayer;
 
 /**
- * Fixed 8-bit logical Mega Drive controller button mask exchanged over restricted multiplayer.
+ * Fixed 11-bit logical Mega Drive controller button mask exchanged over restricted multiplayer.
  *
  * <p>Bit layout aligns with OpenGGF's logical direction bits ({@code 0x01..0x08}), A/B/C action
- * bits ({@code 0x10..0x40}), and Start ({@code 0x80}). All bits outside {@link #ALL_BUTTONS} are
+ * bits ({@code 0x10..0x40}), Start ({@code 0x80}) and X/Y/Z ({@code 0x100..0x400}).
+ * All bits outside {@link #ALL_BUTTONS} are
  * stripped by {@link #sanitize(int)} so only fixed logical buttons can cross the boundary.
  */
 public final class LogicalControllerMask {
@@ -19,17 +20,19 @@ public final class LogicalControllerMask {
     public static final int BUTTON_A = 0x10;
     public static final int BUTTON_B = 0x20;
     public static final int BUTTON_C = 0x40;
-    public static final int ACTION_MASK = BUTTON_A | BUTTON_B | BUTTON_C;
-
     public static final int START = 0x80;
+    public static final int BUTTON_X = 0x100;
+    public static final int BUTTON_Y = 0x200;
+    public static final int BUTTON_Z = 0x400;
+    private static final int ABC = BUTTON_A | BUTTON_B | BUTTON_C;
+    private static final int XYZ = BUTTON_X | BUTTON_Y | BUTTON_Z;
+    public static final int ACTION_MASK = ABC | XYZ;
     public static final int ALL_BUTTONS = DIRECTION_MASK | ACTION_MASK | START;
-
-    private static final int COMPACT_ACTION_BITS = 0x07;
 
     private LogicalControllerMask() {
     }
 
-    /** Masks off all non-controller bits, returning a value in {@code [0x00, 0xFF]}. */
+    /** Masks off all non-controller bits, returning a value in {@code [0x00, 0x7FF]}. */
     public static int sanitize(int mask) {
         return mask & ALL_BUTTONS;
     }
@@ -41,11 +44,11 @@ public final class LogicalControllerMask {
 
     /**
      * Composes a logical mask from OpenGGF-style direction bits ({@code 0x01..0x08}),
-     * compact A/B/C action bits ({@code 0x01..0x04}), and the Start button flag.
+     * compact action bits ({@code ABCXYZ} in ascending order), and the Start button flag.
      */
     public static int fromComponents(int directionMask, int compactActionMask, boolean startHeld) {
         int dirs = directionMask & DIRECTION_MASK;
-        int actions = (compactActionMask & COMPACT_ACTION_BITS) << 4;
+        int actions = ((compactActionMask << 4) & ABC) | ((compactActionMask << 5) & XYZ);
         int start = startHeld ? START : 0;
         return dirs | actions | start;
     }
@@ -55,12 +58,12 @@ public final class LogicalControllerMask {
         return mask & DIRECTION_MASK;
     }
 
-    /** Extracts compact A/B/C action bits ({@code A=0x01, B=0x02, C=0x04}). */
+    /** Extracts all six compact actions, skipping the Start bit. */
     public static int compactActionMask(int mask) {
-        return (mask & ACTION_MASK) >>> 4;
+        return ((mask & ABC) >>> 4) | ((mask & XYZ) >>> 5);
     }
 
-    /** Returns {@code true} if any of A, B, or C is held. */
+    /** Returns {@code true} if any action button is held. */
     public static boolean anyActionHeld(int mask) {
         return (mask & ACTION_MASK) != 0;
     }
@@ -84,6 +87,9 @@ public final class LogicalControllerMask {
         appendIfSet(sb, clean, BUTTON_A, "A");
         appendIfSet(sb, clean, BUTTON_B, "B");
         appendIfSet(sb, clean, BUTTON_C, "C");
+        appendIfSet(sb, clean, BUTTON_X, "X");
+        appendIfSet(sb, clean, BUTTON_Y, "Y");
+        appendIfSet(sb, clean, BUTTON_Z, "Z");
         appendIfSet(sb, clean, START, "START");
         return sb.toString();
     }

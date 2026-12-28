@@ -1,6 +1,7 @@
 package com.openggf;
 
 import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
 import static org.lwjgl.glfw.GLFW.*;
 import com.openggf.debug.playback.PlaybackDebugManager;
@@ -30,7 +31,8 @@ class TestRecordingReplayDiagnostics {
         when(playback.getMovieFrameCount()).thenReturn(3600);
         when(playback.movieName()).thenReturn("ehz1-review.bk2");
         when(playback.observedMode()).thenReturn(GameMode.LEVEL);
-        when(playback.currentFrameOrThrow()).thenReturn(new Bk2FrameInput(1248, 0, 1, false, ""));
+        when(playback.currentFrameOrThrow()).thenReturn(new Bk2FrameInput(1248, 0,
+                InputActionMasks.ACTION_A | InputActionMasks.ACTION_XYZ, false, ""));
     }
 
     private void tab() {
@@ -56,7 +58,7 @@ class TestRecordingReplayDiagnostics {
         verify(text).drawShadowedText(eq("Field: p1CentreX"), anyInt(), anyInt(), any(), eq(1f));
         verify(text).drawShadowedText(eq("Recorded: 100"), anyInt(), anyInt(), any(), eq(1f));
         verify(text).drawShadowedText(eq("Engine: 321"), anyInt(), anyInt(), any(), eq(1f));
-        verify(text).drawShadowedText(eq("Input: A......."), anyInt(), anyInt(), any(), anyFloat());
+        verify(text).drawShadowedText(eq("Input: A..XYZ....."), anyInt(), anyInt(), any(), anyFloat());
         verify(launcher, never()).updateActivePlaybackState(any());
         verify(launcher, never()).endPlaybackSession();
     }

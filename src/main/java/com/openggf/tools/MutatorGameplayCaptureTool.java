@@ -18,6 +18,7 @@ package com.openggf.tools;
 import com.openggf.Engine;
 import com.openggf.GameLoop;
 import com.openggf.InputBindingFactory;
+import com.openggf.control.InputBindings;
 import com.openggf.control.InputHandler;
 import com.openggf.debug.playback.*;
 import com.openggf.game.CheckpointState;
@@ -200,13 +201,17 @@ public final class MutatorGameplayCaptureTool {
 
     /** Events go only to this headless handler; no GLFW polling, desktop input or logical override. */
     static final class PresentationInput implements AutoCloseable {
+        private static final List<String> BUTTONS = List.of(
+                "Up", "Down", "Left", "Right", "A", "B", "C", "X", "Y", "Z", "Start");
         private final InputHandler input;
         private final int[] keys;
-        private final boolean[] held = new boolean[8];
+        private final boolean[] held = new boolean[BUTTONS.size()];
 
-        PresentationInput(InputHandler input, int[] keys) {
+        PresentationInput(InputHandler input, InputBindings bindings) {
             this.input = Objects.requireNonNull(input);
-            this.keys = keys.clone();
+            keys = new int[] { bindings.p1Up(), bindings.p1Down(), bindings.p1Left(), bindings.p1Right(),
+                    bindings.p1A(), bindings.p1B(), bindings.p1C(), bindings.p1X(), bindings.p1Y(), bindings.p1Z(),
+                    bindings.p1Start() };
             long assigned = Arrays.stream(keys).filter(k -> k >= 0).count();
             if (keys.length != held.length || Arrays.stream(keys).filter(k -> k >= 0).distinct().count() != assigned
                     || Arrays.stream(keys).anyMatch(k -> k < -1 || k > GLFW_KEY_LAST))
@@ -215,10 +220,8 @@ public final class MutatorGameplayCaptureTool {
 
         static PresentationInput install(GameLoop loop) {
             var config = GameServices.configuration();
-            var bindings = InputBindingFactory.fromConfig(config);
             var driver = new PresentationInput(new InputHandler(InputBindingFactory.supplier(config)),
-                    new int[] { bindings.p1Up(), bindings.p1Down(), bindings.p1Left(), bindings.p1Right(),
-                            bindings.p1A(), bindings.p1B(), bindings.p1C(), bindings.p1Start() });
+                    InputBindingFactory.fromConfig(config));
             loop.setInputHandler(driver.input);
             driver.requireOwnership(loop);
             return driver;
@@ -237,9 +240,10 @@ public final class MutatorGameplayCaptureTool {
             boolean[] desired = { (mask & AbstractPlayableSprite.INPUT_UP) != 0,
                     (mask & AbstractPlayableSprite.INPUT_DOWN) != 0, (mask & AbstractPlayableSprite.INPUT_LEFT) != 0,
                     (mask & AbstractPlayableSprite.INPUT_RIGHT) != 0, (actions & ACTION_A) != 0,
-                    (actions & ACTION_B) != 0, (actions & ACTION_C) != 0, frame != null && frame.p1StartPressed() };
+                    (actions & ACTION_B) != 0, (actions & ACTION_C) != 0, (actions & ACTION_X) != 0,
+                    (actions & ACTION_Y) != 0, (actions & ACTION_Z) != 0, frame != null && frame.p1StartPressed() };
             for (int k = 0; k < keys.length; k++) if (desired[k] && keys[k] < 0)
-                throw new IllegalArgumentException("Requested P1 " + List.of("Up", "Down", "Left", "Right", "A", "B", "C", "Start").get(k)
+                throw new IllegalArgumentException("Requested P1 " + BUTTONS.get(k)
                         + " is unbound at input frame " + frame.frameIndex());
             for (int k = 0; k < keys.length; k++) if (desired[k] != held[k]) {
                 held[k] = desired[k]; // Retain ownership even when an event fails, so close still releases it.

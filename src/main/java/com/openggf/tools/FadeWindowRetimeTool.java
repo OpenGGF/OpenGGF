@@ -4,6 +4,7 @@ import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
+import com.openggf.route.InputScriptCompiler;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -256,8 +257,8 @@ public final class FadeWindowRetimeTool {
         String previous = null;
         int count = 0;
         for (var frame : frames) {
-            String buttons = buttons(frame.p1InputMask(), frame.p1ActionMask(), frame.p1StartPressed())
-                    + " / " + buttons(frame.p2InputMask(), frame.p2ActionMask(), frame.p2StartPressed());
+            String buttons = InputScriptCompiler.describeLane(frame.p1InputMask(), frame.p1ActionMask(), frame.p1StartPressed())
+                    + " / " + InputScriptCompiler.describeLane(frame.p2InputMask(), frame.p2ActionMask(), frame.p2StartPressed());
             if (!buttons.equals(previous) && count != 0) {
                 result.append(count).append(' ').append(previous).append('\n');
                 count = 0;
@@ -267,15 +268,5 @@ public final class FadeWindowRetimeTool {
         }
         if (count != 0) result.append(count).append(' ').append(previous).append('\n');
         return result.toString();
-    }
-
-    private static String buttons(int directions, int actions, boolean start) {
-        var held = new ArrayList<String>();
-        String[] directionNames = {"U", "D", "L", "R"};
-        String[] actionNames = {"A", "B", "C"};
-        for (int i = 0; i < directionNames.length; i++) if ((directions & (1 << i)) != 0) held.add(directionNames[i]);
-        for (int i = 0; i < actionNames.length; i++) if ((actions & (1 << i)) != 0) held.add(actionNames[i]);
-        if (start) held.add("S");
-        return held.isEmpty() ? "-" : String.join("+", held);
     }
 }

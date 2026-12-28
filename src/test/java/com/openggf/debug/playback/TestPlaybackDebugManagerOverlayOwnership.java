@@ -1,5 +1,6 @@
 package com.openggf.debug.playback;
 
+import com.openggf.control.InputActionMasks;
 import com.openggf.game.GameMode;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.AfterEach;
@@ -34,6 +35,22 @@ class TestPlaybackDebugManagerOverlayOwnership {
     void tearDown() {
         playback.setOverlayOwnedExternally(false);
         playback.endSession();
+    }
+
+    @Test
+    void extraButtonsAppearAsActiveInputWithoutForcingJumpOrStart() {
+        var movie = new Bk2Movie(Path.of("six-button.bk2"), "logkey", Map.of(), List.of(
+                new Bk2FrameInput(0, 0, 0, false, "neutral"),
+                new Bk2FrameInput(1, 0, InputActionMasks.ACTION_XYZ, false, "extra buttons")), 1);
+        playback.startSession(movie, 1);
+        assertEquals(0, playback.getCurrentForcedInputMask());
+        assertEquals(0, playback.peekInputMaskAt(0));
+        assertFalse(playback.isCurrentForcedJumpPress());
+        assertFalse(playback.isCurrentForcedStartPress());
+        assertTrue(playback.buildOverlayLines().contains("First Active: 1"));
+        assertTrue(playback.buildOverlayLines().contains("Input: ...XYZ....."));
+        playback.seekSessionFrame(0, true);
+        assertTrue(playback.buildOverlayLines().contains("Input: ..........."));
     }
 
     @Test

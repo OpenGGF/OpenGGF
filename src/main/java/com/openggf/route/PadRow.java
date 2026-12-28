@@ -5,12 +5,12 @@ import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
- * One controller poll: the held level of every physical button on both pads. Neutral rows,
+ * One poll of two native three-button pads. Neutral rows,
  * opposite directions, Start and each of A/B/C are preserved exactly; nothing is normalised.
  * A row carries no index; its position belongs to the tape.
  *
  * <p>This is the only conversion between route rows and the engine's recorded input. The engine
- * form sets {@code INPUT_JUMP} whenever any action button is held, exactly as
+ * form sets {@code INPUT_JUMP} whenever A, B or C is held, exactly as
  * {@code Bk2MovieLoader} does, so a row driven directly and the same row loaded from an exported
  * movie produce identical gameplay input.
  */
@@ -61,8 +61,8 @@ public record PadRow(int p1, int p2) {
     }
 
     /**
-     * The physical row a recorded engine input represents. Debug modifiers are not controller
-     * signals and are rejected rather than dropped. A jump bit with no action button reads as A,
+     * The physical row a recorded engine input represents. Reject debug modifiers and X/Y/Z,
+     * which this tape cannot represent. A jump bit with no action button reads as A,
      * as {@code UserRecordingWriter} writes it.
      */
     public static PadRow fromEngine(Bk2FrameInput input) {
@@ -131,9 +131,11 @@ public record PadRow(int p1, int p2) {
         if ((input & AbstractPlayableSprite.INPUT_LEFT) != 0) lane |= PhysicalButton.LEFT.bit();
         if ((input & AbstractPlayableSprite.INPUT_RIGHT) != 0) lane |= PhysicalButton.RIGHT.bit();
         if (start) lane |= PhysicalButton.START.bit();
-        boolean explicit = (action & InputActionMasks.ACTION_ALL) != 0;
+        if ((action & ~InputActionMasks.ACTION_ABC) != 0) {
+            throw new IllegalArgumentException("Native route tapes support three-button controllers only");
+        }
         if ((action & InputActionMasks.ACTION_A) != 0
-                || (!explicit && (input & AbstractPlayableSprite.INPUT_JUMP) != 0)) lane |= PhysicalButton.A.bit();
+                || (action == 0 && (input & AbstractPlayableSprite.INPUT_JUMP) != 0)) lane |= PhysicalButton.A.bit();
         if ((action & InputActionMasks.ACTION_B) != 0) lane |= PhysicalButton.B.bit();
         if ((action & InputActionMasks.ACTION_C) != 0) lane |= PhysicalButton.C.bit();
         return lane;

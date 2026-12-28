@@ -274,7 +274,8 @@ final class SessionConnection {
                     return;
                 }
                 if (maskToSend >= 0) {
-                    writeFrameChecked(WireProtocol.FRAME_INPUT_STATE, new byte[] { (byte) maskToSend, 0 });
+                    writeFrameChecked(WireProtocol.FRAME_INPUT_STATE,
+                            new byte[] { (byte) maskToSend, (byte) (maskToSend >>> 8) });
                     lastSentNanos = nanoClock.getAsLong();
                 } else if (sendKeepalive) {
                     writeFrameChecked(WireProtocol.FRAME_KEEPALIVE, new byte[0]);

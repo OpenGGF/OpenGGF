@@ -1,5 +1,6 @@
 package com.openggf.game.mutators;
 
+import com.openggf.control.InputActionMasks;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.game.GameplayObservation;
 import com.openggf.game.LevelLoadCause;
@@ -63,7 +64,7 @@ public final class LivePresentationRuntime implements WorldSessionPolicyState, R
                         | com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT)) != 0,
                 (held & (com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP
                         | com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN)) != 0,
-                player.actionHeldMask() != 0);
+                InputActionMasks.hasNativeAction(player.actionHeldMask()));
     }
     public WorldSession world() { return world; }
     /** Structural render owners register their own exact teardown; callbacks are never snapshot gameplay values. */

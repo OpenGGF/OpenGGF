@@ -42,7 +42,9 @@ public final class NativeSpecialStageInput {
                 | InputActionMasks.toMegaDriveButtonBits(fresh.actionPressedMask());
         pressed &= ~released;
         return PlayerInputState.of(held & 0x0f, pressed & 0x0f,
-                actions(held), actions(pressed), (held & 0x80) != 0, (pressed & 0x80) != 0);
+                actions(held) | (fresh.actionHeldMask() & InputActionMasks.ACTION_XYZ),
+                actions(pressed) | (fresh.actionPressedMask() & InputActionMasks.ACTION_XYZ),
+                (held & 0x80) != 0, (pressed & 0x80) != 0);
     }
 
     public static void acknowledge(GameplayMutatorPacing pacing,

@@ -1,6 +1,7 @@
 package com.openggf.trace.live;
 
 import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.debug.playback.RecordedInputSnapshots;
 import com.openggf.debug.playback.PlaybackDebugManager.PlaybackFrameObserver;
 import com.openggf.game.GameServices;
 import com.openggf.game.resources.DynamicArtDiagnosticsSnapshot;
@@ -408,10 +409,7 @@ public final class LiveTraceComparator implements PlaybackFrameObserver, TraceHu
             TraceFrame expected,
             Bk2FrameInput frame,
             FrameComparison existing) {
-        int validationMask = frame.p1InputMask();
-        if (frame.p1ActionMask() != 0) {
-            validationMask |= AbstractPlayableSprite.INPUT_JUMP;
-        }
+        int validationMask = RecordedInputSnapshots.player1GameplayMask(frame);
         if (binder.validateInput(expected, validationMask)) {
             return existing;
         }

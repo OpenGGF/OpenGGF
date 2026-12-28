@@ -11,6 +11,8 @@ import static org.lwjgl.glfw.GLFW.*;
  */
 public record ControllerPromptStyle(String confirm, String back, String details,
                                     String west, String start, String leftBumper) {
+    static final ControllerPromptStyle TOUCH =
+            new ControllerPromptStyle("B", "C", "", "A", "Start", "Rewind");
     private static final ControllerPromptStyle PLAYSTATION =
             new ControllerPromptStyle("Cross", "Circle", "Triangle", "Square", "Options", "L1");
     private static final ControllerPromptStyle XBOX =

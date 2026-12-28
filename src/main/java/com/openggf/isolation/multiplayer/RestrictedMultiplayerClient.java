@@ -12,7 +12,7 @@ import java.util.function.LongSupplier;
  * Trusted host-side client for joining a single pre-paired restricted multiplayer host.
  *
  * <p>Requires both an explicit out-of-band {@link MultiplayerInvitation} and the guest's own
- * locally computed {@link ContentHash}. Only host-sampled 8-bit logical button masks are sent
+ * locally computed {@link ContentHash}. Only host-sampled 11-bit logical button masks are sent
  * over the authenticated encrypted channel.
  */
 public final class RestrictedMultiplayerClient implements AutoCloseable {
@@ -181,7 +181,7 @@ public final class RestrictedMultiplayerClient implements AutoCloseable {
         }
     }
 
-    /** Submits the guest host's locally sampled 8-bit logical button mask (non-blocking, coalescing). */
+    /** Submits the guest host's locally sampled 11-bit logical button mask (non-blocking, coalescing). */
     public void submitLocalMask(int logicalMask) {
         SessionConnection session = activeSession.get();
         if (session != null) {

@@ -1,5 +1,9 @@
 package com.openggf.tools;
 
+import com.openggf.InputBindingFactory;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.InputHandler;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -37,7 +41,7 @@ class TestGameplayInputBranchTool {
 
     @Test void compactPrefixPreservesBothPadsAndHeldStart(@TempDir Path dir) throws Exception {
         var source = dir.resolve("source.bk2");
-        InputLogAuthorTool.author("3 R+A / L+B;2 D+S / U+C;5 -", source, "s3k");
+        InputLogAuthorTool.author("3 R+A+Z / L+B+Y;2 D+X+S / U+C+X+Z;5 -", source, "s3k");
         var loader = new Bk2MovieLoader();
         var movie = loader.loadMovieOrInputLog(source);
         String script = GameplayInputBranchTool.prefixScript(movie, 7);
@@ -52,6 +56,30 @@ class TestGameplayInputBranchTool {
         assertThrows(IllegalArgumentException.class, () -> GameplayInputBranchTool.prefixScript(movie, -1));
         assertThrows(IllegalArgumentException.class, () -> GameplayInputBranchTool.prefixScript(movie, 11));
         assertEquals("", GameplayInputBranchTool.prefixScript(movie, 0));
+    }
+
+    @Test void extraButtonsReachInteractiveCaptureUsingConfiguredKeys(@TempDir Path dir) throws Exception {
+        var config = SonicConfigurationService.createStandalone(dir);
+        config.setConfigValue(SonicConfiguration.P1_X, "G");
+        config.setConfigValue(SonicConfiguration.P1_Y, "H");
+        config.setConfigValue(SonicConfiguration.P1_Z, "N");
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var source = dir.resolve("source.bk2");
+        InputLogAuthorTool.author("1 X+Z;1 Y+S;1 -", source, "s1");
+        var movie = new Bk2MovieLoader().load(source);
+        try (var driver = new MutatorGameplayCaptureTool.PresentationInput(
+                input, InputBindingFactory.fromConfig(config))) {
+            for (int i = 0; i < movie.getFrameCount(); i++) {
+                var frame = movie.getFrame(i);
+                driver.accept(frame);
+                input.refreshLogicalSnapshot();
+                var player = input.logical().player1();
+                assertEquals(frame.p1ActionMask(), player.actionHeldMask());
+                assertEquals(frame.p1StartPressed(), player.startHeld());
+                assertEquals(0, player.heldMask());
+                input.update();
+            }
+        }
     }
 
     @Test void movieRangeScriptStartsInsideTheMovie(@TempDir Path dir) throws Exception {

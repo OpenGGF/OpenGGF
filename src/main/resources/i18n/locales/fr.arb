@@ -15575,11 +15575,59 @@
       "reviewed": false
     }
   },
+  "settings.key.p1_x.label": "Joueur 1 X",
+  "@settings.key.p1_x.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "438cb525a3d2d9f63a754db22bc61346c1e1e9e19644a87ca8cb46a0eade2a18",
+      "reviewed": false
+    }
+  },
+  "settings.key.p1_y.label": "Joueur 1 Y",
+  "@settings.key.p1_y.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9615f8368ccf474de4992f2aaf53d18f4e5d938d81def3c7ef05d890526fa7ad",
+      "reviewed": false
+    }
+  },
+  "settings.key.p1_z.label": "Joueur 1 Z",
+  "@settings.key.p1_z.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "347b4571c0fafc13de33078f8b3d61707d1f0c5856e98127b5f0b31d1d419fd6",
+      "reviewed": false
+    }
+  },
   "settings.key.p1_c.help": "Joueur 1 : bouton d’action C",
   "@settings.key.p1_c.help": {
     "x-openggf": {
       "sourceHash": "d64c9fe354f669caaf4941a18a41ef90e5898a769d285f910794c72091b94b6f",
       "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.p1_x.help": "Joueur 1 : bouton d’action X",
+  "@settings.key.p1_x.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2d3fac67a46ca123733a10c2ee58863e90aa6a179cca8ec52a7e0ec59289d625",
+      "reviewed": false
+    }
+  },
+  "settings.key.p1_y.help": "Joueur 1 : bouton d’action Y",
+  "@settings.key.p1_y.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e58a265f3c243298d3ef31b61c0c390be6afc15ad75eb94123b0d0523e10d040",
+      "reviewed": false
+    }
+  },
+  "settings.key.p1_z.help": "Joueur 1 : bouton d’action Z",
+  "@settings.key.p1_z.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "54de205cc5d8bf7e12c4bda877355b5de7d62229e0738e0e3aec1cbf78f6a7c2",
       "reviewed": false
     }
   },
@@ -15703,11 +15751,59 @@
       "reviewed": false
     }
   },
+  "settings.key.p2_x.label": "Joueur 2 X",
+  "@settings.key.p2_x.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8931732d5caf17ef6453ef68a35f3146d74ec5dc8dd705461ea8fa835564f19e",
+      "reviewed": false
+    }
+  },
+  "settings.key.p2_y.label": "Joueur 2 Y",
+  "@settings.key.p2_y.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6e76ac313302dc90c15f878484d8950e728ce1d189f1f0944db57678b19fbe1e",
+      "reviewed": false
+    }
+  },
+  "settings.key.p2_z.label": "Joueur 2 Z",
+  "@settings.key.p2_z.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cdd301098cb0225b97626f75df06ebc772244686dcc5bf9279eb47732ac52646",
+      "reviewed": false
+    }
+  },
   "settings.key.p2_c.help": "Joueur 2 : bouton d’action C",
   "@settings.key.p2_c.help": {
     "x-openggf": {
       "sourceHash": "171432f7b472f383b93e3a2350821f5fe6ab41f4321f8fe16411e39fe4d1fcb2",
       "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.p2_x.help": "Joueur 2 : bouton d’action X",
+  "@settings.key.p2_x.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "429eea75864efa925d52b1d93c39e8ec57f709ea527557ffea12884ca8b39430",
+      "reviewed": false
+    }
+  },
+  "settings.key.p2_y.help": "Joueur 2 : bouton d’action Y",
+  "@settings.key.p2_y.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2f2bb82a5886e236b7eccfea4ee156b52dc2044934405b702bfccc1d0dd40bb0",
+      "reviewed": false
+    }
+  },
+  "settings.key.p2_z.help": "Joueur 2 : bouton d’action Z",
+  "@settings.key.p2_z.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4fba0dc44203ed5d3aeb071c5b973b1d57fc7a8ae0eed4474ede9e6460093c2e",
       "reviewed": false
     }
   },
@@ -23052,6 +23148,30 @@
     "x-openggf": {
       "sourceHash": "9eb319c09946790db4999e9c00bf6400e8bee8626e044144b7d6fc363b912ec3",
       "origin": "claude-haiku-5-5",
+      "reviewed": false
+    }
+  },
+  "settings.button.x": "X",
+  "@settings.button.x": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "18ed0d622305f66c73a2b80d7d65712219a86e631ad188cc88b861107c717742",
+      "reviewed": false
+    }
+  },
+  "settings.button.y": "Y",
+  "@settings.button.y": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "82e6b4e7d5659be1ea55ed2c7e197aeeb68f69c91a5b5d6b5534f2858335b97b",
+      "reviewed": false
+    }
+  },
+  "settings.button.z": "Z",
+  "@settings.button.z": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "67de31e3ee5adc65c70f1428ff39987082f6f7844727f727fdcf4e5c5f99bc66",
       "reviewed": false
     }
   },

@@ -993,8 +993,8 @@ public final class EngineSettingsScreen {
     static String effect(SonicConfiguration key) {
         // InputBindingFactory's supplier is sampled by InputHandler each frame.
         return switch (key) {
-            case UP, DOWN, LEFT, RIGHT, P1_A, P1_B, P1_C, START,
-                    P2_UP, P2_DOWN, P2_LEFT, P2_RIGHT, P2_A, P2_B, P2_C, P2_START,
+            case UP, DOWN, LEFT, RIGHT, P1_A, P1_B, P1_C, P1_X, P1_Y, P1_Z, START,
+                    P2_UP, P2_DOWN, P2_LEFT, P2_RIGHT, P2_A, P2_B, P2_C, P2_X, P2_Y, P2_Z, P2_START,
                     CONTROLLER_ENABLED, CONTROLLER_DEADZONE, CONTROLLER_PLAYER1, CONTROLLER_PLAYER2,
                     DEBUG_MODE_KEY, LIVE_REWIND_KEY, FRAME_STEP_KEY -> UiMessages.text("settings.screen.takes_effect_immediately_after_saving");
             case DISPLAY_COLOR_EXPANSION -> UiMessages.text("settings.screen.takes_effect_immediately_after_saving_including_cached_palette_colours");
@@ -1469,6 +1469,9 @@ public final class EngineSettingsScreen {
                 case P1_A, P2_A -> "a";
                 case P1_B, P2_B -> "b";
                 case P1_C, P2_C -> "c";
+                case P1_X, P2_X -> "x";
+                case P1_Y, P2_Y -> "y";
+                case P1_Z, P2_Z -> "z";
                 case START, P2_START -> "start";
                 default -> null;
             };

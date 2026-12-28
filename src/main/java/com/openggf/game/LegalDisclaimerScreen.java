@@ -143,7 +143,7 @@ public class LegalDisclaimerScreen {
         confirmKey = MenuInput.confirmLabel(inputHandler);
         controller = MenuInput.controller(inputHandler);
         PlayerInputState p1 = inputHandler.logical().player1();
-        boolean p1LogicalDismiss = (p1.actionPressedMask() & InputActionMasks.ACTION_ALL) != 0
+        boolean p1LogicalDismiss = InputActionMasks.hasNativeAction(p1.actionPressedMask())
                 || p1.startPressed();
         boolean keyPressed = MenuInput.accept(inputHandler) || inputHandler.isAnyKeyJustPressed()
                 || p1LogicalDismiss || MenuInput.pointer(inputHandler, SCREEN_W, SCREEN_H).leftPressed();

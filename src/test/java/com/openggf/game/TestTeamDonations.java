@@ -5,6 +5,8 @@ import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.audio.rewind.AudioCommand;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.RomGame;
+import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.route.InputScriptCompiler;
 import com.openggf.game.dataselect.DataSelectSessionController;
 import com.openggf.game.dataselect.NativeDataSelectLaunchFlow;
 import com.openggf.game.launch.DonationPlan;
@@ -374,6 +376,22 @@ class TestTeamDonations {
         var line = GameServices.level().getCurrentLevel().getPalette(0);
         return java.util.stream.IntStream.rangeClosed(2, 4)
                 .mapToObj(i -> PaletteWriteSupport.segaWordFromColor(line.getColor(i))).toList();
+    }
+
+    @Test
+    void heroesSwitchesOnRecordedXAndZEdgesWithoutJumpingOrRepeating() throws Exception {
+        var fixture = boot(List.of("sonic", "sonic", "sonic"), "s1,s2,s3k");
+        var heroes = fixture.gameplayMode().getHeroesMode();
+        var team = heroes.team();
+        fixture.stepIdleFrames(30);
+        assertTrue(heroes.usesSwitchControls());
+        String log = InputScriptCompiler.compileToInputLog("1 Y / X; 2 Z; 1 -; 1 X+Z; 1 -; 1 X");
+        fixture.runner().setBk2Movie(new Bk2MovieLoader().parseInputLogText(
+                java.nio.file.Path.of("heroes"), log.lines().toList()), 0);
+        for (int expected : new int[]{0, 1, 1, 1, 1, 1, 0}) {
+            assertEquals(0, fixture.stepFrameFromRecording(), "no native movement or jump");
+            assertSame(team.get(expected), GameServices.sprites().getMainPlayable());
+        }
     }
 
     @Test

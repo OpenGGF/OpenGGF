@@ -14,6 +14,9 @@ public class KeyboardInputMapper {
                 bindings.p1A(),
                 bindings.p1B(),
                 bindings.p1C(),
+                bindings.p1X(),
+                bindings.p1Y(),
+                bindings.p1Z(),
                 bindings.p1Start());
     }
 
@@ -27,6 +30,9 @@ public class KeyboardInputMapper {
                 bindings.p2A(),
                 bindings.p2B(),
                 bindings.p2C(),
+                bindings.p2X(),
+                bindings.p2Y(),
+                bindings.p2Z(),
                 bindings.p2Start());
     }
 
@@ -39,11 +45,14 @@ public class KeyboardInputMapper {
             int actionA,
             int actionB,
             int actionC,
+            int actionX,
+            int actionY,
+            int actionZ,
             int start) {
         int heldMask = directionMask(input, false, up, down, left, right);
         int pressedMask = directionMask(input, true, up, down, left, right);
-        int actionHeldMask = actionMask(input, false, actionA, actionB, actionC);
-        int actionPressedMask = actionMask(input, true, actionA, actionB, actionC);
+        int actionHeldMask = actionMask(input, false, actionA, actionB, actionC, actionX, actionY, actionZ);
+        int actionPressedMask = actionMask(input, true, actionA, actionB, actionC, actionX, actionY, actionZ);
         return PlayerInputState.of(
                 heldMask,
                 pressedMask,
@@ -70,17 +79,15 @@ public class KeyboardInputMapper {
         return mask;
     }
 
-    private int actionMask(InputHandler input, boolean pressed, int actionA, int actionB, int actionC) {
+    private int actionMask(InputHandler input, boolean pressed, int actionA, int actionB, int actionC,
+                           int actionX, int actionY, int actionZ) {
         int mask = 0;
-        if (key(input, pressed, actionA)) {
-            mask |= InputActionMasks.ACTION_A;
-        }
-        if (key(input, pressed, actionB)) {
-            mask |= InputActionMasks.ACTION_B;
-        }
-        if (key(input, pressed, actionC)) {
-            mask |= InputActionMasks.ACTION_C;
-        }
+        if (key(input, pressed, actionA)) mask |= InputActionMasks.ACTION_A;
+        if (key(input, pressed, actionB)) mask |= InputActionMasks.ACTION_B;
+        if (key(input, pressed, actionC)) mask |= InputActionMasks.ACTION_C;
+        if (key(input, pressed, actionX)) mask |= InputActionMasks.ACTION_X;
+        if (key(input, pressed, actionY)) mask |= InputActionMasks.ACTION_Y;
+        if (key(input, pressed, actionZ)) mask |= InputActionMasks.ACTION_Z;
         return mask;
     }
 

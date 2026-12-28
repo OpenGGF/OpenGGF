@@ -110,9 +110,27 @@ class TestUserRecordingWriter {
     }
 
     @Test
+    void sixButtonRowsExtendBothLanesOnlyWhenNeededAndPreserveJumpFallback() throws Exception {
+        var legacy = new RecordedFrameInput(0, 0, 0, false, 0, 0, false);
+        assertFalse(UserRecordingWriter.inputLogText(List.of(legacy)).contains("P1 X"));
+        var extra = new RecordedFrameInput(1, 0, InputActionMasks.ACTION_X | InputActionMasks.ACTION_Z, true,
+                AbstractPlayableSprite.INPUT_JUMP, InputActionMasks.ACTION_Y, false);
+        Path path = tempDir.resolve("six-buttons.bk2");
+        UserRecordingWriter.write(path, sampleManifest(2), List.of(legacy, extra), sidecarFrames(2));
+        var movie = new Bk2MovieLoader().load(path);
+        assertTrue(movie.getLogKey().contains("P2 X|P2 Y|P2 Z"));
+        var row = movie.getFrame(1);
+        assertEquals(0, row.p1InputMask());
+        assertTrue(row.p1StartPressed());
+        assertEquals(InputActionMasks.ACTION_X | InputActionMasks.ACTION_Z, row.p1ActionMask());
+        assertFalse(row.p2StartPressed());
+        assertEquals(InputActionMasks.ACTION_A | InputActionMasks.ACTION_Y, row.p2ActionMask());
+    }
+
+    @Test
     void rejectsActionMasksWithBitsOutsideActionAllBeforeWriting() {
         Path bk2Path = tempDir.resolve("invalid-action-bit.bk2");
-        List<RecordedFrameInput> inputs = List.of(new RecordedFrameInput(0, 0, 0x08, false, 0, 0, false));
+        List<RecordedFrameInput> inputs = List.of(new RecordedFrameInput(0, 0, 0x40, false, 0, 0, false));
 
         assertThrows(IllegalArgumentException.class,
                 () -> UserRecordingWriter.write(bk2Path, sampleManifest(1), inputs, sidecarFrames(1)));

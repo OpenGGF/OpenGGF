@@ -19,25 +19,26 @@ class TestRestrictedMultiplayerPrimitives {
     @Test
     void logicalControllerMaskSanitizesAndDecomposesFixedButtons() {
         assertEquals(LogicalControllerMask.NEUTRAL, LogicalControllerMask.sanitize(0));
-        assertEquals(0xFF, LogicalControllerMask.sanitize(0xFFFF_FFFF));
-        assertFalse(LogicalControllerMask.isValid(0x100));
+        assertEquals(0x7FF, LogicalControllerMask.sanitize(0xFFFF_FFFF));
+        assertFalse(LogicalControllerMask.isValid(0x800));
         assertTrue(LogicalControllerMask.isValid(LogicalControllerMask.ALL_BUTTONS));
 
         int mask = LogicalControllerMask.fromComponents(
                 LogicalControllerMask.UP | LogicalControllerMask.RIGHT,
-                0x01 | 0x04, // A + C
+                0x01 | 0x04 | 0x08 | 0x10 | 0x20, // A + C + X + Y + Z
                 true);
         assertEquals(
                 LogicalControllerMask.UP | LogicalControllerMask.RIGHT
                         | LogicalControllerMask.BUTTON_A | LogicalControllerMask.BUTTON_C
+                        | LogicalControllerMask.BUTTON_X | LogicalControllerMask.BUTTON_Y | LogicalControllerMask.BUTTON_Z
                         | LogicalControllerMask.START,
                 mask);
         assertEquals(LogicalControllerMask.UP | LogicalControllerMask.RIGHT,
                 LogicalControllerMask.directionMask(mask));
-        assertEquals(0x05, LogicalControllerMask.compactActionMask(mask));
+        assertEquals(0x3D, LogicalControllerMask.compactActionMask(mask));
         assertTrue(LogicalControllerMask.anyActionHeld(mask));
         assertTrue(LogicalControllerMask.startHeld(mask));
-        assertEquals("UP+RIGHT+A+C+START", LogicalControllerMask.describe(mask));
+        assertEquals("UP+RIGHT+A+C+X+Y+Z+START", LogicalControllerMask.describe(mask));
         assertEquals("NEUTRAL", LogicalControllerMask.describe(0));
     }
 
@@ -70,6 +71,8 @@ class TestRestrictedMultiplayerPrimitives {
 
         String token = original.toToken();
         assertTrue(token.startsWith(MultiplayerInvitation.TOKEN_PREFIX));
+        assertThrows(IllegalArgumentException.class,
+                () -> MultiplayerInvitation.parseToken(token.replace("ogmp2.", "ogmp1.")));
         assertFalse(original.toString().contains(token), "toString must never include raw token");
 
         MultiplayerInvitation parsed = MultiplayerInvitation.parseToken(token);
@@ -86,9 +89,9 @@ class TestRestrictedMultiplayerPrimitives {
         assertThrows(IllegalStateException.class, original::toToken);
 
         assertThrows(IllegalArgumentException.class, () -> MultiplayerInvitation.parseToken("bad.token"));
-        assertThrows(IllegalArgumentException.class, () -> MultiplayerInvitation.parseToken("ogmp1.AAAA"));
+        assertThrows(IllegalArgumentException.class, () -> MultiplayerInvitation.parseToken(MultiplayerInvitation.TOKEN_PREFIX + "AAAA"));
         assertThrows(IllegalArgumentException.class,
-                () -> MultiplayerInvitation.parseToken("ogmp1." + "A".repeat(1000)));
+                () -> MultiplayerInvitation.parseToken(MultiplayerInvitation.TOKEN_PREFIX + "A".repeat(1000)));
         assertThrows(IllegalArgumentException.class,
                 () -> MultiplayerInvitation.createFresh(hash, MultiplayerMode.REMOTE_SECOND_CONTROLLER,
                         "bad host\n", 1234, expires));

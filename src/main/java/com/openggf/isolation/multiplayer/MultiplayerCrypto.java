@@ -31,7 +31,7 @@ final class MultiplayerCrypto {
     private static final String AES_ALGORITHM = "AES";
     private static final String AES_GCM_TRANSFORMATION = "AES/GCM/NoPadding";
     private static final byte[] KDF_CONTEXT_PREFIX =
-            "openggf-iso-mp-v1|".getBytes(StandardCharsets.US_ASCII);
+            (WireProtocol.DOMAIN + "|").getBytes(StandardCharsets.US_ASCII);
     private static final byte[] LABEL_G2H_KEY = "|G2H-KEY".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] LABEL_H2G_KEY = "|H2G-KEY".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] LABEL_G2H_IV = "|G2H-IV".getBytes(StandardCharsets.US_ASCII);

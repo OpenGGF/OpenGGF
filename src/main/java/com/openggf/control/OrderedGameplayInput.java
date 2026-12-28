@@ -13,8 +13,11 @@ import java.util.function.IntPredicate;
  */
 final class OrderedGameplayInput {
     static final int KEY_COUNT = 512;
-    private static final int PAD_CONTROLS = 8;
-    private static final int CONTROL_COUNT = KEY_COUNT + 2 * PAD_CONTROLS;
+    private static final int ACTIONS = Integer.bitCount(InputActionMasks.ACTION_ALL);
+    private static final int START = 4 + ACTIONS;
+    private static final int PAD_CONTROLS = START + 1;
+    static final int P1_START = KEY_COUNT + START;
+    static final int CONTROL_COUNT = KEY_COUNT + 2 * PAD_CONTROLS;
     private static final int MAX_TRANSITIONS = 4096;
     private record Transition(long sequence, int control, boolean down) { }
     static final class Sample {
@@ -33,12 +36,12 @@ final class OrderedGameplayInput {
                 if (down(base + i)) heldDirections |= 1 << i;
                 if (pressed(base + i)) pressedDirections |= 1 << i;
             }
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < ACTIONS; i++) {
                 if (down(base + 4 + i)) heldActions |= 1 << i;
                 if (pressed(base + 4 + i)) pressedActions |= 1 << i;
             }
             return PlayerInputState.of(heldDirections, pressedDirections, heldActions, pressedActions,
-                    down(base + 7), pressed(base + 7));
+                    down(base + START), pressed(base + START));
         }
     }
     private final ArrayDeque<Transition> pending = new ArrayDeque<>();
@@ -77,8 +80,8 @@ final class OrderedGameplayInput {
     private void observePlayer(int player, PlayerInputState state) {
         int base = KEY_COUNT + player * PAD_CONTROLS;
         for (int i = 0; i < 4; i++) observe(base + i, (state.heldMask() & (1 << i)) != 0);
-        for (int i = 0; i < 3; i++) observe(base + 4 + i, (state.actionHeldMask() & (1 << i)) != 0);
-        observe(base + 7, state.startHeld());
+        for (int i = 0; i < ACTIONS; i++) observe(base + 4 + i, (state.actionHeldMask() & (1 << i)) != 0);
+        observe(base + START, state.startHeld());
     }
     Sample sample() {
         return sampleInto(new Sample(new BitSet(CONTROL_COUNT), new BitSet(CONTROL_COUNT), 0L));

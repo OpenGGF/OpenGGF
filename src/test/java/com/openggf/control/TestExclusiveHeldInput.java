@@ -49,8 +49,8 @@ class TestExclusiveHeldInput {
             lease.beginIteration(0xf0);
             var player = input.logical().player1();
             assertTrue(player.startPressed());
-            assertEquals(InputActionMasks.ACTION_ALL, player.actionHeldMask());
-            assertEquals(InputActionMasks.ACTION_ALL, player.actionPressedMask());
+            assertEquals(InputActionMasks.ACTION_ABC, player.actionHeldMask());
+            assertEquals(InputActionMasks.ACTION_ABC, player.actionPressedMask());
             lease.finishIteration(true);
             lease.beginIteration(0xa0); // Keep C + Start, release A/B.
             assertEquals(InputActionMasks.ACTION_C, input.logical().player1().actionHeldMask());

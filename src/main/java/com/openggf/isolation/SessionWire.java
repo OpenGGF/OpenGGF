@@ -15,7 +15,7 @@ import java.nio.ByteBuffer;
 final class SessionWire {
     private SessionWire() { }
 
-    static final int MAGIC = 0x47474609;
+    static final int MAGIC = 0x4747460A;
     static final int PACK_CHECKED = 0x50414301;
     private static final int MAX_LISTING_BYTES = 64 * 1024;
     static final int HELLO = 0x48454c01;

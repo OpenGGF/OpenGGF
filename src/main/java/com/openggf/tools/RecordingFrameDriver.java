@@ -684,7 +684,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
 
         Bk2FrameInput frameInput = bk2Movie.getFrame(currentBk2Index);
         Bk2FrameInput previousInput = lastPolledBk2Input();
-        int mask = inputMask(frameInput);
+        int mask = RecordedInputSnapshots.player1GameplayMask(frameInput);
 
         LevelFrameResult result =
                 stepFrame(RecordedInputSnapshots.fromBk2(frameInput, previousInput), () -> {
@@ -720,7 +720,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
 
         Bk2FrameInput validationInput = bk2Movie.getFrame(currentBk2Index);
         Bk2FrameInput driveInput = bk2Movie.getFrame(currentBk2Index - 1);
-        int validationMask = inputMask(validationInput);
+        int validationMask = RecordedInputSnapshots.player1GameplayMask(validationInput);
         Bk2FrameInput pollBaseline = lastPolledBk2Input();
 
         LevelFrameResult result = stepFrame(
@@ -756,7 +756,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         if (!sprite.isControlLocked() && bk2Index >= 0 && bk2Index < bk2Movie.getFrameCount()) {
             Bk2FrameInput baseline = lastPolledBk2Input();
             int previousAction = baseline != null ? baseline.p1ActionMask() : 0;
-            if ((bk2Movie.getFrame(bk2Index).p1ActionMask() & ~previousAction) != 0) {
+            if (InputActionMasks.hasNativeAction(bk2Movie.getFrame(bk2Index).p1ActionMask() & ~previousAction)) {
                 sprite.setForcedJumpPress(true);
             }
         }
@@ -774,7 +774,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         int previousAction = bk2Index > 0
                 ? movie.getFrame(bk2Index - 1).p1ActionMask()
                 : 0;
-        return (currentAction & ~previousAction) != 0;
+        return InputActionMasks.hasNativeAction(currentAction & ~previousAction);
     }
 
     public int skipFrameFromRecording() {
@@ -792,7 +792,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
             if (stepRecordedBonusFrame(
                     RecordedInputSnapshots.fromBk2(input, lastPolledBk2Input()), false, () -> { })) {
                 currentBk2Index++;
-                return inputMask(input);
+                return RecordedInputSnapshots.player1GameplayMask(input);
             }
         }
         var gameplayMode = SessionManager.getCurrentGameplayMode();
@@ -820,10 +820,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         }
 
         Bk2FrameInput frameInput = bk2Movie.getFrame(currentBk2Index);
-        int mask = frameInput.p1InputMask();
-        if (frameInput.p1ActionMask() != 0) {
-            mask |= AbstractPlayableSprite.INPUT_JUMP;
-        }
+        int mask = RecordedInputSnapshots.player1GameplayMask(frameInput);
 
         if (sourceFadeServiced) {
             currentBk2Index++;
@@ -935,14 +932,6 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         }
     }
 
-    private static int inputMask(Bk2FrameInput frameInput) {
-        int mask = frameInput.p1InputMask();
-        if (frameInput.p1ActionMask() != 0) {
-            mask |= AbstractPlayableSprite.INPUT_JUMP;
-        }
-        return mask;
-    }
-
     public int consumeRecordingFrameInputOnly() {
         requireMovie();
         if (currentBk2Index >= bk2Movie.getFrameCount()) {
@@ -952,7 +941,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         }
 
         Bk2FrameInput frameInput = bk2Movie.getFrame(currentBk2Index);
-        int mask = inputMask(frameInput);
+        int mask = RecordedInputSnapshots.player1GameplayMask(frameInput);
         applyP1ActionPressEdge(currentBk2Index);
         LogicalInputSnapshot snapshot =
                 RecordedInputSnapshots.fromBk2(frameInput, lastPolledBk2Input());
@@ -971,12 +960,7 @@ public final class RecordingFrameDriver implements DynamicArtSegmentWindow {
         if (targetIndex < 0 || targetIndex >= bk2Movie.getFrameCount()) {
             return -1;
         }
-        Bk2FrameInput frameInput = bk2Movie.getFrame(targetIndex);
-        int mask = frameInput.p1InputMask();
-        if (frameInput.p1ActionMask() != 0) {
-            mask |= AbstractPlayableSprite.INPUT_JUMP;
-        }
-        return mask;
+        return RecordedInputSnapshots.player1GameplayMask(bk2Movie.getFrame(targetIndex));
     }
 
     public int getRecordingFramesRemaining() {

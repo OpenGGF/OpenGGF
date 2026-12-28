@@ -1096,7 +1096,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		boolean modal = touchPause != null || globalShortcutInputClaimed()
 				|| GameLoopPauseInput.configurationPaused(getCurrentGameMode())
 				|| displayShaderPickerController != null && displayShaderPickerController.isOpen();
-		TouchControlContext next = com.openggf.game.TouchControlContexts.withModStart(
+		TouchControlContext next = com.openggf.game.TouchControlContexts.withSixButtons(
 				gameLoop.touchMenus.touchControlContext(modal), modRuntime != null
 						&& !modRuntime.runtimeDisabledOwners().containsAll(modRuntime.owners()));
 		if (masterTitleScreen != null && masterTitleScreen.playingIsolatedSession()) next = masterTitleScreen.sessionControls();

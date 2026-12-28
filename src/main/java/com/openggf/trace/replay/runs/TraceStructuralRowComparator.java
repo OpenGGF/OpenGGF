@@ -1,11 +1,11 @@
 package com.openggf.trace.replay.runs;
 
 import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.debug.playback.RecordedInputSnapshots;
 import com.openggf.game.GameServices;
 import com.openggf.game.resources.DynamicArtDiagnosticsSnapshot;
 import com.openggf.game.resources.QueueDiagnosticSnapshot;
 import com.openggf.game.timing.HardwareTimingSnapshot;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.FieldComparison;
 import com.openggf.trace.FrameComparison;
 import com.openggf.trace.LoadQueueComparisonProjection;
@@ -300,10 +300,7 @@ public final class TraceStructuralRowComparator implements TraceHudModel {
                     binder.comparisonForFrame(expected.frame()),
                     "queue comparison");
         }
-        int actualInput = physicalInput.p1InputMask();
-        if (physicalInput.p1ActionMask() != 0) {
-            actualInput |= AbstractPlayableSprite.INPUT_JUMP;
-        }
+        int actualInput = RecordedInputSnapshots.player1GameplayMask(physicalInput);
         if (binder.validateInput(expected, actualInput)) {
             return result;
         }

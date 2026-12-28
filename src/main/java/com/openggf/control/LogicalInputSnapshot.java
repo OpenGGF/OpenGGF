@@ -36,8 +36,8 @@ public record LogicalInputSnapshot(
             return NEUTRAL;
         }
         int p1Pressed = p1.pressedMask();
-        boolean p1ActionPressed = p1.actionPressedMask() != 0;
-        boolean p2ActionPressed = p2.actionPressedMask() != 0;
+        boolean p1ActionPressed = InputActionMasks.hasNativeAction(p1.actionPressedMask());
+        boolean p2ActionPressed = InputActionMasks.hasNativeAction(p2.actionPressedMask());
 
         return new LogicalInputSnapshot(
                 p1,

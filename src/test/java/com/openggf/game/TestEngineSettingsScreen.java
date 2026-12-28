@@ -207,6 +207,24 @@ class TestEngineSettingsScreen {
     }
 
     @Test
+    void playerOneCanSetAndPersistAnExtraButtonFromControls() {
+        Fixture f = new Fixture();
+        f.tab(CONTROLS);
+        var keys = new EngineSettingsDraft(f.config).keys(EngineSettingsDraft.Category.INPUT);
+        assertTrue(keys.containsAll(List.of(P1_X, P1_Y, P1_Z, P2_X, P2_Y, P2_Z)));
+        int row = keys.stream().filter(key -> ConfigCatalog.meta(key).section().equals("input.player1"))
+                .toList().indexOf(P1_Z);
+        f.press(GLFW_KEY_DOWN, row);
+        f.press(GLFW_KEY_ENTER);
+        f.press(GLFW_KEY_ENTER);
+        f.press(GLFW_KEY_Z);
+        f.press(GLFW_KEY_ESCAPE);
+        f.press(GLFW_KEY_ENTER);
+        assertEquals(GLFW_KEY_Z, f.config.getInt(P1_Z));
+        assertEquals(GLFW_KEY_Z, SonicConfigurationService.createStandalone(directory).getInt(P1_Z));
+    }
+
+    @Test
     void tappingAModifierCanCaptureItAsAPlayerButton() {
         Fixture f = new Fixture();
         f.tab(CONTROLS);
@@ -710,7 +728,7 @@ class TestEngineSettingsScreen {
     }
 
     @Test
-    void controlsHaveDistinctPlayerGroupsWithEightCompactRows() {
+    void bothPlayersScrollAllSixButtonsAndStartWithinEightCompactRows() {
         Fixture f = new Fixture();
         f.tab(CONTROLS);
         List<String> text = f.texts();
@@ -726,15 +744,25 @@ class TestEngineSettingsScreen {
         assertTrue(rows.getLast().y - 2 + 11 <= 155, "last focus band clears the reset button");
         assertTrue(rows.stream().allMatch(line -> line.scale == MenuStyle.COMPACT));
         // The PLAYER 1 group already names the player, so rows name only the button.
-        assertEquals(List.of("Up", "Down", "Left", "Right", "A", "B", "C", "Start"),
+        assertEquals(List.of("Up", "Down", "Left", "Right", "A", "B", "C", "X"),
                 rows.stream().map(Line::text).toList());
         List<String> playerOne = f.texts();
-        f.press(GLFW_KEY_UP); // subgroup strip
+        f.press(GLFW_KEY_DOWN, 10);
+        assertScrolledControls(f);
+        f.press(GLFW_KEY_UP, 11); // subgroup strip
         f.press(GLFW_KEY_RIGHT);
         f.press(GLFW_KEY_DOWN);
         assertFalse(f.texts().contains("Player 2 Up"), "Player 2 rows also drop the repeated prefix");
         assertNotEquals(playerOne, f.texts(), "Player 2 shows its own bindings");
+        f.press(GLFW_KEY_DOWN, 10);
+        assertScrolledControls(f);
+    }
+
+    private void assertScrolledControls(Fixture f) {
         f.assertTextBounds(320);
+        var visible = f.font.lines.stream().filter(line -> line.x == 18 && line.y >= 66 && line.y < 155)
+                .map(Line::text).toList();
+        assertEquals(List.of("Right", "A", "B", "C", "X", "Y", "Z", "Start"), visible);
     }
 
     @Test

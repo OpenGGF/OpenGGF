@@ -19,6 +19,11 @@ public record JoypadPressSnapshot(
         int player2ActionPressed,
         boolean player2StartPressed) {
 
+    public JoypadPressSnapshot {
+        player1ActionPressed &= InputActionMasks.ACTION_ABC;
+        player2ActionPressed &= InputActionMasks.ACTION_ABC;
+    }
+
     public static final JoypadPressSnapshot NONE = new JoypadPressSnapshot(0, false, 0, false);
 
     /** {@code move.b (Ctrl_1_Press).w,d0; or.b (Ctrl_2_Press).w,d0} A/B/C bits. */
@@ -28,12 +33,12 @@ public record JoypadPressSnapshot(
 
     /** {@code andi.b #btnABC,d0} on controller 1 alone. */
     public boolean player1AnyActionPressed() {
-        return (player1ActionPressed & InputActionMasks.ACTION_ALL) != 0;
+        return player1ActionPressed != 0;
     }
 
     /** {@code andi.b #button_A_mask|button_B_mask|button_C_mask,d0} on the OR of both controllers. */
     public boolean eitherAnyActionPressed() {
-        return (eitherActionPressed() & InputActionMasks.ACTION_ALL) != 0;
+        return eitherActionPressed() != 0;
     }
 
     public boolean eitherStartPressed() {

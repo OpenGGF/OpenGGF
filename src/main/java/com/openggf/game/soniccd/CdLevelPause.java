@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd;
 
+import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
 import com.openggf.control.RecordedInputOwnership;
 import com.openggf.game.GameServices;
@@ -37,7 +38,7 @@ final class CdLevelPause implements NativeLevelInputOwner, RewindSnapshottable<B
         }
         var pad = input.logical().player1();
         boolean start = pad.startPressed();
-        boolean action = pad.actionPressedMask() != 0;
+        boolean action = InputActionMasks.hasNativeAction(pad.actionPressedMask());
         boolean nativeStart = !hostPaused && start;
         if (hostPaused && (start || !action)) {
             return false;

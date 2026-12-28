@@ -65,7 +65,7 @@ class TestInputScriptCompiler {
     @Test
     void malformedScriptsFailWithLineNumbers() {
         IllegalArgumentException unknown = assertThrows(IllegalArgumentException.class,
-                () -> InputScriptCompiler.compile("1 R\n1 X"));
+                () -> InputScriptCompiler.compile("1 R\n1 W"));
         assertTrue(unknown.getMessage().startsWith("Line 2"), unknown.getMessage());
         assertThrows(IllegalArgumentException.class, () -> InputScriptCompiler.compile("repeat 2\n1 R"));
         assertThrows(IllegalArgumentException.class, () -> InputScriptCompiler.compile("end"));
@@ -74,8 +74,10 @@ class TestInputScriptCompiler {
 
     @Test
     void compiledLogRoundTripsThroughTheProductionLoader() throws Exception {
-        String script = "3 R\n1 D+R\n2 A+R / L\n1 S\n4 -";
+        String script = "3 R\n1 D+R\n2 A+R / L\n1 S\n1 X+Z / Y\n2 B+Y / C+X+Z+S\n4 -";
         List<RecordedFrameInput> expected = InputScriptCompiler.compile(script);
+        assertEquals(0, expected.get(7).p1InputMask(), "X+Z alone cannot jump");
+        assertEquals("1xX+Z/Y", InputScriptCompiler.summarize(List.of(expected.get(7))));
         String log = InputScriptCompiler.compileToInputLog(script);
         assertTrue(log.startsWith("[Input]\nLogKey:"), log);
         Bk2Movie movie = new Bk2MovieLoader().parseInputLogText(Path.of("inline"),
@@ -88,6 +90,8 @@ class TestInputScriptCompiler {
             assertEquals(want.p1ActionMask(), actual.p1ActionMask(), "p1 action at " + i);
             assertEquals(want.p1Start(), actual.p1StartPressed(), "p1 start at " + i);
             assertEquals(want.p2InputMask(), actual.p2InputMask(), "p2 input at " + i);
+            assertEquals(want.p2ActionMask(), actual.p2ActionMask(), "p2 action at " + i);
+            assertEquals(want.p2Start(), actual.p2StartPressed(), "p2 start at " + i);
         }
     }
 }

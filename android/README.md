@@ -139,8 +139,8 @@ For example, **Act Practice** appears under **Extras**. **Flappy Tails**
 launches when you open Sonic 3 & Knuckles. Try one startup replacement at a
 time for each game. Mods still require their usual games and play settings.
 
-In mod scenes, steer with the directional pad and use **A**, **B**, **C**
-and **Start**. Tap or drag on the picture for mouse controls. Android Back
+In mod scenes, steer with the directional pad and use **A**, **B**, **C**,
+**X**, **Y**, **Z** and **Start**. Tap or drag on the picture for mouse controls. Android Back
 opens the pause menu. Keyboard-specific actions still need a keyboard.
 Android's multiplayer restrictions still apply.
 
@@ -255,7 +255,7 @@ Cartridge gameplay needs separate play tests.
 
 Android 14 and later must start the hybrid. Earlier versions must refuse it independently in the worker. Both paths also exercise a data-only JAR through a document provider and check that file URIs are refused. The player transfers opaque bytes. The worker checks what kind of package it received before loading any code.
 
-In an isolated game the shelf and its menus accept taps and swipes. During play the pad, A, B, C and Start return. Rewind appears beside Pause when the current game permits it. The player keeps control of Pause and Android Back, including at the shelf.
+In an isolated game the shelf and its menus accept taps and swipes. During play the pad, A, B, C, X, Y, Z and Start return. Rewind appears on its chosen side when the game permits it. The player keeps control of Pause and Android Back, including at the shelf.
 
 Add `-e timing true` to measure launch and picture intervals. This extends
 each successful visit to 180 frames. The test polls the player's frame
@@ -360,7 +360,7 @@ and **Left** for **Jump / Confirm**.
 | Control | Default side | Also used for |
 | --- | --- | --- |
 | Movement pad | Left | Native menu directions |
-| Jump | Right | Confirm |
+| Jump | Right | Confirm and the six action buttons |
 | Pause | Right | Back and Skip |
 | Rewind | Left | — |
 
@@ -368,6 +368,12 @@ If Jump and the pad share a side, Jump sits above the pad. Pause and Rewind
 sit next to each other when assigned to the same side. The controls can
 shrink to fit the available space. You can also adjust size, opacity and
 vibration on this page.
+
+Mod scenes, modded levels and Heroes mode show six buttons on the Jump side.
+You'll see X, Y and Z above A, B and C, or in a second column if the space
+is narrow. Start sits opposite Pause. In Heroes mode, tap X to switch to the
+previous team member or Z for the next one. Regular levels keep the single
+Jump button.
 
 Tap **Save changes** to apply the layout or **Cancel** to discard edits.
 The app remembers the layout across restarts. An upgrade keeps your previous

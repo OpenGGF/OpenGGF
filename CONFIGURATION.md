@@ -718,8 +718,8 @@ Launch profile values
 | `MAIN_CHARACTER_CODE` | `characters.main` | string | `"sonic"` | Identity of the player-controlled character for direct launches. Native choices are Sonic in S1, Sonic/Tails in S2, and Sonic/Tails/Knuckles in S3K; donors and registered character patches can change availability. Hub launches use Game Setup or Data Select instead. |
 | `SIDEKICK_CHARACTER_CODE` | `characters.sidekick` | string | `"tails"` | CPU-controlled sidekicks spawned alongside the main character, comma-separated in follow order (`"tails,knuckles"`: Tails follows the player, Knuckles follows Tails). Defaults to `"tails"` (Tails AI enabled). Set to `"sonic"` to clone the player, or `""` (empty) to disable sidekicks. Settings > Advanced edits the line as an ordered list. |
 | `HEROES_MODE` | `characters.heroesMode` | bool | `false` | Heroes mode. With a sidekick team, `HEROES_SWITCH_BACK_KEY` and `HEROES_SWITCH_FORWARD_KEY` (gamepad LT and RT) hand control to the previous or next team member. It needs a native, custom, borrowed or mod team with a sidekick. Settings > Gameplay greys the row out when the selected game has none. Switching is off during trace replay and recording, Competition and Time Attack, and in special and bonus stages. Applies from the next game start. Applies to hub and direct launches. |
-| `HEROES_SWITCH_BACK_KEY` | `characters.heroesSwitchBackKey` | key | `A` | Heroes mode: hand control to the previous team member. The gamepad left trigger (LT/L2) also switches back. Edited under Settings > Controls > Shortcuts. |
-| `HEROES_SWITCH_FORWARD_KEY` | `characters.heroesSwitchForwardKey` | key | `S` | Heroes mode: hand control to the next team member. The gamepad right trigger (RT/R2) also switches forward. Edited under Settings > Controls > Shortcuts. |
+| `HEROES_SWITCH_BACK_KEY` | `characters.heroesSwitchBackKey` | key | `A` | Heroes mode: hand control to the previous team member. Player 1 X (LT/L2 on a gamepad) also switches back. Edited under Settings > Controls > Shortcuts. |
+| `HEROES_SWITCH_FORWARD_KEY` | `characters.heroesSwitchForwardKey` | key | `S` | Heroes mode: hand control to the next team member. Player 1 Z (RT/R2 on a gamepad) also switches forward. Edited under Settings > Controls > Shortcuts. |
 | `DATA_SELECT_EXTRA_PLAYER_COMBOS` | `characters.dataSelectExtraCombos` | string | `""` | Extra team combinations shown on the S3K Data Select screen. Format is `main,sidekick1,sidekick2;main2,sidekick1`. The first character in each group is the main character; remaining entries are sidekicks. Example: `"sonic,knuckles;sonic,tails,tails;knuckles,tails"`. This only affects Data Select team choices; normal gameplay and Level Select still use `MAIN_CHARACTER_CODE` and `SIDEKICK_CHARACTER_CODE`. Settings > Advanced > Extra character teams edits the list as teams: add, edit, reorder or remove them, choosing each team's player and sidekicks. |
 
 The direct-launch and extra-team editors warn when a team has more than 32 CPU
@@ -1396,21 +1396,24 @@ The tables below list each key's name, default code, and the human-readable key 
 
 ### Gameplay Controls
 
-Keyboard action bindings are Mega Drive actions. A, B, and C all function as
-jump buttons during platforming gameplay. By default only A is bound on
-keyboard: P1 A is `SPACE`, P2 A is `RIGHT_SHIFT`, and keyboard B/C are
-unbound.
+Both players have six action buttons. Only A has a default key, `SPACE` for
+Player 1 and `RIGHT_SHIFT` for Player 2. A, B and C all jump in platforming
+gameplay. The original games ignore X, Y and Z. Mods can read all six. In
+Heroes mode, Player 1 can also use X and Z to switch team members.
 
 Gamepads use GLFW's standard position-based gamepad layout. D-pad and left
 stick feed digital movement; the west face button maps to Mega Drive A, south
 maps to Mega Drive B, and east maps to Mega Drive C. On an Xbox controller
 that is X/A/B respectively; on a PlayStation controller that is
-Square/Cross/Circle respectively.
+Square/Cross/Circle respectively. The left trigger maps to X, pressing the
+right stick maps to Y and the right trigger maps to Z on either player's pad.
 
 On Android, open [Settings → Touch controls](android/README.md#choose-a-side-for-each-control)
 to choose the side of the movement pad, Jump, Pause and Rewind independently.
 By default the pad and Rewind are on the left, and Jump and Pause are on the
-right. **Swap sides** mirrors all four. Android saves these choices, control
+right. The six-button layout in mod scenes, modded levels and Heroes mode
+uses the Jump side for the action buttons. **Swap sides** mirrors the layout.
+Android saves these choices, control
 size, opacity and vibration in the app's device preferences.
 
 | Key | YAML path | Default | Key Name | Description |
@@ -1422,6 +1425,9 @@ size, opacity and vibration in the app's device preferences.
 | `P1_A` | `input.player1.a` | `32` | Space | Player 1 action button A / jump. |
 | `P1_B` | `input.player1.b` | `-1` | unbound | Player 1 action button B. |
 | `P1_C` | `input.player1.c` | `-1` | unbound | Player 1 action button C. |
+| `P1_X` | `input.player1.x` | `-1` | unbound | Player 1 action button X. |
+| `P1_Y` | `input.player1.y` | `-1` | unbound | Player 1 action button Y. |
+| `P1_Z` | `input.player1.z` | `-1` | unbound | Player 1 action button Z. |
 | `START` | `input.player1.start` | `257` | Enter | Player 1 Start. During live gameplay, keyboard and gamepad Start toggle the same visible pause as `PAUSE_KEY`, including audio. In Sonic CD, Start finishes the special-stage results tally and exits the sound-test stage or a special-stage demo. Menus retain Start semantics. Recorded input retains ROM-native pause for replay accuracy. |
 | `P2_UP` | `input.player2.up` | `73` | I | Player 2 look up. |
 | `P2_DOWN` | `input.player2.down` | `75` | K | Player 2 crouch / roll. |
@@ -1430,6 +1436,9 @@ size, opacity and vibration in the app's device preferences.
 | `P2_A` | `input.player2.a` | `344` | Right Shift | Player 2 action button A / jump. In S2 this feeds the configured sidekick/manual-input path; it does not enable native two-player/competition gameplay. |
 | `P2_B` | `input.player2.b` | `-1` | unbound | Player 2 action button B. |
 | `P2_C` | `input.player2.c` | `-1` | unbound | Player 2 action button C. |
+| `P2_X` | `input.player2.x` | `-1` | unbound | Player 2 action button X. |
+| `P2_Y` | `input.player2.y` | `-1` | unbound | Player 2 action button Y. |
+| `P2_Z` | `input.player2.z` | `-1` | unbound | Player 2 action button Z. |
 | `P2_START` | `input.player2.start` | `259` | Backspace | Player 2 Start. |
 | `CONTROLLER_ENABLED` | `input.controller.enabled` | `true` | true | Enable physical gamepad input. Android touch controls remain available when disabled. |
 | `CONTROLLER_DEADZONE` | `input.controller.deadzone` | `0.35` | 0.35 | Left-stick digital direction deadzone. |
@@ -1445,8 +1454,8 @@ The gamepad Back/Select/View button on the primary connected pad is a hardcoded 
 | `LIVE_REWIND_KEY` | `rewind.liveKey` | `82` | R | Hold during live level play to rewind deterministic gameplay state when `LIVE_REWIND_ENABLED` is true, including reverse audio presentation and restored fade snapshots. The gamepad left bumper (L1/LB) on the primary connected pad also holds rewind, unconditionally (not remappable). |
 | `LIVE_REWIND_HALF_SPEED_KEY` | `rewind.liveHalfSpeedKey` | `341` | Left Ctrl | Modifier held together with the rewind key for half-speed rewind (one engine step every other frame; reverse audio plays slow-motion). The mirrored left/right variant of a modifier key also counts. Holding both speed modifiers cancels back to normal speed. |
 | `LIVE_REWIND_DOUBLE_SPEED_KEY` | `rewind.liveDoubleSpeedKey` | `340` | Left Shift | Modifier held together with the rewind key for double-speed rewind (two engine steps per frame; reverse audio pitches up, and the VHS effect shows a third tear band). The mirrored left/right variant of a modifier key also counts. |
-| `HEROES_SWITCH_BACK_KEY` | `characters.heroesSwitchBackKey` | `65` | A | With `HEROES_MODE` on and a sidekick team present, hand control to the previous team member. The gamepad left trigger (LT/L2) also switches back. |
-| `HEROES_SWITCH_FORWARD_KEY` | `characters.heroesSwitchForwardKey` | `83` | S | With `HEROES_MODE` on and a sidekick team present, hand control to the next team member. The gamepad right trigger (RT/R2) also switches forward. |
+| `HEROES_SWITCH_BACK_KEY` | `characters.heroesSwitchBackKey` | `65` | A | With `HEROES_MODE` on and a sidekick team present, hand control to the previous team member. Player 1 X (LT/L2 on a gamepad) also switches back. |
+| `HEROES_SWITCH_FORWARD_KEY` | `characters.heroesSwitchForwardKey` | `83` | S | With `HEROES_MODE` on and a sidekick team present, hand control to the next team member. Player 1 Z (RT/R2 on a gamepad) also switches forward. |
 
 Controlled mods can consume the configured `LIVE_REWIND_KEY` shortcut and primary
 L1/LB bumper independently of `LIVE_REWIND_ENABLED`. Putt Putt Paradise uses them

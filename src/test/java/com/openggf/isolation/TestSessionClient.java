@@ -4,6 +4,8 @@ import com.openggf.InputBindingFactory;
 import com.openggf.ModManagerScreenHost.Pointer;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
+import com.openggf.control.InputActionMasks;
+import com.openggf.control.PlayerInputState;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.mods.scene.SceneKeys;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -34,6 +37,39 @@ import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_Y;
 @Timeout(12)
 class TestSessionClient {
     @TempDir Path root;
+
+    @Test void workerReceivesIndependentPadsEvenWithUnboundActionKeys() throws Exception {
+        var config = SonicConfigurationService.createStandalone(root);
+        var dispatch = new SessionInput.Dispatch(config);
+        var worker = new InputHandler(InputBindingFactory.supplier(config), () -> dispatch.pollDevices().stream()
+                .map(p -> GamepadStateSource.DeviceState.connected(p.id(), p.name(), p.buttons(), p.axes())).toList());
+        var events = new HostWindow.Events() {
+            @Override public void key(int key, int action, int modifiers) { fail("Pad leaked into typing"); }
+        };
+        var first = PlayerInputState.of(8, 0, InputActionMasks.ACTION_X, InputActionMasks.ACTION_Z, false, false);
+        var second = PlayerInputState.of(0, 0, InputActionMasks.ACTION_B | InputActionMasks.ACTION_Y,
+                InputActionMasks.ACTION_C, true, false);
+        var input = SessionInput.NONE.paired(SessionInput.mask(first), SessionInput.mask(second));
+        var bytes = new ByteArrayOutputStream();
+        input.write(new DataOutputStream(bytes));
+        var received = SessionInput.read(new DataInputStream(new ByteArrayInputStream(bytes.toByteArray())));
+        assertEquals(input, received);
+        dispatch.deliver(events, received);
+        worker.refreshLogicalSnapshot();
+        var p1 = worker.logical().player1();
+        var p2 = worker.logical().player2();
+        assertEquals(InputActionMasks.ACTION_X | InputActionMasks.ACTION_Z, p1.actionPressedMask());
+        assertEquals(8, p1.heldMask());
+        assertFalse(p1.startHeld());
+        assertEquals(InputActionMasks.ACTION_B | InputActionMasks.ACTION_C | InputActionMasks.ACTION_Y, p2.actionPressedMask());
+        assertTrue(p2.startPressed());
+        worker.update();
+        dispatch.deliver(events, SessionInput.NONE);
+        worker.refreshLogicalSnapshot();
+        assertEquals(PlayerInputState.neutral(), worker.logical().player1());
+        assertEquals(PlayerInputState.neutral(), worker.logical().player2());
+        assertThrows(IllegalArgumentException.class, () -> SessionInput.NONE.paired(0x800, 0));
+    }
 
     @Test void detailsReachesTheWorkerMenuWithoutEnablingTypingOrSendingGameplayKeys() throws Exception {
         var player = new InputHandler();

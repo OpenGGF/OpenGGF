@@ -14,6 +14,7 @@ import static org.mockito.Mockito.never;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.StreamedMusicPort;
 
+import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
 import com.openggf.control.TouchMenuPointer;
 import com.openggf.platform.HostWindow.TouchAction;
@@ -570,6 +571,46 @@ class TestModSceneHost {
         padHost.update(pad);
         assertEquals("start", padSeen.get(1), "without a keyboard binding in play, Start still arrives");
         padHost.close();
+    }
+
+    @Test
+    void extraButtonsRepeatIndependentlyWithoutActivatingLegacyActionsOrMenus() {
+        var input = new InputHandler();
+        var host = new ModSceneHost();
+        List<Integer> pressed = new ArrayList<>();
+        List<Integer> held = new ArrayList<>();
+        List<Integer> repeated = new ArrayList<>();
+        host.open(owned(() -> new ModScene() {
+            @Override public void enter(SceneContext ctx) { }
+            @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
+            @Override public void update(SceneContext ctx) {
+                int edges = 0, down = 0, pulses = 0;
+                for (int bit : new int[]{SceneButtons.X, SceneButtons.Y, SceneButtons.Z}) {
+                    if (ctx.buttonPressed(bit)) edges |= bit;
+                    if (ctx.buttonDown(bit)) down |= bit;
+                    if (ctx.buttonRepeated(bit)) pulses |= bit;
+                }
+                assertFalse(ctx.buttonDown(SceneButtons.ACTIONS | SceneButtons.START));
+                assertTrue(ctx.buttonDown(SceneButtons.ALL_ACTIONS));
+                assertFalse(ctx.input().menuAccept() || ctx.input().menuBack());
+                pressed.add(edges);
+                held.add(down);
+                repeated.add(pulses);
+            }
+        }), services(new ArrayList<>()), 320, 224);
+        for (int tick = 0; tick <= MenuRepeatTimings.DELAY; tick++) {
+            var pad = PlayerInputState.of(0, 0, tick == 0 ? InputActionMasks.ACTION_XYZ : InputActionMasks.ACTION_Z,
+                    tick == 0 ? InputActionMasks.ACTION_XYZ : 0, false, false);
+            input.setLogicalOverride(LogicalInputSnapshot.ofPlayers(pad, PlayerInputState.neutral()));
+            host.update(input);
+        }
+        assertEquals(SceneButtons.EXTRA_ACTIONS, pressed.getFirst());
+        assertEquals(SceneButtons.EXTRA_ACTIONS, repeated.getFirst());
+        assertEquals(0, pressed.getLast());
+        assertEquals(SceneButtons.Z, held.getLast());
+        assertEquals(0, repeated.get(1));
+        assertEquals(SceneButtons.Z, repeated.getLast());
+        host.close();
     }
 
     @Test

@@ -530,7 +530,7 @@ public final class TraceSessionLauncher {
             if (row == null || skipped != (row.admission() != CdStageReplaySession.Admission.MAIN_LOOP)) {
                 throw new IllegalStateException("Sonic CD playback advanced without the matching row admission");
             }
-            comparator.acceptCdStageRow(replay.commitRow(row, LiveFixture.toReplayValidationMask(input)));
+            comparator.acceptCdStageRow(replay.commitRow(row, RecordedInputSnapshots.player1GameplayMask(input)));
             row = null;
             if (replay.isComplete()) {
                 // Keep the observer installed to hold the world during the completion plate.
@@ -5149,7 +5149,7 @@ public final class TraceSessionLauncher {
         @Override
         public int stepFrameFromRecording() {
             Bk2FrameInput frame = playback.currentFrameOrThrow();
-            int mask = toReplayValidationMask(frame);
+            int mask = RecordedInputSnapshots.player1GameplayMask(frame);
             gameLoop.step();
             return mask;
         }
@@ -5157,7 +5157,7 @@ public final class TraceSessionLauncher {
         @Override
         public int skipFrameFromRecording() {
             Bk2FrameInput frame = playback.currentFrameOrThrow();
-            int mask = toReplayValidationMask(frame);
+            int mask = RecordedInputSnapshots.player1GameplayMask(frame);
             playback.advanceCurrentFrameWithoutGameplay();
             return mask;
         }
@@ -5173,7 +5173,7 @@ public final class TraceSessionLauncher {
         @Override
         public int consumeRecordingFrameInputOnly() {
             Bk2FrameInput frame = playback.currentFrameOrThrow();
-            int mask = toReplayValidationMask(frame);
+            int mask = RecordedInputSnapshots.player1GameplayMask(frame);
             playback.advanceCurrentFrameWithoutGameplay();
             return mask;
         }
@@ -5188,14 +5188,6 @@ public final class TraceSessionLauncher {
         @Override
         public int peekRecordingInputAt(int offset) {
             return playback.peekInputMaskAt(offset);
-        }
-
-        private static int toReplayValidationMask(Bk2FrameInput frame) {
-            int mask = frame.p1InputMask();
-            if (frame.p1ActionMask() != 0) {
-                mask |= AbstractPlayableSprite.INPUT_JUMP;
-            }
-            return mask;
         }
     }
 }

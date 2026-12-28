@@ -206,8 +206,9 @@ characters:
 ```
 
 During a level, the switch keys hand control to another member of your team, and
-the one you leave follows as a CPU sidekick. Change the keys in **Settings →
-Controls → Shortcuts**. Heroes mode needs a sidekick team: Sonic 2 and Sonic 3&K
+the one you leave follows as a CPU sidekick. Change the shortcuts in **Settings →
+Controls → Shortcuts**. Player 1 can also press X for the previous member or Z
+for the next, including on the touch pad. Heroes mode needs a sidekick team: Sonic 2 and Sonic 3&K
 have one by default. In Sonic 1 or Sonic CD, add a second player under
 **Game Setup → Team** or use a mod that adds characters. Settings shows the row as unavailable when the selected game
 has no sidekicks. Switching is off during trace replay and recording, in
@@ -367,10 +368,12 @@ input:
     a: "A"
 ```
 
-The engine models Mega Drive A, B, and C as separate actions. All three act as
-jump buttons during platforming gameplay, but keyboard B/C are unbound in the
-default config. Gamepads use position-based face buttons: west maps to Mega
-Drive A, south maps to B, and east maps to C.
+Each player has six action buttons. Only A has a default key. Bind the others
+in **Settings → Controls → Player 1** or **Player 2**, or set `b`, `c`, `x`,
+`y` and `z` under `input.player1` or `input.player2` in the same way as `a`.
+A, B and C all jump during platforming. The original games ignore X, Y and Z.
+On a gamepad use the west, south and east face buttons for A, B and C. Use
+the left trigger, right stick click and right trigger for X, Y and Z.
 
 Controller input is controlled by `input.controller.enabled`,
 `input.controller.deadzone`, `input.controller.player1`, and
@@ -383,8 +386,8 @@ See [Controls](controls.md) for the full list of bindable actions and
 ## How do I show which buttons I’m holding?
 
 Turn on **Settings > Display > HUD > Input visualiser** and save. A small
-controller at the bottom of the screen lights up the directions, A, B, C
-and Start while you hold them. It shows the Mega Drive buttons your keys,
+controller at the bottom of the screen lights up the directions, A, B, C,
+X, Y, Z and Start while you hold them. It shows the Mega Drive buttons your keys,
 controller or touch controls map to. During a replay it shows the recorded
 buttons. In a two-player game it always shows player one.
 

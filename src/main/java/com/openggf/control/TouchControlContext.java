@@ -7,18 +7,18 @@ public enum TouchControlContext {
     TRANSITION(false, Action.NONE, Action.NONE, false),
     CINEMATIC(false, Action.NONE, Action.PAUSE, false),
     MENU(true, Action.OK, Action.BACK, false),
-    SCENE(true, Action.ABC, Action.PAUSE, true),
+    SCENE(true, Action.SIX_BUTTONS, Action.PAUSE, true),
     SESSION_MENU(false, Action.NONE, Action.PAUSE, false),
     CONFIRM(false, Action.OK, Action.NONE, false),
     GAMEPLAY(true, Action.JUMP, Action.PAUSE, true),
-    /** Gameplay while a mod is active: mods can run Start-confirmed menus inside a level. */
-    MOD_GAMEPLAY(true, Action.JUMP, Action.PAUSE, true),
+    /** Mod and Heroes levels retain floating steering while exposing all six buttons. */
+    SIX_BUTTON_GAMEPLAY(true, Action.SIX_BUTTONS, Action.PAUSE, true),
     COMPETITION(true, Action.JUMP, Action.PAUSE, false),
     SPECIAL(true, Action.JUMP, Action.PAUSE, true),
     BONUS(true, Action.JUMP, Action.PAUSE, true),
     SKIP(false, Action.NONE, Action.SKIP, false);
 
-    public enum Action { NONE, JUMP, ABC, OK, PAUSE, BACK, SKIP }
+    public enum Action { NONE, JUMP, SIX_BUTTONS, OK, PAUSE, BACK, SKIP }
 
     public final boolean pad;
     public final Action primary;
@@ -33,12 +33,7 @@ public enum TouchControlContext {
     }
 
     public boolean floating() {
-        return primary == Action.JUMP;
-    }
-
-    /** A small Start disc beside pause, for menus that a mod runs inside a level. */
-    public boolean startButton() {
-        return this == MOD_GAMEPLAY;
+        return primary == Action.JUMP || this == SIX_BUTTON_GAMEPLAY;
     }
 
     public boolean visible() {

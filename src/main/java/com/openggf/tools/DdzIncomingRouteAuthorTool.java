@@ -3,6 +3,7 @@ package com.openggf.tools;
 import com.openggf.debug.playback.*;
 import com.openggf.game.*;
 import com.openggf.game.sonic3k.objects.*;
+import com.openggf.route.InputScriptCompiler;
 import java.nio.file.*;
 import java.util.*;
 /**
@@ -103,10 +104,7 @@ public final class DdzIncomingRouteAuthorTool {
  private static void appendInput(StringBuilder script,Bk2FrameInput input) {
   if(input.p2InputMask()!=0 || input.p2ActionMask()!=0 || input.p2StartPressed())
    throw new IllegalArgumentException("The incoming movie must use P1-only input");
-  var keys=new ArrayList<String>();
-  for(int i=0;i<4;i++) if((input.p1InputMask()&(1<<i))!=0) keys.add(new String[]{"U","D","L","R"}[i]);
-  for(int i=0;i<3;i++) if((input.p1ActionMask()&(1<<i))!=0) keys.add(new String[]{"A","B","C"}[i]);
-  if(input.p1StartPressed())keys.add("S");
-  script.append("1 ").append(keys.isEmpty()?"-":String.join("+",keys)).append('\n');
+  script.append("1 ").append(InputScriptCompiler.describeLane(
+          input.p1InputMask(), input.p1ActionMask(), input.p1StartPressed())).append('\n');
  }
 }

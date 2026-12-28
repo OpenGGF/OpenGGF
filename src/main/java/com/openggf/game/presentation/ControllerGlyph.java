@@ -5,7 +5,7 @@ import com.openggf.control.PlayerInputState;
 import com.openggf.game.MenuChrome;
 import com.openggf.graphics.PixelFont;
 
-/** The three-button pad from the promo films, drawn as native pixel runs in a menu batch. */
+/** The six-button pad, drawn as native pixel runs in a menu batch. */
 public final class ControllerGlyph {
     private ControllerGlyph() { }
 
@@ -19,25 +19,25 @@ public final class ControllerGlyph {
             "                     oooooooooooooo",
             "                ooooo..............ooooo",
             "            oooo........................oooo",
-            "         ooo...........ooooooo..............ooo",
-            "       oo................ooOOOo................oo",
-            "     oo................ooOO..OO..................oo",
-            "    o.....ooooo.......oo.OO..OO..........###.......o",
-            "   o....oo#####oo.......ooOOOo........###sss#.......o",
-            "  o...oo#########oo....o..ooo........#ssss##.........o",
-            "  o..oo###uuuuu###oo..................###.....#####..o",
-            " o...o####uuuuu####o......................######ccc##.o",
-            " o..o#####uuuuu#####o.................#########cCCCc#.o",
-            " o..o#####uuuuu#####o.............######bbb###ccCcccc#o",
-            "o..o##llll+++++rrrr##o..........#######bBBbb##ccCcccc#.o",
-            "o..o##llll+++++rrrr##o........##aaa###bbBbBbb#ccCcccc#.o",
-            "o..o##llll+++++rrrr##o........#aAAAa##bbBBbbb##cCCCc#..o",
-            "o..o##llll+++++rrrr##o.......#aaAaAaa#bbBbBbb###ccc##..o",
-            "o..o##llll+++++rrrr##o.......#aaAAAaa##bBBbb#######....o",
-            "o...o#####ddddd#####o........#aaAaAaa###bbb#####.......o",
-            "o...o#####ddddd#####o.........#aAaAa########...........o",
-            " o...o####ddddd####o..........##aaa#####..............o",
-            " o...oo###ddddd###oo...ooooooooo####..................o",
+            "         ooo..........ooooooo...............ooo",
+            "       oo..............ooOOOo..................oo",
+            "     oo..............ooOO..OO................#####o",
+            "    o.....ooooo.....oo.OO..OO........#yyy#..#zZZZz#o",
+            "   o....oo#####oo.....ooOOOo.#xxx#..#yYyYy##zzzzZzz#o",
+            "  o...oo#########oo..o..ooo.#xXxXx##yyYyYyy#zzzZzzz#.o",
+            "  o..oo###uuuuu###oo.......#xxXxXxx#yyyYyyy#zzZzzzz#.o",
+            " o...o####uuuuu####o.....###xxxXxxx#yyyYyyy##zZZZz#...o",
+            " o..o#####uuuuu#####o...#ss#xxXxXxx##yyYyy#..#####....o",
+            " o..o#####uuuuu#####o..#ss#.#xXxXx#..#####..##ccc##...o",
+            "o..o##llll+++++rrrr##o#ss#...#####..##bbb####ccCCc##...o",
+            "o..o##llll+++++rrrr##o###...##aaa####bBBbb##ccCcccc#...o",
+            "o..o##llll+++++rrrr##o.....##aaAaa##bbBbBbb#ccCcccc#...o",
+            "o..o##llll+++++rrrr##o.....#aaAaAaa#bbBBbbb#ccCcccc#...o",
+            "o..o##llll+++++rrrr##o.....#aaAAAaa#bbBbBbb##ccCCc##...o",
+            "o...o#####ddddd#####o......#aaAaAaa##bBBbb####ccc##....o",
+            "o...o#####ddddd#####o......##aAaAa####bbb##..#####.....o",
+            " o...o####ddddd####o........##aaa##..#####............o",
+            " o...oo###ddddd###oo...oooooooooo.....................o",
             "  o...oo#########oo.ooo          ooo.................o",
             "   o....oo#####oo.oo                oo..............o",
             "    o.....ooooo..o                    o............o",
@@ -50,7 +50,7 @@ public final class ControllerGlyph {
 
     /** Draw at the supplied top left. Ignore press edges and the combined jump bit. */
     public static void draw(PixelFont font, int x, int y, PlayerInputState pad) {
-        int held = (pad.heldMask() & 0x0f) | InputActionMasks.toMegaDriveButtonBits(pad.actionHeldMask())
+        int held = (pad.heldMask() & 0x0f) | InputActionMasks.toSixButtonBits(pad.actionHeldMask())
                 | (pad.startHeld() ? 0x80 : 0);
         for (int row = 0; row < HEIGHT; row++) {
             String line = ROWS[row];
@@ -71,8 +71,8 @@ public final class ControllerGlyph {
             case '#' -> MenuChrome.INK;
             case '+' -> RELEASED;
             default -> {
-                // Mega Drive held byte, low to high: up, down, left, right, B, C, A, Start.
-                int bit = "udlrbcas".indexOf(Character.toLowerCase(pixel));
+                // The original held byte lies below the extended X, Y and Z bits.
+                int bit = "udlrbcasxyz".indexOf(Character.toLowerCase(pixel));
                 boolean on = (held & (1 << bit)) != 0;
                 if (Character.isUpperCase(pixel)) yield on ? MenuChrome.INK : MenuChrome.MUTED;
                 yield on ? MenuChrome.GOLD : RELEASED;

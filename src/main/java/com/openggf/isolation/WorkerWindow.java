@@ -1,6 +1,7 @@
 package com.openggf.isolation;
 
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.platform.HostGamepads;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.gl.GL;
 
@@ -51,6 +52,8 @@ final class WorkerWindow implements HostWindow {
         this.menu = menu;
         this.rewind = rewind;
     }
+
+    HostGamepads gamepads() { return controls; }
 
     @Override public Size size() { return SIZE; }
     @Override public Size framebufferSize() { return SIZE; }

@@ -8,9 +8,9 @@ import static com.openggf.control.TouchControlContext.*;
 public final class TouchControlContexts {
     private TouchControlContexts() {}
 
-    /** Levels gain a Start disc while a mod is active; stock games keep {@code GAMEPLAY}. */
-    public static TouchControlContext withModStart(TouchControlContext context, boolean modsActive) {
-        return modsActive && context == GAMEPLAY ? MOD_GAMEPLAY : context;
+    /** Menus and cinematics keep their own controls. Only a playable level needs the extra actions. */
+    public static TouchControlContext withSixButtons(TouchControlContext context, boolean enabled) {
+        return enabled && context == GAMEPLAY ? SIX_BUTTON_GAMEPLAY : context;
     }
 
     public static TouchControlContext resolve(GameMode mode, boolean modal, boolean titleMenu, boolean demo) {

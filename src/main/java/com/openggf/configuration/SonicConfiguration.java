@@ -90,6 +90,9 @@ public enum SonicConfiguration {
 	 * Player 1 action button C.
 	 */
 	P1_C,
+	P1_X,
+	P1_Y,
+	P1_Z,
 	/**
 	 * Deprecated compatibility key for old flat configs. Runtime gameplay should
 	 * read logical Player 1 action buttons via P1_A/P1_B/P1_C.
@@ -118,6 +121,9 @@ public enum SonicConfiguration {
 	 * Player 2 action button C.
 	 */
 	P2_C,
+	P2_X,
+	P2_Y,
+	P2_Z,
 	/**
 	 * Deprecated compatibility key for old flat configs. Runtime gameplay should
 	 * read logical Player 2 action buttons via P2_A/P2_B/P2_C.

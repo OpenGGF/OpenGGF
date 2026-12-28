@@ -2,13 +2,17 @@ package com.openggf.isolation;
 
 import com.openggf.InputBindingFactory;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.GamepadInputManager;
 import com.openggf.control.PlayerInputState;
+import com.openggf.isolation.multiplayer.LogicalControllerMask;
 import com.openggf.mods.scene.SceneKeys;
+import com.openggf.platform.HostGamepads;
 import com.openggf.platform.HostWindow;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.util.List;
 
 /** Two logical pads, rewind, menu actions and a viewport pointer. No host key log or clipboard. */
 public record SessionInput(int first, int second, boolean rewind, boolean back, boolean details, int x, int y,
@@ -22,7 +26,9 @@ public record SessionInput(int first, int second, boolean rewind, boolean back, 
 
     public SessionInput {
         java.util.Objects.requireNonNull(typing);
-        if (((first | second) & ~255) != 0) throw new IllegalArgumentException("Invalid button mask");
+        if (!LogicalControllerMask.isValid(first | second)) {
+            throw new IllegalArgumentException("Invalid button mask");
+        }
         if (x < 0 || y < 0 || x >= SessionWire.WIDTH || y >= SessionWire.HEIGHT) {
             x = -1;
             y = -1;
@@ -33,9 +39,8 @@ public record SessionInput(int first, int second, boolean rewind, boolean back, 
     }
 
     public static int mask(PlayerInputState pad) {
-        return ((pad.heldMask() | pad.pressedMask()) & 15)
-                | ((pad.actionHeldMask() | pad.actionPressedMask()) << 4)
-                | (pad.startHeld() || pad.startPressed() ? 128 : 0);
+        return LogicalControllerMask.fromComponents(pad.heldMask() | pad.pressedMask(),
+                pad.actionHeldMask() | pad.actionPressedMask(), pad.startHeld() || pad.startPressed());
     }
 
     /** Only the pad masks are exchanged. Menu actions stay local and paired games never receive typing. */
@@ -44,8 +49,8 @@ public record SessionInput(int first, int second, boolean rewind, boolean back, 
     }
 
     void write(DataOutputStream out) throws IOException {
-        out.writeByte(first);
-        out.writeByte(second);
+        out.writeShort(first);
+        out.writeShort(second);
         out.writeBoolean(rewind);
         out.writeBoolean(back);
         out.writeBoolean(details);
@@ -57,30 +62,38 @@ public record SessionInput(int first, int second, boolean rewind, boolean back, 
     }
 
     static SessionInput read(DataInputStream in) throws IOException {
-        return new SessionInput(in.readUnsignedByte(), in.readUnsignedByte(), in.readBoolean(),
+        return new SessionInput(in.readUnsignedShort(), in.readUnsignedShort(), in.readBoolean(),
                 in.readBoolean(), in.readBoolean(), in.readShort(), in.readShort(), in.readBoolean(), in.readByte(),
                 SessionKeyboard.read(in));
     }
 
-    static final class Dispatch {
-        private final int[] keys;
+    static final class Dispatch implements HostGamepads {
+        private final int rewindKey;
         private final boolean[] down = new boolean[512];
         private final boolean[] last = new boolean[512];
         private SessionInput previous = NONE;
+        private List<Sample> pads = List.of(pad(0, 0), pad(1, 0));
+
         Dispatch(SonicConfigurationService config) {
-            var b = InputBindingFactory.fromConfig(config);
-            keys = new int[] { b.p1Up(), b.p1Down(), b.p1Left(), b.p1Right(), b.p1A(), b.p1B(),
-                    b.p1C(), b.p1Start(), b.p2Up(), b.p2Down(), b.p2Left(), b.p2Right(), b.p2A(),
-                    b.p2B(), b.p2C(), b.p2Start(), b.rewindKey(), SceneKeys.ESCAPE, SceneKeys.F1 };
+            rewindKey = InputBindingFactory.fromConfig(config).rewindKey();
         }
+
+        private static Sample pad(int id, int mask) {
+            return GamepadInputManager.virtualPad(id, LogicalControllerMask.directionMask(mask),
+                    LogicalControllerMask.compactActionMask(mask), LogicalControllerMask.startHeld(mask));
+        }
+
+        @Override public List<Sample> pollDevices() { return pads; }
+
         void deliver(HostWindow.Events events, SessionInput next) {
-            int after = next.bits();
+            if (next.first != previous.first || next.second != previous.second) {
+                pads = List.of(pad(0, next.first), pad(1, next.second));
+            }
             java.util.Arrays.fill(down, false);
             next.typing.contribute(down);
-            for (int i = 0; i < keys.length; i++) {
-                int bit = 1 << i;
-                if (keys[i] >= 0 && keys[i] < down.length && (after & bit) != 0) down[keys[i]] = true;
-            }
+            if (next.rewind && rewindKey >= 0 && rewindKey < down.length) down[rewindKey] = true;
+            if (next.back) down[SceneKeys.ESCAPE] = true;
+            if (next.details) down[SceneKeys.F1] = true;
             for (int key = 0; key < down.length; key++) {
                 if (down[key] != last[key]) {
                     events.key(key, down[key] ? 1 : 0, 0);
@@ -93,10 +106,5 @@ public record SessionInput(int first, int second, boolean rewind, boolean back, 
             if (next.wheel != 0) events.scroll(0, next.wheel);
             previous = next;
         }
-    }
-
-    private int bits() {
-        return first | (second << 8) | (rewind ? 1 << 16 : 0) | (back ? 1 << 17 : 0)
-                | (details ? 1 << 18 : 0);
     }
 }

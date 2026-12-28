@@ -12,6 +12,9 @@ import java.nio.file.Files;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_X;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_Y;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_Z;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_A;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_B;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE;
@@ -61,6 +64,41 @@ class TestKeyboardInputMapper {
 
         assertEquals(0, p1.actionHeldMask() & (InputActionMasks.ACTION_B | InputActionMasks.ACTION_C));
         assertEquals(0, p1.actionPressedMask() & (InputActionMasks.ACTION_B | InputActionMasks.ACTION_C));
+    }
+
+    @Test
+    void bothPlayersCanBindExtraKeysLiveAndTextCaptureSuppressesThem() throws IOException {
+        var config = newConfig();
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        for (int player : new int[]{0, 1}) {
+            for (var button : new ButtonPrompts.Button[]{ButtonPrompts.Button.X, ButtonPrompts.Button.Y,
+                    ButtonPrompts.Button.Z}) {
+                assertTrue(ButtonPrompts.label(input, player, button).isEmpty());
+            }
+        }
+        config.setConfigValue(SonicConfiguration.P1_X, "X");
+        config.setConfigValue(SonicConfiguration.P1_Y, "Y");
+        config.setConfigValue(SonicConfiguration.P1_Z, "Z");
+        config.setConfigValue(SonicConfiguration.P2_X, "Z");
+        config.setConfigValue(SonicConfiguration.P2_Y, "X");
+        config.setConfigValue(SonicConfiguration.P2_Z, "Y");
+        input.refreshLogicalSnapshot();
+        input.update();
+        for (int key : new int[]{GLFW_KEY_X, GLFW_KEY_Y, GLFW_KEY_Z}) {
+            input.handleKeyEvent(key, GLFW_PRESS);
+            input.refreshLogicalSnapshot();
+            int index = key - GLFW_KEY_X;
+            assertEquals(InputActionMasks.ACTION_X << index, input.logical().player1().actionPressedMask());
+            assertEquals(InputActionMasks.ACTION_X << ((index + 1) % 3), input.logical().player2().actionPressedMask());
+            input.update();
+        }
+        assertEquals("Z", ButtonPrompts.label(input, 1, ButtonPrompts.Button.X).orElseThrow());
+        assertEquals("Y", ButtonPrompts.label(input, 0, ButtonPrompts.Button.Y).orElseThrow());
+        assertEquals(InputActionMasks.ACTION_XYZ, input.logical().player1().actionHeldMask());
+        assertEquals(InputActionMasks.ACTION_XYZ, input.logical().player2().actionHeldMask());
+        input.captureKeyboardText();
+        input.refreshLogicalSnapshot();
+        assertEquals(0, input.logical().player1().actionHeldMask() | input.logical().player2().actionHeldMask());
     }
 
     @Test

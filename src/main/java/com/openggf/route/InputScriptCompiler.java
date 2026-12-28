@@ -1,6 +1,7 @@
 package com.openggf.route;
 
 import com.openggf.control.InputActionMasks;
+import com.openggf.debug.playback.RecordedInputSnapshots;
 import com.openggf.game.recording.RecordedFrameInput;
 import com.openggf.game.recording.UserRecordingWriter;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -35,8 +36,8 @@ import java.util.Objects;
  *   end
  *   repeat 2 { 1 A ; 1 - }   inline form
  * </pre>
- * Button tokens are case-insensitive: {@code U D L R A B C S} or the words
- * {@code up down left right a b c start jump} ({@code jump} is {@code A}).
+ * Button tokens are case-insensitive: {@code U D L R A B C X Y Z S} or the words
+ * {@code up down left right a b c x y z start jump} ({@code jump} is {@code A}).
  * Every frame line is a held state, exactly as BizHawk records it; a tap is a
  * one-frame press followed by a release.
  */
@@ -167,15 +168,15 @@ public final class InputScriptCompiler {
                 case "a", "jump" -> action |= InputActionMasks.ACTION_A;
                 case "b" -> action |= InputActionMasks.ACTION_B;
                 case "c" -> action |= InputActionMasks.ACTION_C;
+                case "x" -> action |= InputActionMasks.ACTION_X;
+                case "y" -> action |= InputActionMasks.ACTION_Y;
+                case "z" -> action |= InputActionMasks.ACTION_Z;
                 case "s", "start" -> start = true;
                 default -> throw new IllegalArgumentException(
                         "Line " + lineNumber + ": unknown button token '" + token + "'");
             }
         }
-        if (action != 0) {
-            input |= AbstractPlayableSprite.INPUT_JUMP;
-        }
-        return new Lane(input, action, start);
+        return new Lane(RecordedInputSnapshots.gameplayMask(input, action), action, start);
     }
 
     private static int parseCount(String text, int lineNumber, String what) {
@@ -245,7 +246,8 @@ public final class InputScriptCompiler {
         return p2Active ? p1 + "/" + describeLane(frame.p2InputMask(), frame.p2ActionMask(), frame.p2Start()) : p1;
     }
 
-    private static String describeLane(int input, int action, boolean start) {
+    /** One controller in input-script order. Branches and retimed movies use the same spelling. */
+    public static String describeLane(int input, int action, boolean start) {
         StringBuilder out = new StringBuilder();
         if ((input & AbstractPlayableSprite.INPUT_UP) != 0) out.append("U+");
         if ((input & AbstractPlayableSprite.INPUT_DOWN) != 0) out.append("D+");
@@ -254,6 +256,9 @@ public final class InputScriptCompiler {
         if ((action & InputActionMasks.ACTION_A) != 0) out.append("A+");
         if ((action & InputActionMasks.ACTION_B) != 0) out.append("B+");
         if ((action & InputActionMasks.ACTION_C) != 0) out.append("C+");
+        if ((action & InputActionMasks.ACTION_X) != 0) out.append("X+");
+        if ((action & InputActionMasks.ACTION_Y) != 0) out.append("Y+");
+        if ((action & InputActionMasks.ACTION_Z) != 0) out.append("Z+");
         if (start) out.append("S+");
         if (out.length() == 0) {
             return "-";

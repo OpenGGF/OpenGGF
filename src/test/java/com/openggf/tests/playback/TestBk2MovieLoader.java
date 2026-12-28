@@ -1,5 +1,6 @@
 package com.openggf.tests.playback;
 
+import com.openggf.control.InputActionMasks;
 import com.openggf.tests.TestTempFiles;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
@@ -74,13 +75,15 @@ public class TestBk2MovieLoader {
         Path bk2 = createBk2("""
                 [Input]
                 LogKey:|UDLRSABCXYZM|
-                |...R..A.....|
+                |...R..A.X.Z.|
                 [/Input]
                 """);
 
         Bk2Movie movie = loader.load(bk2);
         assertEquals(1, movie.getFrameCount());
         int mask = movie.getFrame(0).p1InputMask();
+        assertEquals(InputActionMasks.ACTION_X | InputActionMasks.ACTION_Z,
+                movie.getFrame(0).p1ActionMask() & InputActionMasks.ACTION_XYZ);
         assertTrue((mask & AbstractPlayableSprite.INPUT_RIGHT) != 0);
         assertTrue((mask & AbstractPlayableSprite.INPUT_JUMP) != 0);
     }
@@ -90,7 +93,7 @@ public class TestBk2MovieLoader {
         Path bk2 = createBk2("""
                 [Input]
                 LogKey:#Power|Reset|#P1 Up|P1 Down|P1 Left|P1 Right|P1 A|P1 B|P1 C|P1 Start|P1 X|P1 Y|P1 Z|P1 Mode|#P2 Up|P2 Down|P2 Left|P2 Right|P2 A|P2 B|P2 C|P2 Start|P2 X|P2 Y|P2 Z|P2 Mode|
-                |..|...R........|............|
+                |..|...R....X.Z.|.........Y.M|
                 |..|.D....C.....|............|
                 |..|U......S....|............|
                 [/Input]
@@ -102,6 +105,10 @@ public class TestBk2MovieLoader {
         int frame0 = movie.getFrame(0).p1InputMask();
         assertTrue((frame0 & AbstractPlayableSprite.INPUT_RIGHT) != 0);
         assertTrue((frame0 & AbstractPlayableSprite.INPUT_UP) == 0);
+        assertEquals(InputActionMasks.ACTION_X | InputActionMasks.ACTION_Z, movie.getFrame(0).p1ActionMask());
+        assertEquals(InputActionMasks.ACTION_Y, movie.getFrame(0).p2ActionMask());
+        assertEquals(0, movie.getFrame(0).p2InputMask());
+        assertEquals(0, frame0 & AbstractPlayableSprite.INPUT_JUMP);
 
         int frame1 = movie.getFrame(1).p1InputMask();
         assertTrue((frame1 & AbstractPlayableSprite.INPUT_DOWN) != 0);
