@@ -30,7 +30,7 @@ alone or with OpenGGF. OpenGGF itself stays under GPL-3.0-only.
 
 ## Will It Run? (Doom)
 
-The example mod `examples/will-it-run/`, also offered as a download inside the game, is a Java
+The example mod `examples/will-it-run/`, also bundled in the all-mods edition and offered as a download inside the game, is a Java
 translation of Doom's engine, made by the OpenGGF contributors in 2026 from
 [Chocolate Doom](https://github.com/chocolate-doom/chocolate-doom) 3.1.0.
 

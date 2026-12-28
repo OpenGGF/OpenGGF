@@ -9,7 +9,7 @@ You can read it without installing or enabling anything.
 
 The standard desktop download includes the **MICA and TALON**, **Time Attack**
 and **Boss Rush** examples. The other examples
-below are downloads in Discover. All five projects and the two-act
+below are downloads in Discover, or come with the all-mods build. All five projects and the two-act
 campaign are in the kit, so you can start with any one of them.
 
 ## Try a different soundtrack in Hello Scene

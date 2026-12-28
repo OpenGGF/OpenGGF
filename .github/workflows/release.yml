@@ -599,6 +599,9 @@ jobs:
   universal-jar:
     needs: test
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        edition: [standard, all-mods]
 
     steps:
       - name: Checkout code
@@ -625,11 +628,13 @@ jobs:
         run: python -m pip install Pillow==13.0.0
 
       - name: Build universal JVM jar
+        if: matrix.edition == 'standard'
         shell: bash
         run: mvn -Dmse=off verify -Puniversal-jar -Dmaven.test.skip=true -B -Dopenggf.multiplayer.channel=master
 
       - name: Assemble creator kit for a published API
         id: creator-kit
+        if: matrix.edition == 'standard'
         shell: bash
         run: |
           if grep -Fxq 'currentStatus=published' mod-api-release-policy.properties; then
@@ -648,6 +653,7 @@ jobs:
       # Empty marketplace settings make no file, and the release check then stops the release.
       - name: Collect the marketplace's mods for players without a connection
         id: offline-mods
+        if: matrix.edition == 'standard'
         shell: bash
         run: |
           settings=$(python tools/modding/marketplace/settings.py)
@@ -665,6 +671,11 @@ jobs:
           path: target/OpenGGF-mods.zip
           if-no-files-found: error
 
+      - name: Build universal JVM jar with all first-party mods
+        if: matrix.edition == 'all-mods'
+        shell: bash
+        run: mvn -Dmse=off verify -Puniversal-jar,all-builtin-mods -Dmaven.test.skip=true -B -Dopenggf.multiplayer.channel=master
+
       # Official rooms admit only a release that records one unchanged commit.
       - name: Check the recorded build identity
         shell: bash
@@ -677,6 +688,7 @@ jobs:
       - name: Smoke validate universal JVM jar
         shell: bash
         env:
+          EDITION: ${{ matrix.edition }}
           ARTIFACT_ROOT: target
           DISTRIBUTION_ROOT: target
         run: |
@@ -760,10 +772,17 @@ jobs:
           unexpected = sorted(embedded - set(listed))
           if unexpected:
               fail(f"{jar} embeds bundled jars missing from its manifest: {', '.join(unexpected)}")
+          all_mods = os.environ["EDITION"] == "all-mods"
           expected_ids = {"boss-rush", "mica-and-talon", "time-attack"}
+          if all_mods:
+              for descriptor in Path("examples").glob("*/src/main/resources/META-INF/openggf-mod.yaml"):
+                  mod_id = re.search(r"^id: (\S+)$", descriptor.read_text(encoding="utf-8"), re.MULTILINE)
+                  if not mod_id:
+                      fail(f"Could not read mod ID from {descriptor}")
+                  expected_ids.add(mod_id.group(1))
           actual_ids = set(listed.values())
           if actual_ids != expected_ids or len(listed) != len(expected_ids):
-              fail(f"{jar} bundled mod IDs differ from the release catalog: "
+              fail(f"{jar} bundled mod IDs differ from the {os.environ['EDITION']} catalog: "
                    f"missing {sorted(expected_ids - actual_ids)}, unexpected {sorted(actual_ids - expected_ids)}")
           for mod in manifest_data["mods"]:
               if mod["enabledByDefault"] != (mod["id"] in {"boss-rush", "time-attack"}):
@@ -771,7 +790,8 @@ jobs:
           print(f"Universal JVM jar carries {len(listed)} bundled mod(s): {', '.join(sorted(listed.values())) or 'none'}")
 
           distribution_root.mkdir(parents=True, exist_ok=True)
-          stable_jar = distribution_root / "OpenGGF-universal.jar"
+          stable_name = "OpenGGF-universal-all-mods.jar" if all_mods else "OpenGGF-universal.jar"
+          stable_jar = distribution_root / stable_name
           stable_jar.write_bytes(jar.read_bytes())
           # An old VM must reach the instructions before it attempts to load Engine.
           java8 = Path(os.environ["JAVA_HOME_8_X64"]) / "bin/java"
@@ -787,8 +807,8 @@ jobs:
       - name: Upload universal JVM jar
         uses: actions/upload-artifact@v7
         with:
-          name: openggf-universal-jar
-          path: target/OpenGGF-universal.jar
+          name: openggf-universal-jar${{ matrix.edition == 'all-mods' && '-all-mods' || '' }}
+          path: ${{ matrix.edition == 'all-mods' && 'target/OpenGGF-universal-all-mods.jar' || 'target/OpenGGF-universal.jar' }}
           if-no-files-found: error
           retention-days: 30
 
@@ -857,6 +877,12 @@ jobs:
         with:
           name: openggf-universal-jar
           path: artifacts/openggf-universal-jar
+
+      - name: Download universal JVM jar with all first-party mods
+        uses: actions/download-artifact@v8
+        with:
+          name: openggf-universal-jar-all-mods
+          path: artifacts/openggf-universal-jar-all-mods
 
       # The check below stops a release without this file.
       - name: Download the marketplace's mods

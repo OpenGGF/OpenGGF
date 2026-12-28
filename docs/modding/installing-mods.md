@@ -174,7 +174,8 @@ The examples in the JVM distribution appear in **Mods** with a
 the build pins their exact JAR hashes. The engine still validates each example.
 
 On desktop, the Time Attack and Boss Rush examples start enabled.
-The MICA and TALON example starts disabled. Enable it and choose **Apply**.
+The MICA and TALON example and the other mods in
+`OpenGGF-universal-all-mods.jar` start disabled. Enable one and choose **Apply**.
 Saved choices survive upgrades
 (see [trust](concepts/trust.md#first-party-bundled-mods-a-deliberate-narrowing)).
 

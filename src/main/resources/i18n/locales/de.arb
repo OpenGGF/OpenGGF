@@ -33511,10 +33511,10 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.held_keep": "Bis dahin kannst du mit deiner älteren OpenGGF-universal-all-mods.jar weiterspielen.",
+  "menu.mods.missing.held_keep": "Bis dahin kannst du mit OpenGGF-universal-all-mods.jar weiterspielen.",
   "@menu.mods.missing.held_keep": {
     "x-openggf": {
-      "sourceHash": "f17871b6779df5bac4b44fa067335c49db25c5a2a49a0a92bee1b5e6e96d2a0a",
+      "sourceHash": "5cedff3c540f4bbf2c7a1ad6a1210b7fa7f06dcd93618dd26101bcee7792d215",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

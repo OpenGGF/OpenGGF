@@ -254,15 +254,16 @@ under the matching area heading; see the
   macOS, Linux, Java and Android. Every mod there is made and signed by us,
   and the game checks it before it runs.
   - Time Attack, Boss Rush and MICA & TALON still come with every download.
-    Our other mods are now separate, on Android too, so there is no
-    `OpenGGF-universal-all-mods.jar` any more.
+    Our other mods are now separate, on Android too.
+  - `OpenGGF-universal-all-mods.jar` still has every mod inside. This is the
+    last release with that file. It can also get newer versions from Discover.
   - **To get back the mods you had switched on,** update, open **Mods** and
     choose **Get all**. Your choices, their order and your saves are kept.
   - **No connection?** Download `OpenGGF-mods.zip` from the release page on
     another device and pick it with **Import**. It has every mod in one file.
   - **Second Strike** and **Post Two Ambush** aren't in the Marketplace yet
     because they aren't finished. Discover will offer each one when it is
-    ready. Until then you can play them in your older
+    ready. Until then you can play them in
     `OpenGGF-universal-all-mods.jar`. On Android they go away with this
     update, so wait with updating if you are in the middle of one.
 - **Eggman’s Sky** now tells you which Sonic 3 & Knuckles files you need

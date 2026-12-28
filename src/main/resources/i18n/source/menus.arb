@@ -6174,9 +6174,9 @@
   "@menu.mods.missing.held_note": {
     "description": "Below the list of mods which are not in the Marketplace yet. \"Choices\" are which mods are on."
   },
-  "menu.mods.missing.held_keep": "To keep playing until then, use your older OpenGGF-universal-all-mods.jar.",
+  "menu.mods.missing.held_keep": "To keep playing until then, use OpenGGF-universal-all-mods.jar.",
   "@menu.mods.missing.held_keep": {
-    "description": "Last line on the same page, not shown on Android. OpenGGF-universal-all-mods.jar is a file name: an older download which has the mod inside."
+    "description": "Last line on the same page, not shown on Android. OpenGGF-universal-all-mods.jar is a file name: a download which has the mod inside."
   },
   "menu.mods.discover.online": "Online mods",
   "@menu.mods.discover.online": {
