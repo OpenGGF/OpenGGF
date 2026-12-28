@@ -15,11 +15,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_A;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_D;
@@ -39,7 +41,7 @@ class TestUserRecordingSession {
     Path tempDir;
 
     @Test
-    void stopByUserWritesTwoRecordedFrames() {
+    void stopByUserWritesTwoRecordedFrames() throws ReflectiveOperationException {
         RecordingWrite write = new RecordingWrite();
         UserRecordingSession session = newSession(write, frameSource());
         InputHandler input = new InputHandler();
@@ -50,19 +52,29 @@ class TestUserRecordingSession {
         input.handleKeyEvent(GLFW_KEY_SPACE, GLFW_PRESS);
         session.beforeLevelFrame(input);
         session.afterLevelFrame();
+        session.beforeLevelFrame(input);
+        assertNotNull(session.bufferedFrameInput());
         session.requestStop(UserRecordingStopReason.USER_STOPPED);
+        session.afterLevelFrame();
+        session.requestStop(UserRecordingStopReason.LEVEL_ENDED);
 
         assertFalse(session.isActive());
+        assertFrameBuffersReleased(session);
+        assertEquals(2, session.currentMovieFrame());
+        assertEquals(UserRecordingStopReason.USER_STOPPED, session.stopReason());
+        assertEquals(new UserRecordingHudState(true, "REC STOPPED", "USER_STOPPED", 2, false, false),
+                session.hudState());
         assertEquals(1, write.calls);
         assertEquals(2, write.manifest.frameCount());
         assertEquals(UserRecordingStopReason.USER_STOPPED, write.manifest.stopReason());
-        assertEquals(2, write.inputs.size());
-        assertEquals(2, write.sidecarFrames.size());
-        assertEquals(2, session.hudState().frame());
+        assertEquals(List.of(0, 1), write.inputs.stream().map(RecordedFrameInput::frame).toList());
+        assertEquals(List.of(0, 1), write.sidecarFrames.stream().map(DesyncLiteFrame::frame).toList());
+        assertThrows(UnsupportedOperationException.class, write.inputs::clear);
+        assertThrows(UnsupportedOperationException.class, write.sidecarFrames::clear);
     }
 
     @Test
-    void ioFailureDeactivatesWithRedHudState() {
+    void ioFailureDeactivatesWithRedHudState() throws ReflectiveOperationException {
         RecordingWrite write = new RecordingWrite();
         write.failure = new IOException("disk full");
         UserRecordingSession session = newSession(write, frameSource());
@@ -70,13 +82,32 @@ class TestUserRecordingSession {
         session.beforeLevelFrame(new InputHandler());
         session.afterLevelFrame();
         session.requestStop(UserRecordingStopReason.USER_STOPPED);
+        session.requestStop(UserRecordingStopReason.LEVEL_ENDED);
 
-        UserRecordingHudState hud = session.hudState();
         assertFalse(session.isActive());
-        assertTrue(hud.redWarning());
-        assertEquals(1, hud.frame());
-        assertTrue(hud.primaryText().contains("ERROR"));
-        assertTrue(hud.secondaryText().contains(UserRecordingStopReason.IO_ERROR.name()));
+        assertFrameBuffersReleased(session);
+        assertEquals(1, write.calls);
+        assertEquals(1, session.currentMovieFrame());
+        assertEquals(UserRecordingStopReason.IO_ERROR, session.stopReason());
+        assertEquals(new UserRecordingHudState(true, "REC ERROR", "IO_ERROR: disk full", 1, false, true),
+                session.hudState());
+    }
+
+    @Test
+    void rejectedSidecarReleasesFramesAndLeavesExistingMovieIntact() throws Exception {
+        Path output = tempDir.resolve("movie.bk2");
+        Files.writeString(output, "original");
+        var source = frameSource();
+        UserRecordingSession session = newSession(UserRecordingWriter::write, frame -> source.capture(frame + 1), output);
+
+        session.beforeLevelFrame(new InputHandler());
+        session.afterLevelFrame();
+        session.requestStop(UserRecordingStopReason.LEVEL_ENDED);
+
+        assertEquals("original", Files.readString(output));
+        assertEquals(UserRecordingStopReason.IO_ERROR, session.stopReason());
+        assertTrue(session.hudState().redWarning());
+        assertFrameBuffersReleased(session);
     }
 
     @Test
@@ -104,11 +135,18 @@ class TestUserRecordingSession {
         Files.writeString(output, "stale");
         UserRecordingSession session = newSession(write, frameSource(), output);
 
+        session.beforeLevelFrame(new InputHandler());
         session.requestStop(UserRecordingStopReason.ABORTED_BEFORE_GAMEPLAY);
 
         assertFalse(Files.exists(output));
         assertEquals(0, write.calls);
         assertFalse(session.isActive());
+        assertFrameBuffersReleased(session);
+        assertEquals(new UserRecordingHudState(true, "REC STOPPED", "ABORTED_BEFORE_GAMEPLAY", 0, false, false),
+                session.hudState());
+        Files.writeString(output, "replacement");
+        session.requestStop(UserRecordingStopReason.ABORTED_BEFORE_GAMEPLAY);
+        assertEquals("replacement", Files.readString(output));
     }
 
     @Test
@@ -155,12 +193,24 @@ class TestUserRecordingSession {
         assertFalse(state.amberWarning());
     }
 
-    private UserRecordingSession newSession(RecordingWrite write, UserRecordingSession.SidecarSnapshotSource source) {
+    private static void assertFrameBuffersReleased(UserRecordingSession session) throws ReflectiveOperationException {
+        assertNull(session.bufferedFrameInput());
+        assertNull(session.bufferedDesyncFrame());
+        // Check ownership directly so a clear() that retains both backing arrays cannot pass.
+        for (String name : List.of("bufferedInputs", "bufferedSidecarFrames")) {
+            var field = UserRecordingSession.class.getDeclaredField(name);
+            field.setAccessible(true);
+            assertNull(field.get(session), name);
+        }
+    }
+
+    private UserRecordingSession newSession(UserRecordingSession.RecordingFileWriter write,
+            UserRecordingSession.SidecarSnapshotSource source) {
         return newSession(write, source, tempDir.resolve("movie.bk2"));
     }
 
-    private UserRecordingSession newSession(RecordingWrite write, UserRecordingSession.SidecarSnapshotSource source,
-            Path output) {
+    private UserRecordingSession newSession(UserRecordingSession.RecordingFileWriter write,
+            UserRecordingSession.SidecarSnapshotSource source, Path output) {
         return new UserRecordingSession(
                 launchContext(),
                 output,
@@ -209,8 +259,8 @@ class TestUserRecordingSession {
                 List<DesyncLiteFrame> sidecarFrames) throws IOException {
             calls++;
             this.manifest = manifest;
-            this.inputs = new ArrayList<>(inputs);
-            this.sidecarFrames = new ArrayList<>(sidecarFrames);
+            this.inputs = inputs;
+            this.sidecarFrames = sidecarFrames;
             if (failure != null) {
                 throw failure;
             }
