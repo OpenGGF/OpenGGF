@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.objects;
 
 import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.LevelDebugPlacement;
+import com.openggf.game.PhysicsProfile;
 import com.openggf.game.sonic2.Sonic2ObjectArt;
 import com.openggf.level.objects.ObjectVisualFacing;
 
@@ -857,9 +858,11 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             teamPlayer.setYSpeed((short) 0);
             teamPlayer.setGSpeed((short) 0);
         });
-        // ObjB2_Move_Leader_edge (docs/kis2disasm/s2.asm:82354-82364)
-        // writes max, acceleration and deceleration, even with Super active.
-        if (wfzTornadoUsesKnucklesExit) {
+        // ObjB2_Move_Leader_edge (s2.asm:79131-79140, docs/kis2disasm/s2.asm:82354-82364)
+        // resets horizontal movement even when Super. Borrowed moves bypass Sonic 2's
+        // speed words, so apply the same values to their profile, keeping the high jump.
+        if (wfzTornadoUsesKnucklesExit
+                || (player.isSuperSonic() && CrossGameFeatureInternalAccess.movesFor(player) != null)) {
             var profile = player.getPhysicsProfile();
             if (profile != null) {
                 player.applyExternalPhysicsProfile(profile.toBuilder()
@@ -895,7 +898,13 @@ public class TornadoObjectInstance extends AbstractObjectInstance
                 ? KNUCKLES_WFZ_PREPARE_TO_JUMP_FRAMES : WFZ_PREPARE_TO_JUMP_FRAMES;
         if (scriptTimer == prepareFrames) {
             routineSecondary = 8;
-            jumpTimer = player.isSuperSonic() ? WFZ_JUMP_TIMER_SUPER : WFZ_JUMP_TIMER_NORMAL;
+            // ObjB2_Prepare_to_jump (s2.asm:79164-79167) shortens Right for Sonic's
+            // higher Super jump. Borrowed Super Tails still has his ordinary jump.
+            // KiS2 has its own approach timing and tests the Super flag directly.
+            boolean shortPress = player.isSuperSonic() && (wfzTornadoUsesKnucklesExit
+                    || CrossGameFeatureInternalAccess.movesFor(player) == null
+                    || player.getJump() >= PhysicsProfile.SONIC_2_SUPER_SONIC.jump());
+            jumpTimer = shortPress ? WFZ_JUMP_TIMER_SUPER : WFZ_JUMP_TIMER_NORMAL;
             // ObjB2_Prepare_to_jump (s2.asm:79167-79175) publishes A for the next player step.
             applyTeamScriptInput(player, INPUT_JUMP, true);
         }

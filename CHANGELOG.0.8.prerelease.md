@@ -11,6 +11,14 @@ under the matching area heading; see the
   against a monitor keeps Sonic curled up and releasing it breaks the monitor.
   Thanks to Wafi.
 
+- **Sonic 1 and Sonic 2 saves** now show CLEAR when you finish the game.
+  Open the slot again to choose a zone. If your save is already on Final
+  Zone or Death Egg, beat the boss there to earn the clear.
+- **Super Sonic and Super Tails** now land on the plane at the end of
+  Wing Fortress with Sonic 3 & Knuckles moves. In Sonic 2’s seven-emerald
+  ending, Super Sonic flies alongside the plane instead of standing in
+  mid-air. Thanks to MILES for reporting all three problems.
+
 - **Hub music** now loops the Special Stage in Sonic 1, Options in Sonic 2,
   Data Select in Sonic 3 & Knuckles and D.A. Garden in Sonic CD. Data Select
   follows your soundtrack choice in Game Setup.
@@ -287,6 +295,9 @@ under the matching area heading; see the
   This cuts file operations without changing the samples or their timing.
 - **Bundled mods** keep their own classes and resources when two project
   folders share a name.
+- **Gameplay capture and Boss Rush diagnostics** spend less time compressing
+  PNG frames. The pixels stay the same and the files can be slightly larger.
+  Requested stills use the final picture already saved for that frame.
 - **The PowerShell character sample** writes the runner image inside the
   copied project even after you change folders with `Set-Location`. Both
   sample scripts refuse an existing output folder to protect your edits.

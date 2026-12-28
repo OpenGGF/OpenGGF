@@ -34,6 +34,13 @@ public final class NativeLevelExitInternalAccess {
         }
     }
 
+    /** Only a campaign's final boss exit earns a clear. Loading the last act or credits does not. */
+    public static void markCampaignClear(ObjectServices services) {
+        var world = services.worldSession();
+        var save = world == null ? null : world.getSaveSessionContext();
+        if (save != null && save.activeSlot().isPresent()) save.markClear();
+    }
+
     /** Saves the slot at the destination a native object's exit names itself. */
     public static void saveNamedLevelAdvance(ObjectServices services, int zone, int act) {
         com.openggf.game.save.SessionSaveRequests.atLevelExit(zone, act,
