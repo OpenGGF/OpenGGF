@@ -124,6 +124,8 @@ under the matching area heading; see the
   and reacts to yellow spheres under manual control.
 - **Glowing Spheres** magnets wait the full 30 frames before grabbing
   you again. Triangle bumpers give you back your midair move.
+- **Saving long recordings** uses less memory. Stopping a recording could
+  previously run the game out of memory while it built the BK2 file.
 - **Pausing a game** now hides its overlays on the main menu. Chaos Mode
   banners no longer cover the menu buttons.
 - **BK2 recordings** load faster, especially long recordings with a
