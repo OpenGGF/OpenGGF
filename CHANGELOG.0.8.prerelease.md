@@ -19,7 +19,8 @@ under the matching area heading; see the
 - **Aquatic Ruin** now shows the bushes Sonic and his teammates run
   behind. Parts of the team could disappear into bare brickwork, and
   the same bushes kept repeating along the level. The leaves also keep
-  their place after a checkpoint or rewind. Thanks to MILES for the report.
+  their place after a checkpoint or rewind and as you enter Aquatic Ruin
+  in Boss Rush. Thanks to MILES for the report.
 
 - **Sonic 2** shows Eggman in the Oil Ocean submarine again and changes
   his expression as he escapes Emerald Hill. Casino Night bumpers and
