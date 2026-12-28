@@ -37,7 +37,7 @@ For manual tests on Xvfb or a nested desktop, set `OPENGGF_DISCORD_PRESENCE=off`
 
 ### Focused Maven commands (pass-through)
 
-Any non-preset invocation passes straight through to `mvn` with `-Dmse=off`,
+Raw Maven arguments pass through to `mvn` with `-Dmse=off`,
 `-Dopenggf.headless.gl=surfaceless-egl`, and verified ROM/CHD discovery:
 
 ```bash
@@ -178,7 +178,24 @@ python3 -m unittest discover -s tools/i18n -p "test_*.py"
 
 For one revision, profile, media set and JVM configuration, give Surefire the
 related selectors together. This pays for one queue admission, Maven startup
-and compile. Check the names and skips in the result.
+and compile. For whole classes in the default profile that should all run
+without skips, put wrapper options first and end with `--batch` and the
+class names.
+
+```bash
+python3 tools/testing/maven_queue.py --no-roms --batch TestCollisionLogic TestSonic3kDecodingUtils
+```
+
+Surefire can report success when only one name in a list matched. The
+[batch worker](focused_batch.py) checks a fresh directory under
+`target/focused-reports/` after Maven exits. Trust the wrapper exit status.
+A missing or ambiguous class, a skipped case or a test failure fails the
+batch. A class name may include its package. Exact duplicates run once.
+Check the printed report directory for the individual results.
+
+For methods, patterns, custom profiles or expected skips, use Maven's
+`-Dtest` and check the reported names and skips yourself. For example, this
+runs the same two classes without the extra checks.
 
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestCollisionLogic,TestSonic3kDecodingUtils" test

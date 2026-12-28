@@ -14,6 +14,7 @@ Usage:
   python3 tools/testing/maven_queue.py --suite segment s3k/runs/.../hcz
   python3 tools/testing/maven_queue.py --suite i18n [--base origin/develop]
   python3 tools/testing/maven_queue.py --suite all [--forks 2]
+  python3 tools/testing/maven_queue.py [--no-roms] --batch TestFoo TestBar
   python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestFoo test
 """
 
@@ -281,6 +282,19 @@ def parse_wrapper_args(argv):
             opts['segment'] = argv[i + 1]
             i += 2
             continue
+        if arg == '--batch':
+            # The remaining arguments are literal classes under one test
+            # configuration. Leave arbitrary Maven selectors to pass-through.
+            names = list(dict.fromkeys(argv[i + 1:]))
+            if not names or not all(part.isidentifier() for name in names for part in name.split('.')):
+                raise SystemExit('--batch needs test class names as separate arguments after all options')
+            if (opts['suite'] is not None or opts['segment'] is not None or opts['filter'] is not None
+                    or opts['fill_missing'] or any(not arg.startswith('-Dopenggf.test.tmpdir=')
+                                                   and arg != '-Dmse=off' for arg in mvn_args)):
+                raise SystemExit('--batch runs the default profile. Use raw Maven arguments separately.')
+            opts['batch'] = True
+            mvn_args.extend(['-B', '-Dtest=' + ','.join(names), 'test'])
+            break
         if arg == '--fill-missing':
             opts['fill_missing'] = True
             i += 1
@@ -350,6 +364,10 @@ def build_suite_steps(opts, extra_mvn_args, rom_flags):
         cmd.extend(extra_mvn_args)
         if is_test_invocation(extra_mvn_args):
             cmd.extend(rom_flags)
+        if opts.get('batch'):
+            # Allocate the report directory after admission. Retrying a
+            # detached ticket must send the same command to the scheduler.
+            return [[sys.executable, '-B', str(SCRIPT_DIR / 'focused_batch.py'), *cmd]]
         return [cmd]
 
     if suite == 'main':
