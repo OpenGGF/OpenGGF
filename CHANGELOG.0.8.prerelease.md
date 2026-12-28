@@ -6,6 +6,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Wing Fortress in Sonic 2** can be finished with Tails using his Sonic 3
+  & Knuckles moves. He could start flying during the automatic jump, miss
+  the plane and fall to his death. Thanks to MILES for the video.
+
 - **Heroes mode in Sonic 2** now shows the leader on the lives counter,
   signpost, act results and Continue icons. Knuckles stays on the sign when
   the results appear, even with sprite limits on. If you take Tails into Sky
@@ -14,7 +18,8 @@ under the matching area heading; see the
 
 - **Sky Chase and Wing Fortress** now show the pilot’s full animation in
   Sonic 2. Only the tips of Sonic’s ears and quills showed when Tails rode
-  on the wing, and Tails sat motionless when he flew the plane.
+  on the wing, and Tails sat motionless when he flew the plane. Borrowing
+  Sonic from Sonic CD no longer crashes the game when Tails pilots.
 
 - **Aquatic Ruin** now shows the bushes Sonic and his teammates run
   behind. Parts of the team could disappear into bare brickwork, and
