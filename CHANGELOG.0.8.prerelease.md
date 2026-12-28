@@ -290,6 +290,9 @@ under the matching area heading; see the
   A failed write leaves the original in place.
 - **Git hooks on Linux and macOS** read changed files in batches when
   checking file sizes, local paths and changes to the Mod API.
+- **Trace replay** reads each predecessor’s object, phase and ring events in
+  one pass. Repeated segment checks reuse summaries while the recorded data
+  stays the same.
 - **Flying Battery captures** protect accepted images and receipts. You can
   retry a rejected capture in the same folder. The previous rejection goes
   into a `rejected` subfolder beside the new receipt.
