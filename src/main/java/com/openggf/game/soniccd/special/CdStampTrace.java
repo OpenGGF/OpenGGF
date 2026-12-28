@@ -72,7 +72,7 @@ public final class CdStampTrace {
 
     State capture() { return new State(words); }
     void restore(State s) {
-        System.arraycopy(s.words(), 0, words, 0, words.length);
+        System.arraycopy(s.words, 0, words, 0, words.length);
     }
     record State(int[] words) {
         State {

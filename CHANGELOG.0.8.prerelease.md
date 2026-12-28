@@ -154,7 +154,8 @@ under the matching area heading; see the
 - **Sonic CD’s animated logo** uses less CPU the first time each frame
   appears on the games shelf.
 - **Sonic CD special stages** offer another time UFO if the clock drops
-  below 20 seconds again after you break the first one.
+  below 20 seconds again after you break the first one. Keeping a minute
+  of rewind history uses less memory, especially in widescreen.
 - **Blue Spheres** lets a second player hold Jump without making Tails
   jump again on landing. Tails follows Sonic's jumps at the right time
   and reacts to yellow spheres under manual control.
