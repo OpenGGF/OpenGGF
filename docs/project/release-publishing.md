@@ -26,9 +26,10 @@ publish job from running. A manual dispatch is not a way to publish.
 
 Source and universal-JAR builds use JDK 25. Native packaging uses checksum-pinned GraalVM Community
 25.4.4.1.1+1.1 for Windows x64, Linux x64, and macOS Apple Silicon; Intel macOS uses the JVM
-distribution. On the free `macos-15` runner, the compiler uses a 5.5 GiB heap
-and compact object headers to keep the full mod contract. Its compile step
-has a 150-minute limit. If the macOS job fails or GitHub cancels it before a runner
+distribution. On the free `macos-15` runner the compiler uses
+[its own memory settings](../../tools/native-image/README.md#the-free-mac-runner)
+and takes 45 to 60 minutes, with a 90-minute limit. The full mod contract stays.
+If the macOS job fails or GitHub cancels it before a runner
 is available, the other packages can still ship. Check the release for
 `OpenGGF-macos.zip` before announcing it.
 Windows, Linux and both universal JARs remain required. The compiler settings
@@ -286,7 +287,7 @@ runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 While the [marketplace settings](../../src/main/resources/META-INF/openggf/marketplace.properties) are filled in,
 the release also carries `OpenGGF-mods.zip`: every mod the marketplace offers, in one signed file for players
 without a connection. The workflow downloads it from the live marketplace, and `release_artifacts.py` stops a
-release that lacks it or misses a mod.
+release that lacks it, misses a mod or has one which `mods.json` holds back.
 
 The release workflow also builds `OpenGGF-universal-all-mods.jar` with
 `-Puniversal-jar,all-builtin-mods`. That profile lists Time Attack, Boss Rush and the top-level
@@ -373,15 +374,18 @@ the ZIP for the same version.
 
 Check the event, ref, SHA and dependency results. Publication requires a
 non-deletion push to `master` and successful `policy`, `test`, `build` (Windows
-and Linux) and `universal-jar` (both editions) jobs. The separate
-`build-macos` job may fail or be cancelled. Cancelling the workflow or skipping
-any required job or the Mac job blocks publication. The publisher downloads
+and Linux) and `universal-jar` (both editions) jobs. The publish job waits for
+`build-macos` to end, but no result from it blocks publication. Cancelling the
+whole run or skipping a required job does. The publisher downloads
 the Mac ZIP only by the artifact ID from a successful Mac build. A skipped or
 failed download leaves the ZIP out of the release.
 A tag lookup must confirm absence with exit code 2. Investigate any transport
 failure and check for a partial release before retrying.
 
 If GitHub cancels `build-macos` before checkout, check the job annotations.
+The page shows "cancelled", but inside the workflow the result is `abandoned`.
+Don't list accepted Mac results in the publish condition: that skipped the
+release job in runs 51751714145 and 52108738875.
 When no runner was assigned and GitHub reports a capacity shortage, increasing
 the compiler timeout cannot fix the queue delay. If the release already exists,
 follow the [manual Mac procedure](#manual-macos-package). For an unpublished

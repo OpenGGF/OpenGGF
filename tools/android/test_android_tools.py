@@ -878,10 +878,53 @@ class PortabilityTest(unittest.TestCase):
             jar = work / "shaders.jar"
             with ZipFile(jar, "w") as archive:
                 archive.writestr("assets/shaders/good.vert", "#version 410 core\nvoid main(){gl_Position=vec4(0);}")
-                archive.writestr("shaders/bad.frag", "uniform sampler1D palette;\nvoid main(){}")
+                archive.writestr("assets/shaders/sub/bad.frag", "uniform sampler1D palette;\nvoid main(){}")
+                archive.writestr("shaders/bad.frag", "void main(){unknown();}")
+                archive.writestr("shaders/good.frag", "void main(){}")
             failures = shader_failures(jar, work)
-            self.assertEqual(len(failures), 1)
-            self.assertIn("shader shaders/bad.frag", next(iter(failures)))
+            self.assertEqual([key.split()[1] for key in failures], ["shaders/sub/bad.frag", "shaders/bad.frag"])
+            self.assertTrue(all("ERROR:" in diagnostic for diagnostic in failures.values()))
+
+    @unittest.skipUnless(shutil.which("glslangValidator"), "glslangValidator unavailable")
+    def test_independent_shaders_and_last_partial_batch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            jar = work / "shaders.jar"
+            with ZipFile(jar, "w") as archive:
+                for i in range(64):
+                    archive.writestr(f"shaders/{i}/same.glsl", "void main(){gl_Position=vec4(0);}")
+                archive.writestr("shaders/last.frag", "void main(){unknown();}")
+            failures = shader_failures(jar, work)
+            self.assertEqual([key.split()[1] for key in failures], ["shaders/last.frag"])
+
+    @unittest.skipUnless(os.name == "posix" and shutil.which("glslangValidator"), "Requires POSIX glslangValidator")
+    def test_shader_batch_finds_compiler_on_relative_path(self):
+        compiler = Path(shutil.which("glslangValidator")).absolute()
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, PATH="."):
+            root = Path(directory).resolve()
+            (root / "glslangValidator").symlink_to(compiler)
+            work = root / "output"
+            work.mkdir()
+            jar = work / "shaders.jar"
+            with ZipFile(jar, "w") as archive:
+                archive.writestr("shaders/ok.frag", "void main(){}")
+            previous = Path.cwd()
+            try:
+                os.chdir(root)
+                self.assertEqual({}, shader_failures(jar, work))
+            finally:
+                os.chdir(previous)
+
+    def test_shader_batch_failure_without_reproducible_error_is_fatal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            jar = work / "shaders.jar"
+            with ZipFile(jar, "w") as archive:
+                archive.writestr("shaders/ok.frag", "void main(){}")
+            results = [subprocess.CompletedProcess([], 1, "batch aborted"), subprocess.CompletedProcess([], 0)]
+            with patch.object(subprocess, "run", side_effect=results):
+                with self.assertRaisesRegex(RuntimeError, "batch aborted"):
+                    shader_failures(jar, work)
 
     @unittest.skipUnless(shutil.which("glslangValidator"), "glslangValidator unavailable")
     def test_apk_mode_checks_shaders_without_engine_jar(self):

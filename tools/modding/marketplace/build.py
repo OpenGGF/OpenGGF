@@ -45,15 +45,18 @@ from package_mod_dex import package_mod  # noqa: E402
 
 
 def settings():
-    """mods.json with the reasons Android already records for the mods it leaves out."""
+    """The mods to offer: mods.json without those held back, and with Android's reasons for the mods it leaves out."""
     data = json.loads((HERE / "mods.json").read_text(encoding="utf-8"))
     projects = [project for project in all_mods_projects() if project not in data["builtIn"]]
     ids = {project: mod_id(project) for project in projects}
     if sorted(ids.values()) != sorted(data["mods"]):
         raise SystemExit("mods.json and the pom's all-builtin-mods list name different mods: "
                          + ", ".join(sorted(set(ids.values()) ^ set(data["mods"]))))
+    data["heldBack"] = {name: mod["heldBack"] for name, mod in data["mods"].items() if "heldBack" in mod}
+    projects = [project for project in projects if ids[project] not in data["heldBack"]]
+    data["mods"] = {name: mod for name, mod in data["mods"].items() if name not in data["heldBack"]}
     for project, reason in excluded_projects().items():
-        if project in ids:
+        if project in projects:
             data["mods"][ids[project]].setdefault("unavailable", {}).setdefault("android", reason)
     data["builtIn"] = [mod_id(project) for project in data["builtIn"]]
     return projects, data

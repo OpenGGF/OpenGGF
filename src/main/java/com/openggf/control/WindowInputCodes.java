@@ -7,6 +7,11 @@ final class WindowInputCodes {
     static final int MOUSE_BUTTON_LEFT = 0;
     static final int MOUSE_BUTTON_RIGHT = 1;
 
+    static final int KEY_L = 'L';
+    static final int KEY_TAB = 258;
+
+    static final int GAMEPAD_BUTTON_RIGHT_BUMPER = 5;
+    static final int GAMEPAD_BUTTON_BACK = 6;
     static final int GAMEPAD_BUTTON_X = 2;
     static final int GAMEPAD_BUTTON_START = 7;
     static final int GAMEPAD_BUTTON_DPAD_UP = 11;

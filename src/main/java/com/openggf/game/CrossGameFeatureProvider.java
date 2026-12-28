@@ -752,6 +752,10 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         return art.nameFont(romManager().getSecondaryRom(donorGameId.code()));
     }
 
+    boolean hasLifeArt() {
+        return donorProvider instanceof com.openggf.game.internal.DonorLifeArt;
+    }
+
     com.openggf.level.Pattern[] loadLifeArt(String character) throws IOException {
         if (!(donorProvider instanceof com.openggf.game.internal.DonorLifeArt art))
             throw new IOException("Donor does not supply a life icon");

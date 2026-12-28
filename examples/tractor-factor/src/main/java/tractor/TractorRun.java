@@ -23,6 +23,7 @@ final class TractorRun implements RunHost {
     private int odometer;
     private int side;
     private PlayerPose player;
+    private boolean iceCapIntro;
 
     TractorRun(Tractor tractor, boolean manual, BarnBand band) {
         this.tractor = tractor;
@@ -34,6 +35,8 @@ final class TractorRun implements RunHost {
         garage = new Garage(manual, handle.playerRings());
         scrap.reset();
         player = null;
+        var spec = start.spec();
+        iceCapIntro = Route.Game.THREE.code.equals(spec.gameId()) && spec.zone() == 5 && spec.act() == 0;
         retrying = false;
         odometer = 0;
         side = 1;
@@ -41,7 +44,7 @@ final class TractorRun implements RunHost {
         skipping = false;
         suppressJump = false;
         handle.setSignpostFace(FinishSign.portrait(start.spec().gameId()));
-        present(handle.playerMotion(), 0, false);
+        present(handle.playerMotion(), 0, false, null);
     }
 
     void retry() {
@@ -78,6 +81,7 @@ final class TractorRun implements RunHost {
 
     @Override public void afterStep(RunStep step) {
         scrap.step();
+        var previous = player;
         player = step.player();
         var motion = handle.playerMotion();
         if (!step.playerDead()) {
@@ -91,13 +95,16 @@ final class TractorRun implements RunHost {
                 side = view != null && player.centreX() - view.left() > view.width() * 2 / 3 ? -1 : 1;
             }
         }
-        present(motion, (int) step.ordinal() + 1, step.playerDead());
+        present(motion, (int) step.ordinal() + 1, step.playerDead(), previous);
     }
 
-    private void present(RunHandle.PlayerMotion motion, int tick, boolean wrecked) {
+    private void present(RunHandle.PlayerMotion motion, int tick, boolean wrecked, PlayerPose previous) {
         int speed = motion.airborne() ? motion.xSpeed() : motion.groundSpeed();
         odometer += motion.facingLeft() ? -speed : speed;
-        handle.setPlayerSprite(tractor.drive(garage, motion, tick, odometer >> 8,
+        var bend = iceCapIntro && motion.objectDriven() && previous != null && player.mappingFrame() == 0
+                ? Tractor.Bend.downhill(player.centreX() - previous.centreX(), player.centreY() - previous.centreY())
+                : Tractor.Bend.NORMAL;
+        handle.setPlayerSprite(tractor.drive(garage, motion, tick, odometer >> 8, bend,
                 wrecked || player != null && player.hurt()));
     }
 

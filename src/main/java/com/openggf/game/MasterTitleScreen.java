@@ -9,6 +9,7 @@ import com.openggf.TraceSessionLauncher;
 import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
+import com.openggf.control.HubMenuInput;
 import com.openggf.control.TouchMenuPointer;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -136,7 +137,7 @@ public class MasterTitleScreen {
     }
 
     static String localizedDisplayName(MasterTitleEntry entry) {
-        if (entry instanceof MasterTitleEntry.Suspended suspended) return localizedDisplayName(suspended.game());
+        if (entry instanceof MasterTitleEntry.Suspended suspended) return localizedDisplayName(suspended.labelSource());
         if (entry instanceof MasterTitleEntry.Stock stock) return stock.game().localizedDisplayName();
         if (entry instanceof MasterTitleEntry.Hosted hosted && hosted.game() == GameId.SCD) {
             return UiMessages.text("settings.value.scd");
@@ -145,7 +146,7 @@ public class MasterTitleScreen {
     }
 
     static String localizedMenuLabel(MasterTitleEntry entry) {
-        if (entry instanceof MasterTitleEntry.Suspended suspended) return localizedMenuLabel(suspended.game());
+        if (entry instanceof MasterTitleEntry.Suspended suspended) return localizedMenuLabel(suspended.labelSource());
         if (entry instanceof MasterTitleEntry.Stock stock) return stock.game().localizedMenuLabel();
         if (entry instanceof MasterTitleEntry.Hosted hosted && hosted.game() == GameId.SCD) {
             return UiMessages.text("settings.value.scd");
@@ -249,6 +250,7 @@ public class MasterTitleScreen {
     private int cloudLargeWidth, cloudLargeHeight;
     private int cloudSmallTextureId;
     private int cloudSmallWidth, cloudSmallHeight;
+    private final Map<String, RomPreviewState> modPreviews = new java.util.HashMap<>();
     private final Map<GameEntry, RomPreviewState> romPreviews = new EnumMap<>(GameEntry.class);
     private int previewAnimationFrame = 0;
 
@@ -256,6 +258,24 @@ public class MasterTitleScreen {
     private final SonicConfigurationService configService;
     private final LaunchProfileStore launchProfileStore;
     private final HubProgressStore hubProgress;
+    private final TitleGameLibrary library;
+    private boolean libraryOpen;
+    @FunctionalInterface
+    public interface ModCoverProvider {
+        Image load(String owner) throws IOException;
+    }
+
+    private ModCoverProvider modCovers = owner -> null;
+
+    public void setModCoverProvider(ModCoverProvider covers) {
+        modCovers = Objects.requireNonNull(covers);
+    }
+
+    private java.util.function.Consumer<String> modTitleOpener = this::showModLaunchError;
+
+    public void setModTitleOpener(java.util.function.Consumer<String> opener) {
+        modTitleOpener = Objects.requireNonNull(opener);
+    }
     private com.openggf.game.launch.GameSupportNotices supportNotices;
     /** Please-note dialog asked before starting a game whose support is unfinished, and its game. */
     private GameSupportNoticeDialog supportNotice;
@@ -272,6 +292,10 @@ public class MasterTitleScreen {
     private float[] currentProjection;
     private boolean toolsOpen;
     private ReportPage reportPage;
+    /** The one-time speed step, opened by itself on the first start or from Advanced. */
+    private SpeedSetupPage speedPage;
+    private java.util.function.Supplier<com.openggf.platform.SpeedSetup> speedSetup =
+            com.openggf.platform.SpeedSetup::offered;
     private Runnable editorProjectsOpenHandler;
     Runnable contentImportOpenHandler;
 
@@ -390,7 +414,9 @@ public class MasterTitleScreen {
         this.launchProfileStore = Objects.requireNonNull(launchProfileStore, "launchProfileStore");
         this.hubProgress = new HubProgressStore(configService);
         this.supportNotices = new com.openggf.game.launch.GameSupportNotices(configService);
-        this.entries = List.copyOf(Objects.requireNonNull(entries, "entries"));
+        this.library = new TitleGameLibrary(configService);
+        library.catalog(Objects.requireNonNull(entries, "entries"));
+        this.entries = library.shelf();
         this.audioSink = Objects.requireNonNull(audioSink, "audioSink");
         this.selectedIndex = rememberedSelectionIndex(this.entries);
         for (GameEntry game : GameEntry.values()) stockAvailability.put(game, false);
@@ -470,7 +496,7 @@ public class MasterTitleScreen {
         pointer = readPointer(inputHandler);
         frameCounter++;
         if (hubMusic != null) hubMusic.update(getSelectedGameId(), settingsScreen != null || helpOpen || toolsOpen
-                || romLocator != null || onboarding != null || setupGuide != null || licences != null || quitPrompt || endPrompt || supportNotice != null
+                || romLocator != null || onboarding != null || speedPage != null || setupGuide != null || licences != null || quitPrompt || endPrompt || supportNotice != null
                 || state != State.ACTIVE);
         finishHostedPreviews();
         advancePreviewAnimationFrame();
@@ -554,6 +580,7 @@ public class MasterTitleScreen {
             childInputPending = false;
         }
         if (catalogLoad != null) { updateCatalogLoad(); return; }
+        if (speedPage != null) { updateSpeedPage(); return; }
         if (setupGuide != null) { updateSetupGuide(inputHandler); return; }
         if (licences != null) {
             if (licences.update(inputHandler)) { licences = null; childInputPending = true; }
@@ -702,6 +729,9 @@ public class MasterTitleScreen {
             return;
         }
 
+        if (libraryOpen) { updateGameLibrary(inputHandler); return; }
+        if (library.hasMods() && HubMenuInput.library(inputHandler)) { openGameLibrary(); return; }
+
         boolean helpShortcut = MenuInput.details(inputHandler);
         boolean openHelp = helpShortcut && !helpShortcutHeld;
         helpShortcutHeld = helpShortcut;
@@ -840,6 +870,13 @@ public class MasterTitleScreen {
      * opened, so one run never opens two such pages on its own). Hubs without a session keep the old rule.
      */
     private void openStartupChild() {
+        var speed = hasSuspendedGame() ? null : speedSetup.get();
+        if (speed != null && speed.askNow()) {
+            // The guide or Add your games follows once this is answered.
+            speedPage = new SpeedSetupPage(speed);
+            childInputPending = true;
+            return;
+        }
         // A hub that holds a paused game was opened from play (a direct boot, then the hub): never set up over it.
         if (setupGuideSession != null && !hasSuspendedGame() && setupGuideSession.claimAutomaticOpen(configService))
             openSetupGuide(false);
@@ -850,6 +887,9 @@ public class MasterTitleScreen {
     }
 
     void openStartupChildForTest() { openStartupChild(); }
+    void setSpeedSetupForTest(com.openggf.platform.SpeedSetup setup) { speedSetup = () -> setup; }
+    SpeedSetupPage speedPageForTest() { return speedPage; }
+    List<String> toolLabelsForTest() { return toolActions().stream().map(ToolAction::label).toList(); }
     MenuSetupGuide setupGuideForTest() { return setupGuide; }
     boolean onboardingOpenForTest() { return onboarding != null; }
     List<String> extrasRowsForTest() { return extrasRows(); }
@@ -899,13 +939,16 @@ public class MasterTitleScreen {
 
     private void openTitleEntry(int index) {
         if (askToEndSuspended(UiMessages.text("hub.ui.opening_extras_ends_it"), () -> openTitleEntry(index))) return;
-        List<String> games = entries.stream()
+        playConfirmSound();
+        titleEntryOpener.accept(availableStockGames(), index);
+    }
+
+    public List<String> availableStockGames() {
+        return entries.stream()
                 .filter(entry -> entry instanceof MasterTitleEntry.Stock || entry instanceof MasterTitleEntry.Hosted)
                 .filter(this::isEntryAvailable)
                 .map(MasterTitleEntry::gameId)
                 .toList();
-        playConfirmSound();
-        titleEntryOpener.accept(games, index);
     }
 
     private void updateExtrasChooser() {
@@ -1004,6 +1047,7 @@ public class MasterTitleScreen {
         Rect help = helpHintBounds();
         if (pointer.click() && help != null && help.contains(pointer)
                 && !InputHandlerInternalAccess.touchPresentation(menuInput)) {
+            if (library.hasMods()) { openGameLibrary(); return true; }
             helpOpen = true; childInputPending = true; playConfirmSound(); return true;
         }
         if (pointer.backClick()) {
@@ -1336,6 +1380,35 @@ public class MasterTitleScreen {
         childInputPending = true;
     }
 
+    private void updateSpeedPage() {
+        boolean done = false;
+        if (navigation.back() || backClicked()) {
+            done = speedPage.back();
+            playCancelSound();
+        } else {
+            if (navigation.up()) speedPage.move(-1);
+            if (navigation.down()) speedPage.move(1);
+            boolean choose = navigation.accept();
+            int width = speedPage.rowWidth(viewportWidth);
+            for (int i = 0; pointer != null && i < speedPage.rows(); i++) {
+                if (pointer.over((viewportWidth - width) / 2, speedPage.top() + i * SpeedSetupPage.ROW, width,
+                        SpeedSetupPage.BUTTON) && (pointer.moved() || pointer.click())) {
+                    speedPage.select(i);
+                    choose |= pointer.click();
+                }
+            }
+            if (choose) {
+                done = speedPage.choose();
+                playConfirmSound();
+            }
+        }
+        if (!done) return;
+        speedPage = null;
+        childInputPending = true;
+        // Opened from Advanced, the page returns there.
+        if (!toolsOpen) openStartupChild();
+    }
+
     private void updateTools() {
         if (reportPage != null) {
             if (navigation.back() || backClicked()) {
@@ -1407,6 +1480,14 @@ public class MasterTitleScreen {
         actions.add(new ToolAction(UiMessages.text("hub.ui.controls_help"), UiMessages.text(
                 InputHandlerInternalAccess.touchPresentation(menuInput) ? "touch.help.summary" : "hub.ui.how_the_menus_and_shortcuts_work"),
                 MenuChrome.Icon.INFO, () -> helpOpen = true));
+        var speed = speedSetup.get();
+        // This closes the app, so a paused game is ended first.
+        if (speed != null) actions.add(endingSuspendedFirst(new ToolAction(UiMessages.text("speed.title"),
+                UiMessages.text("speed.note"), MenuChrome.Icon.PLAY, () -> {
+                    toolsOpen = true;
+                    speedPage = new SpeedSetupPage(speed);
+                    childInputPending = true;
+                })));
         var host = com.openggf.platform.PerformanceReport.host();
         if (host != null) actions.add(new ToolAction(UiMessages.text("performance.title"),
                 UiMessages.text("performance.note"), MenuChrome.Icon.INFO, () -> {
@@ -1463,8 +1544,13 @@ public class MasterTitleScreen {
 
     private boolean missingTeamMedia(MasterTitleEntry entry) {
         var stock = stockOf(entry);
-        if (stock == null) return false;
-        var plan = launchProfileStore.load(stock.game()).donations();
+        LaunchProfile profile;
+        if (entry instanceof MasterTitleEntry.ModGame card && !card.hostLeaders().isEmpty()) {
+            profile = new LaunchProfileStore(configService).loadForCard(GameEntry.fromGameId(card.baseGame()), card);
+        } else if (stock != null) {
+            profile = launchProfileStore.load(stock.game());
+        } else return false;
+        var plan = profile.donations();
         if (plan == null) return false;
         var available = availableTeamMedia();
         var missing = plan.donors().stream().filter(id -> !available.contains(id))
@@ -1477,6 +1563,12 @@ public class MasterTitleScreen {
     private void startSelectedEntry() {
         MasterTitleEntry entry = selectedEntry();
         if (entry == null) { showActionError(UiMessages.text("hub.ui.start_game"), true); return; }
+        if (entry instanceof MasterTitleEntry.Library) { openGameLibrary(); return; }
+        if (entry instanceof MasterTitleEntry.ModGame card && !isEntryAvailable(card)) {
+            if ("any".equals(card.baseGame())) onboarding = new MenuGameOnboarding(configService);
+            else openRomLocator(new MasterTitleEntry.Stock(GameEntry.fromGameId(card.baseGame())));
+            return;
+        }
         if (entry instanceof MasterTitleEntry.Suspended) { requestResume(); return; }
         // A missing donor should be repairable from Setup before a suspended game is ended.
         if (isEntryAvailable(entry) && missingTeamMedia(entry)) return;
@@ -1484,7 +1576,12 @@ public class MasterTitleScreen {
         if (isEntryAvailable(entry) && entry instanceof MasterTitleEntry.Stock stock && openSupportNotice(stock)) return;
         if (isEntryAvailable(entry) && askToEndSuspended(UiMessages.text("hub.starting_ends_game", java.util.Map.of("game", localizedMenuLabel(entry))),
                 this::startSelectedEntry)) return;
-        if (canLocate(entry)) {
+        if (entry instanceof MasterTitleEntry.ModGame card && card.titleScene()) {
+            state = State.EXITING;
+            rememberPlayed(card);
+            playConfirmSound();
+            modTitleOpener.accept(card.owner());
+        } else if (canLocate(entry)) {
             openRomLocator(stockOf(entry));
         } else if (!isEntryAvailable(entry)) {
             errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
@@ -1613,13 +1710,23 @@ public class MasterTitleScreen {
     }
 
     private void confirmLaunch(MasterTitleEntry.Launch launch, boolean programmatic) {
-        if (!programmatic) hubProgress.rememberGame(launch.entry().gameId());
-        hubProgress.flush();
+        if (!programmatic) rememberPlayed(launch.entry());
+        else hubProgress.flush();
         selectedLaunch = launch;
         state = State.CONFIRMING;
         if (!programmatic) playConfirmSound();
         programmaticSelection = programmatic;
         gameSelected = true;
+    }
+
+    private void rememberPlayed(MasterTitleEntry card) {
+        try {
+            library.rememberPlayed(card);
+        } catch (java.io.IOException error) {
+            LOGGER.warning("Could not save recently played game: " + error.getMessage());
+        }
+        hubProgress.rememberGame(card.gameId());
+        hubProgress.flush();
     }
 
     /**
@@ -1691,6 +1798,12 @@ public class MasterTitleScreen {
                     MenuChrome.controller(menuInput), frameCounter);
             return;
         }
+        if (speedPage != null) {
+            font.beginMegaBatch();
+            speedPage.draw(font, viewportWidth, frameCounter, menuInput);
+            font.endMegaBatch();
+            return;
+        }
         if (setupGuide != null) { setupGuide.render(font, viewportWidth); return; }
         if (licences != null) { licences.render(font, viewportWidth); return; }
         if (onboarding != null) { onboarding.render(font, viewportWidth); return; }
@@ -1716,7 +1829,7 @@ public class MasterTitleScreen {
             return;
         }
         if (endPrompt) {
-            drawChoicePrompt(UiMessages.text("hub.end_game_question", java.util.Map.of("game", localizedMenuLabel(suspended))),
+            drawChoicePrompt(endGameQuestion(),
                     endPromptDetail, new String[] { UiMessages.text("hub.ui.keep_it_paused"), UiMessages.text("hub.ui.end_game") }, endSelected, UiMessages.text("hub.ui.back_caps"));
             return;
         }
@@ -1897,6 +2010,7 @@ public class MasterTitleScreen {
                     ? List.of(TitleHubNavigation.Action.RESUME, TitleHubNavigation.Action.SETUP, TitleHubNavigation.Action.END)
                     : List.of(TitleHubNavigation.Action.RESUME, TitleHubNavigation.Action.END);
         return selectedEntry() instanceof MasterTitleEntry.Standalone
+                || selectedEntry() instanceof MasterTitleEntry.ModGame || selectedEntry() instanceof MasterTitleEntry.Library
                 ? List.of(TitleHubNavigation.Action.START)
                 : selectedEntry() instanceof MasterTitleEntry.Hosted
                         ? List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP)
@@ -1940,6 +2054,10 @@ public class MasterTitleScreen {
     }
 
     private String actionLabel(TitleHubNavigation.Action action) {
+        if (action == TitleHubNavigation.Action.START && selectedEntry() instanceof MasterTitleEntry.Library)
+            return UiMessages.text("hub.library.title");
+        if (action == TitleHubNavigation.Action.START && selectedEntry() instanceof MasterTitleEntry.ModGame card
+                && !isEntryAvailable(card)) return UiMessages.text("hub.action.locate_rom");
         if (action == TitleHubNavigation.Action.START && canLocate(selectedEntry())) return UiMessages.text("hub.action.locate_rom");
         return action == TitleHubNavigation.Action.RECORDINGS ? UiMessages.text("hub.ui.playback_caps")
                 : UiMessages.text("hub.action." + action.name().toLowerCase(java.util.Locale.ROOT));
@@ -2120,10 +2238,188 @@ public class MasterTitleScreen {
         // Darken the sky slightly so cards and text keep their contrast over bright clouds.
         box(0, 0, w, SCREEN_H, 0.02f, 0.07f, 0.23f, 0.34f);
         drawTwinkles(w);
+        if (libraryOpen) { drawGameLibrary(w); return; }
         HubLayout layout = hubLayout();
         drawHubHeader(w, layout);
         for (CardSlot card : layout.cards()) drawCard(card);
         drawHubDetails(w, layout);
+    }
+
+    private void openGameLibrary() {
+        if (libraryOpen) return;
+        MasterTitleEntry from = selectedEntry();
+        String preferred = from instanceof MasterTitleEntry.Library ? hubProgress.lastGame()
+                : from == null ? "" : from.gameId();
+        library.open(preferred);
+        libraryOpen = true;
+        childInputPending = true;
+        playConfirmSound();
+    }
+
+    private void closeGameLibrary() {
+        libraryOpen = false;
+        refreshShelf();
+        navigation.focus(TitleHubNavigation.Zone.CARD);
+        playCancelSound();
+    }
+
+    private void updateGameLibrary(InputHandler input) {
+        if (navigation.back() || backClicked() || HubMenuInput.library(input)) {
+            closeGameLibrary();
+            return;
+        }
+        MasterTitleEntry card = library.selected();
+        int before = library.index();
+        boolean tabs = library.tabs();
+        boolean keepFocused = library.keepFocused();
+        if (HubMenuInput.libraryAction(input)) library.focusKeepAction();
+        if (input.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN)) library.page(1);
+        if (input.isKeyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP)) library.page(-1);
+        var filter = library.filter();
+        if (navigation.left()) library.horizontal(-1);
+        if (navigation.right()) library.horizontal(1);
+        if (navigation.up()) library.vertical(-1);
+        if (navigation.down()) library.vertical(1);
+        int swipe = TouchMenuPointer.horizontalSwipe(input);
+        if (swipe != 0) library.page(-Integer.signum(swipe));
+        if (pointer != null && pointer.wheel() != 0)
+            library.select(library.index() - pointer.wheel() * TitleGameLibrary.COLUMNS);
+        if (clicked()) {
+            for (var value : TitleGameLibrary.Filter.values()) {
+                if (libraryTab(value, viewportWidth).contains(pointer)) {
+                    library.filter(value);
+                    playNavigateSound();
+                    return;
+                }
+            }
+            int first = library.firstRow() * TitleGameLibrary.COLUMNS;
+            int end = Math.min(library.filtered().size(), first + TitleGameLibrary.COLUMNS * TitleGameLibrary.VISIBLE_ROWS);
+            for (int i = first; i < end; i++) {
+                if (!libraryCard(i - first, viewportWidth).contains(pointer)) continue;
+                if (i == library.index() && !library.tabs()) startSelectedEntry();
+                else { library.select(i); playNavigateSound(); }
+                return;
+            }
+            if (card != null && libraryAction(viewportWidth, false).contains(pointer)) { startSelectedEntry(); return; }
+            if (TitleGameLibrary.isMod(card) && libraryAction(viewportWidth, true).contains(pointer)) {
+                toggleKeepOnShelf(card);
+                return;
+            }
+            if (pointer.over(viewportWidth - 76, MenuChrome.FOOTER_Y, 76, MenuChrome.FOOTER_H)) {
+                closeGameLibrary();
+                return;
+            }
+        }
+        if (navigation.accept()) {
+            if (library.tabs()) library.select(library.index());
+            else if (library.keepFocused()) toggleKeepOnShelf(library.selected());
+            else if (library.selected() != null) startSelectedEntry();
+            return;
+        }
+        if (before != library.index() || tabs != library.tabs() || keepFocused != library.keepFocused()
+                || filter != library.filter()) playNavigateSound();
+    }
+
+    private void toggleKeepOnShelf(MasterTitleEntry card) {
+        try {
+            library.toggleKept(card);
+            playConfirmSound();
+        } catch (java.io.IOException error) {
+            LOGGER.warning("Could not save shelf: " + error.getMessage());
+            showUnavailableAction(UiMessages.text("launch.ui.save_failed_try_again"));
+        }
+    }
+
+    private static Rect libraryTab(TitleGameLibrary.Filter filter, int w) {
+        return new Rect(w / 2 - 98 + filter.ordinal() * 66, 29, 64, 16);
+    }
+
+    private static Rect libraryCard(int index, int w) {
+        int grid = Math.min(w - 24, 416);
+        int gap = 6;
+        int cw = (grid - gap * (TitleGameLibrary.COLUMNS - 1)) / TitleGameLibrary.COLUMNS;
+        int col = index % TitleGameLibrary.COLUMNS;
+        int row = index / TitleGameLibrary.COLUMNS;
+        return new Rect((w - grid) / 2 + col * (cw + gap), 51 + row * 43, cw, 38);
+    }
+
+    private static Rect libraryAction(int w, boolean keep) {
+        return new Rect(w / 2 + (keep ? 3 : -148), 188, 145, 17);
+    }
+
+    private void drawGameLibrary(int w) {
+        var cards = library.filtered();
+        int first = library.firstRow() * TitleGameLibrary.COLUMNS;
+        int end = Math.min(cards.size(), first + TitleGameLibrary.COLUMNS * TitleGameLibrary.VISIBLE_ROWS);
+        font.beginMegaBatch();
+        MenuChrome.header(font, w, UiMessages.text("hub.library.title"),
+                cards.isEmpty() ? "" : UiMessages.text("hub.library.range",
+                        Map.of("first", first + 1, "last", end, "total", cards.size())));
+        for (var filter : TitleGameLibrary.Filter.values()) {
+            Rect tab = libraryTab(filter, w);
+            boolean active = filter == library.filter();
+            if (active && library.tabs()) MenuChrome.focus(font, tab.x(), tab.y(), tab.w(), tab.h(), frameCounter);
+            else MenuChrome.panel(font, tab.x(), tab.y(), tab.w(), tab.h());
+            String label = hubPageCompact(switch (filter) {
+                case ALL -> UiMessages.text("hub.library.all");
+                case SONIC -> "Sonic";
+                case MODS -> UiMessages.text("launch.item.mods");
+            }, tab.w() - 8);
+            MenuChrome.compact(font, label, tab.x() + (tab.w() - MenuChrome.compactWidth(label)) / 2,
+                    tab.y() + 4, active ? MenuChrome.GOLD : MenuChrome.TEXT);
+        }
+        font.endMegaBatch();
+        for (int i = first; i < end; i++) {
+            drawCard(cards.get(i), libraryCard(i - first, w), i == library.index(), 0, !library.tabs() && !library.keepFocused());
+        }
+        font.beginMegaBatch();
+        MasterTitleEntry card = library.selected();
+        if (card == null) {
+            String empty = UiMessages.text("hub.library.empty");
+            MenuChrome.compact(font, empty, (w - MenuChrome.compactWidth(empty)) / 2, 112, MenuChrome.DIM);
+        } else {
+            String subtitle = card instanceof MasterTitleEntry.ModCard mod
+                    ? UiMessages.text("hub.library.detail", Map.of("title", localizedDisplayName(card), "subtitle", modCardSubtitle(mod)))
+                    : localizedDisplayName(card);
+            subtitle = MenuStyle.marquee(subtitle, w - 16, MenuStyle.COMPACT, frameCounter / 8);
+            MenuChrome.compact(font, subtitle, (w - MenuChrome.compactWidth(subtitle)) / 2, 177,
+                    isEntryAvailable(card) ? MenuChrome.TEXT : MenuChrome.AMBER);
+            drawLibraryAction(libraryAction(w, false), actionLabel(TitleHubNavigation.Action.START), false);
+            if (TitleGameLibrary.isMod(card)) drawLibraryAction(libraryAction(w, true),
+                    UiMessages.text(library.kept(card) ? "hub.library.kept" : "hub.library.unkept"),
+                    library.keepFocused());
+        }
+        var hints = new ArrayList<MenuChrome.Hint>();
+        hints.add(MenuChrome.hint(MenuChrome.confirmKey(menuInput), UiMessages.text("hub.ui.select_caps")));
+        if (TitleGameLibrary.isMod(card))
+            hints.add(MenuChrome.hint(HubMenuInput.libraryActionLabel(menuInput), UiMessages.text("hub.library.pin")));
+        hints.add(MenuChrome.hint(MenuChrome.backKey(menuInput), UiMessages.text("hub.ui.back_caps")));
+        MenuChrome.footer(font, w, null, hints, MenuChrome.controller(menuInput), frameCounter);
+        font.endMegaBatch();
+    }
+
+    private void drawLibraryAction(Rect rect, String title, boolean focused) {
+        if (focused) MenuChrome.focus(font, rect.x(), rect.y(), rect.w(), rect.h(), frameCounter);
+        else MenuChrome.panel(font, rect.x(), rect.y(), rect.w(), rect.h());
+        String label = hubPageCompact(title, rect.w() - 12);
+        MenuChrome.compact(font, label, rect.x() + (rect.w() - MenuChrome.compactWidth(label)) / 2,
+                rect.y() + 4, MenuChrome.TEXT);
+    }
+
+    private static String modBaseName(MasterTitleEntry.ModGame card) {
+        GameEntry game = GameEntry.fromGameId(card.baseGame());
+        return game.localizedMenuLabel();
+    }
+
+    private String modCardSubtitle(MasterTitleEntry.ModCard entry) {
+        if (entry instanceof MasterTitleEntry.Standalone standalone) {
+            return UiMessages.text(standalone.continueAvailable() ? "hub.ui.a_saved_game_is_ready_to_continue"
+                    : "hub.ui.a_standalone_game_from_your_mods");
+        }
+        var card = (MasterTitleEntry.ModGame) entry;
+        boolean available = isEntryAvailable(card);
+        if ("any".equals(card.baseGame())) return UiMessages.text("launch.item.mods");
+        return available ? modBaseName(card) : UiMessages.text("hub.choose_game_rom", Map.of("game", modBaseName(card)));
     }
 
     private void drawHubHeader(int w, HubLayout layout) {
@@ -2179,22 +2475,27 @@ public class MasterTitleScreen {
     }
 
     private void drawCard(CardSlot card) {
-        Rect r = card.rect();
-        MasterTitleEntry entry = entries.get(card.index());
-        boolean selected = card.offset() == 0;
+        drawCard(entries.get(card.index()), card.rect(), card.offset() == 0,
+                card.distance(), navigation.zone() == TitleHubNavigation.Zone.CARD);
+    }
+
+    private void drawCard(MasterTitleEntry entry, Rect r, boolean selected, float distance, boolean cardFocus) {
         boolean available = isEntryAvailable(entry);
+        var caption = libraryOpen ? MenuStyle.wrap(localizedMenuLabel(entry), r.w() - 6, MenuStyle.COMPACT) : List.<String>of();
+        int captionHeight = caption.isEmpty() ? 0 : Math.min(caption.size(), 2) * MenuChrome.compactLineHeight() + 2;
         // Card body with a one-pixel drop shadow.
         font.beginMegaBatch();
         box(r.x() + 2, r.y() + 2, r.w(), r.h(), 0f, 0.01f, 0.06f, 0.55f);
         box(r.x(), r.y(), r.w(), r.h(), 0.02f, 0.06f, 0.2f, 0.78f);
         font.endMegaBatch();
         RomPreviewState preview = previewFor(entry);
+        boolean modCard = TitleGameLibrary.isMod(entry);
+        RomPreviewState custom = modCard ? customCardPreview(entry) : null;
+        if (custom != null) drawCardImage(custom, r, available ? 1f : .2f, captionHeight);
         if (preview != null && preview.textureId != 0 && preview.sequence != null && available) {
             if (selected) updateSelectedRomPreviewTexture();
             // Keep the original ROM texture: the final viewport samples its texels directly.
-            PreviewLayout layout = cardLogoLayout(preview.width, preview.height, r.x() + 4, r.y() + 4, r.w() - 8, r.h() - 8);
-            renderer.drawTexture(preview.textureId, layout.x(), layout.y(), layout.width(), layout.height(),
-                    1, 1, 1, 1);
+            drawCardImage(preview, r, 1f, captionHeight);
         }
         if (entry instanceof MasterTitleEntry.Suspended && suspendedImage != null) {
             if (suspendedTextureId == 0) suspendedTextureId = MasterTitleRomPreview.uploadTexture(suspendedImage);
@@ -2203,7 +2504,21 @@ public class MasterTitleScreen {
             renderer.drawTexture(suspendedTextureId, layout.x(), layout.y(), layout.width(), layout.height());
         }
         font.beginMegaBatch();
-        if (!available && entry instanceof MasterTitleEntry.Stock stock) {
+        if (libraryOpen) {
+            drawLibraryCardTitle(caption, r, available);
+        } else if (modCard || entry instanceof MasterTitleEntry.Library) {
+            if (custom == null || !available) drawCardTitle(localizedDisplayName(entry), r);
+        } else if (r.h() < MISSING_BLOCK_H && entry instanceof MasterTitleEntry.Hosted && (!available || preview == null)) {
+            if (!available) {
+                MenuChrome.icon(font, MenuChrome.Icon.WARNING,
+                        r.x() + (r.w() - MenuChrome.ICON_SIZE) / 2, r.y() + 5, MenuChrome.AMBER);
+                drawCardTitle(localizedMenuLabel(entry), new Rect(r.x(), r.y() + 10, r.w(), r.h() - 10));
+            } else drawCardTitle(localizedMenuLabel(entry), r);
+        } else if (r.h() < MISSING_BLOCK_H && (!available || preview == null)) {
+            String title = hubPageCompact(localizedMenuLabel(entry), r.w() - 8);
+            MenuChrome.compact(font, title, r.x() + (r.w() - MenuChrome.compactWidth(title)) / 2,
+                    r.y() + 15, available ? MenuChrome.TEXT : MenuChrome.DIM);
+        } else if (!available && entry instanceof MasterTitleEntry.Stock stock) {
             // Icon, title, game and hint read as one block centred in the card: 7 icon rows, 5 clear,
             // then three lines on a 10-row pitch (the hint's descender ends the block).
             int top = r.y() + (r.h() - MISSING_BLOCK_H) / 2;
@@ -2215,20 +2530,6 @@ public class MasterTitleScreen {
             String hint = UiMessages.text("hub.ui.locate_rom_below");
             MenuChrome.compact(font, hubPageCompact(hint, r.w() - 6),
                     r.x() + Math.max(3, (r.w() - MenuChrome.compactWidth(hint)) / 2), top + 32, MenuChrome.DIM);
-        } else if (entry instanceof MasterTitleEntry.Standalone standalone) {
-            List<String> lines = MenuDetailsScreen.wrapText(standalone.displayName().toUpperCase(java.util.Locale.ROOT),
-                    r.w() - 10);
-            int top = r.y() + r.h() / 2 - lines.size() * 5 - 4;
-            for (int i = 0; i < Math.min(3, lines.size()); i++) {
-                String line = lines.get(i);
-                MenuChrome.compact(font, line, r.x() + (r.w() - MenuChrome.compactWidth(line)) / 2, top + i * 10, MenuChrome.WHITE);
-            }
-            String badge = UiMessages.text("hub.ui.mod_game_caps");
-            int bx = r.x() + (r.w() - MenuChrome.compactWidth(badge) - 8) / 2;
-            int by = top + Math.min(3, lines.size()) * 10 + 4;
-            MenuChrome.fill(font, bx, by, MenuChrome.compactWidth(badge) + 8, 11, MenuChrome.NAVY);
-            MenuChrome.outline(font, bx, by, MenuChrome.compactWidth(badge) + 8, 11, MenuChrome.CYAN, 1f, 1);
-            MenuChrome.compact(font, badge, bx + 4, by + 2, MenuChrome.CYAN);
         } else if (entry instanceof MasterTitleEntry.Suspended) {
             if (suspendedImage == null) {
                 String name = localizedMenuLabel(entry);
@@ -2262,9 +2563,9 @@ public class MasterTitleScreen {
                     r.y() + r.h() / 2 - 5, MenuChrome.WHITE);
         }
         // Neighbours recede: darker the further they sit from the centre.
-        float dim = Math.min(1f, card.distance());
-        if (dim > 0f) box(r.x(), r.y(), r.w(), r.h(), 0.01f, 0.03f, 0.12f, 0.5f * dim);
-        boolean focused = selected && card.distance() < 0.5f && navigation.zone() == TitleHubNavigation.Zone.CARD;
+        float dim = Math.min(1f, distance);
+        if (dim > 0f && !modCard && !(entry instanceof MasterTitleEntry.Library)) box(r.x(), r.y(), r.w(), r.h(), 0.01f, 0.03f, 0.12f, 0.5f * dim);
+        boolean focused = selected && distance < 0.5f && cardFocus;
         if (focused) {
             float glow = MenuChrome.pulse(frameCounter);
             float[] c = MenuChrome.mix(MenuChrome.GOLD, MenuChrome.WHITE, glow * .35f);
@@ -2273,12 +2574,50 @@ public class MasterTitleScreen {
             MenuChrome.fill(font, r.x() - 1, r.y() + r.h(), r.w() + 2, 2, c);
             MenuChrome.fill(font, r.x() - 2, r.y() - 1, 2, r.h() + 2, c);
             MenuChrome.fill(font, r.x() + r.w(), r.y() - 1, 2, r.h() + 2, c);
-        } else if (selected && card.distance() < 0.5f) {
+        } else if (selected && distance < 0.5f) {
             outlineBox(r.x() - 1, r.y() - 1, r.w() + 2, r.h() + 2, new float[] {.62f, .52f, .2f}, 1);
         } else {
             outlineBox(r.x(), r.y(), r.w(), r.h(), MenuChrome.EDGE, 1);
         }
         font.endMegaBatch();
+    }
+
+    private void drawCardImage(RomPreviewState art, Rect card, float opacity, int captionHeight) {
+        if (!libraryOpen) {
+            PreviewLayout layout = cardLogoLayout(art.width, art.height, card.x() + 4, card.y() + 4,
+                    card.w() - 8, card.h() - 8);
+            renderer.drawTexture(art.textureId, layout.x(), layout.y(), layout.width(), layout.height(),
+                    1, 1, 1, opacity);
+            return;
+        }
+        int room = Math.max(1, card.h() - captionHeight - 1);
+        int divisor = Math.ceilDiv(art.width, card.w() - 4);
+        if (art.sequence != null) divisor = Math.max(divisor, Math.ceilDiv(art.height, room));
+        int width = art.width / divisor;
+        int height = Math.min(room, art.height / divisor);
+        if (width == 0 || height == 0) return;
+        renderer.drawTextureRegion(art.textureId, card.x() + (card.w() - width) / 2,
+                SCREEN_H - card.y() - height - 1 - (room - height) / 2, width, height, 0, 0,
+                (float) (width * divisor) / art.width, (float) (height * divisor) / art.height,
+                1, 1, 1, opacity);
+    }
+
+    private void drawLibraryCardTitle(List<String> lines, Rect card, boolean available) {
+        int pitch = MenuChrome.compactLineHeight();
+        int count = Math.min(lines.size(), 2);
+        int top = card.y() + card.h() - count * pitch - 2;
+        MenuChrome.fill(font, card.x() + 1, top, card.w() - 2, count * pitch + 1, MenuChrome.NAVY, .96f);
+        if (lines.size() > count) {
+            lines = java.util.List.of(lines.getFirst(),
+                    MenuStyle.marquee(String.join(" ", lines.subList(1, lines.size())), card.w() - 6,
+                            MenuStyle.COMPACT, frameCounter / 8));
+        }
+        for (int i = 0; i < count; i++) {
+            String line = lines.get(i);
+            MenuChrome.compact(font, line, card.x() + (card.w() - MenuChrome.compactWidth(line)) / 2,
+                    top + 1 + i * pitch,
+                    available ? MenuChrome.TEXT : MenuChrome.AMBER);
+        }
     }
 
     /** Rows from the missing-ROM card's icon to the hint's descender. */
@@ -2294,10 +2633,12 @@ public class MasterTitleScreen {
     private void drawHubDetails(int w, HubLayout layout) {
         MasterTitleEntry entry = selectedEntry();
         font.beginMegaBatch();
-        String name = entry == null ? UiMessages.text("hub.ui.no_games_available_caps") : localizedDisplayName(entry).toUpperCase(java.util.Locale.ROOT);
+        String name = entry == null ? UiMessages.text("hub.ui.no_games_available_caps") : localizedDisplayName(entry);
+        if (!(entry instanceof MasterTitleEntry.ModCard || entry instanceof MasterTitleEntry.Library))
+            name = name.toUpperCase(java.util.Locale.ROOT);
         name = carouselName(name, w - 16);
         MenuChrome.label(font, name, (w - MenuChrome.labelWidth(name)) / 2, NAME_Y,
-                isEntryAvailable(entry) ? MenuChrome.WHITE : MenuChrome.DIM);
+                isEntryAvailable(entry) || entry instanceof MasterTitleEntry.ModCard ? MenuChrome.WHITE : MenuChrome.DIM);
 
         List<HubSetupChips.Chip> chips = visibleHubChips();
         boolean anyAmber = hubChips().stream().anyMatch(HubSetupChips.Chip::thisGameOnly);
@@ -2314,9 +2655,10 @@ public class MasterTitleScreen {
             String help = hubPageCompact(canLocate(entry) ? UiMessages.text("menu.onboarding.choose_a_rom_file_any_filename")
                     : UiMessages.text("hub.choose_game_disc", java.util.Map.of("game", localizedMenuLabel(hosted))), w - 16);
             MenuChrome.compact(font, help, (w - MenuChrome.compactWidth(help)) / 2, CHIP_Y + 2, MenuChrome.AMBER);
-        } else if (chips.isEmpty() && entry instanceof MasterTitleEntry.Standalone standalone) {
-            String help = hubPageCompact(standalone.continueAvailable() ? UiMessages.text("hub.ui.a_saved_game_is_ready_to_continue") : UiMessages.text("hub.ui.a_standalone_game_from_your_mods"), w - 16);
-            MenuChrome.compact(font, help, (w - MenuChrome.compactWidth(help)) / 2, CHIP_Y + 2, MenuChrome.CYAN);
+        } else if (entry instanceof MasterTitleEntry.ModCard card) {
+            String subtitle = hubPageCompact(modCardSubtitle(card), w - 16);
+            MenuChrome.compact(font, subtitle, (w - MenuChrome.compactWidth(subtitle)) / 2, CHIP_Y + 2,
+                    isEntryAvailable(card) ? MenuChrome.CYAN : MenuChrome.AMBER);
         } else if (entry instanceof MasterTitleEntry.Suspended paused) {
             String where = hubPageCompact(paused.location().isBlank() ? UiMessages.text("hub.ui.paused_where_you_left_it")
                     : UiMessages.text("hub.paused_in", java.util.Map.of("location", paused.location())), w - 16);
@@ -2397,7 +2739,7 @@ public class MasterTitleScreen {
         else help.get(frameCounter / HELP_TURN_TICKS % help.size()).draw().accept(SUMMARY_Y); // tall scripts fit one row: take turns
         String pending = restartPending() ? EngineSettingsScreen.restartStatus() : null;
         boolean touch = TouchMenuFooter.labelsOnly();
-        var hints = touch ? List.of(MenuChrome.hint(MenuChrome.detailsKey(menuInput), UiMessages.text("hub.ui.help_caps")))
+        var hints = touch ? List.of(hubHints().get(2))
                 : hubHints();
         MenuChrome.footer(font, w, pending, hints, MenuChrome.controller(menuInput), frameCounter);
         if (touch && n > 1 && pending == null) {
@@ -2489,6 +2831,7 @@ public class MasterTitleScreen {
     private String hubSummary(MasterTitleEntry entry, List<HubSetupChips.Chip> chips) {
         if (entry == null) return UiMessages.text("hub.ui.add_a_game_in_settings_files_or_mods");
         String game = localizedMenuLabel(entry);
+        if (entry instanceof MasterTitleEntry.Library) return UiMessages.text("hub.library.title");
         if (canLocate(entry)) return UiMessages.text(entry instanceof MasterTitleEntry.Hosted
                 ? "menu.setup.games.cd_check_note" : "hub.ui.locate_your_game_file_any_filename_is_accepted");
         if (entry instanceof MasterTitleEntry.Suspended paused && navigation.zone() != TitleHubNavigation.Zone.TABS) {
@@ -2525,7 +2868,7 @@ public class MasterTitleScreen {
     private List<MenuChrome.Hint> hubHints() {
         String ok = MenuChrome.confirmKey(menuInput);
         String back = MenuChrome.backKey(menuInput);
-        return switch (navigation.zone()) {
+        List<MenuChrome.Hint> hints = switch (navigation.zone()) {
             case CARD -> List.of(MenuChrome.leftRight(menuInput, UiMessages.text("hub.ui.game_caps")), MenuChrome.hint(ok,
                     selectedEntry() instanceof MasterTitleEntry.Suspended ? UiMessages.text("hub.ui.resume_caps") : actionLabel(TitleHubNavigation.Action.START)), MenuChrome.hint(MenuChrome.detailsKey(menuInput), UiMessages.text("hub.ui.help_caps")), MenuChrome.hint(back, UiMessages.text("hub.ui.quit_caps")));
             case ACTIONS -> List.of(MenuChrome.leftRight(menuInput, UiMessages.text("hub.ui.button_caps")), MenuChrome.hint(ok, switch (focusedAction()) {
@@ -2539,6 +2882,10 @@ public class MasterTitleScreen {
             case TABS -> List.of(MenuChrome.leftRight(menuInput, UiMessages.text("hub.ui.tab_caps")), MenuChrome.hint(ok, UiMessages.text("hub.open_tab", java.util.Map.of("tab", tabLabel(navigation.tab())))),
                     MenuChrome.hint(MenuChrome.detailsKey(menuInput), UiMessages.text("hub.ui.help_caps")), MenuChrome.hint(back, UiMessages.text("hub.ui.games_caps")));
         };
+        if (!library.hasMods()) return hints;
+        var withLibrary = new ArrayList<>(hints);
+        withLibrary.set(2, MenuChrome.hint(HubMenuInput.libraryLabel(menuInput), UiMessages.text("hub.library.title")));
+        return withLibrary;
     }
 
     Rect helpHintBounds() {
@@ -2732,6 +3079,42 @@ public class MasterTitleScreen {
         MenuStyle.fill(font, x, y, width, height, r, g, b, alpha);
     }
 
+
+    private void drawCardTitle(String name, Rect rect) {
+        int room = rect.w() - 8;
+        int pitch = MenuChrome.labelLineHeight() + 1;
+        var lines = MenuStyle.wrap(name, room, 1);
+        int count = Math.min(lines.size(), Math.max(1, (rect.h() - 4) / pitch));
+        int top = rect.y() + (rect.h() - count * pitch) / 2;
+        int page = Math.floorMod(frameCounter / 150, Math.max(1, (lines.size() + count - 1) / count));
+        for (int i = 0; i < count && page * count + i < lines.size(); i++) {
+            String line = lines.get(page * count + i);
+            int x = rect.x() + (rect.w() - MenuChrome.labelWidth(line)) / 2;
+            MenuChrome.label(font, line, x + 1, top + i * pitch + 1, MenuChrome.INK);
+            MenuChrome.label(font, line, x, top + i * pitch, MenuChrome.WHITE);
+        }
+    }
+
+    private RomPreviewState customCardPreview(MasterTitleEntry entry) {
+        RomPreviewState result = modPreviews.computeIfAbsent(entry.gameId(), id -> {
+            try {
+                Image image = modCovers.load(id);
+                return image == null ? new RomPreviewState() : cardPreview(image);
+            } catch (IOException failure) {
+                LOGGER.warning("Cannot load card art for " + id + ": " + failure.getMessage());
+                return new RomPreviewState();
+            }
+        });
+        return result.textureId == 0 ? null : result;
+    }
+
+    private static RomPreviewState cardPreview(Image image) {
+        var result = new RomPreviewState();
+        result.textureId = MasterTitleRomPreview.uploadTexture(image);
+        result.width = image.width();
+        result.height = image.height();
+        return result;
+    }
 
     private void loadHostedPreviews() {
         if (hostedPreviewLoad != null) {
@@ -2990,11 +3373,18 @@ public class MasterTitleScreen {
     }
 
     private MasterTitleEntry selectedEntry() {
-        return entries.isEmpty() ? null : entries.get(selectedIndex);
+        return libraryOpen ? library.selected() : entries.isEmpty() ? null : entries.get(selectedIndex);
     }
 
     private boolean isEntryAvailable(MasterTitleEntry entry) {
-        return entry instanceof MasterTitleEntry.Standalone || entry instanceof MasterTitleEntry.Suspended
+        if (entry instanceof MasterTitleEntry.ModGame card) {
+            if (card.titleScene()) return true;
+            if ("any".equals(card.baseGame())) return !availableStockGames().isEmpty();
+            GameEntry host = GameEntry.fromGameId(card.baseGame());
+            return host.cartridge() ? stockAvailability.getOrDefault(host, false)
+                    : hostedAvailability(MasterTitleEntry.Hosted.of(GameId.fromCode(host.gameId))).available();
+        }
+        return entry instanceof MasterTitleEntry.Library || entry instanceof MasterTitleEntry.Standalone || entry instanceof MasterTitleEntry.Suspended
                 || entry instanceof MasterTitleEntry.Stock stock
                 && stockAvailability.getOrDefault(stock.game(), false)
                 || entry instanceof MasterTitleEntry.Hosted hosted && hostedAvailability(hosted).available();
@@ -3028,6 +3418,11 @@ public class MasterTitleScreen {
     private int rememberedSelectionIndex(List<MasterTitleEntry> entries) {
         for (int i = 0; i < entries.size(); i++)
             if (entries.get(i).gameId().equals(hubProgress.lastGame())) return i;
+        if (TitleGameLibrary.isMod(library.find(hubProgress.lastGame()))) {
+            for (int i = 0; i < entries.size(); i++) {
+                if (entries.get(i) instanceof MasterTitleEntry.Library) return i;
+            }
+        }
         return defaultSelectionIndex(entries);
     }
 
@@ -3056,10 +3451,23 @@ public class MasterTitleScreen {
         for (MasterTitleEntry entry : replacement) {
             if (!ids.add(entry.gameId())) throw new IllegalArgumentException("Duplicate title game: " + entry.gameId());
         }
-        List<MasterTitleEntry> next = withSuspendedFirst(replacement);
-        if (entries.equals(next)) return;
-        MasterTitleEntry selected = selectedEntry();
-        String selectedId = getSelectedGameId();
+        library.catalog(replacement);
+        var retainedArt = replacement.stream().map(MasterTitleEntry::gameId).collect(java.util.stream.Collectors.toSet());
+        modPreviews.entrySet().removeIf(entry -> {
+            if (retainedArt.contains(entry.getKey())) return false;
+            PngTextureLoader.deleteTexture(entry.getValue().textureId);
+            return true;
+        });
+        boolean shelfChanged = refreshShelf();
+        if (shelfChanged && renderer != null) refreshRomPreviews();
+    }
+
+    /** Returns whether the visible cards changed. Pinning leaves the loaded ROM and disc previews intact. */
+    private boolean refreshShelf() {
+        List<MasterTitleEntry> next = withSuspendedFirst(library.shelf());
+        if (entries.equals(next)) return false;
+        MasterTitleEntry selected = entries.isEmpty() ? null : entries.get(selectedIndex);
+        String selectedId = selected == null ? null : selected.gameId();
         int previousIndex = selectedIndex;
         entries = next;
         selectedIndex = Math.max(0, Math.min(previousIndex, entries.size() - 1));
@@ -3070,7 +3478,7 @@ public class MasterTitleScreen {
         }
         if (match >= 0) selectedIndex = match;
         previewAnimationFrame = 0;
-        if (renderer != null) refreshRomPreviews();
+        return true;
     }
 
     boolean setSelectedIndex(int newIndex) { return setSelectedIndex(newIndex, true); }
@@ -3082,7 +3490,8 @@ public class MasterTitleScreen {
         }
         selectedIndex = clamped;
         previewAnimationFrame = 0;
-        if (remember && !(selectedEntry() instanceof MasterTitleEntry.Suspended)) hubProgress.rememberGame(getSelectedGameId());
+        if (remember && !(selectedEntry() instanceof MasterTitleEntry.Suspended)
+                && !(selectedEntry() instanceof MasterTitleEntry.Library)) hubProgress.rememberGame(getSelectedGameId());
         return true;
     }
 
@@ -3272,6 +3681,10 @@ public class MasterTitleScreen {
         } else if (navigation.accept()) {
             confirmEndPrompt();
         }
+    }
+
+    String endGameQuestion() {
+        return UiMessages.text("hub.end_game_question", java.util.Map.of("game", localizedMenuLabel(suspended)));
     }
 
     private void confirmEndPrompt() {
@@ -3519,6 +3932,8 @@ public class MasterTitleScreen {
         });
         hostedPreviews.values().forEach(preview -> PngTextureLoader.deleteTexture(preview.textureId));
         hostedPreviews.clear();
+        modPreviews.values().forEach(image -> PngTextureLoader.deleteTexture(image.textureId));
+        modPreviews.clear();
         deleteSuspendedTexture();
         releaseSuspendFrame();
         if (renderer != null) renderer.cleanup();
@@ -3535,6 +3950,7 @@ public class MasterTitleScreen {
         settingsScreen = null;
         toolsOpen = false;
         reportPage = null;
+        speedPage = null;
         helpOpen = false;
         modManagerScreen = null;
         state = State.INACTIVE;
@@ -3552,12 +3968,12 @@ public class MasterTitleScreen {
                 || supportNotice != null
                 || settingsScreen != null || launchConfigPanel != null || modManagerScreen != null
                 || playbackBrowser != null || standaloneActionOpen || extrasOpen
-                || toolsOpen || helpOpen || romLocator != null || onboarding != null || setupGuide != null || licences != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
+                || toolsOpen || helpOpen || romLocator != null || onboarding != null || speedPage != null || setupGuide != null || licences != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
     }
 
     boolean acceptsContentDrop() {
         return state == State.ACTIVE && !quitPrompt && supportNotice == null && !childInputPending
-                && romLocator == null && onboarding == null && setupGuide == null && licences == null && settingsScreen == null && launchConfigPanel == null && modManagerScreen == null
+                && romLocator == null && onboarding == null && speedPage == null && setupGuide == null && licences == null && settingsScreen == null && launchConfigPanel == null && modManagerScreen == null
                 && playbackBrowser == null && catalogLoad == null;
     }
 

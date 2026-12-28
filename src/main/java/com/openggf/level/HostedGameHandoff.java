@@ -489,11 +489,15 @@ public final class HostedGameHandoff {
         int shield = cursor == null ? ObjectManagerInternalAccess.plainShieldTick(power) : -1;
         var track = GameServices.level().runway;
         boolean undulating = track.bank != null && !track.bank.isFlat();
+        // Sonic_MoveRight (s2.asm:36945-36961) and sub_11482 (sonic3k.asm:22893-22911)
+        // preserve speed above the running cap. A Spin Dash jump can land
+        // faster and stay there indefinitely while Right is held.
+        //
         // A natural dip temporarily changes both velocity components.
         // Dropping the cursor at each lip would prevent a complete stride.
         boolean advancing = !player.getAir() && !player.getRolling() && player.getGSpeed() > 0
                 && (undulating ? player.isRightPressed() && !player.isLeftPressed()
-                : player.getGSpeed() == player.getMax() && player.getXSpeed() == player.getGSpeed()
+                : player.getGSpeed() >= player.getMax() && player.getXSpeed() == player.getGSpeed()
                     && player.getYSpeed() == 0 && player.getAngle() == 0);
         if (!advancing || shield == 0 || animation != player.getAnimationId() || observedShield != player.getShieldType()) {
             observed.clear();
