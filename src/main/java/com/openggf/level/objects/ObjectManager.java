@@ -398,7 +398,11 @@ public class ObjectManager {
     void runObjectCallback(ObjectInstance instance, Runnable callback) { objectCallbacks.run(instance, callback); }
 
     void bindObjectServices(AbstractObjectInstance object) {
-        object.setServices(objectServices);
+        bindObjectServices(object, objectServices);
+    }
+
+    void bindObjectServices(AbstractObjectInstance object, ObjectServices services) {
+        object.setServices(services);
         object.bindStageplayActivation(stageplayActivation);
     }
 

@@ -12,7 +12,8 @@ public final class ObjectConstructionContext {
     }
 
     private static final ThreadLocal<Boolean> REWIND_ACTIVE_RESTORE = new ThreadLocal<>();
-    private static final ThreadLocal<Boolean> PROBE_CONSTRUCTION = new ThreadLocal<>();
+    private enum Probe { CONSTRUCTION, MARGIN }
+    private static final ThreadLocal<Probe> PROBE_CONSTRUCTION = new ThreadLocal<>();
 
     public static <T> T construct(ObjectServices services, Supplier<T> factory) {
         return with(services, -1, factory);
@@ -99,8 +100,22 @@ public final class ObjectConstructionContext {
      * {@link #isProbeConstruction()}.
      */
     public static <T> T withProbeConstruction(Supplier<T> supplier) {
-        Boolean previous = PROBE_CONSTRUCTION.get();
-        PROBE_CONSTRUCTION.set(Boolean.TRUE);
+        return withProbe(Probe.CONSTRUCTION, supplier);
+    }
+
+    /** Only a request for live work makes a pose unavailable. Other failures propagate. */
+    static <T> T withMarginProbe(Supplier<T> supplier) {
+        try {
+            return withProbe(Probe.MARGIN, supplier);
+        } catch (LiveSubmissionRequired unavailable) {
+            return null;
+        }
+    }
+
+    private static <T> T withProbe(Probe kind, Supplier<T> supplier) {
+        Probe previous = PROBE_CONSTRUCTION.get();
+        if (previous == Probe.MARGIN) return supplier.get();
+        PROBE_CONSTRUCTION.set(kind);
         try {
             return supplier.get();
         } finally {
@@ -122,7 +137,19 @@ public final class ObjectConstructionContext {
      * own (about-to-be-discarded) identity.
      */
     public static boolean isProbeConstruction() {
-        return Boolean.TRUE.equals(PROBE_CONSTRUCTION.get());
+        return PROBE_CONSTRUCTION.get() != null;
+    }
+
+    /**
+     * A detached pose that needs a live load has no art of its own. Stop before admission,
+     * even when the queue happens to have room. Only the margin baker handles this signal.
+     */
+    public static void requireLiveSubmission() {
+        if (PROBE_CONSTRUCTION.get() == Probe.MARGIN) throw new LiveSubmissionRequired();
+    }
+
+    public static final class LiveSubmissionRequired extends RuntimeException {
+        LiveSubmissionRequired() { super(null, null, false, false); }
     }
 
     static Integer consumePreAllocatedSlot() {

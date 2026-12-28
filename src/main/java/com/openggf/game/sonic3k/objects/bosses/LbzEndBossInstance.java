@@ -543,7 +543,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
                         Sonic3kConstants.ART_KOSM_LBZ_END_BOSS_ADDR,
                         Sonic3kConstants.ART_TILE_LBZ_END_BOSS);
                 bossArtOrdinal = bossArtHandle.ordinal();
-            } catch (IOException | RuntimeException failure) {
+            } catch (IOException failure) {
                 throw new IllegalStateException(
                         "Unable to queue LBZ end-boss KosM art during update", failure);
             }

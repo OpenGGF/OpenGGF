@@ -7,6 +7,7 @@ import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.WidescreenDormantStyle;
 import com.openggf.game.GameStateInternalAccess;
+import com.openggf.game.GameStateManager;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.graphics.GLCommand;
@@ -32,10 +33,9 @@ import java.util.Map;
  * spawn with the camera centred on it ({@link DormantPoseLoop}): a stationary copy whose
  * render output loops within {@link #MAX_LOOP_UPDATES} updates keeps one copy per frame of
  * the loop and plays it back on this layer's own presentation tick; any other copy is
- * frozen after one update. All side effects are rolled back by one rewind capture/restore
- * around the whole bake, with audio requests suppressed and child spawns unregistered. A
- * copy that cannot be constructed (no registry entry or a placeholder) has no pose; a
- * failure while constructing, updating or drawing one propagates like any engine failure.
+ * frozen after one update. Detached services keep work requests out of production. A
+ * rewind bracket covers shared player, event and RNG state. A copy without a registry
+ * entry or requiring a live load has no pose. Other failures propagate normally.
  * An object that supplies a {@link DormantObjectFormation} provides its sprite draws
  * directly from layout data without running its update routine.
  *
@@ -271,18 +271,27 @@ final class DormantObjectLayer {
         try (var silenced = audio == null ? null : audio.beginRewindReplay(0, 0, AudioReplayReason.SEEK)) {
             var snapshot = registry.capture();
             var state = manager.objectServices.gameState();
-            var restoreSignals = state == null ? null : GameStateInternalAccess.captureHostedBossSignalsForProbe(state);
+            var detached = state == null ? null : new GameStateManager();
+            var restoreSignals = state == null ? null : GameStateInternalAccess.preparePresentationProbe(state, detached);
             try {
                 GraphicsManager graphics = signatureGraphics();
+                Camera camera = CameraPresentationAccess.detachedCopy(manager.camera());
+                ObjectServices services = manager.objectServices instanceof DefaultObjectServices live
+                        ? new DormantObjectServices(live, camera, detached) : manager.objectServices;
                 int sliceStart = bakedUpdates;
                 while (nextSpawn < spawns.size() && bakedUpdates - sliceStart < SLICE_UPDATES) {
-                    Pose pose = probe(spawns.get(nextSpawn++), graphics);
+                    ObjectSpawn spawn = spawns.get(nextSpawn++);
+                    Pose pose = ObjectConstructionContext.withMarginProbe(
+                            () -> probe(spawn, graphics, camera, services));
                     if (pose != null) poses.add(pose);
                 }
             } finally {
-                RewindPresentationProbeAccess.restoreAfterProbe(registry, snapshot);
-                if (restoreSignals != null) restoreSignals.run();
-                manager.refreshCameraBoundsAfterPresentationProbe();
+                try {
+                    RewindPresentationProbeAccess.restoreAfterProbe(registry, snapshot);
+                } finally {
+                    if (restoreSignals != null) restoreSignals.run();
+                    manager.refreshCameraBoundsAfterPresentationProbe();
+                }
             }
         } finally {
             baking = false;
@@ -334,22 +343,24 @@ final class DormantObjectLayer {
         return graphics;
     }
 
-    private Pose probe(ObjectSpawn spawn, GraphicsManager graphics) {
+    private Pose probe(ObjectSpawn spawn, GraphicsManager graphics, Camera camera, ObjectServices services) {
         if (manager.registry == null || spawn.objectId() == 0) return null;
-        Camera camera = manager.camera();
         // Centre the camera on the spawn so on-screen and out-of-range tests in the
         // object's first routine see it as the native loader would when admitting it.
         camera.setX((short) (spawn.x() - camera.getWidth() / 2));
         camera.setY((short) (spawn.y() - camera.getHeight() / 2));
-        manager.refreshCameraBoundsAfterPresentationProbe();
+        AbstractObjectInstance.updateCameraBounds(camera.getX(), camera.getY(),
+                camera.getX() + camera.getWidth(), camera.getY() + camera.getHeight(),
+                camera.isVerticalWrapEnabled() ? camera.getVerticalWrapRange() : 0);
         PlayableEntity player = camera.getFocusedSprite();
         int vint = manager.getVblaCounter();
+        bakedUpdates++; // Charge the first update even if the pose needs a live load.
         var plan = DormantPoseLoop.bake(() -> {
-            ObjectInstance instance = construct(spawn);
+            ObjectInstance instance = construct(spawn, services);
             return instance == null ? null : new ProbeCopy(instance, player, vint, graphics);
         }, MAX_LOOP_UPDATES);
         if (plan == null) return null;
-        bakedUpdates += plan.updates();
+        bakedUpdates += plan.updates() - 1;
         if (plan.looped()) loopedPoses++;
         Frame[] frames = new Frame[plan.frames().size()];
         for (int i = 0; i < frames.length; i++) {
@@ -364,13 +375,12 @@ final class DormantObjectLayer {
         return new Pose(spawn, frames, plan.segmentAt());
     }
 
-    private ObjectInstance construct(ObjectSpawn spawn) {
-        ObjectInstance instance = ObjectConstructionContext.withProbeConstruction(() ->
-                ObjectConstructionContext.with(manager.objectServices, -1,
-                        () -> manager.objectCallbacks.construct(spawn, () -> manager.registry.create(spawn))));
+    private ObjectInstance construct(ObjectSpawn spawn, ObjectServices services) {
+        ObjectInstance instance = ObjectConstructionContext.with(services, -1,
+                () -> manager.objectCallbacks.construct(spawn, () -> manager.registry.create(spawn)));
         if (instance == null || instance instanceof PlaceholderObjectInstance) return null;
         if (instance instanceof AbstractObjectInstance object) {
-            manager.runObjectCallback(object, () -> manager.bindObjectServices(object));
+            manager.runObjectCallback(object, () -> manager.bindObjectServices(object, services));
         }
         return instance;
     }
@@ -392,10 +402,7 @@ final class DormantObjectLayer {
         @Override
         public void update(int tick) {
             if (instance instanceof DormantObjectFormation) return;
-            ObjectConstructionContext.withProbeConstruction(() -> {
-                manager.runObjectCallback(instance, () -> instance.update(vint + tick, player));
-                return null;
-            });
+            manager.runObjectCallback(instance, () -> instance.update(vint + tick, player));
         }
 
         @Override

@@ -12,11 +12,11 @@ public final class GameStateInternalAccess {
         manager.signedGravityContribution = contribution;
     }
 
-    /** Preserve live host observations while a detached preview restores rewind state. */
-    public static Runnable captureHostedBossSignalsForProbe(GameStateManager manager) {
+    /** Seed a private game state and preserve live host observations across the rewind bracket. */
+    public static Runnable preparePresentationProbe(GameStateManager manager, GameStateManager detached) {
         if (EngineCallerAccess.callerOutside(GameStateInternalAccess.class).getClassLoader()
                 != GameStateInternalAccess.class.getClassLoader()) throw new SecurityException("Engine probe only");
-        return manager.captureHostedBossSignalsForProbe();
+        return manager.preparePresentationProbe(detached);
     }
 
     /** Native flag writers compare/toggle native state, never the composed temporary sign. */
