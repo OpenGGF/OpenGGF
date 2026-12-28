@@ -271,6 +271,8 @@ under the matching area heading; see the
 - **MICA and TALON** art tools find the indexed sheets, ending poses and title
   art in the example again. The TALON family review accepts a generated sheet
   with `--sheet`.
+- **Trace loading** parses level rows directly from the CSV line. This cuts
+  temporary allocations during replay, especially on long recordings.
 - **The FM capture validator test** uses a fresh folder each time and
   leaves earlier results alone.
 - **Android portability checks** compile bundled shaders in batches and
