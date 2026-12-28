@@ -251,7 +251,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                 // its digits until another producer requests a redraw.
                 var levelState = player.currentLevelState();
                 // A positioned encounter supplied its own entry loadout.
-                if (levelState != null && !com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(
+                if (!player.isCpuControlled() && levelState != null && !com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(
                         player.currentLevelManagerIfAvailable())
                         && com.openggf.game.mutators.LevelMutatorPolicyAccess.mainLevelRingRestore(
                         player.currentLevelManagerIfAvailable(), 1) != 0) {
@@ -286,8 +286,13 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         if (advanceTransformationPalette()) {
             transformationPaletteAdvancedThisFrame = true;
             SuperStateInternalAccess.finishNativeTransformationAfterPalette(this);
-            if (doomsdayForm && com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(
-                    player.currentLevelManagerIfAvailable())) {
+            if (doomsdayForm && player.isCpuControlled()) {
+                // The palette fade releases object control before the flight controller's slot.
+                // Wingmen must never run ground physics between those two passes.
+                com.openggf.sprites.playable.ObjectControlState.nativeBit7FullControl().applyTo(player);
+            } else if (doomsdayForm && (SuperStateInternalAccess.isTeamFormMember(this)
+                    || com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(
+                    player.currentLevelManagerIfAvailable()))) {
                 // loc_8167C (sonic3k.asm:173403-173415) observes the release.
                 // A positioned flight is already outside the collision map.
                 // Suppress the intervening ground pass until it takes over.
@@ -1080,9 +1085,13 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         endingReunionForm = false;
         endingRescueRevertMappingsPending = false;
         doomsdayForm = doomsdayActivation;
-        activeFormTier = doomsdayActivation
-                ? S3kFormTier.SUPER
-                : debugFormActivation ? getDebugFormTier() : getEligibleFormTier();
+        if (doomsdayActivation) {
+            // Native flight always enters as Super Sonic. Heroes retains each flyer’s own tier.
+            activeFormTier = SuperStateInternalAccess.isTeamFormMember(this) ? getEligibleFormTier() : S3kFormTier.SUPER;
+            if (activeFormTier == S3kFormTier.NORMAL) activeFormTier = S3kFormTier.SUPER;
+        } else {
+            activeFormTier = debugFormActivation ? getDebugFormTier() : getEligibleFormTier();
+        }
         if (usesSonicFormPresentation() && !doomsdayForm) {
             // Sonic_Transform (sonic3k.asm:23521-23539) writes the animation
             // byte and mappings immediately. A curled landing can replace
@@ -1132,7 +1141,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         superTailsCompanionPaletteTimer = 1;
         if (doomsdayActivation) {
             // loc_8160A: "This is not the normal Super transformation SFX".
-            playDoomsdaySfx();
+            if (!player.isCpuControlled()) playDoomsdaySfx();
             return;
         }
         try {

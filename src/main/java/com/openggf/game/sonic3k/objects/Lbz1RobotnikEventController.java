@@ -37,7 +37,6 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.SwingMotion;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
-import java.io.IOException;
 import java.util.List;
 
 /**
@@ -340,7 +339,7 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
                     Sonic3kConstants.ART_KOSM_LBZ_MINIBOSS_BOX_ADDR,
                     Sonic3kConstants.ART_TILE_LBZ_MINIBOSS_BOX);
             initialBoxArtOrdinal = initialBoxArtHandle.ordinal();
-        } catch (IOException e) {
+        } catch (Exception e) {
             throw new IllegalStateException("Unable to queue LBZ initial miniboss-box KosM art", e);
         }
     }
@@ -356,7 +355,7 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
                     Sonic3kConstants.ART_KOSM_LBZ_MINIBOSS_BOX_ADDR,
                     Sonic3kConstants.ART_TILE_LBZ_MINIBOSS_BOX);
             collapseBoxArtOrdinal = collapseBoxArtHandle.ordinal();
-        } catch (IOException e) {
+        } catch (Exception e) {
             throw new IllegalStateException("Unable to queue LBZ collapse miniboss-box KosM art", e);
         }
     }
@@ -373,7 +372,7 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
                     Sonic3kConstants.ART_KOSM_LBZ_MINIBOSS_ADDR,
                     Sonic3kConstants.ART_TILE_LBZ_MINIBOSS);
             minibossArtOrdinal = minibossArtHandle.ordinal();
-        } catch (IOException e) {
+        } catch (Exception e) {
             throw new IllegalStateException("Unable to queue LBZ miniboss KosM art", e);
         }
     }

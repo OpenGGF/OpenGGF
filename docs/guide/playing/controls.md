@@ -187,6 +187,12 @@ In Sonic 2 the signpost, act results and Continue icons also follow the leader.
 Sonic and Tails still appear together on the Continue screen. If Tails leads
 the team into Sky Chase, Sonic flies the plane.
 
+In Sonic 3 & Knuckles, collect all seven emeralds with Sonic on the team
+to reach The Doomsday Zone. Everyone who can turn Super flies with you.
+If your current leader can't transform, Sonic takes over. You can switch
+between flyers once you can steer. Without Sonic, the character you started
+with determines the ending.
+
 A shield moves to the member you control. Invincibility and speed shoes stay
 with the member who collected them.
 Air countdowns follow their bodies when you switch.

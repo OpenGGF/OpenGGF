@@ -23,13 +23,18 @@ under the matching area heading; see the
 - **Sky Sanctuary Act 1** no longer has blue blocks across the clouds in
   Native widescreen. Crouch beside Knuckles and face him after he’s
   lowered the bridge and he’ll wave you on. The Death Egg stays behind
-  the tower as you run up it. If you’ve brought two partners, both now
-  run up with you. Thanks to MILES for the pictures.
+  the tower as you run up it. All your partners now come through the
+  teleporter at the start and run up the tower with you. Thanks to MILES
+  for the pictures and the report about the missing third player.
 - **Sonic 3 & Knuckles in Native widescreen** keeps the sky behind
   Marble Garden’s second boss and centres the planet in Death Egg.
   Approaching the gravity pads in Death Egg Act 2 no longer crashes
   the game or leaves Boss Rush waiting for the fight to start.
   Thanks to MILES, whose Sandopolis report led us to check the other rooms.
+- **Heroes mode** — Take Sonic along and everyone who can turn Super
+  joins the flight through The Doomsday Zone. Switch leaders in flight
+  and the team still spends just one ring per second. Tails flies in his
+  own colours, too. Thanks to MILES for spotting this!
 - **The Doomsday Zone** now shows the whole boss in widescreen. Parts
   of the ship used to disappear, and later the robot’s arms and the
   Master Emerald looked like they were floating on their own. Thanks
@@ -38,6 +43,10 @@ under the matching area heading; see the
   gold as he flies alongside the Tornado in the ending. Thanks, MILES!
 - **Flying Battery Act 2** no longer shows scraps of the airship above the
   star post to the right of the laser fight on very wide screens.
+- **Flying Battery 2** now returns from the last star post’s Bonus Stage
+  without crashing. **Marble Garden 2** also keeps running at the lower
+  star post near the boss with Native widescreen drawing. Thanks to MILES
+  for the Lava Reef report that led us to both.
 - **Sandopolis** now plays the golem’s music when invincibility wears
   off during the fight. The same goes for Super Sonic running out of
   rings. Borrowed Super forms in Sonic 1 and Sonic CD leave the boss

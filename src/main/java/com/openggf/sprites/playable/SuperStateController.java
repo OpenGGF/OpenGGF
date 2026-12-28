@@ -560,12 +560,17 @@ public abstract class SuperStateController {
      * (a body the game would not let transform returns false); the jump/ring trigger does not.
      */
     boolean startTeamTransformation() {
-        if (state != SuperState.NORMAL || !transformationSupported() || !hasTransformationEmeralds()
+        if (state != SuperState.NORMAL || !hasTeamForm()
                 || !passesGameSpecificTransformGates() || player.getDead() || player.isDebugMode()) {
             return false;
         }
         startTransformation();
         return true;
+    }
+
+    // Scripted admission checks the character and emeralds before there is a jump trigger.
+    boolean hasTeamForm() {
+        return transformationSupported() && hasTransformationEmeralds();
     }
 
     /** Heroes mode: the team leaves its Super form together. */
