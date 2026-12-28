@@ -6,6 +6,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 2** shows Eggman in the Oil Ocean submarine again and changes
+  his expression as he escapes Emerald Hill. Casino Night bumpers and
+  bonus blocks bounce the teammate who touched them, even with several
+  followers. Thanks to MILES for reporting these.
+
 - **Teams with several followers** stay together when you finish an act
   on the move. Extra followers could keep running through the results,
   get left behind or start the next act walking the wrong way. Thanks
