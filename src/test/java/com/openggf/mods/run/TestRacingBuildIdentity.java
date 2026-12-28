@@ -40,7 +40,8 @@ class TestRacingBuildIdentity {
                 new BuildIdentity("0.8.20261227", "5fe036e8f", false),
                 // The second release on one day.
                 new BuildIdentity("0.8.20261227.1", "d4a4c2d81", false),
-                new BuildIdentity("0.8.20261228", "0123456789", false))) {
+                new BuildIdentity("0.8.20261228", "78918b9be", false),
+                new BuildIdentity("0.8.20261228.1", "0123456789", false))) {
             assertEquals("0.8.20261225", DeterminismFingerprint.racingBuild(released), released::toString);
         }
     }
