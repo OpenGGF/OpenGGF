@@ -269,7 +269,7 @@ public class GameLoop {
         this.modSceneActBridge = new ModSceneActBridge(this, engineServices,
                 (root, effective, zone, launch) -> gameplayTeamBootstrapContext.openAndLoad(
                         root, effective, engineServices, engineServices.configuration(), zone, launch.act(),
-                        this::setGameplayMode, launch));
+                        this::publishNativeGameplayMode, launch));
         this.configService = this.engineServices.configuration();
         this.audioManager = this.engineServices.audio();
         this.outerFramePresentation = new OuterFramePresentation(this.audioManager);
