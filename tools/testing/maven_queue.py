@@ -383,7 +383,10 @@ def build_suite_steps(opts, extra_mvn_args, rom_flags, *, cold=True):
         # second startup on warm builds or repeating a custom option or goal.
         safe = ('-B', '--batch-mode', '-q', '--quiet', '-ntp', '--no-transfer-progress',
                 '-o', '--offline', '-e', '--errors')
-        if not cold or any(not (arg.startswith('-D') or arg in safe) for arg in extra_mvn_args):
+        # The Maven launcher prepends MAVEN_ARGS on every invocation.
+        inherited = os.environ.get('MAVEN_ARGS', '').split()
+        if not cold or any(not (arg.startswith('-D') or arg in safe)
+                           for arg in (*inherited, *extra_mvn_args)):
             return [mvn_cmd(*profile, 'test-compile', 'surefire:test', **include)]
         return [mvn_cmd(*profile, goal, **include) for goal in ('test-compile', 'surefire:test')]
 
@@ -497,18 +500,20 @@ def choose_resources(opts, extra_mvn_args):
     )
 
 
-def batch_command(opts, extra_mvn_args, rom_flags, *, cold):
+def batch_command(opts, extra_mvn_args, rom_flags):
     # agent-run recognises a detached ticket by its command. A new sweep
     # UUID in that command would put every retry at the back of the queue.
-    # Send the inputs and let the admitted worker generate its own ledger ID.
+    # The checkout can warm up between retries. Decide whether to split the
+    # build and allocate a fresh ledger only in the admitted worker.
     import json
-    script = ('import json, sys; sys.path.insert(0, sys.argv[1]); '
+    script = ('import json, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); '
               'from maven_queue import build_suite_steps, run_suite_batch; '
-              'opts, extra, roms, cold = json.loads(sys.argv[2]); '
+              'opts, extra, roms = json.loads(sys.argv[2]); '
+              'cold = not Path("target/test-classes").is_dir(); '
               'steps = build_suite_steps(opts, extra, roms, cold=cold); '
               'sys.exit(run_suite_batch(opts["suite"], steps))')
     return [sys.executable, '-c', script, str(SCRIPT_DIR),
-            json.dumps([opts, extra_mvn_args, rom_flags, cold])]
+            json.dumps([opts, extra_mvn_args, rom_flags])]
 
 
 def run_suite_batch(suite, steps):
@@ -570,8 +575,7 @@ def main(argv=None):
     java_cores = opts['suite'] != 'i18n'
     label = queue_label(opts, extra_mvn_args, cold=cold)
 
-    command = steps[0] if len(steps) == 1 else batch_command(
-        opts, extra_mvn_args, rom_flags, cold=cold)
+    command = steps[0] if opts['suite'] is None else batch_command(opts, extra_mvn_args, rom_flags)
     wrapped = wrap_with_agent_run(
         command, cores=cores, mem=mem, est=est,
         java_cores=java_cores, use_agent_run=use_agent_run, label=label)
@@ -595,7 +599,8 @@ def main(argv=None):
         if opts.get('batch') and not use_agent_run and 'AGENT_RUN_LEASE_FD' in env:
             extra = (agent_lease(required=True),)
         try:
-            with owned_process(wrapped, cwd=root, env=env, leases=(fd, *extra), grace=15) as proc:
+            with owned_process(wrapped, cwd=root, env=env, leases=(fd, *extra), grace=15,
+                               track_payload=wrapped != command) as proc:
                 return wait_for_owned_process(proc)
         except KeyboardInterrupt:
             return 130

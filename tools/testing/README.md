@@ -123,7 +123,8 @@ On repeat runs the single-suite presets keep the goals together to save
 startup time. Both paths let Maven check for changed inputs.
 For a cold focused run, use `--suite main -Dtest=TestCollisionLogic`. Raw
 Maven calls keep their original goals. Extra goals, profiles and custom
-options that could have side effects keep the two goals together.
+options that could have side effects keep the two goals together. This
+includes goals supplied through `MAVEN_ARGS`.
 
 Check `--dry-run` for the queue label. For example,
 `agent-run --suggest --label "OpenGGF main --forks 2"` uses previous jobs
@@ -135,7 +136,8 @@ no test forks to reserve.
 
 If a waiting command is interrupted, retry it from the same directory with
 the same arguments while its detached ticket is still valid. Trace torture
-chooses its sweep ID inside the reservation so a retry can keep its place.
+chooses its sweep ID inside the reservation. Presets also check for compiled
+tests there, so another build warming the tree does not change the ticket.
 Each actual run still has a separate evidence ledger.
 
 The old `--lean` switch is retired. Remove it and run the same queued command.

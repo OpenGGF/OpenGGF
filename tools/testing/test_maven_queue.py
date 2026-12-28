@@ -216,10 +216,16 @@ Path('seen').write_text(json.dumps([sys.argv[1:], os.getenv('MAVEN_OPTS'), os.ge
             self.assertIn('-Dtrace.segment=s3k/runs/s3k-sonic-tails-complete-emeralds/hcz', cmd)
 
     def test_extra_goals_and_custom_options_run_once(self):
+        opts, _ = maven_queue.parse_wrapper_args(['--suite', 'trace'])
         for extra in (['package'], ['-f', 'custom.xml'], ['-Pcustom'], ['-l', 'report.log']):
-            opts, _ = maven_queue.parse_wrapper_args(['--suite', 'trace'])
             cmd, = maven_queue.build_suite_steps(opts, extra, [])
             self.assertEqual(['test-compile', 'surefire:test', *extra], cmd[-len(extra)-2:])
+        # A second clean would erase the tests before Surefire can run them.
+        with patch.dict(os.environ, MAVEN_ARGS='-B clean'):
+            cmd, = maven_queue.build_suite_steps(opts, [], [])
+            self.assertEqual(['test-compile', 'surefire:test'], cmd[-2:])
+        with patch.dict(os.environ, MAVEN_ARGS='-B -Dstyle.color=never'):
+            self.assertEqual(2, len(maven_queue.build_suite_steps(opts, [], [])))
 
     def test_warm_preset_reuses_the_maven_jvm_but_still_checks_sources(self):
         for suite in ('main', 'trace', 'segment', 'guards', 'trace-torture'):
@@ -303,7 +309,7 @@ Path('seen').write_text(json.dumps([sys.argv[1:], os.getenv('MAVEN_OPTS'), os.ge
     def test_sweep_ticket_is_stable_but_each_worker_has_a_fresh_ledger(self):
         def command(*args):
             opts, extra = maven_queue.parse_wrapper_args(['--suite', 'trace-torture', *args])
-            return maven_queue.batch_command(opts, extra, [], cold=True)
+            return maven_queue.batch_command(opts, extra, [])
 
         retry = command('--fill-missing')
         self.assertEqual(retry, command('--fill-missing'))
@@ -329,6 +335,19 @@ Path('seen').write_text(json.dumps([sys.argv[1:], os.getenv('MAVEN_OPTS'), os.ge
                     self.assertIn('-Dopenggf.trace.sweep=' + sweep, step)
                 ids.add(sweep)
             self.assertEqual(2, len(ids))
+
+    def test_retry_keeps_its_ticket_after_another_build_warms_the_tree(self):
+        with tempfile.TemporaryDirectory() as temp, \
+                patch.object(maven_queue, 'repo_root', return_value=Path(temp)), \
+                patch.object(maven_queue, 'wrap_with_agent_run') as wrap, patch('builtins.print'):
+            def ticket(suite):
+                maven_queue.main(['--suite', suite, '--no-roms', '--dry-run'])
+                return wrap.call_args.args[0]
+
+            suites = ('trace-torture', 'main')
+            cold = [ticket(suite) for suite in suites]
+            (Path(temp) / 'target/test-classes').mkdir(parents=True)
+            self.assertEqual(cold, [ticket(suite) for suite in suites])
 
     def test_sweep_only_runs_the_requested_fill_when_the_ledger_is_nonempty(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -408,6 +427,38 @@ sys.exit(9 if worker.exists() else 17)
                         status = maven_queue.main([*flags, '--no-roms', 'compile'])
                         self.assertEqual(17, status)
                         self.assertEqual(37, unrelated.wait())
+
+    @unittest.skipUnless(sys.platform == 'linux', 'requires Linux child subreaping')
+    def test_scheduler_exit_reaps_the_adopted_payload_before_unlocking(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / '.git').mkdir()
+            scheduler = root / 'agent-run'
+            scheduler.write_text(f'#!{sys.executable}\n' + """
+import subprocess, sys
+from pathlib import Path
+payload = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(3)'],
+                           start_new_session=True)
+Path('payload.pid').write_text(str(payload.pid))
+raise SystemExit(23)
+""")
+            scheduler.chmod(0o755)
+            env = {'PATH': temp + os.pathsep + os.environ['PATH'], 'CI': 'false'}
+            with patch.dict(os.environ, env), patch.object(maven_queue, 'repo_root', return_value=root), \
+                    subprocess.Popen(['cat'], stdin=subprocess.PIPE, start_new_session=True) as unrelated:
+                status = maven_queue.main(['--no-roms', 'compile'])
+                child = int((root / 'payload.pid').read_text())
+                try:
+                    self.assertEqual(23, status)
+                    self.assertIsNone(unrelated.poll())
+                    with self.assertRaises(ProcessLookupError):
+                        os.kill(child, 0)
+                    with maven_queue.worktree_build_slot(root, deadline=0):
+                        pass
+                finally:
+                    # On a regression collect our short-lived orphan as well.
+                    if Path(f'/proc/{child}').exists():
+                        os.waitpid(child, 0)
 
     @unittest.skipUnless(sys.platform == 'linux', 'requires Linux child subreaping')
     def test_cancelled_batch_reaps_compiler_before_unlocking(self):
