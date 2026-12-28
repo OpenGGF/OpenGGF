@@ -23,6 +23,10 @@ under the matching area heading; see the
   the way up to Final Zone, giant ring special stages, the Tornado
   flights and custom campaigns. A slot saved before this update still
   opens one act early, so you replay that act once.
+- **Sonic 3 & Knuckles** no longer closes near the end of Angel Island act 1
+  when rewind is on. This hit the Windows, Linux and Mac downloads, and
+  Hydrocity's breakable bars and hand launchers and the Ice Cap mini-boss
+  had the same fault.
 - **Super Tails** can now call his four Flickies in Sonic 1 and Sonic 2
   without crashing the game. Hyper Sonic’s stars also appear in both games.
 - **Tails** has his two tails again when Sonic 2 borrows him from
