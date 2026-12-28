@@ -172,6 +172,17 @@ public final class PerformanceReport extends FrameDiagnostics {
         }
     }
 
+    /** Times overlay drawing when a report is running, and costs nothing otherwise. */
+    public static long beginOverlays() {
+        PerformanceReport report = active();
+        return report == null ? -1 : report.beginOverlay();
+    }
+
+    public static void endOverlays(long start) {
+        PerformanceReport report = active();
+        if (report != null) report.endOverlay(start);
+    }
+
     public long beginOverlay() {
         if (!detail) return -1;
         overlay = true;
