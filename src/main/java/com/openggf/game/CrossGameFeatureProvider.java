@@ -82,6 +82,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     private final com.openggf.sprites.render.ShieldPatternBanks instaShieldBanks =
             new com.openggf.sprites.render.ShieldPatternBanks();
     private SpriteArtSet instaShieldArtSet;
+    private ObjectArtProvider effectArt;
     private DonorCapabilities donorCapabilities;
     private final Map<CanonicalAnimation, Integer> familyAnimationIds = new java.util.EnumMap<>(CanonicalAnimation.class);
     private static final int FAMILY_ANIMATION_BASE = 0x200;
@@ -740,6 +741,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         instaShieldRenderer = null;
         instaShieldBanks.clear();
         instaShieldArtSet = null;
+        effectArt = null;
         donorCapabilities = null;
         active = false;
     }
@@ -819,6 +821,17 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
 
     public PlayerSpriteRenderer getInstaShieldRenderer() {
         return instaShieldRenderer;
+    }
+
+    ObjectArtProvider effectArt() {
+        if (effectArt == null && donorProvider instanceof com.openggf.game.internal.DonorEffectArt source) {
+            try {
+                effectArt = source.loadEffectArt(romManager().getSecondaryRom(donorGameId.code()), instaShieldBanks);
+            } catch (IOException failure) {
+                throw new java.io.UncheckedIOException("Loading donated effects", failure);
+            }
+        }
+        return effectArt;
     }
 
     PlayerSpriteRenderer getOwnedInstaShieldRenderer(AbstractPlayableSprite owner) {

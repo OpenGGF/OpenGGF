@@ -76,6 +76,67 @@ class TestEditorCampaign {
         assertTrue(services.credits);
     }
 
+    /** Sonic 1 and 2 tallies save where the progression plan leads, also through an authored campaign. */
+    private void assertTallySaves(GameId game, com.openggf.game.GameModule module, int zone) throws Exception {
+        var zones = module.getZoneRegistry();
+        int[] act = {0};
+        int[] loadedZone = {zone};
+        var level = org.mockito.Mockito.mock(com.openggf.level.LevelManager.class, call -> switch (call.getMethod().getName()) {
+            case "nextLevel" -> zones.progressionPlan().next(zones.progressionTopology(), loadedZone[0], act[0]);
+            case "getCurrentZone" -> loadedZone[0];
+            case "getCurrentAct" -> act[0];
+            case "getGameModule" -> module;
+            default -> org.mockito.Mockito.RETURNS_DEFAULTS.answer(call);
+        });
+        var state = new com.openggf.game.GameStateManager();
+        var mode = org.mockito.Mockito.mock(com.openggf.game.session.GameplayModeContext.class);
+        org.mockito.Mockito.when(mode.getLevelManager()).thenReturn(level);
+        org.mockito.Mockito.when(mode.getGameStateManager()).thenReturn(state);
+        var save = com.openggf.game.save.SaveSessionContext.forSlot(game.code(), 1,
+                new com.openggf.game.save.SelectedTeam("sonic", List.of()), zone, 0);
+        var manager = new com.openggf.game.save.SaveManager(directory.resolve("saves-" + game.code()));
+        int[] requests = {0};
+        var services = new com.openggf.level.objects.TestObjectServices() {
+            @Override public void requestSessionSave(com.openggf.game.save.SaveReason reason) {
+                requests[0]++;
+                try {
+                    save.requestSave(reason, com.openggf.game.save.RuntimeSaveCapture.capture(mode, save),
+                            module.getSaveSnapshotProvider(), manager);
+                } catch (IOException failure) { throw new java.io.UncheckedIOException(failure); }
+            }
+        };
+        services.withLevelManager(level);
+        Runnable tally = () -> com.openggf.level.objects.NativeLevelExitInternalAccess.saveResultsAdvance(services);
+        java.util.function.Supplier<com.openggf.game.dataselect.DataSelectDestination> resumed = () -> {
+            try {
+                return module.getDataSelectHostProfile().resolveLoadDestination(
+                        manager.readSlotSummary(game.code(), 1).payload());
+            } catch (IOException failure) { throw new java.io.UncheckedIOException(failure); }
+        };
+        var last = new com.openggf.game.dataselect.DataSelectDestination(zone, 1);
+        tally.run();
+        assertEquals(last, resumed.get());
+        // The campaign's last act leads to the credits, so the slot stays there.
+        act[0] = 1;
+        tally.run();
+        assertEquals(last, resumed.get());
+        assertEquals(2, requests[0]);
+        if (game == GameId.S2) {
+            // The Sonic 2 ending saves again after advanceToNextLevel left its past-the-end sentinel.
+            loadedZone[0] = zones.getZoneCount();
+            act[0] = 0;
+            state.addLife();
+            services.requestSessionSave(com.openggf.game.save.SaveReason.PROGRESSION_SAVE);
+            assertEquals(last, resumed.get());
+            assertEquals(4, manager.readSlotSummary(game.code(), 1).payload().get("lives"));
+        }
+        // Time Attack and Boss Rush acts end at their host, which is not a campaign exit.
+        requests[0] = 0;
+        services.withRunPolicy(com.openggf.game.session.GameplayRunPolicy.isolatedAct());
+        tally.run();
+        assertEquals(0, requests[0]);
+    }
+
     @Test void projectReferencesAreOrderedUniqueBoundedAndRelative() {
         var current = directory.resolve("first.ogfproject");
         assertEquals(List.of(current), EditorCampaign.EMPTY.resolve(current));
@@ -132,6 +193,7 @@ class TestEditorCampaign {
                     zones.progressionPlan().next(zones.progressionTopology(), zone, 1));
             assertEquals(zone, effective.getDataSelectHostProfile().newGameDestination().zone());
             if (game == GameId.S3K) assertResultsAdvance(effective, zone);
+            else assertTallySaves(game, effective, zone);
             var acts = zones.getLevelDataForZone(zone);
             assertNotEquals(acts.getFirst().levelIndex(), acts.getLast().levelIndex());
             assertNotNull(zones.modZoneRuntimeContribution(acts.getLast().levelIndex()));

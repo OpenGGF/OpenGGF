@@ -233,7 +233,8 @@ Continue restores the namespaced main and sidekick identities.
 `StandaloneGameSpec`'s default saves preserve that common team/location flow. Use
 `.saveSnapshotProvider(SaveSnapshotProvider)` for additional quest flags, inventories or progression.
 The provider receives an immutable `RuntimeSaveContext` with captured zone/act,
-team and common progress. Its optional `captureSaveFields(ZoneRuntimeState)` can
+team and common progress. When a built-in Sonic 1 or Sonic 2 exit saves, that
+zone/act is the level the exit leads to, so a slot resumes there. Its optional `captureSaveFields(ZoneRuntimeState)` can
 capture additional runtime inputs once; maps/lists and supported JSON scalar values
 are defensively frozen inside the provider's owner boundary before publication.
 Invalid returned data faults that owner and required dependents. The payload returned

@@ -316,9 +316,9 @@ jobs:
 
       - name: Build native image
         shell: bash
-        # The free Mac runner took 79 minutes just to finish stage 7 of 8.
-        # Leave time for image creation while bounding the wait for publication.
-        timeout-minutes: ${{ matrix.platform == 'macos' && 150 || 120 }}
+        # The free 7 GiB Mac takes 45 to 60 minutes; tools/native-image/README.md has the measurements.
+        # The limit bounds the wait for publication, which goes ahead without the Mac package.
+        timeout-minutes: ${{ matrix.platform == 'macos' && 90 || 120 }}
         run: python tools/native-image/build.py --stage compile
 
       - name: Audit retention and load bundled code through normal native boot
@@ -780,8 +780,10 @@ jobs:
 
   release:
     needs: [policy, test, build, build-macos, universal-jar]
-    # GitHub can cancel the Mac job before assigning a runner. A workflow cancellation still stops publication.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.event.deleted == false && !cancelled() && needs.policy.result == 'success' && needs.test.result == 'success' && needs.build.result == 'success' && (needs.build-macos.result == 'success' || needs.build-macos.result == 'failure' || needs.build-macos.result == 'cancelled') && needs.universal-jar.result == 'success'
+    # The Mac result is deliberately absent. When GitHub never assigns a Mac runner the result is 'abandoned',
+    # not 'cancelled', and listing the accepted results skipped two releases. Cancelling the whole run still
+    # stops publication.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.event.deleted == false && !cancelled() && needs.policy.result == 'success' && needs.test.result == 'success' && needs.build.result == 'success' && needs.universal-jar.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write

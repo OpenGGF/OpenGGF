@@ -5,7 +5,6 @@ import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.save.SaveReason;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.sonic2.Sonic2LevelEventManager;
@@ -688,7 +687,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
                     // ObjB2_SCZ_Finished (s2.asm:78988-78991) ends the act and selects WFZ;
                     // an isolated act completes here instead.
                     com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(), () -> {
-                        services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
+                        com.openggf.level.objects.NativeLevelExitInternalAccess.saveNamedLevelAdvance(
+                                services(), Sonic2ZoneConstants.ZONE_WFZ, 0);
                         com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
                                 services(), Sonic2ZoneConstants.ZONE_WFZ, 0);
                     });
@@ -1001,7 +1001,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
                 // ObjB2_Start_DEZ (s2.asm:79312-79319) selects DEZ and ends the act;
                 // an isolated act completes here instead.
                 com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(), () -> {
-                    services().requestSessionSave(SaveReason.PROGRESSION_SAVE);
+                    com.openggf.level.objects.NativeLevelExitInternalAccess.saveNamedLevelAdvance(
+                            services(), Sonic2ZoneConstants.ZONE_DEZ, 0);
                     com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
                             services(), Sonic2ZoneConstants.ZONE_DEZ, 0);
                 });
