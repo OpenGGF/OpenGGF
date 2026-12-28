@@ -1,9 +1,7 @@
 package com.openggf.game.sonic2.objects;
 
-import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.sonic2.Sonic2ObjectArt;
-import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.camera.Camera;
@@ -1174,14 +1172,11 @@ public class TornadoObjectInstance extends AbstractObjectInstance
                     renderer.drawFramePieceByIndex(frame, i, currentX, currentY, false, false);
                 return;
             }
-            // A borrowed or switched team cannot supply S2's cockpit tiles from its live player banks.
-            // Leave the native, unswitched presentation and custom replacement sheets alone.
-            if (SpriteManagerInternalAccess.controlledLeaderOverride(services().spriteManager()) != null
-                    || CrossGameFeatureInternalAccess.anyDonatedArt()) {
-                int animated = Sonic2ObjectArt.tornadoFrameWithPilot(frame, pilot);
-                var sheet = renderManager.getSheet(key);
-                if (sheet != null && animated < sheet.getFrameCount()) frame = animated;
-            }
+            // Every built-in team uses the host's animated cockpit. A replacement
+            // plane sheet with only the original eight mappings keeps its own art.
+            int animated = Sonic2ObjectArt.tornadoFrameWithPilot(frame, pilot);
+            var sheet = renderManager.getSheet(key);
+            if (sheet != null && animated < sheet.getFrameCount()) frame = animated;
         }
         renderer.drawFrameIndex(frame, currentX, currentY, false, false);
     }

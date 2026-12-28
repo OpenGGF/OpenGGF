@@ -3,22 +3,29 @@ package com.openggf.tools;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.RomByteReader;
 import com.openggf.debug.playback.Bk2FrameInput;
-import com.openggf.game.sonic2.constants.Sonic2Constants;
-import com.openggf.game.sonic2.objects.TornadoObjectInstance;
-import com.openggf.level.Palette;
-import com.openggf.level.Pattern;
-import com.openggf.util.PatternDecompressor;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic2.constants.Sonic2Constants;
+import com.openggf.game.sonic2.objects.TornadoObjectInstance;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.level.Palette;
+import com.openggf.level.Pattern;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
+import com.openggf.util.PatternDecompressor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -58,37 +65,58 @@ class TestSonic2HeroesPresentation {
             assertAll(
                     () -> assertTrue(hasOrange(sky, 136, 118, 30, 28), "Tails rides"),
                     () -> assertTrue(hasOrange(sky, 16, 200, 16, 16), "Tails lives after the reload"));
-            checkSonicPilot(session);
+            checkPilot(session, true);
         }
     }
 
-    private static void checkSonicPilot(GameplayCaptureSession session) throws Exception {
-        // Sonic_pilot_frames (s2.asm:79682-79686) selects $2D..$30. The first six tiles
-        // alternate between these two heads. Read the ROM independently of the plane sheet.
+    @ParameterizedTest
+    @CsvSource({"tails, ''", "sonic, ''", "sonic, tails"})
+    void stockTeamsAnimateThePilot(String main, String sidekick) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, main, sidekick, "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.HEROES_MODE, false);
+            GameServices.configuration().setSessionOverride(SonicConfiguration.DISPLAY_COLOR_PROFILE, "RAW_RGB");
+            GameServices.configuration().setSessionOverride(SonicConfiguration.DISPLAY_COLOR_EXPANSION, "FULL");
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_SCZ, 0, settings);
+            for (int i = 0; i < 60; i++) session.step(null);
+            checkPilot(session, main.equals("tails"));
+        }
+    }
+
+    private static void checkPilot(GameplayCaptureSession session, boolean sonic) throws Exception {
+        // Sonic_pilot_frames and Tails_pilot_frames (s2.asm:79682-79714). $2F and $30
+        // repeat the heads from $2D and $2E. Read the art independently of the plane sheet.
+        var cycle = sonic ? List.of(0x2D, 0x2E, 0x2D, 0x2E)
+                : List.of(16, 16, 16, 16, 1, 2, 3, 2, 1, 1, 16, 16, 16, 16, 1, 2, 3, 2, 1, 1, 4, 4, 1, 1);
         var rom = RomByteReader.fromRom(GameServices.rom().getRom());
-        var heads = new Pattern[][] { pilotHead(rom, 0x2D), pilotHead(rom, 0x2E) };
+        var heads = new HashMap<Integer, Pattern[]>();
+        for (int frame : cycle) heads.computeIfAbsent(frame, f -> pilotHead(rom, sonic, f));
         var plane = GameServices.level().getObjectManager().getActiveObjects().stream()
                 .filter(TornadoObjectInstance.class::isInstance).map(TornadoObjectInstance.class::cast)
                 .filter(t -> t.getSpawn().subtype() == 0x50).findFirst().orElseThrow();
-        int previous = -1;
-        for (int i = 0; i < 45; i++) {
-            session.step(null);
-            if (i % 9 != 0) continue;
+        var observed = new ArrayList<Integer>();
+        for (int i = 0; i < cycle.size(); i++) {
+            for (int tick = 0; tick < 9; tick++) session.step(null);
             var image = session.render();
-            int x = plane.getX() - GameServices.camera().getXWithShake() - 50;
+            int x = plane.getX() - GameServices.camera().getXWithShake() - (sonic ? 50 : 48);
             int y = plane.getY() - GameServices.camera().getYWithShake() - 8;
             var palette = GameServices.level().getCurrentLevel().getPalette(0);
-            int pose = matchesHead(image, x, y, heads[0], palette) ? 0 : 1;
-            assertTrue(matchesHead(image, x, y, heads[pose], palette), "complete Sonic pilot at step " + i);
-            assertNotEquals(previous, pose, "pilot changes pose every nine frames");
-            previous = pose;
+            observed.add(heads.entrySet().stream()
+                    .filter(e -> matchesHead(image, x, y, e.getValue(), palette))
+                    .map(java.util.Map.Entry::getKey).findFirst().orElseThrow(
+                            () -> new AssertionError("Incomplete pilot after " + observed.size() + " poses")));
         }
+        // Title card and direct starts can enter the same animation at different phases.
+        var repeated = new ArrayList<>(cycle);
+        repeated.addAll(cycle);
+        assertTrue(Collections.indexOfSubList(repeated, observed) >= 0, "Unexpected pilot cycle " + observed);
     }
 
-    private static Pattern[] pilotHead(RomByteReader rom, int frame) {
-        int base = Sonic2Constants.MAP_R_UNC_SONIC_ADDR;
+    private static Pattern[] pilotHead(RomByteReader rom, boolean sonic, int frame) {
+        int base = sonic ? Sonic2Constants.MAP_R_UNC_SONIC_ADDR : Sonic2Constants.MAP_R_UNC_TAILS_ADDR;
+        int art = sonic ? Sonic2Constants.ART_UNC_SONIC_ADDR : Sonic2Constants.ART_UNC_TAILS_ADDR;
         int tile = rom.readU16BE(base + rom.readU16BE(base + 2 * frame) + 2) & 0xfff;
-        return PatternDecompressor.fromBytes(rom.slice(Sonic2Constants.ART_UNC_SONIC_ADDR + tile * 32, 6 * 32));
+        return PatternDecompressor.fromBytes(rom.slice(art + tile * 32, 6 * 32));
     }
 
     private static boolean matchesHead(RgbaImage image, int x, int y, Pattern[] tiles, Palette palette) {
