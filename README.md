@@ -7,7 +7,7 @@ Genesis games *Sonic the Hedgehog*, *Sonic the Hedgehog 2* and *Sonic 3 & Knuckl
 It is written in Java. You bring your own copies of the games, and OpenGGF does the rest.
 
 > [!NOTE]
-> [Download OpenGGF 0.8.20261227.1](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261227.1)
+> [Download OpenGGF 0.8.20261228](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261228)
 > or read the [release notes](docs/changelog/v0.8-release-summary.md).
 > [Game status](docs/guide/playing/game-status.md) lists what works and what doesn't yet.
 
