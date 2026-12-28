@@ -175,6 +175,8 @@ under the matching area heading; see the
 - **Sonic CD** can rewind while the big door opens in Tidal Tempest 2
   without crashing. The floor door in Palmtree Panic 2 closes on the
   same frame after a rewind.
+- **Sonic CD rewind** uses less memory by sharing unchanged blocks of
+  sound samples between checkpoints.
 - **Star Light Zone** has its foreground girders back. In Sonic CD,
   Quartz Quadrant 2 changes its background scroll at the right point.
 - **Recordings** no longer keep every frame in memory after you stop,

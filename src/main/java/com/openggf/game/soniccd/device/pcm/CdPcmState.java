@@ -1,12 +1,16 @@
 package com.openggf.game.soniccd.device.pcm;
 
+import java.util.AbstractList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
+import static com.openggf.game.soniccd.device.pcm.CdPcmDevice.BANK_BYTES;
+import static com.openggf.game.soniccd.device.pcm.CdPcmDevice.WAVE_RAM_BYTES;
+
 /**
  * Immutable snapshot of a {@link CdPcmDevice}: every RF5C164 register value, each channel's sample
- * address, the previous output (so deltas replay exactly) and a private copy of the 64 KiB wave
+ * address, the previous output (so deltas replay exactly) and a private image of the 64 KiB wave
  * RAM. It holds no clock: a service that schedules samples keeps its own remainder.
  *
  * <p>The fields are the chip's programmable registers as the Mega-CD exposes them (ENV, PAN, FD,
@@ -18,27 +22,80 @@ public record CdPcmState(List<Channel> channels, int enabledChannelMask, int sel
                          int selectedBank, boolean chipEnabled, int leftOutput, int rightOutput, byte[] waveRam) {
 
     public CdPcmState {
-        Objects.requireNonNull(channels, "channels");
-        Objects.requireNonNull(waveRam, "waveRam");
-        channels = List.copyOf(channels);
-        if (channels.size() != CdPcmDevice.CHANNEL_COUNT) {
-            throw new IllegalArgumentException("PCM state needs " + CdPcmDevice.CHANNEL_COUNT + " channels");
+        if (!(channels instanceof ChipImage)) {
+            channels = new ChipImage(channels, waveRam, null);
         }
+        // A record has no extra instance fields. Back both public components with the immutable
+        // image so callers retain the original record pattern and only waveRam() needs a flat copy.
+        waveRam = null;
         requireUnsigned(enabledChannelMask, 0xFF, "channel mask");
         requireUnsigned(selectedChannel, CdPcmDevice.CHANNEL_COUNT - 1, "selected channel");
         requireUnsigned(selectedBank, 15, "selected bank");
         requireOutput(leftOutput);
         requireOutput(rightOutput);
-        if (waveRam.length != CdPcmDevice.WAVE_RAM_BYTES) {
-            throw new IllegalArgumentException("PCM wave RAM must be 64 KiB");
+    }
+
+    CdPcmState(List<Channel> channels, int enabledChannelMask, int selectedChannel,
+               int selectedBank, boolean chipEnabled, int leftOutput, int rightOutput,
+               byte[] waveRam, CdPcmState previous) {
+        this(new ChipImage(channels, waveRam, previous), enabledChannelMask, selectedChannel,
+                selectedBank, chipEnabled, leftOutput, rightOutput, null);
+    }
+
+    private static final class ChipImage extends AbstractList<Channel> {
+        private final List<Channel> registers;
+        private final byte[][] banks;
+
+        private ChipImage(List<Channel> channels, byte[] wave, CdPcmState previous) {
+            registers = List.copyOf(Objects.requireNonNull(channels, "channels"));
+            if (registers.size() != CdPcmDevice.CHANNEL_COUNT) {
+                throw new IllegalArgumentException("PCM state needs " + CdPcmDevice.CHANNEL_COUNT + " channels");
+            }
+            if (Objects.requireNonNull(wave, "waveRam").length != WAVE_RAM_BYTES) {
+                throw new IllegalArgumentException("PCM wave RAM must be 64 KiB");
+            }
+            // Compare at capture so even a fill or a write followed by its inverse can share.
+            // Each table stands alone and never retains the previous snapshot.
+            byte[][] old = previous == null ? null : previous.image().banks;
+            byte[][] next = old == null ? new byte[WAVE_RAM_BYTES / BANK_BYTES][] : old;
+            for (int i = 0; i < next.length; i++) {
+                int offset = i * BANK_BYTES;
+                if (old != null && Arrays.equals(wave, offset, offset + BANK_BYTES, old[i], 0, BANK_BYTES)) {
+                    continue;
+                }
+                if (next == old) next = old.clone();
+                next[i] = Arrays.copyOfRange(wave, offset, offset + BANK_BYTES);
+            }
+            banks = next;
         }
-        waveRam = waveRam.clone();
+
+        @Override public Channel get(int index) { return registers.get(index); }
+        @Override public int size() { return registers.size(); }
+    }
+
+    private ChipImage image() {
+        return (ChipImage) channels;
+    }
+
+    /** Return just the registers. Passing this list to the public constructor must use its new bytes. */
+    @Override
+    public List<Channel> channels() {
+        return image().registers;
     }
 
     /** A copy of the wave RAM; the snapshot's own bytes cannot be changed through it. */
     @Override
     public byte[] waveRam() {
-        return waveRam.clone();
+        byte[] result = new byte[WAVE_RAM_BYTES];
+        copyWaveRamTo(result);
+        return result;
+    }
+
+    void copyWaveRamTo(byte[] destination) {
+        byte[][] banks = image().banks;
+        for (int i = 0; i < banks.length; i++) {
+            System.arraycopy(banks[i], 0, destination, i * BANK_BYTES, BANK_BYTES);
+        }
     }
 
     @Override
@@ -50,20 +107,25 @@ public record CdPcmState(List<Channel> channels, int enabledChannelMask, int sel
                 && chipEnabled == that.chipEnabled
                 && leftOutput == that.leftOutput
                 && rightOutput == that.rightOutput
-                && channels.equals(that.channels)
-                && Arrays.equals(waveRam, that.waveRam);
+                && channels().equals(that.channels())
+                && Arrays.deepEquals(image().banks, that.image().banks);
     }
 
     @Override
     public int hashCode() {
-        int hash = Objects.hash(channels, enabledChannelMask, selectedChannel, selectedBank, chipEnabled,
+        int hash = Objects.hash(channels(), enabledChannelMask, selectedChannel, selectedBank, chipEnabled,
                 leftOutput, rightOutput);
-        return 31 * hash + Arrays.hashCode(waveRam);
+        // Arrays.hashCode(byte[]) across bank boundaries, without materialising the flat array.
+        int waveHash = 1;
+        for (byte[] bank : image().banks) {
+            for (byte value : bank) waveHash = 31 * waveHash + value;
+        }
+        return 31 * hash + waveHash;
     }
 
     @Override
     public String toString() {
-        return "CdPcmState[channels=" + channels + ", enabledChannelMask=" + enabledChannelMask
+        return "CdPcmState[channels=" + channels() + ", enabledChannelMask=" + enabledChannelMask
                 + ", selectedChannel=" + selectedChannel + ", selectedBank=" + selectedBank
                 + ", chipEnabled=" + chipEnabled + ", leftOutput=" + leftOutput + ", rightOutput=" + rightOutput
                 + ", waveRam=64 KiB]";
