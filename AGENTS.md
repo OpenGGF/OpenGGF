@@ -45,6 +45,7 @@ GL setup when applicable.
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off compile
 python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestCollisionLogic" test
+python3 tools/testing/maven_queue.py --batch TestCollisionLogic TestSonic3kDecodingUtils
 python3 tools/testing/maven_queue.py --suite main --forks 2
 python3 tools/testing/maven_queue.py --suite guards
 python3 tools/testing/maven_queue.py --suite i18n

@@ -1,51 +1,10 @@
 # OpenGGF 0.8.prerelease — Development changelog
 
-Unreleased. Changes on `develop` since [0.8.20261227.1](CHANGELOG.0.8.md). Add entries
+Unreleased. Changes on `develop` since [0.8.20261228](CHANGELOG.0.8.md). Add entries
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
 ## Gameplay and presentation
-
-- **Wing Fortress in Sonic 2** can be finished with Tails using his Sonic 3
-  & Knuckles moves. He could start flying during the automatic jump, miss
-  the plane and fall to his death. Thanks to MILES for the video.
-
-- **Heroes mode in Sonic 2** now shows the leader on the lives counter,
-  signpost, act results and Continue icons. Knuckles stays on the sign when
-  the results appear, even with sprite limits on. If you take Tails into Sky
-  Chase, Sonic flies the plane so you don’t see two Tails. Thanks to MILES
-  for reporting these.
-
-- **Sky Chase and Wing Fortress** now show the pilot’s full animation in
-  Sonic 2. Only the tips of Sonic’s ears and quills showed when Tails rode
-  on the wing, and Tails sat motionless when he flew the plane. Borrowing
-  Sonic from Sonic CD no longer crashes the game when Tails pilots.
-
-- **Aquatic Ruin** now shows the bushes Sonic and his teammates run
-  behind. Parts of the team could disappear into bare brickwork, and
-  the same bushes kept repeating along the level. The leaves also keep
-  their place after a checkpoint or rewind and as you enter Aquatic Ruin
-  in Boss Rush. Thanks to MILES for the report.
-
-- **Sonic 2** shows Eggman in the Oil Ocean submarine again and changes
-  his expression as he escapes Emerald Hill. Casino Night bumpers and
-  bonus blocks bounce the teammate who touched them, even with several
-  followers. Thanks to MILES for reporting these.
-
-- **Teams with several followers** stay together when you finish an act
-  on the move. Extra followers could keep running through the results,
-  get left behind or start the next act walking the wrong way. Thanks
-  to MILES for reporting this.
-
-- **Super Sonic** uses Sonic 2's Super poses and all four gold shades
-  when you pair his Sonic 2 sprites with Sonic 3 & Knuckles moves in
-  either game. This also fixes the blue around his eyes in Casino Night.
-  Thanks to MILES for spotting it. Sonic 1 and Sonic CD have no Super
-  poses of their own, but all four shades of blue now change colour.
-- **Heroes mode** gives Tails his Super speed and colours with the seven
-  Chaos Emeralds in Sonic 3 & Knuckles. His four Flickies join him with
-  the Super Emeralds. The team spends one ring a second, even when you
-  switch leaders. Thanks to MILES for both reports.
 
 - **Hub music** now loops the Special Stage in Sonic 1, Options in Sonic 2,
   Data Select in Sonic 3 & Knuckles and D.A. Garden in Sonic CD. Data Select
@@ -54,47 +13,12 @@ under the matching area heading; see the
   first frame plays before the speakers are ready.
 - **Paused mods** keep their name on the hub card and when you’re asked
   whether to end the game.
-
-- **Boss Rush on Android** no longer crashes when you start a custom order.
-
-- **Hub music on Android** now plays when you turn it on in Settings.
-  It comes back when you return to OpenGGF from another app. If you unplug
-  your headphones, the music stops until you select another game or launch one.
-
 - **The OpenGGF logo** spins into life on the games shelf. Leave it for
   a minute and the O and F fly through space, with the F’s tails spinning
   like a propeller. Pressing Start wakes the shelf without launching a game.
   Turn off **Hub screensaver** under **Settings → Display → Picture**.
-
-- **Sonic 1 and Sonic 2 save slots** now open the act you reached, not the
-  one you just finished. This also covers Scrap Brain's fall into act 3,
-  the way up to Final Zone, giant ring special stages, the Tornado
-  flights and custom campaigns. A slot saved before this update still
-  opens one act early, so you replay that act once.
-- **Sonic 3 & Knuckles** keeps the lift and its pole intact when you play
-  straight through to Launch Base Act 2 in widescreen. Knuckles no longer
-  reappears at the edge of the screen after he falls. Tails and other
-  partners now fall when the ledge beside the Egg Mobile disappears.
-  Eggman also loses his dazed look when he flies away at the end of
-  Mushroom Hill. Thanks to MILES for the reports.
-
-- **Sonic 3 & Knuckles** no longer closes near the end of Angel Island act 1
-  when rewind is on. This hit the Windows, Linux and Mac downloads, and
-  Hydrocity's breakable bars and hand launchers and the Ice Cap mini-boss
-  had the same fault.
-- **Super Tails** can now call his four Flickies in Sonic 1 and Sonic 2
-  without crashing the game. Hyper Sonic’s stars also appear in both games.
-- **Tails** has his two tails again when Sonic 2 borrows him from
-  Sonic 3 & Knuckles.
-- **Marble Zone** in Sonic 1 now has upright flames that spread over the
-  platform in the boss fight. The nozzle under Eggman’s ship flashes white
-  with the rest of it when you hit him. Both fixes also apply in Boss Rush.
-- **A borrowed Sonic** keeps his own colours after Angel Island's plane intro.
-  Sonic 1's Sonic with Sonic 3 & Knuckles moves used to come out of it
-  slightly paler.
-- **Heroes mode** draws the lives icon in the right colours when you switch to
-  a character from another game. Borrowed Tails had a red face in Sonic 2.
-
+- **Custom campaigns** made with Sonic 1 or Sonic 2 save the act you reached,
+  not the one you just finished.
 - **The startup notice** waits five seconds only once a day. After your
   first visit, tick **Don't show again** and continue to skip it on future
   launches. You can turn it back on in Settings.
@@ -103,9 +27,6 @@ under the matching area heading; see the
   later do this by themselves. On Android 10 to 14, OpenGGF offers to install
   itself again once. If you choose **Not now**, you can find it later under
   **Advanced → Speed up this device**.
-- **Angel Island's plane intro** draws the level correctly when you play as
-  MICA, as MICA and TALON, or as another mod character who plays like Sonic.
-  Their sprites used to replace the scenery with garbled tiles.
 - **Hold View** (Back, Share or Select) on any controller for one second
   to return to the games shelf, just like holding Escape. Pressing another
   button, pulling a trigger or moving either stick past halfway on that pad
@@ -123,18 +44,14 @@ under the matching area heading; see the
 - **Mutators** keep your existing preferences file if it cannot be read.
   Changes still work for the current session. Live rewind uses less memory
   by sharing unchanged mutator settings between frames.
-- **Boss Rush** keeps the floor under you if you reach the Casino Night
-  capsule before Eggman leaves. You can also Spin Dash and jump between
-  fights without getting stuck on an endless stretch of floor.
-  In Sonic 1 the grass in Marble Zone and the bridge in Scrap Brain stay
-  in view as you run on. You can reach the next fight in both zones at 32:9.
-  The animal capsule no longer flashes up as a custom run fades to the results.
-- **Sonic CD** keeps the time travel tunnel centred behind Sonic and fills
-  the whole screen in widescreen, going both to the past and to the future.
+- **Boss Rush** no longer flashes up the animal capsule as a custom run fades
+  to the results.
 - **Time Attack and Boss Rush** save new settings and custom routes separately
   if the original file is damaged or too large to read. Your next edit can
   replace a damaged recovery file without touching the original. Removing
   the original keeps your recovered settings and routes available.
+- **Time Attack’s Competition menu** now uses less temporary memory by
+  reusing each game's track list while you choose a race.
 - **Sonic CD Metallic Madness act 3:** the opening boss doors clear the pipes
   from the arena wall again, as they do in the original. The pipes used to stay
   drawn in front of the fight. In widescreen the doors clear the whole visible
@@ -152,7 +69,8 @@ under the matching area heading; see the
 - **Sonic CD’s animated logo** uses less CPU the first time each frame
   appears on the games shelf.
 - **Sonic CD special stages** offer another time UFO if the clock drops
-  below 20 seconds again after you break the first one.
+  below 20 seconds again after you break the first one. Keeping a minute
+  of rewind history uses less memory, especially in widescreen.
 - **Blue Spheres** lets a second player hold Jump without making Tails
   jump again on landing. Tails follows Sonic's jumps at the right time
   and reacts to yellow spheres under manual control.
@@ -166,13 +84,15 @@ under the matching area heading; see the
   desync check for every frame. The import size limits stay the same.
 - **Japanese recording and playback details** can wrap after a Latin name even
   when there is no space before the next word.
+- **Menus** use less CPU time and memory when fitting long names, scrolling
+  file paths and wrapping recording details.
 - **Fullscreen startup** now shows the game window with exclusive fullscreen
   saved on macOS and Wayland. This also fixes borderless startup on Wayland.
-- **Palmtree Panic** no longer shows a strip of bare background past the end
-  of the level on wide screens.
 - **Sonic CD** can rewind while the big door opens in Tidal Tempest 2
   without crashing. The floor door in Palmtree Panic 2 closes on the
   same frame after a rewind.
+- **Sonic CD rewind** uses less memory by sharing unchanged blocks of
+  sound samples between checkpoints.
 - **Star Light Zone** has its foreground girders back. In Sonic CD,
   Quartz Quadrant 2 changes its background scroll at the right point.
 - **Recordings** no longer keep every frame in memory after you stop,
@@ -266,10 +186,6 @@ under the matching area heading; see the
     ready. Until then you can play them in
     `OpenGGF-universal-all-mods.jar`. On Android they go away with this
     update, so wait with updating if you are in the middle of one.
-- **Eggman’s Sky** now tells you which Sonic 3 & Knuckles files you need
-  if it can’t load Eggman and the Egg Mobile. You could previously start
-  an expedition with a grey box for a ship.
-  Thanks to Jouyoku "Kofun" Metaxas for reporting this.
 - **Tractor Factor** keeps the tractor on the finish sign until the screen
   fades to black. The tractor turns through the bends on the IceCap
   snowboard run. The fuel gauge fades back in with the level after a crash.

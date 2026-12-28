@@ -249,8 +249,8 @@ public final class CdSpecialStageSession {
             endAfterPass, collected, collectedArt, stage.capture(), screen.capture(),
             projectedSides, collectedSides, floorSides[0], floorSides[1]); }
     void restore(State s) {
-        System.arraycopy(s.buffer0(), 0, buffers[0], 0, buffers[0].length);
-        System.arraycopy(s.buffer1(), 0, buffers[1], 0, buffers[1].length);
+        CdStampFloor.restoreImage(s.buffer0, buffers[0]);
+        CdStampFloor.restoreImage(s.buffer1, buffers[1]);
         collectedSprites = s.collectedSprites();
         pendingSounds.clear();
         pendingSounds.addAll(s.pendingSounds());
@@ -267,8 +267,8 @@ public final class CdSpecialStageSession {
         demoActive = s.demoActive();
         ended = s.ended();
         endAfterPass = s.endAfterPass();
-        System.arraycopy(s.collected(), 0, collected, 0, collected.length);
-        System.arraycopy(s.collectedArt(), 0, collectedArt, 0, collectedArt.length);
+        CdStampFloor.restoreImage(s.collected, collected);
+        System.arraycopy(s.collectedArt, 0, collectedArt, 0, collectedArt.length);
         stage.restore(s.stage());
         screen.restore(s.screen());
         projectedSides = s.projectedSides();
@@ -285,14 +285,16 @@ public final class CdSpecialStageSession {
             CdSpecialStageFloorSides projectedSides, CdSpecialStageFloorSides collectedSides,
             CdSpecialStageFloorSides floorSides0, CdSpecialStageFloorSides floorSides1) {
         State {
-            buffer0 = buffer0.clone(); buffer1 = buffer1.clone();
+            // Stage, collection and each half-written buffer can hold different images.
+            buffer0 = CdStampFloor.packPixels(buffer0);
+            buffer1 = CdStampFloor.packPixels(buffer1);
             collectedSprites = java.util.List.copyOf(collectedSprites); pendingSounds = java.util.List.copyOf(pendingSounds);
-            collected = collected.clone();
+            collected = CdStampFloor.packPixels(collected);
             collectedArt = collectedArt.clone();
         }
-        @Override public byte[] buffer0() { return buffer0.clone(); }
-        @Override public byte[] buffer1() { return buffer1.clone(); }
-        @Override public byte[] collected() { return collected.clone(); }
+        @Override public byte[] buffer0() { return CdStampFloor.copyImage(buffer0); }
+        @Override public byte[] buffer1() { return CdStampFloor.copyImage(buffer1); }
+        @Override public byte[] collected() { return CdStampFloor.copyImage(collected); }
         @Override public byte[] collectedArt() { return collectedArt.clone(); }
     }
 }

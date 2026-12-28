@@ -15,10 +15,11 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.IdentityHashMap;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -29,19 +30,30 @@ class TestCdSpecialStageRewind {
             var provider = new CdSpecialStageProvider(() -> disc);
             provider.initializeStage(0);
             var adapter = new CdSpecialStageRewindAdapter(provider);
-            provider.session().stage().playSound(CdSpecialSound.JUMP);
+            var session = provider.session();
+            session.stage().playSound(CdSpecialSound.JUMP);
+            // The live views accept whole bytes, even though the renderer only emits nibbles.
+            session.stage().image()[0] = (byte) 0x80;
+            session.displayedFloor()[1] = 0x10;
             var state = adapter.capture();
             String saved = fingerprint(state);
             String liveSaved = liveFingerprint(provider);
-            var session = provider.session();
             var sonic = session.stage().sonic();
             session.stage().image()[0] ^= 1;
             session.displayedFloor()[0] ^= 1;
             session.stage().floor().mapView()[0] ^= 1;
             session.screen().tiles[32] ^= 1;
+            session.screen().dirty.clear();
             state.session().collected()[0] ^= 1;
+            state.session().buffer0()[1] ^= 1;
+            state.session().buffer1()[2] ^= 1;
+            state.session().stage().image()[0] ^= 1;
+            state.session().stage().floor().map()[0] ^= 1;
+            state.session().screen().floorTiles()[0] ^= 1;
+            state.session().screen().sonicTiles()[0] ^= 1;
             assertEquals(saved, fingerprint(state));
             adapter.restore(state);
+            assertEquals(session.screen().tiles.length / 32, session.screen().dirty.nextClearBit(0));
             assertSame(session, provider.session());
             assertSame(sonic, session.stage().sonic());
             assertEquals(liveSaved, liveFingerprint(provider));
@@ -52,11 +64,85 @@ class TestCdSpecialStageRewind {
             adapter.restore(state);
             assertEquals(liveSaved, liveFingerprint(provider));
             provider.initializeStage(0); // even the same stage number has a different owner
+            String replacement = liveFingerprint(provider);
             assertThrows(IllegalStateException.class, () -> adapter.restore(state));
+            assertEquals(replacement, liveFingerprint(provider));
             assertThrows(IllegalStateException.class, adapter::resetForMissingSnapshot);
-            // Live rewind keeps a keyframe every 60 frames, about 60 per minute of history.
             long bytes = retainedBytes(state);
             assertTrue(bytes < 200_000, "Snapshot retained bytes: " + bytes + " (budget 200000)");
+        }
+    }
+
+    @Test
+    void stampHistoryFollowsWritesThroughAnOldViewAndBranchesAfterRestore() {
+        var floor = new CdStampFloor(new byte[CdStampFloor.stampSpaceBytes()], new short[128 * 128],
+                new byte[512], new int[][] {{254, 4, 8, 12, 16}}, new int[][] {{256, 20, 24, 28}});
+        short[] live = floor.mapView();
+        var start = floor.capture();
+        floor.animate();
+        live[0] = (short) 0xFFFF;
+        live[live.length - 1] = 44;
+        var first = floor.capture();
+        short[] expected = live.clone();
+        short[] replacement = new short[live.length];
+        Arrays.fill(replacement, (short) 40);
+        floor.restoreAnimation(7, 6, 2, replacement);
+        var other = floor.capture();
+        floor.restore(first);
+        assertSame(live, floor.mapView());
+        assertArrayEquals(expected, live);
+        floor.animate();
+        assertEquals(8, live[127]);
+        assertEquals(28, live[128]);
+        live[257] = 32;
+        var branch = floor.capture();
+        floor.restore(other);
+        assertArrayEquals(replacement, live);
+        floor.restore(start);
+        assertArrayEquals(new short[live.length], live);
+        floor.restore(branch);
+        assertEquals(32, live[257]);
+        assertArrayEquals(expected, first.map());
+    }
+
+    @Test
+    void aMinuteOfWideHistoryKeepsEachFloorPhaseAndPendingSounds() throws Exception {
+        try (var disc = CdSpecialNative.disc()) {
+            int width = 800;
+            var session = new CdSpecialStageSession(CdSpecialStageAssets.load(disc),
+                    new CdSpecialStageEntry(0, CdSpecialStageFlags.TIME_ATTACK, 0), width);
+            // Live gameplay checkpoints are ten frames apart, including frame zero.
+            var history = new CdSpecialStageSession.State[361];
+            int first = 31; // Frame 310 collects the stage's requests before the host drains them.
+            var originals = new String[4];
+            history[0] = session.capture();
+            for (int frame = 1; frame <= 3600; frame++) {
+                if (frame == first * 10) session.stage().playSound(CdSpecialSound.JUMP);
+                session.frame(pad(frame), width);
+                if (frame % 10 == 0) {
+                    int key = frame / 10;
+                    if (key >= first && key < first + originals.length) originals[key - first] = liveFingerprint(session);
+                    history[key] = session.capture();
+                }
+                session.takeSounds();
+            }
+            assertFalse(session.ended());
+            long bytes = retainedBytes(history);
+            assertTrue(bytes < 70L * 1024 * 1024, "Wide history retained bytes: " + bytes);
+            assertTrue(history[first].pendingSounds().contains(CdSpecialSound.JUMP));
+            for (int phase = 0; phase < 3; phase++) {
+                var saved = history[first + phase];
+                assertEquals(phase, saved.phase());
+                session.restore(saved);
+                assertEquals(originals[phase], liveFingerprint(session));
+                assertEquals(saved.pendingSounds(), session.takeSounds());
+                assertTrue(session.takeSounds().isEmpty());
+                for (int frame = saved.frame() + 1; frame <= saved.frame() + 10; frame++) {
+                    session.frame(pad(frame), width);
+                    if (frame % 10 != 0) session.takeSounds();
+                }
+                assertEquals(originals[phase + 1], liveFingerprint(session));
+            }
         }
     }
 
@@ -200,9 +286,9 @@ class TestCdSpecialStageRewind {
 
     // Independent of capture(): inspect every live special-package instance field.
     // Identity tracking on the current path terminates owner cycles while hashing shared values.
-    private static String liveFingerprint(CdSpecialStageProvider provider) throws Exception {
+    private static String liveFingerprint(Object owner) throws Exception {
         var digest = MessageDigest.getInstance("SHA-256");
-        hashLive(digest, provider, new IdentityHashMap<>());
+        hashLive(digest, owner, new IdentityHashMap<>());
         return HexFormat.of().formatHex(digest.digest());
     }
 
@@ -268,6 +354,8 @@ class TestCdSpecialStageRewind {
             case "CdSpecialSprites" -> name.equals("zBuffer");
             // dirty is the renderer upload cache, deliberately invalidated by restore().
             case "CdSpecialStageScreen" -> name.equals("dirty");
+            // Snapshot sharing is optional. The live map and all animation counters are hashed.
+            case "CdStampFloor" -> name.equals("lastCapture");
             default -> false;
         };
     }
@@ -314,7 +402,9 @@ class TestCdSpecialStageRewind {
         } else if (value.getClass().isRecord()) {
             for (var component : value.getClass().getRecordComponents()) {
                 if (component.getName().equals("owner") || component.getName().equals("scripts")) continue;
-                hash(digest, component.getAccessor().invoke(value));
+                var accessor = component.getAccessor();
+                accessor.setAccessible(true);
+                hash(digest, accessor.invoke(value));
             }
         } else digest.update(value.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
@@ -322,22 +412,33 @@ class TestCdSpecialStageRewind {
     // Explicit layout estimate: 12-byte headers, 4-byte references, 8-byte alignment.
     // ROM tables and the live identity token are shared, so do not charge them per keyframe.
     private static long retainedBytes(Object value) throws Exception {
-        if (value == null) return 0;
+        return retainedBytes(value, new IdentityHashMap<>());
+    }
+
+    private static long retainedBytes(Object value, Map<Object, Boolean> counted) throws Exception {
+        if (value == null || counted.put(value, true) != null) return 0;
         if (value.getClass().isArray()) {
             int width = value instanceof byte[] ? 1 : value instanceof short[] ? 2 : 4;
-            return align(16L + width * Array.getLength(value));
+            long bytes = align(16L + width * Array.getLength(value));
+            if (value instanceof Object[] entries) {
+                for (Object entry : entries) bytes += retainedBytes(entry, counted);
+            }
+            return bytes;
         }
         if (value instanceof List<?> list) {
             long bytes = 24 + align(16L + 4L * list.size());
-            for (Object entry : list) bytes += retainedBytes(entry);
+            for (Object entry : list) bytes += retainedBytes(entry, counted);
             return bytes;
         }
-        if (!value.getClass().isRecord()) return 0;
+        if (!value.getClass().isRecord() && !(value instanceof CdSpecialStageFloorSides)) return 0;
         long own = 12, children = 0;
-        for (var component : value.getClass().getRecordComponents()) {
-            own += component.getType() == boolean.class ? 1 : 4;
-            if (!component.getType().isPrimitive() && !List.of("owner", "scripts", "path").contains(component.getName()))
-                children += retainedBytes(component.getAccessor().invoke(value));
+        // Count the stored bytes by identity. Accessors allocate expanded, defensive copies.
+        for (Field field : value.getClass().getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) continue;
+            own += field.getType() == boolean.class ? 1 : 4;
+            if (field.getType().isPrimitive() || List.of("owner", "scripts", "path").contains(field.getName())) continue;
+            field.setAccessible(true);
+            children += retainedBytes(field.get(value), counted);
         }
         return align(own) + children;
     }

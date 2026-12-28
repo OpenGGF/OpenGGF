@@ -37,7 +37,7 @@ For manual tests on Xvfb or a nested desktop, set `OPENGGF_DISCORD_PRESENCE=off`
 
 ### Focused Maven commands (pass-through)
 
-Any non-preset invocation passes straight through to `mvn` with `-Dmse=off`,
+Raw Maven arguments pass through to `mvn` with `-Dmse=off`,
 `-Dopenggf.headless.gl=surfaceless-egl`, and verified ROM/CHD discovery:
 
 ```bash
@@ -76,6 +76,31 @@ To diagnose it, run `python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.comp
 twice in the same worktree. The second run should find both sets of classes up
 to date. `TestBuildToolingGuard` checks the source-to-output paths on a clean
 build.
+
+### Reducing compiler memory on a fresh checkout
+
+When memory is keeping jobs in the queue, try `--compact-maven` on 64-bit
+HotSpot 25. The option applies only to this invocation. It adds
+`-XX:+UseParallelGC -XX:+UseCompactObjectHeaders -XX:MaxNewSize=768m`
+to `MAVEN_OPTS`. This limits the young generation where javac allocates
+temporary objects. It leaves the maximum heap, Surefire fork options
+and scheduler reservation unchanged. Extra collections can cost time.
+
+```bash
+python3 tools/testing/maven_queue.py --compact-maven --cores 3 --mem 4G --no-roms \
+  -Dmse=off "-Dtest=TestCollisionLogic,TestSonic3kDecodingUtils,TestMasterTitleScreenAudio,TestSonic3kBootstrapResolver,TestHeadlessAudioOwnership" test
+```
+
+On `f7754ddcf6`, two clean Java 25 builds of these 21 cases peaked at
+3.37 and 3.33 GiB of process-tree RSS with default settings. With the
+three flags they peaked at 2.68 and 2.14 GiB. All case identities matched,
+with no skips. These are samples from a shared machine. Check the peak
+for your own selection, especially when running multiple test forks.
+
+Use `--dry-run` to inspect the additions. If you already select a
+collector, object header layout or young generation size, keep your
+settings and omit this switch. Check the JVM settings in any local
+launcher or argument file too.
 
 ### Resource scheduling (`agent-run`)
 
@@ -178,7 +203,24 @@ python3 -m unittest discover -s tools/i18n -p "test_*.py"
 
 For one revision, profile, media set and JVM configuration, give Surefire the
 related selectors together. This pays for one queue admission, Maven startup
-and compile. Check the names and skips in the result.
+and compile. For whole classes in the default profile that should all run
+without skips, put wrapper options first and end with `--batch` and the
+class names.
+
+```bash
+python3 tools/testing/maven_queue.py --no-roms --batch TestCollisionLogic TestSonic3kDecodingUtils
+```
+
+Surefire can report success when only one name in a list matched. The
+[batch worker](focused_batch.py) checks a fresh directory under
+`target/focused-reports/` after Maven exits. Trust the wrapper exit status.
+A missing or ambiguous class, a skipped case or a test failure fails the
+batch. A class name may include its package. Exact duplicates run once.
+Check the printed report directory for the individual results.
+
+For methods, patterns, custom profiles or expected skips, use Maven's
+`-Dtest` and check the reported names and skips yourself. For example, this
+runs the same two classes without the extra checks.
 
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestCollisionLogic,TestSonic3kDecodingUtils" test
