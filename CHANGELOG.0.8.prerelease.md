@@ -6,6 +6,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Heroes mode in Sonic 2** now shows the leader on the lives counter,
+  signpost, act results and Continue icons. If you take Tails into Sky Chase,
+  Sonic flies the plane so you don’t see two Tails. Thanks to MILES for
+  reporting these.
+
 - **Teams with several followers** stay together when you finish an act
   on the move. Extra followers could keep running through the results,
   get left behind or start the next act walking the wrong way. Thanks

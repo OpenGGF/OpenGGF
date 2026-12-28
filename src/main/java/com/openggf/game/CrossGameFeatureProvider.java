@@ -757,6 +757,11 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                 ? art.loadSuperSonicArt(donorReader) : null;
     }
 
+    com.openggf.game.internal.DonorLifeArt.FinishArt finishArt(String character) throws IOException {
+        return donorProvider instanceof com.openggf.game.internal.DonorLifeArt art
+                ? art.finishArt(donorReader, character) : null;
+    }
+
     boolean hasLifeArt() {
         return donorProvider instanceof com.openggf.game.internal.DonorLifeArt;
     }

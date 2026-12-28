@@ -3,8 +3,10 @@ package com.openggf.game.sonic2.objects;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.camera.Camera;
-import com.openggf.game.PlayerCharacter;
-import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.sonic2.Sonic2CharacterPresentation;
+import com.openggf.game.sonic2.Sonic2TeamFinishArt;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
@@ -354,7 +356,9 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
 
         // Native name + GOT (frames 0..2), sliding left to right.
         int gotX = nameSlideX();
-        renderer.drawFrameIndex(nativeNameFrame(), worldBaseX + gotX, worldBaseY + TEXT_Y_GOT_THROUGH, false, false);
+        var leader = SpriteManagerInternalAccess.controlledLeaderOverride(services().spriteManager());
+        var art = Sonic2TeamFinishArt.forLeader(renderManager, leader);
+        drawLeaderName(renderer, art, worldBaseX + gotX, worldBaseY + TEXT_Y_GOT_THROUGH);
 
         // "THROUGH" (frame 3) - slides from right: start=384, target=128, distance=256
         int throughOffset = getSlideOffset(256);
@@ -377,8 +381,8 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
         if (state == STATE_WAIT && earnedContinue() && stateTimer >= CONTINUE_DELAY
                 && (services().levelManager().getFrameCounter() & 0x10) != 0) {
             int pose = 0xD - ((stateTimer - CONTINUE_DELAY) / CONTINUE_POSE_DURATION & 1);
-            renderer.drawFrameIndex(pose, worldBaseX + SCREEN_CENTER_X + 104,
-                    worldBaseY + SCREEN_HEIGHT / 2 + 40, false, false);
+            drawContinue(renderer, art, leader, pose, worldBaseX + SCREEN_CENTER_X + 104,
+                    worldBaseY + SCREEN_HEIGHT / 2 + 40);
         }
 
         // Bonus displays - all start sliding at frame 0 along with title elements
@@ -404,10 +408,39 @@ public class ResultsScreenObjectInstance extends AbstractResultsScreen
         renderer.drawFrameIndex(9, worldBaseX + SCREEN_CENTER_X + totalOffset, worldBaseY + TEXT_Y_TOTAL, false, false);
     }
 
+    private PatternSpriteRenderer picture(ObjectSpriteSheet sheet) {
+        var graphics = services().graphicsManager();
+        var picture = new PatternSpriteRenderer(sheet, graphics);
+        picture.ensurePatternsCached(graphics, graphics.objectHeadFragmentBase());
+        return picture;
+    }
+
+    private void drawContinue(PatternSpriteRenderer renderer, Sonic2TeamFinishArt art, AbstractPlayableSprite leader,
+                              int pose, int x, int y) {
+        if (art == null) {
+            renderer.drawFrameIndex(pose, x, y, false, false);
+        } else {
+            picture(art.continuePoses()).drawFrameIndex(pose - 0xC, x, y, false, false, art.paletteLine(leader));
+        }
+    }
+
+    private void drawLeaderName(PatternSpriteRenderer renderer, Sonic2TeamFinishArt art, int x, int y) {
+        if (art == null || art.name() == null) {
+            renderer.drawFrameIndex(nativeNameFrame(), x, y, false, false);
+            return;
+        }
+        // Centre the longer word over THROUGH ACT without changing the stock slide clock.
+        // EOL_Sonic (s2.asm:28844-28853) ends with three pieces spelling GOT.
+        picture(art.name()).drawFrameIndex(0, x + 24, y, false, false);
+        for (int piece = 5; piece < 8; piece++) {
+            renderer.drawFramePieceByIndex(0, piece, x + 24, y, false, false);
+        }
+    }
+
     /** loc_14102 (s2.asm:27836-27843): only Tails alone advances the name frame. */
     private int nativeNameFrame() {
         var config = services().configuration();
-        if (ActiveGameplayTeamResolver.resolvePlayerCharacter(config) != PlayerCharacter.TAILS_ALONE) return 0;
+        if (!Sonic2CharacterPresentation.tailsLeads(services().spriteManager(), config)) return 0;
         var modes = services().gameService(Sonic2NativeModeProvider.class);
         return (modes == null ? Sonic2TailsName.from(config)
                 : Sonic2TailsName.forOverseas(modes.overseasGraphics())).nameFrame;

@@ -481,12 +481,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         }
         initRoutinePending = false;
 
-        // cmpi.w #2,(Player_mode).w / cmpi.b #8,d0 / bhs — the mapping patch
-        // applies only to the visible plane routines below $8 (s2.asm:78805-78811).
-        if (routine < ROUTINE_INVISIBLE_GRABBER
-                && com.openggf.game.session.ActiveGameplayTeamResolver
-                        .resolvePlayerCharacter(services().configuration())
-                        == com.openggf.game.PlayerCharacter.TAILS_ALONE) {
+        // ObjB2_Init applies only to the visible plane routines below $8 (s2.asm:78914-78925).
+        if (routine < ROUTINE_INVISIBLE_GRABBER && sonicPilots()) {
             mappingFrame = 4;
             animId = 1;
         }
@@ -495,9 +491,11 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         return true;
     }
 
-    // ------------------------------------------------------------------------
-    // ObjB2_Animate_Pilot (docs/s2disasm/s2.asm:79651-79714)
-    // ------------------------------------------------------------------------
+    // ObjB2_Animate_Pilot (s2.asm:79652-79680) selects Sonic when Tails rides.
+    private boolean sonicPilots() {
+        return com.openggf.game.sonic2.Sonic2CharacterPresentation.tailsLeads(
+                services().spriteManager(), services().configuration());
+    }
 
     /**
      * Pilot DPLC frame tables, {@code Sonic_pilot_frames} (4 entries) and
@@ -539,13 +537,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         }
         pilotTimer = 8;
 
-        // cmpi.w #2,(Player_mode).w — Player_mode 2 is the Tails-alone team,
-        // where the Tornado's pilot is Sonic and uses the Sonic art bank
-        // (s2.asm:79549-79552, 79561-79565).
-        boolean tailsAlone = com.openggf.game.session.ActiveGameplayTeamResolver
-                .resolvePlayerCharacter(services().configuration())
-                == com.openggf.game.PlayerCharacter.TAILS_ALONE;
-        int[] table = tailsAlone ? SONIC_PILOT_FRAMES : TAILS_PILOT_FRAMES;
+        boolean sonicPilot = sonicPilots();
+        int[] table = sonicPilot ? SONIC_PILOT_FRAMES : TAILS_PILOT_FRAMES;
 
         int cursor = pilotTableCursor + 1;
         if (cursor >= table.length) {
@@ -555,7 +548,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
 
         var levelManager = services().levelManager();
         var owner = levelManager != null
-                ? levelManager.playerArtDplcOwner(tailsAlone ? "sonic" : "tails")
+                ? levelManager.playerArtDplcOwner(sonicPilot ? "sonic" : "tails")
                 : null;
         if (owner != null) {
             owner.observe(table[cursor]);
@@ -1173,10 +1166,8 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         // Map_objB2_a 0..7 piece 3 is the six-tile cockpit (Sonic at -50, Tails at -48).
         // Draw the pilot before the vehicle so its foreground retains native occlusion.
         if (Sonic2ObjectArtKeys.TORNADO.equals(key) && mappingFrame >= 0 && mappingFrame < 8
-                && customPilot.draw((com.openggf.game.session.ActiveGameplayTeamResolver
-                        .resolvePlayerCharacter(services().configuration())
-                        == com.openggf.game.PlayerCharacter.TAILS_ALONE
-                        ? SONIC_PILOT_FRAMES : TAILS_PILOT_FRAMES)[pilotTableCursor], currentX, currentY)) {
+                && customPilot.draw((animId == 1 ? SONIC_PILOT_FRAMES : TAILS_PILOT_FRAMES)[pilotTableCursor],
+                        currentX, currentY)) {
             for (int i = 9; i >= 0; i--) if (i != 3)
                 renderer.drawFramePieceByIndex(mappingFrame, i, currentX, currentY, false, false);
         } else renderer.drawFrameIndex(mappingFrame, currentX, currentY, false, false);
