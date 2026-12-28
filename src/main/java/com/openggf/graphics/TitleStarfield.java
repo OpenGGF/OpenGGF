@@ -33,13 +33,14 @@ final class TitleStarfield {
     private static final Sprite STREAK = Sprite.at(688, 0, 24, 1);
     private static final Sprite POINT = Sprite.at(688, 0, 1, 1);
     private static final Sprite GLINT = Sprite.at(688, 2, 7, 7);
+    private static final Sprite HYPER_RIM = Sprite.at(688, 10, 16, 16);
     private static final Sprite[] SUPER_O = Sprite.strip(712, 28, 28, 4);
     private static final Sprite[] WING = Sprite.strip(824, 18, 24, 7);
     private static final Sprite[] HYPER_O = Sprite.strip(950, 28, 28, 4);
-    // Six pearly tints interleaved with white. Each palette step lasts five ticks.
+    // Six quill colours interleaved with white. Each palette step lasts five ticks.
     private static final int[] HYPER_TINTS = {
-            0x79ddff, 0xffffff, 0x79ffbb, 0xffffff, 0xc6ff7e, 0xffffff,
-            0xffdc78, 0xffffff, 0xff96ae, 0xffffff, 0xd6aaff, 0xffffff
+            0x22deff, 0xffffff, 0x26ff99, 0xffffff, 0xadff36, 0xffffff,
+            0xffb52e, 0xffffff, 0xff528d, 0xffffff, 0xbf66ff, 0xffffff
     };
     // Two ticks per pose, with a brief pause at each end of the stroke.
     private static final int[] FLAP = {0, 0, 1, 2, 3, 4, 5, 6, 6, 5, 4, 3, 2, 1};
@@ -171,9 +172,14 @@ final class TitleStarfield {
         int echoX = x + (int) Math.floor(fraction - (LEAD.speed + NEAR_STAR_SPEED) * delay);
         Sprite pose = HYPER_O[quillPose(phase)];
         int tint = HYPER_TINTS[Math.floorMod(frame / 5, HYPER_TINTS.length)];
+        hyperSprite(pose, echoX, previousY, tint);
+        hyperSprite(pose, x, y, tint);
+    }
+
+    private void hyperSprite(Sprite pose, int x, int y, int tint) {
         int s = LEAD.scale;
-        quad(pose, echoX - 18 * s, previousY - 16 * s, 28 * s, 28 * s, tint, 1);
         quad(pose, x - 18 * s, y - 16 * s, 28 * s, 28 * s, tint, 1);
+        quad(HYPER_RIM, x - 8 * s, y - 8 * s, 16 * s, 16 * s, 0xffffff, 1);
     }
 
     private void quad(Sprite sprite, int x, int top, int w, int h, int rgb, float alpha) {

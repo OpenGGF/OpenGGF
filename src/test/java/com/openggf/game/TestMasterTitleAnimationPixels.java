@@ -76,7 +76,7 @@ class TestMasterTitleAnimationPixels {
                         // The live O is beyond the ordinary flight margin. Only the last quill remains.
                         art.drawScreensaver(renderer, width, 123 + 39 / 60.0);
                         var exit = ScreenshotCapture.captureFramebuffer(width, 224);
-                        assertEquals(0xb2b6da, exit.argb(314, 103) & 0xffffff, "echo clears the right edge last");
+                        assertEquals(0xffffff, exit.argb(314, 103) & 0xffffff, "echo clears the right edge last");
                     }
                     assertEquals(GL_NO_ERROR, glGetError());
                 }
@@ -131,7 +131,7 @@ class TestMasterTitleAnimationPixels {
         var even = hyperFrame(renderer, art, 0);
         var odd = hyperFrame(renderer, art, 1);
         int rim = even.argb(159, 81);
-        assertEquals(0x79ddff, rim & 0xffffff);
+        assertEquals(0xffffff, rim & 0xffffff, "the ring stays white while the quills cycle");
         assertEquals(rim, odd.argb(159, 81));
         assertEquals(rim, even.argb(137, 81), "two ticks back");
         assertNotEquals(rim, even.argb(117, 80));
@@ -139,10 +139,14 @@ class TestMasterTitleAnimationPixels {
         assertNotEquals(rim, odd.argb(137, 81));
         assertEquals(odd.argb(151, 45), odd.argb(109, 44), "the echo uses the live quill tip");
 
+        // Sample the middle quill as it cycles from cyan through white to mint.
+        assertEquals(0x22deff, even.argb(139, 59) & 0xffffff);
         var white = hyperFrame(renderer, art, 5);
-        assertEquals(0xffffff, white.argb(163, 81) & 0xffffff);
-        assertEquals(white.argb(163, 81), white.argb(120, 81), "both copies change colour together");
-        assertEquals(0x79ffbb, hyperFrame(renderer, art, 10).argb(167, 82) & 0xffffff);
+        assertEquals(rim, white.argb(143, 59), "the quills flash as brightly as the ring");
+        assertEquals(white.argb(143, 59), white.argb(100, 59), "both copies change colour together");
+        var mint = hyperFrame(renderer, art, 10);
+        assertEquals(0x26ff99, mint.argb(147, 60) & 0xffffff);
+        assertEquals(rim, mint.argb(167, 82));
     }
 
     private RgbaImage hyperFrame(TexturedQuadRenderer renderer, TitleScreenArt art, int tick) {

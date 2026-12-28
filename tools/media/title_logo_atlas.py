@@ -12,7 +12,7 @@ from pathlib import Path
 import subprocess
 import xml.etree.ElementTree as ET
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 SOURCE = Path("docs/assets/brand/openggf-logo-animated.svg")
 OUTPUT = Path("src/main/resources/titlescreen")
@@ -202,12 +202,21 @@ def export():
     wind_strip(atlas, 480, comet(logo, 12), comet(logo, 9),
                [(3, 1, 9, 5), (3, 5, 8, 10), (2, 10, 7, 16)])
     space(atlas)
-    # A silver base lets the Hyper O change colour without a strip per tint.
+    # White quills take the full vertex colour, including the white flashes.
     gold = {BLUE: (255, 226, 17), DARK: AMBER, SKY: LIGHT, ICE: (255, 188, 48)}
-    silver = {BLUE: (178, 182, 218), DARK: (76, 75, 132), SKY: (236, 242, 255), ICE: (112, 117, 174)}
-    for x, palette in ((712, gold), (950, silver)):
+    hyper = {BLUE: WHITE, DARK: (117, 102, 255), SKY: (218, 244, 255)}
+    for x, palette in ((712, gold), (950, hyper)):
         wind_strip(atlas, x, super_comet(logo, 0, palette), super_comet(logo, -4, palette),
                    [(12, 1, 17, 6), (5, 2, 10, 7), (1, 7, 5, 10)])
+    # The untinted face fits below the glint and is shared by every pose.
+    clear = (0, 0, 0, 0)
+    rim = super_comet(logo, 0, {BLUE: clear, DARK: clear, SKY: clear, ICE: (115, 181, 255)})
+    rim = rim.crop((10, 8, 26, 24))
+    atlas.paste(rim, (688, 10))
+    # A one-pixel bevel keeps the ring readable even on white frames.
+    bevel = rim.getchannel("A").filter(ImageFilter.MaxFilter(3))
+    for i in range(4):
+        atlas.paste((*ICE, 255), (950 + 28 * i + 10, 8), bevel)
     for i, angle in enumerate((31, 19, 3, -15, -36, -57, -72)):
         atlas.paste(wing(angle), (824 + 18 * i, 0))
     atlas.save(OUTPUT / "openggf-flight.png")
