@@ -140,12 +140,17 @@ public final class ObjectConstructionContext {
         return PROBE_CONSTRUCTION.get() != null;
     }
 
+    /** A margin copy is positioned at its spawn, independently of the live viewport. */
+    public static boolean isMarginProbe() {
+        return PROBE_CONSTRUCTION.get() == Probe.MARGIN;
+    }
+
     /**
      * A detached pose that needs a live load has no art of its own. Stop before admission,
      * even when the queue happens to have room. Only the margin baker handles this signal.
      */
     public static void requireLiveSubmission() {
-        if (PROBE_CONSTRUCTION.get() == Probe.MARGIN) throw new LiveSubmissionRequired();
+        if (isMarginProbe()) throw new LiveSubmissionRequired();
     }
 
     public static final class LiveSubmissionRequired extends RuntimeException {

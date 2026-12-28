@@ -1,5 +1,11 @@
 # S3K Marble Garden Act 2 coverage matrix
 
+**Bonus return, 28 December 2026.** `TestS3kBonusPostReturn` starts at post 7 with Sonic, Tails and Knuckles
+at 352 pixels. The preview of the top at `($26A0,$504)` must leave the live
+lift collision active at `($3E00,$8F8)`. The jump and hands-off Gumball exit
+must restore post 7. This positioned check leaves the route to the post and
+the collapse to the existing checks.
+
 [Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
 The drills, drill trail and collapse emitter own separate allocations. The
 boss requests its art after earlier modules have drained. Check defeat,

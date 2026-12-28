@@ -6,6 +6,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Flying Battery 2** now returns from the last star post’s Bonus Stage
+  without crashing. **Marble Garden 2** also keeps running at the lower
+  star post near the boss with Native widescreen drawing. Thanks to MILES
+  for the Lava Reef report that led us to both.
 - **Lava Reef 2** no longer crashes when you leave a Bonus Stage at the boss
   checkpoint with Native widescreen drawing. Thanks to MILES for the report.
 - **Sonic CD’s E key** now gives you all seven Time Stones when Debug tools

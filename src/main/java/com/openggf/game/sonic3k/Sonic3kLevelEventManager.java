@@ -144,8 +144,8 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     private com.openggf.game.sonic3k.events.Sonic3kSSZEvents sszEvents;
     private com.openggf.game.sonic3k.events.Sonic3kDEZEvents dezEvents;
     private com.openggf.game.sonic3k.events.Sonic3kEndingEvents endingEvents;
-    // Load-scoped placement of Ending_ScreenInit; set by the init profile per load.
-    private boolean deferEndingScreenInit;
+    // Load-scoped placement of ScreenInit; set by the init profile per load.
+    private boolean deferScreenInit;
     private final AizPreparedTransitionArtState aizPreparedTransitionArt =
             new AizPreparedTransitionArtState();
     private final S3kFixedAirCountdownManager fixedAirCountdownManager =
@@ -619,7 +619,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             registry.install(new FbzZoneRuntimeState(act, playerCharacter, fbzEvents));
             if (act == 0) {
                 fbzEvents.initializeAct1Runtime();
-            } else if (act == 1) {
+            } else if (act == 1 && !deferScreenInit) {
                 // FBZ2_ScreenInit runs before the first Act 2 Load_Sprites pass.
                 // This lets Obj_FBZOutdoorBGMotion retain the first allocatable
                 // SST slot, matching the native ScreenInit allocation order.
@@ -642,7 +642,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             // Ending_ScreenInit runs in LevelSetup, which loc_6310 (sonic3k.asm:7788-7796)
             // calls after the level-size and terrain-wait calls. A load that
             // holds behind that wait runs it from prepareInitialScreenObjects instead.
-            if (endingEvents != null && !deferEndingScreenInit) endingEvents.initializeScreen();
+            if (endingEvents != null && !deferScreenInit) endingEvents.initializeScreen();
         } else if (zone == Sonic3kZoneIds.ZONE_DEZ) {
             registry.install(new com.openggf.game.sonic3k.runtime.S3kDezZoneRuntimeState(
                     act, playerCharacter));
@@ -895,11 +895,19 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
      * opens during the teleporter rise instead of his later jump.
      */
     /** Whether this load's LevelSetup follows a held loc_7870 terrain wait. */
-    void deferEndingScreenInitToLevelSetup(boolean defer) {
-        deferEndingScreenInit = defer;
+    void deferScreenInitToLevelSetup(boolean defer) {
+        deferScreenInit = defer;
     }
 
     void prepareInitialScreenObjects() {
+        // loc_62CC (sonic3k.asm:7769-7796) waits for the title and Nemesis.
+        // loc_7870 (sonic3k.asm:9772-9780) drains the terrain modules
+        // before LevelSetup. FBZ2_ScreenInit (sonic3k.asm:109351-109371) then queues the
+        // cloud and pillar on a late checkpoint start, before the first Load_Sprites.
+        if (currentZone == Sonic3kZoneIds.ZONE_FBZ && currentAct == 1 && fbzEvents != null
+                && !fbzEvents.isAct1ScreenInitialized()) {
+            fbzEvents.initializeAct2Runtime();
+        }
         if (sszEvents != null && currentZone == Sonic3kZoneIds.ZONE_SSZ) {
             sszEvents.applyScreenInitAtLoad(currentAct);
         }
