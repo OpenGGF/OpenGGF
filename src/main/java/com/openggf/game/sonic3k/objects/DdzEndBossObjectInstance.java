@@ -568,6 +568,10 @@ public final class DdzEndBossObjectInstance extends AbstractDdzObjectInstance
                 if (timer >= 0) {
                     return;
                 }
+                if (ddz.teamInFlight()) {
+                    com.openggf.sprites.managers.SpriteManagerInternalAccess.restoreRetiredSidekicksForReturn(services().spriteManager());
+                    com.openggf.game.sonic3k.S3kHeroesFlight.restoreCampaign(services().spriteManager());
+                }
                 S3kFullSaveGame.complete(services());
                 // loc_81CA4 (sonic3k.asm:173905-173911): StartNewLevel $D01 is Doomsday's exit to
                 // the ending; an isolated act completes here instead.

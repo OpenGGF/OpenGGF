@@ -1105,6 +1105,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 						continue;
 					}
 
+                    if (playable.isCpuControlled() && GameServices.hasRuntime()
+                            && GameServices.zoneRuntimeState() instanceof com.openggf.game.internal.ScriptedTeamFlight flight
+                            && flight.teamInFlight()) {
+                        playable.getAnimationManager().update(cadence);
+                        playable.tickStatus();
+                        playable.endOfTick();
+                        continue;
+                    }
                     if (primaryDrowning) {
                         tickPlayablePhysics(playable, false, false, false, false, false, false,
                                 false, false, levelManager, cadence);
