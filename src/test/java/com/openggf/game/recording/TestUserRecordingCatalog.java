@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -48,6 +49,67 @@ class TestUserRecordingCatalog {
         assertEquals(RecordingVersionWarning.NONE, entries.get(0).versionWarning());
         assertTrue(entries.get(0).isLoadable());
         assertEquals(older, entries.get(1).path());
+    }
+
+    @Test
+    void mixedLibraryCountsBareRowsAndRejectsUnboundRecordingsInFileNameOrder() throws Exception {
+        BuildIdentity identity = new BuildIdentity("0.8.0", "", false);
+        Path recording = writeRecording("b.bk2", manifest("unbound", identity, 2));
+        try (var zip = FileSystems.newFileSystem(recording)) {
+            // Only the first row can supply an unlabelled pad. The manifest count is correct.
+            Files.writeString(zip.getPath("/Input Log.txt"), "[Input]\n|.|\n|........|\n[/Input]\nLogKey:unknown");
+        }
+        Path bare = writeRecording("a.BK2", manifest("bare", identity, 1));
+        try (var zip = FileSystems.newFileSystem(bare)) {
+            Files.delete(zip.getPath("/OpenGGF/manifest.json"));
+            Files.writeString(zip.getPath("/Input Log.txt"),
+                    "\uFEFF[inPUT]\r\n\uFEFF; comment\r\n\uFEFF|........|\r[/Input]\nignored\n"
+                            + "[Input]\n // comment\nodd\n[/Input]\nLogKey:unknown");
+        }
+        setModifiedAt(recording, "2026-06-29T12:00:00Z");
+        setModifiedAt(bare, "2026-06-29T12:00:00Z");
+
+        var movies = UserRecordingCatalog.scanMovies(tempDir, "s3k", identity);
+
+        assertEquals(2, movies.size());
+        assertEquals(new UserRecordingCatalog.InspectedMovie.Movie(bare, 2, null), movies.getFirst());
+        var rejected = ((UserRecordingCatalog.InspectedMovie.Recording) movies.getLast()).entry();
+        assertEquals("unbound", rejected.displayName());
+        assertEquals(0, rejected.frameCount());
+        assertEquals("b.bk2: Unable to resolve P1 Genesis bindings from LogKey", rejected.loadError());
+    }
+
+    @Test
+    void malformedSystemRowsDoNotHideOtherMovies() throws Exception {
+        var identity = new BuildIdentity("0.8.0", "", false);
+        Path bare = writeRecording("a.bk2", manifest("bare", identity, 2));
+        Path recording = writeRecording("b.bk2", manifest("recording", identity, 2));
+        Path valid = writeRecording("c.bk2", manifest("valid", identity, 2));
+        String key = "LogKey:#Power|Reset|#P1 Up|#P2 Up|\n";
+        String input = "[Input]\n|..|U|.|\n|P|.|U|\n[/Input]\n";
+        try (var zip = FileSystems.newFileSystem(bare)) {
+            Files.delete(zip.getPath("/OpenGGF/manifest.json"));
+            Files.writeString(zip.getPath("/Input Log.txt"), key + input);
+        }
+        try (var zip = FileSystems.newFileSystem(recording)) {
+            Files.writeString(zip.getPath("/Input Log.txt"), input + key);
+        }
+        for (Path file : List.of(bare, recording, valid)) {
+            setModifiedAt(file, "2026-06-29T12:00:00Z");
+        }
+
+        var movies = UserRecordingCatalog.scanMovies(tempDir, "s3k", identity);
+
+        assertEquals(3, movies.size());
+        String error = ": Truncated BK2 system-action field at row 1";
+        assertEquals(new UserRecordingCatalog.InspectedMovie.Movie(bare, 0, "a.bk2" + error), movies.getFirst());
+        var bad = ((UserRecordingCatalog.InspectedMovie.Recording) movies.get(1)).entry();
+        assertEquals("b.bk2" + error, bad.loadError());
+        assertFalse(bad.isLoadable());
+        var good = ((UserRecordingCatalog.InspectedMovie.Recording) movies.getLast()).entry();
+        assertEquals(valid, good.path());
+        assertTrue(good.isLoadable());
+        assertEquals(2, good.frameCount());
     }
 
     @Test

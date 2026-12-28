@@ -11,6 +11,11 @@ under the matching area heading; see the
   the same bushes kept repeating along the level. The leaves also keep
   their place after a checkpoint or rewind. Thanks to MILES for the report.
 
+- **Sonic 2** shows Eggman in the Oil Ocean submarine again and changes
+  his expression as he escapes Emerald Hill. Casino Night bumpers and
+  bonus blocks bounce the teammate who touched them, even with several
+  followers. Thanks to MILES for reporting these.
+
 - **Teams with several followers** stay together when you finish an act
   on the move. Extra followers could keep running through the results,
   get left behind or start the next act walking the wrong way. Thanks
@@ -129,6 +134,8 @@ under the matching area heading; see the
   and reacts to yellow spheres under manual control.
 - **Glowing Spheres** magnets wait the full 30 frames before grabbing
   you again. Triangle bumpers give you back your midair move.
+- **Saving long recordings** uses less memory. Stopping a recording could
+  previously run the game out of memory while it built the BK2 file.
 - **Pausing a game** now hides its overlays on the main menu. Chaos Mode
   banners no longer cover the menu buttons.
 - **BK2 recordings** load faster, especially long recordings with a
@@ -149,6 +156,10 @@ under the matching area heading; see the
 - **Sound** in Sonic CD now pauses with the game when you replace a Past
   track. Tidal Tempest prize rings chime on collection. In Sonic 1, you
   can hear Scrap Brain flamethrowers start just out of view.
+- **The Playback browser** uses less memory to list long recordings. It
+  checks each input log as it goes and loads the controller inputs for
+  every frame when you start playback. A malformed Power or Reset field
+  now marks just that recording as invalid, keeping the others visible.
 - **Rewind** brings back the flood and rumble in Labyrinth Act 3.
   A newly spawned object waits for its first turn before it can hurt
   you, companions keep their last input and later tile edits redraw
