@@ -13,6 +13,8 @@ import com.openggf.game.PlayerCharacter;
 import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.Sonic3kPlayerArt;
+import com.openggf.game.sonic3k.objects.AizIntroArtLoader;
+import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.sprites.playable.SonicRespawnStrategy;
@@ -38,6 +40,8 @@ class TestS3kAizIntroModCharacterTerrain {
     }
 
     private static int[] sceneryBehindTheIntro(String main) throws Exception {
+        // Each capture owns a new GL context. The plane renderer caches the previous atlas.
+        AizIntroArtLoader.reset();
         var settings = new GameplayCaptureSession.Settings(320, main, "", "off", null, null, null);
         try (var session = new GameplayCaptureSession(settings)) {
             session.decorateModule(TestS3kAizIntroModCharacterTerrain::withHero);
@@ -46,11 +50,21 @@ class TestS3kAizIntroModCharacterTerrain {
             var events = ((Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider()).getAizEvents();
             assertTrue(events.isIntroSpawned());
             assertEquals(main, session.player().characterKey().persisted());
-            for (int i = 0; i < 60; i++) session.step(null);
-            var scenery = session.render(false).pixels();
-            assertFalse(java.util.Arrays.equals(scenery, session.render().pixels()), "the character is on screen");
+            // Routine 6 starts when the plane finishes descending. The first 65 ticks show only sea.
+            var rider = AizPlaneIntroInstance.getActiveIntroInstance();
+            assertNotNull(rider);
+            for (int i = 0; i < 180 && rider.getRoutine() != 6; i++) session.step(null);
+            assertEquals(6, rider.getRoutine(), "the plane finishes descending");
+
+            // The intro uses sprite coordinates with the screen origin at (128, 128).
+            int x = rider.getX() - 128;
+            int y = rider.getY() - 128;
+            var scenery = session.render(false);
+            assertNotEquals(scenery.argb(x, y), session.render().argb(x, y), main + " is on screen");
             session.step(null);
             return session.render(false).pixels();
+        } finally {
+            AizIntroArtLoader.reset();
         }
     }
 
