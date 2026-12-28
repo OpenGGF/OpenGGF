@@ -112,6 +112,8 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
         final OfficialRoundPolicy policy;
         String lastTrack;
         String lastChatMode;
+        private long creditDecisionRound = -1;
+        private boolean enoughFinishers;
 
         RelayLifetime(SessionRegistry.RoomEntry entry, RoomAccess access,
                       WorkBudget.Reservation retirement, OfficialRoundPolicy policy) {
@@ -127,6 +129,20 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
 
         /** Master-owned official room: only these are spot-checked and need company for credit. */
         boolean official() { return policy != null; }
+
+        /** RoomHost reports every member's outcome synchronously at the end of a round. */
+        boolean allowsCleanRoundCredit() {
+            if (!official()) return true;
+            RoomHost room = access.room();
+            long roundId = room.round().roundId();
+            if (creditDecisionRound != roundId) {
+                // Count distinct identities still admitted at round end. A finisher with a
+                // violation counts as company, even though they earn no credit themselves.
+                enoughFinishers = admittedFinishers(room) >= 2;
+                creditDecisionRound = roundId;
+            }
+            return enoughFinishers;
+        }
 
         void retire(String reason) {
             synchronized (this) {
@@ -441,12 +457,9 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
                                 || clock.getAsLong() - memberSince
                                 > TrustLadder.NEW_CHAT_MUTE_MILLIS,
                 (fingerprint, clean) -> {
-                    // In an official room nobody hosts, so one player alone could farm trust from
-                    // an empty room: a finish earns credit only when another admitted player
-                    // finished the same round too. Player rooms keep the plain rule.
-                    boolean credited = clean && (officialPolicy == null
-                            || admittedFinishers(lifetime.get().access.room()) >= 2);
-                    toBroker(lifetime.get(), retainedBytes(fingerprint), () -> {
+                    RelayLifetime owner = lifetime.get();
+                    boolean credited = clean && owner.allowsCleanRoundCredit();
+                    toBroker(owner, retainedBytes(fingerprint), () -> {
                         if (credited) {
                             ladder.onCleanRound(fingerprint);
                         }
