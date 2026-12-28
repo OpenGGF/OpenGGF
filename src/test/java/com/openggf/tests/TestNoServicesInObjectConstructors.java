@@ -210,6 +210,9 @@ public class TestNoServicesInObjectConstructors {
             if (LEGACY_CONSTRUCTOR_RAW_CHILD_REGISTRATION.contains(source.className())) {
                 continue;
             }
+            if (!source.content().contains("addDynamicObject") && !source.content().contains("spawnDynamicObject")) {
+                continue;
+            }
             Set<String> rawRegistrationMethods = findMethodsCallingRawObjectRegistration(
                     source.content(), source.className());
             for (ConstructorCall call : findConstructorCalls(source)) {
@@ -273,6 +276,9 @@ public class TestNoServicesInObjectConstructors {
 
         // Step 2: Scan ALL source for addDynamicObject(new X(...)) where X
         // calls services() in its constructor
+        if (classesCallingServicesInCtor.isEmpty()) {
+            return;
+        }
         Pattern inlineNew = Pattern.compile(
                 "addDynamicObject\\(\\s*new\\s+(\\w+)\\s*\\(");
 
@@ -410,20 +416,27 @@ public class TestNoServicesInObjectConstructors {
 
     private static List<String> findPreRegistrationCalls(String content, String fileName,
             Map<String, Set<String>> methodsCallingServices) {
+        if (!content.contains("new")) {
+            return List.of();
+        }
         List<String> violations = new ArrayList<>();
         String[] lines = content.split("\n");
-
-        // Track constructed-but-not-yet-registered variables
-        // Key: varName, Value: className
         Map<String, String> pending = new HashMap<>();
-
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
 
-            // Check for construction
-            Matcher ctorMatch = CONSTRUCTION.matcher(line);
-            while (line.contains("new") && ctorMatch.find()) {
-                pending.put(ctorMatch.group(1), ctorMatch.group(2));
+            // A safe replacement must also clear an earlier sensitive binding.
+            if (line.contains("new")) {
+                Matcher ctorMatch = CONSTRUCTION.matcher(line);
+                while (ctorMatch.find()) {
+                    String variable = ctorMatch.group(1);
+                    String type = ctorMatch.group(2);
+                    if (methodsCallingServices.containsKey(type)) {
+                        pending.put(variable, type);
+                    } else {
+                        pending.remove(variable);
+                    }
+                }
             }
 
             if (pending.isEmpty()) continue;
@@ -482,6 +495,11 @@ public class TestNoServicesInObjectConstructors {
                 "class Child extends Parent { public void initialize() { } }");
         assertEquals(Set.of(), findClassesWhoseConstructorsMayReachServices(
                 Map.of("Parent", parent, "Child", safeChild)), "a later snapshot must not reuse stale analysis");
+        ClassSource leaf = new ClassSource("Leaf.java", "Leaf", "Child",
+                "class Leaf extends Child { public void initialize() { services(); } }");
+        assertEquals(Set.of("Leaf"), findClassesWhoseConstructorsMayReachServices(
+                Map.of("Parent", parent, "Child", safeChild, "Leaf", leaf)),
+                "a grandparent constructor can dispatch to the leaf override");
     }
 
     @Test
@@ -523,6 +541,9 @@ public class TestNoServicesInObjectConstructors {
      * methods in the same class.
      */
     private static Set<String> findMethodsCallingServices(String content, String className) {
+        if (!content.contains("services()")) {
+            return Set.of();
+        }
         return methodsReaching(methodBodies(content, className),
                 Pattern.compile("(?<![\\w])(?:\\w+\\.)?services\\(\\)"));
     }
@@ -626,24 +647,28 @@ public class TestNoServicesInObjectConstructors {
 
         // Analysis is scoped to this source snapshot, never cached by class name
         // across scans. Subclasses still supply their own virtual method closure.
-        Map<String, Set<String>> serviceMethods = new HashMap<>();
         Map<String, List<ConstructorCall>> constructorCalls = new HashMap<>();
         for (ClassSource source : classes.values()) {
-            serviceMethods.put(source.className(),
-                    findMethodsCallingServices(source.content(), source.className()));
             constructorCalls.put(source.className(), findConstructorCalls(source));
         }
-        for (ClassSource source : classes.values()) {
-            for (ClassSource candidate : subclassesIncludingSelf(classes, source.className())) {
-                Set<String> dangerousMethods = serviceMethods.get(candidate.className());
-                for (ConstructorCall call : constructorCalls.get(source.className())) {
-                    if (call.methodName().equals("services") || dangerousMethods.contains(call.methodName())) {
+        // Visit each candidate's ancestors directly instead of finding the
+        // descendants of every class by walking the entire hierarchy again.
+        for (ClassSource candidate : classes.values()) {
+            var dangerous = findMethodsCallingServices(candidate.content(), candidate.className());
+            Set<String> visited = new HashSet<>();
+            ClassSource owner = candidate;
+            while (owner != null && visited.add(owner.className())) {
+                for (ConstructorCall call : constructorCalls.get(owner.className())) {
+                    if (call.methodName().equals("services") || dangerous.contains(call.methodName())) {
                         result.add(candidate.className());
                     }
                 }
+                if (owner.extendsClass() == null || result.contains(candidate.className())) {
+                    break;
+                }
+                owner = classes.get(owner.extendsClass());
             }
         }
-
         return result;
     }
 
@@ -668,8 +693,11 @@ public class TestNoServicesInObjectConstructors {
                         }
 
                         try {
-                            String[] lines = Files.readString(path).split("\n");
+                            String content = Files.readString(path);
+                            if (!content.contains("new")) return;
+                            String[] lines = content.split("\n");
                             for (int i = 0; i < lines.length; i++) {
+                                if (!lines[i].contains("new")) continue;
                                 String trimmed = lines[i].trim();
                                 if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) {
                                     continue;
@@ -876,6 +904,7 @@ public class TestNoServicesInObjectConstructors {
     private static void findServicesInConstructors(
             String content, String className, String fileName,
             List<String> violations) {
+        if (!content.contains("services()")) return;
         Pattern ctorPattern = Pattern.compile(
                 "(?:public\\s+|protected\\s+|private\\s+)?" + Pattern.quote(className)
                         + "\\s*\\([^)]*\\)\\s*\\{");

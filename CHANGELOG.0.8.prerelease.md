@@ -28,3 +28,6 @@ under the matching area heading; see the
 - **Trace replay** reads each predecessor’s object, phase and ring events in
   one pass. Repeated segment checks reuse summaries while the recorded data
   stays the same.
+- **Trace diagnostics** read common nearby-object records without building a
+  temporary JSON tree for each one. Unrecognised fields still go through the
+  full decoder.

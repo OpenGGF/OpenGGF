@@ -29,6 +29,9 @@ class TestBootstrapModuleProviderCachingGuard {
             "getBootstrapDefault(",
             "currentOrBootstrapGameModule(");
 
+    private static final List<String> ACCESSOR_NAMES = BOOTSTRAP_CAPABLE_ACCESSORS.stream()
+            .map(accessor -> accessor.substring(0, accessor.length() - 1)).toList();
+
     private static final Pattern METHOD_DECLARATION = Pattern.compile(
             "^\\s*(?:(?:public|protected|private|static|final|synchronized)\\s+)*"
                     + "[\\w<>\\[\\],.?]+\\s+(\\w+)\\s*\\((?:[^;]*$|[^)]*\\)\\s*\\{.*$)");
@@ -256,8 +259,12 @@ class TestBootstrapModuleProviderCachingGuard {
         List<ModuleAccess> accesses = new ArrayList<>();
         try (Stream<Path> files = Files.walk(srcMain)) {
             for (Path sourceFile : files.filter(path -> path.toString().endsWith(".java")).toList()) {
-                SourceText source = ObjectGuardSourceScanner.sourceWithoutCommentOnlyLines(
-                        Files.readAllLines(sourceFile));
+                String raw = Files.readString(sourceFile);
+                // The identifier itself must occur even in a split call or method reference.
+                if (ACCESSOR_NAMES.stream().noneMatch(raw::contains)) {
+                    continue;
+                }
+                SourceText source = ObjectGuardSourceScanner.sourceWithoutCommentOnlyLines(raw.lines().toList());
                 String code = maskCommentsAndLiterals(source.text());
                 String className = ObjectGuardSourceScanner.className(srcMain, sourceFile);
                 for (String accessor : BOOTSTRAP_CAPABLE_ACCESSORS) {
