@@ -6,6 +6,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Lava Reef 2** no longer crashes when you leave a Bonus Stage at the boss
+  checkpoint with Native widescreen drawing. Thanks to MILES for the report.
 - **Sonic CD’s E key** now gives you all seven Time Stones when Debug tools
   are on. They count just like stones you’ve won: good futures, the good
   ending and Super Sonic if you’ve borrowed a character who can transform.

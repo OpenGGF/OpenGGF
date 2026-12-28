@@ -53,7 +53,7 @@ public final class ModFaultBoundary implements com.openggf.level.objects.ObjectC
         Objects.requireNonNull(callback, "callback");
         try {
             return OwnerCallbackScope.call(owner, callback);
-        } catch (CallbackAborted aborted) {
+        } catch (CallbackAborted | com.openggf.level.objects.ObjectConstructionContext.LiveSubmissionRequired aborted) {
             throw aborted;
         } catch (Throwable failure) {
             if (com.openggf.level.objects.ObjectManagerInternalAccess.isInitialDispatchCancellation(failure))

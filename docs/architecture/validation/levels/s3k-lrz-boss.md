@@ -47,6 +47,17 @@ Placement baseline (`TestS3kLrzPlacementCensus`): 35 placed objects, of which **
 leading `(0,0)` sentinel). The end boss, capsule, `StartNewLevel`, dome platform and Death Egg sprite are
 event-spawned and are not in the placement list.
 
+## Native widescreen checkpoint return (2026-12-28)
+
+`TestLrzBossBonusReturn` starts Sonic with Tails and Knuckles at the boss
+checkpoint with 50 rings and a 352-pixel Native picture. It jumps into the
+stars, lets Sonic fall out of Gumball and checks the checkpoint, team and
+camera when play resumes. `LRZ3_ScreenInit` (sonic3k.asm:119356-119388) puts
+the camera at `($920,$2F0)` beyond the opening autoscroll. The return title
+card needs all four module slots. An offscreen preview of the opening
+controller must leave them alone. This positioned test covers the return
+only. The cold route and native timing gaps below remain separate.
+
 ## Boss Rush departure (2026-12-14)
 
 TestBossRushIsland holds the next load on every departure from the
