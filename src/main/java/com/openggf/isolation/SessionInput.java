@@ -68,6 +68,7 @@ public record SessionInput(int first, int second, boolean rewind, boolean back, 
     }
 
     static final class Dispatch implements HostGamepads {
+        private final int startKey;
         private final int rewindKey;
         private final boolean[] down = new boolean[512];
         private final boolean[] last = new boolean[512];
@@ -75,7 +76,9 @@ public record SessionInput(int first, int second, boolean rewind, boolean back, 
         private List<Sample> pads = List.of(pad(0, 0), pad(1, 0));
 
         Dispatch(SonicConfigurationService config) {
-            rewindKey = InputBindingFactory.fromConfig(config).rewindKey();
+            var bindings = InputBindingFactory.fromConfig(config);
+            startKey = bindings.p1Start() < down.length ? bindings.p1Start() : -1;
+            rewindKey = bindings.rewindKey();
         }
 
         private static Sample pad(int id, int mask) {
@@ -86,11 +89,15 @@ public record SessionInput(int first, int second, boolean rewind, boolean back, 
         @Override public List<Sample> pollDevices() { return pads; }
 
         void deliver(HostWindow.Events events, SessionInput next) {
+            // Older scenes read the worker's Enter key to confirm. Send P1 Start through
+            // that binding alone so a scene that owns Enter doesn't also receive pad Start.
             if (next.first != previous.first || next.second != previous.second) {
-                pads = List.of(pad(0, next.first), pad(1, next.second));
+                int first = startKey < 0 ? next.first : next.first & ~LogicalControllerMask.START;
+                pads = List.of(pad(0, first), pad(1, next.second));
             }
             java.util.Arrays.fill(down, false);
             next.typing.contribute(down);
+            if (startKey >= 0 && LogicalControllerMask.startHeld(next.first)) down[startKey] = true;
             if (next.rewind && rewindKey >= 0 && rewindKey < down.length) down[rewindKey] = true;
             if (next.back) down[SceneKeys.ESCAPE] = true;
             if (next.details) down[SceneKeys.F1] = true;

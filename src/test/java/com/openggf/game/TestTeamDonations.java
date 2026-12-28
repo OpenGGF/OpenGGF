@@ -1,12 +1,13 @@
 package com.openggf.game;
 
+import com.openggf.GameLoop;
+import com.openggf.InputBindingFactory;
 import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.audio.rewind.AudioCommand;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.control.InputHandler;
 import com.openggf.data.RomGame;
-import com.openggf.debug.playback.Bk2MovieLoader;
-import com.openggf.route.InputScriptCompiler;
 import com.openggf.game.dataselect.DataSelectSessionController;
 import com.openggf.game.dataselect.NativeDataSelectLaunchFlow;
 import com.openggf.game.launch.DonationPlan;
@@ -30,6 +31,7 @@ import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RecordingUnderwaterPaletteUploadOps;
 import com.openggf.level.SeamlessLevelTransitionRequest;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.RomCatalogueFixture;
@@ -53,6 +55,7 @@ import java.util.Map;
 import static com.openggf.game.MasterTitleScreen.GameEntry.SONIC_1;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.lwjgl.glfw.GLFW.*;
 
 /** Production boot, animation binding and Heroes control transfers with real cartridge and disc sources. */
 @RequiresRom(SonicGame.SONIC_1)
@@ -379,19 +382,38 @@ class TestTeamDonations {
     }
 
     @Test
-    void heroesSwitchesOnRecordedXAndZEdgesWithoutJumpingOrRepeating() throws Exception {
+    void liveHeroesSwitchesOncePerBoundXOrZPressAndRespectsProtectedInput() {
         var fixture = boot(List.of("sonic", "sonic", "sonic"), "s1,s2,s3k");
         var heroes = fixture.gameplayMode().getHeroesMode();
         var team = heroes.team();
         fixture.stepIdleFrames(30);
         assertTrue(heroes.usesSwitchControls());
-        String log = InputScriptCompiler.compileToInputLog("1 Y / X; 2 Z; 1 -; 1 X+Z; 1 -; 1 X");
-        fixture.runner().setBk2Movie(new Bk2MovieLoader().parseInputLogText(
-                java.nio.file.Path.of("heroes"), log.lines().toList()), 0);
-        for (int expected : new int[]{0, 1, 1, 1, 1, 1, 0}) {
-            assertEquals(0, fixture.stepFrameFromRecording(), "no native movement or jump");
-            assertSame(team.get(expected), GameServices.sprites().getMainPlayable());
-        }
+        var config = GameServices.configuration();
+        config.setSessionOverride(SonicConfiguration.P1_X, GLFW_KEY_X);
+        config.setSessionOverride(SonicConfiguration.P1_Z, GLFW_KEY_Z);
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var loop = new GameLoop(input);
+        loop.setGameplayMode(fixture.gameplayMode());
+        loop.setGameMode(GameMode.LEVEL);
+        var sprites = GameServices.sprites();
+        input.handleKeyEvent(GLFW_KEY_Z, GLFW_PRESS);
+        loop.step();
+        assertSame(team.get(1), sprites.getMainPlayable());
+        loop.step();
+        assertSame(team.get(1), sprites.getMainPlayable(), "a held Z does not switch again");
+        input.handleKeyEvent(GLFW_KEY_Z, GLFW_RELEASE);
+        input.handleKeyEvent(GLFW_KEY_X, GLFW_PRESS);
+        loop.step();
+        assertSame(team.getFirst(), sprites.getMainPlayable());
+        assertEquals(0, input.logical().player1().heldMask(), "no native movement or jump");
+
+        // The game loop protects user recordings, movie playback, traces and demos.
+        SpriteManagerInternalAccess.suppressLiveDebugInput(sprites, true);
+        input.handleKeyEvent(GLFW_KEY_Z, GLFW_PRESS);
+        input.refreshLogicalSnapshot();
+        assertEquals(1, input.heroesSwitchPress(-1, -1), "the input still carries a forward press");
+        sprites.publishHeldInputForLevelEvents(input);
+        assertSame(team.getFirst(), sprites.getMainPlayable(), "protected input cannot switch leaders");
     }
 
     @Test

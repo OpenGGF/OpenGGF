@@ -102,9 +102,11 @@ Press **Esc**, use the controller Back button or tap **II**. **Send Back to game
 
 A mod controls the picture inside its game. It can imitate a dialog. Leave through the player's own pause button before managing files or connections. OpenGGF never asks you to type account credentials into a mod.
 
-The game receives two virtual controllers. Each carries the directions, A, B, C,
-X, Y, Z and Start. Your keyboard bindings stay in the player. A bound button
-works even when typing is off.
+The game receives two logical controllers. Each carries the directions, A, B,
+C, X, Y, Z and Start. Your keyboard bindings stay in the player. A bound button
+works even when typing is off. For compatibility with older scenes, Player 1
+Start uses the game's own Start key (Enter by default). A scene that reads
+Enter directly can still use it to confirm without also triggering pad Start.
 
 For a typing game, pause and choose **Typing controls**, then **Allow while focused**. The group receives printable ASCII and selected game keys. This option starts off, turns off when focus leaves the game, and is unavailable while paired.
 

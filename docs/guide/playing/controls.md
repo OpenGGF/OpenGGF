@@ -178,9 +178,10 @@ switch. The shortcuts work even if X and Z have no keyboard bindings.
 
 Heroes mode needs sidekicks. Sonic 2 and Sonic 3&K have their own; Sonic 1 and
 Sonic CD need **Borrow from** in Game Setup or a mod that adds characters. Settings
-greys the switch out when the selected game has no sidekicks. Switching is off
-during trace replay and recording, in Competition and Time Attack, and in special
-and bonus stages.
+greys the switch out when the selected game has no sidekicks. Recordings store
+X, Y and Z for the input visualiser. Heroes switching stays off while recording,
+playing a movie or replaying a trace. It's also off during demos, in Competition
+and Time Attack, and in special and bonus stages.
 
 A switch skips members that cannot take over right now, such as one that is hurt,
 respawning or riding an object. If nobody can, the press waits about a third of a
