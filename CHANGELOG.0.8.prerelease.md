@@ -16,6 +16,8 @@ under the matching area heading; see the
   Approaching the gravity pads in Death Egg Act 2 no longer crashes
   the game or leaves Boss Rush waiting for the fight to start.
   Thanks to MILES, whose Sandopolis report led us to check the other rooms.
+- **Sonic 2** — Collect all seven emeralds and Super Sonic now shimmers
+  gold as he flies alongside the Tornado in the ending. Thanks, MILES!
 
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer
@@ -34,6 +36,10 @@ under the matching area heading; see the
   report.
 
 ## Mods
+
+- **Slay the Robotnik 0.1.4** puts Eggman back in the cockpit of Flame
+  Craft, Screw Mobile, Beam Rocket and Big Arm. Some copies of Sonic 3 &
+  Knuckles showed the machines without their pilot. Thanks, MILES!
 
 - **Eggman’s Sky** no longer prints the controls over the objective box
   after you land. In languages with taller letters the two take turns. This
