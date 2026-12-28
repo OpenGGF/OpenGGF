@@ -59,6 +59,33 @@ class TestObjectManagerNativeSpriteSubmissions {
                 .map(ObjectRenderParts.RenderEntry::slot).toList());
     }
 
+    @ParameterizedTest @ValueSource(booleans = {false, true})
+    void deathPassKeepsCreatorMenusLiveWhileCartridgeObjectsStayFrozen(boolean counterBased) {
+        ObjectManager manager = manager();
+        if (counterBased) manager.enableCounterBasedRespawn();
+        var nativeObject = new ConditionalProbe(spawn(40));
+        var menu = new ConditionalProbe(new ObjectSpawn(80, 80, 0, 41, 0, false, 0));
+        manager.addDynamicObjectAtSlot(nativeObject, 40);
+        manager.addDynamicObjectAtSlot(menu, 41);
+        manager.objectCallbacks().registerOwnerIfAbsent(menu, "course");
+        var fallback = new ConditionalProbe(spawn(42));
+        manager.spawnLogicalLostRingOverflow(fallback);
+        manager.objectCallbacks().registerOwnerIfAbsent(fallback, "course");
+        manager.update(0, null, List.of(), 1, false);
+        nativeObject.captureNativeDisplayVisibility(true);
+        // The world has scrolled past the controller. Its menu is drawn in screen coordinates.
+        menu.captureNativeDisplayVisibility(false);
+
+        ObjectManagerInternalAccess.runDisplayOnlyDynamicSlots(manager,
+                () -> manager.update(0, null, List.of(), 2, false));
+
+        assertEquals(1, nativeObject.updates);
+        assertEquals(2, menu.updates);
+        assertEquals(2, fallback.updates);
+        assertEquals(List.of(new Admission(40, 2)), admissions(manager));
+        assertTrue(drawSat(manager, 2).contains(41));
+    }
+
     @Test void displayOnlyPassRetainsVisibleDynamicsAndSuppressesUnadmittedFallbacksAfterRewind() {
         ObjectManager manager = manager();
         var visible = new ConditionalProbe(spawn(40));

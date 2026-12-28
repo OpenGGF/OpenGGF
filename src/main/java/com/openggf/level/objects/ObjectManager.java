@@ -903,8 +903,15 @@ public class ObjectManager {
         }
     }
 
+    // The cartridge's death pass retains native sprites. Creator objects can own
+    // the game-over menu itself, including input and screen-space drawing. Use
+    // the registered callback owner, never an object ID or its visibility bit.
+    private boolean usesNativeDeathDisplay(ObjectInstance instance) {
+        return objectCallbacks.owner(instance) == null;
+    }
+
     boolean usesDisplayOnlyDynamicWindow(ObjectInstance instance) {
-        if (!nativeSpriteSubmissions.dynamicSlotsDisplayOnly()) {
+        if (!nativeSpriteSubmissions.dynamicSlotsDisplayOnly() || !usesNativeDeathDisplay(instance)) {
             return false;
         }
         return !(instance instanceof AbstractObjectInstance actor)
@@ -1322,16 +1329,14 @@ public class ObjectManager {
                 }
             }
 
-            if (displayOnlyDynamicSlots) return;
-
             // Slotless dynamics execute before the placed fallback.
-            populateDynamicFallbackScratch();
+            populateDynamicFallbackScratch(displayOnlyDynamicSlots);
             for (ObjectInstance instance : dynamicFallbackScratch) {
                 if (skipFallbackObject(instance)) continue;
                 objectsRemoved |= executeFallbackObject(instance, null, player, sidekicks,
                         inlineSolidResolution, solidPostMovement, cameraX, true);
             }
-            populateActiveFallbackScratch();
+            populateActiveFallbackScratch(displayOnlyDynamicSlots);
             for (ObjectInstance instance : activeFallbackScratch) {
                 if (skipFallbackObject(instance)) continue;
                 ObjectSpawn spawn = population.spawnByInstance.get(instance);
@@ -1346,7 +1351,7 @@ public class ObjectManager {
         // ObjPosLoad — load new objects AFTER ExecuteObjects.
         // Slots freed during the exec loop and child slots allocated during exec
         // are now reflected in the allocator. New objects get the correct slot numbers.
-        if (!placement.spawnerBeforeObjectPass()) syncActiveSpawnsLoad(false);
+        if (!displayOnlyDynamicSlots && !placement.spawnerBeforeObjectPass()) syncActiveSpawnsLoad(false);
     }
 
     /**
@@ -1559,7 +1564,7 @@ public class ObjectManager {
                 while (dispatchNextSlot()) {
                     // Drain the same cursor used by a resumable first pass.
                 }
-                if (!displayOnlyDynamicSlots) finishFallbacks();
+                finishFallbacks();
             } finally {
                 close();
             }
@@ -1569,13 +1574,13 @@ public class ObjectManager {
             updating = true;
             currentExecSlot = nextIndex;
             // Slotless dynamics execute before the placed fallback.
-            populateDynamicFallbackScratch();
+            populateDynamicFallbackScratch(displayOnlyDynamicSlots);
             for (ObjectInstance instance : dynamicFallbackScratch) {
                 if (skipFallbackObject(instance)) continue;
                 objectsRemoved |= executeFallbackObject(instance, null, player, sidekicks,
                         inlineSolidResolution, solidPostMovement, unloadCameraX, false);
             }
-            populateActiveFallbackScratch();
+            populateActiveFallbackScratch(displayOnlyDynamicSlots);
             for (ObjectInstance instance : activeFallbackScratch) {
                 if (skipFallbackObject(instance)) continue;
                 ObjectSpawn spawn = population.spawnByInstance.get(instance);
@@ -1618,6 +1623,7 @@ public class ObjectManager {
     private boolean displaysSlotWithoutExecuting(int slot) {
         if (!displayOnlyDynamicSlots || !isManagedDynamicSlot(slot)) return false;
         ObjectInstance instance = population.executionOrder[currentExecSlot];
+        if (!usesNativeDeathDisplay(instance)) return false;
         if (instance instanceof AbstractObjectInstance actor
                 && actor.wasVisibleInCompletedSpritePass()
                 && !ObjectDirectionAccess.suspended(this, actor)
@@ -4380,9 +4386,10 @@ public class ObjectManager {
         }
     }
 
-    private void populateDynamicFallbackScratch() {
+    private void populateDynamicFallbackScratch(boolean creatorOnly) {
         dynamicFallbackScratch.clear();
         for (ObjectInstance inst : population.dynamic) {
+            if (creatorOnly && usesNativeDeathDisplay(inst)) continue;
             if (deferredDynamicExecThisFrame.contains(inst)) {
                 continue;
             }
@@ -4394,9 +4401,10 @@ public class ObjectManager {
         }
     }
 
-    private void populateActiveFallbackScratch() {
+    private void populateActiveFallbackScratch(boolean creatorOnly) {
         activeFallbackScratch.clear();
         for (ObjectInstance inst : population.placed.values()) {
+            if (creatorOnly && usesNativeDeathDisplay(inst)) continue;
             if (inst instanceof AbstractObjectInstance aoi
                     && isProcessedSstSlot(executionSlotIndex(aoi))) {
                 continue;
