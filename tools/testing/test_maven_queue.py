@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import tempfile
@@ -547,6 +548,89 @@ class MavenQueueTests(unittest.TestCase):
         self.assertIn('sonic2.rom.path', props)
         self.assertIn('s3k.rom.path', props)
         self.assertIn('soniccd.disc.path', props)
+
+
+class FocusedBatchTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux agent-run signals and leases')
+    def test_scheduler_cancellation_reaps_maven_with_its_lease(self):
+        child = f'#!{sys.executable}\n' + """
+import os, signal, sys
+from pathlib import Path
+def stopped(*_):
+    Path('stopped').touch()
+    sys.exit(0)
+signal.signal(signal.SIGTERM, stopped)
+signal.alarm(5)
+assert os.path.samestat(os.stat('lease'), os.fstat(int(os.environ['AGENT_RUN_LEASE_FD'])))
+os.kill(os.getppid(), int(os.environ['CANCEL']))
+signal.pause()
+"""
+        for sig in (signal.SIGHUP, signal.SIGQUIT, signal.SIGINT, signal.SIGTERM):
+            with self.subTest(sig=sig), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                mvn = root / 'mvn'
+                mvn.write_text(child)
+                mvn.chmod(0o700)
+                with (root / 'lease').open('w') as lease:
+                    env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ['PATH'],
+                               AGENT_RUN_LEASE_FD=str(lease.fileno()), CANCEL=str(int(sig)))
+                    command = [sys.executable, '-B', str(TOOLS_TESTING / 'maven_queue.py'),
+                               '--no-agent-run', '--no-roms', '--batch', 'A']
+                    run = subprocess.run(command, cwd=root, env=env, pass_fds=(lease.fileno(),),
+                                         text=True, capture_output=True, timeout=10)
+                self.assertEqual(130, run.returncode, run.stdout + run.stderr)
+                self.assertTrue((root / 'stopped').exists())
+
+    def test_batch_requires_literal_classes_and_one_configuration(self):
+        for args in (['--batch'], ['--batch', 'A#method'], ['--batch', '*'], ['--batch', '!A'],
+                     ['--batch', 'Foo,Bar'], ['--batch', 'Foo', '-Pguards'],
+                     ['--suite', 'trace', '--batch', 'Foo'], ['--filter', 'x', '--batch', 'Foo'],
+                     ['-DskipTests', '--batch', 'Foo'], ['-Dtest=X', '--batch', 'Foo'],
+                     ['clean', '--batch', 'Foo'], ['--segment', 'abc', '--batch', 'Foo']):
+            with self.subTest(args=args), self.assertRaises(SystemExit):
+                maven_queue.parse_wrapper_args(args)
+
+    def test_one_stable_command_and_fresh_evidence_for_each_admission(self):
+        opts, mvn = maven_queue.parse_wrapper_args(['--forks', '2', '--batch', 'A', 'pkg.B', 'A'])
+        self.assertTrue(maven_queue.is_test_invocation(mvn))
+        steps = maven_queue.build_suite_steps(opts, mvn, ['-Dsonic1.rom.path=game.gen'])
+        self.assertEqual(steps, maven_queue.build_suite_steps(opts, mvn, ['-Dsonic1.rom.path=game.gen']))
+        command, = steps
+        self.assertIn('-Dsurefire.forkCount=2', command)
+        self.assertIn('-Dopenggf.headless.gl=surfaceless-egl', command)
+        self.assertIn('-Dsonic1.rom.path=game.gen', command)
+        self.assertEqual(['-Dtest=A,pkg.B'], [arg for arg in command if arg.startswith('-Dtest=')])
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fake = root / 'mvn'
+            fake.write_text(f'#!{sys.executable}\n' + """
+from pathlib import Path
+import os, sys
+reports = Path(next(x.split('=',1)[1] for x in sys.argv if x.startswith('-Dopenggf.surefire.reports=')))
+with open('runs', 'a') as log:
+    print(reports, file=log)
+for name in os.environ['CASES'].split():
+    case = '<testcase classname="'+name+'">'+os.environ.get('RESULT', '')+'</testcase>'
+    (reports / ('TEST-'+name+'.xml')).write_text('<testsuite>'+case+'</testsuite>')
+raise SystemExit(int(os.environ['STATUS']))
+""")
+            fake.chmod(0o700)
+            scenarios = [
+                    ('p.A pkg.B', '', 0, 0), ('p.A', '', 0, 1), ('p.A other.B', '', 0, 1),
+                    ('p.A q.A pkg.B', '', 0, 1), ('p.A$Nested pkg.B', '', 0, 0),
+                    ('p.A pkg.B', '<skipped/>', 0, 1), ('p.A pkg.B', '<failure/>', 0, 1),
+                    ('p.A pkg.B', '', 7, 7)]
+            for cases, result, status, expected in scenarios:
+                with self.subTest(cases=cases, result=result, status=status):
+                    env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ['PATH'],
+                               CASES=cases, RESULT=result, STATUS=str(status))
+                    env.pop('AGENT_RUN_LEASE_FD', None)
+                    run = subprocess.run(command, env=env, cwd=root, text=True, capture_output=True, timeout=10)
+                    self.assertEqual(expected, run.returncode, run.stdout + run.stderr)
+            runs = (root / 'runs').read_text().splitlines()
+            self.assertEqual(len(scenarios), len(set(runs)))
+            self.assertEqual(len(scenarios), len(runs))
 
 
 if __name__ == '__main__':
