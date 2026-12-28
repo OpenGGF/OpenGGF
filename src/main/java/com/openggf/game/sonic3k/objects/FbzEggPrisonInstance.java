@@ -170,9 +170,6 @@ public final class FbzEggPrisonInstance extends AbstractObjectInstance
     }
 
     public static int[] animalOffsets() { return ANIMAL_X.clone(); }
-    public static int[] ringOffsets() { return RING_X.clone(); }
-    public static int[] blasterOffsets() { return BLASTER_X.clone(); }
-    public static int[] technoSqueekOffsets() { return TECHNO_X.clone(); }
     public static int[] fragmentOffsets() { return FRAGMENT_X.clone(); }
     public static ReleaseCounts releaseCounts(int subtype) {
         return switch (subtype) {
@@ -183,6 +180,5 @@ public final class FbzEggPrisonInstance extends AbstractObjectInstance
         };
     }
     int mappingFrameForTest() { return mappingFrame; }
-    boolean releaseAttemptedForTest() { return releaseAttempted; }
     int routineEntriesForTest() { return routineEntries; }
 }

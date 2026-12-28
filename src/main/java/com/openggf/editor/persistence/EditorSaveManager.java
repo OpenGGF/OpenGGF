@@ -340,20 +340,6 @@ public final class EditorSaveManager {
         level.replaceSpawnsPersisted(objects, rings, mapping);
     }
 
-    private void applyPayload(EditorSavePayload payload, MutableLevel level,
-                              ObjectPlacementEncoding placementEncoding, boolean replaceSpawns) {
-        if (payload == null) {
-            return;
-        }
-        validatePayload(payload, level);
-        SpawnReplacement spawnReplacement = replaceSpawns ? decodeSpawns(payload, placementEncoding) : null;
-        applyTerrain(payload, level);
-        if (spawnReplacement != null) {
-            level.replaceSpawnsPersisted(spawnReplacement.objects(), spawnReplacement.rings(),
-                    spawnReplacement.mapping());
-        }
-    }
-
     private void applyTerrain(EditorSavePayload payload, MutableLevel level) {
         for (EditorSavePayload.ChunkState chunkState : payload.chunks()) {
             if (chunkState.index() >= 0 && chunkState.index() < level.getChunkCount()) {

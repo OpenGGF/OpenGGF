@@ -525,15 +525,12 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
             if (continuousSfxId != sfxId) {
                 return null;
             }
-            for (SmpsSequencer sequencer : sfxSequencers) {
-                if (sequencer.getSmpsData().getId() == sfxId) {
-                    return new PreparedSfxAdmission(
-                            this, null, true, 0, 0, 0, 0,
-                            sfxId, trackCount,
-                            null, null, null);
-                }
-            }
-            return null;
+            // zPlaySound_Bankswitch (Sound/Z80 Sound Driver.asm:1941-1957)
+            // checks only the retained ID, even after zStopSFX removed the tracks.
+            return new PreparedSfxAdmission(
+                    this, null, true, 0, 0, 0, 0,
+                    sfxId, trackCount,
+                    null, null, null);
         }
     }
 
@@ -803,6 +800,10 @@ public class SmpsDriver implements SmpsLogicalWriteTarget, SmpsSequencerHost {
         if (admission.continuousSfxId() != 0) {
             continuousSfxFlag = false;
             continuousSfxId = admission.continuousSfxId();
+        }
+        if (continuousSfxId != 0) {
+            // zPlaySound (Sound/Z80 Sound Driver.asm:1992-1994) reloads
+            // the shared count even when the new sound is an ordinary effect.
             contSfxLoopCnt = admission.trackCount();
         }
     }

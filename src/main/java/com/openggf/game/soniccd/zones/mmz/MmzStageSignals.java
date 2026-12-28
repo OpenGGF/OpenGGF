@@ -48,6 +48,9 @@ public final class MmzStageSignals {
     private int bossFlags;
     private int bossStarted;
     private boolean bossDoorFlag;
+    /** Plane A blocks (packed {@code y << 16 | x}, 16-pixel aligned) the boss door drew as block 0. */
+    private final java.util.Set<Integer> clearedPlaneBlocks = new java.util.HashSet<>();
+    private long planeRevision;
     private boolean whiteOut;
 
     public void beginWhiteOut() { whiteOut = true; }
@@ -102,14 +105,70 @@ public final class MmzStageSignals {
 
     public void setBossDoorFlag(boolean value) { bossDoorFlag = value; }
 
+    /**
+     * {@code PlaceBlock} with block 0 (r8/stage_draw_3c.asm:398-428, r8/stage_draw_3d.asm:398-428): the
+     * 16-pixel block at ({@code x}, {@code y}) is drawn into plane A from {@code stage_blocks} entry 0. Layout
+     * and collision keep the stage's block; only the picture changes.
+     */
+    public void clearPlaneBlock(int x, int y) {
+        if (clearedPlaneBlocks.add(planeKey(x, y))) planeRevision++;
+    }
+
+    /** Whether plane A shows block 0 at the 16-pixel block holding ({@code x}, {@code y}). */
+    public boolean planeBlockCleared(int x, int y) {
+        return !clearedPlaneBlocks.isEmpty() && clearedPlaneBlocks.contains(planeKey(x, y));
+    }
+
+    /**
+     * The scroll redraws plane A from the layout whenever a block column or row comes back into the
+     * drawn window, so a drawn block lasts only while it stays in view.
+     */
+    public void retainPlaneBlocksWithin(PlaneWindow window) {
+        if (!clearedPlaneBlocks.isEmpty()
+                && clearedPlaneBlocks.removeIf(key -> !window.contains(key & 0xFFFF, key >>> 16))) {
+            planeRevision++;
+        }
+    }
+
+    /** Render revision of the plane A picture: 0 while it is the layout's own. */
+    public long planeRevision() {
+        return clearedPlaneBlocks.isEmpty() ? 0 : planeRevision;
+    }
+
+    /**
+     * The block window the scroll keeps drawn: {@code CheckBlockVisible} (r8/stage_draw_3c.asm:432-457) takes
+     * one block beyond each edge of the 320x224 screen. In widescreen the drawn picture is wider, so the same
+     * margin applies to the whole picture: the door clears every block the player can see, and a cleared block
+     * is redrawn from the layout only after it leaves the picture.
+     */
+    public record PlaneWindow(int left, int top, int right, int bottom) {
+        public static PlaneWindow of(com.openggf.camera.Camera camera) {
+            int x = (camera.getX() & 0xFFFF) - com.openggf.camera.CameraPresentationAccess.inset(camera);
+            int y = camera.getY() & 0xFFFF;
+            int width = com.openggf.camera.CameraPresentationAccess.width(camera);
+            return new PlaneWindow((x & ~0xF) - 0x10, (y & ~0xF) - 0x10,
+                    (x + width + 0x10) & ~0xF, (y + camera.getHeight() + 0x10) & ~0xF);
+        }
+
+        public boolean contains(int x, int y) {
+            return x >= left && x <= right && y >= top && y <= bottom;
+        }
+    }
+
+    private static int planeKey(int x, int y) {
+        return ((y & 0xFFF0) << 16) | (x & 0xFFF0);
+    }
+
     /** Rewind copy of every signal. */
     public record Snapshot(int stageLayer, boolean shrunk, int discHold, boolean revolveHold,
                            java.util.Map<Integer, Integer> objectStates, int bossFlags, int bossStarted,
-                           boolean bossDoorFlag, boolean whiteOut) { }
+                           boolean bossDoorFlag, boolean whiteOut, java.util.Set<Integer> clearedPlaneBlocks,
+                           long planeRevision) { }
 
     public Snapshot capture() {
         return new Snapshot(stageLayer, shrunk, discHold, revolveHold, java.util.Map.copyOf(objectStates),
-                bossFlags, bossStarted, bossDoorFlag, whiteOut);
+                bossFlags, bossStarted, bossDoorFlag, whiteOut, java.util.Set.copyOf(clearedPlaneBlocks),
+                planeRevision);
     }
 
     public void restore(Snapshot s) {
@@ -123,6 +182,9 @@ public final class MmzStageSignals {
         bossStarted = s.bossStarted();
         bossDoorFlag = s.bossDoorFlag();
         whiteOut = s.whiteOut();
+        clearedPlaneBlocks.clear();
+        clearedPlaneBlocks.addAll(s.clearedPlaneBlocks());
+        planeRevision = s.planeRevision();
     }
 
     /** The loaded Metallic Madness stage's signals, or {@code null} outside one. */

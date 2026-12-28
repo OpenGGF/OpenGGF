@@ -1,6 +1,5 @@
 package com.openggf.debug.playback;
 
-import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
@@ -42,36 +41,69 @@ public final class Bk2Archive {
     public static final class LineReader implements AutoCloseable {
         private final InputStream in;
         private final int maxLineBytes;
-        private final ByteArrayOutputStream line;
+        private final byte[] buffer;
+        private final ByteArrayOutputStream partial;
+        private int position;
+        private int end;
         private boolean skipLf;
+        private boolean closed;
 
         public LineReader(InputStream in, long maxBytes, int maxLineBytes) {
             if (maxBytes < 0 || maxLineBytes < 1) throw new IllegalArgumentException("Invalid text limits");
-            this.in = new BufferedInputStream(new LimitedInput(in, maxBytes, -1),
-                    (int) Math.min(8_192L, (long) maxLineBytes + 1));
+            this.in = new LimitedInput(in, maxBytes, -1);
             this.maxLineBytes = maxLineBytes;
-            this.line = new ByteArrayOutputStream(Math.min(128, maxLineBytes));
+            // An oversized first line needs at most one probe byte beyond its limit.
+            this.buffer = new byte[(int) Math.min(8_192L, (long) maxLineBytes + 1)];
+            this.partial = new ByteArrayOutputStream(Math.min(128, maxLineBytes));
         }
 
         public String readLine() throws IOException {
-            line.reset();
-            int value;
-            while ((value = in.read()) != -1) {
+            if (closed) throw new IOException("Stream closed");
+            int copied = 0;
+            while (true) {
+                if (position == end) {
+                    int read = in.read(buffer);
+                    if (read <= 0) return copied == 0 ? null : partial.toString(StandardCharsets.UTF_8);
+                    position = 0;
+                    end = read;
+                }
                 if (skipLf) {
                     skipLf = false;
-                    if (value == '\n') continue;
+                    if (buffer[position] == '\n') {
+                        position++;
+                        continue;
+                    }
                 }
-                if (value == '\r' || value == '\n') {
-                    skipLf = value == '\r';
-                    return line.toString(StandardCharsets.UTF_8);
+
+                int start = position;
+                while (position < end && buffer[position] != '\r' && buffer[position] != '\n') position++;
+                int length = position - start;
+                int remaining = maxLineBytes - copied;
+                if (length > remaining) {
+                    // Consume just the first excess byte, as a single-byte read would.
+                    position = start + remaining + 1;
+                    throw new IOException("BK2 line exceeds byte limit");
                 }
-                if (line.size() == maxLineBytes) throw new IOException("BK2 line exceeds byte limit");
-                line.write(value);
+                // Decode once, even when a refill splits a UTF-8 sequence.
+                if (position == end) {
+                    if (copied == 0) partial.reset();
+                    partial.write(buffer, start, length);
+                    copied += length;
+                    continue;
+                }
+                skipLf = buffer[position++] == '\r';
+                if (copied == 0) return new String(buffer, start, length, StandardCharsets.UTF_8);
+                partial.write(buffer, start, length);
+                return partial.toString(StandardCharsets.UTF_8);
             }
-            return line.size() == 0 ? null : line.toString(StandardCharsets.UTF_8);
         }
 
-        @Override public void close() throws IOException { in.close(); }
+        @Override public void close() throws IOException {
+            if (!closed) {
+                closed = true;
+                in.close();
+            }
+        }
     }
 
     private static final class LimitedInput extends FilterInputStream {

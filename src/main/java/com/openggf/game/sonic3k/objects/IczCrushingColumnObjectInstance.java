@@ -456,9 +456,6 @@ public class IczCrushingColumnObjectInstance extends AbstractObjectInstance
         return ART_KEY;
     }
 
-    public boolean hasBottomDecorationForTesting() {
-        return hasBottomDecoration;
-    }
 
     private static final class BottomDecoration extends AbstractObjectInstance
             implements RewindRecreatable, RomWorldPositionedObject {

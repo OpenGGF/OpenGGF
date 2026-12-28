@@ -63,6 +63,23 @@ class TestPowerUpMusicRestore {
     }
 
     @Test
+    void gettingAirRestartsTheBossTrackOnlyWhileTheBossOwnsIt() {
+        var drowning = player.getDrowningController();
+        try {
+            for (int id : new int[] {0, com.openggf.game.sonic3k.constants.Sonic3kObjectIds.HCZ_END_BOSS, 0}) {
+                GameServices.gameState().setCurrentBossId(id);
+                drowning.setRemainingAirFromFixedCountdown(12);
+                drowning.performFixedCountdownAirEvent(true);
+                audio.commandTimeline().clear();
+                drowning.replenishAir();
+                assertEquals(List.of(id == 0 ? LEVEL_MUSIC : Sonic3kMusic.MINIBOSS.id), musicRequests());
+            }
+        } finally {
+            GameServices.gameState().setCurrentBossId(0);
+        }
+    }
+
+    @Test
     void invincibilityExpiryPlaysTheLevelMusic() {
         player.setInvincibleFrames(1);
         player.tickStatus();

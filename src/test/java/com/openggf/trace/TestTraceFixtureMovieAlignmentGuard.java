@@ -107,7 +107,7 @@ class TestTraceFixtureMovieAlignmentGuard {
     // Immutable, preconfigured reader shared by aux tasks; they never configure MAPPER.
     private static final ObjectReader AUX_READER = MAPPER.reader();
 
-    private final Map<Path, List<Bk2FrameInput>> movieCache = new HashMap<>();
+    private final Map<Path, MovieInputs> movieCache = new HashMap<>();
 
     // ---------------------------------------------------------------- (a)
 
@@ -118,7 +118,7 @@ class TestTraceFixtureMovieAlignmentGuard {
         int covered = 0;
 
         for (Segment segment : segments) {
-            List<Bk2FrameInput> movie = movie(segment.bk2());
+            MovieInputs movie = movie(segment.bk2());
             int[] rowInputs = readInputColumn(segment.dir());
             if (rowInputs.length == 0 || rowInputs.length != segment.count()) {
                 failures.add(segment.label() + ": physics payload has " + rowInputs.length
@@ -165,11 +165,11 @@ class TestTraceFixtureMovieAlignmentGuard {
     void constantInputWindowUsesOnlyAvailableMovieRows() {
         var neutral = new Bk2FrameInput(0, 0, 0, false, "");
         var right = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "");
-        var constantMovie = List.of(neutral, neutral, neutral);
+        var constantMovie = new MovieInputs(List.of(neutral, neutral, neutral));
         assertTrue(constantMovieWindow(PadEncoding.FOLDED, constantMovie, 0, 2));
         assertTrue(constantMovieWindow(PadEncoding.FOLDED, constantMovie, 1, 2));
-        assertFalse(constantMovieWindow(PadEncoding.FOLDED, List.of(neutral, neutral, right), 0, 2));
-        assertFalse(constantMovieWindow(PadEncoding.FOLDED, List.of(right, neutral, neutral), 1, 2));
+        assertFalse(constantMovieWindow(PadEncoding.FOLDED, new MovieInputs(List.of(neutral, neutral, right)), 0, 2));
+        assertFalse(constantMovieWindow(PadEncoding.FOLDED, new MovieInputs(List.of(right, neutral, neutral)), 1, 2));
     }
 
     @Test
@@ -182,7 +182,12 @@ class TestTraceFixtureMovieAlignmentGuard {
         assertEquals(0xC2, PadEncoding.forProfile("scd_special_stage").encode(a));
         assertEquals(0x10, PadEncoding.forProfile("scd_special_results").encode(b));
         assertEquals(0x20, PadEncoding.forProfile("scd_special_results").encode(c));
-        assertEquals(0, matches(PadEncoding.CD_SPECIAL, new int[] {0x20}, List.of(b), 0));
+        var movie = new MovieInputs(List.of(a, b, c));
+        assertEquals(3, matches(PadEncoding.CD_SPECIAL, new int[] {0xC2, 0x10, 0x20}, movie, 0));
+        assertEquals(1, matches(PadEncoding.FOLDED_WITH_START, new int[] {0x92}, movie, 0));
+        assertEquals(1, matches(PadEncoding.FOLDED, new int[] {0x12}, movie, 0));
+        assertEquals(0, matches(PadEncoding.CD_SPECIAL, new int[] {0x20}, movie, 1));
+        assertEquals(1, firstMismatch(PadEncoding.CD_SPECIAL, new int[] {0xC2, 0x110}, movie, 0));
     }
 
     // ---------------------------------------------------------------- (b)
@@ -622,15 +627,43 @@ class TestTraceFixtureMovieAlignmentGuard {
         }
     }
 
-    private List<Bk2FrameInput> movie(Path bk2) throws IOException {
-        List<Bk2FrameInput> cached = movieCache.get(bk2);
+    private MovieInputs movie(Path bk2) throws IOException {
+        MovieInputs cached = movieCache.get(bk2);
         if (cached != null) {
             return cached;
         }
         Bk2Movie loaded = new Bk2MovieLoader().load(bk2);
-        List<Bk2FrameInput> frames = loaded.getFrames();
-        movieCache.put(bk2, frames);
-        return frames;
+        MovieInputs inputs = new MovieInputs(loaded.getFrames());
+        movieCache.put(bk2, inputs);
+        return inputs;
+    }
+
+    /**
+     * A single recording can span several trace profiles. Keep one unsigned
+     * input byte per profile encoding and frame so the cache can release the
+     * full playback frames, including their raw log strings, after each load.
+     */
+    private static final class MovieInputs {
+        private final byte[][] columns;
+
+        MovieInputs(List<Bk2FrameInput> frames) {
+            PadEncoding[] encodings = PadEncoding.values();
+            columns = new byte[encodings.length][frames.size()];
+            for (PadEncoding encoding : encodings) {
+                byte[] column = columns[encoding.ordinal()];
+                for (int i = 0; i < column.length; i++) {
+                    column[i] = (byte) encoding.encode(frames.get(i));
+                }
+            }
+        }
+
+        int size() {
+            return columns[0].length;
+        }
+
+        int encoded(PadEncoding encoding, int index) {
+            return Byte.toUnsignedInt(columns[encoding.ordinal()][index]);
+        }
     }
 
     /**
@@ -698,25 +731,25 @@ class TestTraceFixtureMovieAlignmentGuard {
         return new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8), 1 << 16);
     }
 
-    private static int matches(PadEncoding encoding, int[] rowInputs, List<Bk2FrameInput> movie, int offset) {
+    private static int matches(PadEncoding encoding, int[] rowInputs, MovieInputs movie, int offset) {
         int matched = 0;
         for (int i = 0; i < rowInputs.length; i++) {
             int index = offset + i;
             if (index < 0 || index >= movie.size()) {
                 continue;
             }
-            if (rowInputs[i] == encoding.encode(movie.get(index))) {
+            if (rowInputs[i] == movie.encoded(encoding, index)) {
                 matched++;
             }
         }
         return matched;
     }
 
-    private static int firstMismatch(PadEncoding encoding, int[] rowInputs, List<Bk2FrameInput> movie, int offset) {
+    private static int firstMismatch(PadEncoding encoding, int[] rowInputs, MovieInputs movie, int offset) {
         for (int i = 0; i < rowInputs.length; i++) {
             int index = offset + i;
             if (index < 0 || index >= movie.size()
-                    || rowInputs[i] != encoding.encode(movie.get(index))) {
+                    || rowInputs[i] != movie.encoded(encoding, index)) {
                 return i;
             }
         }
@@ -724,13 +757,13 @@ class TestTraceFixtureMovieAlignmentGuard {
     }
 
     /** The union of the published window and its immediate neighbours, clipped to the movie. */
-    private static boolean constantMovieWindow(PadEncoding encoding, List<Bk2FrameInput> movie,
+    private static boolean constantMovieWindow(PadEncoding encoding, MovieInputs movie,
                                                int offset, int rows) {
         int first = Math.max(0, offset - 1);
         int end = Math.min(movie.size(), offset + rows + 1);
-        int input = encoding.encode(movie.get(first));
+        int input = movie.encoded(encoding, first);
         for (int index = first + 1; index < end; index++) {
-            if (encoding.encode(movie.get(index)) != input) {
+            if (movie.encoded(encoding, index) != input) {
                 return false;
             }
         }

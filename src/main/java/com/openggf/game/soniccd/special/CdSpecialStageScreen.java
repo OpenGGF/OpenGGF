@@ -4,6 +4,7 @@ import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
 
@@ -523,14 +524,23 @@ public final class CdSpecialStageScreen {
                 line -> a[line], line -> b[line], List.copyOf(sprites), WIDTH, display);
     }
 
+    // COPYIMG stages 256 then 128 tiles, unlike the row-major session buffer halves.
+    // Own both freshly copied ranges here and only clone them when they escape.
+    private record TileRanges(byte[] floor, byte[] sonic) {
+        private TileRanges(byte[] tiles) {
+            this(Arrays.copyOfRange(tiles, 32, 32 + 2 * 384 * 32), Arrays.copyOfRange(tiles, 0xBC00, 0xBF00));
+        }
+        @Override public byte[] floor() { return floor.clone(); }
+        @Override public byte[] sonic() { return sonic.clone(); }
+    }
+
     State capture() { return new State(
-            java.util.Arrays.copyOfRange(tiles, 32, 32 + 2 * 384 * 32), java.util.Arrays.copyOfRange(tiles, 0xBC00,
-            0xBF00), List.copyOf(spriteTable), cramPending, display, scrollDisable, ss1Shift, ss5ShiftOrWave,
+            new TileRanges(tiles), spriteTable, cramPending, display, scrollDisable, ss1Shift, ss5ShiftOrWave,
             bgScrollMode, scrollFlags, timeStonePalDelay, planeA, palette, fadeTarget, cram, scrollA, scrollB,
             bgHScroll, bgHScrollFrac, scrollOffset, cycle); }
     void restore(State s) {
-        System.arraycopy(s.floorTiles(), 0, tiles, 32, 2 * 384 * 32);
-        copySprites(s.spriteTable(), s.sonicTiles());
+        System.arraycopy(s.tiles.floor, 0, tiles, 32, s.tiles.floor.length);
+        copySprites(s.spriteTable(), s.tiles.sonic);
         dirty.set(0, tiles.length / 32);
         cramPending = s.cramPending();
         display = s.display();
@@ -540,24 +550,24 @@ public final class CdSpecialStageScreen {
         bgScrollMode = s.bgScrollMode();
         scrollFlags = s.scrollFlags();
         timeStonePalDelay = s.timeStonePalDelay();
-        System.arraycopy(s.planeA(), 0, planeA, 0, planeA.length);
-        System.arraycopy(s.palette(), 0, palette, 0, palette.length);
-        System.arraycopy(s.fadeTarget(), 0, fadeTarget, 0, fadeTarget.length);
-        System.arraycopy(s.cram(), 0, cram, 0, cram.length);
-        System.arraycopy(s.scrollA(), 0, scrollA, 0, scrollA.length);
-        System.arraycopy(s.scrollB(), 0, scrollB, 0, scrollB.length);
-        System.arraycopy(s.bgHScroll(), 0, bgHScroll, 0, bgHScroll.length);
-        System.arraycopy(s.bgHScrollFrac(), 0, bgHScrollFrac, 0, bgHScrollFrac.length);
-        System.arraycopy(s.scrollOffset(), 0, scrollOffset, 0, scrollOffset.length);
-        System.arraycopy(s.cycle(), 0, cycle, 0, cycle.length);
+        System.arraycopy(s.planeA, 0, planeA, 0, planeA.length);
+        System.arraycopy(s.palette, 0, palette, 0, palette.length);
+        System.arraycopy(s.fadeTarget, 0, fadeTarget, 0, fadeTarget.length);
+        System.arraycopy(s.cram, 0, cram, 0, cram.length);
+        System.arraycopy(s.scrollA, 0, scrollA, 0, scrollA.length);
+        System.arraycopy(s.scrollB, 0, scrollB, 0, scrollB.length);
+        System.arraycopy(s.bgHScroll, 0, bgHScroll, 0, bgHScroll.length);
+        System.arraycopy(s.bgHScrollFrac, 0, bgHScrollFrac, 0, bgHScrollFrac.length);
+        System.arraycopy(s.scrollOffset, 0, scrollOffset, 0, scrollOffset.length);
+        System.arraycopy(s.cycle, 0, cycle, 0, cycle.length);
     }
     record State(
-            byte[] floorTiles, byte[] sonicTiles, List<CdSpecialSprites.Entry> spriteTable, boolean cramPending,
+            TileRanges tiles, List<CdSpecialSprites.Entry> spriteTable, boolean cramPending,
             boolean display, boolean scrollDisable, int ss1Shift, int ss5ShiftOrWave, int bgScrollMode,
             int scrollFlags, int timeStonePalDelay, int[] planeA, int[] palette, int[] fadeTarget, int[] cram,
             int[] scrollA, int[] scrollB, int[] bgHScroll, int[] bgHScrollFrac, int[] scrollOffset, int[] cycle) {
         State {
-            floorTiles = floorTiles.clone(); sonicTiles = sonicTiles.clone(); spriteTable = List.copyOf(spriteTable);
+            spriteTable = List.copyOf(spriteTable);
             planeA = planeA.clone();
             palette = palette.clone();
             fadeTarget = fadeTarget.clone();
@@ -569,8 +579,8 @@ public final class CdSpecialStageScreen {
             scrollOffset = scrollOffset.clone();
             cycle = cycle.clone();
         }
-        @Override public byte[] floorTiles() { return floorTiles.clone(); }
-        @Override public byte[] sonicTiles() { return sonicTiles.clone(); }
+        public byte[] floorTiles() { return tiles.floor(); }
+        public byte[] sonicTiles() { return tiles.sonic(); }
         @Override public int[] planeA() { return planeA.clone(); }
         @Override public int[] palette() { return palette.clone(); }
         @Override public int[] fadeTarget() { return fadeTarget.clone(); }

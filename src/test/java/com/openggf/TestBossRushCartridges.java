@@ -8,7 +8,6 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance.FalseFloorBlock;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.graphics.GraphicsManager;
-import com.openggf.mods.run.RunEndReason;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;

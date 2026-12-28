@@ -17,7 +17,9 @@ class StandTest {
     private static Course course(LaunchIntent.Mode mode) throws Exception {
         var lexicon = new typinghog.core.Lexicon().pool("common", "glide");
         var assets = new CourseAssets(lexicon, new typinghog.art.Plates(null), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
-        var course = new Course(null, assets, new Stagehand(), null);
+        var course = new Course(null, assets, new Stagehand(),
+                (com.openggf.mods.ModMessages) Proxy.newProxyInstance(Course.class.getClassLoader(),
+                        new Class<?>[]{com.openggf.mods.ModMessages.class}, (proxy, method, args) -> args[0]));
         set(course, "picker", lexicon.new Picker(1, 0));
         set(course, "field", new typinghog.core.TypingField(false));
         var camera = new com.openggf.camera.Camera();
@@ -143,5 +145,33 @@ class StandTest {
             music.requested(cue);
             assertFalse(music.restoreOnExpiry(0));
         }
+    }
+
+
+    @Test void noThousandPointSpriteForFortyPoints() throws Exception {
+        Course course = course(LaunchIntent.Mode.ARCADE);
+        var effects = new Effects();
+        effects.score(course, 0, 0, 40);
+        assertTrue(course.stagehand().all().isEmpty());
+        effects.score(course, 0, 0, 100);
+        assertEquals(0, course.stagehand().all().getFirst().frame);
+    }
+
+    @Test void wrongPillarDoesNotBlockTheNextWindow() throws Exception {
+        Course course = course(LaunchIntent.Mode.ARCADE);
+        var ctor = Boss.class.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        Boss boss = (Boss) ctor.newInstance(Boss.Style.WEAK_POINT, null, BossMotion.Kind.FINAL_ZONE);
+        var open = Boss.class.getDeclaredMethod("openWindow", Course.class);
+        var close = Boss.class.getDeclaredMethod("closeWindow", Course.class);
+        open.setAccessible(true);
+        close.setAccessible(true);
+        set(boss, "phase", Boss.Phase.OPEN);
+        open.invoke(boss, course);
+        boss.onComplete(course, null, boss.openTargets()[1]);
+        close.invoke(boss, course);
+        open.invoke(boss, course);
+        boss.onComplete(course, null, boss.openTargets()[0]);
+        assertEquals(0, boss.openTargets().length);
     }
 }

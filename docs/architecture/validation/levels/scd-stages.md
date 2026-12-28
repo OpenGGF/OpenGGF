@@ -87,6 +87,7 @@ The checks compare the next updates with uninterrupted play.
 
 | Stage | What the test exercises | Test |
 | --- | --- | --- |
+| R12A, R42A | At 320 pixels with Sonic, restore during the horizontal door's opening script and after the big door splits. Compare the closing turn and each copied panel's slot, position and lifetime. Both checks position Sonic near a placed door. The big door uses a direct switch flag. | `TestCdDoorRewind` |
 | R11B | A missile before it moves and in flight. A collapsing platform before and after the supporting piece starts to fall. | `TestPpzDynamicRewind` |
 | R31B | Contact on either flipper, launch, swing, walk-off and a second landing. A sliding block with spikes or a sideways spring. | `TestCczFlipperRewind`, `TestCczHiddenBlockRewind` |
 | R31A, R31B | A flame lifts and launches its rider. Two fireballs travel in opposite directions and burn out. A timed bomb can hurt the player, and dust falls and expires. | `TestCczFireShooterRewind`, `TestCczTentouGaRewind` |

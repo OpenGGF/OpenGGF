@@ -785,11 +785,13 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                     && zones.zoneKey(current) instanceof com.openggf.game.ZoneKey.Mod) {
                 var next = zones.progressionPlan().next(zones.progressionTopology(), current, services().currentAct());
                 services().gameState().setEndOfLevelActive(false);
-                services().requestSessionSave(com.openggf.game.save.SaveReason.PROGRESSION_SAVE);
                 if (next instanceof com.openggf.game.ZoneProgressionPlan.Successor destination) {
+                    com.openggf.game.sonic3k.dataselect.S3kSaveSnapshotProvider.saveCampaignExit(
+                            services(), zones.zoneKey(destination.zone()), destination.act());
                     com.openggf.level.objects.NativeLevelExitInternalAccess.requestNamedLevelAdvance(
                             services(), destination.zone(), destination.act());
                 } else {
+                    services().requestSessionSave(com.openggf.game.save.SaveReason.PROGRESSION_SAVE);
                     services().requestCreditsTransition();
                 }
                 ObjectLifetimeOps.deleteNoRespawn(this);

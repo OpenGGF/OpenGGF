@@ -79,14 +79,4 @@ public final class Valley implements Ground {
     public int right() {
         return width();
     }
-
-    /** The place the farmer is standing at, or null. */
-    public Place placeAt(float x) {
-        for (Place place : places) {
-            if (Math.abs(x - place.x()) <= place.halfWidth()) {
-                return place;
-            }
-        }
-        return null;
-    }
 }

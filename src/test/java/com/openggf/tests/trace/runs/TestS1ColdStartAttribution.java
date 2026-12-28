@@ -2,9 +2,12 @@ package com.openggf.tests.trace.runs;
 
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
+import com.openggf.trace.live.LiveTraceComparator;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -60,16 +63,38 @@ class TestS1ColdStartAttribution extends AbstractRunChainTest {
         } catch (AssertionError e) {
             failure = e;
         }
-        String report = failure == null ? "" : failure.getMessage();
-        assertTrue(
-                !report.contains("during level-load handoff (lz1_2 -> lz2"),
-                "lz1_2 -> lz2 must still hand off cleanly from a cold start; "
-                        + "if it does not, the -216 is no longer carry-in. "
-                        + "Report:\n" + report);
+        requireCompletedComparison(1, failure);
+        String report = failure == null ? "" : String.valueOf(failure.getMessage());
+        assertTrue(!report.contains("during level-load handoff (lz1_2 -> lz2"),
+                "lz1_2 -> lz2 must still hand off cleanly from a cold start. Report:\n" + report);
     }
 
     @Test
-    void segments22To24DivergeIdenticallyFromAColdStart() throws Exception {
+    void anEarlyFailureCannotEstablishAHandoff() {
+        org.junit.jupiter.api.Assertions.assertThrows(AssertionError.class,
+                () -> requireCompletedComparison(1, new AssertionError("setup failed")));
+    }
+
+    // A partial report is also written on abort. Only the source completion callback
+    // with real comparison progress can establish that the walk reached the destination.
+    private record Comparison(int errors, int warnings) {}
+    private final Map<Integer, Comparison> completed = new HashMap<>();
+
+    @Override
+    protected void assertCompletedSegmentComparison(int index, LiveTraceComparator comparator) {
+        if (comparator.isComplete() && comparator.comparedFrameCount() > 0) {
+            completed.put(index, new Comparison(comparator.errorCount(), comparator.warningCount()));
+        }
+    }
+
+    private void requireCompletedComparison(int index, AssertionError failure) {
+        if (!completed.containsKey(index)) {
+            throw new AssertionError("Cold-start comparison did not finish segment " + index, failure);
+        }
+    }
+
+    @Test
+    void segments22To24StayCleanFromAColdStart() throws Exception {
         AssertionError failure = null;
         try {
             assertChainReplayFromSegment(RUN_DIR, START_SEGMENT);
@@ -77,75 +102,14 @@ class TestS1ColdStartAttribution extends AbstractRunChainTest {
             failure = e;
         }
         // Re-based: segment 22 boots as 0, so 23 and 24 are 1 and 2.
-        String report = failure == null ? "" : failure.getMessage();
-        // The boot segment's own comparison is written to its report but is
-        // NOT raised as a chain axis -- a real limitation of booting at a
-        // segment, and the reason this reads segment 0's report rather than
-        // the failure message. Read the report, not the axis list.
-        //
-        // It reads THIS walk's in-memory copy, not the file: the file name is
-        // keyed only on run id and re-based segment index, so the full chain's
-        // real segment 0 lands on the same path from a parallel fork and used
-        // to overwrite this one -- see AbstractRunChainTest#writtenSegmentReport.
-        String bootReport = writtenSegmentReport(0);
-        // The old self-healing camera cluster has cleared as well. Require
-        // zero errors across all comparison groups for the boot segment.
-        assertTrue(
-                bootReport.contains("\"errorCount\" : 0")
-                        && bootReport.contains("\"warningCount\" : 0"),
-                "segment 22 must stay clean from a cold start. Report:\n" + bootReport);
-        // Re-pinned from "16 errors leading with dynamic_art.edges at frame
-        // 3124" to GREEN when Sonic_HurtStop's landing branch began writing the
-        // walk animation (docs/s1disasm/_incObj/"01 Sonic.asm":1949). Those 16
-        // were never an art defect: the segment's real first error was
-        // player_mapping_frame at frame 3123 -- an ANIMATION-group field, which
-        // firstNonCameraPhysicsMismatch cannot report because it is filtered to
-        // PHYSICS -- and the absent DPLC transfer at 3124 was that divergence's
-        // downstream symptom, one frame later by the ROM's ordinary DMA lag.
-        // This pin is now strictly stronger than the one it replaces: no
-        // divergence at all, rather than exactly sixteen.
-        assertTrue(
-                !report.contains("segment 1 of s1-sonic-complete-withemeralds "
-                        + "diverged:"),
-                "segment 23 must stay GREEN from a cold start; if it regressed, "
-                        + "do not re-pin it to a divergence without establishing "
-                        + "why. Report:\n" + report);
-        // Updated when the water splash stopped consuming a level-object SST
-        // slot: the LZ door now loads into ROM slot 34 instead of 45, so its
-        // ascent no longer leads the ROM's by one 2px step and the frame-1337
-        // edge-phase lead is gone. The remaining errors are a LATER, opposite-
-        // signed divergence (engine now behind), not the same defect.
-        //
-        // Re-pinned 18221 -> 18205 when Solid_SideAir began clearing the
-        // player's pushing bit unconditionally, as the ROM's Solid_NotPushing
-        // does. First non-camera mismatch, frame and field are unchanged;
-        // sixteen downstream errors on the same axis went away.
-        //
-        // Re-pinned 18205 -> 7176 when the Obj61 LZ blocks took the instance
-        // solid-state latch key. Their real first error was
-        // player_mapping_frame at frame 3181 -- an ANIMATION-group field
-        // firstNonCameraPhysicsMismatch cannot report -- where the recording
-        // publishes fr_Walk13 ($08) and the engine held fr_Push1 ($45): the
-        // rising block's Solid_NoCollision tail could not find its own pushing
-        // bit under the moving spawn key, so Solid_NotPushing never ran. The
-        // frontier moved 11,564 frames later, to frame 14745, and the leading
-        // field is now a PHYSICS one.
-        //
-        // Re-pinned 7176 -> GREEN when Obj64 started reading v_waterpos1
-        // instead of v_waterpos2. Frame 14745 was the segment's FIRST error of
-        // any group -- nothing diverged in the preceding 14,744 frames -- and
-        // the whole 7,176 were its tail. The LZ bubble maker's underwater gate
-        // reads the swayed water height; against the unswayed one it opened six
-        // frames early, so the batch's large bubble spawned 77 frames early,
-        // rose forty pixels too far and was inhaled as Sonic ran past. Like the
-        // segment 23 pin above, this is now strictly stronger than the
-        // divergence it replaces: no divergence at all, rather than exactly
-        // 7,176.
-        assertTrue(
-                !report.contains("segment 2 of s1-sonic-complete-withemeralds "
-                        + "diverged:"),
-                "segment 24 must stay GREEN from a cold start; if it regressed, "
-                        + "do not re-pin it to a divergence without establishing "
-                        + "why. Report:\n" + report);
+        for (int index = 0; index <= 2; index++) {
+            requireCompletedComparison(index, failure);
+            Comparison result = completed.get(index);
+            assertTrue(result.errors() == 0 && result.warnings() == 0,
+                    "Cold-start segment " + (START_SEGMENT + index) + " diverged: " + writtenSegmentReport(index));
+        }
+        // Earlier failures here included a mapping frame at 3123 (segment 23)
+        // and the water height feeding bubble timing at 14745 (segment 24).
+        // Neither was a physics-only failure. Keep every comparison group clean.
     }
 }

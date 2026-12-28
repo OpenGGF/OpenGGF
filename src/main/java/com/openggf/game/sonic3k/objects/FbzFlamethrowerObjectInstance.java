@@ -157,7 +157,6 @@ public final class FbzFlamethrowerObjectInstance extends AbstractObjectInstance
     boolean renderFlipX() { return (spawn.renderFlags() & 1) != 0; }
     int mappingFrame() { return mappingFrame; }
     int standingTimer() { return standingTimer; }
-    public int baseSpriteCount() { return isLateral() ? 2 : 3; }
     @Override public int getX() { return spawn.x(); }
     @Override public int getY() { return spawn.y(); }
     @Override public int getPriorityBucket() { return 3; }

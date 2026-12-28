@@ -30,8 +30,8 @@ python3 examples/build_example.py flappy-tails   # just package target/examples/
 ```
 
 To install it instead, copy the jar into `mods/` and choose Apply in the master title's
-Mod Manager to rescan. Enable and trust it, choose Apply again, then choose Sonic 3 &
-Knuckles. The game always plays on the 400-pixel 16:9 screen; your
+Mod Manager to rescan. Enable and trust it, choose Apply again, then start the
+**Flappy Tails** card on the games shelf. The game always plays on the 400-pixel 16:9 screen; your
 own display setting returns at the master title. Holding Escape returns to the master title.
 
 | Control | Does |

@@ -34,6 +34,14 @@ All local variants compile the engine with Maven in a fresh directory under
 `target/android/`. This keeps obsolete classes from earlier desktop builds
 out of the APK. The Gradle wrapper writes the debuggable build to
 `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+When only the Android host changes, keep the engine JAR from the last
+successful debug build in this checkout. From `android/`, run
+`./gradlew :app:assembleDebug` to repeat the Gradle step. Gradle checks
+that the JAR exists but cannot tell whether the engine inputs changed.
+Run the Python build again after changing engine sources, resources, mods,
+dependencies, packaging tools or revisions, and for final verification.
+
 For signed release packaging (`com.openggf.android`, R8 keeping the whole engine like the local builds),
 supply keystore credentials via `OPENGFF_KEYSTORE_PATH`,
 `OPENGFF_KEYSTORE_PASSWORD`, `OPENGFF_KEY_ALIAS` and `OPENGFF_KEY_PASSWORD`
@@ -82,13 +90,17 @@ python3 tools/android/android_mods.py --apk android/app/build/outputs/apk/releas
 ```
 
 The second command checks the APK. Its built-in mods must be exactly the
-desktop all-mods edition's list (the `all-builtin-mods` profile in `pom.xml`)
-less the projects in
-[`tools/android/android-mods-excluded.json`](../tools/android/android-mods-excluded.json).
-Each archive must match its pinned hash, no mod may start switched on and
-the package may hold no WAD file. Every mod starts off until the player turns
-it on in **Mods**. The app runs only the code compiled into the APK. It never
-downloads or imports code.
+release's list, each archive must match its pinned hash, no mod may start
+switched on and the package may hold no WAD file. If the release leaves out
+mods, the app must hold the marketplace's address and keys. Every mod starts off until
+the player turns it on in **Mods**.
+
+While the [marketplace settings](../src/main/resources/META-INF/openggf/marketplace.properties)
+have no address, the list is every example Android can run. Once they have
+one, it is the three mods in every desktop download: **Time Attack**, **Boss
+Rush** and **MICA and TALON** (`openggf.bundled.mods` in `pom.xml`). A player
+who had one of the others switched on is then offered it back as a download in
+**Mods**. Their choices, mod order and saves stay either way.
 
 The first start with a voiced mod decodes its Vorbis clips, which can take
 several seconds; a spinner shows over the game while it runs. Decoded clips go
@@ -97,9 +109,10 @@ cache format, sample rate and channel count, and capped at 128 MB with the
 oldest removed first. Each entry carries a digest of its samples. A missing,
 short or damaged entry, a full disk or a cleared cache means a normal decode.
 
-The exclusion file gives each left-out mod's reason. **Will It Run?** is left
-out because Android has no way to supply its Doom WAD. **Stageplay Demo** is
-left out because Stageplay scenes need a second program that Android cannot
+[`android-mods-excluded.json`](../tools/android/android-mods-excluded.json)
+names the mods that cannot run on Android, each with its reason. Neither build
+carries them. **Will It Run?** is left out because Android has no way to supply
+its Doom WAD. **Stageplay Demo** is left out because Stageplay scenes need a second program that Android cannot
 run. For the same reason no Stageplay scene plays on Android: **Three Islands**
 shows its written version of each cutscene instead. **Time Attack** offers
 solo runs only on Android: the app has no multiplayer, so the Mode row with its
@@ -108,7 +121,7 @@ desktop. **Putt-Putt Paradise** shows only Practice and Local Two Players on
 Android: Host and Join need a typed address and show no message when nobody
 answers. The plain `release` type still builds without mods.
 
-Three more built-in mods have Android limits:
+Three more mods have Android limits:
 
 - **Post Two Ambush** (`hardened-s3k`) starts only with Sonic alone and a 4:3
   picture. Choose both in the Sonic 3&K **Game Setup** before you press
@@ -135,19 +148,19 @@ Open **Mods → Discover** on the game shelf. Swipe left and right to change
 category or up and down to browse. Tap an example to read its description, then
 tap **Show in Mods**. Tap its row to switch it on and choose **Apply**.
 The app remembers your choices.
-For example, **Act Practice** appears under **Extras**. **Flappy Tails**
-launches when you open Sonic 3 & Knuckles. Try one startup replacement at a
-time for each game. Mods still require their usual games and play settings.
+Playable mods such as **Flappy Tails** and **Act Practice** then have their own
+cards on the games shelf, or under **All cards** when the shelf is full. You can
+leave several switched on. Mods still require their usual games and play settings.
 
 In mod scenes, steer with the directional pad and use **A**, **B**, **C**
 and **Start**. Tap or drag on the picture for mouse controls. Android Back
 opens the pause menu. Keyboard-specific actions still need a keyboard.
 Android's multiplayer restrictions still apply.
 
-The build takes the same list as the signed mod release: the desktop all-mods
-list less the Android exclusions. It validates and
-compiles their Java code into the APK and keeps each mod's assets in its
-own verified archive. Examples start switched off. Android runs only code
+The build takes every mod in the `all-builtin-mods` profile of `pom.xml` less
+the Android exclusions. Check its APK with `android_mods.py --examples --apk PATH`.
+It validates and compiles their Java code into the APK and keeps each mod's
+assets in its own verified archive. Examples start switched off. Android runs only code
 linked into the APK at build time and skips external mod discovery and
 installation. The ordinary Android builds omit the example catalog.
 
@@ -156,7 +169,53 @@ For background on running mods in a separate process, see the
 and [startup scene measurements](../docs/architecture/validation/performance/2026-12-21-android-isolated-scenes.md).
 Both reports describe experiments.
 
+## Prepared game code
+
+A freshly installed Android app runs interpreted until the system has watched
+it for a while, which leaves slow devices short of full speed for minutes.
+Every non-debuggable build therefore carries a list of the methods play uses.
+Gradle compiles `app/gameplay-profile.txt` against the app's final code and
+stops when over 5% of the classes it names are gone. `build_apk.py` then
+rejects an APK whose profiles are missing, compressed or made for other code.
+To check a finished or signed APK:
+
+```sh
+python3 tools/android/gameplay_profile.py check PATH
+```
+
+Android 15 and later read the list during any installation. Earlier versions
+only accept it from an installer app, so there `ProfileInstall` offers to
+install the same APK again with the list beside it. It asks on the first
+start, and after an update only if the player accepted before. The same step
+stays under Advanced → Speed up this device until Android has used the list.
+Devices that are already prepared see neither.
+
+Android closes the app to replace it and does not let it reopen itself. OpenGGF
+cannot be opened until Android has compiled the code. That took 3.5 seconds on
+a fast emulator and about a minute with every core slowed to 10%, and adds about
+50 MB to the installed size. Android then records OpenGGF as its own installer.
+
+Collect the list again after moving or renaming many classes, or when a new
+game or mode should start fast. Log play on the desktop with
+`-XX:+PrintCompilation`, for example `TraceBenchmarkTool --mode full` over each
+zone's trace, then run:
+
+```sh
+python3 tools/android/gameplay_profile.py collect --apk APK LOG...
+```
+
 ## Run in an emulator window
+
+Finish building and checking the APK before booting a shared machine's
+emulator. Group checks of the same build and AVD in one session when they
+can share app data. Keep cold starts, clean installs and upgrades separate
+where the starting state matters. Shut down the emulator you started as
+soon as you have collected the results.
+
+Before a long performance run on a new AVD, take a short
+[performance report](#performance-report). Check the maximum in
+`Java heap used (bytes)` and the blocking GC time. The heap size in the
+AVD configuration can differ from the limit the app actually received.
 
 Start an API 29 or later phone AVD in Android Studio's Device Manager. You can
 also use the SDK's `emulator -avd <name>` command. From the repository root:

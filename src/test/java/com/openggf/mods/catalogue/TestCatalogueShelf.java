@@ -26,6 +26,7 @@ import com.openggf.mods.marketplace.ModShelf.Snapshot;
 import com.openggf.mods.marketplace.ModShelf.Source;
 import com.openggf.mods.marketplace.ModShelf.State;
 import com.openggf.mods.marketplace.ModShelf.Transfer;
+import com.openggf.mods.marketplace.ModShelf.Version;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
 import org.junit.jupiter.api.BeforeEach;
@@ -107,7 +108,7 @@ class TestCatalogueShelf {
 
     private CatalogueShelf shelf(Instant clock, SemanticVersion engine, String platform, Set<String> reserved) {
         return new CatalogueShelf(client(clock, engine, platform, reserved, this::open), null, mods,
-                game -> !game.equals("s2"), Set.of(ID, "other-game", "time-attack"));
+                game -> !game.equals("s2"));
     }
 
     private CatalogueClient client(Instant clock, SemanticVersion engine, String platform, Set<String> reserved,
@@ -253,6 +254,14 @@ class TestCatalogueShelf {
         return Files.write(temp.resolve("download-" + item.release().version() + ".zip"), zip(files));
     }
 
+    /** Every mod of the list in one file, as attached to each release. */
+    private Path downloadAll(Package... items) throws IOException {
+        var files = new LinkedHashMap<String, byte[]>();
+        for (String name : List.of("catalogue.json", "catalogue.sig", "previews/" + cover.fileName())) files.put(name, feed.get(name));
+        for (Package item : items) files.put("packages/" + item.release().fileName(), item.jar());
+        return Files.write(temp.resolve("all.zip"), zip(files));
+    }
+
     private static Entry only(Snapshot snapshot) {
         assertEquals(1, snapshot.entries().size());
         return snapshot.entries().getFirst();
@@ -290,13 +299,13 @@ class TestCatalogueShelf {
                 return response;
             }
         };
-        var store = new CatalogueShelf(client(now, BUILD, "java", Set.of(), source), null, mods,
-                game -> true, Set.of());
-        assertEquals(State.AVAILABLE, only(store.refresh(new Transfer())).state());
+        var market = new CatalogueShelf(client(now, BUILD, "java", Set.of(), source), null, mods,
+                game -> true);
+        assertEquals(State.AVAILABLE, only(market.refresh(new Transfer())).state());
         var catalog = new ModCatalog(List.of(), EffectiveModCatalog.EMPTY, Map.of());
         var editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(), new ModStateStore(mods));
         var screen = new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), null);
-        screen.connectShelf(store, null, new PixelFont(), () -> { throw new AssertionError("Unexpected import"); });
+        screen.connectShelf(market, null, new PixelFont(), () -> { throw new AssertionError("Unexpected import"); });
         MenuInput accept = new MenuInput() {
             @Override public boolean menuAccept() { return true; }
         };
@@ -317,7 +326,7 @@ class TestCatalogueShelf {
             }
             assertEquals(ID, screen.reloadSelection());
             assertTrue(screen.consumeActivationRequested());
-            assertEquals(State.INSTALLED, only(store.current()).state());
+            assertEquals(State.INSTALLED, only(market.current()).state());
         } finally {
             release.countDown();
             screen.close();
@@ -403,6 +412,10 @@ class TestCatalogueShelf {
         entry = only(shelf.refresh(new Transfer()));
         assertEquals(State.NOT_ON_THIS_DEVICE, entry.state());
         assertEquals("Needs a mouse", entry.needs());
+        assertNull(entry.offered());
+        Entry unsupported = entry;
+        fails(Failure.CHANGED, () -> shelf.install(unsupported, new Transfer())); // There is no offer to take.
+        fails(Failure.NOT_SUPPORTED, () -> shelf.importFile(download(first), new Transfer()));
 
         publish(3, pack(ID, 1, "s2", Kind.GAME, ""), List.of());
         entry = only(shelf.refresh(new Transfer()));
@@ -453,6 +466,16 @@ class TestCatalogueShelf {
         assertEquals(State.NEEDS_MOD, only(shelf.current()).state());
         shelf = shelf(now, BUILD, "java", Set.of("helper"));
         assertEquals(State.AVAILABLE, only(shelf.current()).state(), "a built-in mod counts");
+    }
+
+    @Test void aBuiltInModMeetsANeedOnlyWhenItIsNewEnough() throws Exception {
+        publishNeeding(1, "2.0.0");
+        for (String version : List.of("1.9.0", "2.0.0")) {
+            var client = client(now, BUILD, "java", Set.of(), this::open)
+                    .withBuiltIn(Map.of("helper", new Version(version, 1, "a".repeat(64))));
+            var entry = new CatalogueShelf(client, null, mods, game -> true).refresh(new Transfer()).entries().getFirst();
+            assertEquals(version.equals("2.0.0") ? State.AVAILABLE : State.NEEDS_MOD, entry.state());
+        }
     }
 
     @Test void whatARequiredModNeedsIsCheckedToo() throws Exception {
@@ -511,12 +534,21 @@ class TestCatalogueShelf {
         fails(Failure.WITHDRAWN, () -> shelf.importFile(download(first), new Transfer()));
     }
 
+    @Test void timeAttackNeverComesFromTheMarketplaceOrAFile() throws Exception {
+        Package racing = pack("time-attack", 9, "s3k", Kind.GAME, "");
+        publish(1, racing, List.of());
+        assertTrue(shelf.refresh(new Transfer()).entries().isEmpty());
+        fails(Failure.NOT_SUPPORTED, () -> shelf.importFile(download(racing), new Transfer()));
+        assertThrows(ShelfException.class, () -> client(now, BUILD, "java", Set.of(), this::open).install(racing.release(), null));
+        assertTrue(shelf.launchable().isEmpty());
+    }
+
     @Test void importsAnExpiredDownloadWithoutAConnectionAndRefusesAnyChangeToIt() throws Exception {
         Path file = download(first);
         byte[] good = Files.readAllBytes(file);
         feed.clear();
         shelf = shelf(now.plusSeconds(1_000_000), BUILD, "android", Set.of());
-        Entry entry = only(shelf.importFile(file, new Transfer()));
+        Entry entry = only(shelf.importFile(file, new Transfer()).snapshot());
         assertEquals(State.INSTALLED, entry.state());
         assertArrayEquals(first.jar(), Files.readAllBytes(state.resolve(first.release().fileName())));
         assertEquals(104, shelf.screenshot(entry.cover(), new Transfer()).getWidth());
@@ -535,6 +567,199 @@ class TestCatalogueShelf {
         fails(Failure.STORAGE, () -> shelf.importFile(temp.resolve("missing.zip"), new Transfer()));
         assertTrue(shelf.launchable().isEmpty());
         try (var files = Files.list(state)) { assertTrue(files.noneMatch(path -> path.toString().endsWith(".tmp"))); }
+    }
+
+    /** The review's case: covers can't be saved. The mod is there and starts, so nothing may say otherwise. */
+    @Test void aCoverWhichCannotBeSavedDoesNotTurnAnInstalledModIntoAFailure() throws Exception {
+        Path file = download(first);
+        Files.createDirectories(state);
+        Files.write(state.resolve("previews"), new byte[1]); // Not a folder, on every system and for every user.
+        Entry entry = only(shelf.importFile(file, new Transfer()).snapshot());
+        assertEquals(State.INSTALLED, entry.state());
+        assertInstanceOf(ModDescriptor.class, shelf.launchable().getFirst());
+        shelf.remove(entry);
+        assertEquals(State.INSTALLED, only(shelf.install(only(shelf.refresh(new Transfer())), new Transfer())).state());
+    }
+
+    @Test void aCancelledImportKeepsTheWithdrawalsOfItsList() throws Exception {
+        installFirst();
+        Package other = pack("other", 1, "s3k", Kind.GAME, "");
+        publish(2, other, List.of(first.release().sha256()));
+        Path file = download(other);
+        feed.clear();
+        var cancelled = new Transfer();
+        assertTrue(cancelled.cancel());
+        fails(Failure.CANCELLED, () -> shelf.importFile(file, cancelled));
+        assertEquals(State.WITHDRAWN, named(shelf.current(), ID).state());
+        assertNull(named(shelf.current(), "other").installed());
+        assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
+    }
+
+    /**
+     * Another program holds the shelf's lock just as a cancelled import ends, so the page cannot read that the import
+     * withdrew a mod. The title must still reload: by itself once the lock is free, or else when the player leaves.
+     */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
+    void aWithdrawalWhichAnotherProgramHidesStillReloadsTheTitle(boolean released) throws Exception {
+        installFirst();
+        Package other = pack("other", 1, "s3k", Kind.GAME, "");
+        publish(2, other, List.of(first.release().sha256()));
+        Path file = download(other);
+        feed.clear();
+        var importing = new CountDownLatch(1);
+        var cancelled = new CountDownLatch(1);
+        var holder = new java.util.concurrent.CompletableFuture<Process>();
+        var picked = new com.openggf.platform.PickedModPackage() {
+            @Override public Path file() {
+                importing.countDown();
+                try {
+                    assertTrue(cancelled.await(15, TimeUnit.SECONDS));
+                } catch (InterruptedException interrupted) { throw new AssertionError(interrupted); }
+                return file;
+            }
+            @Override public void close() { // After the import, before the page reads the shelf again.
+                try {
+                    var process = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Xmx32m", "-cp",
+                            System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")),
+                            LockHolder.class.getName(), state.resolve("catalogue.lock").toString())
+                            .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+                    assertEquals('L', process.getInputStream().read());
+                    holder.complete(process);
+                } catch (Throwable failed) { holder.completeExceptionally(failed); }
+            }
+        };
+        var catalog = new ModCatalog(List.of(), EffectiveModCatalog.EMPTY, Map.of());
+        var editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(), new ModStateStore(mods));
+        var screen = new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), null);
+        screen.connectShelf(shelf, shelf.current(), new PixelFont(),
+                () -> java.util.concurrent.CompletableFuture.completedFuture(picked));
+        MenuInput right = new MenuInput() { @Override public boolean menuRight() { return true; } };
+        MenuInput back = new MenuInput() { @Override public boolean menuBack() { return true; } };
+        try {
+            for (MenuInput press : List.of(right, // Discover
+                    new MenuInput() { @Override public boolean menuDetails() { return true; } }, right, // More, Import
+                    new MenuInput() { @Override public boolean menuAccept() { return true; } })) {
+                screen.update(press);
+                screen.update(MenuInput.NEUTRAL);
+            }
+            assertTrue(importing.await(15, TimeUnit.SECONDS));
+            screen.update(back);
+            screen.update(MenuInput.NEUTRAL);
+            cancelled.countDown();
+            Process process = holder.get(15, TimeUnit.SECONDS);
+            fails(Failure.BUSY, shelf::current);
+
+            if (released) {
+                for (int i = 0; i < 50; i++, Thread.sleep(5)) screen.update(MenuInput.NEUTRAL);
+                assertFalse(screen.consumeActivationRequested(), "the player has not left");
+                process.destroyForcibly().waitFor();
+            }
+            boolean reload = false;
+            for (int i = 0; i < 2000 && !reload; i++, Thread.sleep(5)) {
+                screen.update(!released && i % 2 == 0 ? back : MenuInput.NEUTRAL);
+                reload = screen.consumeActivationRequested();
+                assertFalse(screen.consumeCloseRequested(), "left without a reload");
+            }
+            assertTrue(reload);
+            if (!released) {
+                assertTrue(process.isAlive());
+                assertTrue(shelf.launchable().stream().noneMatch(ModDescriptor.class::isInstance), "nothing starts unchecked");
+                process.destroyForcibly().waitFor();
+            }
+            assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
+        } finally {
+            cancelled.countDown();
+            holder.thenAccept(Process::destroyForcibly);
+            screen.close();
+        }
+    }
+
+    /** Another program: holds the lock file it is given until it is stopped. */
+    static final class LockHolder {
+        public static void main(String[] args) throws Exception {
+            try (var file = java.nio.channels.FileChannel.open(Path.of(args[0]), java.nio.file.StandardOpenOption.WRITE)) {
+                if (file.tryLock() == null) return;
+                System.out.write('L');
+                System.out.flush();
+                System.in.read(); // Ends with the test, too.
+            }
+        }
+    }
+
+    /** One file which release_artifacts.py accepts too. Its test names this one. It is text, with public keys only. */
+    @Test void theFileWhichTheReleaseCheckAcceptsCanBeImported() throws Exception {
+        var pins = new java.util.Properties();
+        try (var in = Files.newInputStream(Path.of("src/test/resources/mods/offline-mods.properties"))) { pins.load(in); }
+        var files = new LinkedHashMap<String, byte[]>();
+        for (String name : pins.stringPropertyNames())
+            if (!name.endsWith("Keys")) files.put(name, java.util.HexFormat.of().parseHex(pins.getProperty(name)));
+        Path file = Files.write(temp.resolve("OpenGGF-mods.zip"), zip(files));
+        var source = new CatalogueClient(state, this::open, new CatalogueVerifier(key(pins, "listKeys"), key(pins, "codeKeys"), state),
+                Clock.fixed(now.plusSeconds(1_000_000), ZoneOffset.UTC), Set.of(), true, new CatalogueDevice(BUILD, "java"));
+        var imported = new CatalogueShelf(source, null, mods, game -> true);
+        Entry entry = only(imported.importFile(file, new Transfer()).snapshot());
+        assertEquals(State.INSTALLED, entry.state());
+        assertEquals(104, imported.screenshot(entry.cover(), new Transfer()).getWidth());
+    }
+
+    private static CatalogueVerifier.Key key(java.util.Properties pins, String name) throws Exception {
+        return CatalogueVerifier.ed25519(java.security.KeyFactory.getInstance("Ed25519").generatePublic(
+                new java.security.spec.X509EncodedKeySpec(Base64.getDecoder().decode(pins.getProperty(name)))));
+    }
+
+    @Test void aFileLargerThanAnyDownloadIsRefusedUnopened() throws Exception {
+        Path file = temp.resolve("huge.zip");
+        try (var out = new java.io.RandomAccessFile(file.toFile(), "rw")) { // Sparse. As a ZIP it would be "damaged" too.
+            out.setLength(ModCatalogue.MAX_DOWNLOAD_BYTES + 1);
+        }
+        var refused = assertThrows(ShelfException.class, () -> shelf.importFile(file, new Transfer()));
+        assertEquals(Failure.NOT_OFFICIAL, refused.failure());
+        assertNull(refused.getCause(), "decided by its size alone");
+    }
+
+    @Test void oneFileWithEveryModAddsOnlyWhatIsMissingOrNewerWithoutAConnection() throws Exception {
+        String empty = "[]";
+        Package kart = pack("kart", 1, "s3k", Kind.GAME, "", empty), golf = pack("golf", 2, "s3k", Kind.GAME, "", empty),
+                chess = pack("chess", 1, "s3k", Kind.GAME, "", empty), away = pack("away", 1, "s3k", Kind.GAME, "", empty),
+                racing = pack("time-attack", 9, "s3k", Kind.GAME, "", empty), addon = pack("addon", 1, "s3k", Kind.GAME, "",
+                "[{id: kart, versionRange: \">=1.0.0\"}]");
+        Package oldGolf = pack("golf", 1, "s3k", Kind.GAME, "", empty), newChess = pack("chess", 3, "s3k", Kind.GAME, "", empty);
+        var plain = Map.<String, String>of();
+        publishAll(1, official(oldGolf.release(), code, ENGINE, plain), oldGolf);
+        shelf.importFile(download(oldGolf), new Transfer());
+        publishAll(2, official(newChess.release(), code, ENGINE, plain), newChess);
+        shelf.importFile(download(newChess), new Transfer());
+
+        Package[] all = {addon, kart, golf, chess, away, racing};
+        publishAll(3, List.of(official(addon.release(), code, ENGINE, plain, Map.of("kart", "1.0.0"), ""),
+                official(kart.release(), code, ENGINE, plain), official(golf.release(), code, ENGINE, plain),
+                official(chess.release(), code, ENGINE, plain),
+                official(away.release(), code, ENGINE, Map.of("java", "Needs a mouse")),
+                official(racing.release(), code, ENGINE, plain)), List.of(all));
+        Path file = downloadAll(all);
+        feed.clear();
+        var got = shelf.importFile(file, new Transfer());
+        assertEquals(Map.of(), got.failed());
+        var versions = new java.util.TreeMap<String, String>();
+        for (Entry entry : got.snapshot().entries()) if (entry.installed() != null) versions.put(entry.id(), entry.installed().number());
+        assertEquals(Map.of("addon", "1.0.0", "kart", "1.0.0", "golf", "2.0.0", "chess", "3.0.0"), versions);
+        assertEquals(Map.of(), shelf.importFile(file, new Transfer()).failed(), "again changes nothing");
+
+        // One file too many, or one damaged package: the first is refused whole, the second names what it lacks.
+        var extra = new LinkedHashMap<String, byte[]>();
+        try (var zip = new java.util.zip.ZipFile(file.toFile())) {
+            for (var entry : java.util.Collections.list(zip.entries())) extra.put(entry.getName(), zip.getInputStream(entry).readAllBytes());
+        }
+        extra.put("other.txt", new byte[1]);
+        Path bad = Files.write(temp.resolve("bad.zip"), zip(extra));
+        fails(Failure.NOT_OFFICIAL, () -> shelf.importFile(bad, new Transfer()));
+        extra.remove("other.txt");
+        extra.put("packages/" + golf.release().fileName(), new byte[golf.jar().length]);
+        for (String id : List.of("golf", "kart")) shelf.remove(named(shelf.current(), id));
+        var some = shelf.importFile(Files.write(bad, zip(extra)), new Transfer());
+        assertEquals(java.util.Set.of(golf.release().name()), some.failed().keySet());
+        assertEquals(State.INSTALLED, named(some.snapshot(), "kart").state());
     }
 
     @Test void aNewerInstalledVersionIsNotReplacedByAnOlderFile() throws Exception {
@@ -592,7 +817,7 @@ class TestCatalogueShelf {
         var verified = new AtomicInteger();
         var counted = new CatalogueVerifier(counting(list, verified), counting(code, verified), state);
         shelf = new CatalogueShelf(new CatalogueClient(state, this::open, counted, Clock.fixed(now, ZoneOffset.UTC),
-                Set.of(), true, new CatalogueDevice(BUILD, "java")), null, mods, game -> true, Set.of());
+                Set.of(), true, new CatalogueDevice(BUILD, "java")), null, mods, game -> true);
         assertEquals(6, shelf.current().entries().size());
         assertEquals(12, verified.get(), "each list and its one mod, once");
         assertEquals(6, shelf.current().entries().size());
@@ -637,7 +862,7 @@ class TestCatalogueShelf {
                         transfer.cancel();
                         return super.read(bytes, offset, length);
                     }
-                }), null, mods, game -> true, Set.of());
+                }), null, mods, game -> true);
         fails(Failure.CANCELLED, () -> cancelling.install(offer, transfer));
         feed.put(name, new byte[first.jar().length]);
         fails(Failure.BAD_DOWNLOAD, () -> shelf.install(offer, new Transfer()));
@@ -649,14 +874,25 @@ class TestCatalogueShelf {
         fails(Failure.LIST_EXPIRED, () -> shelf.install(offer, new Transfer()));
     }
 
-    @Test void remembersWhichBundledModsToOfferAgain() throws Exception {
-        new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry("other-game", true, 0),
-                new ModState.Entry(ID, true, 1), new ModState.Entry("time-attack", true, 2),
-                new ModState.Entry("someone-elses", true, 3))));
-        shelf = shelf(now, BUILD, "java", Set.of("time-attack"));
-        assertEquals(List.of("other-game", ID), shelf.previouslyEnabledOfficialIds());
-        installFirst();
-        assertEquals(List.of("other-game"), shelf.previouslyEnabledOfficialIds());
+    /** Losing one from this list would lose it for its players without a word. */
+    @Test void everyModWhichLeftTheGameIsInTheMarketplaceAndIsOfferedAgain() throws Exception {
+        var settings = new com.fasterxml.jackson.databind.ObjectMapper().readTree(Path.of("tools/modding/marketplace/mods.json").toFile());
+        var listed = new java.util.TreeSet<String>();
+        settings.get("mods").fieldNames().forEachRemaining(listed::add);
+        listed.removeAll(Set.of("boss-rush", "mica-and-talon")); // Every download still has these.
+        assertEquals(listed, new java.util.TreeSet<>(FormerlyBundled.NAMES.keySet()));
+    }
+
+    @Test void cancellingAStepKeepsWhatCameBefore() throws Exception {
+        var whole = new Transfer();
+        var step = whole.step(100, 300);
+        step.advance(50, 80);
+        assertEquals(150, whole.done());
+        assertEquals(300, whole.total());
+        step.commit();
+        assertTrue(whole.cancel(), "a finished step does not stop the rest from being cancelled");
+        assertThrows(ShelfException.class, () -> whole.advance(200, 300));
+        assertThrows(ShelfException.class, () -> whole.step(200, 300).commit());
     }
 
     @Test void theOfficialModWinsWhenAReviewedPackHasItsId() throws Exception {
@@ -671,7 +907,7 @@ class TestCatalogueShelf {
         var objects = Map.of("catalogue.json", json, "catalogue.sig", sign(list, json));
         var data = new CatalogueClient(dataState, (name, limit) -> new ByteArrayInputStream(objects.get(name)),
                 new CatalogueVerifier(list.getPublic(), dataState), Clock.fixed(now, ZoneOffset.UTC), Set.of(), true);
-        var both = new CatalogueShelf(client(now, BUILD, "java", Set.of(), this::open), data, mods, game -> true, Set.of());
+        var both = new CatalogueShelf(client(now, BUILD, "java", Set.of(), this::open), data, mods, game -> true);
         assertEquals(List.of(Source.OPENGGF, Source.REVIEWED_DATA),
                 both.refresh(new Transfer()).entries().stream().map(Entry::source).toList());
     }
@@ -683,6 +919,7 @@ class TestCatalogueShelf {
         assertEquals("windows", CatalogueDevice.platform("Substrate VM", true, "Windows 11"));
         assertEquals("linux", CatalogueDevice.platform("Substrate VM", true, "Linux"));
         assertEquals(new SemanticVersion(0, 0, 0), CatalogueDevice.engine("dev"));
+        assertEquals(BUILD, CatalogueDevice.engine(ENGINE + "-market-test"));
         assertEquals(new SemanticVersion(0, 8, 20261227), CatalogueDevice.engine("0.8.20261227.1"));
         assertTrue(CatalogueDevice.current().engine().compareTo(new SemanticVersion(0, 8, 0)) > 0);
     }
@@ -761,6 +998,49 @@ class TestCatalogueShelf {
         assertEquals("Sample 1.0.0", refused.needs());
     }
 
+    /** Signs what the feed holds with another list key, as after a planned change of key. */
+    private void resign(KeyPair key) throws Exception { feed.put("catalogue.sig", sign(key, feed.get("catalogue.json"))); }
+
+    private CatalogueShelf pinned(KeyPair... listKeys) {
+        var lists = java.util.Arrays.stream(listKeys).map(key -> CatalogueVerifier.ed25519(key.getPublic())).toList();
+        var codes = CatalogueVerifier.anyOf(List.of(
+                CatalogueVerifier.ed25519(code.getPublic()), CatalogueVerifier.ed25519(spare.getPublic())));
+        return new CatalogueShelf(new CatalogueClient(state, this::open, new CatalogueVerifier(CatalogueVerifier.anyOf(lists),
+                codes, state), Clock.fixed(now, ZoneOffset.UTC), Set.of(), true, new CatalogueDevice(BUILD, "java")),
+                null, mods, game -> true);
+    }
+
+    @Test void aPlannedChangeOfBothKeysKeepsModsAndWithdrawals() throws Exception {
+        KeyPair next = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        String gone = "a".repeat(64);
+        publish(1, first, List.of(gone));
+        var player = pinned(list, next);
+        player.install(only(player.refresh(new Transfer())), new Transfer());
+
+        // The new keys sign from here on. This player's build already knew them.
+        Package second = pack(2);
+        publishAll(2, List.of(official(second.release(), spare, ENGINE, Map.of())), List.of(second));
+        resign(next);
+        assertTrue(player.refresh(new Transfer()).offline(), "a withdrawal went missing");
+        byte[] json = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, 3, now.plusSeconds(3600).toString(),
+                List.of(second.release()), List.of(gone), List.of(), List.of(official(second.release(), spare, ENGINE, Map.of()))).encode();
+        feed.put("catalogue.json", json);
+        resign(next);
+        Entry update = only(player.refresh(new Transfer()));
+        assertEquals(State.UPDATE_AVAILABLE, update.state());
+        assertInstanceOf(ModDescriptor.class, player.launchable().getFirst(), "installed under the old keys");
+
+        // A later build puts the new key first, and still reads what the old one signed.
+        var later = pinned(next, list);
+        assertInstanceOf(ModDescriptor.class, later.launchable().getFirst());
+        later.install(only(later.refresh(new Transfer())), new Transfer());
+        assertEquals("2.0.0", ((ModDescriptor) later.launchable().getFirst()).manifest().version().toString());
+
+        // A build which never had the new key keeps what it has, and takes nothing more.
+        var old = pinned(list);
+        assertThrows(ShelfException.class, () -> old.refresh(new Transfer()));
+    }
+
     @Test void aListInAFormThisBuildCannotReadStillKeepsItsWithdrawals() throws Exception {
         installFirst();
         String gone = "a".repeat(64);
@@ -773,15 +1053,17 @@ class TestCatalogueShelf {
         System.arraycopy(other, 0, unreadable, 64, other.length);
         Files.write(saved, unreadable);
         shelf = shelf(now, BUILD, "java", Set.of());
-        assertTrue(shelf.current().entries().isEmpty(), "offline, the store still opens");
+        assertTrue(shelf.current().entries().isEmpty(), "offline, the marketplace still opens");
         assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst(), "and nothing runs unchecked");
 
         publish(4, first, List.of(gone));
         assertTrue(shelf.refresh(new Transfer()).offline(), "an older list");
         publish(6, first, List.of());
         assertTrue(shelf.refresh(new Transfer()).offline(), "a withdrawal went missing");
-        assertArrayEquals(unreadable, Files.readAllBytes(saved));
         publish(5, first, List.of(gone));
+        assertTrue(shelf.refresh(new Transfer()).offline(), "another list under the same number");
+        assertArrayEquals(unreadable, Files.readAllBytes(saved));
+        publish(6, first, List.of(gone));
         assertEquals(State.INSTALLED, only(shelf.refresh(new Transfer())).state());
 
         unreadable[70] ^= 1; // Not what our key signed, so what it withdrew is unknown.
@@ -813,7 +1095,7 @@ class TestCatalogueShelf {
                 } catch (Exception failure) { throw new IOException(failure); }
                 return open(name, limit);
             }, new CatalogueVerifier(CatalogueVerifier.ed25519(list.getPublic()), codeKeys, state), moving, Set.of(), true,
-                    new CatalogueDevice(BUILD, "java")), null, mods, game -> true, Set.of());
+                    new CatalogueDevice(BUILD, "java")), null, mods, game -> true);
             fails(change.getKey(), () -> changing.install(offer, new Transfer()));
         }
     }

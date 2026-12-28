@@ -3,12 +3,14 @@ package com.openggf.data;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestRomReadAllBytes {
@@ -19,6 +21,21 @@ class TestRomReadAllBytes {
 
     @TempDir
     Path tempDir;
+
+    @Test
+    void readsAfterCloseReportAnIoFailureEvenWithCachedBytes() throws Exception {
+        Path file = Files.write(tempDir.resolve("closed.gen"), new byte[512]);
+        Rom rom = new Rom();
+        assertTrue(rom.open(file.toString()));
+        rom.byteReader();
+        rom.close();
+        assertThrows(IOException.class, () -> rom.readByte(0));
+        assertThrows(IOException.class, () -> rom.readBytes(0, 1));
+        assertThrows(IOException.class, () -> rom.read16BitAddr(0));
+        assertThrows(IOException.class, () -> rom.read32BitAddr(0));
+        assertThrows(IOException.class, rom::readAllBytes);
+        assertThrows(IOException.class, rom::readDomesticName);
+    }
 
     @Test
     void readAllBytes_doesNotMoveSharedChannelPosition() throws Exception {

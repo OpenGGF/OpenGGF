@@ -41,6 +41,7 @@ public class Sonic2SpecialStageDataLoader {
     private byte[] backgroundMainMappings;
     private byte[] backgroundLowerMappings;
     private byte[] skydomeScrollTable;
+    private byte[] starWords;
     private byte[] ringRequirementsTeam;
     private byte[] ringRequirementsSolo;
     private byte[] animDurationTable;
@@ -72,6 +73,19 @@ public class Sonic2SpecialStageDataLoader {
 
     public Sonic2SpecialStageDataLoader(Rom rom) {
         this.rom = rom;
+    }
+
+    /** Pal_SpecialStageStars (s2.asm:6837) contains eight packed colours. */
+    int starWord(int index) {
+        if (starWords == null) {
+            try {
+                starWords = rom.readBytes(address(rom, 0x542A), 16);
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
+            }
+        }
+        int offset = index * 2;
+        return ((starWords[offset] & 0xFF) << 8) | (starWords[offset + 1] & 0xFF);
     }
 
     /** Presentation data follows the same session-owned ROM loader as gameplay data. */

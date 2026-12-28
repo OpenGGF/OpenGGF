@@ -66,11 +66,24 @@ final class ModDiscoverScreen {
 
         /** Short launch directions for the examples. The reader always includes the full credits. */
         String subtitle() {
-            return switch (manifest.id()) {
-                case "time-attack", "boss-rush", "act-practice" -> UiMessages.text("menu.mods.discover.extras");
+            String directions = directions(manifest.id(), manifest.baseGame());
+            return directions == null ? byline() : directions;
+        }
+
+        /**
+         * How to play one of our mods once it is on, or null. A mod's own card exists only while it is on
+         * (see ModCardCatalog), so this names the ones which will have one.
+         */
+        static String directions(String id, String game) {
+            return switch (id) {
+                case "act-practice", "boss-rush", "eggmans-sky", "flappy-tails", "hello-scene", "infinite-sonic",
+                        "putt-putt-paradise", "robotnik-tower-defense", "sitar-hero", "slay-the-robotnik",
+                        "sonic-survivors", "starfall-frontier", "starpost-valley", "super-sonic-bros", "three-islands",
+                        "time-attack", "tractor-factor", "typing-of-the-hedgehog", "will-it-run" ->
+                        UiMessages.text("menu.mods.discover.card");
                 case "mica-and-talon" -> UiMessages.text("menu.mods.discover.players");
-                default -> manifest.baseGame() == null || "any".equals(manifest.baseGame()) || category() == Category.OTHER
-                        ? byline() : UiMessages.text("menu.mods.discover.start", Map.of("game", MenuChrome.gameBadgeText(badge())));
+                default -> game == null || "any".equals(game) || genre(id) == Category.OTHER ? null
+                        : UiMessages.text("menu.mods.discover.start", Map.of("game", MenuChrome.gameBadgeText(game)));
             };
         }
 

@@ -403,6 +403,23 @@ class TestSonic2CompetitionSession {
         assertEquals(0, s.gameState(0).getScore());
     }
 
+    @Test void countdownCuesOnceAtTheTwelveSecondBorrow() {
+        var session = started();
+        tick(session);
+        session.initializeSignpost();
+        var policy = new Sonic2CompetitionPolicy(session);
+        var audio = mock(com.openggf.audio.AudioManager.class);
+        try (var services = mockStatic(com.openggf.game.GameServices.class)) {
+            services.when(com.openggf.game.GameServices::audio).thenReturn(audio);
+            for (int i = 1; i < 49 * 60; i++) policy.afterNativeTick(null, null);
+            verifyNoInteractions(audio);
+            policy.afterNativeTick(null, null);
+            verify(audio).playMusic(com.openggf.game.sonic2.audio.Sonic2Music.UNDERWATER.id);
+            for (int i = 0; i < 60; i++) policy.afterNativeTick(null, null);
+            verifyNoMoreInteractions(audio);
+        }
+    }
+
     private static Sonic2CompetitionSession started() {
         var session = new Sonic2CompetitionSession();
         session.updateMenu(press(0, 0, true), true);

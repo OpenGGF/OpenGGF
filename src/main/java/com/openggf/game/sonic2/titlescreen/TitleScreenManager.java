@@ -279,9 +279,9 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
     }
 
     // Animation frame sequences (from Ani_obj0E in disassembly)
-    // Ani_obj0E_Sonic: duration=1, frames: 5, 6, 7, end ($FA)
-    // (Skipping frame 8 per fixBugs - it's a prototype frame missing the right arm)
-    private static final int[] ANIM_SONIC = {5, 6, 7};
+    // Ani_obj0E_Sonic: duration=1, frames: 5, 6, 7, 8, end ($FA)
+    // fixBugs=0 retains the prototype pose. The optional fix omits it.
+    private static final int[] ANIM_SONIC = {5, 6, 7, 8};
     // Ani_obj0E_Tails: duration=1, frames: 0, 1, 2, 3, 4, end ($FA)
     private static final int[] ANIM_TAILS = {0, 1, 2, 3, 4};
     // Ani_obj0E_FlashingStar: duration=1, frames: 0xC, 0xD, 0xE, 0xD, 0xC, end ($FA)
@@ -1238,7 +1238,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         }
 
         // White flash at frame 288 (disassembly fills palette line 3 with $EEE)
-        if (introComplete && frameCounter >= 288 && frameCounter < 296) {
+        if (sonicSubState == 6 && frameCounter >= 288 && frameCounter < 296) {
             float flashAlpha = 1.0f - (float) (frameCounter - 288) / 8.0f;
             if (flashAlpha > 0.0f) {
                 gm.registerCommand(new GLCommand(

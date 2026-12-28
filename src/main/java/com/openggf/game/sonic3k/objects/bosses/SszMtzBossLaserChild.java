@@ -173,13 +173,11 @@ public final class SszMtzBossLaserChild extends AbstractObjectInstance
 
     @Override public int getOnScreenHalfHeight() { return HALF_HEIGHT; }
 
-    public boolean isFiringForTest() { return firing; }
 
     public int delayForTest() { return delay; }
 
     public int xVelForTest() { return xVel; }
 
-    public boolean isTrailingForTest() { return trailing; }
 
     /** {@code ObjDat3_7ABFA}'s frame $D, or the {@code move.b #$C} nonzero subtype overrides it with. */
     public int mappingFrameForTest() { return trailing ? FRAME_TRAIL : FRAME_LEAD; }

@@ -26,7 +26,9 @@ final class LegacyTimeAttackSettings {
 
     /** Returns imported accepted values even when their first publication must be retried. */
     static TimeAttackSettings loadOrImport(ModStorage storage, Path directory) throws IOException {
-        if (storage == null || storage.list().contains(TimeAttackSettings.FILE_NAME)) return TimeAttackSettings.load(storage);
+        if (storage == null || storage.list().stream().anyMatch(TimeAttackSettings::settingsFile)) {
+            return TimeAttackSettings.load(storage);
+        }
         TimeAttackSettings settings = new TimeAttackSettings();
         IOException brokenBackup = null;
         // Both live formats outrank backups. YAML wins ties.

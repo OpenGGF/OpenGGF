@@ -484,16 +484,26 @@ public final class SqliteIdentityStore implements IdentityStore {
 
     @Override
     public Optional<ModerationItemRecord> moderationItem(long id) {
-        List<ModerationItemRecord> items = moderationItems(" WHERE id = ?", id);
+        List<ModerationItemRecord> items = queryModerationItems(" WHERE id = ?", id);
         return items.isEmpty() ? Optional.empty() : Optional.of(items.getFirst());
     }
 
     @Override
-    public List<ModerationItemRecord> moderationItems() {
-        return moderationItems("");
+    public List<ModerationItemRecord> moderationItems(String fingerprint, String workerId) {
+        if (fingerprint != null && workerId != null) {
+            return queryModerationItems(" WHERE fingerprint = ? AND worker_id = ?",
+                    fingerprint, workerId);
+        }
+        if (fingerprint != null) {
+            return queryModerationItems(" WHERE fingerprint = ?", fingerprint);
+        }
+        if (workerId != null) {
+            return queryModerationItems(" WHERE worker_id = ?", workerId);
+        }
+        return queryModerationItems("");
     }
 
-    private List<ModerationItemRecord> moderationItems(String where, Object... arguments) {
+    private List<ModerationItemRecord> queryModerationItems(String where, Object... arguments) {
         try (PreparedStatement statement = connection.prepareStatement("""
                 SELECT id, fingerprint, room_id, track_key, job_id, attempt_ref, recording_hash,
                        result, worker_id, opened_at, decided_at, outcome, decided_by,
@@ -587,18 +597,23 @@ public final class SqliteIdentityStore implements IdentityStore {
     }
 
     @Override
-    public List<SoftBanRecord> softBans() {
+    public List<SoftBanRecord> softBans(String fingerprint) {
+        String where = fingerprint == null ? "" : " WHERE fingerprint = ?";
         try (PreparedStatement statement = connection.prepareStatement("""
                 SELECT id, fingerprint, started_at, trigger_item, lifted_at, lifted_by,
                        lift_reason
-                FROM soft_bans ORDER BY id""");
-             ResultSet row = statement.executeQuery()) {
-            List<SoftBanRecord> bans = new ArrayList<>();
-            while (row.next()) {
-                bans.add(new SoftBanRecord(row.getLong(1), row.getString(2), row.getLong(3),
-                        row.getLong(4), row.getLong(5), row.getString(6), row.getString(7)));
+                FROM soft_bans""" + where + " ORDER BY id")) {
+            if (fingerprint != null) {
+                statement.setString(1, fingerprint);
             }
-            return List.copyOf(bans);
+            try (ResultSet row = statement.executeQuery()) {
+                List<SoftBanRecord> bans = new ArrayList<>();
+                while (row.next()) {
+                    bans.add(new SoftBanRecord(row.getLong(1), row.getString(2), row.getLong(3),
+                            row.getLong(4), row.getLong(5), row.getString(6), row.getString(7)));
+                }
+                return List.copyOf(bans);
+            }
         } catch (SQLException e) {
             throw databaseFailure(e);
         }

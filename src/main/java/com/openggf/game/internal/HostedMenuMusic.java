@@ -8,6 +8,5 @@ public interface HostedMenuMusic extends AutoCloseable {
     GameAudioProfile profile();
     AudioRules rules();
     int musicId();
-    boolean complete();
     @Override void close() throws java.io.IOException;
 }

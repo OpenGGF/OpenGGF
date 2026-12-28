@@ -665,7 +665,7 @@ public final class Sonic2NativeCompetitionHost implements Sonic2CompetitionHost,
         if (pause.gamePaused()) return;
         for (int slot = 0; slot < 2; slot++) session.playerState(slot).updateNativeHudTimer();
         session.advanceNaturalTimeOver();
-        session.advanceLoserCountdown();
+        session.advanceLoserCountdown(services.audio());
         applyPendingTimeOver();
     }
 

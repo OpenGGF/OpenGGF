@@ -345,6 +345,37 @@ class TestSceneClipboardAndFocus {
         }
     }
 
+    @Test void returnFadeWithdrawsRevealsAndDeliversFocusLossBeforeTheNextSceneDraw() {
+        try (var visit = new Visit()) {
+            visit.host.draw(null, null);
+            assertFalse(visit.host.recordedFrame().isEmpty());
+            visit.host.beginRunReturn();
+            visit.host.windowFocusChanged(false);
+            visit.host.windowFocusChanged(true);
+            assertTrue(visit.host.recordedFrame().isEmpty());
+            assertTrue(visit.losses.isEmpty(), "no scene callbacks during the return fade");
+            assertEquals(1, visit.ctx.focusLossGeneration());
+
+            visit.host.resume(com.openggf.mods.run.RunEndReason.ACT_COMPLETED);
+            assertEquals(List.of(1L), visit.losses);
+            assertFalse(visit.revealed);
+            assertEquals(0, visit.updates);
+        }
+    }
+
+    @Test void deferredFocusFailureReachesTheResumingFrameWithoutRequestingAnotherFade() {
+        try (var visit = new Visit()) {
+            visit.onLoss = ignored -> { throw new IllegalStateException("failed at black"); };
+            visit.host.beginRunReturn();
+            visit.host.windowFocusChanged(false);
+            var abort = assertThrows(ModFaultBoundary.CallbackAborted.class,
+                    () -> visit.host.resume(com.openggf.mods.run.RunEndReason.ACT_COMPLETED));
+            assertEquals("failed at black", abort.getCause().getMessage());
+            assertFalse(visit.host.isOpen());
+            assertEquals(0, visit.exits, "the frame boundary owns recovery");
+        }
+    }
+
     @Test void suspensionAndCloseRetirePendingWritesAndFocusCallbacks() {
         try (var visit = new Visit()) {
             visit.copy("SECRET");

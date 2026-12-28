@@ -59,8 +59,6 @@ public class Sonic1SpinConveyorObjectInstance extends AbstractObjectInstance
 
     // ---- Constants from disassembly ----
 
-    // From disassembly: move.b #$10,obActWid(a0)
-    private static final int HALF_WIDTH = 0x10;
 
     // From disassembly: move.b #4,obPriority(a0)
     private static final int RENDER_PRIORITY = 4;

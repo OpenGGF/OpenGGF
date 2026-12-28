@@ -18,7 +18,6 @@ import starpost.core.Plot;
 import starpost.farm.FarmView;
 import starpost.scene.Actor;
 import starpost.scene.PlayScreen;
-import starpost.scene.Screen;
 import starpost.scene.Sfx;
 import starpost.scene.Shell;
 import starpost.scene.WorkshopOffer;

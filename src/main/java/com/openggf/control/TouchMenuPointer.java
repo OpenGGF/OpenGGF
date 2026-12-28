@@ -9,6 +9,7 @@ public final class TouchMenuPointer {
     private enum Gesture { TAP, SCROLL, SWIPE }
     private Integer owner;
     private InputHandler scenePointer;
+    private InputHandler menuPointer;
     private double startX, startY, lastY, drag;
     private Gesture gesture = Gesture.TAP;
 
@@ -47,6 +48,8 @@ public final class TouchMenuPointer {
         }
         if (action == HostWindow.TouchAction.DOWN && owner == null) {
             owner = pointer;
+            menuPointer = input;
+            input.menuTouchDown = true;
             startX = x;
             startY = lastY = y;
             input.handleMouseMove(x, y);
@@ -78,6 +81,10 @@ public final class TouchMenuPointer {
     }
 
     public void cancel() {
+        if (menuPointer != null) {
+            menuPointer.menuTouchDown = false;
+            menuPointer = null;
+        }
         if (scenePointer != null) {
             scenePointer.handleMouseButton(MOUSE_BUTTON_LEFT, WindowInputCodes.RELEASE);
             scenePointer = null;

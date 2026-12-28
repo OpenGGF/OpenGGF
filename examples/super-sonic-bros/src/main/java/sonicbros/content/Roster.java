@@ -90,9 +90,6 @@ public final class Roster {
         return new Projectile.Def(kind, vx, vy, gravity, life, r, hit, blast, bounces, mine, pierce, max, ground);
     }
 
-    /** The ball-spin poses all three heroes share in their sprite sets. */
-    private static final int BALL_A = 0x96;
-
     // Ledge $B4 (Sonic) / $B5 (Knuckles) hang left in the raw mappings.
     // SKID poses face the old travel direction: groundActions already changed facing
     // to the requested direction before entering SKID. Full spin/dizzy cycles keep

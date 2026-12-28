@@ -479,10 +479,6 @@ public final class S3kAirCountdownObjectInstance extends AbstractObjectInstance
         return mappingFrame;
     }
 
-    boolean isScreenSpaceForTest() {
-        return isScreenSpace();
-    }
-
     @Override
     public String traceDebugDetails() {
         return String.format("r=%02X sub=%02X yv=%04X rf=%02X anim=%02X af=%02X tm=%02X map=%02X $34=%04X $3C=%04X",

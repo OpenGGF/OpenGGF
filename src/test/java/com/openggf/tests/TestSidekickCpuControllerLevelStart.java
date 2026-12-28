@@ -1,21 +1,12 @@
 package com.openggf.tests;
 
 import com.openggf.game.rules.GameRules;
-import com.openggf.game.PlayableEntity;
-import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.ObjectInstance;
-import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.SolidObjectParams;
-import com.openggf.level.objects.SolidObjectProvider;
-import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SidekickCpuController;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

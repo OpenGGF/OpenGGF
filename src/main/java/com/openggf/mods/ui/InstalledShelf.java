@@ -40,7 +40,7 @@ final class InstalledShelf {
         boolean ordinary = item.local() != null
                 ? !Boolean.FALSE.equals(item.local().cartridge(games)) && !item.local().row().badges().contains("BLOCKED")
                     && !item.local().row().badges().contains("PLAY BLOCKED")
-                : item.entry().state() == ModShelf.State.INSTALLED;
+                : item.entry().state() == ModShelf.State.INSTALLED || item.entry().state() == ModShelf.State.UPDATE_AVAILABLE;
         String genre = item.local() != null && !item.local().manifest().audioOverrides().isEmpty()
                 ? text("menu.mods.catalogue.music") : source.genre();
         return new Row(source.game(), source.name(), genre,
@@ -49,7 +49,7 @@ final class InstalledShelf {
     }
 
     void render(MenuInput input, Map<String, Boolean> games, int ticks, int index, int size,
-                IntFunction<Row> row, ModShelf.Entry selected, String status, Boolean enabled) {
+                IntFunction<Row> row, Item selected, String status, Boolean enabled) {
         var view = new DiscoverShelfView(input.touch());
         scroll(index, size, view.visible());
         var rows = new AbstractList<Row>() {
@@ -63,10 +63,9 @@ final class InstalledShelf {
                 : enabled == null ? text("menu.mods.merge.details")
                 : text(enabled ? "menu.mods.discover.turn_off" : "menu.mods.discover.turn_on")));
         hints.add(new Hint(input.detailsLabel(), text("hub.ui.more_caps")));
-        var header = ModShelfScreen.header(session.local(), games, size);
-        if (!status.isBlank()) header = new DiscoverShelfView.Header(header.title(), header.installedCount(), status, false);
+        var header = ModShelfScreen.header(session.local(), games, size, true);
         view.render(session.font(), header, true, rows, index, first, session.installedPicture(selected),
-                text("menu.mods.catalogue.start"), hints, input.controller(), ticks);
+                status, text("menu.mods.catalogue.start"), hints, input.controller(), ticks);
     }
 
     static int step() { return Math.max(22, compactLineHeight() + 9); }
@@ -74,8 +73,17 @@ final class InstalledShelf {
     void more(MenuInput input, int ticks, int choice, List<String> labels, String budget, String status) {
         var font = session.font();
         page(font, 320, MenuStyle.pageText(text("hub.ui.more_caps"), 290, 1, ticks), null, null);
-        compact(font, MenuStyle.pageText(budget, 290, MenuStyle.COMPACT, ticks), 14, 35, CYAN);
-        compact(font, MenuStyle.pageText(status, 290, MenuStyle.COMPACT, ticks), 14, 38 + compactLineHeight(), AMBER);
+        var lines = status.isBlank() ? List.<String>of() : MenuStyle.wrap(status, 281, MenuStyle.COMPACT);
+        int pitch = DiscoverShelfView.pitch(), room = 35 / pitch, y = 35;
+        if (lines.size() < room) {
+            compact(font, budget, 14, y, CYAN);
+            y += pitch;
+        }
+        if (!lines.isEmpty()) icon(font, Icon.WARNING, 14, y, AMBER);
+        for (int i = 0; i < Math.min(room, lines.size()); i++) {
+            String line = i == room - 1 && lines.size() > room ? DiscoverShelfView.withEllipsis(lines.get(i), 281) : lines.get(i);
+            compact(font, line, 25, y + i * pitch, AMBER);
+        }
         for (int i = 0; i < labels.size(); i++) {
             button(font, 12, 72 + step() * i, 296, step() - 3,
                     MenuStyle.pageText(labels.get(i), 280, MenuStyle.COMPACT, ticks), choice == i, false, ticks);

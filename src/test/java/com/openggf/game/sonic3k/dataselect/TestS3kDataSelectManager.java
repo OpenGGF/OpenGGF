@@ -65,6 +65,34 @@ class TestS3kDataSelectManager {
     }
 
     @Test
+    void releasedModdedSlotIsStillOfferedFromTheOrdinarySavesDirectory() throws Exception {
+        // v0.8.20261227.1 SaveManager envelope and checksum, independent of today's writer.
+        Path saves = root.resolve("saves");
+        Path slot = java.nio.file.Files.createDirectories(saves.resolve("s3k")).resolve("slot1.json");
+        String released = """
+                {"version":1,"game":"s3k","slot":1,"payload":{"zone":3,"act":1,"mainCharacter":"mica-and-talon:mica","sidekicks":["mica-and-talon:talon"],"lives":5,"clear":false},
+                 "hash":"7339e80fc1bd351d5cd15d79c6189a4c1d81e7617e0afdd5377aa3ea83ebad29"}
+                """;
+        java.nio.file.Files.writeString(slot, released);
+        String key = com.openggf.game.save.SavePaths.ROOT_PROPERTY;
+        String previous = System.setProperty(key, saves.toString());
+        try {
+            var manager = new S3kDataSelectManager(new DataSelectSessionController(new S3kDataSelectProfile()),
+                    com.openggf.game.save.SavePaths.root(), config, new SuccessfulAssets(),
+                    new S3kDataSelectRenderer(), ignored -> { });
+            manager.initialize();
+            var summary = manager.slotSummaries().getFirst();
+            assertEquals(SaveSlotState.VALID, summary.state());
+            assertEquals("mica-and-talon:mica", summary.payload().get("mainCharacter"));
+            assertEquals(List.of("mica-and-talon:talon"), summary.payload().get("sidekicks"));
+            assertEquals(released, java.nio.file.Files.readString(slot));
+        } finally {
+            if (previous == null) System.clearProperty(key);
+            else System.setProperty(key, previous);
+        }
+    }
+
+    @Test
     void queuedActionThenHeldDownChangesTeamOnlyOnceAcrossTwoConsumingPasses() {
         config.setConfigValue(SonicConfiguration.LEFT, org.lwjgl.glfw.GLFW.GLFW_KEY_A);
         S3kDataSelectManager manager = createManager();

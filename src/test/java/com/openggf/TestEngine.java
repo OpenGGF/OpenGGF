@@ -44,6 +44,8 @@ import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.tools.PresentationOffscreenTestContext;
+import static com.openggf.platform.gl.GL.*;
 import com.openggf.camera.Camera;
 import com.openggf.level.LevelManager;
 import com.openggf.sprites.playable.Knuckles;
@@ -102,6 +104,49 @@ import static org.mockito.Mockito.clearInvocations;
 class TestEngine {
     @TempDir
     Path tempDir;
+
+    @Test
+    void screenshotRequestIsConsumedWhileTheViewportIsEmpty() throws Exception {
+        var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), new GraphicsManager());
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(
+                160, 112, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            for (int[] size : new int[][] {{0, 0}, {160, 0}, {0, 112}}) {
+                setPrivateField(engine, "viewportWidth", size[0]);
+                setPrivateField(engine, "viewportHeight", size[1]);
+                setPrivateField(engine, "screenshotRequested", true);
+                invokePrivateMethod(engine, "captureScreenshotIfRequested", new Class<?>[]{});
+                assertEquals(false, getPrivateField(engine, "screenshotRequested"));
+            }
+        }
+    }
+
+    @Test
+    void screenshotExcludesBothBarsAndIncludesTheFarCorner() throws Exception {
+        var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), new GraphicsManager());
+        setPrivateField(engine, "viewportX", 40);
+        setPrivateField(engine, "viewportY", 24);
+        setPrivateField(engine, "viewportWidth", 160);
+        setPrivateField(engine, "viewportHeight", 112);
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(
+                240, 160, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            glClearColor(0, 0, 0, 1);
+            glClear(GL_COLOR_BUFFER_BIT);
+            glEnable(GL_SCISSOR_TEST);
+            glScissor(40, 24, 160, 112);
+            glClearColor(0, 0, 1, 1);
+            glClear(GL_COLOR_BUFFER_BIT);
+            glScissor(176, 112, 24, 24);
+            glClearColor(1, 1, 0, 1);
+            glClear(GL_COLOR_BUFFER_BIT);
+            glDisable(GL_SCISSOR_TEST);
+
+            var image = engine.captureGameViewport();
+            assertEquals(160, image.width());
+            assertEquals(112, image.height());
+            assertEquals(0x0000FF, image.argb(0, 111) & 0xFFFFFF);
+            assertEquals(0xFFFF00, image.argb(159, 0) & 0xFFFFFF);
+        }
+    }
 
     @Test
     void tappingBlueSpheresBackRevealsTheShelfWhenTheVisitCannotBeParked() throws Exception {
@@ -647,8 +692,9 @@ class TestEngine {
         assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
     }
 
-    @Test
-    void pausedGameSetupAspectReachesTheFirstResumeThroughTheMenu() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void pausedGameSetupAspectReachesTheFirstResumeThroughTheMenu(boolean launchedFromMod) throws Exception {
         var config = SonicConfigurationService.createStandalone(tempDir);
         config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
         var entry = com.openggf.game.MasterTitleScreen.GameEntry.SONIC_2;
@@ -662,8 +708,9 @@ class TestEngine {
         var engine = newTestEngine(config, graphics);
         var settings = com.openggf.game.launch.SuspendedSettings.suspend(config);
         engine.getGameLoop().suspension.park();
-        var card = new com.openggf.game.MasterTitleEntry.Suspended(
-                new com.openggf.game.MasterTitleEntry.Stock(entry), "Emerald Hill", true);
+        var mod = launchedFromMod ? new com.openggf.game.MasterTitleEntry.ModGame(
+                "sonic-survivors", "Sonic Survivors", "s2", false, java.util.Set.of("sonic", "tails")) : null;
+        var card = SuspendedGame.card("s2", GameMode.LEVEL, "Emerald Hill", mod);
         var screen = new com.openggf.game.MasterTitleScreen(config);
         screen.setStateForTest(com.openggf.game.MasterTitleScreen.State.ACTIVE);
         screen.setSuspendedGame(card, 320, 224, new byte[320 * 224 * 4]);
@@ -686,6 +733,7 @@ class TestEngine {
         for (int i = 0; i < 40; i++) screen.update(input);
         engine.getGameLoop().suspension.routeResume(screen);
         assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
+        assertEquals(launchedFromMod ? mod.owner() : null, getPrivateField(engine, "playingCard"));
         assertEquals("WIDE_16_10", store.load(entry).aspect(), "resume must not mask the saved Game Setup profile");
         assertEquals("WIDE_16_10", config.getString(SonicConfiguration.DISPLAY_ASPECT));
         assertEquals((double) com.openggf.configuration.WidescreenAspect.WIDE_16_10.pixelWidth(),

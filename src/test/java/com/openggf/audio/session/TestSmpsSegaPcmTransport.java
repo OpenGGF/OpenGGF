@@ -24,6 +24,39 @@ class TestSmpsSegaPcmTransport {
     private static final double OUTPUT_RATE = 44_100.0;
 
     @Test
+    void hardResetSilencesAnUnfinishedIntro() {
+        var recording = s3kSession();
+        var session = recording.session();
+        session.install();
+        var pcm = new byte[2048];
+        java.util.Arrays.fill(pcm, (byte) 0xF0);
+        session.beginSegaPcmTransport(pcm);
+        session.renderFrames(new short[200], 0, 100);
+        session.applyCommand(new SmpsSessionCommand.HardReset());
+        recording.writes.clear();
+        var after = new short[200];
+        session.renderFrames(after, 0, 100);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new short[200], after);
+        assertFalse(session.segaPcmTransportActive());
+        assertTrue(recording.writes.events().isEmpty());
+    }
+
+    @Test
+    void ordinaryRenderDisablesTheDacOnceWhenTheSampleEnds() {
+        var recording = s3kSession();
+        var session = recording.session();
+        session.install();
+        var port = session.openTestEpoch(SmpsSessionTestFixtures.owner(4));
+        port.selectDac(new SmpsDacSelection(SmpsSessionTestFixtures.source(5), SmpsSessionTestFixtures.dac()));
+        port.playDac(0x81);
+        session.closeTestEpoch(port.epoch());
+        recording.writes.clear();
+        session.renderFrames(new short[2048], 0, 1024);
+        assertEquals(1, recording.writes.events().stream().filter("YM:0:2B:00"::equals).count());
+        assertEquals(0, session.emitPendingDacSampleEnds());
+    }
+
+    @Test
     void s3kTransportCarriesTheRomsOwnLoopArithmetic() {
         SmpsSegaPcmTransport transport = s3kTransport();
 

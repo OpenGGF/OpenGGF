@@ -105,7 +105,6 @@ public final class FbzZoneRuntimeState implements S3kZoneRuntimeState {
     public Sonic3kFBZEvents.CollisionMode collisionMode() { return events.getCollisionMode(); }
     public boolean screenShakeActive() { return events.isScreenShakeActive(); }
     public int screenShakeOffset() { return events.getScreenShakeOffset(); }
-    public int screenShakeLastOffset() { return events.getScreenShakeLastOffset(); }
     public int screenShakePhase() { return events.getScreenShakePhase(); }
     public int bossForegroundVScroll() { return events.getBossForegroundVScroll(); }
     public int bossPlaneRefreshRows() { return events.getBossPlaneRefreshRows(); }

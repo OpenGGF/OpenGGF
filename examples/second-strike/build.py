@@ -77,11 +77,13 @@ def main():
         config = profile / "config.yaml"
         if not config.exists():
             # JSON is a valid YAML subset, and avoids unsafe path interpolation.
-            config.write_text(json.dumps({"SONIC_3K_ROM": str(args.rom.resolve()),
-                "S3K_SKIP_INTROS": False, "MAIN_CHARACTER_CODE": character,
-                "SIDEKICK_CHARACTER_CODE": "tails" if character == "sonic" and not args.solo else "",
-                "LAUNCH_S3K_MAIN_CHARACTER": character,
-                "LAUNCH_S3K_SIDEKICK": "tails" if character == "sonic" and not args.solo else ""}, indent=2) + "\n")
+            partner = "tails" if character == "sonic" and not args.solo else ""
+            config.write_text(json.dumps({
+                "roms": {"sonic3k": str(args.rom.resolve())},
+                "debug": {"startup": {"s3kSkipIntros": False}},
+                "characters": {"main": character, "sidekick": partner},
+                "launch": {"s3k": {"mainCharacter": character, "sidekick": partner}},
+            }, indent=2) + "\n")
         run([tool("java"), "--enable-native-access=ALL-UNNAMED",
              "-Dopenggf.discord.presence=off",
              "-Dggfmod.dev.modDir=" + str(classes), "-Dopenggf.saveRoot=" + str(profile / "saves"),

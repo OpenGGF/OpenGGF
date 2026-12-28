@@ -31,6 +31,22 @@ class TestConfigYamlWriter {
     }
 
     @Test
+    void unrelatedSavesDoNotTurnMalformedNumbersIntoZero() throws Exception {
+        var writer = new ConfigYamlWriter();
+        var mapper = new YAMLMapper();
+        Map<String, Object> flat = defaults();
+        flat.put(SonicConfiguration.AUDIO_MUSIC_VOLUME.name(), "loud");
+        flat.put(SonicConfiguration.CONTROLLER_DEADZONE.name(), "unset");
+        for (int save = 0; save < 2; save++) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> parsed = mapper.readValue(writer.write(flat), Map.class);
+            flat = ConfigFlattener.flatten(parsed).flat();
+            assertEquals("loud", flat.get(SonicConfiguration.AUDIO_MUSIC_VOLUME.name()));
+            assertEquals("unset", flat.get(SonicConfiguration.CONTROLLER_DEADZONE.name()));
+        }
+    }
+
+    @Test
     void emitsParseableYamlWithSectionsAndDebugFence() throws Exception {
         String yaml = new ConfigYamlWriter().write(defaults());
         assertTrue(yaml.contains("display:"), yaml);

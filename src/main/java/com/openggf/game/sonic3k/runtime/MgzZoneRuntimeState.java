@@ -29,8 +29,6 @@ public final class MgzZoneRuntimeState implements S3kZoneRuntimeState {
     public boolean hasRisingBgTerrain() { return events.hasRisingBgTerrain(); }
     public int bgRiseOffset() { return events.getBgRiseOffset(); }
     public int bossBgScrollOffset() { return events.getBossBgScrollOffset(); }
-    public boolean hasBossBgScrollOffset() { return events.getScreenEventRoutine() == 8; }
-    public void publishBossBgScrollOffset(int offset) { events.setBossBgScrollOffset(offset & 0xFFFF); }
 
     public void writeScreenShakeFlag(int flag) { events.writeScreenShakeFlag(flag); }
     public void requestContinuousScreenShake() { events.requestContinuousScreenShake(); }

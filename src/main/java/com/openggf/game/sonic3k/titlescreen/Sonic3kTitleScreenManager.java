@@ -25,7 +25,6 @@ import com.openggf.game.timing.LoadTimeProfile;
 import com.openggf.game.timing.LoadTimeSimulationMode;
 import com.openggf.game.timing.RomWorkBudgetScheduler;
 import java.io.IOException;
-import com.openggf.audio.AudioManager;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Palette;
@@ -35,7 +34,6 @@ import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteMappingFrame;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 

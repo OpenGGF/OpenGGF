@@ -3,7 +3,6 @@ package starpost.ruins;
 import com.openggf.mods.state.SnapshotRandom;
 import java.util.ArrayList;
 import java.util.List;
-import starpost.valley.Ground;
 
 /**
  * Puts the exit and the contents into a chamber whose reachable spots are known: the exit on the

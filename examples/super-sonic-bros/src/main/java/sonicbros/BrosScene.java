@@ -111,39 +111,63 @@ public final class BrosScene implements ModScene, DebuggableScene {
         } catch (NumberFormatException bad) {
             return false;
         }
-        String[] who = parts[2].split(",");
-        if (who.length < 2 || who.length > 4) return false;
-        for (Slot s : game.slots) s.kind = Slot.Kind.OFF;
-        int humans = 0;
-        for (int i = 0; i < who.length; i++) {
-            String[] spec = who[i].split("/");
-            int index = game.roster.indexOf(spec[0]);
-            if (index < 0) return false;
-            Slot s = game.slots[i];
-            s.fighter = index;
-            s.costume = 0;
-            for (int j = 0; j < i; j++) if (game.slots[j].fighter == index) s.costume++;
-            s.team = i % 2;
-            if (spec.length > 1 && spec[1].startsWith("c")) {
-                s.kind = Slot.Kind.CPU;
-                s.cpuLevel = Integer.parseInt(spec[1].substring(1));
-            } else {
-                s.kind = Slot.Kind.HUMAN;
-                s.device = humans++ == 0 ? Controls.LOGICAL_1 : Controls.LOGICAL_2;
-            }
-        }
-        for (int i = 3; i < parts.length; i++) {
-            String r = parts[i];
-            if (r.startsWith("stock")) { game.rules.mode = Rules.Mode.STOCK; game.rules.stocks = Integer.parseInt(r.substring(5)); }
-            else if (r.startsWith("time")) { game.rules.mode = Rules.Mode.TIME; game.rules.minutes = Integer.parseInt(r.substring(4)); }
-            else if (r.startsWith("stamina")) { game.rules.mode = Rules.Mode.STAMINA; game.rules.stamina = Integer.parseInt(r.substring(7)); }
-            else if (r.startsWith("items")) game.rules.itemFrequency = Integer.parseInt(r.substring(5));
-            else if (r.equals("teams")) game.rules.teams = true;
-            else if (r.equals("super")) game.debugSuper = true;
-            else if (r.startsWith("seed")) game.seed = Long.parseLong(r.substring(4));
-            else if (r.equals("log")) game.debugLog = true;
-        }
+        if (!configureBattle(game, parts)) return false;
         game.jump(new BattleScreen(game, stage));
+        return true;
+    }
+
+    static boolean configureBattle(Game game, String[] parts) {
+        String[] who = parts[2].split(",", -1);
+        if (who.length < 2 || who.length > 4) return false;
+        Slot[] slots = new Slot[game.slots.length];
+        for (int i = 0; i < slots.length; i++) slots[i] = new Slot();
+        Rules rules = game.rules.copy();
+        long seed = game.seed;
+        boolean superForm = false, log = false;
+        try {
+            int humans = 0;
+            for (int i = 0; i < who.length; i++) {
+                String[] spec = who[i].split("/", -1);
+                if (spec.length > 2 || (spec.length == 2 && !spec[1].startsWith("c"))) return false;
+                int index = game.roster.indexOf(spec[0]);
+                if (index < 0) return false;
+                Slot s = slots[i];
+                s.fighter = index;
+                s.costume = 0;
+                for (int j = 0; j < i; j++) if (slots[j].fighter == index) s.costume++;
+                s.team = i % 2;
+                if (spec.length > 1 && spec[1].startsWith("c")) {
+                    s.kind = Slot.Kind.CPU;
+                    s.cpuLevel = Integer.parseInt(spec[1].substring(1));
+                } else {
+                    s.kind = Slot.Kind.HUMAN;
+                    s.device = humans++ == 0 ? Controls.LOGICAL_1 : Controls.LOGICAL_2;
+                }
+            }
+            for (int i = 3; i < parts.length; i++) {
+                String r = parts[i];
+                if (r.startsWith("stock")) { rules.mode = Rules.Mode.STOCK; rules.stocks = Integer.parseInt(r.substring(5)); }
+                else if (r.startsWith("time")) { rules.mode = Rules.Mode.TIME; rules.minutes = Integer.parseInt(r.substring(4)); }
+                else if (r.startsWith("stamina")) { rules.mode = Rules.Mode.STAMINA; rules.stamina = Integer.parseInt(r.substring(7)); }
+                else if (r.startsWith("items")) rules.itemFrequency = Integer.parseInt(r.substring(5));
+                else if (r.equals("teams")) rules.teams = true;
+                else if (r.equals("super")) superForm = true;
+                else if (r.startsWith("seed")) seed = Long.parseLong(r.substring(4));
+                else if (r.equals("log")) log = true;
+            }
+        } catch (NumberFormatException bad) {
+            return false;
+        }
+        System.arraycopy(slots, 0, game.slots, 0, slots.length);
+        game.rules.mode = rules.mode;
+        game.rules.stocks = rules.stocks;
+        game.rules.minutes = rules.minutes;
+        game.rules.stamina = rules.stamina;
+        game.rules.itemFrequency = rules.itemFrequency;
+        game.rules.teams = rules.teams;
+        game.seed = seed;
+        game.debugSuper = superForm;
+        game.debugLog = log;
         return true;
     }
 }

@@ -4,6 +4,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
+import com.openggf.stageplay.runtime.StageplayRomTransport;
 import com.openggf.tests.FullReset;
 import com.openggf.tests.SingletonResetExtension;
 import org.junit.jupiter.api.AfterEach;
@@ -11,12 +12,22 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CancellationException;
 
+import static com.openggf.data.SyntheticRomImages.S1_SIZE;
+import static com.openggf.data.SyntheticRomImages.S1_TITLE;
+import static com.openggf.data.SyntheticRomImages.SK_SIZE;
+import static com.openggf.data.SyntheticRomImages.SK_TITLE;
+import static com.openggf.data.SyntheticRomImages.image;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -57,6 +68,39 @@ class TestRomManagerLocationResolution {
             Thread.ofVirtual().start(query);
             assertEquals(1, query.get(5, java.util.concurrent.TimeUnit.SECONDS).size());
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void interruptedRouteCannotCacheAPartialScanOrAnUncheckedTie(boolean warmFirst) throws IOException {
+        Files.write(temporaryDirectory.resolve("a-sk-s1.gen"),
+                image(SK_SIZE + S1_SIZE, (byte) 0x11, SK_TITLE, S1_TITLE));
+        Files.write(temporaryDirectory.resolve("b-s1.gen"), image(S1_SIZE, (byte) 0x22, S1_TITLE, null));
+        configuration.setConfigValue(SonicConfiguration.ROMS_DIRECTORY, temporaryDirectory.toString());
+        configuration.setConfigValue(SonicConfiguration.SONIC_1_ROM, "");
+        configuration.setConfigValue(SonicConfiguration.SONIC_2_ROM, "");
+        configuration.setConfigValue(SonicConfiguration.SONIC_3K_ROM, "");
+        var manager = RomManager.getInstance();
+        var existing = warmFirst ? manager.catalogue() : null;
+        if (warmFirst) {
+            // The first window can be checked in memory. Only the next candidate needs disk I/O.
+            existing.images().getFirst().reader();
+        }
+        try {
+            Thread.currentThread().interrupt();
+            assertThrows(CancellationException.class, () -> StageplayRomTransport.configured(List.of("s1"), manager));
+            assertTrue(Thread.currentThread().isInterrupted());
+            // A cached fallback (or cached miss) would bypass the interrupted read on a second attempt.
+            assertThrows(CancellationException.class, () -> manager.resolveLogicalRom(RomIdentity.S1));
+        } finally {
+            Thread.interrupted();
+        }
+
+        if (warmFirst) {
+            assertSame(existing, manager.catalogue());
+        }
+        assertEquals(2, manager.catalogue().images().size());
+        assertEquals(0x11, manager.openLogicalRom(RomIdentity.S1).readU8(0));
     }
 
     @Test

@@ -1307,9 +1307,6 @@ public final class IczEndBossInstance extends AbstractBossInstance
         takeHit(false);
     }
 
-    public void forceHitForTesting() {
-        takeHit(true);
-    }
 
     private void takeHit(boolean ignoreInvulnerability) {
         if (!arenaGateComplete || defeatStarted || state.defeated || state.hitCount == 0) {
@@ -2019,65 +2016,23 @@ public final class IczEndBossInstance extends AbstractBossInstance
         return state.xVel;
     }
 
-    public int getSwingAmplitudeForTesting() {
-        return swingAmplitude;
-    }
 
-    public boolean isFrostPuffArmedForTesting() {
-        return (parentFlags & PARENT_FLAG_FROST_PUFF) != 0;
-    }
 
     public boolean isArenaGateCompleteForTesting() {
         return arenaGateComplete;
     }
 
-    public boolean isDefeatStartedForTesting() {
-        return defeatStarted;
-    }
 
-    public int getDamagedTopSteamEmissionCountForTesting() {
-        return damagedTopSteamEmissionCount;
-    }
 
-    public int getBossPaletteLineForTesting() {
-        return BOSS_PALETTE_LINE;
-    }
 
-    public int getBodyPaletteBaseForTesting() {
-        return BODY_PALETTE_BASE;
-    }
 
-    public int getRobotnikShipPaletteLineForTesting() {
-        return ROBOTNIK_SHIP_PALETTE_LINE;
-    }
 
-    public boolean isRobotnikShipVisibleForTesting() {
-        return robotnikShipVisible;
-    }
 
-    public int getRobotnikShipXForTesting() {
-        return robotnikShipX;
-    }
 
-    public int getRobotnikShipYForTesting() {
-        return robotnikShipY;
-    }
 
-    public int getRobotnikShipFrameForTesting() {
-        return robotnikShipFrame;
-    }
 
-    public int getRobotnikHeadXForTesting() {
-        return robotnikShipX;
-    }
 
-    public int getRobotnikHeadYForTesting() {
-        return robotnikShipY + ROBOTNIK_HEAD_Y_OFFSET;
-    }
 
-    public int getRobotnikHeadFrameForTesting() {
-        return robotnikHeadFrame;
-    }
 
     public int getBottomHurtXForTesting() {
         return getBottomChildXForTesting();
@@ -2087,83 +2042,18 @@ public final class IczEndBossInstance extends AbstractBossInstance
         return getBottomChildYForTesting() + BOTTOM_HURT_CHILD_DY;
     }
 
-    public int getBodyMappingFrameForTesting() {
-        return mappingFrame;
-    }
 
-    public int getStructuralChildCountForTesting() {
-        return structuralChildren == null ? 0 : structuralChildren.length;
-    }
 
-    public int getStructuralChildFrameForTesting(int index) {
-        if (structuralChildren == null || index < 0 || index >= structuralChildren.length) {
-            return -1;
-        }
-        return structuralChildren[index].frame;
-    }
 
-    public int getStructuralChildXForTesting(int index) {
-        if (structuralChildren == null || index < 0 || index >= structuralChildren.length) {
-            return state.x;
-        }
-        return structuralChildren[index].x;
-    }
 
-    public int getStructuralChildYForTesting(int index) {
-        if (structuralChildren == null || index < 0 || index >= structuralChildren.length) {
-            return state.y;
-        }
-        return structuralChildren[index].y;
-    }
 
-    public int getFrostPuffCountForTesting() {
-        return effectChildren.size();
-    }
 
-    public int getFrostPuffFrameForTesting(int index) {
-        if (index < 0 || index >= effectChildren.size()) {
-            return -1;
-        }
-        return effectChildren.get(index).frame;
-    }
 
-    public int getFrostPuffXForTesting(int index) {
-        if (index < 0 || index >= effectChildren.size()) {
-            return state.x;
-        }
-        return effectChildren.get(index).x;
-    }
 
-    public int getFrostPuffYForTesting(int index) {
-        if (index < 0 || index >= effectChildren.size()) {
-            return state.y;
-        }
-        return effectChildren.get(index).y;
-    }
 
-    public boolean isFrostPuffCaptureActiveForTesting(int index) {
-        return index >= 0 && index < effectChildren.size()
-                && effectChildren.get(index).isCaptureActive();
-    }
 
-    public boolean isFrostPuffVisibleForTesting(int index) {
-        return index >= 0 && index < effectChildren.size()
-                && effectChildren.get(index).isVisible();
-    }
 
-    public int getBottomChildLocalYOffsetForTesting() {
-        if (structuralChildren == null || structuralChildren.length <= BOTTOM_CHILD_INDEX) {
-            return 0;
-        }
-        return structuralChildren[BOTTOM_CHILD_INDEX].localYOffset;
-    }
 
-    public int getBottomChildShiftTimerForTesting() {
-        if (structuralChildren == null || structuralChildren.length <= BOTTOM_CHILD_INDEX) {
-            return 0;
-        }
-        return structuralChildren[BOTTOM_CHILD_INDEX].shiftTimer;
-    }
 
     public int getBottomChildXForTesting() {
         if (structuralChildren == null || structuralChildren.length <= BOTTOM_CHILD_INDEX) {

@@ -4,7 +4,8 @@ A **run** lets your mod send a player into a normal act of Sonic 1, Sonic 2,
 Sonic 3 & Knuckles or Sonic CD. Your mod can time the player and show the result.
 The bundled Time Attack mod does this.
 
-1. [Add a choice to the title screen](#register-a-title-entry). Open it from **Extras**.
+1. [Add a choice to the title screen](#register-a-title-entry). Players open it from your mod's card
+   on the games shelf, or from **Extras**.
 2. [Launch an act](#launch-a-run) and choose where to start. For your first
    attempt, stick to one game, one character and one act.
 3. [Choose the rules](#the-run-policy) and [handle the result](#the-run-host)
@@ -33,8 +34,9 @@ public final class DrillsMod implements GgfMod {
   `any` patch. Per-game patches need no scene. Zones, ROM-art intake,
   launch teams, input/HUD policies and decoded level patches still
   require a single base game.
-- The entry never replaces a game's title screen. The master title shows **EXTRAS** and a
-  chooser for registered entries, including when only one mod contributes an entry.
+- The entry never replaces a game's title screen. An enabled mod gets its own card on the
+  games shelf, which opens the entry. **Extras** lists the registered entries too,
+  including when only one mod contributes an entry.
 - The scene opens without a loaded game, so `ctx.art().rom()` is null.
   Use `ctx.art().availableGames()` and `ctx.art().rom(gameId)` to draw from a
   supplied cartridge or disc. The host opens each source on demand and
@@ -103,6 +105,11 @@ the outgoing level retains the last displayed time through its return fade. When
 next run from `resumed` keeps the screen black between the two loads. Time Attack's lobby level is
 built this way.
 
+Draw the HUD in its normal colours. The engine applies screen fades after
+`drawOverlay` and the scene's `draw`. A native palette fade affects those
+overlays only when it includes the player's HUD palette line. For example,
+Green Hill can reveal the terrain while the HUD stays bright.
+
 Use `RunHandle.setHudLives(attempts)` when the run owns a stock of
 lives independently of the act. The HUD reads those lives and the
 player's held rings even while the act is paused for a stop. Without
@@ -138,7 +145,7 @@ most 96 pixels, and the palette to 15 opaque colours plus transparency.
 Partly transparent pixels are rejected. The normal player draw supplies
 the centre, visibility and priority, including foreground cover in a loop.
 Collision and movement keep using the native player. Passing null, loading
-another act, retrying or finishing the run restores the original art.
+another act or retrying restores the original art.
 
 In a loaded act without live rewind, call `handle.setSignpostFace(face)`
 to replace the winning portrait on a native signpost. Supply a
@@ -147,6 +154,14 @@ wide and exactly 32 pixels tall. Include the rim and use the player palette
 for the face. The sign keeps its pole, other poses and spin timing.
 Passing null restores the character's portrait independently of the body.
 Set it again in `onLevelReady` after a retry or level change.
+
+When a scene-launched run finishes or the player leaves, the handle expires
+immediately. The outgoing level keeps the custom player and sign until the
+return fade reaches black. After an act clear, the last visible
+`RunHost.drawOverlay` and any `launchBehind` scene drawing fade with the
+level. The engine replays the drawings without calling the retired host or
+polling the scene for input. Mark covering menus with `setLevelCovered(true)`
+so they stay out of the replay. Calling `leave()` also dismisses the overlay.
 
 [Tractor Factor](../../../examples/tractor-factor/README.md) gives the
 tractor and its rider a shared body but puts only the tractor on the

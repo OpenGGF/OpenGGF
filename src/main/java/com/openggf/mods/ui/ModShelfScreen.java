@@ -2,7 +2,6 @@ package com.openggf.mods.ui;
 
 import com.openggf.game.MenuChrome;
 import com.openggf.graphics.PixelFont;
-import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
 import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.mods.ui.DiscoverShelfView.Header;
 import com.openggf.mods.ui.DiscoverShelfView.Row;
@@ -23,16 +22,20 @@ import static com.openggf.game.MenuChrome.*;
 import static com.openggf.i18n.UiMessages.text;
 import static com.openggf.mods.ui.ModManagerScreen.over;
 
-/** Discover tab over one immutable store snapshot. Installed stays with the manager's draft and order. */
+/** Discover tab over one immutable marketplace snapshot. Installed stays with the manager's draft and order. */
 final class ModShelfScreen implements AutoCloseable {
     enum Result { NONE, DETAILS, INSTALLED, CLOSE }
 
-    /** The store cannot supply a manager index or claim a built-in lesson by matching its ID. */
+    /** The marketplace cannot supply a manager index or claim a built-in lesson by matching its ID. */
     record Item(Listing local, ModShelf.Entry entry) {
         String id() { return local != null ? local.manifest().id() : entry.id(); }
         String name() { return local != null ? local.manifest().name() : entry.name(); }
         String game() { return local != null ? local.manifest().baseGame() : entry.baseGame(); }
-        Screenshot cover() { return local != null ? null : entry.cover(); }
+        /** Only the game's own copy of a mod, or one from our signed list, may use the cover we ship for its ID. */
+        ShelfCover.Art cover() {
+            if (local != null) return local.row().badges().contains("BUNDLED") ? new ShelfCover.Art(id(), null) : null;
+            return new ShelfCover.Art(entry.source() == ModShelf.Source.OPENGGF ? id() : null, entry.cover());
+        }
 
         private Category category() {
             if (local != null) return local.category();
@@ -71,11 +74,15 @@ final class ModShelfScreen implements AutoCloseable {
                     tone = CYAN;
                 }
             } else {
+                // An update that can't be fetched now doesn't stop the copy already here.
+                var feed = snapshot.feed(entry.source());
+                boolean playable = entry.state() == ModShelf.State.UPDATE_AVAILABLE && !feed.usable();
                 label = switch (entry.state()) {
                     case INSTALLED -> text(enabled ? "launch.ui.on" : "menu.mods.catalogue.installed");
                     case AVAILABLE, UPDATE_AVAILABLE -> {
-                        if (snapshot.expired()) yield text("menu.mods.catalogue.expired");
-                        if (snapshot.offline()) yield text("menu.mods.catalogue.offline");
+                        if (playable) yield text(enabled ? "launch.ui.on" : "menu.mods.catalogue.installed");
+                        if (feed.expired()) yield text("menu.mods.catalogue.expired");
+                        if (feed.offline()) yield text("menu.mods.catalogue.offline");
                         yield text(entry.installed() == null ? "menu.mods.discover.get" : "menu.mods.catalogue.update");
                     }
                     case WAITING_FOR_UPDATE -> text("menu.mods.discover.waiting");
@@ -86,8 +93,8 @@ final class ModShelfScreen implements AutoCloseable {
                     case ID_CONFLICT -> text("menu.mods.catalogue.conflict");
                     case WITHDRAWN -> text("menu.mods.catalogue.withdrawn");
                 };
-                if (entry.state() == ModShelf.State.INSTALLED) tone = GREEN;
-                if (entry.state() == ModShelf.State.AVAILABLE && !snapshot.offline() && !snapshot.expired()) tone = CYAN;
+                if (entry.state() == ModShelf.State.INSTALLED || playable) tone = GREEN;
+                if (entry.state() == ModShelf.State.AVAILABLE && feed.usable()) tone = CYAN;
                 if (entry.state() == ModShelf.State.WITHDRAWN) tone = RED;
             }
             return new Row(game(), name(), genre, label, tone, credit, summary, category.icon);
@@ -111,11 +118,12 @@ final class ModShelfScreen implements AutoCloseable {
         this.snapshot = snapshot;
         this.enabled = Set.copyOf(enabled);
         this.installedCount = installedCount;
-        var reserved = builtIns.stream().map(row -> row.manifest().id()).collect(Collectors.toSet());
+        var local = builtIns.stream().map(row -> row.manifest().id()).collect(Collectors.toSet());
+        var updates = snapshot.entries().stream().filter(ModShelfScreen::updatesBuiltIn).map(ModShelf.Entry::id).collect(Collectors.toSet());
         var combined = new ArrayList<Item>();
-        for (var local : builtIns) combined.add(new Item(local, null));
+        for (var item : builtIns) if (!updates.contains(item.manifest().id())) combined.add(new Item(item, null));
         for (var entry : snapshot.entries()) {
-            if (!reserved.contains(entry.id())) combined.add(new Item(null, entry));
+            if (!local.contains(entry.id()) || updates.contains(entry.id())) combined.add(new Item(null, entry));
         }
         combined.sort(Comparator.comparing(Item::name, String.CASE_INSENSITIVE_ORDER).thenComparing(Item::id));
         items = List.copyOf(combined);
@@ -128,6 +136,11 @@ final class ModShelfScreen implements AutoCloseable {
                 found = true;
             }
         }
+    }
+
+    /** A built-in mod describes itself until the marketplace has a newer version of it. */
+    static boolean updatesBuiltIn(ModShelf.Entry entry) {
+        return entry.usesBuiltIn() && entry.state() == ModShelf.State.UPDATE_AVAILABLE;
     }
 
     Item selected() { return items.isEmpty() ? null : items.get(index); }
@@ -157,12 +170,12 @@ final class ModShelfScreen implements AutoCloseable {
         return accept || click && over(x, y, 8, 35, 304, 70) ? Result.DETAILS : Result.NONE;
     }
 
-    /** Called on a frame tick. Only the worker touches the store. A missing or failed cover keeps the icon. */
-    PixelImage cover(ModShelf store) { return cover(store, false); }
+    /** Called on a frame tick. Only the worker touches the marketplace. A missing or failed cover keeps the icon. */
+    PixelImage cover(ModShelf market) { return cover(market, false); }
 
-    PixelImage cover(ModShelf store, boolean installed) {
-        Screenshot next = selected() == null ? null : selected().cover();
-        return picture = loader.read(store, next, installed);
+    PixelImage cover(ModShelf market, boolean installed) {
+        var next = selected() == null ? null : selected().cover();
+        return picture = loader.read(market, next, installed);
     }
 
     @Override public void close() { resetCover(); }
@@ -174,13 +187,13 @@ final class ModShelfScreen implements AutoCloseable {
 
     void feature(PixelFont font, Map<String, Boolean> games, int ticks) {
         Item item = selected();
-        DiscoverShelfView.feature(font, item.row(enabled.contains(item.id()), snapshot, games), picture != null, ticks);
+        DiscoverShelfView.feature(font, item.row(enabled.contains(item.id()), snapshot, games), picture != null, "", ticks);
     }
 
     void render(PixelFont font, boolean touch, MenuInput input, Map<String, Boolean> games, int ticks) {
         var view = new DiscoverShelfView(touch);
         scroll(view.visible());
-        var header = header(snapshot, games, installedCount);
+        var header = header(snapshot, games, installedCount, false);
         var hints = new ArrayList<Hint>();
         if (items.size() > 1) hints.add(new Hint(input.verticalKey(), text("menu.mods.merge.choose")));
         hints.add(new Hint(input.horizontalKey(), text("hub.ui.tab_caps")));
@@ -194,17 +207,22 @@ final class ModShelfScreen implements AutoCloseable {
             }
             @Override public int size() { return items.size(); }
         };
-        view.render(font, header, false, rows, index, first, picture != null, text("menu.mods.discover.empty"),
+        view.render(font, header, false, rows, index, first, picture != null, "", text("menu.mods.discover.empty"),
                 hints, input.controller(), ticks);
     }
 
-    static Header header(ModShelf.Snapshot snapshot, Map<String, Boolean> games, int installedCount) {
-        String found = games.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
-                .sorted().map(MenuChrome::gameBadgeText).collect(Collectors.joining(" · "));
-        String banner = snapshot.expired() ? text("menu.mods.catalogue.expired")
-                : snapshot.offline() ? text("menu.mods.catalogue.offline")
+    /** Installed reads the saved list without going online, so it can't say whether the player is offline. */
+    static Header header(ModShelf.Snapshot snapshot, Map<String, Boolean> games, int installedCount, boolean installed) {
+        boolean current = installed || !snapshot.offline() && !snapshot.expired();
+        var found = games.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)
+                .sorted().map(MenuChrome::gameBadgeText).toList();
+        var labels = new ArrayList<String>();
+        if (found.size() == 1) labels.add(text("menu.mods.discover.rom_found", Map.of("game", found.getFirst())));
+        labels.add(String.join(" · ", found));
+        labels.add(String.join(" ", found));
+        String banner = !current ? text(snapshot.expired() ? "menu.mods.catalogue.expired" : "menu.mods.catalogue.offline")
                 : found.isEmpty() ? text("menu.mods.catalogue.missing")
-                : text("menu.mods.discover.rom_found", Map.of("game", found));
-        return new Header(text("launch.item.mods"), installedCount, banner, !snapshot.offline() && !snapshot.expired());
+                : DiscoverShelfView.fitting(installedCount, labels);
+        return new Header(text("launch.item.mods"), installedCount, banner, current);
     }
 }

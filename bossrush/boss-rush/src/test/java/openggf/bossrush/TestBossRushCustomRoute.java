@@ -25,6 +25,7 @@ import com.openggf.mods.ui.SceneMenuChrome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -309,8 +310,9 @@ class TestBossRushCustomRoute {
 
         // End-to-end scene test: save GHZ,EHZ,AIZ1, edit with S3K missing to add MZ, restore S3K -> GHZ,EHZ,AIZ1,MZ.
         var storage = ModStorageFactory.forOwner(saveRoot, "boss-rush");
-        assertTrue(BossRushCustomRoute.saveAll(storage,
-                Map.of(BossRushSettings.Character.SONIC, List.of("GHZ", "EHZ", "AIZ1"))));
+        var initial = BossRushCustomRoute.loadAll(storage);
+        initial.routes().put(BossRushSettings.Character.SONIC, List.of("GHZ", "EHZ", "AIZ1"));
+        assertTrue(initial.save(storage));
 
         var config = SonicConfigurationService.createStandalone(saveRoot);
         config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
@@ -522,6 +524,28 @@ class TestBossRushCustomRoute {
         return host;
     }
 
+    @Test void oversizedOriginalStillAllowsSavingCustomRoutes() throws java.io.IOException {
+        var storage = ModStorageFactory.forOwner(saveRoot, "boss-rush");
+        var dir = Files.createDirectories(saveRoot.resolve("mods/boss-rush"));
+        var original = Files.write(dir.resolve(BossRushCustomRoute.STORAGE_FILE),
+                new byte[SceneStorage.MAX_BINARY_BYTES + 1]);
+        var fresh = BossRushCustomRoute.loadAll(storage);
+        fresh.routes().put(BossRushSettings.Character.SONIC, List.of("GHZ"));
+        assertTrue(fresh.save(storage));
+        assertEquals(fresh.routes(), BossRushCustomRoute.loadAll(storage).routes());
+        assertEquals(SceneStorage.MAX_BINARY_BYTES + 1, Files.size(original));
+
+        // If even the recovery file exceeds the binary limit, leave it alone too.
+        var recovery = Files.copy(original, dir.resolve(fresh.saveFile()), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        var another = BossRushCustomRoute.loadAll(storage);
+        another.routes().put(BossRushSettings.Character.SONIC, List.of("MZ"));
+        assertTrue(another.save(storage));
+        assertEquals(another.routes(), BossRushCustomRoute.loadAll(storage).routes());
+        assertEquals(SceneStorage.MAX_BINARY_BYTES + 1, Files.size(recovery));
+        Files.delete(original);
+        assertEquals(another.routes(), BossRushCustomRoute.loadAll(storage).routes());
+    }
+
     @Test void unreadableRoutesSurviveEditingAnotherRunner() {
         var storage = ModStorageFactory.forOwner(saveRoot, "boss-rush");
         String file = BossRushCustomRoute.STORAGE_FILE;
@@ -542,6 +566,19 @@ class TestBossRushCustomRoute {
             host.close();
         }
         assertArrayEquals(original, storage.readBytes(file).orElseThrow());
+        var recovered = BossRushCustomRoute.loadAll(storage);
+        assertEquals(List.of("GHZ"), recovered.routes().get(BossRushSettings.Character.SONIC));
+        byte[] damaged = {(byte) 0xff};
+        assertTrue(storage.writeBytes(recovered.saveFile(), damaged));
+        var fresh = BossRushCustomRoute.loadAll(storage);
+        fresh.routes().put(BossRushSettings.Character.SONIC, List.of("MZ"));
+        assertTrue(fresh.save(storage));
+        assertEquals(fresh.routes(), BossRushCustomRoute.loadAll(storage).routes());
+        assertArrayEquals(original, storage.readBytes(file).orElseThrow());
+        assertTrue(storage.delete(file));
+        assertEquals(fresh.routes(), BossRushCustomRoute.loadAll(storage).routes());
+        assertTrue(storage.write(file, "tails=EHZ\n"));
+        assertEquals(Map.of(BossRushSettings.Character.TAILS, List.of("EHZ")), BossRushCustomRoute.loadAll(storage).routes());
     }
 
     private static void tapKey(ModSceneHost host, InputHandler input, int key) {

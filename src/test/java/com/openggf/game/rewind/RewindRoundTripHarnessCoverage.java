@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 final class RewindRoundTripHarnessCoverage {
     private static final String ISOLATED_RESOURCE = "/rewind/isolated-round-trip-classes.txt";
 
-    enum Outcome { ISOLATED, GRAPH, PREREQUISITE_UNAVAILABLE }
+    enum Outcome { ISOLATED, GRAPH, GRAPH_GAP, PREREQUISITE_UNAVAILABLE }
 
     private RewindRoundTripHarnessCoverage() { }
 
@@ -53,6 +53,9 @@ final class RewindRoundTripHarnessCoverage {
         for (String graph : RewindRoundTripHarness.declaredGraphCoverage().keySet()) {
             assertTrue(expected.add(graph), "class has both isolated and graph dispositions: " + graph);
         }
+        for (String gap : RewindRoundTripHarness.GRAPH_GAPS.keySet()) {
+            assertTrue(expected.add(gap), "graph gap also claimed as covered: " + gap);
+        }
         Set<String> actual = new TreeSet<>();
         for (var source : discovered) {
             assertTrue(actual.add(source.fqn()), "duplicate discovered object identity: " + source.fqn());
@@ -66,12 +69,28 @@ final class RewindRoundTripHarnessCoverage {
     }
 
     static Outcome assertResult(String name, RoundTripSweepResult result) {
+        String gap = RewindRoundTripHarness.GRAPH_GAPS.get(name);
+        if (gap != null) {
+            assertEquals(new RoundTripSweepResult.Unprobed(RewindRoundTripHarness.gapReason(gap)), result, name);
+            return Outcome.GRAPH_GAP;
+        }
         String graph = RewindRoundTripHarness.declaredGraphCoverage().get(name);
         if (graph != null) {
             var covered = assertInstanceOf(RoundTripSweepResult.GraphCovered.class, result,
                     "expected named graph evidence for " + name);
             assertEquals(graph, covered.evidence(), "graph evidence changed for " + name);
-            assertFalse(graph.isBlank(), "graph evidence cannot be blank: " + name);
+            // Check the reference without initializing a ROM fixture. This validates a
+            // declaration only. Execution still belongs to the referenced test.
+            String owner = graph.contains(".") ? graph : RewindRoundTripHarness.class.getPackageName() + "." + graph;
+            assertTrue(java.nio.file.Files.isRegularFile(java.nio.file.Path.of(
+                    "src/test/java", owner.replace('.', '/') + ".java")), "missing graph test source: " + owner);
+            Class<?> test = assertDoesNotThrow(() -> Class.forName(owner, false,
+                    RewindRoundTripHarness.class.getClassLoader()), "missing graph test for " + name);
+            assertFalse(test.isAnnotationPresent(org.junit.jupiter.api.Disabled.class), "disabled test: " + owner);
+            assertTrue(java.util.Arrays.stream(test.getDeclaredMethods())
+                    .filter(method -> !method.isAnnotationPresent(org.junit.jupiter.api.Disabled.class))
+                    .anyMatch(method -> method.isAnnotationPresent(org.junit.jupiter.api.Test.class)),
+                    "no test methods on " + owner);
             return Outcome.GRAPH;
         }
         assertTrue(isolatedClasses().contains(name), "undeclared isolated object: " + name);

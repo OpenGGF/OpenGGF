@@ -144,7 +144,6 @@ public final class S3kDezTunnelLauncherObjectInstance extends AbstractObjectInst
                 getY() + (flip ? 0x2C : -0x2C), flip, flip);
     }
     public int timerForTest() { return timer; }
-    public int digitForTest() { return digit; }
     public int frameForTest() { return mappingFrame; }
     public boolean countdownForTest() { return countdown; }
 
@@ -309,7 +308,6 @@ public final class S3kDezTunnelLauncherObjectInstance extends AbstractObjectInst
         @Override public Controller recreateForRewind(RewindRecreateContext context) { return new Controller(context.spawn()); }
         public int routineForTest(int slot) { return routine[slot]; }
         public int remainingForTest(int slot) { return remaining[slot]; }
-        public Spawner spawnerForTest() { return spawner; }
     }
 
     /** Native object coordinates include curve centres in their fractional halves. */

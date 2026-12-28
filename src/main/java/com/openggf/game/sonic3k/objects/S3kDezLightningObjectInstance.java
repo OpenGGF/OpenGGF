@@ -120,5 +120,4 @@ public final class S3kDezLightningObjectInstance extends AbstractObjectInstance
 
     public int mappingFrameForTest() { return mappingFrame; }
     public int cooldownForTest() { return cooldown; }
-    public boolean waitingForTest() { return waiting; }
 }

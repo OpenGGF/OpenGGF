@@ -2,7 +2,6 @@ package com.openggf.level;
 
 public class LevelConstants {
 
-    public static final int BLOCK_HEIGHT = 128;
     public static final int BLOCK_WIDTH = 128;
     public static final int BYTES_PER_CHUNK = 2;
     public static final int CHUNKS_PER_BLOCK = 64;

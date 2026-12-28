@@ -2,6 +2,8 @@ package com.openggf.game.sonic1.objects;
 import com.openggf.game.PlayableEntity;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.camera.CameraSubpixelAccess;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.graphics.GLCommand;
@@ -26,28 +28,9 @@ import java.util.List;
  * The pylon has no collision, no animation, and no subtypes. It recalculates
  * its position every frame based on camera position.
  * <p>
- * <b>Parallax calculation from disassembly:</b>
- * <pre>
- * X: move.l (v_screenposx).w,d1  ; Load camera X as 16.16 fixed-point
- *    add.l  d1,d1                  ; Double it
- *    swap   d1                     ; Take high word = 2 * cameraX
- *    neg.w  d1                     ; Negate
- *    move.w d1,obX(a0)            ; obX = -(2 * cameraX)
- *
- * Y: move.l (v_screenposy).w,d1  ; Load camera Y as 16.16 fixed-point
- *    add.l  d1,d1                  ; Double it
- *    swap   d1                     ; Take high word = 2 * cameraY
- *    andi.w #$3F,d1               ; Mask to 0-63
- *    neg.w  d1                     ; Negate
- *    addi.w #$100,d1              ; Add base offset
- *    move.w d1,obScreenY(a0)      ; Screen-relative Y
- * </pre>
- * <p>
- * DisplaySprite then renders at:
- * - Screen X = obX - cameraX = -(2*cameraX) - cameraX = -(3*cameraX)
- * - Screen Y = obScreenY (used directly, not camera-relative)
- * <p>
- * Reference: docs/s1disasm/_incObj/5C Pylon.asm
+ * Pyl_Main (_incObj/5C SLZ Foreground Pylon.asm:16-25) leaves the cleared
+ * priority and screen coordinate mode intact with FixBugs = 0. The fixed
+ * branch sets the same screen mode explicitly.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.SCREEN_POSITION)
 public class Sonic1PylonObjectInstance extends AbstractObjectInstance implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
@@ -56,6 +39,9 @@ public class Sonic1PylonObjectInstance extends AbstractObjectInstance implements
 
     // From disassembly: move.b #$10,obActWid(a0)
     private static final int ACTIVE_WIDTH = 0x10;
+
+    private static final int SCREEN_ORIGIN = 0x80;
+    private static final int WRAP_WIDTH = 0x200;
 
     // From disassembly: andi.w #$3F,d1 — Y parallax mask
     private static final int CAMERA_Y_MASK = 0x3F;
@@ -88,37 +74,17 @@ public class Sonic1PylonObjectInstance extends AbstractObjectInstance implements
         return false;
     }
 
-    /**
-     * Calculates the screen-space X position using parallax.
-     * From disassembly: obX = -(2 * cameraX), then DisplaySprite subtracts cameraX,
-     * giving effective screen X = -(3 * cameraX).
-     * <p>
-     * The add.l/swap sequence extracts the integer part of (2 * camera_16.16),
-     * which includes subpixel carry for smooth scrolling.
-     */
-    private int getScreenX() {
-        return getScreenX(services().camera().getX());
+    // Pyl_Display doubles the camera before taking the high word. BuildSprites
+    // (_inc/BuildSprites.asm:80-83,214-218) wraps each piece after adding its
+    // mapping offset. All nine start 16 pixels left of the same centre.
+    private static int screenX(Camera camera, int cameraX) {
+        int doubled = 2 * cameraX + (CameraSubpixelAccess.xFraction(camera) >>> 15);
+        int left = (-doubled - ACTIVE_WIDTH) & (WRAP_WIDTH - 1);
+        return left + ACTIVE_WIDTH - SCREEN_ORIGIN;
     }
 
-    private static int getScreenX(int cameraX) {
-        // Screen X = -(3 * cameraX)
-        // Wraps at 16-bit boundary as in original hardware
-        return (short) (-(3 * cameraX));
-    }
-
-    /**
-     * Calculates the screen-space Y position using parallax.
-     * From disassembly: screenY = 0x100 - ((2 * cameraY) & 0x3F)
-     * <p>
-     * The masking to 0x3F creates a small vertical oscillation (0-63 pixels)
-     * that repeats as the camera scrolls vertically.
-     */
-    private int getScreenY() {
-        Camera camera = services().camera();
-        int cameraY = camera.getY();
-        // (2 * cameraY) masked to 6 bits, negated, offset by 0x100
-        int yOffset = (2 * cameraY) & CAMERA_Y_MASK;
-        return BASE_SCREEN_Y - yOffset;
+    private static int screenY(Camera camera) {
+        return BASE_SCREEN_Y - SCREEN_ORIGIN - ((2 * camera.getY()) & CAMERA_Y_MASK);
     }
 
     @Override
@@ -136,9 +102,7 @@ public class Sonic1PylonObjectInstance extends AbstractObjectInstance implements
 
     @Override
     public int getPriorityBucket() {
-        // Render at highest bucket (furthest back among high-priority sprites)
-        // to layer behind other foreground sprites but in front of tiles.
-        return RenderPriority.MAX;
+        return RenderPriority.bucket(0);
     }
 
     @Override
@@ -149,29 +113,28 @@ public class Sonic1PylonObjectInstance extends AbstractObjectInstance implements
         Camera camera = services().camera();
         // Parallax from the camera the drawn picture shows (a held widescreen picture's
         // centre); equals Camera_X_pos otherwise. Draw-only.
-        int cameraX = com.openggf.camera.CameraPresentationAccess.pictureCameraX(camera);
-        int cameraY = camera.getY();
-
-        // Convert screen-space positions to world-space for the renderer.
-        // The renderer subtracts camera position internally, so:
-        // worldX = cameraX + screenX, worldY = cameraY + screenY
-        int screenX = getScreenX(cameraX);
-        int screenY = getScreenY();
-        int worldX = cameraX + screenX;
-        int worldY = cameraY + screenY;
-
-        // Render frame 0 (the single frame containing all 9 pieces)
-        renderer.drawFrameIndex(0, worldX, worldY, false, false);
+        int cameraX = CameraPresentationAccess.pictureCameraX(camera);
+        int worldY = camera.getY() + screenY(camera);
+        int left = camera.getX() - CameraPresentationAccess.inset(camera);
+        int right = left + CameraPresentationAccess.width(camera);
+        // Extend the same wrap into the margins of a wider picture.
+        int worldX = cameraX + screenX(camera, cameraX);
+        while (worldX - WRAP_WIDTH + ACTIVE_WIDTH > left) worldX -= WRAP_WIDTH;
+        for (; worldX - ACTIVE_WIDTH < right; worldX += WRAP_WIDTH) {
+            if (worldX + ACTIVE_WIDTH > left) {
+                renderer.drawFrameIndex(0, worldX, worldY, false, false);
+            }
+        }
     }
 
     @Override
     public void appendDebugRenderCommands(DebugRenderContext ctx) {
         Camera camera = services().camera();
-        int cameraX = camera.getX();
+        int cameraX = CameraPresentationAccess.pictureCameraX(camera);
         int cameraY = camera.getY();
 
-        int screenX = getScreenX();
-        int screenY = getScreenY();
+        int screenX = screenX(camera, cameraX);
+        int screenY = screenY(camera);
         int worldX = cameraX + screenX;
         int worldY = cameraY + screenY;
 

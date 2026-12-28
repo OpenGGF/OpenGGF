@@ -17,6 +17,7 @@ import typinghog.hub.model.StoryBook;
 import typinghog.play.CourseAssets;
 import typinghog.save.ActResult;
 import typinghog.save.LaunchIntent;
+import typinghog.save.ProfileStore;
 
 /**
  * The hub: Typing of the Hedgehog's startup scene. Title, main menu, the story's chapter map
@@ -27,7 +28,7 @@ import typinghog.save.LaunchIntent;
  * {@code intent.txt} (and the hub's own copy) and calls {@code startStockAct}; an act in another
  * game, or one needing a different team, saves {@code pending.txt} and {@code relaunch}es, and
  * the reopened hub continues straight into it. When the course returns, the hub reads and
- * deletes {@code result.txt}, merges it into {@code profile.txt} and shows the results.
+ * saves the merged profile before retiring {@code result.txt} and the launch details.
  *
  * <p>Debug commands ({@link #debugJump}): {@code title}, {@code menu}, {@code story[:game]},
  * {@code arcade}, {@code endless}, {@code rush}, {@code school}, {@code drill:NAME},
@@ -60,6 +61,9 @@ public final class HubScene implements ModScene, DebuggableScene {
     boolean leaving;
     long leaveTick;
     private Handoff.Pending pendingStart;
+    private boolean pendingResult;
+    private String waitingResult;
+    private ProfileStore store;
     private long pendingAt;
     private String injected = "";
     private boolean injectedAccept;
@@ -103,7 +107,10 @@ public final class HubScene implements ModScene, DebuggableScene {
 
     @Override public void enter(SceneContext ctx) {
         this.ctx = ctx;
-        profile = readProfile(ctx.storage());
+        loadProfile(ctx.storage());
+        pendingResult = false;
+        waitingResult = null;
+        if (store.hasImports()) save();
         readKeyboard();
         try {
             story = StoryBook.parse(files.story());
@@ -123,14 +130,23 @@ public final class HubScene implements ModScene, DebuggableScene {
 
         ActResult result = returnSlot.take(() ->
                 ctx.storage().read(ActResult.FILE).map(HubScene::decodeResult).orElse(null));
-        ctx.storage().delete(ActResult.FILE);
+        pendingResult = result != null;
         Handoff.Pending pending = ctx.storage().read(Handoff.PENDING).map(Handoff.Pending::decode).orElse(null);
         ctx.storage().delete(Handoff.PENDING);
         if (result != null) {
             LaunchIntent launched = ctx.storage().read(Handoff.LAUNCHED).map(HubScene::decodeIntent).orElse(null);
-            ctx.storage().delete(Handoff.LAUNCHED);
+            // A restart between the profile write and result cleanup must not award it twice.
+            if (launched != null && profile.alreadyMerged(launched.seed())) {
+                retireResult();
+                go(title);
+                return;
+            }
+            if (!store.writable()) {
+                waitingResult = result.encode() + "\n" + (launched == null ? "" : launched.encode());
+            }
             sessionPerfectCombo = result.perfectCombo();
             ResultMerge.Outcome outcome = ResultMerge.merge(profile, result, launched);
+            if (launched != null) profile.markMerged(launched.seed());
             Handoff.Rush rushState = ctx.storage().read(Handoff.RUSH).map(Handoff.Rush::decode).orElse(null);
             save();
             results.show(this, outcome, rushState);
@@ -202,15 +218,27 @@ public final class HubScene implements ModScene, DebuggableScene {
     /** The screen's stable name, for tests and tools. */
     public String screen() { return screen.name(); }
 
-    static Profile readProfile(com.openggf.mods.scene.SceneStorage storage) {
-        var stored = storage.read(Profile.FILE);
-        return Profile.load(stored.orElse(null), stored.isEmpty() && storage.list().contains(Profile.FILE));
+    void loadProfile(com.openggf.mods.ModStorage storage) {
+        store = new ProfileStore(storage);
+        profile = store.profile();
     }
 
     void save() {
-        if (ctx != null && !profile.save(text -> ctx.storage().write(Profile.FILE, text))) {
+        if (ctx == null) return;
+        if (!store.save(profile)) {
             toast(msg("toast.save_failed"), Gfx.RED);
+        } else if (pendingResult) {
+            retireResult();
         }
+    }
+
+    private void retireResult() {
+        if (!ctx.storage().delete(ActResult.FILE) && ctx.storage().list().contains(ActResult.FILE)) {
+            toast(msg("toast.save_failed"), Gfx.RED);
+            return;
+        }
+        ctx.storage().delete(Handoff.LAUNCHED);
+        pendingResult = false;
     }
 
     com.openggf.mods.ModMessages messages() { return ctx.messages(); }
@@ -376,6 +404,19 @@ public final class HubScene implements ModScene, DebuggableScene {
      */
     private boolean start(LaunchIntent.Mode mode, String g, int zone, int act, int bossStars, boolean mayRelaunch,
                           boolean demo) {
+        if (pendingResult) {
+            // Keep result.txt until a new launch needs the handoff slot.
+            if (waitingResult != null) {
+                if (!store.defer(waitingResult)) {
+                    refuse(msg("toast.save_failed"));
+                    return false;
+                }
+                retireResult();
+            } else {
+                save();
+            }
+            if (pendingResult) return false;
+        }
         if (!available(g)) {
             refuse(msg("toast.need_rom", java.util.Map.of("game", gameName(g))));
             return false;

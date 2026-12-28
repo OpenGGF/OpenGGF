@@ -720,9 +720,6 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         capsuleResultsComplete = true;
     }
 
-    public int getPostCapsuleReleaseCountForTest() {
-        return postCapsuleReleaseCountForTest;
-    }
 
     private void spawnEndCannon() {
         cnzArtProvider().queueBadnikExplosionArt();
@@ -849,13 +846,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
                         magnetChild.getCentreY() & 0xFFFF));
     }
 
-    public boolean isStartupCompleteForTest() {
-        return startupComplete;
-    }
 
-    public boolean isMagneticFieldActiveForTest() {
-        return magneticFieldActive;
-    }
 
     public int getMappingFrameForTest() {
         return mappingFrame;
@@ -892,13 +883,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         }
     }
 
-    public boolean isBodyVisibleForTest() {
-        return bodyVisibleThisFrame;
-    }
 
-    public boolean isNativeBodyRenderableForTest() {
-        return nativeBodyRenderable();
-    }
 
     private boolean nativeBodyRenderable() {
         return routine.ordinal() > Routine.INIT.ordinal() && !defeatBodyHidden;

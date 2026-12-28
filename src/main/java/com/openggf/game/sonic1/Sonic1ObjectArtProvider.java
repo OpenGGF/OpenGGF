@@ -5,6 +5,7 @@ import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.CrossGameFeatureInternalAccess;
+import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.game.internal.HudSatLayout;
@@ -121,11 +122,10 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         hudTextPatterns = art.loadNemesisPatterns(Sonic1Constants.ART_NEM_HUD_ADDR);
 
         hudLivesPatterns = art.loadNemesisPatterns(Sonic1Constants.ART_NEM_LIFE_ICON_ADDR);
-        rebuildHudStaticArt();
-        overrideLivesArtFromDonor();
+        int facePalette = overrideLivesArtFromDonor();
         hudLivesPatterns = Sonic1CharacterPresentation.hud(rom, hudLivesPatterns,
                 Sonic1CharacterPresentation.active());
-        rebuildHudStaticArt();
+        hudStaticArt = Sonic1HudStaticArtFactory.create(hudTextPatterns, hudLivesPatterns, hudSatLayout, facePalette);
 
         hudLivesNumbers = art.loadUncompressedPatterns(
                 Sonic1Constants.ART_UNC_LIVES_NUMBERS_ADDR,
@@ -2822,29 +2822,6 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         registerSheet(ObjectArtKeys.HIDDEN_BONUS, sheet);
     }
 
-    /**
-     * Creates hidden bonus sprite mappings from S1 disassembly Map_Bonus_internal.
-     * <p>
-     * S1 5-byte piece format: y_offset, size, pattern_word, x_offset.
-     * Size 0x05 = 2x2 (16x16 pixels).
-     */
-    private List<SpriteMappingFrame> createHiddenBonusMappings() {
-        List<SpriteMappingFrame> frames = new ArrayList<>();
-
-        // Frame 0: .blank — 0 pieces (empty, used for subtype 0 = 0 points)
-        frames.add(new SpriteMappingFrame(List.of()));
-
-        // Frame 1: ._10000 — spritePiece -$10, -$C, 4, 3, 0, 0, 0, 0, 0
-        frames.add(new SpriteMappingFrame(List.of()));
-
-        // Frame 2: ._1000 — spritePiece -$10, -$C, 4, 3, $C, 0, 0, 0, 0
-        frames.add(new SpriteMappingFrame(List.of()));
-
-        // Frame 3: ._100 — spritePiece -$10, -$C, 4, 3, $18, 0, 0, 0, 0
-        frames.add(new SpriteMappingFrame(List.of()));
-
-        return frames;
-    }
 
     /**
      * Loads spiked pole helix art (GHZ only).
@@ -3449,24 +3426,22 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         return hudSatLayout;
     }
 
-    private void overrideLivesArtFromDonor() {
-        if (!CrossGameFeatureInternalAccess.usesS3kLeadArt()) {
-            return;
-        }
+    /** Returns the palette line for the 2x2 face. The name and counter stay on S1 line zero. */
+    private int overrideLivesArtFromDonor() throws IOException {
+        var donor = CrossGameFeatureInternalAccess.mainArt();
+        if (donor == null) return 0;
         String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
-        if (!"knuckles".equalsIgnoreCase(mainChar)) {
-            return;
+        boolean s3k = GameId.S3K.code().equals(donor.getDonorGameId());
+        if ("tails".equalsIgnoreCase(mainChar) && (s3k || GameId.S2.code().equals(donor.getDonorGameId()))) {
+            Sonic1HudStaticArtFactory.installTails(hudLivesPatterns,
+                    CrossGameFeatureInternalAccess.loadLifeArt(donor, "tails"), s3k);
+            return donor.getDonorRenderContext().getEffectivePaletteLine(0);
         }
-        Pattern[] knuxLife = loadS3kKnucklesLivesPatterns();
-        if (knuxLife != null && knuxLife.length > 0) {
-            hudLivesPatterns = knuxLife;
-            rebuildHudStaticArt();
-            LOGGER.info("Overrode S1 lives icon with Knuckles art from S3K donor (" + knuxLife.length + " tiles)");
+        if ("knuckles".equalsIgnoreCase(mainChar) && s3k) {
+            Pattern[] knuxLife = loadS3kKnucklesLivesPatterns();
+            if (knuxLife != null && knuxLife.length > 0) hudLivesPatterns = knuxLife;
         }
-    }
-
-    private void rebuildHudStaticArt() {
-        hudStaticArt = Sonic1HudStaticArtFactory.create(hudTextPatterns, hudLivesPatterns, hudSatLayout);
+        return 0;
     }
 
     Pattern[] loadS3kKnucklesLivesPatterns() {

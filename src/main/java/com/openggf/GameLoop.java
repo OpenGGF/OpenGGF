@@ -37,7 +37,6 @@ import com.openggf.level.BigRingReturnState;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelMotionAccess;
 import com.openggf.level.objects.ObjectSpawn;
-import static org.lwjgl.glfw.GLFW.*;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.timer.TimerManager;
@@ -270,7 +269,7 @@ public class GameLoop {
         this.modSceneActBridge = new ModSceneActBridge(this, engineServices,
                 (root, effective, zone, launch) -> gameplayTeamBootstrapContext.openAndLoad(
                         root, effective, engineServices, engineServices.configuration(), zone, launch.act(),
-                        this::setGameplayMode, launch));
+                        this::publishNativeGameplayMode, launch));
         this.configService = this.engineServices.configuration();
         this.audioManager = this.engineServices.audio();
         this.outerFramePresentation = new OuterFramePresentation(this.audioManager);
@@ -470,6 +469,11 @@ public class GameLoop {
     /** Draws the hosted run's screen-space overlay above the level and stock HUD. */
     public void renderHostedRunOverlay() {
         GameLoopWorldPolicyPresentation.renderOverlay(this, engineServices);
+    }
+
+    /** Non-hosted gameplay observers own a separate, post-fade layer. */
+    public void renderWorldPolicyOverlay() {
+        GameLoopWorldPolicyPresentation.renderWorldOverlay(this, engineServices);
     }
 
     public boolean shouldSuppressUserRecordingSceneRendering() {
@@ -1345,11 +1349,7 @@ public class GameLoop {
             return;
         }
 
-        TraceSessionLauncher visualTraceSession = TraceSessionLauncher.active();
-        if (LevelIterationAdmissionController.shouldVisualTraceOwnEscape(
-                currentGameMode, visualTraceSession,
-                inputHandler.isKeyPressed(GLFW_KEY_ESCAPE))) {
-            visualTraceSession.requestEarlyExit();
+        if (EscapeToMasterTitleController.consumeTraceEscape(currentGameMode, inputHandler)) {
             inputHandler.update();
             return;
         }
@@ -1369,7 +1369,11 @@ public class GameLoop {
             inputHandler.update();
             return;
         }
-        if (!overlayOwnsPause && !titleOwnsEscape) escapeToMasterTitleController.update(currentGameMode, inputHandler);
+        if (!overlayOwnsPause && !titleOwnsEscape
+                && escapeToMasterTitleController.update(currentGameMode, inputHandler)) {
+            inputHandler.update();
+            return;
+        }
         if (GameLoopPauseInput.acceptsRecordingControls(currentGameMode, overlayOwnsPause || demoOwnsInput(), gameState)) {
             userRecordingControls.updateLevelControlInput(inputHandler);
         }
@@ -1554,6 +1558,7 @@ public class GameLoop {
         }
 
         syncPlaybackInputBridge();
+        boolean titleCard = currentGameMode == GameMode.TITLE_CARD;
         LevelFrameResult admission = levelIterationAdmission.admit(
                 currentGameMode, () -> updateTitleCardMode(doFrameStep),
                 titleCardLifecycle::releaseResult, levelManager, gameplayMode,
@@ -1576,6 +1581,11 @@ public class GameLoop {
             return false;
         }
         if (admission == LevelFrameResult.SETUP_ONLY) {
+            // A title release that admits gameplay already updates the menu in admitStep.
+            if (titleCard && hostedRuns.updateMenuDuringTitleCard(inputHandler)
+                    && !resolveFadeManager().isActive()) {
+                handleHostedRunRequest(false);
+            }
             // Locked title/load iterations skip the ordinary frame tail, but
             // still consume host input edges (including the unpause press).
             inputHandler.update();
@@ -1785,17 +1795,7 @@ public class GameLoop {
                 updateNonGameplayAudio(doFrameStep);
                 return false;
             }
-            RunEndReason leaveReason = hostedRuns.consumeLeave();
-            if (leaveReason != null) {
-                userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
-                endHostedRun(leaveReason);
-                levelIterationAdmission.finishPlaybackBoundary(
-                        false, playbackDebugManager, userRecordingControls);
-                updateNonGameplayAudio(doFrameStep);
-                return false;
-            }
-            if (hostedRuns.consumeRetry()) {
-                requestHostedRunRetry(false);
+            if (handleHostedRunRequest(true)) {
                 levelIterationAdmission.finishPlaybackBoundary(
                         false, playbackDebugManager, userRecordingControls);
                 updateNonGameplayAudio(doFrameStep);
@@ -2022,6 +2022,19 @@ public class GameLoop {
      */
     private void requestHostedRunRetry(boolean actCompleted) {
         hostedRuns.requestRetry(levelManager, resolveGameplayModeContext(), actCompleted);
+    }
+
+    /** A menu can leave during a title card. Retrying still requires the ordinary level boundary. */
+    private boolean handleHostedRunRequest(boolean allowRetry) {
+        RunEndReason reason = hostedRuns.consumeLeave();
+        if (reason != null) {
+            userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
+            endHostedRun(reason);
+            return true;
+        }
+        if (!allowRetry || !hostedRuns.consumeRetry()) return false;
+        requestHostedRunRetry(false);
+        return true;
     }
 
     /** Ends the session's hosted run and hands control back to its host. */

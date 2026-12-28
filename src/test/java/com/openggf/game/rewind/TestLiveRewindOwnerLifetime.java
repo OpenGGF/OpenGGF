@@ -72,6 +72,20 @@ class TestLiveRewindOwnerLifetime {
     }
 
     @Test
+    void palHistoryKeepsFiftyFramesPerSecond() {
+        config.setConfigValue(SonicConfiguration.REGION, "PAL");
+        config.setConfigValue(SonicConfiguration.REWIND_HISTORY_SECONDS, 1);
+        mode.set(GameMode.LEVEL);
+        GameplayModeContext owner = privateOwner();
+        manager.bindOwner(owner, false, GameMode.LEVEL);
+        InputHandler input = new InputHandler();
+        for (int frame = 0; frame < 70; frame++) {
+            manager.recordExternalFrame(GameMode.LEVEL, false, input);
+        }
+        assertEquals(20, owner.getRewindController().earliestAvailableFrame());
+    }
+
+    @Test
     void physicalRunDriverDefersInstallationUntilItDetaches() {
         GameplayModeContext owner = privateOwner();
         registerStage(owner, 0);

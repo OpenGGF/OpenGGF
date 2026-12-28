@@ -141,8 +141,6 @@ public final class S1EggmanVisualComponent extends AbstractObjectInstance implem
 
     int getMappingFrame() { return mappingFrame; }
     int getAnimation() { return animation; }
-    int getComponent() { return component; }
-    AbstractS1EggmanBossInstance getShipOwner() { return shipOwner; }
 
     @Override public int getX() { return x; }
     @Override public int getY() { return y; }

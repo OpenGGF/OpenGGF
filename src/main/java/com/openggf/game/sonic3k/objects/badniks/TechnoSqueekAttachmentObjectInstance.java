@@ -72,7 +72,6 @@ public final class TechnoSqueekAttachmentObjectInstance extends AbstractObjectIn
         currentY = parent.getY() + dy;
     }
 
-    static int[] horizontalOffsets() { return HORIZONTAL_OFFSETS.clone(); }
     static int[] verticalOffsets() { return VERTICAL_OFFSETS.clone(); }
     TechnoSqueekBadnikInstance parentMember() { return parent; }
     int familySlot() { return parentSlot; }

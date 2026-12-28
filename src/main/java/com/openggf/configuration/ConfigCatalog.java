@@ -74,6 +74,8 @@ public final class ConfigCatalog {
         put(DISPLAY_SPRITE_SCANLINE_LIMIT, of("display", "spriteScanlineLimit", BOOL,
                 "Enforce native sprite-table capacity and per-scanline count and pixel-width limits; "
                 + "disabling retains explicit sprite masks"));
+        put(DISPLAY_HUB_SCREENSAVER, of("display", "hubScreensaver", BOOL,
+                "Show the OpenGGF screensaver after one minute without input on the games shelf"));
         put(DISPLAY_WINDOW_AUTOSIZE, of("display", "windowAutosize", BOOL,
                 "Derive the window size from the aspect preset at the 2x baseline"));
         put(DISPLAY_SHADER_LIBRARY_ROOT, of("display", "shaderLibraryRoot", STRING,
@@ -179,7 +181,7 @@ public final class ConfigCatalog {
                 "Music volume from 0 to 100 percent; 0 silences music and keeps sound effects"));
         put(AUDIO_SFX_VOLUME, of("audio", "sfxVolume", INT, "Sound-effect volume from 0 to 100 percent"));
         put(AUDIO_HUB_MUSIC_ENABLED, of("audio", "hubMusicEnabled", BOOL,
-                "Play the selected game's ROM title theme quietly in the hub"));
+                "Quietly loop music from the selected game in the hub"));
         put(AUDIO_HUB_MUSIC_VOLUME, of("audio", "hubMusicVolume", INT,
                 "Hub music volume from 0 to 100 percent; dialogs duck the filtered theme"));
         put(REGION, ofEnum("audio", "region", "Region for simulation and audio timing", Set.of("NTSC", "PAL")));

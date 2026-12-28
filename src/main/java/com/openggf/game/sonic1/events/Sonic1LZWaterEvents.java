@@ -54,6 +54,26 @@ public class Sonic1LZWaterEvents {
 
     private int waterRoutine;
 
+    // DynWater_LZ3_Routine0 (_inc/LZWaterFeatures.asm:200-218) performs the
+    // instant rise and rumble only while the live routine is still zero.
+    public record State(int routine, boolean tunnelActive, boolean preserveGroundContact,
+                        boolean tunnelDisabled, boolean slideActive) {
+        public static final State INACTIVE = new State(0, false, false, false, false);
+    }
+
+    public State capture() {
+        return new State(waterRoutine, windTunnelActive, windTunnelPreserveGroundContact,
+                windTunnelDisabled, waterSlideActive);
+    }
+
+    public void restore(State state) {
+        waterRoutine = state.routine();
+        windTunnelActive = state.tunnelActive();
+        windTunnelPreserveGroundContact = state.preserveGroundContact();
+        windTunnelDisabled = state.tunnelDisabled();
+        waterSlideActive = state.slideActive();
+    }
+
     // Zone/act tracking for WaterSystem calls
     private int zoneId;
     private int actId;

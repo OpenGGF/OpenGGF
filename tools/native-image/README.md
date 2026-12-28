@@ -165,7 +165,14 @@ The executable needs Internet access for this check. It loads the packaged
 URL and Ed25519 public key, fetches just the index and signature over HTTPS
 and checks them in a fresh temporary directory. A signed, current index with
 zero listings is valid. It rejects catalogue overrides and leaves player files
-alone. Startup, `--audit` and release CI do not contact the service.
+alone. Startup, `--audit` and release CI do not contact that service.
+
+`--check-marketplace [--site https-url] [mod-id]` gets our smallest mod with code from the
+[marketplace](../../docs/project/marketplace-runbook.md), starts again, runs its code and removes it,
+all in a temporary folder. It needs Internet access but no ROM. `--site` changes only the address:
+the keys are always the build's own. It gives up after 50 seconds. The Release workflow runs it on
+every platform while the marketplace settings are filled in; on a Mac a failure is only a warning. The Java build has the same check:
+`java -cp OpenGGF-universal.jar com.openggf.MarketplaceCheck`.
 
 Use `--check-catalogue <directory> <public-key.der>` with the
 [local signed fixture](../../docs/modding/formats/catalogue.md) to exercise

@@ -302,6 +302,7 @@ public final class ContentImportService {
         } finally {
             Files.deleteIfExists(copy);
             if (quarantined != null && quarantined.getParent().equals(isolated)) Files.deleteIfExists(quarantined);
+            Files.deleteIfExists(isolated.resolve(".modstate.lock")); // Taken to set an invalid file aside.
             Files.deleteIfExists(isolated);
         }
     }

@@ -284,9 +284,18 @@ executable (inside `Contents/MacOS` on macOS). The
 [shared native recipe](../../tools/native-image/README.md) owns API/service retention,
 runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 
+Every release needs filled-in [marketplace settings](../../src/main/resources/META-INF/openggf/marketplace.properties),
+because players of most packages get our other mods from the marketplace. It also carries `OpenGGF-mods.zip`: every mod the
+marketplace offers, in one signed file for players without a connection. The workflow downloads it from the live
+marketplace, and `release_artifacts.py` stops a release without the settings or the file, with a mod missing from
+it, or with one which `mods.json` holds back. On every platform the workflow also runs the packaged game with
+`--check-marketplace`, which gets, runs and removes one mod from the live marketplace. If two tries fail, the
+Windows and Linux builds stop; on a Mac it is only a warning.
+
 The release workflow also builds `OpenGGF-universal-all-mods.jar` with
-`-Puniversal-jar,all-builtin-mods`. That profile lists Time Attack, Boss Rush and the top-level
-projects under `examples/`. Add new top-level mods to its project list. Time Attack
+`-Puniversal-jar,all-builtin-mods`, for one more release. The Marketplace and the
+local Android example build read their mods from the same profile, so it stays when
+that JAR goes. It lists Time Attack, Boss Rush and the top-level projects under `examples/`. Add new top-level mods to its project list. Time Attack
 and Boss Rush start enabled in both editions. The Mod Manager can enable the
 other mods. Each distribution must carry the shared first-party MIT text in
 `LICENSES/OpenGGF-Mods-MIT.txt` (under `META-INF/openggf` in the JARs).
@@ -308,7 +317,7 @@ macOS and Linux. Each image also audits retained members and loads bundled Time
 Attack through normal Engine boot before packaging. To check the pipeline locally with a test payload:
 
 ```bash
-python3 tools/testing/maven_queue.py -Dmse=off -DskipTests -Puniversal-jar \
+python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true -Puniversal-jar \
     -Dopenggf.bundled.mods=examples/hello-scene package
 ```
 

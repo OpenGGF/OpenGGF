@@ -140,14 +140,18 @@ public record SmpsDriverSnapshot(
                 && Arrays.equals(psgLockSequencerIds,
                         other.psgLockSequencerIds)
                 && savedOverrides.equals(other.savedOverrides)
-                && Objects.equals(pendingService, other.pendingService);
+                && Objects.equals(pendingService, other.pendingService)
+                && fadeDelay == other.fadeDelay && fadeDelayTimeout == other.fadeDelayTimeout
+                && fadeOutTimeout == other.fadeOutTimeout && fadeInTimeout == other.fadeInTimeout
+                && driverOwnedFade == other.driverOwnedFade;
     }
 
     @Override
     public int hashCode() {
         int result = Objects.hash(region, readMode, continuousSfxId,
                 continuousSfxFlag, contSfxLoopCnt, palUpdateCounter,
-                sequencers, savedOverrides, pendingService);
+                sequencers, savedOverrides, pendingService, fadeDelay, fadeDelayTimeout,
+                fadeOutTimeout, fadeInTimeout, driverOwnedFade);
         result = 31 * result + Arrays.hashCode(fmLockSequencerIds);
         return 31 * result + Arrays.hashCode(psgLockSequencerIds);
     }

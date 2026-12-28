@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide covers [OpenGGF 0.8.20261228](../../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20261228.1](../../changelog/v0.8-release-summary.md).
 Earlier versions may have different menus.
 
 ```mermaid
@@ -95,10 +95,19 @@ For desktop, choose one of the two options below. Native packages need no Java i
    | Apple Silicon | `OpenGGF-macos.zip` when the release has one | Open `OpenGGF.app` |
    | All platforms, including Intel Macs | `OpenGGF-universal.jar` (needs Java 25) | `java -jar OpenGGF-universal.jar`; on macOS `java -XstartOnFirstThread -jar OpenGGF-universal.jar` |
 
-   Choose `OpenGGF-universal-all-mods.jar` to get the bundled examples
-   in one download, including the Advent examples. Use the same Java command with
-   the all-mods filename. Add the game ROMs each mod requires, then enable the mod in
-   the Mod Manager and choose **Apply**.
+   Every package includes Time Attack, Boss Rush and MICA and TALON. Get our other
+   mods, including the Advent examples, from **Mods → Discover** in the game. Add
+   the game ROMs each mod requires.
+
+   `OpenGGF-universal-all-mods.jar` has all our mods inside, including Second Strike
+   and Post Two Ambush, which aren't finished. Start it like the other JAR. Discover
+   still offers newer versions. This is the last release with this file.
+
+   To switch from it, choose any package above and keep your `config.yaml` and your
+   `saves/` and `mods/` folders. OpenGGF remembers which mods you had switched on in
+   `mods/`. Open **Mods** and choose **Get all** to download them. Without a connection, choose **Import** there and pick
+   `OpenGGF-mods.zip` from the same release page. It has every mod in one file.
+   Second Strike and Post Two Ambush aren't finished, so they aren't there yet.
 
    If the release has no macOS package, use the universal JAR on Apple Silicon too.
 2. Extract the native package to a writable folder. For a universal JAR, run it
@@ -112,7 +121,7 @@ For desktop, choose one of the two options below. Native packages need no Java i
    or scan a folder; filenames need not match the defaults.
 
 **Upgrading from an earlier release?** Close OpenGGF and back up your
-`config.yaml` and `saves/` folder first. To try the beta alongside the
+`config.yaml` and your `saves/` and `mods/` folders first. To try the beta alongside the
 old version, extract it to a new folder and copy those backups there
 before starting. Keep the old install for rollback. If your old install
 has only `config.json`, copy that file for automatic migration. Check
@@ -126,10 +135,10 @@ MICA and TALON example art. See
 terminal:
 
 ```bash
-git clone --branch v0.8.20261228 https://github.com/OpenGGF/OpenGGF.git
+git clone --branch v0.8.20261228.1 https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 tools/testing/install-hooks.sh
-python3 tools/testing/maven_queue.py -Dmse=off -DskipTests -Dopenggf.multiplayer.channel=master package
+python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true -Dopenggf.multiplayer.channel=master package
 ```
 
 The last command packages without running tests. For development validation,
@@ -143,7 +152,7 @@ Put your `.gen`, `.bin` or `.md` cartridge images beside `pom.xml`.
 Then run the game.
 
 ```bash
-java -jar target/OpenGGF-0.8.20261228-jar-with-dependencies.jar
+java -jar target/OpenGGF-0.8.20261228.1-jar-with-dependencies.jar
 ```
 
 On macOS, add `-XstartOnFirstThread` before `-jar`. The filename follows the
@@ -157,7 +166,12 @@ If the window does not open, see [Troubleshooting](troubleshooting.md).
 The legal disclaimer appears first by default. You can change the language or
 turn pages during the five-second wait. On the last page, a gold bar fills
 beneath **Continue**. When **Continue** lights up, press Enter or the
-controller button shown.
+controller button shown. On further launches that day you can continue
+straight away. Use Left and Right to reread a notice with several pages.
+
+After your first visit, press Tab or View (Share on PlayStation), or tap
+**Don't show again**, then continue to skip the notice on future launches.
+You can turn **Show the startup disclaimer** back on in Settings.
 
 1. **Master title screen.** A shelf of game cards. Left/right changes game and
    Enter (A) starts it.
@@ -199,7 +213,7 @@ and on Start, with set-for-this-game values in amber.
 | From the game card | Reaches |
 |---|---|
 | Down | **Start**, **Game Setup** and **Playback** for stock games. Hosted games have the first two actions. Standalone games have **Start**. |
-| Up | **Mods**, **Settings**, **Extras**, **Advanced** and **Quit**. Look in **Extras** for **Blue Spheres** and the **Time Attack** example. |
+| Up | **Mods**, **Settings**, **Extras**, **Advanced** and **Quit**. Look in **Extras** for **Blue Spheres**. |
 | Back | Asks whether to quit (from any other row, Back returns to the game card) |
 
 The footer shows only the keys that work on the focused row, as key caps or your
@@ -209,6 +223,7 @@ Opening Mods from Game Setup shows mods for that game, including shared mods. Th
 header Mods tab shows the full catalog. Choose [**Discover**](../../modding/installing-mods.md#mods-bundled-with-openggf)
 to browse bundled examples by category when your build includes them.
 **Show in Mods** selects the example so you can enable it and choose **Apply**.
+A playable mod then has [its own card](../../modding/installing-mods.md#playing-a-mod) on the games shelf.
 Choose **Online mods** to
 [install and update data packs](../../modding/installing-mods.md#discover-a-data-pack)
 from WebZone when available. Builds with an official feed show downloads

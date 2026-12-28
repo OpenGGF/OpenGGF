@@ -1,7 +1,7 @@
 # OpenGGF features
 
 This page lists what OpenGGF can do, with a link to the guide for each feature. It
-covers OpenGGF 0.8.20261228. Items
+covers OpenGGF 0.8.20261228.1. Items
 marked "New in 0.7" aren't in the 0.6 release. Items marked "Experimental" work, but
 have limits listed in their guides and may change.
 
@@ -266,8 +266,8 @@ The supported Sonic 2 and Sonic 3 cartridges select their own lock-on games.
 
 ## Time Attack and multiplayer
 
-New in 0.7. Experimental. Time Attack is a bundled example. Open it from
-**Extras > Time Attack**.
+New in 0.7. Experimental. Time Attack is a bundled example with its
+own card on the games shelf. You can also open it from **Extras > Time Attack**.
 
 - **Solo runs.** Time your runs, retry instantly and race ghosts of your best times.
 - **Racing.** Host or join races on your local network, or browse public and private

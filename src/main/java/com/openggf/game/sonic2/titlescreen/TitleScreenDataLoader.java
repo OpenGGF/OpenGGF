@@ -783,10 +783,6 @@ public class TitleScreenDataLoader {
         return creditTextPatterns;
     }
 
-    public Palette getIntroPalette() {
-        return introPalette;
-    }
-
     public int[] getPlaneBMap() {
         return planeBMap;
     }
@@ -811,20 +807,8 @@ public class TitleScreenDataLoader {
         return PLANE_A_HEIGHT;
     }
 
-    public Palette getTitlePalette() {
-        return titlePalette;
-    }
-
     public Palette getBackgroundPalette() {
         return backgroundPalette;
-    }
-
-    public Palette getEmblemPalette() {
-        return emblemPalette;
-    }
-
-    public Palette getSonicPalette() {
-        return sonicPalette;
     }
 
     public Pattern[] getSpritePatterns() {
@@ -866,21 +850,6 @@ public class TitleScreenDataLoader {
 
     public int getSegaGiantSonicPatternCount() {
         return segaGiantSonicPatterns != null ? segaGiantSonicPatterns.length : 0;
-    }
-
-    Pattern getSegaGiantSonicPatternForTest(int index) {
-        if (segaGiantSonicPatterns == null || index < 0 || index >= segaGiantSonicPatterns.length) {
-            return null;
-        }
-        return segaGiantSonicPatterns[index];
-    }
-
-    public Palette[] getSegaWipeBackgroundPalettes() {
-        return segaWipeBackgroundPalettes;
-    }
-
-    public Palette[] getSegaWipeForegroundPalettes() {
-        return segaWipeForegroundPalettes;
     }
 
     public boolean isDataLoaded() {

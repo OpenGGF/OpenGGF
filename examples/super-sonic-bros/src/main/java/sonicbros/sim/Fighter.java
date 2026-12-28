@@ -399,9 +399,10 @@ public final class Fighter {
             case HITSTUN -> hitstunFrame();
             case LYING -> {
                 vx *= 0.8;
-                if (timer >= 50 || (timer > 8 && (pressed(Pad.ATTACK) || pad.x() != 0 || jumpPressed() || pad.hit(Pad.SHIELD)))) {
+                boolean attack = pressed(Pad.ATTACK);
+                if (timer >= 50 || (timer > 8 && (attack || pad.x() != 0 || jumpPressed() || pad.hit(Pad.SHIELD)))) {
                     consume();
-                    if (pressed(Pad.ATTACK)) startMove(Slot.GETUP_ATTACK);
+                    if (attack) startMove(Slot.GETUP_ATTACK);
                     else { setState(State.GETUP); getupDirection = pad.x(); }
                 }
             }
@@ -658,8 +659,8 @@ public final class Fighter {
             return;
         }
         if (pressed(Pad.ATTACK) || pressed(Pad.SPECIAL)) { consume(); releaseLedgeToStage(); startMove(Slot.LEDGE_ATTACK); return; }
-        if (pressed(Pad.SHIELD)) { consume(); setState(State.LEDGE_ROLL); match.sound(Sfx.ROLL); return; }
-        if (pad.x() == toward || pad.y() < 0) { setState(State.LEDGE_CLIMB); return; }
+        if (pressed(Pad.SHIELD)) { consume(); releaseLedge(); setState(State.LEDGE_ROLL); match.sound(Sfx.ROLL); return; }
+        if (pad.x() == toward || pad.y() < 0) { releaseLedge(); setState(State.LEDGE_CLIMB); return; }
     }
 
     private void releaseLedge() {
@@ -716,7 +717,6 @@ public final class Fighter {
         }
         if (t != null) {
             activeThrow = t;
-            if (dx == -facing) { facing = -facing; }
             setState(State.THROWING);
         }
     }
@@ -768,6 +768,7 @@ public final class Fighter {
         holdFrames = 0;
         chargeAmount = 0;
         rolling = false;
+        airRoll = 0;
         flightTimer = 0;
         glideTimer = 0;
         struck.clear();

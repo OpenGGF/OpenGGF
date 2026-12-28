@@ -28,9 +28,9 @@ python3 examples/slay-the-robotnik/build.py    # just compile and package target
 
 `play.sh` (and `build.py --run`) launches the engine with the mod as a development mod,
 which opens Sonic 3 & Knuckles, and so the mod's title screen, straight away. To install it
-normally instead, copy the jar into `mods/` and enable it in the Mod Manager; then choose
-**Sonic 3 & Knuckles** on the master title and the mod's title screen opens instead of the
-stock one. *Play Sonic 3 & Knuckles* on that menu returns to the stock game, and
+normally instead, copy the jar into `mods/` and enable it in the Mod Manager; then start
+its own card on the games shelf. The **Sonic 3 & Knuckles** card still opens the original
+game. *Play Sonic 3 & Knuckles* on that menu returns to the stock game, and
 holding Escape returns to the master title as everywhere else. The mod always plays in
 16:9 (400×224, from `ModContext.requireDisplayWidth(400)`), and the window refits to it; your
 aspect setting returns at the master title.
@@ -245,11 +245,11 @@ and `*Keyword*` colour text, and keywords get tips. `ContentIntegrityTest` and
 
 ## Testing and tools
 
-- `src/test/java` holds the rules tests and `RunBot`, which plays complete runs with
-  every hero to prove no run can get stuck. The engine suite runs them
-  (`TestSlayTheRobotnikExample`) after building and validating the mod, and
-  `TestSlayTheRobotnikScene` (needs the S3K ROM) opens every fight and event through the
-  real scene and checks nothing faults.
+- The mod's rules tests live in `src/test/java`. `RunBotTest` plays seeded runs with
+  every hero using `RunBot` and checks that each run finishes. Run these tests
+  separately from the engine suite.
+- The engine's `TestTitleCardPresentationExamples` builds the mod and checks its
+  title card pixels and timing alongside Flappy Tails and Sitar Hero.
 - `SlayScene.debugJump` (the scene's `DebuggableScene` entry) jumps straight into any room,
   fight, event or compendium tab, optionally with a set-up deck and relics and at a floor of an
   act; its Javadoc has the command grammar.

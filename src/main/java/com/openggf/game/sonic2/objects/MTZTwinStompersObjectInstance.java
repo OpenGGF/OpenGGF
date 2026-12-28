@@ -3,8 +3,6 @@ package com.openggf.game.sonic2.objects;
 import com.openggf.level.objects.ObjectVisualFacing;
 
 import com.openggf.camera.Camera;
-import com.openggf.configuration.SonicConfiguration;
-import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.debug.DebugOverlayManager;
 import com.openggf.debug.DebugOverlayToggle;
 import com.openggf.game.PlayableEntity;

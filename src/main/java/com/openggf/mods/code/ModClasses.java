@@ -54,6 +54,14 @@ interface ModClasses extends Closeable {
         };
     }
 
+    /** The packages of the archive's own classes. The engine's namespace is never a mod's to supply. */
+    static Set<String> packages(SnapshotModAssetRoot archive) throws IOException {
+        return classNames(archive).stream()
+                .map(name -> name.substring(0, Math.max(0, name.lastIndexOf('.'))))
+                .filter(name -> !name.equals("com.openggf") && !name.startsWith("com.openggf."))
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
     private static Set<String> classNames(SnapshotModAssetRoot archive) throws IOException {
         return archive.validatedEntryNames().stream()
                 .filter(name -> name.endsWith(".class"))

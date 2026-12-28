@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,6 +58,10 @@ public final class ZoneSpecNormalizerTool {
     /** Placeholder body emitted for any canonical section absent from the input. */
     public static final String NOT_ANALYZED = "(not analyzed)";
 
+    private static final String NOTICE = "<!-- Normalized by com.openggf.tools.ZoneSpecNormalizerTool. "
+            + "Sections marked \"" + NOT_ANALYZED + "\" still need a disassembly pass. -->";
+    private static final String UNCLASSIFIED = "Unclassified Notes";
+
     /**
      * Canonical sections in stable order. Each entry pairs the emitted heading title with the
      * lowercase keyword fragments that, when present in a loose input heading, route that
@@ -108,7 +113,7 @@ public final class ZoneSpecNormalizerTool {
     private ZoneSpecNormalizerTool() {
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         if (args.length == 0 || isHelp(args[0])) {
             printUsage();
             return;
@@ -122,23 +127,17 @@ public final class ZoneSpecNormalizerTool {
             }
         }
 
-        String raw;
-        try {
-            raw = Files.readString(input, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            System.err.println("ERROR: could not read spec file: " + input + " (" + e.getMessage() + ")");
-            return;
-        }
-
-        String normalized = normalize(raw);
-
+        String normalized = normalize(Files.readString(input, StandardCharsets.UTF_8));
         if (output != null) {
+            Path target = output.toAbsolutePath();
+            Path staged = Files.createTempFile(target.getParent(), ".zone-spec-", ".tmp");
             try {
-                Files.writeString(output, normalized, StandardCharsets.UTF_8);
-                System.out.println("Normalized zone spec written to: " + output.toAbsolutePath());
-            } catch (IOException e) {
-                System.err.println("ERROR: could not write output file: " + output + " (" + e.getMessage() + ")");
+                Files.writeString(staged, normalized, StandardCharsets.UTF_8);
+                Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(staged);
             }
+            System.out.println("Normalized zone spec written to: " + output.toAbsolutePath());
         } else {
             System.out.print(normalized);
         }
@@ -157,7 +156,7 @@ public final class ZoneSpecNormalizerTool {
      * @return the normalized Markdown spec text
      */
     public static String normalize(String raw) {
-        String title = extractTitle(raw);
+        Document document = parse(raw == null ? "" : raw);
 
         // Accumulate routed body content per canonical section (preserve insertion order).
         Map<Section, StringBuilder> bodies = new LinkedHashMap<>();
@@ -166,29 +165,27 @@ public final class ZoneSpecNormalizerTool {
         }
         StringBuilder unclassified = new StringBuilder();
 
-        List<Heading> headings = parseHeadings(raw == null ? "" : raw);
-        for (Heading h : headings) {
+        for (Heading h : document.headings()) {
+            if (h.body.isBlank()) continue;
             Section target = routeHeading(h.text);
-            if (target == null) {
-                if (!h.body.isBlank()) {
-                    unclassified.append("### ").append(h.text.trim()).append('\n');
-                    unclassified.append(h.body.strip()).append("\n\n");
-                }
-                continue;
+            StringBuilder sb = target == null ? unclassified : bodies.get(target);
+            // A canonical heading already wraps its original subheadings on a second pass.
+            if (!h.text.equals(target == null ? UNCLASSIFIED : target.title)) {
+                sb.append("### ").append(h.text).append('\n');
             }
-            StringBuilder sb = bodies.get(target);
-            if (!h.body.isBlank()) {
-                // Demote the original heading to ### so the canonical ## headings stay authoritative.
-                sb.append("### ").append(h.text.trim()).append('\n');
-                sb.append(h.body.strip()).append("\n\n");
-            }
+            sb.append(h.body.strip()).append("\n\n");
         }
 
         StringBuilder out = new StringBuilder();
-        out.append("# ").append(title).append("\n\n");
-        out.append("<!-- Normalized by com.openggf.tools.ZoneSpecNormalizerTool. ")
-                .append("Sections marked \"").append(NOT_ANALYZED)
-                .append("\" still need a disassembly pass. -->\n\n");
+        out.append("# ").append(document.title()).append("\n\n").append(NOTICE).append("\n\n");
+        String introduction = document.introduction();
+        String generated = "\n" + NOTICE + "\n\n";
+        if (introduction.startsWith(generated)) {
+            introduction = introduction.substring(generated.length());
+        }
+        if (!introduction.isBlank()) {
+            out.append(introduction.stripTrailing()).append("\n\n");
+        }
 
         for (Section s : Section.values()) {
             out.append("## ").append(s.title).append("\n\n");
@@ -202,29 +199,13 @@ public final class ZoneSpecNormalizerTool {
 
         String extra = unclassified.toString().strip();
         if (!extra.isEmpty()) {
-            out.append("## Unclassified Notes\n\n");
+            out.append("## ").append(UNCLASSIFIED).append("\n\n");
             out.append(extra).append("\n\n");
         }
 
         // Single trailing newline.
         String result = out.toString().stripTrailing();
         return result + "\n";
-    }
-
-    private static String extractTitle(String raw) {
-        if (raw == null) {
-            return "S3K Zone Analysis (normalized)";
-        }
-        for (String line : raw.split("\n", -1)) {
-            String t = line.strip();
-            if (t.startsWith("# ") && !t.startsWith("##")) {
-                String title = t.substring(2).strip();
-                if (!title.isEmpty()) {
-                    return title;
-                }
-            }
-        }
-        return "S3K Zone Analysis (normalized)";
     }
 
     /** Route a loose heading title to the first canonical section whose keyword it contains. */
@@ -244,46 +225,53 @@ public final class ZoneSpecNormalizerTool {
         return best;
     }
 
-    /**
-     * Parse {@code #}/{@code ##}/{@code ###} headings and their bodies. The top-level title
-     * heading is skipped (handled by {@link #extractTitle}); all other headings become routable
-     * units. Body text runs until the next heading at the same-or-shallower depth.
-     */
-    private static List<Heading> parseHeadings(String raw) {
-        List<Heading> result = new ArrayList<>();
-        String[] lines = raw.split("\n", -1);
+    private record Document(String title, String introduction, List<Heading> headings) {}
 
-        String currentTitle = null;
-        StringBuilder body = new StringBuilder();
-        boolean skippedFirstTopTitle = false;
+    /** Recognise the document title and section headings in the same pass, outside code fences. */
+    private static Document parse(String raw) {
+        List<Heading> headings = new ArrayList<>();
+        String title = null;
+        String section = null;
+        StringBuilder introduction = new StringBuilder();
+        StringBuilder body = introduction;
+        String fence = null;
 
-        for (String line : lines) {
+        for (String line : raw.split("\n", -1)) {
             String trimmed = line.stripLeading();
-            int level = headingLevel(trimmed);
-            if (level == 1 && !skippedFirstTopTitle) {
-                // The document title (first '# '): start fresh, don't emit as a section.
-                skippedFirstTopTitle = true;
-                flush(result, currentTitle, body);
-                currentTitle = null;
-                body.setLength(0);
+            if (fence != null) {
+                body.append(line).append('\n');
+                if (trimmed.startsWith(fence) && trimmed.substring(fenceLength(trimmed)).isBlank()) {
+                    fence = null;
+                }
                 continue;
             }
-            if (level == 1 || level == 2) {
-                flush(result, currentTitle, body);
-                currentTitle = trimmed.substring(level).strip();
-                body.setLength(0);
+            if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
+                int length = fenceLength(trimmed);
+                // Markdown forbids backticks in the info string of a backtick fence.
+                if (trimmed.charAt(0) != '`' || trimmed.indexOf('`', length) < 0) {
+                    fence = trimmed.substring(0, length);
+                }
+            }
+            int level = headingLevel(trimmed);
+            if (level == 1 && title == null) {
+                title = trimmed.substring(1).strip();
+            } else if (level == 1 || level == 2) {
+                if (section != null) headings.add(new Heading(section, body.toString()));
+                section = trimmed.substring(level).strip();
+                body = new StringBuilder();
             } else {
                 body.append(line).append('\n');
             }
         }
-        flush(result, currentTitle, body);
-        return result;
+        if (section != null) headings.add(new Heading(section, body.toString()));
+        if (title == null || title.isBlank()) title = "S3K Zone Analysis (normalized)";
+        return new Document(title, introduction.toString(), headings);
     }
 
-    private static void flush(List<Heading> result, String title, StringBuilder body) {
-        if (title != null) {
-            result.add(new Heading(title, body.toString()));
-        }
+    private static int fenceLength(String line) {
+        int length = 1;
+        while (length < line.length() && line.charAt(length) == line.charAt(0)) length++;
+        return length;
     }
 
     /** Returns the heading depth (1, 2, 3...) for a line starting with '#', else 0. */

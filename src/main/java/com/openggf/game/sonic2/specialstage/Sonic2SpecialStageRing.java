@@ -5,9 +5,9 @@ package com.openggf.game.sonic2.specialstage;
  *
  * Ring animation (from Ani_obj5B_obj60):
  * - 10 perspective sizes (animation indices 0-9)
- * - Each size has a 5-frame spin animation:
- *   size -> size+$0A -> size+$14 -> size+$0A -> size
- * - Frame delay: 5 frames
+ * - Each size has a four-entry spin loop:
+ *   size -> size+$0A -> size+$14 -> size+$0A
+ * - Delay 5 holds each entry for six updates
  * - Animation $A: Sparkle sequence for collection
  *
  * Rings are collidable only when animIndex == 8 (closest perspective size
@@ -22,7 +22,7 @@ public class Sonic2SpecialStageRing extends Sonic2SpecialStageObject {
     private static final int SPARKLE_ANIM_DELAY = 1;
 
     /** Number of spin frames per size */
-    private static final int SPIN_FRAMES = 5;
+    private static final int SPIN_FRAMES = 4;
 
     /** Sparkle animation index */
     private static final int SPARKLE_ANIM = 10;
@@ -30,11 +30,8 @@ public class Sonic2SpecialStageRing extends Sonic2SpecialStageObject {
     /** Sparkle animation frames (original has 3: $1E, $1F, $20) */
     private static final int SPARKLE_FRAME_COUNT = 3;
 
-    /** Current spin frame within the size animation (0-4) */
+    /** Current spin frame within the size animation (0-3) */
     private int spinFrame;
-
-    /** Spin frame offsets for the animation cycle */
-    private static final int[] SPIN_OFFSETS = { 0, 0x0A, 0x14, 0x0A, 0 };
 
     @Override
     public void initialize(int depth, int angle) {
@@ -72,18 +69,15 @@ public class Sonic2SpecialStageRing extends Sonic2SpecialStageObject {
             return;
         }
 
-        // Update spin animation
-        animTimer++;
-        if (animTimer >= ANIM_DELAY) {
+        // loc_3539E (s2.asm:71303-71340), fixBugs=0: only the fixed branch
+        // refreshes the picture when depth changes before the next script tick.
+        if (animTimer > ANIM_DELAY) {
             animTimer = 0;
-            spinFrame++;
-            if (spinFrame >= SPIN_FRAMES) {
-                spinFrame = 0;
-            }
+            spinFrame = (spinFrame + 1) % SPIN_FRAMES;
         }
-
-        // The actual animation frame is size + spin offset
-        animFrame = SPIN_OFFSETS[spinFrame];
+        if (animTimer++ == 0) {
+            animFrame = Sonic2SpecialStageSpriteData.getRingMappingFrame(calculateAnimIndex(), spinFrame);
+        }
     }
 
     /**
@@ -93,6 +87,7 @@ public class Sonic2SpecialStageRing extends Sonic2SpecialStageObject {
     private void updateSparkleAnimation() {
         if (!effectAnimationStarted) {
             effectAnimationStarted = true;
+            animIndex = SPARKLE_ANIM;
             animFrame = 0;
             animTimer = SPARKLE_ANIM_DELAY;
         } else if (--animTimer < 0) {
@@ -110,10 +105,8 @@ public class Sonic2SpecialStageRing extends Sonic2SpecialStageObject {
             return false;
         }
 
+        // Routine 6 installs effect art on the next pass (loc_35010, s2.asm:70906-70914).
         state = State.COLLECTED;
-        animIndex = SPARKLE_ANIM;
-        animFrame = 0;
-        animTimer = 0;
         effectAnimationStarted = false;
         return true;
     }
@@ -140,17 +133,17 @@ public class Sonic2SpecialStageRing extends Sonic2SpecialStageObject {
      * @return The mapping frame index (0-32)
      */
     public int getMappingFrame() {
-        if (state == State.COLLECTED) {
+        if (isSparkle()) {
             // Sparkle animation - mapping frames 30-32
             return 30 + Math.min(animFrame, 2);
         }
 
-        // Normal perspective animation - uses spin frame to determine mapping
-        return Sonic2SpecialStageSpriteData.getRingMappingFrame(animIndex, spinFrame);
+        // Keep the picture latched at the last script read.
+        return animFrame;
     }
 
     /**
-     * Gets the current spin frame (0-4).
+     * Gets the current spin frame (0-3).
      */
     public int getSpinFrame() {
         return spinFrame;
@@ -160,7 +153,7 @@ public class Sonic2SpecialStageRing extends Sonic2SpecialStageObject {
      * Returns true if this ring is showing the sparkle animation.
      */
     public boolean isSparkle() {
-        return state == State.COLLECTED;
+        return state == State.COLLECTED && effectAnimationStarted;
     }
 
     @Override

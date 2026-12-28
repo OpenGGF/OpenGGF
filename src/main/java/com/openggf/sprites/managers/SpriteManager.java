@@ -30,6 +30,7 @@ import com.openggf.camera.Camera;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.MotionPacket;
 import com.openggf.graphics.SpriteMotionInternalAccess;
+import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.SpritePriorityLayerHook;
 import com.openggf.level.LevelControllerPoll;
@@ -119,6 +120,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 	private final List<Sprite> nonPlayableSprites = new ArrayList<>();
 	private boolean bucketsDirty = true;
 	private boolean lastSidekickSuppressed = false;
+	/** Checked once per render host; the collecting bucket pass is its only user. */
+	private SpriteSatInternalAccess.Engine satAccess;
 	// Render-input snapshot from the last bucket rebuild, used by
 	// refreshRenderBucketsIfChanged() to detect priority/membership changes
 	// without rebuilding every frame.
@@ -2073,11 +2076,21 @@ public class SpriteManager implements PlayableSstDispatcher {
 					gfx.setCurrentSpriteHighPriority(high);
 					gfx.beginPatternBatch();
 				}
-				if (SpriteMotionInternalAccess.collecting(gfx)
-                        && sprite.getClass().getClassLoader() == SpriteManager.class.getClassLoader()) {
-                    SpriteMotionInternalAccess.withOwner(gfx,
-                            LevelMotionOwners.playerOwner(this, sprite), () -> drawSprite(sprite));
-                } else drawSprite(sprite);
+				int submitted = -1;
+				if (collectingSat) {
+					submitted = satAccess(gfx).beginObject();
+					satAccess.extraPartner(isBeyondNativeRoster(sprite));
+				}
+				try {
+					if (SpriteMotionInternalAccess.collecting(gfx)
+							&& sprite.getClass().getClassLoader() == SpriteManager.class.getClassLoader()) {
+						SpriteMotionInternalAccess.withOwner(gfx,
+								LevelMotionOwners.playerOwner(this, sprite), () -> drawSprite(sprite));
+					} else drawSprite(sprite);
+				} finally {
+					if (collectingSat) satAccess.extraPartner(false);
+				}
+				if (collectingSat) satAccess.endObject(submitted);
 				// SAT order is front to back (earlier entries win), so the same layering puts the
 				// hook's entries straight after that layer's last player sprite.
 				if (collectingSat && hook != null && !(high ? highHookDrawn : lowHookDrawn)
@@ -2106,6 +2119,23 @@ public class SpriteManager implements PlayableSstDispatcher {
 		} finally {
 			if (wrapEnabled) disableVerticalWrap();
 		}
+	}
+
+	private SpriteSatInternalAccess.Engine satAccess(GraphicsManager gfx) {
+		if (satAccess == null || !satAccess.boundTo(gfx)) satAccess = SpriteSatInternalAccess.engine(gfx);
+		return satAccess;
+	}
+
+	/**
+	 * Whether this partner has no counterpart in the original game's object slots: any partner
+	 * where the game had no sidekick, otherwise every partner after the first.
+	 */
+	private boolean isBeyondNativeRoster(AbstractPlayableSprite sprite) {
+		int follower = sidekicks.indexOf(sprite);
+		if (follower < 0) return false;
+		LevelManager level = getLevelManager();
+		var module = level == null ? null : level.getGameModule();
+		return follower > 0 || module != null && !module.supportsSidekick();
 	}
 
     private void drawUnanchoredPriorityLayer(SpritePriorityLayerHook hook, int bucket, boolean high,

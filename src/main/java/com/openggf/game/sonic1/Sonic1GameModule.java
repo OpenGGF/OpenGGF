@@ -1,5 +1,8 @@
 package com.openggf.game.sonic1;
 
+import com.openggf.game.sonic1.events.Sonic1LZWaterEvents;
+import com.openggf.game.rewind.RewindSnapshottable;
+
 import com.openggf.platform.HexBytes;
 import com.openggf.serialization.EngineMappers;
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
@@ -279,15 +282,36 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         return new Sonic1(rom);
     }
 
+    // The module can publish adapters before initZoneFeatures creates this act's water owner.
+    private final RewindSnapshottable<Sonic1LZWaterEvents.State> waterEventsAdapter =
+            new RewindSnapshottable<>() {
+                private Sonic1LZWaterEvents current() {
+                    return zoneFeatureProvider instanceof Sonic1ZoneFeatureProvider features
+                            ? features.getWaterEvents() : null;
+                }
+
+                @Override public String key() { return "s1-water-events"; }
+                @Override public Sonic1LZWaterEvents.State capture() {
+                    var events = current();
+                    return events == null ? Sonic1LZWaterEvents.State.INACTIVE : events.capture();
+                }
+                @Override public void restore(Sonic1LZWaterEvents.State state) {
+                    var events = current();
+                    if (events != null) events.restore(state);
+                }
+            };
+
     private final com.openggf.game.sonic1.scroll.Sonic1CheckpointScrollRewindAdapter checkpointScrollRewindAdapter =
             new com.openggf.game.sonic1.scroll.Sonic1CheckpointScrollRewindAdapter();
 
     @Override
-    public List<com.openggf.game.rewind.RewindSnapshottable<?>> rewindAdapters() {
+    public List<RewindSnapshottable<?>> rewindAdapters() {
         if (plcService == null) {
-            return List.of(switchStateRewindAdapter, stomperDoorSingletonRewindAdapter, checkpointScrollRewindAdapter);
+            return List.of(switchStateRewindAdapter, stomperDoorSingletonRewindAdapter,
+                    checkpointScrollRewindAdapter, waterEventsAdapter);
         }
-        return List.of(plcService, switchStateRewindAdapter, stomperDoorSingletonRewindAdapter, checkpointScrollRewindAdapter);
+        return List.of(plcService, switchStateRewindAdapter, stomperDoorSingletonRewindAdapter,
+                checkpointScrollRewindAdapter, waterEventsAdapter);
     }
 
     @Override

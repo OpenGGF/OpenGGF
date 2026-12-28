@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.ttz;
 
+import com.openggf.audio.GameSound;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.graphics.GLCommand;
@@ -108,7 +109,15 @@ public final class ObjRingPrize extends TtzObject implements TouchResponseProvid
 
     /** {@code jsr sub_208ACA}: CollectRing (R4 Compatibility.asm:243). */
     private void collect(PlayableEntity player) {
-        if (player instanceof AbstractPlayableSprite sprite) sprite.addRings(1);
+        if (!(player instanceof AbstractPlayableSprite sprite)) return;
+        // CollectRing (Level/_Objects/Ring/Main.asm:290-312) replaces FM_RING
+        // with the extra-life voice. CdLevelGamestate requests that voice itself.
+        var state = sprite.currentLevelState();
+        int previousFlags = state == null ? 0 : state.getRingExtraLifeFlags();
+        sprite.addRings(1);
+        if (state == null || (state.getRingExtraLifeFlags() & ~previousFlags) == 0) {
+            services().playSfx(GameSound.RING);
+        }
     }
 
     private void sparkle() {

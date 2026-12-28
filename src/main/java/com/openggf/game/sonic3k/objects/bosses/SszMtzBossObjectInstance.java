@@ -990,7 +990,6 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
 
     void removeLiveOrb() { liveOrbs = (liveOrbs - 1) & 0xFF; }
 
-    public int liveOrbsForTest() { return liveOrbs; }
 
     /** {@code tst.b (_unkFA88).w} in {@code sub_7B0C2}. */
     public boolean allOrbsShouldPop() { return allOrbsShouldPop; }
@@ -1003,14 +1002,9 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
 
     public int phaseForTest() { return phase; }
 
-    public int laserStateForTest() { return laserState; }
 
-    public int laserShotsLeftForTest() { return laserShotsLeft; }
 
-    /** {@code $33(a0)}: the recoil pause, during which {@code sub_7AB56} is not called. */
-    public int laserRecoilForTest() { return laserRecoil; }
 
-    public int armCyclesForTest() { return armCycles; }
 
     public int waitTimerForTest() { return waitTimer; }
 
@@ -1028,7 +1022,6 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
 
     public int hitsRemainingForTest() { return super.state.hitCount; }
 
-    public int collisionSizeForTest() { return collisionSize; }
 
     void releaseOrb(SszMtzBossOrbChild child) { orbs.removeIf(orb -> orb == child); }
 

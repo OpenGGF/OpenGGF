@@ -147,7 +147,7 @@ public final class BundledModPackager {
             if (!Files.isRegularFile(resources.resolve(MOD_MANIFEST), LinkOption.NOFOLLOW_LINKS)) {
                 throw new IllegalArgumentException("Bundled mod project has no " + MOD_MANIFEST + ": " + project);
             }
-            Path classes = Files.createDirectories(work.resolve(root.getFileName().toString()).resolve("classes"));
+            Path classes = Files.createDirectories(work.resolve("project-" + entries.size()).resolve("classes"));
             compile(root.resolve("src/main/java"), classes, classpath);
             copyTree(resources, classes);
             if (generatorPython != null) generateResources(base, root, classes, generatorPython, classpath);

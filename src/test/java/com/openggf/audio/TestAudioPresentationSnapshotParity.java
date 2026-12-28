@@ -70,6 +70,27 @@ class TestAudioPresentationSnapshotParity {
     }
 
     @Test
+    void mixerReportsBrokenSamplesToItsOwnRegistryForRemovalAfterTraversal() throws Exception {
+        byte[] pcm = new byte[8000];
+        java.util.Arrays.fill(pcm, (byte) 0x90);
+        audio.submitShadowRawPcmForTesting(pcm, 8_000);
+        audio.presentFrame(PresentationMode.SILENT);
+        var registry = AudioManagerTestDiagnostics.presentationField(audio, "shadowRegistry", AudioVoiceRegistry.class);
+        assertEquals(1, registry.orderedVoiceCount());
+        // Inject at the ordered render slot so the live producer, mixer and
+        // registry still perform the full traversal and disposal.
+        var slot = AudioVoiceRegistry.class.getDeclaredField("orderedVoices");
+        slot.setAccessible(true);
+        var ordered = (Object[]) slot.get(registry);
+        var broken = spy((SampleBackedVoice) registry.orderedVoiceAt(0));
+        doThrow(new IllegalStateException("bad sample")).when(broken).mixInto(any(long[].class), anyInt());
+        ordered[0] = broken;
+        audio.presentFrame(PresentationMode.FORWARD);
+        verify(broken).mixInto(any(long[].class), anyInt());
+        assertEquals(0, registry.orderedVoiceCount());
+    }
+
+    @Test
     void logicalSnapshotCapturesAndRestoresPresentationFlagsAtSameBoundary() {
         audio.toggleMute(ChannelType.FM, 2);
         audio.toggleSolo(ChannelType.PSG, 1);

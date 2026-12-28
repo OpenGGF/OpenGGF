@@ -1,5 +1,6 @@
 package com.openggf.mods.ui;
 
+import com.openggf.i18n.UiMessages;
 import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
 import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.mods.marketplace.ModShelf.*;
@@ -58,12 +59,41 @@ class TestModShelfScreen {
         assertEquals(CLOSE, screen.update(MenuInput.NEUTRAL, false, 0, 0, false, true));
     }
 
+    @Test void aBuiltInModShowsItselfUntilTheMarketplaceHasANewerVersion() {
+        var row = new ModManagerScreen.RowView("kart", "Kart", "", true, true, false, List.of("BUNDLED"));
+        var local = new ModDiscoverScreen.Listing(0, TestDiscoverExampleLessons.manifest("kart", "Kart", "any"), row);
+        var newer = new Version("2.0", 1000, "d".repeat(64));
+        for (var offered : new Version[] {null, newer}) {
+            var entry = new Entry("kart", Source.OPENGGF, Kind.GAME, "Kart", "Race", List.of("OpenGGF"), "any", FIRST, List.of(),
+                    offered, VERSION, null, offered == null ? State.INSTALLED : State.UPDATE_AVAILABLE, true, "", List.of(), "", VERSION);
+            var snapshot = new Snapshot(List.of(entry), false, false);
+            try (var screen = new ModShelfScreen(List.of(local), snapshot, Set.of(), 1, null)) {
+                assertEquals(offered == null ? "Built in" : "Update", screen.selected().row(true, snapshot, Map.of()).state());
+                screen.update(MenuInput.NEUTRAL, false, 0, 1, false, false);
+                assertEquals("kart", screen.selected().id(), "one card");
+            }
+        }
+    }
+
     @Test void emptyStillAllowsInstalledAndBack() {
         var screen = screen();
         assertNull(screen.selected());
         assertEquals(NONE, screen.update(MenuInput.NEUTRAL, false, 0, 1, true, false));
         assertEquals(INSTALLED, screen.update(MenuInput.NEUTRAL, false, 1, 0, false, false));
         assertEquals(CLOSE, screen.update(MenuInput.NEUTRAL, false, 0, 0, false, true));
+    }
+
+    @Test void anUpdateThatCannotBeFetchedNowLeavesTheInstalledModLookingPlayable() {
+        var game = entry("other", State.UPDATE_AVAILABLE, FIRST);
+        for (var snapshot : List.of(new Snapshot(List.of(game), true, false), new Snapshot(List.of(game), false, true))) {
+            var item = new ModShelfScreen.Item(null, game);
+            assertEquals("Installed", item.row(false, snapshot, Map.of()).state());
+            assertEquals("On", item.row(true, snapshot, Map.of()).state());
+            assertEquals("Off", InstalledShelf.row(item, false, snapshot, Map.of()).state());
+            assertEquals("S3K ROM found", ModShelfScreen.header(snapshot, Map.of("s3k", true), 1, true).found());
+        }
+        var online = new Snapshot(List.of(game), false, false);
+        assertEquals("Update", new ModShelfScreen.Item(null, game).row(true, online, Map.of()).state());
     }
 
     @Test void offlineDoesNotHideInstalledOrClaimNewDownloadsArePossible() {
@@ -82,31 +112,95 @@ class TestModShelfScreen {
                 .selected().row(false, snapshot, Map.of()).state());
     }
 
+    private static PixelImage settled(ModShelfScreen screen, ModShelf market, boolean installed) throws Exception {
+        PixelImage image = null;
+        // A cover appears within a few frames. One which never does leaves the icon.
+        for (int i = 0; i < 200 && image == null; i++, Thread.sleep(2)) image = screen.cover(market, installed);
+        return image;
+    }
+
+    private static Entry official(String id, Screenshot cover, State state) {
+        return new Entry(id, Source.OPENGGF, Kind.GAME, id, "", List.of("OpenGGF"), "any", cover, List.of(),
+                VERSION, state == State.AVAILABLE ? null : VERSION, null, state, state != State.AVAILABLE, "");
+    }
+
+    @Test void ourOwnModsShowTheirCoverWhenTheListedOneCannotBeHad() throws Exception {
+        var market = mock(ModShelf.class);
+        when(market.screenshot(any(), any())).thenThrow(new ModShelf.ShelfException(ModShelf.Failure.OFFLINE, "offline"));
+        var ours = TestShippedCovers.approved("sitar-hero");
+        for (boolean installed : List.of(false, true)) { // cachedCover() has nothing to give either.
+            var entry = official("sitar-hero", FIRST, installed ? State.INSTALLED : State.AVAILABLE);
+            try (var screen = screen(entry)) {
+                assertArrayEquals(ours.pixels(), settled(screen, market, installed).pixels());
+            }
+        }
+        // Someone else's mod can't borrow a picture by using one of our IDs.
+        var other = new Entry("sitar-hero", Source.REVIEWED_DATA, Kind.MUSIC, "Other", "", List.of(), "any", null, List.of(),
+                VERSION, null, null, State.AVAILABLE, false, "");
+        try (var screen = screen(other)) { assertNull(settled(screen, market, false)); }
+        try (var screen = screen(official("brand-new", FIRST, State.AVAILABLE))) { assertNull(settled(screen, market, false)); }
+    }
+
+    @Test void theSignedCoverReplacesOursOnceItDiffers() throws Exception {
+        var market = mock(ModShelf.class);
+        var newer = new PixelImage(104, 60, new int[6240]);
+        when(market.screenshot(eq(FIRST), any())).thenReturn(newer);
+        try (var screen = screen(official("sitar-hero", FIRST, State.AVAILABLE))) {
+            assertSame(newer, settled(screen, market, false));
+        }
+        byte[] same = java.nio.file.Files.readAllBytes(TestShippedCovers.FOLDER.resolve("sitar-hero.png"));
+        var listed = new Screenshot(com.openggf.mods.catalogue.CatalogueFiles.sha256(same), same.length, 104, 60);
+        try (var screen = screen(official("sitar-hero", listed, State.AVAILABLE))) {
+            assertNotNull(settled(screen, market, false));
+            verify(market, never()).screenshot(eq(listed), any()); // It is here already.
+        }
+    }
+
     @Test void staleCoverCannotAppearOnNewSelection() throws Exception {
-        var store = mock(ModShelf.class);
+        var market = mock(ModShelf.class);
         var start = new CountDownLatch(1);
         var release = new CountDownLatch(1);
         var current = new PixelImage(104, 60, new int[6240]);
         var caller = Thread.currentThread();
-        when(store.screenshot(eq(FIRST), any())).thenAnswer(call -> {
+        when(market.screenshot(eq(FIRST), any())).thenAnswer(call -> {
             assertNotSame(caller, Thread.currentThread());
             start.countDown();
             assertTrue(release.await(5, TimeUnit.SECONDS));
             return new PixelImage(104, 60, new int[6240]);
         });
-        when(store.screenshot(eq(SECOND), any())).thenReturn(current);
+        when(market.screenshot(eq(SECOND), any())).thenReturn(current);
         try (var screen = screen(entry("A", State.AVAILABLE, FIRST), entry("B", State.AVAILABLE, SECOND))) {
-            assertNull(screen.cover(store));
+            assertNull(screen.cover(market));
             assertTrue(start.await(5, TimeUnit.SECONDS));
             screen.update(MenuInput.NEUTRAL, false, 0, 1, false, false);
-            assertNull(screen.cover(store));
+            assertNull(screen.cover(market));
             release.countDown();
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-            while (screen.cover(store) == null && System.nanoTime() < deadline) Thread.sleep(5);
-            assertSame(current, screen.cover(store));
-            verify(store).screenshot(eq(SECOND), any());
+            while (screen.cover(market) == null && System.nanoTime() < deadline) Thread.sleep(5);
+            assertSame(current, screen.cover(market));
+            verify(market).screenshot(eq(SECOND), any());
         } finally {
             release.countDown();
+        }
+    }
+
+    @Test void theGamesFoundAreOneLabelInEveryLanguage() {
+        var snapshot = new Snapshot(List.of(), false, false);
+        try {
+            for (var language : UiMessages.languages()) {
+                UiMessages.selectLanguage(language.tag());
+                for (int installed : List.of(3, 24)) {
+                    for (var games : List.of(Map.of("s3k", true), Map.of("scd", true), Map.of("s1", true, "s2", true, "s3k", false),
+                            Map.of("s1", true, "s2", true, "s3k", true, "scd", true))) {
+                        String label = ModShelfScreen.header(snapshot, games, installed, false).found();
+                        for (var game : games.entrySet())
+                            assertEquals(game.getValue(), label.contains(com.openggf.game.MenuChrome.gameBadgeText(game.getKey())), label);
+                        assertEquals(label, DiscoverShelfView.fitting(installed, List.of(label, "")), language.tag() + " splits " + label);
+                    }
+                }
+            }
+        } finally {
+            UiMessages.selectLanguage("en");
         }
     }
 }

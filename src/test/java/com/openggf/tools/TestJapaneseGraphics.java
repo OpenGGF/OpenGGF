@@ -1,11 +1,13 @@
 package com.openggf.tools;
 
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.graphics.PaletteUploadPresentation;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.level.Pattern;
 import com.openggf.tests.RomTestUtils;
@@ -13,13 +15,55 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.util.PatternDecompressor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Exercise the real level and special-stage draw paths with both graphic selections. */
 class TestJapaneseGraphics {
+    @ParameterizedTest
+    @ValueSource(strings = {"s2", "s3k"})
+    @RequiresRom(SonicGame.SONIC_1)
+    void sonic1UsesTheDonorsFaceAndRegionalNameForTails(String source) throws Exception {
+        var donor = source.equals("s2") ? RomTestUtils.ensureSonic2RomAvailable()
+                : RomTestUtils.ensureSonic3kRomAvailable();
+        assumeTrue(donor != null, "Tails donor cartridge");
+        var settings = new GameplayCaptureSession.Settings(320, "tails", "", source, donor.toPath(), null, null);
+        for (boolean japanese : new boolean[]{false, true}) {
+            try (var session = new GameplayCaptureSession(settings)) {
+                GameServices.configuration().setSessionOverride(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS, japanese);
+                GameServices.configuration().setSessionOverride(SonicConfiguration.TRACE_SHOW_GAME_HUD, true);
+                session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), 0, 0, settings);
+                for (int frame = 0; frame < 120; frame++) session.step(null);
+                var picture = session.render();
+                var art = CrossGameFeatureInternalAccess.mainArt();
+                var expected = CrossGameFeatureInternalAccess.loadLifeArt(art, "tails");
+                var hud = GameServices.module().getObjectArtProvider().getHudStaticArt();
+                int line = art.getDonorRenderContext().getEffectivePaletteLine(0);
+                var colours = PaletteUploadPresentation.copyDisplayedPaletteArgb(GameServices.graphics(), line);
+                for (int y = 0; y < 16; y++) {
+                    for (int x = 0; x < 16; x++) {
+                        int pixel = expected[x / 8 * 2 + y / 8].getPixel(x % 8, y % 8);
+                        assertEquals(colours[pixel], picture.argb(16 + x, 200 + y), "donor face");
+                    }
+                }
+                // S1 recolours the donor's glyphs. Compare their shape independently of the palette.
+                int start = hud.livesFrame().pieces().getLast().tileIndex();
+                for (int tile = 0; tile < 8; tile += 2) {
+                    for (int pixel = 0; pixel < 64; pixel++) {
+                        int from = expected[4 + tile].getPixel(pixel % 8, pixel / 8);
+                        int to = hud.patterns()[start + tile].getPixel(pixel % 8, pixel / 8);
+                        assertEquals(from == 0, to == 0, "name glyph");
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     @RequiresRom(SonicGame.SONIC_2)
     void sonic2UsesTheSelectedLifeBankAndKeepsTheSamePlayer() throws Exception {

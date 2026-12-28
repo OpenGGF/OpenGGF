@@ -124,9 +124,6 @@ public final class Sonic3kLevelSelectConstants {
             "SOUND TEST  *"
     };
 
-    /** Number of zones in the left column */
-    public static final int LEFT_COLUMN_ZONE_COUNT = 9;
-
     /** Native save-card indices, in save progression order rather than zone-ID order. */
     public static final int[] ICON_TABLE = {
             0, 0, 1, 1, 2, 2, 3, 3, 7, 7, 4, 4, 5, 5, 6, 6, 8, 8,

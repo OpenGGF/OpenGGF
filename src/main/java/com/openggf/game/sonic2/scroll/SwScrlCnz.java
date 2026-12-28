@@ -1,5 +1,7 @@
 package com.openggf.game.sonic2.scroll;
 
+import com.openggf.game.GameServices;
+import com.openggf.game.session.EngineTiming;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
 import com.openggf.level.scroll.ScrollProjectionContext;
 import com.openggf.level.scroll.ScrollProjectionPhase;
@@ -47,7 +49,15 @@ public class SwScrlCnz extends AbstractZoneScrollHandler implements ScrollProjec
 
     private final ScrollEffectComposer composer = new ScrollEffectComposer();
 
+    private final boolean projectsEntry;
+    private int sampledFrame;
+
     public SwScrlCnz(ParallaxTables tables) {
+        this(tables, false);
+    }
+
+    SwScrlCnz(ParallaxTables tables, boolean projectsEntry) {
+        this.projectsEntry = projectsEntry;
         this.tables = tables;
         // Load row heights from tables if available
         loadRowHeights();
@@ -75,7 +85,10 @@ public class SwScrlCnz extends AbstractZoneScrollHandler implements ScrollProjec
         resetScrollTracking();
         composer.reset();
 
-        compose(composer, scrollValues, rowHeights, cameraX, cameraY, frameCounter,
+        // SwScrl_CNZ (s2.asm:17038) samples the VInt clock before drawing the ripple.
+        sampledFrame = !projectsEntry && GameServices.hasRuntime()
+                ? (int) EngineTiming.vIntRunCounter().value() : frameCounter;
+        compose(composer, scrollValues, rowHeights, cameraX, cameraY, sampledFrame,
                 tables == null ? null : tables::getRippleSigned);
 
         composer.copyPackedScrollWordsTo(horizScrollBuf);
@@ -296,11 +309,12 @@ public class SwScrlCnz extends AbstractZoneScrollHandler implements ScrollProjec
 
     @Override
     public ScrollProjectionPhase captureProjection(ScrollProjectionContext context) {
+        int phase = projectsEntry ? context.frameCounter() : sampledFrame;
         int[] heights = rowHeights.clone();
         var ripple = Sonic2ProjectionOutput.captureRipple(tables);
         return view -> {
             var output = new ScrollEffectComposer(view.height());
-            compose(output, new short[10], heights, view.cameraX(), view.cameraY(), context.frameCounter(), ripple);
+            compose(output, new short[10], heights, view.cameraX(), view.cameraY(), phase, ripple);
             return Sonic2ProjectionOutput.finish(context, view, output);
         };
     }

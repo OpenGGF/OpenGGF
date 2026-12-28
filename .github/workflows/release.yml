@@ -313,6 +313,7 @@ jobs:
           cat target/classes/version.properties
           grep -Eq '^app\.commit=[0-9a-f]{9}' target/classes/version.properties
           grep -Eq '^app\.dirty=false' target/classes/version.properties
+          [[ "$GITHUB_REF" != refs/heads/master ]] || grep -Eq '^app\.marketTest=false' target/classes/version.properties
 
       - name: Build native image
         shell: bash
@@ -336,6 +337,17 @@ jobs:
           "$engine" --check-engine time-attack
           "$engine" "-Dggfmod.dev.modDir=$GITHUB_WORKSPACE/target/native-mods/bootstrap-control-classes" --check-engine native-bootstrap-control
           "$engine" --check-master-discovery multi.openggf.com
+
+      # Gives up by itself after 50 seconds, and tries twice. On a Mac a failure is only
+      # a warning, so it never costs the release its Mac package.
+      - name: Get, run and remove a mod from the marketplace
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          [[ "$(python tools/modding/marketplace/settings.py)" == *'"open": true'* ]] || exit 0
+          engine="target/OpenGGF${{ matrix.platform == 'windows' && '.exe' || '' }}"
+          "$engine" --check-marketplace || { sleep 10; "$engine" --check-marketplace; } ||
+            { [[ "${{ matrix.platform }}" == macos ]] && echo "::warning ::The Mac game could not get, run and remove a mod"; }
 
       - name: Package (Windows)
         if: matrix.platform == 'windows'
@@ -618,7 +630,7 @@ jobs:
       - name: Build universal JVM jar
         if: matrix.edition == 'standard'
         shell: bash
-        run: mvn -Dmse=off verify -Puniversal-jar -DskipTests -B -Dopenggf.multiplayer.channel=master
+        run: mvn -Dmse=off verify -Puniversal-jar -Dmaven.test.skip=true -B -Dopenggf.multiplayer.channel=master
 
       - name: Assemble creator kit for a published API
         id: creator-kit
@@ -638,10 +650,31 @@ jobs:
           path: target/OpenGGF-creator-kit.zip
           if-no-files-found: error
 
+      # Empty marketplace settings make no file, and the release check then stops the release.
+      - name: Collect the marketplace's mods for players without a connection
+        id: offline-mods
+        if: matrix.edition == 'standard'
+        shell: bash
+        run: |
+          settings=$(python tools/modding/marketplace/settings.py)
+          if [[ "$settings" == *'"open": true'* ]]; then
+            python -m pip install cryptography==50.0.2
+            python tools/modding/marketplace/offline.py --output target/OpenGGF-mods.zip
+            echo 'made=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload the marketplace's mods
+        if: steps.offline-mods.outputs.made == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: openggf-offline-mods
+          path: target/OpenGGF-mods.zip
+          if-no-files-found: error
+
       - name: Build universal JVM jar with all first-party mods
         if: matrix.edition == 'all-mods'
         shell: bash
-        run: mvn -Dmse=off verify -Puniversal-jar,all-builtin-mods -DskipTests -B -Dopenggf.multiplayer.channel=master
+        run: mvn -Dmse=off verify -Puniversal-jar,all-builtin-mods -Dmaven.test.skip=true -B -Dopenggf.multiplayer.channel=master
 
       # Official rooms admit only a release that records one unchanged commit.
       - name: Check the recorded build identity
@@ -650,6 +683,7 @@ jobs:
           cat target/classes/version.properties
           grep -Eq '^app\.commit=[0-9a-f]{9}' target/classes/version.properties
           grep -Eq '^app\.dirty=false' target/classes/version.properties
+          [[ "$GITHUB_REF" != refs/heads/master ]] || grep -Eq '^app\.marketTest=false' target/classes/version.properties
 
       - name: Smoke validate universal JVM jar
         shell: bash
@@ -850,6 +884,14 @@ jobs:
           name: openggf-universal-jar-all-mods
           path: artifacts/openggf-universal-jar-all-mods
 
+      # The check below stops a release without this file.
+      - name: Download the marketplace's mods
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: openggf-offline-mods
+          path: artifacts/openggf-offline-mods
+
       - name: Determine whether the release carries a published Mod API
         id: mod-api
         shell: bash
@@ -867,6 +909,11 @@ jobs:
 
       - name: Display artifacts
         run: ls -R artifacts
+
+      # From the runner's own distribution: this job can publish, so it takes nothing from PyPI.
+      - name: Install the signature check for the marketplace's mods
+        if: hashFiles('artifacts/openggf-offline-mods/OpenGGF-mods.zip') != ''
+        run: sudo apt-get update && sudo apt-get install --yes python3-cryptography
 
       - name: Validate and select release files
         id: files

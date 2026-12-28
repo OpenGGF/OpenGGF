@@ -639,7 +639,8 @@ public final class EngineSettingsScreen {
         if (restartPending(key)) {
             return new Timing(UiMessages.text("settings.screen.needs_a_restart_close_and_reopen_openggf"), MenuChrome.AMBER);
         }
-        if (key == SonicConfiguration.AUDIO_HUB_MUSIC_ENABLED || key == SonicConfiguration.AUDIO_HUB_MUSIC_VOLUME)
+        if (key == SonicConfiguration.AUDIO_HUB_MUSIC_ENABLED || key == SonicConfiguration.AUDIO_HUB_MUSIC_VOLUME
+                || key == SonicConfiguration.DISPLAY_HUB_SCREENSAVER)
             return new Timing(UiMessages.text("settings.screen.applies_to_the_hub_as_soon_as_you_save"), MenuChrome.CYAN);
         if (!inEffect(key)) return new Timing(EngineSettingLabels.notInEffect(key,
                 draft.text(EngineSettingLabels.parent(key))), MenuChrome.MUTED);

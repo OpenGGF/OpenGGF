@@ -1,5 +1,7 @@
 package com.openggf.game.save;
 
+import com.openggf.game.internal.PartialSaveFields;
+
 import com.openggf.serialization.EngineMappers;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -80,16 +82,21 @@ public final class SaveManager {
 
     void writeSnapshot(String game, int slot, Map<String, Object> payload,
                        Set<String> partialFields, boolean async) throws IOException {
+        writeSnapshot(game, slot, payload, PartialSaveFields.Update.only(partialFields), async);
+    }
+
+    void writeSnapshot(String game, int slot, Map<String, Object> payload,
+                       PartialSaveFields.Update update, boolean async) throws IOException {
         Path file = slotPath(game, slot);
         SlotWrite write;
-        if (partialFields.isEmpty()) {
+        if (update.fields().isEmpty()) {
             byte[] envelope = encodeEnvelope(game, slot, payload);
             write = () -> writeAtomically(file, envelope);
         } else {
             // Freeze gameplay now. Read and replace on the same writer turn so an earlier
             // queued save is visible and a delete or another write cannot interleave.
             var captured = RuntimeSaveFields.freeze(payload);
-            var fields = Set.copyOf(partialFields);
+            var fields = update.fields();
             if (!captured.keySet().containsAll(fields)) {
                 throw new IOException("Missing partial save fields for " + file);
             }
@@ -105,6 +112,10 @@ public final class SaveManager {
                 for (var entry : previous.entrySet()) {
                     if (!(entry.getKey() instanceof String key)) throw new IOException("Invalid key in " + file);
                     merged.put(key, entry.getValue());
+                }
+                if (!update.usePartial().test(merged)) {
+                    writeAtomically(file, encodeEnvelope(game, slot, captured));
+                    return;
                 }
                 captured.forEach((field, value) -> {
                     if (fields.contains(field)) merged.put(field, value);

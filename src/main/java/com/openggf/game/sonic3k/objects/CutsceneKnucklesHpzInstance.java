@@ -123,7 +123,6 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     static final int SET_TIRED = 4;
 
     /** {@code $34(a0)} callback labels. */
-    private static final int CB_NONE = 0;
     private static final int CB_63EBE = 1;
     private static final int CB_6401C = 2;
     private static final int CB_643A4 = 3;

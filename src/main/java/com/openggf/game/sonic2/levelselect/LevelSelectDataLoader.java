@@ -377,9 +377,6 @@ public class LevelSelectDataLoader {
         return iconMappingsWidth;
     }
 
-    public int getIconMappingsHeight() {
-        return iconMappingsHeight;
-    }
 
     /**
      * Gets the palette for a specific icon index.
@@ -402,33 +399,7 @@ public class LevelSelectDataLoader {
         return null;
     }
 
-    /**
-     * Gets the combined pattern array.
-     */
-    public Pattern[] getCombinedPatterns() {
-        return combinedPatterns;
-    }
 
-    /**
-     * Gets the level select pics patterns (zone preview icons).
-     */
-    public Pattern[] getLevelSelectPicsPatterns() {
-        return levelSelectPicsPatterns;
-    }
-
-    /**
-     * Gets the pattern offset for level select pics.
-     */
-    public int getLevelSelectPicsOffset() {
-        return LEVEL_SELECT_PICS_OFFSET;
-    }
-
-    /**
-     * Gets the font patterns.
-     */
-    public Pattern[] getFontPatterns() {
-        return fontPatterns;
-    }
 
     /**
      * Gets the pattern offset for font.

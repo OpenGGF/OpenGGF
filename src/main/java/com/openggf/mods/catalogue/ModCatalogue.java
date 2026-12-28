@@ -46,6 +46,8 @@ public record ModCatalogue(int formatVersion, long revision, String expires,
     public static final int OFFICIAL_FORMAT = 3;
     public static final int MAX_BYTES = 2 * 1024 * 1024;
     public static final int MAX_RELEASES = 512;
+    /** The largest file Import takes: every official mod in one ZIP. */
+    public static final long MAX_DOWNLOAD_BYTES = 256L * 1024 * 1024;
     public static final long MAX_PACKAGE_BYTES = 32L * 1024 * 1024;
     private static final Pattern HASH = Pattern.compile("[0-9a-f]{64}");
     private static final ObjectMapper JSON = mapper();

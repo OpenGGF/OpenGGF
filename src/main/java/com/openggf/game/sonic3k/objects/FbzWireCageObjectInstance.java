@@ -286,7 +286,6 @@ public final class FbzWireCageObjectInstance extends AbstractObjectInstance impl
         return ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED;
     }
     boolean heldByParticipant(int index) { return participants.flag(index,2); }
-    int angleForParticipant(int index) { return participants.get(index,0)&0xFF; }
     static int verticalPlayerFrame(int index) { return VERTICAL_FRAMES[Math.floorMod(index, VERTICAL_FRAMES.length)]; }
     @Override public int romObjectCodePointerHighWord() { return 0x0003; }
     @Override public void appendRenderCommands(List<GLCommand> commands) { }

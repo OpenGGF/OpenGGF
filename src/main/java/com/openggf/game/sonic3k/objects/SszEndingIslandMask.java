@@ -70,7 +70,6 @@ public final class SszEndingIslandMask extends AbstractObjectInstance implements
     @Override public boolean isHighPriority() { return false; }
     @Override public int getPriorityBucket() { return 7; } // priority=$380
     @Override public int getOnScreenHalfHeight() { return 0x40; }
-    int screenYForTest() { return screenY; }
 
     @Override public void appendRenderCommands(List<GLCommand> commands) {
         if (isDestroyed()) return;

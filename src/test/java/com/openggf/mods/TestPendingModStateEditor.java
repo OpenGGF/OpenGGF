@@ -169,6 +169,125 @@ class TestPendingModStateEditor {
         assertTrue(disabled.trustsSha256(descriptor.sha256()));
     }
 
+    /** Every mod starts out listed as off, so an untouched one must not turn off what another window turned on. */
+    @Test
+    void anotherWindowsChoiceForAModNeverSavedBeforeIsKept() {
+        Path root = temp.toAbsolutePath().normalize();
+        var scanned = List.of(descriptor("one"), descriptor("two"));
+        var first = new ModStateStore(root);
+        var second = new ModStateStore(root);
+        var a = new PendingModStateEditor(first.load().state(), scanned, first);
+        var b = new PendingModStateEditor(second.load().state(), scanned, second);
+        a.enable("one");
+        assertInstanceOf(ModStateSaveResult.Saved.class, a.save());
+        b.enable("two");
+        assertInstanceOf(ModStateSaveResult.Saved.class, b.save());
+        assertEquals(java.util.Set.of("one", "two"), new ModStateStore(root).load().state().entries().stream()
+                .filter(ModState.Entry::enabled).map(ModState.Entry::id).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    /** Audio failures save through the same editor without reloading it, so its second save must be up to date. */
+    @Test
+    void trustRemovedInAnotherWindowDoesNotReturnWithALaterSave() {
+        Path root = temp.toAbsolutePath().normalize();
+        ModDescriptor code = codeDescriptor("code", "a".repeat(64));
+        List<ModCatalogEntry> scanned = List.of(code, descriptor("second"));
+        var start = new ModState(1, List.of(new ModState.Entry("code", true, 0, true, code.sha256()),
+                new ModState.Entry("second", false, 1)));
+        for (boolean cleared : List.of(false, true)) {
+            assertInstanceOf(ModStateSaveResult.Saved.class, new ModStateStore(root).save(start));
+            var first = new ModStateStore(root);
+            var second = new ModStateStore(root);
+            first.load();
+            var editor = new PendingModStateEditor(second.load().state(), scanned, second);
+            assertInstanceOf(ModStateSaveResult.Saved.class, first.save(cleared ? ModState.EMPTY
+                    : new ModState(1, List.of(start.entries().getFirst().withoutTrust(), start.entries().getLast()))));
+            editor.enable("second");
+            assertInstanceOf(ModStateSaveResult.Saved.class, editor.save());
+            assertEquals(java.util.Set.of(), editor.pendingState().trustedCodeOwners(scanned));
+            assertInstanceOf(ModStateSaveResult.Saved.class,
+                    ModAudioPreparer.FailureStateSink.pending(editor).disableAndSave(java.util.Set.of("second")));
+            assertEquals(java.util.Set.of(), new ModStateStore(root).load().state().trustedCodeOwners(scanned));
+        }
+    }
+
+    /** Opening the manager scans the mods which are off. It must not bring back what the file no longer has. */
+    @Test
+    void trustRemovedForAnAbsentModDoesNotReturnWhenTheManagerOpens() {
+        Path root = temp.toAbsolutePath().normalize();
+        ModDescriptor absent = codeDescriptor("absent", "a".repeat(64));
+        ModDescriptor off = codeDescriptor("off", "b".repeat(64));
+        ModDescriptor added = codeDescriptor("added", "c".repeat(64));
+        var start = new ModState(1, List.of(new ModState.Entry("absent", true, 0, true, absent.sha256()),
+                new ModState.Entry("off", true, 1, true, off.sha256())));
+        assertInstanceOf(ModStateSaveResult.Saved.class, new ModStateStore(root).save(start));
+        var first = new ModStateStore(root);
+        var second = new ModStateStore(root);
+        first.load();
+        ModState boot = second.load().state();
+        var editor = new PendingModStateEditor(boot, List.of(descriptor("music"), descriptor("other")), second);
+        assertInstanceOf(ModStateSaveResult.Saved.class, first.save(ModState.EMPTY));
+        assertInstanceOf(ModStateSaveResult.Saved.class,
+                ModAudioPreparer.FailureStateSink.pending(editor).disableAndSave(java.util.Set.of("music")));
+
+        List<ModCatalogEntry> all = List.of(descriptor("music"), descriptor("other"), off, added);
+        editor.absorbDeferred(new ModState(1, List.of(start.entries().getFirst(), start.entries().getLast(),
+                new ModState.Entry("added", true, 2, true, added.sha256()))), all, Map.of("added", added.sha256()));
+        assertEquals(List.of("music", "other", "off", "added"),
+                editor.pendingState().entries().stream().map(ModState.Entry::id).toList());
+        assertFalse(editor.dirty());
+        editor.enable("other");
+        assertInstanceOf(ModStateSaveResult.Saved.class, editor.save());
+        assertEquals(List.of(new ModState.Entry("music", false, 0), new ModState.Entry("other", true, 1),
+                        new ModState.Entry("off", false, 2), new ModState.Entry("added", true, 3)),
+                new ModStateStore(root).load().state().entries(), "a new mod's default is kept, an old record is not");
+    }
+
+    @Test
+    void aLaterSaveKeepsWhatTheOtherWindowTurnedOff() {
+        Path root = temp.toAbsolutePath().normalize();
+        var scanned = List.of(descriptor("first"), descriptor("second"));
+        assertInstanceOf(ModStateSaveResult.Saved.class, new ModStateStore(root).save(new ModState(1, List.of(
+                new ModState.Entry("first", true, 0), new ModState.Entry("second", false, 1)))));
+        var one = new ModStateStore(root);
+        var two = new ModStateStore(root);
+        var a = new PendingModStateEditor(one.load().state(), scanned, one);
+        var b = new PendingModStateEditor(two.load().state(), scanned, two);
+        a.disable("first");
+        assertInstanceOf(ModStateSaveResult.Saved.class, a.save());
+        b.enable("second");
+        assertInstanceOf(ModStateSaveResult.Saved.class, b.save());
+        assertFalse(b.pendingState().entries().getFirst().enabled(), "the editor shows what is saved");
+        assertFalse(b.dirty());
+        assertTrue(b.restartRequired());
+        b.disable("second");
+        assertInstanceOf(ModStateSaveResult.Saved.class, b.save());
+        assertTrue(new ModStateStore(root).load().state().entries().stream().noneMatch(ModState.Entry::enabled));
+    }
+
+    /** Trust which comes with the game is still shown after a save, and still never written. */
+    @Test
+    void bundledTrustSurvivesASaveAndAModTheOtherWindowAddedIsMergedOnce() {
+        Path root = temp.toAbsolutePath().normalize();
+        ModDescriptor bundled = codeDescriptor("bundled", "a".repeat(64));
+        var late = descriptor("late");
+        var one = new ModStateStore(root);
+        var two = new ModStateStore(root);
+        one.load();
+        two.load();
+        var editor = new PendingModStateEditor(new ModState(1, List.of(
+                new ModState.Entry("bundled", true, 0, true, bundled.sha256()))), List.of(bundled), two,
+                Map.of("bundled", bundled.sha256()), java.util.Set.of("late"));
+        assertInstanceOf(ModStateSaveResult.Saved.class, one.save(new ModState(1, List.of(
+                new ModState.Entry("late", true, 0)))));
+        assertInstanceOf(ModStateSaveResult.Saved.class, editor.save());
+        assertEquals(java.util.Set.of("bundled"), editor.pendingState().trustedCodeOwners(List.of(bundled)));
+        editor.absorbDeferred(ModState.EMPTY, List.of(bundled, late), Map.of());
+        assertInstanceOf(ModStateSaveResult.Saved.class, editor.save());
+        assertEquals(List.of(new ModState.Entry("late", true, 0), new ModState.Entry("bundled", true, 1)),
+                new ModStateStore(root).load().state().entries());
+    }
+
     @Test
     void discardRestoresLatestSuccessfulSaveAndRetainsRestartRequirement() {
         var editor = new PendingModStateEditor(ModState.EMPTY, List.of(descriptor("known")),

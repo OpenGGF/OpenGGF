@@ -811,6 +811,16 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     }
 
     @Override
+    public void onNewGameFromTitle(com.openggf.game.GameStateManager gameState) {
+        // A startup scene can abandon an act mid-load and reuse the same gameplay
+        // context. Level clears both Kos queues before the new title can submit
+        // its art (loc_5FC4, sonic3k.asm:7543-7547).
+        if (GameServices.runtimeArtCoordinatorOrNull() instanceof S3kRuntimeArtCoordinator art) {
+            art.clearForNewGame();
+        }
+    }
+
+    @Override
     public void onLevelLoad() {
         // Reset oscillation values used by moving platforms, etc.
         OscillationManager.reset();

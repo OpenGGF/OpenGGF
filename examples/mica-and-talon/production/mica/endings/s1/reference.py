@@ -6,7 +6,7 @@ Never writes native/reference pixels under the art tree.
 import importlib.util,json,re
 from pathlib import Path
 from PIL import Image,ImageDraw
-ROOT=Path(__file__).resolve().parents[6];ART=ROOT/'examples/mica-and-talon/art/mica'
+ROOT=Path(__file__).resolve().parents[6];ART=Path(__file__).resolve().parents[2]
 def load(p,n):
  s=importlib.util.spec_from_file_location(n,p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
 b=load(ART/'wave3/build.py','b')

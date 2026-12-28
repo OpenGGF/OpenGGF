@@ -286,16 +286,4 @@ public record TraceFrame(
         }
         return base;
     }
-
-    /**
-     * Parse a hex string as a signed 16-bit value.
-     * Handles both positive ("0380") and negative ("FC00" -> -1024) values.
-     */
-    private static short parseSignedShortHex(String hex) {
-        int value = Integer.parseInt(hex, 16);
-        if (value > 0x7FFF) {
-            value -= 0x10000;
-        }
-        return (short) value;
-    }
 }

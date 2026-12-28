@@ -100,6 +100,8 @@ public class GraphicsManager {
 	private boolean spriteMaskRequested = false;
 	private SpriteSatMaskPostProcessor.LogicalViewport spriteSatViewport;
     private java.util.function.BooleanSupplier spriteScanlineLimitSource = () -> true;
+    /** Current submissions belong to a partner the original game never had. */
+    boolean submittingExtraPartner;
 	private List<SpriteSatEntry> spriteSatFragments;
     private final ArrayList<SpriteSatEntry> spriteSatFragmentScratch = new ArrayList<>();
     private boolean submittingNativeSpriteOwnership;
@@ -2349,10 +2351,35 @@ public class GraphicsManager {
                 java.util.Objects.requireNonNull(spritePresentationSubject, "presentation subject"),
                 null, getCurrentSpriteTileOcclusionPaletteMask(), currentSpritePixelOperation,
                 ghostRenderEffectActive ? new SpriteSatEntry.Ghost(ghostRenderAlpha, ghostRenderPreservesColour) : null,
-                spriteMotionOwner);
+                spriteMotionOwner, submittingExtraPartner);
         if (entry.pixelOperation() == SpriteSatEntry.PixelOperation.SHADOW_15) validateShadowEntry(entry);
 		(spriteSatFragments == null ? spriteSatEntries : spriteSatFragments).add(entry);
 	}
+
+    /** Position in the open sprite table before one display object submits its pieces; -1 without limits. */
+    int spriteSatObjectStart() {
+        return spriteSatCollectionActive && spriteSatFragments == null && spriteScanlineLimitSource.getAsBoolean()
+                ? spriteSatEntries.size() : -1;
+    }
+
+    /**
+     * Drops the pieces submitted since {@code start} when none of them reaches the raster.
+     * The ROM skips an off-screen object before it takes one of the 80 table places or any line
+     * budget: BuildSprites (s2.asm:30523-30629) and Render_Sprites (sonic3k.asm:36358-36428).
+     * An object with any piece on screen keeps its off-screen pieces, which do use both. A sprite
+     * mask acts on whole lines wherever its marker stands, so its object is always kept.
+     */
+    void dropOffscreenSpriteSatObject(int start) {
+        if (start < 0 || !spriteSatCollectionActive || spriteSatFragments != null) return;
+        int left = spriteSatViewport.x(), right = left + spriteSatViewport.width();
+        int top = spriteSatViewport.y(), bottom = top + spriteSatViewport.height();
+        for (int i = start, end = spriteSatEntries.size(); i < end; i++) {
+            SpritePiece piece = spriteSatEntries.get(i).piece();
+            if (piece.endXExclusive() > left && piece.x() < right && piece.endYExclusive() > top && piece.y() < bottom
+                    || SpriteSatMaskPostProcessor.isMaskMarkerPiece(piece)) return;
+        }
+        for (int i = spriteSatEntries.size() - 1; i >= start; i--) spriteSatEntries.remove(i);
+    }
 
     /**
      * Admit native geometry once while retaining scattered resident art as immutable

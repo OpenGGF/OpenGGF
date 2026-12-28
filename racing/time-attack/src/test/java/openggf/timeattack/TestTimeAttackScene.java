@@ -298,6 +298,27 @@ class TestTimeAttackScene {
     }
 
     @Test
+    void simultaneousPoolChangeAndConfirmUseTheNewLapRow() {
+        open(List.of("s3k"));
+        scene.settings().putVotePool("s3k", null, new VotePool("Acts", List.of("0:0", "1:0", "2:0")));
+        scene.settings().setVotePoolChoice("s3k", "Acts");
+        chooseMode(1);
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN);
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT); // Competition
+        for (int i = 0; i < 5; i++) tap(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN); // Pool, without Laps
+
+        // Returning to the default pool inserts Laps. Confirm now advances from Start in to Pool.
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        tap(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER);
+        input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+        idle();
+        assertEquals("", scene.settings().votePoolChoice("s3k"));
+        var canvas = new openggf.timeattack.ui.RecordingSceneCanvas(400);
+        scene.draw(null, canvas);
+        assertTrue(canvas.shows("Edit pools"), "Pool has focus, and the editor has not opened");
+    }
+
+    @Test
     void multiplayerWithoutAFingerprintExplainsTheMissingRom() {
         open(List.of("s2"));
         chooseMode(1); // HOST LAN

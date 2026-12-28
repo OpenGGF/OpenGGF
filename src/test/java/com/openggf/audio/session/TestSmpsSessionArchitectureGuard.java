@@ -2,7 +2,6 @@ package com.openggf.audio.session;
 
 import com.openggf.audio.driver.SmpsDriver;
 import com.openggf.audio.AudioStream;
-import com.openggf.audio.presentation.PcmPresentationVoice;
 import com.openggf.audio.rewind.SmpsDriverSnapshot;
 import com.openggf.audio.smps.SmpsSequencer;
 import com.openggf.audio.synth.Synthesizer;
@@ -10,8 +9,6 @@ import com.openggf.audio.synth.VirtualSynthesizer;
 import com.openggf.tests.SharedArchUnitClasses;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
-import com.tngtech.archunit.core.importer.ClassFileImporter;
-import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 

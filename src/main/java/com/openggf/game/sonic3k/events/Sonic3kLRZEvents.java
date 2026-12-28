@@ -9,7 +9,6 @@ import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.resources.S3kKosRamDestinations;
 import com.openggf.game.sonic3k.resources.S3kKosTransitionPreflight;
 import com.openggf.game.timing.HardwareWorkKind;
-import com.openggf.sprites.NativePositionOps;
 import com.openggf.level.LevelReloadPreparationAccess;
 import com.openggf.level.LevelContinuationCarry;
 import java.io.IOException;

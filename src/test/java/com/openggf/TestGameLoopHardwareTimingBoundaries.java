@@ -12,7 +12,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -86,12 +85,5 @@ class TestGameLoopHardwareTimingBoundaries {
                 "TITLE_CARD_SCAN",
                 "POST_OBJECTS",
                 "PRE_MAIN_LOOP"), events);
-    }
-
-    private static void setField(Object target, String name, Object value)
-            throws ReflectiveOperationException {
-        Field field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
-        field.set(target, value);
     }
 }

@@ -64,6 +64,10 @@ class TestBuildToolingGuard {
             "src/main/java/com/openggf/trace/TraceReplayBootstrap.java - && \"s3k_bonus_stage\".equals(metadata.traceProfile());");
 
     private static final Set<String> REVIEWED_S3K_STATIC_SESSION_STATE = Set.of(
+            // Both handlers retain the last tick's participants in mutable static lists.
+            // Existing session state missed by the old initializer-call filter.
+            "src/main/java/com/openggf/game/sonic3k/features/HCZWaterSkimHandler.java - private static List<PlayableEntity> lastParticipants = List.of();",
+            "src/main/java/com/openggf/game/sonic3k/features/HCZWaterTunnelHandler.java - private static List<PlayableEntity> lastParticipants = List.of();",
             "src/main/java/com/openggf/game/sonic3k/events/S3kSeamlessMutationExecutor.java - private static volatile AizFireTerrainData cachedAizFireTerrain;",
             "src/main/java/com/openggf/game/sonic3k/events/Sonic3kAIZEvents.java - private static volatile PendingFireSequence pendingFireSequence;",
             "src/main/java/com/openggf/game/sonic3k/features/HCZWaterSkimHandler.java - private static boolean slotRetired;",
@@ -183,6 +187,39 @@ class TestBuildToolingGuard {
                 "release.yml must trigger pushes only on master");
         assertTrue(release.contains("github.event_name == 'push'"),
                 "release publication must stay gated to master push events");
+    }
+
+    @Test
+    void testSourcesHaveOutputsWhereMavenChecksForChanges() throws Exception {
+        // One missing source-relative class makes the compiler plugin consider the
+        // entire module stale, even on a second test-compile with no edits.
+        Document pom = parsePom("pom.xml");
+        List<String> roots = new ArrayList<>(List.of(property(pom, "testSourceDirectory")));
+        NodeList executions = pom.getElementsByTagName("execution");
+        for (int i = 0; i < executions.getLength(); i++) {
+            Element execution = (Element) executions.item(i);
+            if (textValues(execution, "goal").contains("add-test-source")) {
+                roots.addAll(textValues(execution, "source"));
+            }
+        }
+
+        Path classes = TestSessionOutputPaths.compiledTestClasses();
+        List<Path> missing = new ArrayList<>();
+        for (String source : roots) {
+            Path root = Path.of(source);
+            try (var paths = Files.walk(root)) {
+                paths.filter(path -> path.toString().endsWith(".java"))
+                        .filter(path -> !path.endsWith("package-info.java"))
+                        .filter(path -> {
+                            String name = root.relativize(path).toString();
+                            String output = name.substring(0, name.length() - ".java".length()) + ".class";
+                            return !Files.isRegularFile(classes.resolve(output));
+                        })
+                        .forEach(missing::add);
+            }
+        }
+        assertEquals(List.of(), missing.stream().sorted().toList(),
+                "Match the source directory and filename to the declared package and top-level class");
     }
 
     @Test
@@ -548,6 +585,13 @@ class TestBuildToolingGuard {
         return signals;
     }
 
+    @Test
+    void initializerCallDoesNotMakeAFieldAMethod() {
+        String field = "private static List<Player> participants = List.of();";
+        assertEquals(List.of("Sample.java - " + field), s3kStaticSessionStateSignals(
+                "Sample.java", field + "\nprivate static int size() { return 0; }"));
+    }
+
     private static List<String> s3kStaticSessionStateSignals(String relative, String source) {
         String normalizedRelative = relative.replace('\\', '/');
         if (normalizedRelative.contains("/constants/")
@@ -561,7 +605,7 @@ class TestBuildToolingGuard {
             String line = rawLine.strip();
             String lower = line.toLowerCase();
             if (line.isEmpty() || !lower.contains("private static")
-                    || lower.contains(" final ") || lower.contains(" class ") || line.contains("(")) {
+                    || lower.contains(" final ") || lower.contains(" class ") || line.split("=", 2)[0].contains("(")) {
                 continue;
             }
             signals.add(normalizedRelative + " - " + line.replaceAll("\\s+", " "));

@@ -38,6 +38,15 @@ public final class Bk2SystemActions {
     }
 
     static List<Bk2SystemAction> parse(String logKey, List<Bk2FrameInput> frames) {
+        Decoder decoder = decoder(logKey);
+        List<Bk2SystemAction> actions = new ArrayList<>(frames.size());
+        for (Bk2FrameInput frame : frames) {
+            actions.add(decoder.read(frame.frameIndex(), frame.rawLine()));
+        }
+        return List.copyOf(actions);
+    }
+
+    static Decoder decoder(String logKey) {
         List<String> keys = fields(logKey);
         List<List<String>> groups = new ArrayList<>();
         List<String> group = null;
@@ -69,20 +78,27 @@ public final class Bk2SystemActions {
                 if (action != Bk2SystemAction.NONE) bindings.add(new Binding(field, ch, action));
             }
         }
-        List<Bk2SystemAction> actions = new ArrayList<>(frames.size());
-        for (Bk2FrameInput frame : frames) {
+        return new Decoder(groups.size(), bindings);
+    }
+
+    record Decoder(int fieldCount, List<Binding> bindings) {
+        boolean hasBindings() {
+            return !bindings.isEmpty();
+        }
+
+        Bk2SystemAction read(int index, String rawLine) {
             Bk2SystemAction action = Bk2SystemAction.NONE;
-            if (!bindings.isEmpty()) {
-                List<String> row = fields(Objects.requireNonNull(frame.rawLine(), "system-action row"));
+            if (hasBindings()) {
+                List<String> row = fields(Objects.requireNonNull(rawLine, "system-action row"));
                 if (!row.isEmpty() && row.getFirst().isEmpty()) row.removeFirst();
                 if (!row.isEmpty() && row.getLast().isEmpty()) row.removeLast();
-                if (row.size() != groups.size()) {
-                    throw new IllegalArgumentException("BK2 system-action field count at row " + frame.frameIndex());
+                if (row.size() != fieldCount) {
+                    throw new IllegalArgumentException("BK2 system-action field count at row " + index);
                 }
                 for (Binding binding : bindings) {
                     String value = row.get(binding.field());
                     if (binding.character() >= value.length()) {
-                        throw new IllegalArgumentException("Truncated BK2 system-action field at row " + frame.frameIndex());
+                        throw new IllegalArgumentException("Truncated BK2 system-action field at row " + index);
                     }
                     char held = value.charAt(binding.character());
                     if (held != '.' && held != ' ' && held != '0') {
@@ -93,9 +109,8 @@ public final class Bk2SystemActions {
                     }
                 }
             }
-            actions.add(action);
+            return action;
         }
-        return List.copyOf(actions);
     }
 
     private static List<String> fields(String line) {

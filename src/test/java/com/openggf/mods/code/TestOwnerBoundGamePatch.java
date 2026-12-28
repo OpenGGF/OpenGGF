@@ -114,6 +114,26 @@ public class TestOwnerBoundGamePatch {
         }
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"beforeFrame", "nativeInput"})
+    void nullFrameResultsDisableTheRegisteredOwner(String callback) throws Exception {
+        Fixture fixture = fixture();
+        GameModule base = mock(GameModule.class);
+        var controller = mock(com.openggf.game.mode.GameplayFrameController.class);
+        var wrapped = wrap(base, new DelegatingGameModule(base, "claimed-other-owner:controls") {
+            @Override public com.openggf.game.mode.GameplayFrameController gameplayFrameController() {
+                return controller;
+            }
+        }, fixture);
+        abort(fixture, callback + " returned null", () -> {
+            if (callback.equals("beforeFrame")) {
+                wrapped.gameplayFrameController().beforeFrame(null, com.openggf.control.LogicalInputSnapshot.neutral());
+            } else {
+                wrapped.gameplayFrameController().nativeInput(null);
+            }
+        });
+    }
+
     @Test void controlledNativeInputAndModalOverlayCallbacksAreOwnerBounded() throws Exception {
         for (String callback : List.of("beforeFrame", "handleInput")) {
             Fixture fixture = fixture(); GameModule base = mock(GameModule.class);

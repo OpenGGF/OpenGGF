@@ -119,12 +119,6 @@ abstract class SszBossPiece extends CdBossPart {
         if (timer == 0) step = (step + 1) & 0xFF;
     }
 
-    /** MetalSonicObject_2_Routine4_0 (objects/r7/boss.asm:1833-1842): the byte count {@code var_2a} runs out, then {@code var_2d} + 1. */
-    final void waitByte() {
-        timer = (timer & 0xFF00) | ((timer - 1) & 0xFF);
-        if ((timer & 0xFF) == 0) step = (step + 1) & 0xFF;
-    }
-
     // ---- AnimateObject ---------------------------------------------------------------------------------------
 
     /**

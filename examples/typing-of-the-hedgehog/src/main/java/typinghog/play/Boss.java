@@ -613,6 +613,7 @@ public final class Boss implements BossFight {
     }
 
     private void closeWindow(Course course) {
+        penalty = 0;
         if (dodgeId >= 0) course.field().remove(dodgeId);
         dodgeId = -1;
         var field = course.field();

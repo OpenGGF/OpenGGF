@@ -1,5 +1,41 @@
 # Shared-checkout integration
 
+## Final PR refreshes
+
+When two agents refresh PRs against the same tip, the first merge can make
+the second CI run obsolete. For a group of authorised merges, settle the
+order with one lead. Keep implementation, review, testing and initial PRs
+parallel. Save any final base refresh for the next PR in that order.
+
+For agents in linked POSIX worktrees, [pr_turn.py](pr_turn.py) records one
+turn per destination in the clone's common Git directory. Use it just before
+an authorised final refresh. Substitute the actual PR number and destination
+(`develop` or `next`).
+
+```bash
+python3 tools/git/pr_turn.py develop status
+python3 tools/git/pr_turn.py develop claim 123
+python3 tools/git/pr_turn.py develop release "$TOKEN"
+```
+
+- A successful claim returns JSON with the PR number, expiry in Unix seconds
+  and a token. Keep that token for release. Status shows the current PR and
+  expiry or `null` when free. A busy claim exits 1. Continue independent
+  work and check again at handoff. Avoid polling or speculative pushes.
+- Fetch the current base after claiming. Only update the PR if needed.
+  Follow the normal review and CI requirements for that head. Release with
+  the token after merge, on handoff, or if more development is needed.
+- A turn expires after 30 minutes. If it expired, check who has the next
+  turn before another refresh. A delayed release exits 1 and leaves a new
+  claim alone. Invalid commands and local errors exit 2.
+
+This is an advisory convention for cooperating agents in one clone. It
+leaves Git refs, hosted settings and branch protection alone. A turn
+grants no merge permission. Always check the live PR and destination
+before merging, including after a human or another clone updates the base.
+
+## Direct delivery
+
 `integrate.py` gives cooperative coordinators one machine-local owner for a
 destination checkout during Git mutation. It never switches that checkout's
 branch. Existing repository delivery rules and Git hooks still apply.

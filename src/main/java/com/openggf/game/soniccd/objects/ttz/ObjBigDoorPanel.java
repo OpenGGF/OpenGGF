@@ -2,8 +2,10 @@ package com.openggf.game.soniccd.objects.ttz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 
 import java.util.List;
 
@@ -12,21 +14,28 @@ import java.util.List;
  * width $10), solid, 16.16 vertical speed of one pixel a frame for $81 frames ({@code move.w #$80}, then
  * {@code subq.w #1; bmi}) and then deleted. No despawn check.
  */
-final class ObjBigDoorPanel extends TtzObject implements ReevaluatingSolidObject, ObjectVisualFacing.NonDirectional {
-    private final int frame;
-    private final int speed;
+final class ObjBigDoorPanel extends TtzObject implements ReevaluatingSolidObject,
+        ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
+    // loc_20CF78 (objects/r4/big_door.asm:54-84) copies the door, then reverses
+    // two panels. Rewind restores each copy's frame and direction independently.
+    private int frame;
+    private int speed;
     private int yFixed;
     private int timer = 0x80;
 
+    private ObjBigDoorPanel(ObjectSpawn spawn) {
+        super(spawn, "BigDoorPanel");
+        width = 0x10;
+        yRadius = 0x40;
+        yFixed = spawn.y() << 16;
+    }
+
     ObjBigDoorPanel(int x, int y, int tileWord, int frame, int speed, int priority) {
-        super(childSpawn(x, y, 0x25, 0, 0), "BigDoorPanel");
+        this(childSpawn(x, y, 0x25, 0, 0));
         this.tileWord = tileWord;
         this.frame = frame;
         this.speed = speed;
         this.priority = priority;
-        this.width = 0x10;
-        this.yRadius = 0x40;
-        this.yFixed = y << 16;
     }
 
     @Override

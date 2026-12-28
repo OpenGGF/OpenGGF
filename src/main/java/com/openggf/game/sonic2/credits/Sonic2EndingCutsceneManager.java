@@ -192,13 +192,13 @@ public class Sonic2EndingCutsceneManager {
     // CHARACTER_APPEAR state — ROM spawns real Sonic/Tails object with Map_Sonic/Map_Tails
     // Float2 animation: SonAni_Float2 dc.b 7,$54,$55,$56,$57,$58,$FF
     //                    TailsAni_Float2 dc.b 9,$6E,$6F,$70,$71,$72,$FF
-    // Walk animation (Super Sonic): SonAni_Walk dc.b $FF,0,1,2,3,4,5,$FF
     private static final int[] SONIC_FLOAT2_FRAMES = {0x54, 0x55, 0x56, 0x57, 0x58};
     private static final int SONIC_FLOAT2_SPEED = 8; // speed byte 7 + 1
     private static final int[] TAILS_FLOAT2_FRAMES = {0x6E, 0x6F, 0x70, 0x71, 0x72};
     private static final int TAILS_FLOAT2_SPEED = 10; // speed byte 9 + 1
-    private static final int[] SONIC_WALK_FRAMES = {0, 1, 2, 3, 4, 5};
-    private static final int SONIC_WALK_SPEED = 4; // Approximation for inertia=$1000
+    // loc_A30A (s2.asm:13463-13479) sets Walk with $1000 inertia. SAnim_SuperRun
+    // (s2.asm:38517-38559) selects SupSonAni_Run (s2.asm:38809) with zero delay.
+    private static final int[] SUPER_FLIGHT_FRAMES = {0xB5, 0xB9};
 
     // Pilot animation sequences (ROM: byte_A6A2 / byte_A6B6 in ObjB2_Animate_Pilot).
     // Frame values are character DPLC frame indices passed to LoadSonic/TailsDynPLC_Part2.
@@ -278,6 +278,7 @@ public class Sonic2EndingCutsceneManager {
 
     // Character on tornado position
     private int charOnTornadoX;
+    private int superHoldTicks;
     private int charOnTornadoY;
 
     // ObjCE jumping character
@@ -334,9 +335,10 @@ public class Sonic2EndingCutsceneManager {
         int initialYVel;
         int targetY;
         BirdState birdState;
-        int stateTimer;
+        int stateTimer = -1; // ObjCD_Init returns without moving on the spawn pass.
         int animFrame;
-        int animTimer;
+        // ObjCD_Main (s2.asm:14176-14184) loads pose zero on the first movement.
+        int animTimer = -1;
 
         Bird(int xSub, int ySub, int xVel, int yVel, int targetY) {
             this.xSub = xSub;
@@ -354,6 +356,7 @@ public class Sonic2EndingCutsceneManager {
         int xVel, yVel;
         int frame;
         boolean horizontal;
+        boolean visible;
 
         Cloud(int xSub, int ySub, int xVel, int yVel, int frame, boolean horizontal) {
             this.xSub = xSub;
@@ -532,19 +535,16 @@ public class Sonic2EndingCutsceneManager {
         // Play ending music
         GameServices.audio().playMusic(Sonic2AudioConstants.MUS_ENDING);
 
-        // Start photo loop at photo 0
-        photoIndex = 0;
+        beginPhotoSequence(routine == Sonic2EndingArt.EndingRoutine.TAILS);
+        LOGGER.info("Ending cutscene initialized with routine=" + routine);
+    }
+
+    private void beginPhotoSequence(boolean skipPhotos) {
+        // EndingSequence (s2.asm:13112-13120) starts in routine 6 before any photo.
         frameCounter = 0;
         stateFrameCounter = 0;
-        if (routine == Sonic2EndingArt.EndingRoutine.TAILS) {
-            // ROM tails ending path bypasses the photo loop and waits #$100
-            // before entering character appear setup.
-            state = CutsceneState.TAILS_BOOT_WAIT;
-        } else {
-            enterInit();
-        }
-
-        LOGGER.info("Ending cutscene initialized with routine=" + routine);
+        photoIndex = skipPhotos ? PHOTO_COUNT : -1;
+        state = skipPhotos ? CutsceneState.TAILS_BOOT_WAIT : CutsceneState.PALETTE_WAIT_2;
     }
 
     // ========================================================================
@@ -557,6 +557,7 @@ public class Sonic2EndingCutsceneManager {
     public void update() {
         frameCounter++;
         stateFrameCounter++;
+        GameServices.rng().nextRaw(); // EndingSequence (s2.asm:13131-13132) before RunObjects
 
         // ROM: PaletteFadeFrom runs every frame in the ending main loop
         if (presentation != null) presentation.update();
@@ -566,7 +567,7 @@ public class Sonic2EndingCutsceneManager {
 
         switch (state) {
             case TAILS_BOOT_WAIT -> updateTailsBootWait();
-            case INIT -> { /* immediate transition done in enterInit() */ }
+            case INIT -> enterInit();
             case PALETTE_WAIT_1 -> updatePaletteWait1();
             case PALETTE_SETUP_2 -> updatePaletteSetup2();
             case PALETTE_WAIT_2 -> updatePaletteWait2();
@@ -719,13 +720,11 @@ public class Sonic2EndingCutsceneManager {
 
         // Enable palette fade for line 0 ONLY (ROM ObjC9 subtype 4: offset 0, length $F)
         // PaletteFadeFrom: decrement Normal toward Target (white → photo colors)
-        // ROM C9PalInfo subtype 4: fadeinTime=8, fadeinAmount=7 (8 steps, 1 per 8 frames)
-        paletteFadeActive = true;
+        // ROM C9PalInfo subtype 4: fadeinTime=8, fadeinAmount=7 (one step per nine passes)
+        startPaletteFade(8);
         paletteFadeToWhite = false;
         paletteFadeStartLine = 0;
         paletteFadeEndLine = 0;
-        paletteFadeDelay = 8;
-        paletteFadeDelayTimer = 8;
 
         // Immediately transition to PALETTE_WAIT_1 (ROM: routine 0 → routine 2)
         state = CutsceneState.PALETTE_WAIT_1;
@@ -736,15 +735,17 @@ public class Sonic2EndingCutsceneManager {
         int duration = palTiming
                 ? Sonic2CreditsData.PALETTE_WAIT_1_50FPS
                 : Sonic2CreditsData.PALETTE_WAIT_1_60FPS;
-        if (stateFrameCounter >= duration) {
+        // loc_A240 (s2.asm:13379-13386) advances only on underflow.
+        if (stateFrameCounter > duration) {
             state = CutsceneState.PALETTE_SETUP_2;
             stateFrameCounter = 0;
         }
     }
 
     private void updateTailsBootWait() {
-        if (stateFrameCounter >= Sonic2CreditsData.TAILS_BOOT_WAIT) {
-            enterCharacterAppear();
+        if (stateFrameCounter > Sonic2CreditsData.TAILS_BOOT_WAIT) {
+            state = CutsceneState.PHOTO_LOAD;
+            stateFrameCounter = 0;
         }
     }
 
@@ -752,20 +753,19 @@ public class Sonic2EndingCutsceneManager {
         // ROM: ObjCA routine 4 spawns ObjC9 subtype 6 which runs PaletteFadeTo
         // (loc_1348A). PaletteFadeTo increments Normal toward $EEE (white),
         // fading the photo out to white before the next photo loads.
-        // ROM C9PalInfo subtype 6: fadeinTime=8, fadeinAmount=7 (8 steps, 1 per 8 frames)
-        paletteFadeActive = true;
+        // ROM C9PalInfo subtype 6: fadeinTime=8, fadeinAmount=7 (one step per nine passes)
+        startPaletteFade(8);
         paletteFadeToWhite = true;
         paletteFadeStartLine = 0;
         paletteFadeEndLine = 0;
-        paletteFadeDelay = 8;
-        paletteFadeDelayTimer = 8;
 
         state = CutsceneState.PALETTE_WAIT_2;
         stateFrameCounter = 0;
     }
 
     private void updatePaletteWait2() {
-        if (stateFrameCounter >= Sonic2CreditsData.PALETTE_WAIT_2) {
+        int delay = photoIndex < 0 ? 0x60 : Sonic2CreditsData.PALETTE_WAIT_2;
+        if (stateFrameCounter > delay) {
             state = CutsceneState.PHOTO_LOAD;
             stateFrameCounter = 0;
         }
@@ -773,11 +773,12 @@ public class Sonic2EndingCutsceneManager {
 
     private void updatePhotoLoad() {
         // Current photo displayed; advance to next
-        photoIndex++;
+        if (photoIndex < PHOTO_COUNT) photoIndex++;
 
         if (photoIndex < PHOTO_COUNT) {
             // Loop back for next photo with fresh white fade
-            enterInit();
+            state = CutsceneState.INIT;
+            stateFrameCounter = 0;
         } else {
             // All 4 photos done -> CHARACTER_APPEAR
             enterCharacterAppear();
@@ -789,11 +790,9 @@ public class Sonic2EndingCutsceneManager {
      * Photos are 12x9 tile grids rendered at screen position (112, 64).
      */
     private void drawPhotoSequence(GraphicsManager gm) {
+        if (photoIndex < 0 || photoIndex >= PHOTO_COUNT) return;
         if (presentation != null && presentation.drawPhoto(photoIndex,
                 screenXForWidth(PHOTO_X, viewportWidth), PHOTO_Y)) return;
-        if (photoIndex < 0 || photoIndex >= PHOTO_COUNT) {
-            return;
-        }
         int[] map = photoMaps[photoIndex];
         if (map == null || map.length == 0) {
             return;
@@ -836,8 +835,16 @@ public class Sonic2EndingCutsceneManager {
             case SUPER_SONIC -> {
                 // loc_A30A selects Walk from Ending_Routine==2, not Super_Sonic_flag.
                 // The presentation's normal rotation/appearance route keeps Float2 for either outcome.
-                charAnimFrames = presentation == null ? SONIC_WALK_FRAMES : presentation.nativeSuperChoreography() ? presentation.walkingFrames() : presentation.floatingFrames();
-                charAnimSpeed = (presentation == null || presentation.nativeSuperChoreography()) ? SONIC_WALK_SPEED : presentation.floatingFrameDuration();
+                if (presentation == null) {
+                    charAnimFrames = SUPER_FLIGHT_FRAMES;
+                    charAnimSpeed = 1;
+                } else if (presentation.nativeSuperChoreography()) {
+                    charAnimFrames = presentation.walkingFrames();
+                    charAnimSpeed = 4;
+                } else {
+                    charAnimFrames = presentation.floatingFrames();
+                    charAnimSpeed = presentation.floatingFrameDuration();
+                }
             }
             case TAILS -> {
                 charAnimFrames = TAILS_FLOAT2_FRAMES;
@@ -851,16 +858,8 @@ public class Sonic2EndingCutsceneManager {
         // ROM: EndingSequence sets Camera_BG_Y_pos = $C8
         bgYPos = INITIAL_BG_Y_POS;
 
-        // ROM: ObjCA routine $A spawns both character and background ObjC9 faders
-        // simultaneously. Load both palettes and start fading them together.
+        // loc_A30A (s2.asm:13463-13482) starts the background fade later.
         loadCharacterPaletteToTarget();
-        loadBackgroundPaletteToTarget();
-        // ROM C9PalInfo: fadeinTime=4, fadeinAmount=7 (both char and bg)
-        paletteFadeActive = true;
-        paletteFadeStartLine = 0;
-        paletteFadeEndLine = 3;
-        paletteFadeDelay = 4;
-        paletteFadeDelayTimer = 4;
 
         LOGGER.fine("Cutscene: entering CHARACTER_APPEAR");
     }
@@ -878,7 +877,7 @@ public class Sonic2EndingCutsceneManager {
         // The "falling" visual comes from Camera_Y_pos_diff=$100 through SwScrl_DEZ parallax,
         // not from incrementing Camera_BG_Y_pos.
 
-        if (stateFrameCounter >= Sonic2CreditsData.CHARACTER_APPEAR_DURATION) {
+        if (stateFrameCounter > Sonic2CreditsData.CHARACTER_APPEAR_DURATION) {
             enterCameraScroll();
         }
     }
@@ -895,6 +894,10 @@ public class Sonic2EndingCutsceneManager {
     // ========================================================================
 
     private void enterCameraScroll() {
+        loadBackgroundPaletteToTarget();
+        startPaletteFade(4);
+        paletteFadeStartLine = 2;
+        paletteFadeEndLine = 3;
         state = CutsceneState.CAMERA_SCROLL;
         stateFrameCounter = 0;
         scrollProgress = 0.0f;
@@ -903,8 +906,12 @@ public class Sonic2EndingCutsceneManager {
     }
 
     private void updateCameraScroll() {
-        // ROM: SetHorizVertiScrollFlagsBG adds Camera_Y_pos_diff << 8 to Camera_BG_Y_pos
-        // With Camera_Y_pos_diff=$100, this increments ~1px/frame (256 subpixels in 8.8 fixed-point)
+        // loc_A34C (s2.asm:13483-13503) scrolls for $C0 passes before underflow.
+        int duration = Sonic2CreditsData.CAMERA_SCROLL_DURATION;
+        if (stateFrameCounter > duration) {
+            enterMainEnding();
+            return;
+        }
         bgYPos++;
 
         // Character continues animating during camera scroll
@@ -914,25 +921,11 @@ public class Sonic2EndingCutsceneManager {
             charAnimIndex = (charAnimIndex + 1) % charAnimFrames.length;
         }
         publishNormalPlayerDecision();
-
-        // Spawn vertical clouds during camera scroll for falling sensation
-        spawnVerticalCloudIfNeeded();
-        updateClouds();
-
-        int duration = Sonic2CreditsData.CAMERA_SCROLL_DURATION;
-
-        scrollProgress = Math.min(1.0f, (float) stateFrameCounter / duration);
-
-        if (stateFrameCounter >= duration) {
-            enterMainEnding();
-        }
+        scrollProgress = (float) stateFrameCounter / duration;
     }
 
     private void drawCameraScroll(GraphicsManager gm) {
-        // Background transitions from white to sky via palette fade (setClearColor)
-        // Character still visible floating at center, clouds drifting upward
         gm.beginPatternBatch();
-        drawClouds(gm);
         int frameIdx = charAnimFrames[charAnimIndex];
         drawPlayerFrame(gm, frameIdx, 0xA0, 0x50);
         gm.flushPatternBatch();
@@ -961,7 +954,8 @@ public class Sonic2EndingCutsceneManager {
         birdSpawnCounter = 0;
         birdSpawnDelay = 0;
         birdsSpawning = false;
-        cloudSpawnTimer = 0;
+        // EndingSequence (s2.asm:13112-13116) seeds ObjCA +$30 before the photos.
+        cloudSpawnTimer = 1;
 
         // Reset ObjCE/ObjCF
         objCeActive = false;
@@ -971,6 +965,11 @@ public class Sonic2EndingCutsceneManager {
     }
 
     private void updateMainEnding() {
+        int creditsTrigger = palTiming
+                ? Sonic2CreditsData.CREDITS_TRIGGER_50FPS
+                : Sonic2CreditsData.CREDITS_TRIGGER_60FPS;
+        // loc_A38E (s2.asm:13506-13523) skips the spawner on the credits pass.
+        Cloud newCloud = frameCounter < creditsTrigger ? createCloudIfNeeded() : null;
         if (!objCcActive) {
             // ROM ObjCA routine $E waits before spawning ObjCC.
             charAnimTimer++;
@@ -979,13 +978,17 @@ public class Sonic2EndingCutsceneManager {
                 charAnimIndex = (charAnimIndex + 1) % charAnimFrames.length;
             }
             publishNormalPlayerDecision();
-            spawnCloudIfNeeded();
             objCcSpawnTimer--;
             if (objCcSpawnTimer <= 0) {
                 startObjCc();
             }
         } else {
-            // Update tornado sub-state machine
+            // loc_A55C keeps the player flying. sub_A58C (s2.asm:13692-13702)
+            // leaves Super Sonic visible through rotation until loc_A6C6 hides him.
+            if (superFliesBesidePlane()) {
+                charAnimIndex = (charAnimIndex + 1) % charAnimFrames.length;
+                publishNormalPlayerDecision();
+            }
             switch (tornadoSubState) {
                 case APPROACH -> updateTornadoApproach();
                 case BIRDS_AND_HOLD -> updateBirdsAndHold();
@@ -1003,13 +1006,11 @@ public class Sonic2EndingCutsceneManager {
         }
         updateBirds();
         updateClouds();
+        // ObjCB_Init (s2.asm:14063-14090) returns before motion and display.
+        if (newCloud != null) clouds.add(newCloud);
         updateObjCe();
         updateObjCfHelix();
 
-        // Check global credits trigger
-        int creditsTrigger = palTiming
-                ? Sonic2CreditsData.CREDITS_TRIGGER_50FPS
-                : Sonic2CreditsData.CREDITS_TRIGGER_60FPS;
         if (frameCounter >= creditsTrigger) {
             state = CutsceneState.TRIGGER_CREDITS;
             LOGGER.info("Ending cutscene complete, triggering credits");
@@ -1026,6 +1027,10 @@ public class Sonic2EndingCutsceneManager {
     }
 
     private void startObjCc() {
+        if (displayPalettes != null && displayPalettes.length > 2) {
+            displayPalettes[2].getColor(0).fromSegaFormat(0xC00);
+            cacheDisplayPalettes();
+        }
         objCcActive = true;
 
         // ObjCC init: tornado starts off-screen left
@@ -1048,10 +1053,6 @@ public class Sonic2EndingCutsceneManager {
             charAnimIndex = (charAnimIndex + 1) % charAnimFrames.length;
         }
 
-        // ROM: ObjCA routine $E calls loc_AB9C (cloud spawner) every frame.
-        // Clouds spawn from the start of MAIN_ENDING, not just during BIRDS_AND_HOLD.
-        spawnCloudIfNeeded();
-
         tornadoXSub += tornadoXVel;
         tornadoYSub += tornadoYVel;
 
@@ -1069,19 +1070,23 @@ public class Sonic2EndingCutsceneManager {
 
             // Position character on tornado
             int tornadoY = tornadoYSub >> 8;
+            superHoldTicks = 0;
             charOnTornadoX = tornadoXSub >> 8;
             charOnTornadoY = tornadoY - (routine == Sonic2EndingArt.EndingRoutine.TAILS ? 0x18 : 0x1C);
+
+            if (routine == Sonic2EndingArt.EndingRoutine.SUPER_SONIC
+                    && (presentation == null || presentation.nativeSuperChoreography())) {
+                charOnTornadoX = 0xA0;
+                charOnTornadoY = 0x50;
+            }
 
             // Begin bird spawning
             birdsSpawning = true;
             birdSpawnCounter = Sonic2CreditsData.BIRD_SPAWN_COUNT;
             birdSpawnDelay = 0;
 
-            // The real player switches from Float2 to Wait. This direct
-            // runtime decision replaces the renderer-owned reload.
-            publishNormalPlayerDecision(presentation == null ? 1 : presentation.waitingFrame());
-
             tornadoSubState = TornadoSubState.BIRDS_AND_HOLD;
+            publishNormalPlayerDecision(planePlayerFrame());
             LOGGER.fine("Tornado arrived, entering BIRDS_AND_HOLD");
         } else {
             publishNormalPlayerDecision();
@@ -1090,11 +1095,25 @@ public class Sonic2EndingCutsceneManager {
 
     // --- ObjCC Sub-state 2: Birds + Character on Tornado ---
 
+    private boolean superFliesBesidePlane() {
+        if (presentation != null || routine != Sonic2EndingArt.EndingRoutine.SUPER_SONIC) return false;
+        return switch (tornadoSubState) {
+            case BIRDS_AND_HOLD, ROTATION -> true;
+            case DEPARTURE -> charOnTornadoX < SCREEN_WIDTH;
+            default -> false;
+        };
+    }
+
+    private int planePlayerFrame() {
+        if (superFliesBesidePlane()) return charAnimFrames[charAnimIndex];
+        return presentation == null ? 1 : presentation.waitingFrame();
+    }
+
     private void updateBirdsAndHold() {
         // Spawn birds at random intervals
         if (birdsSpawning && birdSpawnCounter > 0) {
             birdSpawnDelay--;
-            if (birdSpawnDelay <= 0) {
+            if (birdSpawnDelay < 0) {
                 int nextDelay = Sonic2Rng.currentEndingSeedDelay(GameServices.rng(), 0x0F);
                 spawnBird();
                 birdSpawnCounter--;
@@ -1102,24 +1121,19 @@ public class Sonic2EndingCutsceneManager {
             }
         }
 
-        // Spawn clouds continuously while CutScene flag set (horizontal mode)
-        if (cutSceneFlag) {
-            spawnCloudIfNeeded();
-        }
-
         // sub_A524 dispatches loc_A55C from Ending_Routine==2. The patched
         // normal route uses loc_A53A's fixed position even with Super_Sonic_flag set.
         if ((presentation == null || presentation.nativeSuperChoreography()) && routine == Sonic2EndingArt.EndingRoutine.SUPER_SONIC) {
-            if (charOnTornadoX < 0xC0) {
-                charOnTornadoX++;
-            }
-            if (charOnTornadoY < 0x90) {
-                charOnTornadoY++;
+            // loc_A55C (s2.asm:13671-13683) advances X by half a pixel per pass.
+            if (superHoldTicks < 0x40) {
+                ++superHoldTicks;
+                charOnTornadoX = 0xA0 + (superHoldTicks >> 1);
+                charOnTornadoY = 0x50 + superHoldTicks;
             }
         }
 
         tornadoTimer--;
-        if (tornadoTimer <= 0) {
+        if (tornadoTimer < 0) {
             // Switch ObjCC to ObjCF mappings; adjust position
             // ROM: subi.w #$14,x_pos(a0); addi.w #$14,y_pos(a0)
             tornadoXSub -= 0x14 << 8;
@@ -1212,14 +1226,14 @@ public class Sonic2EndingCutsceneManager {
         }
 
         departureTimer--;
-        if (departureTimer <= 0) {
+        if (departureTimer < 0) {
             // ROM loc_A720: spawn ObjCF (always) and ObjCE (non-super) at transition
             // from State 6 to State 8.
             spawnDepartureChildObjects();
 
             // Transition to camera pan.
             cameraPanStep = 0;
-            cameraPanFrameTimer = Sonic2CreditsData.CAMERA_PAN_FRAME_DELAY;
+            cameraPanFrameTimer = 0; // loc_A720 (s2.asm:13792-13798)
             tornadoSubState = TornadoSubState.CAMERA_PAN;
             LOGGER.fine("Entering CAMERA_PAN");
         }
@@ -1250,8 +1264,8 @@ public class Sonic2EndingCutsceneManager {
     // --- ObjCC Sub-state 8: Camera Pan ---
 
     private void updateCameraPan() {
-        cameraPanFrameTimer--;
-        if (cameraPanFrameTimer <= 0) {
+        if (standingFlag) return;
+        if (--cameraPanFrameTimer < 0) {
             cameraPanFrameTimer = Sonic2CreditsData.CAMERA_PAN_FRAME_DELAY;
 
             if (cameraPanStep < Sonic2CreditsData.CAMERA_PAN_STEPS) {
@@ -1259,13 +1273,12 @@ public class Sonic2EndingCutsceneManager {
                 horizScrollOffset += delta[0];
                 vscrollOffset += delta[1];
                 cameraPanStep++;
-            }
-
-            if (cameraPanStep >= Sonic2CreditsData.CAMERA_PAN_STEPS) {
+            } else {
                 standingFlag = true;
 
                 if (routine == Sonic2EndingArt.EndingRoutine.SUPER_SONIC) {
                     superFinalStep = 0;
+                    superDepartureTick = 0;
                     tornadoSubState = TornadoSubState.SUPER_FINAL;
                     LOGGER.fine("Entering SUPER_FINAL");
                 }
@@ -1277,6 +1290,9 @@ public class Sonic2EndingCutsceneManager {
     // --- ObjCC Sub-state $A: Super Sonic Final ---
 
     private void updateSuperFinal() {
+        // loc_A83E (s2.asm:13881-13896) adds three to the underflowed byte.
+        if (--superDepartureTick >= 0) return;
+        superDepartureTick += 3;
         if (superFinalStep < Sonic2CreditsData.SUPER_FINAL_PATH.length) {
             int[] pos = Sonic2CreditsData.SUPER_FINAL_PATH[superFinalStep];
             charOnTornadoX = pos[0];
@@ -1327,95 +1343,62 @@ public class Sonic2EndingCutsceneManager {
         var it = birds.iterator();
         while (it.hasNext()) {
             Bird bird = it.next();
-            bird.stateTimer++;
+            if (++bird.stateTimer == 0) continue;
 
             // Animate: Ani_objCD speed 5, frames 0->1 loop
             bird.animTimer++;
-            if (bird.animTimer >= Sonic2CreditsData.BIRD_ANIM_SPEED) {
+            if (bird.animTimer > Sonic2CreditsData.BIRD_ANIM_SPEED) {
                 bird.animTimer = 0;
                 bird.animFrame = (bird.animFrame + 1) % 2;
             }
 
             switch (bird.birdState) {
                 case FLY_RIGHT -> {
-                    bird.xSub += bird.xVel;
-                    bird.ySub += bird.yVel;
-                    if (bird.stateTimer >= Sonic2CreditsData.BIRD_STATE0_FRAMES) {
+                    if (bird.stateTimer > Sonic2CreditsData.BIRD_STATE0_FRAMES) {
+                        // loc_AB34 (s2.asm:14192-14202) saves the arrival height before ObjectMove.
                         bird.birdState = BirdState.HOMING;
                         bird.stateTimer = 0;
                         bird.xVel = 0;
+                        bird.targetY = bird.ySub >> 8;
+                        bird.yVel = 0x80;
                     }
                 }
                 case HOMING -> {
-                    int currentY = bird.ySub >> 8;
-                    if (currentY < bird.targetY) {
-                        bird.yVel += 4;
-                    } else if (currentY > bird.targetY) {
-                        bird.yVel -= 4;
-                    }
-                    bird.ySub += bird.yVel;
-                    if (bird.stateTimer >= Sonic2CreditsData.BIRD_STATE1_FRAMES) {
+                    if (bird.stateTimer > Sonic2CreditsData.BIRD_STATE1_FRAMES) {
                         bird.birdState = BirdState.EXIT_LEFT;
                         bird.stateTimer = 0;
                         bird.xVel = -Sonic2CreditsData.BIRD_X_VEL;
                         bird.yVel = bird.initialYVel;
+                    } else {
+                        bird.yVel += (bird.ySub >> 8) < bird.targetY ? 4 : -4;
                     }
                 }
                 case EXIT_LEFT -> {
-                    bird.xSub += bird.xVel;
-                    bird.ySub += bird.yVel;
-                    if (bird.stateTimer >= Sonic2CreditsData.BIRD_STATE2_FRAMES) {
+                    if (bird.stateTimer > Sonic2CreditsData.BIRD_STATE2_FRAMES) {
                         it.remove();
+                        continue;
                     }
                 }
             }
+            bird.xSub += bird.xVel;
+            bird.ySub += bird.yVel;
         }
     }
 
-    /**
-     * Spawns vertical clouds (drifting upward) — used during CAMERA_SCROLL to
-     * create a falling sensation. ROM: ObjCB initial mode has y_vel upward and
-     * spawns at Y=$100 with random X.
-     */
-    private void spawnVerticalCloudIfNeeded() {
-        cloudSpawnTimer--;
-        if (cloudSpawnTimer >= 0) return;
-
-        if (clouds.size() >= 12) return;
-
+    // loc_AB9C (s2.asm:14235-14244) takes the delay from the seed before ObjCB rotates it.
+    private Cloud createCloudIfNeeded() {
+        if (--cloudSpawnTimer >= 0) return null;
         cloudSpawnTimer = Sonic2Rng.currentEndingSeedDelay(GameServices.rng(), 0x1F);
-        Sonic2Rng.EndingCloudSpawn spawn = Sonic2Rng.nextEndingCloudSpawn(GameServices.rng(), false);
-        clouds.add(new Cloud(spawn.x() << 8, spawn.y() << 8,
-                spawn.xVel(), spawn.yVel(), spawn.frame(), false));
-    }
-
-    /**
-     * Spawns horizontal clouds (drifting left) — used during MAIN_ENDING after
-     * the CutScene flag is set. ROM: ObjCB with CutScene+$34 flag converts
-     * y_vel to x_vel for leftward drift.
-     */
-    private void spawnCloudIfNeeded() {
-        cloudSpawnTimer--;
-        if (cloudSpawnTimer >= 0) return;
-
-        if (clouds.size() >= 12) return;
-
-        cloudSpawnTimer = Sonic2Rng.currentEndingSeedDelay(GameServices.rng(), 0x1F);
-        if (cutSceneFlag) {
-            Sonic2Rng.EndingCloudSpawn spawn = Sonic2Rng.nextEndingCloudSpawn(GameServices.rng(), true);
-            clouds.add(new Cloud(spawn.x() << 8, spawn.y() << 8,
-                    spawn.xVel(), spawn.yVel(), spawn.frame(), true));
-        } else {
-            Sonic2Rng.EndingCloudSpawn spawn = Sonic2Rng.nextEndingCloudSpawn(GameServices.rng(), false);
-            clouds.add(new Cloud(spawn.x() << 8, spawn.y() << 8,
-                    spawn.xVel(), spawn.yVel(), spawn.frame(), false));
-        }
+        Sonic2Rng.EndingCloudSpawn spawn = Sonic2Rng.nextEndingCloudSpawn(GameServices.rng(), cutSceneFlag);
+        return new Cloud(spawn.x() << 8, spawn.y() << 8,
+                spawn.xVel(), spawn.yVel(), spawn.frame(), cutSceneFlag);
     }
 
     private void updateClouds() {
         var it = clouds.iterator();
         while (it.hasNext()) {
             Cloud cloud = it.next();
+            cloud.visible = true;
             // ROM ObjCB routine 2 checks CutScene+$34 and, once set, transitions
             // cloud motion from vertical to horizontal by moving y_vel into x_vel.
             if (!cloud.horizontal && cutSceneFlag) {
@@ -1468,9 +1451,9 @@ public class Sonic2EndingCutsceneManager {
     }
 
     private void applyObjCeJumpStep() {
-        int[][] deltas = (routine == Sonic2EndingArt.EndingRoutine.TAILS)
-                ? Sonic2CreditsData.CHAR_JUMP_DELTAS_TAILS
-                : Sonic2CreditsData.CHAR_JUMP_DELTAS_SONIC;
+        // loc_A936 (s2.asm:13979-13984) selects byte_A984 only for routine 2.
+        // Both ObjCE users (Sonic 0 and Tails 4) take byte_A980.
+        int[][] deltas = Sonic2CreditsData.CHAR_JUMP_DELTAS_SONIC;
         if (objCeJumpStep >= deltas.length) {
             return;
         }
@@ -1524,21 +1507,13 @@ public class Sonic2EndingCutsceneManager {
 
         // Player character rendering depends on tornado sub-state:
         // APPROACH: ROM still shows the real MainCharacter at Float2 position (0xA0, 0x50)
-        // BIRDS_AND_HOLD: character on tornado using Wait animation (MapUnc_Sonic frame 1)
-        // ROTATION: ObjCF composite frame already includes character — DON'T draw separately
-        // DEPARTURE/CAMERA_PAN: character off-screen (non-Super), tornado rendered in drawTornado
-        // SUPER_FINAL: Super Sonic final positioning
+        // Only ordinary riders move into the composite plane sprite on rotation.
         if (tornadoSubState == TornadoSubState.APPROACH) {
-            // Character continues floating at center until tornado arrives
-            int frameIdx = charAnimFrames[charAnimIndex];
-            drawPlayerFrame(gm, frameIdx, 0xA0, 0x50);
-        } else if (tornadoSubState == TornadoSubState.BIRDS_AND_HOLD
+            drawPlayerFrame(gm, charAnimFrames[charAnimIndex], 0xA0, 0x50);
+        } else if ((tornadoSubState == TornadoSubState.BIRDS_AND_HOLD || superFliesBesidePlane())
                 && charOnTornadoX > -64 && charOnTornadoX < SCREEN_WIDTH
                 && charOnTornadoY > -64 && charOnTornadoY < SCREEN_HEIGHT) {
-            // ROM: real player object with Wait animation, positioned on tornado.
-            // SonAni_Wait: $FF, 1, $FF → frame 1; TailsAni_Wait: same.
-            int waitFrame = presentation == null ? 1 : presentation.waitingFrame();
-            drawPlayerFrame(gm, waitFrame, charOnTornadoX, charOnTornadoY);
+            drawPlayerFrame(gm, planePlayerFrame(), charOnTornadoX, charOnTornadoY);
         } else if (tornadoSubState == TornadoSubState.SUPER_FINAL
                 && charOnTornadoX > -64 && charOnTornadoX < SCREEN_WIDTH
                 && charOnTornadoY > -64 && charOnTornadoY < SCREEN_HEIGHT) {
@@ -1556,7 +1531,9 @@ public class Sonic2EndingCutsceneManager {
         // ObjCE jumping character — ROM: art_tile = ArtTile_ArtKos_LevelArt ($0000)
         // Uses ObjCF_MapUnc mappings with absolute tile indices.
         if (objCeActive && objCeFrame >= 0 && objCfFrames != null && objCeFrame < objCfFrames.size()) {
-            drawObjCfFrame(gm, objCeFrame, objCeX, objCeY, -1, 0);
+            // ObjCE_Init (s2.asm:13928-13940) adds palette line 1 for Tails.
+            int palette = routine == Sonic2EndingArt.EndingRoutine.TAILS ? 1 : 0;
+            drawObjCfFrame(gm, objCeFrame, objCeX, objCeY, palette, 0);
         }
 
         // ObjCF plane helixes — render after ObjCE so rotor stays visible on top.
@@ -1704,6 +1681,7 @@ public class Sonic2EndingCutsceneManager {
         if (cloudFrames == null || cloudFrames.isEmpty()) return;
 
         for (Cloud cloud : clouds) {
+            if (!cloud.visible) continue;
             int cx = cloud.xSub >> 8;
             int cy = cloud.ySub >> 8;
             if (cx < -64 || cx > SCREEN_WIDTH + 64 || cy < -64 || cy > SCREEN_HEIGHT + 64) {
@@ -1720,6 +1698,7 @@ public class Sonic2EndingCutsceneManager {
         if (animalFrames == null || animalFrames.isEmpty()) return;
 
         for (Bird bird : birds) {
+            if (bird.birdState == BirdState.FLY_RIGHT && bird.stateTimer == 0) continue;
             int bx = bird.xSub >> 8;
             int by = bird.ySub >> 8;
             if (bx < -32 || bx > SCREEN_WIDTH + 32 || by < -32 || by > SCREEN_HEIGHT + 32) {
@@ -1979,9 +1958,17 @@ public class Sonic2EndingCutsceneManager {
         LOGGER.fine("Display palettes initialized as all-white for fade-from-white effect");
     }
 
+    private void startPaletteFade(int delay) {
+        // sub_A22A (s2.asm:13367-13375) writes an earlier slot. Its next pass
+        // runs ObjC9_Init (s2.asm:26923-26947) before the countdown starts.
+        paletteFadeActive = true;
+        paletteFadeDelay = delay;
+        paletteFadeDelayTimer = delay + 1;
+    }
+
     /**
      * Runs one step of PaletteFadeFrom/PaletteFadeTo: changes each color component
-     * by one MD level toward the target palette. Only steps every {@code paletteFadeDelay}
+     * by one MD level toward the target palette. Only steps every {@code paletteFadeDelay + 1}
      * frames, matching ROM's ObjC9 fadeinTime counter. Deactivates when all colors match.
      */
     private void runPaletteFadeStep() {
@@ -1991,9 +1978,9 @@ public class Sonic2EndingCutsceneManager {
             return;
         }
 
-        // ROM: ObjC9_Main counts down fadeinTime_left; fade only runs when it hits 0.
+        // ObjC9_Main (s2.asm:26948-26954) waits through the zero tick.
         paletteFadeDelayTimer--;
-        if (paletteFadeDelayTimer > 0) {
+        if (paletteFadeDelayTimer >= 0) {
             return;
         }
         paletteFadeDelayTimer = paletteFadeDelay;
@@ -2120,10 +2107,8 @@ public class Sonic2EndingCutsceneManager {
                 }
             }
             // ROM C9PalInfo subtypes 8/$C/$E: fadeinTime=4, fadeinAmount=7
-            paletteFadeActive = true;
+            startPaletteFade(4);
             paletteFadeToWhite = false;
-            paletteFadeDelay = 4;
-            paletteFadeDelayTimer = 4;
             LOGGER.fine("Target palette restored to character palette for " + routine);
         } catch (Exception e) {
             throw new IllegalStateException("Cannot prepare character presentation", e);

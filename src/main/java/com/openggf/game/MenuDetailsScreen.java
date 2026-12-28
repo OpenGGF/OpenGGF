@@ -218,19 +218,30 @@ public final class MenuDetailsScreen {
      * faithfully keeps its identity as {@code [U+XXXX]} escapes. Never use this for persistence.
      */
     public static String readable(String value) {
-        if(value.chars().allMatch(c->c>=32&&c<=126||c=='\n'||c=='\r'))return value;
-        StringBuilder result=new StringBuilder();
-        HostText text=HostText.shared();
-        for(int start=0;start<value.length();) {
-            int end=Graphemes.next(value,start);
-            String cluster=value.substring(start,end);
-            boolean lineBreak=cluster.chars().allMatch(c->c=='\n'||c=='\r');
-            if(lineBreak||!cluster.chars().anyMatch(Character::isISOControl)
-                    &&text.shape(cluster,TextFace.COMPACT,HostTextContext.current()).complete())result.append(cluster);
-            else cluster.codePoints().forEach(c->result.append("[U+")
-                    .append(Integer.toHexString(c).toUpperCase(java.util.Locale.ROOT)).append(']'));
-            start=end;
+        if (value.chars().allMatch(c -> c >= 32 && c <= 126 || c == '\n' || c == '\r')) return value;
+        StringBuilder result = new StringBuilder();
+        int copied = 0;
+        for (int start = 0; start < value.length();) {
+            int end = Graphemes.next(value, start);
+            String cluster = value.substring(start, end);
+            if (!readableCluster(cluster)) {
+                result.append(value, copied, start);
+                cluster.codePoints().forEach(c -> result.append("[U+")
+                        .append(Integer.toHexString(c).toUpperCase(java.util.Locale.ROOT)).append(']'));
+                copied = end;
+            }
+            start = end;
         }
-        return result.toString();
+        // Wrapping can keep using the same grapheme boundaries when nothing needed escaping.
+        return copied == 0 ? value : result.append(value, copied, value.length()).toString();
+    }
+
+    private static boolean readableCluster(String cluster) {
+        for (int i = 0; i < cluster.length(); i++) {
+            if (Character.isISOControl(cluster.charAt(i))) {
+                return cluster.chars().allMatch(c -> c == '\n' || c == '\r');
+            }
+        }
+        return HostText.shared().shape(cluster, TextFace.COMPACT, HostTextContext.current()).complete();
     }
 }

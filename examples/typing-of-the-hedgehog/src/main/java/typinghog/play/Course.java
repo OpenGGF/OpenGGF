@@ -330,7 +330,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         if (!active()) return;
         // Sonic's keyboard lights the player's layout. The course cannot read the operating
         // system's layout, so it uses the setting and the reading the hub saved in the profile.
-        hud.keyboardLayout(typinghog.hub.model.Profile.decode(storage.read(typinghog.hub.model.Profile.FILE).orElse(null))
+        hud.keyboardLayout(new typinghog.save.ProfileStore(storage).profile()
                 .keyboardLayout(messages.languageTag()).layout());
         cursor = rail == null ? null : new Rail.Cursor(rail);
         nextStand = 0;
@@ -535,7 +535,7 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
         if (section != null) presentSectionFight();
         boolean advances = fightAdvances();
         if (encounter.finished() && !homing.busy()) {
-            if (section == null && (!advances || phase == Phase.BOSS)) presentHeldPlayer();
+            if (section == null && phase == Phase.BOSS) presentHeldPlayer();
             encounter.clearPickups(this);
             if (phase == Phase.BOSS) {
                 bossDefeated = true;

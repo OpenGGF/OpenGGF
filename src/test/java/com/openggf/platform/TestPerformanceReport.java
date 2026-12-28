@@ -26,10 +26,15 @@ class TestPerformanceReport {
         var bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
         long thread = Thread.currentThread().threadId();
         probe(100_000);
-        long start = bean.getThreadAllocatedBytes(thread);
-        int hits = probe(100_000);
-        long bytes = bean.getThreadAllocatedBytes(thread) - start;
-        assertEquals(0, hits);
+        // The JVM can charge one-off bookkeeping to this thread. A real allocation
+        // on this path would show up in every round.
+        long bytes = Long.MAX_VALUE;
+        for (int round = 0; round < 5 && bytes != 0; round++) {
+            long start = bean.getThreadAllocatedBytes(thread);
+            int hits = probe(100_000);
+            bytes = Math.min(bytes, bean.getThreadAllocatedBytes(thread) - start);
+            assertEquals(0, hits);
+        }
         assertEquals(0, bytes);
         verifyNoMoreInteractions(device);
     }

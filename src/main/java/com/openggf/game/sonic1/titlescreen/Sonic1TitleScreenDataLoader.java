@@ -201,20 +201,6 @@ public class Sonic1TitleScreenDataLoader {
     }
 
     /**
-     * Caches Sonic sprite patterns to GPU.
-     */
-    public void cacheSpriteArtToGpu(GraphicsManager gm) {
-        if (spriteCached || sonicPatterns == null) {
-            return;
-        }
-        for (int i = 0; i < sonicPatterns.length; i++) {
-            gm.cachePatternTexture(sonicPatterns[i], SPRITE_PATTERN_BASE + i);
-        }
-        spriteCached = true;
-        LOGGER.info("Cached " + sonicPatterns.length + " S1 title Sonic patterns to GPU");
-    }
-
-    /**
      * Caches credit text patterns to GPU.
      */
     public void cacheCreditTextToGpu(GraphicsManager gm) {
@@ -805,10 +791,6 @@ public class Sonic1TitleScreenDataLoader {
 
     public Pattern[] getSonicPatterns() {
         return sonicPatterns;
-    }
-
-    public Pattern[] getTmPatterns() {
-        return tmPatterns;
     }
 
     public Pattern[] getCreditTextPatterns() {

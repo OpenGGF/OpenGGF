@@ -30,11 +30,10 @@ public final class ConfigYamlWriter {
         String[] prev = new String[0];
         boolean debugOpened = false;
 
-        for (SonicConfiguration key : ConfigCatalog.emitOrder()) {
-            if (!flat.containsKey(key.name())) {
-                continue;
-            }
-            ConfigKeyMeta m = ConfigCatalog.meta(key);
+        for (var setting : emitOrder().entrySet()) {
+            String key = setting.getKey();
+            if (!flat.containsKey(key)) continue;
+            ConfigKeyMeta m = setting.getValue();
             String[] segs = m.section().split("\\.");
             boolean isDebug = segs[0].equals("debug");
 
@@ -55,7 +54,7 @@ public final class ConfigYamlWriter {
                 sb.append(segs[d]).append(":\n");
             }
             indent(sb, segs.length);
-            sb.append(m.leaf()).append(": ").append(format(m, flat.get(key.name())));
+            sb.append(m.leaf()).append(": ").append(format(m, flat.get(key)));
             if (m.description() != null && !m.description().isBlank()) {
                 sb.append("   # ").append(m.description());
             }
@@ -63,6 +62,19 @@ public final class ConfigYamlWriter {
             prev = segs;
         }
         return sb.toString();
+    }
+
+    private static Map<String, ConfigKeyMeta> emitOrder() {
+        var settings = new java.util.LinkedHashMap<String, ConfigKeyMeta>();
+        for (SonicConfiguration key : ConfigCatalog.emitOrder()) {
+            settings.put(key.name(), ConfigCatalog.meta(key));
+            if (key == SonicConfiguration.HUB_LAST_GAME) {
+                for (HubPreference preference : HubPreference.values()) {
+                    settings.put(preference.storageKey(), preference.metadata());
+                }
+            }
+        }
+        return settings;
     }
 
     private static int commonPrefix(String[] a, String[] b) {
@@ -82,7 +94,7 @@ public final class ConfigYamlWriter {
         if (m.path().equals("display.fps") && value instanceof Number) return value.toString();
         return switch (m.type()) {
             case BOOL -> String.valueOf(toBool(value));
-            case INT -> String.valueOf(toInt(value));
+            case INT -> formatInteger(value);
             case DOUBLE -> formatDouble(value);
             case KEY -> formatKey(value);
             case STRING, ENUM -> quote(value == null ? "" : value.toString());
@@ -99,31 +111,28 @@ public final class ConfigYamlWriter {
         return Boolean.parseBoolean(String.valueOf(v));
     }
 
-    private static long toInt(Object v) {
-        if (v instanceof Number n) {
-            return n.longValue();
-        }
+    private static String formatInteger(Object value) {
+        if (value instanceof Number n) return Long.toString(n.longValue());
+        String text = String.valueOf(value);
         try {
-            return Long.parseLong(String.valueOf(v).trim());
-        } catch (NumberFormatException e) {
-            return 0;
+            return Long.toString(Long.parseLong(text.trim()));
+        } catch (NumberFormatException invalid) {
+            // Keep the reader's fallback on reload. Writing zero would make it an explicit setting.
+            return quote(text);
         }
     }
 
-    private static String formatDouble(Object v) {
-        double d = (v instanceof Number n) ? n.doubleValue() : parseDoubleOrZero(v);
+    private static String formatDouble(Object value) {
+        double d;
+        try {
+            d = value instanceof Number n ? n.doubleValue() : Double.parseDouble(String.valueOf(value).trim());
+        } catch (NumberFormatException invalid) {
+            return quote(String.valueOf(value));
+        }
         if (d == Math.rint(d) && !Double.isInfinite(d)) {
             return (long) d + ".0";
         }
         return Double.toString(d);
-    }
-
-    private static double parseDoubleOrZero(Object v) {
-        try {
-            return Double.parseDouble(String.valueOf(v).trim());
-        } catch (NumberFormatException e) {
-            return 0.0;
-        }
     }
 
     /** Renders a KEY value as its GLFW key name (handles legacy integer codes). */

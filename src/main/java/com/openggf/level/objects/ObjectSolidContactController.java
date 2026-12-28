@@ -24,6 +24,7 @@ import com.openggf.physics.NoOpCollisionTrace;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.game.PlayableEntity;
+import com.openggf.sprites.managers.SpinDashState;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.HostedPlayerBoost;
 import com.openggf.sprites.playable.PlayableNativeFloorReset;
@@ -230,9 +231,9 @@ public final class ObjectSolidContactController {
                 || !(player instanceof AbstractPlayableSprite sprite)) {
             return;
         }
-        if (instance instanceof SolidObjectProvider provider
-                && InitialObjectDispatchController.afterCallback(initialDispatch, provider.getSolidRoutineProfile()).monitorSolidity()
-                && sprite.getAir()) {
+        boolean monitor = instance instanceof SolidObjectProvider provider
+                && InitialObjectDispatchController.afterCallback(initialDispatch, provider.getSolidRoutineProfile()).monitorSolidity();
+        if (monitor && sprite.getAir()) {
             // Mon_Solid's airborne side-contact path branches directly from
             // .push to .stoppushing. It clears both push bits without passing
             // through .checkpush and its retail walk/run animation-word write.
@@ -240,11 +241,18 @@ public final class ObjectSolidContactController {
             return;
         }
         int rollAnimationId = sprite.resolveAnimationId(CanonicalAnimation.ROLL);
-        if (rules.solidPushReleaseSkipsWalkRunWhenRolling()
-                && rollAnimationId >= 0
-                && sprite.getAnimationId() == rollAnimationId) {
-            // S2 SolidObject_TestClearPush and S3K loc_1E0A2 both skip Roll.
-            return;
+        if (rollAnimationId >= 0 && sprite.getAnimationId() == rollAnimationId) {
+            // StopObjPush (common/solid_object.asm:549-561) leaves the timed charge's
+            // Roll intact (ObjSonic_StartRoll, Level/_Objects/Sonic/Main.asm:1744-1764).
+            // On a monitor a rev dash also needs its Roll byte, either as the sheet's
+            // charge pose or on release, when the charge flag has already cleared.
+            // Follow SolidObject_TestClearPush (s2.asm:35462-35469) for that move.
+            // Stock S1 has neither charge and keeps its FixBugs=0 walk-jump bug.
+            if (rules.solidPushReleaseSkipsWalkRunWhenRolling()
+                    || SpinDashState.timedChargeFrames(sprite) != 0
+                    || (monitor && sprite.getGameRules().playerCapability().spindashEnabled())) {
+                return;
+            }
         }
         int spindashAnimationId = sprite.resolveAnimationId(CanonicalAnimation.SPINDASH);
         if (rules.solidPushReleaseSkipsWalkRunWhenSpindashing()

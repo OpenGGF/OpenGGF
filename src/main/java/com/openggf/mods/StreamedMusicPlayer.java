@@ -91,6 +91,12 @@ public final class StreamedMusicPlayer {
         requireUsable();
         if (steps <= 0 || stepDelay < 0) throw new IllegalArgumentException("Invalid fade cadence");
         if (current == null) throw new IllegalStateException("No streamed track is playing");
+        // At the start of a fade-in, -gain / steps would be negative zero.
+        // There is nothing left to fade, and zero would be mistaken for a fade-in.
+        if (fadeGain == 0f) {
+            stop();
+            return;
+        }
         fadeRemainingSteps = steps;
         fadeStepDelay = stepDelay;
         fadeDelayCounter = stepDelay;

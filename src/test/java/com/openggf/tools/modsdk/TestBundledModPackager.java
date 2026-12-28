@@ -146,6 +146,29 @@ class TestBundledModPackager {
         }
     }
 
+    @Test void projectsWithTheSameFolderNameHaveIndependentClassesAndResources() throws Exception {
+        Path checkout = temp.resolve("checkout");
+        List<String> projects = List.of("first/pack", "second/pack");
+        for (String project : projects) copyHelloScene(checkout.resolve(project));
+        Path first = checkout.resolve("first/pack/src/main");
+        Files.writeString(first.resolve("java/OnlyFirst.java"), "class OnlyFirst {}");
+        Files.writeString(first.resolve("resources/private.txt"), "first project only");
+        Path second = checkout.resolve("second/pack/src/main/resources/META-INF/openggf-mod.yaml");
+        Files.writeString(second, Files.readString(second).replace("id: hello-scene", "id: second-scene"));
+
+        Path output = temp.resolve("bundled");
+        var manifest = BundledModPackager.packageProjects(checkout, output, temp.resolve("manifest.json"),
+                projects, System.getProperty("java.class.path"), System.out);
+        assertEquals(2, manifest.mods().size());
+        for (var entry : manifest.mods()) {
+            try (var jar = new java.util.jar.JarFile(output.resolve(entry.file()).toFile())) {
+                boolean firstProject = entry.id().equals("hello-scene");
+                assertEquals(firstProject, jar.getEntry("OnlyFirst.class") != null, entry.id());
+                assertEquals(firstProject, jar.getEntry("private.txt") != null, entry.id());
+            }
+        }
+    }
+
     @Test void onlyTrustedBuildsGenerateResourcesAndValidateTheResult() throws Exception {
         Path checkout = temp.resolve("test checkout");
         String name = "examples/translated";
@@ -341,20 +364,18 @@ class TestBundledModPackager {
         assertTrue(recipe.contains("META-INF/openggf/bundled-mods.json"), "native image retains the pinned manifest");
         var includes = new ObjectMapper().readTree(nativeResources).at("/resources/includes");
         String directory = "META-INF/openggf/";
-        String catalogue = directory + "webzone-catalogue.properties";
-        boolean includesCatalogue = false;
+        var settings = new java.util.ArrayList<>(List.of("webzone-catalogue.properties", "marketplace.properties"));
         for (var include : includes) {
             String pattern = include.required("pattern").asText();
             if (pattern.contains(directory)) {
-                assertEquals(directory + "webzone-catalogue\\.properties", pattern,
-                        "only the WebZone settings belong in the static native resource list");
+                assertTrue(settings.removeIf(name -> pattern.equals(directory + name.replace(".", "\\."))),
+                        () -> "only the marketplace settings belong in the static native resource list: " + pattern);
             }
-            includesCatalogue |= catalogue.matches(pattern);
             for (String other : List.of("bundled-mods.json", "other.properties", "private/payload.jar")) {
                 assertFalse((directory + other).matches(pattern), () -> "broad native resource pattern: " + pattern);
             }
         }
-        assertTrue(includesCatalogue, "the native player needs the signed catalogue settings");
+        assertEquals(List.of(), settings, "the native player needs both settings files");
         String release = Files.readString(BASEDIR.resolve(".github/workflows/release.yml"));
         assertTrue(release.contains("require_bundled(archive_path, names)"), "native archives are checked");
         assertTrue(release.contains("META-INF/openggf/bundled-mods.json"), "the universal jar manifest is checked");

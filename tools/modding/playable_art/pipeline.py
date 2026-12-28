@@ -87,9 +87,10 @@ def outline(im):
     return im
 
 
-def build(recipe_path, review=None):
+def build(recipe_path, review=None, *, output=None):
     recipe_path = Path(recipe_path).resolve()
     root = recipe_path.parent
+    output = root if output is None else Path(output)
     recipe = json.loads(recipe_path.read_text())
     palette = json.loads((root / recipe['palette']).read_text())
     colors = palette['colors']
@@ -97,7 +98,7 @@ def build(recipe_path, review=None):
         raise ValueError('Palette requires transparent slot plus 15 Mega Drive RGB triplets')
     if len(set(map(tuple,colors[1:]))) != 15:
         raise ValueError('Opaque colours must be unique')
-    (root/'frames').mkdir(exist_ok=True)
+    (output/'frames').mkdir(parents=True, exist_ok=True)
     atlases = {}
     records, images = [], {}
     for frame in recipe['frames']:
@@ -153,12 +154,14 @@ def build(recipe_path, review=None):
         if not bbox or bbox[0] == 0 or bbox[1] == 0 or bbox[2] == 80 or bbox[3] == 80:
             raise ValueError(f"Clipped/empty sprite: {frame['id']}")
         trimmed = canvas.crop(bbox)
-        trimmed.save(root/'frames'/f"{frame['id']}.png", transparency=0, optimize=True, bits=4)
+        if not frame['id'] or ':' in frame['id'] or '/' in frame['id'] or '\\' in frame['id']:
+            raise ValueError('Frame id must be a file name')
+        trimmed.save(output/'frames'/f"{frame['id']}.png", transparency=0, optimize=True, bits=4)
         records.append(dict(id=frame['id'], animation=frame['animation'], order=frame['order'],
                             file=f"frames/{frame['id']}.png", hotspot=[40-bbox[0],40-bbox[1]],
                             angle_set=frame.get('angle_set','flat'), duration_ticks=frame.get('ticks',6),
                             notes=frame.get('notes','')))
-    (root/'frames.yaml').write_text(json.dumps(dict(format='openggf-playable-art-handoff-1',
+    (output/'frames.yaml').write_text(json.dumps(dict(format='openggf-playable-art-handoff-1',
         **{k: recipe[k] for k in ('character', 'requiredAnimations') if k in recipe},
         palette=recipe['palette'], facing='right', tick_rate=60, frames=records,
         **({'scripts': recipe['scripts']} if 'scripts' in recipe else {}),

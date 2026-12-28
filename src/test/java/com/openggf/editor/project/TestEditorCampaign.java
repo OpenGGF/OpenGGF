@@ -47,9 +47,26 @@ class TestEditorCampaign {
         var level = org.mockito.Mockito.mock(com.openggf.level.LevelManager.class);
         var camera = org.mockito.Mockito.mock(com.openggf.camera.Camera.class);
         org.mockito.Mockito.when(level.getCurrentZone()).thenReturn(zone);
+        org.mockito.Mockito.when(level.getGameModule()).thenReturn(module);
+        var mode = org.mockito.Mockito.mock(com.openggf.game.session.GameplayModeContext.class);
+        org.mockito.Mockito.when(mode.getLevelManager()).thenReturn(level);
+        var save = com.openggf.game.save.SaveSessionContext.forSlot("s3k", 0,
+                new com.openggf.game.save.SelectedTeam("sonic", List.of()), zone, 0);
         class Services extends com.openggf.level.objects.StubObjectServices {
             int act;
             boolean credits;
+            com.openggf.game.save.RuntimeSaveContext snapshot;
+            @Override public void requestSessionSave(com.openggf.game.save.SaveReason reason) {
+                assertEquals(com.openggf.game.save.SaveReason.PROGRESSION_SAVE, reason);
+                snapshot = com.openggf.game.save.RuntimeSaveCapture.capture(mode, save);
+            }
+            void assertResumesAtSecondAct() {
+                var payload = module.getSaveSnapshotProvider().capture(
+                        com.openggf.game.save.SaveReason.PROGRESSION_SAVE, snapshot);
+                assertEquals(new com.openggf.game.dataselect.DataSelectDestination(zone, 1),
+                        module.getDataSelectHostProfile().resolveLoadDestination(payload));
+                snapshot = null;
+            }
             final com.openggf.game.GameStateManager state = new com.openggf.game.GameStateManager();
             @Override public com.openggf.game.GameModule gameModule() { return module; }
             @Override public com.openggf.level.LevelManager levelManager() { return level; }
@@ -69,11 +86,15 @@ class TestEditorCampaign {
             void finish(Services context) { setServices(context); onExitReady(); }
         }
         var services = new Services();
+        org.mockito.Mockito.when(level.getCurrentAct()).thenAnswer(call -> services.act);
+        org.mockito.Mockito.when(mode.getGameStateManager()).thenReturn(services.state);
         new Results().finish(services);
         assertEquals(1, services.act);
         assertFalse(services.credits);
+        services.assertResumesAtSecondAct();
         new Results().finish(services);
         assertTrue(services.credits);
+        services.assertResumesAtSecondAct();
     }
 
     /** Sonic 1 and 2 tallies save where the progression plan leads, also through an authored campaign. */
@@ -121,6 +142,15 @@ class TestEditorCampaign {
         tally.run();
         assertEquals(last, resumed.get());
         assertEquals(2, requests[0]);
+        if (game == GameId.S2) {
+            // The Sonic 2 ending saves again after advanceToNextLevel left its past-the-end sentinel.
+            loadedZone[0] = zones.getZoneCount();
+            act[0] = 0;
+            state.addLife();
+            services.requestSessionSave(com.openggf.game.save.SaveReason.PROGRESSION_SAVE);
+            assertEquals(last, resumed.get());
+            assertEquals(4, manager.readSlotSummary(game.code(), 1).payload().get("lives"));
+        }
         // Time Attack and Boss Rush acts end at their host, which is not a campaign exit.
         requests[0] = 0;
         services.withRunPolicy(com.openggf.game.session.GameplayRunPolicy.isolatedAct());

@@ -168,9 +168,6 @@ final class S3kSanctuaryResultsPalette {
         }
     }
 
-    int normalColor(int line, int color) {
-        return normal[line][color];
-    }
 
     int targetColor(int line, int color) {
         return target[line][color];

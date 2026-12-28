@@ -510,7 +510,7 @@ final class SitarScreens {
         int whoH = Math.max(10, SitarUi.lineHeight(c, who));
         int textTop = STORY_TOP + 8 + whoH + 4;
         int textH = SitarUi.wrappedHeight(c, line.text(), width - 44, lang());
-        int boxHeight = Math.min(114, Math.max(STORY_HEIGHT, (textTop - STORY_TOP) + textH + 6));
+        int boxHeight = s.storyBoxHeight(textTop + textH);
         SitarUi.panel(c, 12, STORY_TOP, width - 24, boxHeight);
         if (speakerX >= 0) {
             for (int i = 0; i < 7; i++) {

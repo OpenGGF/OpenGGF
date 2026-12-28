@@ -49,7 +49,6 @@ public final class S3kEndingResources {
     public static final int EGG_ROBO_EYECATCH = 0x16118E;
     public static final int MAP_EGG_ROBO_EYECATCH = 0x6096E;
     public static final int PAL_S3K_LOGO = 0x60ADA;
-    public static final int PAL_SK_LOGO = 0x60ABA;
     public static final int PAL_SONIC_POSE = 0x60B6A;
     public static final int PAL_TAILS_POSE = 0x60B4A;
     public static final int PAL_SUPER_SONIC_POSE = 0x60B8A;

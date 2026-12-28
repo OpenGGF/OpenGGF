@@ -21,6 +21,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -43,6 +44,9 @@ final class AndroidHost implements PlatformHost, com.openggf.platform.Performanc
         return ReportProvider.OFFER;
     }
     @Override public void shareReport() { session.withActivity(ReportProvider::share); }
+
+    private final ProfileInstall speedSetup;
+    @Override public ProfileInstall speedSetup() { return speedSetup; }
 
     private final AndroidSession session;
     private final Application application;
@@ -82,6 +86,7 @@ final class AndroidHost implements PlatformHost, com.openggf.platform.Performanc
         storage = StorageLocations.rootedAt(files);
         touchSettings = application.getSharedPreferences("touch", 0);
         touchPreferences = readTouchPreferences();
+        speedSetup = new ProfileInstall(application, session);
     }
 
     private TouchPreferences readTouchPreferences() {
@@ -104,8 +109,8 @@ final class AndroidHost implements PlatformHost, com.openggf.platform.Performanc
     @Override public StorageLocations storage() { return storage; }
     @Override public CatalogueFeed catalogueFeed() { return catalogue; }
     @Override public MarketplaceFeed marketplaceFeed() { return marketplace; }
-    @Override public ClassLoader modClasses(String sha256, byte[] code) throws IOException {
-        return downloadedCode.load(sha256, code);
+    @Override public ClassLoader modClasses(String sha256, byte[] code, Set<String> packages) throws IOException {
+        return downloadedCode.load(sha256, code, packages);
     }
     @Override public HostCapabilities capabilities() {
         return new HostCapabilities(false, false, false, BuildConfig.EXAMPLE_MODS, false, false, true,

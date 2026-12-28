@@ -1,7 +1,6 @@
 package com.openggf.audio.presentation;
 
 import com.openggf.audio.LiveCaptureAudioHandle;
-import com.openggf.audio.driver.SmpsDriver;
 import com.openggf.audio.output.AudioPresentationSink;
 import com.openggf.audio.presentation.AudioPresentationCommand.MusicVoiceEntry;
 import com.openggf.audio.presentation.AudioPresentationCommand.ReplaceMusic;
@@ -10,7 +9,6 @@ import com.openggf.audio.runtime.AudioFrameClock;
 import com.openggf.audio.runtime.PcmHistoryRing;
 import com.openggf.audio.smps.SmpsCoordFlagHandlerOwner;
 import com.openggf.audio.smps.SmpsCoordFlagRuntimeState;
-import com.openggf.audio.synth.ChipWriteObserver;
 import com.openggf.audio.session.SmpsSessionTestSupport;
 import org.junit.jupiter.api.Test;
 

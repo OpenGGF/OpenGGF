@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.wwz;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindTransient;
-import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.ReevaluatingSolidObject;

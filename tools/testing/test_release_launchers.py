@@ -88,7 +88,9 @@ exit "${JAVA_STATUS:-0}"
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self._java_jar_argument(), str(self.target / current))
-        self.assertNotIn("help:evaluate", self.maven_args.read_text(encoding="utf-8"))
+        args = self.maven_args.read_text(encoding="utf-8")
+        self.assertNotIn("help:evaluate", args)
+        self.assertIn("-Dmaven.test.skip=true", args.split())
 
     def test_announces_build_before_packaging_output_and_launch_afterwards(self):
         current = "OpenGGF-0.6.prerelease-jar-with-dependencies.jar"

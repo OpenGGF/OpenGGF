@@ -55,6 +55,15 @@ import org.junit.jupiter.api.io.TempDir;
 
 /** Mod scenes: registration, fault boundary, host lifecycle, canvas recording, storage, rasteriser. */
 class TestModSceneHost {
+    @Test
+    void sceneImageSizeIsCheckedBeforeDecompression() {
+        var header = java.nio.ByteBuffer.allocate(33);
+        header.putLong(0x89504E470D0A1A0AL).putInt(13).putInt(0x49484452);
+        header.putInt(4097).putInt(1).put((byte) 8).put((byte) 6);
+        var error = assertThrows(IllegalArgumentException.class, () -> ScenePng.decode(header.array()));
+        assertTrue(error.getMessage().contains("4097x1"), error.getMessage());
+    }
+
     @TempDir
     Path temp;
 

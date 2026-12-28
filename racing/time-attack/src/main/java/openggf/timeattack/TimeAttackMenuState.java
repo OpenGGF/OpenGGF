@@ -1,13 +1,13 @@
 package openggf.timeattack;
 
-
 import com.openggf.game.arena.MonitorRule;
 import com.openggf.mods.ModMessages;
 import openggf.timeattack.mp.VoteTrackPools;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,8 +22,8 @@ import java.util.logging.Logger;
  * <p>Solo races pick from every eligible act of the game ({@link TimeAttackTrackCatalog#eligibleFor})
  * and, for S3K, the five Competition arenas; the zone row steps between zones (the arenas are one
  * group) and the track row between the zone's acts. A solo arena adds Laps and Items rows. Rooms
- * keep the curated list ({@link TimeAttackTrackCatalog#tracksFor}), whose keys are the default
- * vote pool.
+ * open on the curated acts ({@link TimeAttackTrackCatalog#tracksFor}) or, in Competition, an arena.
+ * Their default vote pool includes every track eligible for the room's mode.
  */
 public final class TimeAttackMenuState {
     private final Logger LOGGER = Logger.getLogger(TimeAttackMenuState.class.getName());
@@ -77,11 +77,16 @@ public final class TimeAttackMenuState {
     private final List<String> games;
     private final GhostStore ghostStore;
     private final PoolChoices pools;
+    private final List<Row> competitionRows = buildCompetitionRows(false);
+    private final List<Row> competitionRowsWithLaps = buildCompetitionRows(true);
+    private final Map<String, TimeAttackTrackCatalog> catalogs = new HashMap<>();
+    private List<String> customKeys = List.of();
+    private List<TimeAttackTrackCatalog.Track> customTracks = List.of();
     private boolean poolEditorRequested;
     private int gameIndex;
     private int trackIndex;
     private int characterIndex;
-    private int modeIndex;
+    private Mode mode = Mode.SOLO;
     private int policyIndex;
     private int windowIndex = 2;
     private CompetitionRoomSettings.Mode raceMode = CompetitionRoomSettings.Mode.TIME_ATTACK;
@@ -184,10 +189,13 @@ public final class TimeAttackMenuState {
             return List.of(Row.GAME, Row.ZONE, Row.TRACK, Row.CHARACTER, Row.MODE, Row.RACE_MODE, Row.POLICY,
                     Row.WINDOW, Row.POOL);
         }
+        return roomRacesArenas() ? competitionRowsWithLaps : competitionRows;
+    }
+
+    private static List<Row> buildCompetitionRows(boolean withLaps) {
         List<Row> rows = new ArrayList<>(List.of(Row.GAME, Row.ZONE, Row.TRACK, Row.CHARACTER, Row.MODE,
                 Row.RACE_MODE, Row.POLICY, Row.MONITORS));
-        // The room's lap total, while any track it can race is an arena.
-        if (roomRacesArenas()) rows.add(Row.LAPS);
+        if (withLaps) rows.add(Row.LAPS);
         rows.addAll(List.of(Row.CUTOFF, Row.START_IN, Row.POOL));
         return List.copyOf(rows);
     }
@@ -199,7 +207,10 @@ public final class TimeAttackMenuState {
     }
 
     private boolean roomRacesArenas() {
-        return roomTracks().stream().anyMatch(t -> t.kind() == com.openggf.mods.run.TrackKind.ARENA);
+        for (TimeAttackTrackCatalog.Track track : roomTracks()) {
+            if (track.kind() == com.openggf.mods.run.TrackKind.ARENA) return true;
+        }
+        return false;
     }
 
     /** True for the modes that open a room, whose host settings the menu shows. */
@@ -252,7 +263,8 @@ public final class TimeAttackMenuState {
             case MODE -> {
                 if (!onlineModes) return;
                 TimeAttackTrackCatalog.Track before = currentTrack();
-                modeIndex = wrap(modeIndex + delta, Mode.values().length);
+                Mode[] modes = Mode.values();
+                mode = modes[wrap(mode.ordinal() + delta, modes.length)];
                 keepTrack(before);
             }
             case RACE_MODE -> {
@@ -435,6 +447,10 @@ public final class TimeAttackMenuState {
         return games.get(gameIndex);
     }
 
+    private TimeAttackTrackCatalog catalog() {
+        return catalogs.computeIfAbsent(currentGameId(), TimeAttackTrackCatalog::new);
+    }
+
     /**
      * The track row's choices. Solo: every eligible act, then S3K's five arenas (design D19, Time
      * Attack v2). Rooms: the curated acts, and in a Competition room also the ARENAS group (in rooms
@@ -442,32 +458,12 @@ public final class TimeAttackMenuState {
      * Competition) are left out.
      */
     public List<TimeAttackTrackCatalog.Track> currentTracks() {
-        if (mode() == Mode.SOLO) {
-            List<TimeAttackTrackCatalog.Track> tracks = new ArrayList<>(TimeAttackTrackCatalog.eligibleFor(currentGameId()));
-            if ("s3k".equals(currentGameId())) tracks.addAll(TimeAttackTrackCatalog.arenas());
-            return List.copyOf(tracks);
-        }
-        CompetitionRoomSettings.Mode mode = raceMode();
-        List<TimeAttackTrackCatalog.Track> tracks = new ArrayList<>();
-        for (TimeAttackTrackCatalog.Track track : TimeAttackTrackCatalog.tracksFor(currentGameId())) {
-            if (track.modes().contains(mode)) tracks.add(track);
-        }
-        if (mode == CompetitionRoomSettings.Mode.COMPETITION && "s3k".equals(currentGameId())) {
-            tracks.addAll(TimeAttackTrackCatalog.arenas());
-        }
-        return List.copyOf(tracks);
+        return mode() == Mode.SOLO ? catalog().solo() : catalog().openers(raceMode());
     }
 
     /** The race modes the current game offers: Sonic 1 races Time Attack only (D2). */
     public List<CompetitionRoomSettings.Mode> legalRaceModes() {
-        List<CompetitionRoomSettings.Mode> modes = new ArrayList<>();
-        for (CompetitionRoomSettings.Mode mode : CompetitionRoomSettings.Mode.values()) {
-            boolean raced = TimeAttackTrackCatalog.tracksFor(currentGameId()).stream()
-                    .anyMatch(track -> track.modes().contains(mode))
-                    || mode == CompetitionRoomSettings.Mode.COMPETITION && "s3k".equals(currentGameId());
-            if (raced) modes.add(mode);
-        }
-        return modes.isEmpty() ? List.of(CompetitionRoomSettings.Mode.TIME_ATTACK) : List.copyOf(modes);
+        return catalog().raceModes();
     }
 
     /** The room's race mode: the chosen one while hosting; solo runs and joins are Time Attack. */
@@ -480,16 +476,23 @@ public final class TimeAttackMenuState {
      * choices are the ones every one of them permits.
      */
     private List<TimeAttackTrackCatalog.Track> roomTracks() {
-        List<TimeAttackTrackCatalog.Track> tracks = new ArrayList<>();
-        List<String> keys = currentPoolName().isEmpty()
-                ? openggf.timeattack.mp.VoteTrackPools.defaultFor(currentGameId(), raceMode())
-                : pools.keys(currentGameId(), currentPoolName());
-        for (String key : keys) {
-            TimeAttackTrackCatalog.forKey(key).filter(track -> !tracks.contains(track)).ifPresent(tracks::add);
-        }
-        TimeAttackTrackCatalog.Track track = currentTrack();
-        if (track != null && !tracks.contains(track)) tracks.add(track);
+        String name = currentPoolName();
+        List<TimeAttackTrackCatalog.Track> pool = name.isEmpty()
+                ? catalog().defaultPool(raceMode()) : customPool(pools.keys(currentGameId(), name));
+        TimeAttackTrackCatalog.Track opener = currentTrack();
+        if (opener == null || pool.contains(opener)) return pool;
+        List<TimeAttackTrackCatalog.Track> tracks = new ArrayList<>(pool);
+        tracks.add(opener);
         return tracks;
+    }
+
+    private List<TimeAttackTrackCatalog.Track> customPool(List<String> keys) {
+        // The editor can replace a pool under the same name. Compare a snapshot of the actual keys.
+        if (!customKeys.equals(keys)) {
+            customTracks = catalog().resolvePool(keys);
+            customKeys = new ArrayList<>(keys);
+        }
+        return customTracks;
     }
 
     /**
@@ -690,7 +693,7 @@ public final class TimeAttackMenuState {
     }
 
     public Mode mode() {
-        return Mode.values()[modeIndex];
+        return mode;
     }
 
     public String characterPolicy() {
@@ -704,6 +707,7 @@ public final class TimeAttackMenuState {
     /** The custom pool hosted rooms of the current game vote from; empty for the default pool. */
     public String currentPoolName() {
         String chosen = pools.chosen(currentGameId());
+        if (chosen == null || chosen.isEmpty()) return "";
         return pools.names(currentGameId()).contains(chosen) ? chosen : "";
     }
 

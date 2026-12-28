@@ -70,7 +70,8 @@ public final class ModSceneHost {
     private int width = 320;
     private int height = 224;
     private boolean exiting;
-    private boolean suspended;
+    private enum Suspension { ACT, RUN_RETURN }
+    private Suspension suspension;
     private long renderedSubmissions;
     private com.openggf.mods.scene.ActLaunch pendingAct;
     // A requested or playing cutscene; the scene is neither updated nor drawn while it is set.
@@ -78,6 +79,7 @@ public final class ModSceneHost {
     private boolean stageplayEntered;
     // A run launched behind this scene keeps ticking it; it cannot also play a cutscene.
     private boolean runBehind;
+    private List<SceneDrawOp> runOverlay = List.of();
     private StageplayRuns stageplayRuns = (cutscene, skippable, services) ->
             com.openggf.stageplay.StageplayCutsceneRun.live(cutscene, skippable,
                     services == null ? null : services.romLibrary(), services == null ? null : services.audio());
@@ -149,8 +151,14 @@ public final class ModSceneHost {
         if (scene == null || context == null || exiting) return;
         context.focusLossGeneration++;
         context.resetInput();
-        // A suspended visit can otherwise present its old recording without drawing again.
+        // The scene's own drawing may contain a reveal. Only an uncovered, completed
+        // act can replay its gameplay HUD while waiting for the scene to resume.
         lastFrame = List.of();
+        if (suspension == Suspension.RUN_RETURN) {
+            context.pendingFocusLoss = true;
+            return;
+        }
+        runOverlay = List.of();
         try {
             scene.focusLost(context);
         } catch (ModFaultBoundary.CallbackAborted failure) {
@@ -163,8 +171,8 @@ public final class ModSceneHost {
 
     /** Suspends ticking/drawing without closing the scene, context or ROM library. */
     public void suspend() {
-        if (scene == null || exiting || suspended) throw new IllegalStateException("Scene cannot suspend");
-        suspended = true;
+        if (scene == null || exiting || isSuspended()) throw new IllegalStateException("Scene cannot suspend");
+        suspension = Suspension.ACT;
         context.resetInput();
         invalidateClipboardActivation();
         if (context.music != null) context.music.suspendPlayback();
@@ -178,7 +186,20 @@ public final class ModSceneHost {
         if (renderer.initialized()) renderer.releaseTextures();
     }
 
-    public boolean isSuspended() { return suspended; }
+    public boolean isSuspended() { return suspension != null; }
+
+    /** Freeze the final drawing. The fade can abandon this visit without closing a later one. */
+    public Runnable beginRunReturn() {
+        if (scene == null || context == null || exiting) return () -> { };
+        Context visit = context;
+        suspension = Suspension.RUN_RETURN;
+        visit.resetInput();
+        invalidateClipboardActivation();
+        visit.releaseCues();
+        return () -> {
+            if (context == visit && suspension == Suspension.RUN_RETURN) close();
+        };
+    }
 
     /** Frame-boundary admission; repeated launch requests cannot replace the first one. */
     public com.openggf.mods.scene.ActLaunch consumeActLaunch() {
@@ -189,8 +210,8 @@ public final class ModSceneHost {
 
     /** Audio preparation belongs to the engine caller. Duplicate resume is rejected. */
     public void resume(com.openggf.mods.scene.ActResult result) {
-        if (!suspended || scene == null) throw new IllegalStateException("No suspended scene");
-        suspended = false;
+        if (suspension != Suspension.ACT || scene == null) throw new IllegalStateException("No suspended scene");
+        suspension = null;
         context.resetInput();
         try { scene.resume(context, java.util.Objects.requireNonNull(result)); }
         catch (RuntimeException | Error failure) { close(); throw failure; }
@@ -232,7 +253,7 @@ public final class ModSceneHost {
 
     /** One 60 Hz tick. The input handler's frame edges are advanced by the caller. */
     public void update(InputHandler input) {
-        if (scene == null || exiting || suspended || pendingAct != null) {
+        if (scene == null || exiting || isSuspended() || pendingAct != null) {
             return;
         }
         if (stageplay != null) {
@@ -284,7 +305,7 @@ public final class ModSceneHost {
      * The scene still reads raw editing keys; inactive/suspended scenes claim nothing.
      */
     public boolean prepareTextInput(InputHandler input) {
-        if (scene == null || context == null || exiting || suspended || pendingAct != null
+        if (scene == null || context == null || exiting || isSuspended() || pendingAct != null
                 || stageplay != null || !capturesTextInput()) return false;
         if (input != null) {
             com.openggf.control.InputHandlerInternalAccess.prepareKeyboardTextConsumer(input, context);
@@ -299,12 +320,13 @@ public final class ModSceneHost {
      * record without rendering (headless).
      */
     public void draw(float[] projection, int[] viewport) {
-        if (scene == null || context == null) return;
+        if (scene == null || context == null || suspension == Suspension.RUN_RETURN) return;
+        runOverlay = List.of();
         if (stageplay != null && stageplayEntered) {
             drawStageplay(projection, viewport);
             return;
         }
-        if (!suspended) {
+        if (!isSuspended()) {
             RecordingCanvas canvas = new RecordingCanvas(width, height, font);
             try {
                 scene.draw(context, canvas);
@@ -343,8 +365,18 @@ public final class ModSceneHost {
      * Draws the scene over a run it plays behind: a canvas of the run's screen size, rendered at
      * once above whatever the frame has drawn. Null {@code projection} records without rendering.
      */
-    public void drawOver(int canvasWidth, int canvasHeight, float[] projection, int[] viewport) {
-        if (scene == null || context == null || exiting || suspended) return;
+    public void drawOver(int canvasWidth, int canvasHeight, float[] projection, int[] viewport,
+                         com.openggf.graphics.PaletteFadePresentation fade) {
+        if (scene == null || context == null || exiting || suspension == Suspension.ACT) return;
+        // Reuse only the last gameplay recording during a results fade. Calling the
+        // scene here again would expose a retired handle to creator code.
+        if (suspension == Suspension.RUN_RETURN) {
+            if (projection != null && viewport != null && !runOverlay.isEmpty()) {
+                renderer.replay(runOverlay, projection, canvasWidth, canvasHeight, viewport, fade);
+                renderedSubmissions++;
+            }
+            return;
+        }
         RecordingCanvas canvas = new RecordingCanvas(canvasWidth, canvasHeight, font);
         try {
             scene.draw(context, canvas);
@@ -352,15 +384,14 @@ public final class ModSceneHost {
             close();
             throw failure;
         }
-        if (projection == null || viewport == null) {
-            return;
-        }
+        if (projection == null || viewport == null) return;
         try {
             if (!renderer.initialized()) {
                 renderer.init();
             }
-            renderer.render(canvas.ops(), projection, canvasWidth, canvasHeight, viewport);
-            if (!canvas.ops().isEmpty()) renderedSubmissions++;
+            renderer.render(canvas.ops(), projection, canvasWidth, canvasHeight, viewport, fade);
+            runOverlay = List.copyOf(canvas.ops());
+            if (!runOverlay.isEmpty()) renderedSubmissions++;
         } catch (IOException e) {
             LOG.log(Level.SEVERE, "Scene renderer unavailable", e);
         }
@@ -371,7 +402,7 @@ public final class ModSceneHost {
      * so a failing scene is closed and sent back to the master title instead of rethrowing.
      */
     public boolean capturesTextInput() {
-        if (scene == null || exiting || stageplay != null) {
+        if (scene == null || exiting || isSuspended() || stageplay != null) {
             return false;
         }
         try {
@@ -387,18 +418,25 @@ public final class ModSceneHost {
         }
     }
 
-    /**
-     * Shows the scene again after a run it launched has ended. The scene was suspended (neither
-     * updated nor drawn) while the run played; a creator failure closes it.
-     */
+    /** Resume at black before allowing the next scene update or draw. */
     public void resume(com.openggf.mods.run.RunEndReason reason) {
+        if (suspension == Suspension.RUN_RETURN) suspension = null;
         runBehind = false;
+        runOverlay = List.of();
         if (scene == null || exiting) {
             return;
         }
         try {
             context.releaseCues();
-            scene.resumed(context, reason);
+            Context visit = context;
+            scene.resumed(visit, reason);
+            // A window change during the fade must still dismiss any private fields
+            // before this visit is displayed, without calling back into an ended run.
+            if (context == visit && visit.pendingFocusLoss) {
+                visit.pendingFocusLoss = false;
+                // The frame boundary handles faults here. At black, a second exit fade cannot start.
+                scene.focusLost(visit);
+            }
         } catch (RuntimeException | Error failure) {
             close();
             throw failure;
@@ -412,7 +450,7 @@ public final class ModSceneHost {
      */
     public boolean debugJump(String command) {
         try {
-            return scene != null && !suspended && stageplay == null && OwnedSceneFactory.debugJump(scene, command);
+            return scene != null && !isSuspended() && stageplay == null && OwnedSceneFactory.debugJump(scene, command);
         } catch (RuntimeException | Error failure) {
             close();
             throw failure;
@@ -445,6 +483,7 @@ public final class ModSceneHost {
         stageplay = null;
         stageplayEntered = false;
         runBehind = false;
+        runOverlay = List.of();
         try {
             if (playing != null) playing.close();
         } finally {
@@ -457,7 +496,7 @@ public final class ModSceneHost {
         Context ctx = context;
         scene = null;
         context = null;
-        suspended = false;
+        suspension = null;
         pendingAct = null;
         lastFrame = List.of();
         // Retire networking before creator exit code runs; even an exit callback
@@ -513,6 +552,7 @@ public final class ModSceneHost {
         private boolean updating;
         private boolean mouseGestureArmed = true;
         private long focusLossGeneration;
+        private boolean pendingFocusLoss;
         private final ManagedSceneClipboard clipboard;
         private long ticks;
         private InputHandler input;
@@ -543,7 +583,7 @@ public final class ModSceneHost {
             this.messages = factory.messages();
             String owner = this.owner;
             this.clipboard = new ManagedSceneClipboard(clipboardPlatform,
-                    () -> updating && context == this && !capabilitiesRetired && !exiting && !suspended
+                    () -> updating && context == this && !capabilitiesRetired && !exiting && !isSuspended()
                             && pendingAct == null && Thread.currentThread() == sceneThread
                             && factory.isCallbackActive());
             this.services = services;
@@ -575,6 +615,7 @@ public final class ModSceneHost {
                     if (stageplay != null) throw new IllegalStateException("A cutscene is pending or playing");
                     releaseCues();
                     var handle = services.gameplay().launchBehind(spec, host);
+                    runOverlay = List.of();
                     runBehind = true;
                     return handle;
                 }
@@ -783,13 +824,13 @@ public final class ModSceneHost {
         }
 
         private boolean currentActiveVisit() {
-            return currentVisit() && !suspended;
+            return currentVisit() && !isSuspended();
         }
 
         private boolean navigationAvailable() {
             requireCurrentVisit();
             // Repeated requests during the current visit's exit still decline normally.
-            return !capabilitiesRetired && !exiting && !suspended
+            return !capabilitiesRetired && !exiting && !isSuspended()
                     && services != null && services.navigator() != null;
         }
 
@@ -804,7 +845,7 @@ public final class ModSceneHost {
 
         @Override public void startAct(com.openggf.mods.scene.ActLaunch launch) {
             java.util.Objects.requireNonNull(launch, "launch");
-            if (context != this || exiting || suspended || stageplay != null) throw new IllegalStateException("Scene visit inactive");
+            if (context != this || exiting || isSuspended() || stageplay != null) throw new IllegalStateException("Scene visit inactive");
             if (!owner.equals(launch.destination().ownerModId()))
                 throw new IllegalArgumentException("Scene can launch only its owner's mod zones");
             if (services != null && services.validateAct() != null) services.validateAct().accept(launch);
@@ -814,7 +855,7 @@ public final class ModSceneHost {
         @Override public void playStageplay(com.openggf.stageplay.StageplayCutscene cutscene, boolean skippable) {
             java.util.Objects.requireNonNull(cutscene, "cutscene");
             requireCurrentVisit();
-            if (capabilitiesRetired || exiting || suspended) throw new IllegalStateException("Scene visit inactive");
+            if (capabilitiesRetired || exiting || isSuspended()) throw new IllegalStateException("Scene visit inactive");
             // The handle's owner comes from the loading ModContext, never from the creator.
             if (!owner.equals(cutscene.ownerModId()))
                 throw new IllegalArgumentException("Scene can play only its owner's cutscenes");
