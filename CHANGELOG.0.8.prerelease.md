@@ -11,6 +11,8 @@ under the matching area heading; see the
   ending and Super Sonic if you’ve borrowed a character who can transform.
   It used to do nothing you could see or hear. Thanks to sonic52471 for the
   report.
+- **Sky Sanctuary Act 1** no longer has blue blocks across the clouds in
+  Native widescreen. Thanks to MILES for the pictures.
 - **Sonic 3 & Knuckles in Native widescreen** keeps the sky behind
   Marble Garden’s second boss and centres the planet in Death Egg.
   Approaching the gravity pads in Death Egg Act 2 no longer crashes
