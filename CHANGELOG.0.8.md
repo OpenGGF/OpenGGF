@@ -19,9 +19,8 @@ made for 0.8 need no changes.
 
 - **Sonic 1 and Sonic 2 save slots** open the act you reached, not the one you
   just finished. This also covers Scrap Brain's fall into act 3, the way up to
-  Final Zone, giant ring special stages, the Tornado flights and custom
-  campaigns. A slot saved before this update still opens one act early, so you
-  replay that act once.
+  Final Zone, giant ring special stages and the Tornado flights. A slot saved
+  before this update still opens one act early, so you replay that act once.
 
 ## Mod characters
 

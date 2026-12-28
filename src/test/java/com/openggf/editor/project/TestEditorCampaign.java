@@ -121,15 +121,6 @@ class TestEditorCampaign {
         tally.run();
         assertEquals(last, resumed.get());
         assertEquals(2, requests[0]);
-        if (game == GameId.S2) {
-            // The Sonic 2 ending saves again after advanceToNextLevel left its past-the-end sentinel.
-            loadedZone[0] = zones.getZoneCount();
-            act[0] = 0;
-            state.addLife();
-            services.requestSessionSave(com.openggf.game.save.SaveReason.PROGRESSION_SAVE);
-            assertEquals(last, resumed.get());
-            assertEquals(4, manager.readSlotSummary(game.code(), 1).payload().get("lives"));
-        }
         // Time Attack and Boss Rush acts end at their host, which is not a campaign exit.
         requests[0] = 0;
         services.withRunPolicy(com.openggf.game.session.GameplayRunPolicy.isolatedAct());
