@@ -13,7 +13,6 @@ import java.nio.IntBuffer;
 
 /** JNI bindings provided by Android for the engine's OpenGL ES 3.0 operations. */
 final class AndroidGlDriver implements GlDriver {
-    private final ScalarUniforms uniforms = new ScalarUniforms();
     private final Object identity = new Object();
     private final int[] integers = new int[16];
     private final float[] floats = new float[16];
@@ -174,7 +173,6 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glDeleteProgram(int program) {
-        uniforms.invalidate();
         GLES30.glDeleteProgram(program);
     }
 
@@ -393,7 +391,6 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glLinkProgram(int program) {
-        uniforms.invalidate();
         GLES30.glLinkProgram(program);
     }
 
@@ -492,12 +489,10 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glUniform1f(int location, float v0) {
-        if (!uniforms.changed(location, Float.floatToRawIntBits(v0))) return;
         GLES30.glUniform1f(location, v0);
     }
 
     @Override public void glUniform1i(int location, int v0) {
-        if (!uniforms.changed(location, v0)) return;
         GLES30.glUniform1i(location, v0);
     }
 
@@ -526,7 +521,6 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glUniform1fv(int location, float[] value) {
-        uniforms.invalidate();
         GLES30.glUniform1fv(location, value.length, value, 0);
     }
 
@@ -539,7 +533,6 @@ final class AndroidGlDriver implements GlDriver {
     }
 
     @Override public void glUseProgram(int program) {
-        uniforms.use(program);
         GLES30.glUseProgram(program);
     }
 

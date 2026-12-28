@@ -1,11 +1,11 @@
-package com.openggf.android;
+package com.openggf.platform.gl;
 
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-class ScalarUniformsTest {
+class TestUniformValues {
     @Test void repeatedPassesKeepValuesUntilAnOverlappingWriteOrRelink() {
-        var uniforms = new ScalarUniforms();
+        var uniforms = new UniformValues();
         uniforms.use(7);
         assertTrue(uniforms.changed(0, 0));
         assertFalse(uniforms.changed(0, 0));
@@ -19,7 +19,7 @@ class ScalarUniformsTest {
     }
 
     @Test void sparseLocationsAndReusedNamesCanOnlyCauseExtraUploads() {
-        var uniforms = new ScalarUniforms();
+        var uniforms = new UniformValues();
         uniforms.use(1);
         assertTrue(uniforms.changed(5, 15));
         assertTrue(uniforms.changed(517, 15));

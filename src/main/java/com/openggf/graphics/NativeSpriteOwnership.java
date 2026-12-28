@@ -150,6 +150,7 @@ final class NativeSpriteOwnership implements AutoCloseable {
         private final int arrayBuffer = glGetInteger(GL_ARRAY_BUFFER_BINDING);
         private final int activeTexture = glGetInteger(GL_ACTIVE_TEXTURE);
         private final int shadowSampler;
+        private final int priorityTexture;
         private final int[] textures = new int[7];
         private final int[] scissor = integers(GL_SCISSOR_BOX, 4);
         private final boolean scissorEnabled = glIsEnabled(GL_SCISSOR_TEST);
@@ -175,6 +176,12 @@ final class NativeSpriteOwnership implements AutoCloseable {
             // Unit 6 is active here. OpenGL 3.3 exposes SAMPLER_BINDING through
             // the active texture unit, not the indexed query supported by newer GL.
             shadowSampler = glGetInteger(GL_SAMPLER_BINDING);
+            if (driver() instanceof com.openggf.platform.gl.GlesState) {
+                glActiveTexture(GL_TEXTURE0 + 15);
+                priorityTexture = glGetInteger(GL_TEXTURE_BINDING_2D);
+            } else {
+                priorityTexture = -1;
+            }
             glActiveTexture(activeTexture);
         }
     }
@@ -337,6 +344,10 @@ final class NativeSpriteOwnership implements AutoCloseable {
                 for (int unit = 0; unit < caller.textures.length; unit++) {
                     glActiveTexture(GL_TEXTURE0 + unit);
                     glBindTexture(GL_TEXTURE_2D, caller.textures[unit]);
+                }
+                if (caller.priorityTexture != -1) {
+                    glActiveTexture(GL_TEXTURE0 + 15);
+                    glBindTexture(GL_TEXTURE_2D, caller.priorityTexture);
                 }
                 glActiveTexture(caller.activeTexture);
             }
