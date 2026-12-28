@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
@@ -488,7 +489,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
 
         arenaGateComplete = arenaCameraGate.updateArena(
                 services().camera(),
-                () -> services().playMusic(Sonic3kMusic.BOSS.id));
+                () -> S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.BOSS.id));
     }
 
     private boolean isCameraInRange() {
@@ -1624,6 +1625,7 @@ public final class IczEndBossInstance extends AbstractBossInstance
         int music = services().levelManager() != null
                 ? services().levelManager().getApparentLevelMusicId()
                 : services().getCurrentLevelMusicId();
+        S3kLevelMusicRestore.select(services(), music);
         if (services().playerQuery().mainPlayerOrNull() instanceof AbstractPlayableSprite main
                 && (main.getInvincibleFrames() > 0 || main.isSuperSonic())) {
             music = Sonic3kMusic.INVINCIBILITY.id;

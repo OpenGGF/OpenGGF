@@ -26,6 +26,13 @@ public final class CdLevelFlags {
      */
     public int bossFlags;
 
+    /** SubCPUCmd latches bossMusic only for SCMD_BOSSMUS ($67) until the level reloads. */
+    public boolean bossMusic;
+    /** Borrowed forms protect both boss tracks, including Metallic Madness's $68. */
+    public boolean bossTrackPlaying;
+    /** The donated form's one-tick invincibility tail is not a monitor expiring. */
+    public boolean borrowedRevert;
+
     /**
      * LevelStart clears this word with the flower buffer (Level/Main.asm:178-184).
      * The item writes 300 and the shipped readers test for nonzero.

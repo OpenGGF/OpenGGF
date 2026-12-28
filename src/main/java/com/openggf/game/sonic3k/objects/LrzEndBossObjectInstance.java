@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -57,7 +58,7 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
         }
         if (entry == 2) {
             timer = (short)(timer - 1);
-            if (timer < 0) { entry = 3; services().playMusic(Sonic3kMusic.BOSS.id); }
+            if (timer < 0) { entry = 3; S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.BOSS.id); }
             return;
         }
         if (entry == 4) {

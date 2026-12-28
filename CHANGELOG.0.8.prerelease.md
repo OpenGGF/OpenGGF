@@ -6,9 +6,30 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic CD’s E key** now gives you all seven Time Stones when Debug tools
+  are on. They count just like stones you’ve won: good futures, the good
+  ending and Super Sonic if you’ve borrowed a character who can transform.
+  It used to do nothing you could see or hear. Thanks to sonic52471 for the
+  report.
+- **Sonic 3 & Knuckles in Native widescreen** keeps the sky behind
+  Marble Garden’s second boss and centres the planet in Death Egg.
+  Approaching the gravity pads in Death Egg Act 2 no longer crashes
+  the game or leaves Boss Rush waiting for the fight to start.
+  Thanks to MILES, whose Sandopolis report led us to check the other rooms.
+- **Sonic 2** — Collect all seven emeralds and Super Sonic now shimmers
+  gold as he flies alongside the Tornado in the ending. Thanks, MILES!
+- **Flying Battery Act 2** no longer shows scraps of the airship above the
+  star post to the right of the laser fight on very wide screens.
+- **Sandopolis** now plays the golem’s music when invincibility wears
+  off during the fight. The same goes for Super Sonic running out of
+  rings. Borrowed Super forms in Sonic 1 and Sonic CD leave the boss
+  music playing too. Thanks to MILES for the report!
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer
   Hyper O, which changes colour and leaves an afterimage.
+- **Green Hill in Sonic 1** keeps its mountains and waterfalls when a mod
+  moves the camera across the act in one go. At 320 pixels wide, parts of
+  the scenery could turn into solid blue rectangles.
 - **Sandopolis 1’s boss room** lines up again in wide pictures. With the Native
   widescreen setting (the usual one on Android) the pyramid was drawn to the
   left of the door and the Golem, with a strip of wrong tiles down the right
@@ -16,6 +37,11 @@ under the matching area heading; see the
   boss and Sky Sanctuary 2’s island had the same fault. The pyramid also rises
   without jittering against the floor at any width. Thanks to MILES for the
   pictures.
+- **Sonic 1’s special stages** now show the character you picked. Borrow
+  Sonic, Tails or Knuckles from another game and you’ll see their own roll in
+  their own colours, with Tails’s tails trailing behind him. The walls,
+  bumpers and emeralds keep their usual colours. Thanks to MILES for the
+  report.
 
 ## Mods
 
@@ -25,6 +51,9 @@ under the matching area heading; see the
   Tails**, restores Chaos Mode’s side games and lets Starfall Frontier,
   Robotnik Tower Defense and Hello Scene start. Thanks to Kofun and MILES.
 
+- **Slay the Robotnik 0.1.4** puts Eggman back in the cockpit of Flame
+  Craft, Screw Mobile, Beam Rocket and Big Arm. Some copies of Sonic 3 &
+  Knuckles showed the machines without their pilot. Thanks, MILES!
 - **Eggman’s Sky** no longer prints the controls over the objective box
   after you land. In languages with taller letters the two take turns. This
   is version 0.1.3, which you can get from Discover.

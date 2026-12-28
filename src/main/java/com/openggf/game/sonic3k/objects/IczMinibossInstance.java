@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
@@ -389,7 +390,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
         }
         arenaGateComplete = cameraGate.updateArena(services.camera(), () -> {
             if (!bossMusicStarted) {
-                services.playMusic(Sonic3kMusic.MINIBOSS_S3.id);
+                S3kLevelMusicRestore.playCurrent(services, Sonic3kMusic.MINIBOSS_S3.id);
                 bossMusicStarted = true;
             }
         });

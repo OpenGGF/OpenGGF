@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.rewind.identity.PlayerRefId;
 import com.openggf.game.rewind.schema.RewindCaptureContext;
@@ -402,6 +403,7 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
         int music = services().levelManager() != null
                 ? services().levelManager().getApparentLevelMusicId()
                 : services().getCurrentLevelMusicId();
+        S3kLevelMusicRestore.select(services(), music);
         if (player.getInvincibleFrames() > 0 || player.isSuperSonic()) {
             music = Sonic3kMusic.INVINCIBILITY.id;
         }

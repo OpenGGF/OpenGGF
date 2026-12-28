@@ -158,6 +158,18 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
                 }
 
                 @Override
+                public void giveAllCollectibles() {
+                    if (!scenes.giveAllTimeStones()) return;
+                    timeTravel.timeStonesCompleted();
+                    // The loaded stage mirrors the campaign byte, as it does when a generator is destroyed.
+                    var level = GameServices.levelOrNull();
+                    if (level != null && level.getCurrentLevel() instanceof com.openggf.game.soniccd.level.CdLevel stage) {
+                        stage.flags().goodFuture = true;
+                    }
+                    GameServices.audio().playSfx(com.openggf.game.soniccd.special.CdSpecialSound.TIME_STONE.fmId());
+                }
+
+                @Override
                 public void beforeDonorMusic() {
                     GameServices.audio().playMusic(com.openggf.game.soniccd.audio.CdSubCpuAudio.commandId("SCMD_STOPCDDA"));
                 }
@@ -166,6 +178,12 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
                 public void afterRevert(com.openggf.sprites.playable.AbstractPlayableSprite player) {
                     var level = player.currentLevelManagerIfAvailable();
                     if (level == null || level.getCurrentLevel() == null) return;
+                    if (level.getCurrentLevel() instanceof com.openggf.game.soniccd.level.CdLevel cd) {
+                        // The host handles music now. Do not issue a second stage
+                        // request from the donated controller's deferred expiry.
+                        cd.flags().borrowedRevert = player.getInvincibleFrames() == 1;
+                        if (cd.flags().bossTrackPlaying) return;
+                    }
                     int music = level.getCurrentLevelMusicId();
                     GameServices.audio().stopMusic();
                     if (music >= 0) GameServices.audio().playMusic(music);

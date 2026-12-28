@@ -3134,12 +3134,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         /**
-         * Resumes the level music when invincibility ends.
+         * Resumes the current song when invincibility ends.
          *
          * <p>ROM: {@code Sonic_ChkInvin} re-issues {@code Current_music} rather
          * than restoring a saved song — the sound driver's single save slot
-         * belongs to the 1-up jingle alone. It leaves the music alone during a
-         * boss fight, and while the drowning countdown owns playback
+         * belongs to the 1-up jingle alone. It leaves the music alone while the
+         * boss flag is set or the drowning countdown owns playback
          * ({@code air_left} below the countdown threshold). The Super revert
          * reaches this path by setting {@code invincibility_timer} to 1 rather
          * than playing music itself.
@@ -3154,7 +3154,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         && !rules.powerUp().restoreLevelMusicAfterInvincibility()) {
                         return;
                 }
-                if (bossOwnsMusic() || drowningCountdownOwnsMusic()) {
+                if (drowningCountdownOwnsMusic()) {
                         return;
                 }
                 LevelManager levelManager = currentLevelManagerIfAvailable();
@@ -3162,6 +3162,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         return;
                 }
                 int musicId = levelManager.getCurrentLevelMusicId();
+                if (PlayableSpriteRuntimeServices.levelEventsOrNull(this)
+                        instanceof com.openggf.game.internal.PowerUpMusic music) {
+                        musicId = music.afterInvincibility(this, musicId, bossOwnsMusic());
+                } else if (bossOwnsMusic()) {
+                        return;
+                }
                 if (musicId >= 0) {
                         currentAudioManager().playMusic(musicId);
                 }

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
@@ -302,7 +303,6 @@ public class S3kBossDefeatSignpostFlow extends AbstractObjectInstance
     private void updateWaitFade() {
         timer--;
         if (timer <= 0) {
-            // ROM: boss_saved_mus played when timer expires (sonic3k.asm:180575-180577).
             // Restore the zone music before the signpost spawns.
             resumeZoneMusic();
             phase = Phase.SPAWN_SIGNPOST;
@@ -310,23 +310,10 @@ public class S3kBossDefeatSignpostFlow extends AbstractObjectInstance
         }
     }
 
-    /**
-     * Plays the current zone's act music (ROM: boss_saved_mus).
-     * Each boss saves the level music ID on spawn; after defeat the same
-     * track is restored before the signpost appears.
-     */
+    /** Obj_Song_Fade_ToLevelMusic (sonic3k.asm:180401-180411) calls Restore_LevelMusic (sonic3k.asm:180432-180445). */
     protected void resumeZoneMusic() {
-        try {
-            int zone = services().romZoneId();
-            int act = services().currentAct();
-            var zoneRegistry = services().gameModule().getZoneRegistry();
-            int musicId = zoneRegistry.getMusicId(zone, act);
-            if (musicId >= 0) {
-                services().playMusic(musicId);
-            }
-        } catch (Exception e) {
-            LOG.fine("Could not resume zone music: " + e.getMessage());
-        }
+        int music = S3kLevelMusicRestore.resolve(services(), services().getCurrentLevelMusicId());
+        if (music >= 0) services().playMusic(music);
     }
 
     // =========================================================================

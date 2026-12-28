@@ -6,6 +6,7 @@ import com.openggf.audio.rewind.AudioReplayReason;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.WidescreenDormantStyle;
+import com.openggf.game.GameStateInternalAccess;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.graphics.GLCommand;
@@ -269,6 +270,8 @@ final class DormantObjectLayer {
         var audio = manager.objectServices.audioManager();
         try (var silenced = audio == null ? null : audio.beginRewindReplay(0, 0, AudioReplayReason.SEEK)) {
             var snapshot = registry.capture();
+            var state = manager.objectServices.gameState();
+            var restoreSignals = state == null ? null : GameStateInternalAccess.captureHostedBossSignalsForProbe(state);
             try {
                 GraphicsManager graphics = signatureGraphics();
                 int sliceStart = bakedUpdates;
@@ -278,6 +281,7 @@ final class DormantObjectLayer {
                 }
             } finally {
                 RewindPresentationProbeAccess.restoreAfterProbe(registry, snapshot);
+                if (restoreSignals != null) restoreSignals.run();
                 manager.refreshCameraBoundsAfterPresentationProbe();
             }
         } finally {

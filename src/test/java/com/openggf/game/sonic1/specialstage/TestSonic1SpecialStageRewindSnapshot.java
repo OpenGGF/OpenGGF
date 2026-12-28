@@ -1,6 +1,7 @@
 package com.openggf.game.sonic1.specialstage;
 
 import com.openggf.level.Palette;
+import com.openggf.sprites.managers.TailsTailPose;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
@@ -110,6 +111,8 @@ class TestSonic1SpecialStageRewindSnapshot {
         set(manager, "ani3Frame", 3);
         set(manager, "ani3Timer", 14);
         set(manager, "sonicSpriteFrame", 15);
+        set(manager, "tailsTick", 6);
+        set(manager, "tailsPose", new TailsTailPose.Pose(9, true, false));
         set(manager, "exitTriggered", true);
         set(manager, "exitPhase", 16);
         set(manager, "exitTimer", 17);
@@ -233,6 +236,8 @@ class TestSonic1SpecialStageRewindSnapshot {
         set(manager, "ani3Frame", 0);
         set(manager, "ani3Timer", 0);
         set(manager, "sonicSpriteFrame", 0);
+        set(manager, "tailsTick", 0);
+        set(manager, "tailsPose", null);
         set(manager, "exitTriggered", false);
         set(manager, "exitPhase", 0);
         set(manager, "exitTimer", 0);
@@ -297,6 +302,8 @@ class TestSonic1SpecialStageRewindSnapshot {
         assertEquals(snapshot.ani3Frame, get(manager, "ani3Frame"));
         assertEquals(snapshot.ani3Timer, get(manager, "ani3Timer"));
         assertEquals(snapshot.sonicSpriteFrame, get(manager, "sonicSpriteFrame"));
+        assertEquals(6, get(manager, "tailsTick"));
+        assertEquals(new TailsTailPose.Pose(9, true, false), get(manager, "tailsPose"));
         assertEquals(snapshot.exitTriggered, get(manager, "exitTriggered"));
         assertEquals(snapshot.exitPhase, get(manager, "exitPhase"));
         assertEquals(snapshot.exitTimer, get(manager, "exitTimer"));
