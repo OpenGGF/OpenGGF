@@ -839,7 +839,6 @@ public class Sonic3kSuperStateController extends SuperStateController implements
 
     @Override
     protected int getTransformationAnimationId() {
-        // SupSonAni_Transform (s2.asm:38805-38819) also occupies $1F.
         if (borrowedSonic != null && borrowedSonic.scripts() != null) return super.getTransformationAnimationId();
         // A sheet without a transformation script keeps its current pose.
         if (CrossGameFeatureInternalAccess.separateMoveArt(player)) return player.getAnimationId();
@@ -1507,9 +1506,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                     activePaletteData = paletteData;
                     activeCycleStart = FADE_COMPLETE_OFFSET;
                     // Keep the rewind cursor in host units, including during the six-step fade.
-                    boolean sonic2Cycle = borrowedSonic != null && borrowedSonic.cycle() != null;
-                    activeCycleEnd = sonic2Cycle ? BorrowedSuperSonic.CYCLE_END_FRAME * BYTES_PER_FRAME : CYCLE_WRAP_OFFSET;
-                    activeCycleTimer = sonic2Cycle ? BorrowedSuperSonic.CYCLE_TIMER : 6;
+                    var donor = borrowedSonic == null ? null : borrowedSonic.presentation();
+                    activeCycleEnd = donor == null ? CYCLE_WRAP_OFFSET : donor.endFrame() * BYTES_PER_FRAME;
+                    activeCycleTimer = donor == null ? 6 : donor.timer();
                     activeWrapCycleTimer = activeCycleTimer;
                 }
             }
@@ -1648,8 +1647,8 @@ public class Sonic3kSuperStateController extends SuperStateController implements
     }
 
     private byte[] readPaletteFrame(byte[] source, int frameOffset, int romBase) {
-        if (borrowedSonic != null && source == paletteData) {
-            byte[] donor = borrowedSonic.sonic2Frame(frameOffset / BYTES_PER_FRAME);
+        if (borrowedSonic != null && borrowedSonic.presentation() != null && source == paletteData) {
+            byte[] donor = borrowedSonic.presentation().paletteFrame(frameOffset / BYTES_PER_FRAME);
             if (donor != null) return donor;
         }
         byte[] host = readHostPaletteFrame(source, frameOffset, romBase);
