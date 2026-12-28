@@ -195,6 +195,47 @@ class TestS2EndingTiming {
 
     @Test
     @RequiresRom(SonicGame.SONIC_2)
+    void superFlightCyclesFourColoursAfterThePhotosAndSkipsTheLastRow() throws Exception {
+        scene.initialize(GameServices.rom().getRom());
+        set("routine", Sonic2EndingArt.EndingRoutine.SUPER_SONIC);
+        for (int i = 0; i < 3500 && !scene.isSkyPhase(); i++) scene.update();
+        assertEquals(CutsceneState.CHARACTER_APPEAR, scene.getState());
+        var display = scene.getClass().getDeclaredField("displayPalettes");
+        display.setAccessible(true);
+        var line = ((Palette[]) display.get(scene))[0];
+
+        // The appearance tick itself runs PalCycle_Load. ObjC9 still fades the first few rows.
+        for (int i = 0; i < 14; i++) scene.update();
+        assertShades(line, 0xACC, 0xAEC, 0xEEE, 0xEEE);
+        scene.update();
+        assertShades(line, 0x4EE, 0xAEE, 0xEEE, 0xEEE);
+        scene.update();
+        assertShades(line, 0x4CC, 0xAEC, 0xEEE, 0xEEE);
+        for (int i = 17; i <= 70; i++) scene.update();
+        assertShades(line, 0x0EE, 0x6EE, 0xAEE, 0xEEE);
+        for (int i = 0; i < 8; i++) {
+            scene.update();
+            assertShades(line, 0x0EE, 0x4EE, 0x8EE, 0xCEE);
+        }
+        for (int i = 0; i < 8; i++) scene.update();
+        assertShades(line, 0x0EE, 0x6EE, 0xAEE, 0xEEE);
+        scene.update();
+        assertShades(line, 0x4EE, 0xAEE, 0xEEE, 0xEEE);
+    }
+
+    private static void assertShades(Palette line, int... words) {
+        for (int i = 0; i < words.length; i++) {
+            var expected = new Palette.Color();
+            expected.fromSegaFormat(words[i]);
+            var actual = line.getColor(i + 2);
+            assertEquals(expected.r & 255, actual.r & 255, "red at shade " + i);
+            assertEquals(expected.g & 255, actual.g & 255, "green at shade " + i);
+            assertEquals(expected.b & 255, actual.b & 255, "blue at shade " + i);
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
     void superSonicKeepsFlyingBesideThePlaneWhenTheBirdsArrive() throws Exception {
         scene.initialize(GameServices.rom().getRom());
         set("routine", Sonic2EndingArt.EndingRoutine.SUPER_SONIC);

@@ -325,7 +325,7 @@ These shortcuts require **Debug tools** and honour their configured modifiers.
 
 | Key | Action |
 |-----|--------|
-| E | Instantly award all Chaos Emeralds |
+| E | Instantly award all Chaos Emeralds, or all seven Time Stones in Sonic CD |
 | U | Toggle the current character’s super transformation (requires the appropriate emeralds) |
 | Shift+E | Award all Super Emeralds |
 | Shift+U | Toggle the highest unlocked S3K form: Hyper Sonic, Super Tails or Hyper Knuckles |

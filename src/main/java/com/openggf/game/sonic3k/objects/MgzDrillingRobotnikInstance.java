@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
@@ -1323,7 +1324,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
             return;
         }
         restoreMgzPalette();
-        services().playMusic(Sonic3kMusic.MGZ2.id);
+        S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.MGZ2.id);
         // loc_6C200 (sonic3k.asm:142702-142731) restores the top edge
         // before the horizontal unlock. Knuckles can climb to it immediately.
         services().camera().setMinY((short) 0x01DF);
@@ -1494,7 +1495,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         if (bossMusicPlayed) {
             return;
         }
-        services().playMusic(Sonic3kMusic.BOSS.id);
+        S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.BOSS.id);
         bossMusicPlayed = true;
     }
 

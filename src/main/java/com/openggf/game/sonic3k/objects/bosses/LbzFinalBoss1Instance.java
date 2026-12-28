@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
@@ -388,7 +389,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             S3kTransitionWriteSupport.loadLbzBigArmPostGatePlc(services());
             return; // initialization never falls through into loc_85CA4
         }
-        if (knucklesEntryGate.update(camera, () -> services().playMusic(Sonic3kMusic.BOSS.id), cameraX())) {
+        if (knucklesEntryGate.update(camera, () -> S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.BOSS.id), cameraX())) {
             // loc_7304C only changes the next code pointer; CA initializes on
             // its following dispatch and inherits the negative $2E music timer.
             activationTimer = knucklesEntryGate.captureRewindStateValue().musicWaitTimer();
@@ -772,7 +773,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         }
         int levelMusicId = services().getCurrentLevelMusicId();
         if (levelMusicId >= 0) {
-            services().playMusic(com.openggf.game.sonic3k.audio.S3kLevelMusicRestore.resolve(services(), levelMusicId));
+            services().playMusic(S3kLevelMusicRestore.resolve(services(), levelMusicId));
         }
         // ROM: Load_PLC_Raw PLC_BossExplosion happens with the music restore.
         loadBossExplosionPlcRaw();

@@ -9,6 +9,13 @@ drill must leave the restored trail alive. Destroying the restored drill
 must expire that trail on its next update. The miniboss platform reads its
 direction from the spawn flags in both fresh and restored sessions.
 
+**Native widescreen, 28 December 2026.** `TestS3kWidescreenRightEdge`
+compares the middle 320 pixels of a 400-pixel picture with the same
+positioned Sonic run at 320, excluding the HUD and lives counter.
+The boss approach keeps the sky window at column zero while the cloud bands
+scroll. Rising terrain still needs its moving window. This check starts
+after the lift and leaves the full collapse transition to the route above.
+
 Selection update (2026-10-27): routine canonical entry/reload checks cover supported
 axis pairs; bonus transitions retain their existing pilots. Full Cartesian
 products are explicitly manual `exhaustive-audit` coverage, excluded from routine

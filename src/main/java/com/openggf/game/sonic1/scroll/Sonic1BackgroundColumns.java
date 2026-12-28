@@ -26,9 +26,25 @@ final class Sonic1BackgroundColumns {
     boolean advance(int previousX, int scrollX) {
         // BGScroll_Block2 and BGScroll_Block3
         // (docs/s1disasm/_inc/DeformLayers (REV01).asm:834-880).
-        if ((scrollX & BLOCK) != nextBoundaryParity) return false;
-        nextBoundaryParity ^= BLOCK;
-        return write(scrollX + (scrollX < previousX ? -BLOCK : RIGHT_EDGE));
+        int crossed = Math.floorDiv(scrollX, BLOCK) - Math.floorDiv(previousX, BLOCK);
+        if (Math.abs(crossed) <= 1) {
+            if ((scrollX & BLOCK) != nextBoundaryParity) return false;
+            nextBoundaryParity ^= BLOCK;
+            return write(scrollX + (scrollX < previousX ? -BLOCK : RIGHT_EDGE));
+        }
+
+        // A camera snap can skip several entering columns. Keep the last strip's
+        // worth of writes in travel order, including the earlier hills sampled
+        // by the water shear beyond the visible window.
+        int step = crossed > 0 ? BLOCK : -BLOCK;
+        int edge = scrollX + (crossed > 0 ? RIGHT_EDGE : -BLOCK);
+        int count = Math.min(Math.abs(crossed), source.length);
+        boolean changed = false;
+        for (int i = count - 1; i >= 0; i--) {
+            changed |= write(edge - i * step);
+        }
+        nextBoundaryParity = (scrollX & BLOCK) ^ BLOCK;
+        return changed;
     }
 
     int sourceX(int pixelX) {

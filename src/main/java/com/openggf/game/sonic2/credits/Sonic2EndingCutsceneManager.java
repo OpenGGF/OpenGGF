@@ -181,9 +181,13 @@ public class Sonic2EndingCutsceneManager {
     // ROM PaletteFadeTo increments Normal toward $EEE (white) for photo fade-out.
     private boolean paletteFadeToWhite;
     // ROM: ObjC9 uses fadeinTime delay between fade steps and fadeinAmount total steps.
-    // Photo fades: fadeinTime=8, fadeinAmount=7 (8 steps total); char/bg: fadeinTime=4, fadeinAmount=7.
+    // Photo fades: fadeinTime=8, fadeinAmount=7 (7 steps total); char/bg: fadeinTime=4, fadeinAmount=7.
     private int paletteFadeDelay;
     private int paletteFadeDelayTimer;
+    private byte[] superPaletteCycle;
+    private int superPaletteOffset;
+    private int superPaletteTimer;
+    private int superFadeSteps;
 
     // Photos palette (Pal_AD1E) — loaded into Target line 0 during photo display.
     // ROM: ObjC9 subtype 4 loads Pal_AD1E into Target offset 0, length $F (line 0).
@@ -543,6 +547,7 @@ public class Sonic2EndingCutsceneManager {
         // EndingSequence (s2.asm:13112-13120) starts in routine 6 before any photo.
         frameCounter = 0;
         stateFrameCounter = 0;
+        superPaletteCycle = null;
         photoIndex = skipPhotos ? PHOTO_COUNT : -1;
         state = skipPhotos ? CutsceneState.TAILS_BOOT_WAIT : CutsceneState.PALETTE_WAIT_2;
     }
@@ -577,6 +582,22 @@ public class Sonic2EndingCutsceneManager {
             case MAIN_ENDING -> updateMainEnding();
             case TRIGGER_CREDITS -> { /* terminal */ }
         }
+        // EndingSequence (s2.asm:13131-13136) runs PalCycle_Load after ObjC9,
+        // starting on the same pass that ObjCA enables Ending_PalCycle_flag.
+        if (superPaletteCycle != null) cycleSuperPalette();
+    }
+
+    private void cycleSuperPalette() {
+        if (--superPaletteTimer >= 0) return;
+        superPaletteTimer = 7;
+        // PalCycle_SuperSonic.normal (s2.asm:3199-3221) replaces line 0 colours 2-5.
+        for (int i = 0; i < 4; i++) {
+            displayPalettes[0].getColor(2 + i).fromSegaFormat(superPaletteCycle, superPaletteOffset + 2 * i);
+        }
+        superPaletteOffset += 8;
+        // Shipped fixBugs=0 wraps before $78. The fixed branch also displays that row.
+        if (superPaletteOffset >= 0x78) superPaletteOffset = 0x30;
+        cacheDisplayPalettes();
     }
 
     // ========================================================================
@@ -1985,6 +2006,11 @@ public class Sonic2EndingCutsceneManager {
         }
         paletteFadeDelayTimer = paletteFadeDelay;
 
+        // ObjC9_Main (s2.asm:26948-26954) stops after seven steps even when
+        // the overlapping Super cycle keeps moving the colours away from Pal_AD3E.
+        if (superPaletteCycle != null && paletteFadeStartLine == 0 && --superFadeSteps == 0) {
+            paletteFadeActive = false;
+        }
         if (presentation != null) presentation.paletteStep(paletteFadeToWhite);
         boolean anyChanged = false;
 
@@ -2096,6 +2122,13 @@ public class Sonic2EndingCutsceneManager {
                 case SUPER_SONIC -> {
                     loadPaletteLinesToTarget(rom, address(rom, Sonic2Constants.PAL_ENDING_SUPER_SONIC_ADDR), 32,
                             targetPalettes, 0);
+                    // EndingSequence (s2.asm:13028-13036) primes the normal Super
+                    // cycle. The ending logo has a separate table and clock.
+                    superPaletteCycle = rom.readBytes(address(rom, Sonic2Constants.CYCLING_PAL_SS_TRANSFORMATION_ADDR),
+                            Sonic2Constants.CYCLING_PAL_SS_TRANSFORMATION_LEN);
+                    superPaletteOffset = 0x30;
+                    superPaletteTimer = 0xF;
+                    superFadeSteps = 7;
                     paletteFadeStartLine = 0;
                     paletteFadeEndLine = 0;
                 }

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.AbstractLevelEventManager;
@@ -187,7 +188,7 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
 
     private void startFight() {
         phaseOrdinal = Phase.ACTIVE.ordinal();
-        if (tryServices() != null) services().playMusic(Sonic3kMusic.MINIBOSS_S3.id);
+        if (tryServices() != null) S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.MINIBOSS_S3.id);
     }
 
     private void consumeAttackPaletteRequest() {

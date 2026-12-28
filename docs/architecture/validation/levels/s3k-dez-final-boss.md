@@ -7,6 +7,13 @@ visibility when the mouth closes. In solo Tails, a bird strike on the
 exposed core reduces the hit count and leaves Tails' velocity alone. A
 direct player attack still applies recoil to its attacker.
 
+**Native widescreen, 28 December 2026.** `TestS3kWidescreenRightEdge`
+compares the middle 320 pixels of a 400-pixel picture with the same
+positioned Sonic run at 320, excluding the HUD and lives counter.
+During the approach the centre of the planet must stay behind the robot.
+The ordinary entrance check stops before the core fight and the chase.
+The floor ring and the later moving gaps still need their route checks.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

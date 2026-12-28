@@ -165,9 +165,13 @@ public final class S3kDezGravitySwitchObjectInstance extends AbstractObjectInsta
         if (batch == null) {
             return 0;
         }
-        var query = services().playerQuery();
-        return contactBits(batch.perPlayer().get(query.mainPlayerOrNull()), 0x10, 0x04)
-                | contactBits(batch.perPlayer().get(nativePlayerTwo()), 0x20, 0x08);
+        return contactBits(contact(batch, services().playerQuery().mainPlayerOrNull()), 0x10, 0x04)
+                | contactBits(contact(batch, nativePlayerTwo()), 0x20, 0x08);
+    }
+
+    private static PlayerSolidContactResult contact(SolidCheckpointBatch batch, PlayableEntity player) {
+        // A detached margin preview has no riders. Its empty contact map rejects null keys.
+        return player == null ? null : batch.perPlayer().get(player);
     }
 
     private static int contactBits(PlayerSolidContactResult result, int topBit, int bottomBit) {
@@ -187,7 +191,7 @@ public final class S3kDezGravitySwitchObjectInstance extends AbstractObjectInsta
         if (batch == null) {
             return false;
         }
-        PlayerSolidContactResult result = batch.perPlayer().get(services().playerQuery().mainPlayerOrNull());
+        PlayerSolidContactResult result = contact(batch, services().playerQuery().mainPlayerOrNull());
         return result != null && result.standingNow();
     }
 
