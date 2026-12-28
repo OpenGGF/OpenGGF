@@ -504,6 +504,46 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private final com.openggf.game.internal.UnofferedServices unofferedServices =
             new com.openggf.game.internal.UnofferedServices();
 
+    private static final com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay DEATH_DISPLAY =
+            com.openggf.sprites.playable.NativePlayableRoutine::isAtOrBeyondDeathForNativeRead;
+    private static final com.openggf.game.internal.DyingSolidPushPolicy REV00_DYING_PUSH = () -> true;
+    private final com.openggf.game.internal.CreditsDemoInputProfile creditsDemoInput =
+            () -> retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV01;
+    private static final com.openggf.game.internal.BubbleWobbleProfile REV00_BUBBLE_WOBBLE =
+            (index, defaultOffset) -> index == 0x20 ? 4 : defaultOffset;
+    private static final com.openggf.game.internal.NativeFixedLevelObjectPass FIXED_LEVEL_OBJECTS =
+            () -> {
+                var level = GameServices.levelOrNull();
+                if (level == null || level.getObjectManager() == null) return;
+                var camera = GameServices.cameraOrNull();
+                com.openggf.game.sonic1.objects.Sonic1FixedEndCardSlot.updateFixedPass(
+                        level.getObjectManager(), level.getObjectManager().getVblaCounter(),
+                        camera == null ? null : camera.getFocusedSprite());
+            };
+    private final com.openggf.level.render.ZonePictureSource.Factory zonePictures = rom ->
+            new com.openggf.level.render.DetachedLevelPictures(0, 0,
+                    () -> new Sonic1(rom).buildDetachedPictureLevel(
+                            com.openggf.level.LevelData.S1_GREEN_HILL_1.levelIndex()), 512, 512,
+            (zone, act) -> {
+                // Any act of the public zone registry, for SceneRomArt.levelKit.
+                if (zone < 0 || zone >= zoneRegistry.getZoneCount()) return null;
+                var acts = zoneRegistry.getLevelDataForZone(zone);
+                if (act < 0 || act >= acts.size()) return null;
+                int levelIndex = acts.get(act).levelIndex();
+                return () -> new Sonic1(rom).buildDetachedPictureLevel(levelIndex);
+            }).withBackgrounds((zone, act, kit) -> {
+                com.openggf.level.scroll.ZoneScrollHandler scroll = switch (zone) {
+                    case 2 -> new com.openggf.game.sonic1.scroll.SwScrlSyz();
+                    case 4 -> new com.openggf.game.sonic1.scroll.SwScrlSlz();
+                    default -> null;
+                };
+                return scroll == null ? null : new com.openggf.level.render.DetachedBackground(
+                        kit.backdrop().picture(), scroll, act, 512, 512);
+            });
+    private static final java.util.function.BiFunction<Integer, Integer,
+            com.openggf.level.objects.AbstractObjectInstance> WATER_SPLASH =
+            com.openggf.game.sonic1.objects.Sonic1SplashObjectInstance::new;
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
@@ -519,8 +559,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             // ExecuteObjects (_inc/ExecuteObjects.asm:10-15,38-55) samples obRoutine
             // before slot 0. From the pass after a fatal hit, only the first 32
             // slots execute. A frozen solid cannot clear the player's standing bit.
-            return type.cast((com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay)
-                    com.openggf.sprites.playable.NativePlayableRoutine::isAtOrBeyondDeathForNativeRead);
+            return type.cast(DEATH_DISPLAY);
         }
         if (type == LevelDebugPlacementProvider.class) return type.cast(levelDebugPlacement);
         if (type == TitleAttractDemo.class) return type.cast(attractProgram);
@@ -533,17 +572,15 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
         if (type == com.openggf.data.RetailRomRevision.class) return (T) retailRomRevision;
         if (type == com.openggf.game.internal.DyingSolidPushPolicy.class) {
             return retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV00
-                    ? (T) (com.openggf.game.internal.DyingSolidPushPolicy) () -> true : null;
+                    ? type.cast(REV00_DYING_PUSH) : null;
         }
         if (type == com.openggf.game.internal.CreditsDemoInputProfile.class) {
             return retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1)
-                    ? (T) (com.openggf.game.internal.CreditsDemoInputProfile) () ->
-                            retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV01 : null;
+                    ? type.cast(creditsDemoInput) : null;
         }
         if (type == com.openggf.game.internal.BubbleWobbleProfile.class) {
             return retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV00
-                    ? (T) (com.openggf.game.internal.BubbleWobbleProfile) (index, defaultOffset) ->
-                            index == 0x20 ? 4 : defaultOffset : null;
+                    ? type.cast(REV00_BUBBLE_WOBBLE) : null;
         }
         if (type == com.openggf.game.internal.ScoreAdditionPolicy.class) {
             if (getClass() != Sonic1GameModule.class
@@ -575,37 +612,11 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             // allocatable v_lvlobjspace (SST32), independently of the zone's
             // DynamicLevelEvents script (_inc/ExecuteObjects.asm:9-30;
             // _Variables.asm:76-85). Authored hosts retain this native pass.
-            return (T) (com.openggf.game.internal.NativeFixedLevelObjectPass) () -> {
-                var level = GameServices.levelOrNull();
-                if (level == null || level.getObjectManager() == null) return;
-                var camera = GameServices.cameraOrNull();
-                com.openggf.game.sonic1.objects.Sonic1FixedEndCardSlot.updateFixedPass(
-                        level.getObjectManager(), level.getObjectManager().getVblaCounter(),
-                        camera == null ? null : camera.getFocusedSprite());
-            };
+            return type.cast(FIXED_LEVEL_OBJECTS);
         }
         if (type == com.openggf.level.render.ZonePictureSource.Factory.class) {
             // Public zone 0 / act 0 is Green Hill 1; its ROM level index is $80.
-            return (T) (com.openggf.level.render.ZonePictureSource.Factory) rom ->
-                    new com.openggf.level.render.DetachedLevelPictures(0, 0,
-                            () -> new Sonic1(rom).buildDetachedPictureLevel(
-                                    com.openggf.level.LevelData.S1_GREEN_HILL_1.levelIndex()), 512, 512,
-                    (zone, act) -> {
-                        // Any act of the public zone registry, for SceneRomArt.levelKit.
-                        if (zone < 0 || zone >= zoneRegistry.getZoneCount()) return null;
-                        var acts = zoneRegistry.getLevelDataForZone(zone);
-                        if (act < 0 || act >= acts.size()) return null;
-                        int levelIndex = acts.get(act).levelIndex();
-                        return () -> new Sonic1(rom).buildDetachedPictureLevel(levelIndex);
-                    }).withBackgrounds((zone, act, kit) -> {
-                        com.openggf.level.scroll.ZoneScrollHandler scroll = switch (zone) {
-                            case 2 -> new com.openggf.game.sonic1.scroll.SwScrlSyz();
-                            case 4 -> new com.openggf.game.sonic1.scroll.SwScrlSlz();
-                            default -> null;
-                        };
-                        return scroll == null ? null : new com.openggf.level.render.DetachedBackground(
-                                kit.backdrop().picture(), scroll, act, 512, 512);
-                    });
+            return type.cast(zonePictures);
         }
         if (type == S1DataSelectImageCacheManager.class) return (T) getDataSelectImageCacheManager();
         if (type == Sonic1LevelEventManager.class) return (T) levelEventManager;
@@ -656,7 +667,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     public java.util.function.BiFunction<Integer, Integer,
             com.openggf.level.objects.AbstractObjectInstance> getWaterSplashFactory() {
         // S1 LZ splash art from ObjectRenderManager (Object 0x08).
-        return com.openggf.game.sonic1.objects.Sonic1SplashObjectInstance::new;
+        return WATER_SPLASH;
     }
 
     @Override

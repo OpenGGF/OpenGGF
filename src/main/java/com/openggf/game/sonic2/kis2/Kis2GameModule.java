@@ -328,6 +328,16 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
         attractProgram = null;
     }
 
+    private static final PlayableNativeFloorReset.AnimationPolicy FLOOR_ANIMATION =
+            player -> {
+                // Sonic_ResetOnFloor_Part3 (docs/kis2disasm/s2.asm:40997-41019).
+                int anim = player.getAnimationId();
+                if (anim >= Kis2Constants.ANIM_GLIDE
+                        || anim == Sonic2AnimationIds.HANG2.id()) {
+                    player.setAnimationId(Sonic2AnimationIds.WALK);
+                }
+            };
+
     @Override
     public <T> T getGameService(Class<T> type) {
         if (type == com.openggf.game.internal.CampaignPauseControls.class && kis2Image().isPresent()) {
@@ -360,14 +370,7 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
                     .orElse(null);
         }
         if (type == PlayableNativeFloorReset.AnimationPolicy.class) {
-            return type.cast((PlayableNativeFloorReset.AnimationPolicy) player -> {
-                // Sonic_ResetOnFloor_Part3 (docs/kis2disasm/s2.asm:40997-41019).
-                int anim = player.getAnimationId();
-                if (anim >= Kis2Constants.ANIM_GLIDE
-                        || anim == Sonic2AnimationIds.HANG2.id()) {
-                    player.setAnimationId(Sonic2AnimationIds.WALK);
-                }
-            });
+            return type.cast(FLOOR_ANIMATION);
         }
         if (type == GlideLandingDustPolicy.class) return type.cast(GLIDE_LANDING_DUST);
         if (type == NativeNameSlide.class) return type.cast(RESULTS_NAME_SLIDE);
