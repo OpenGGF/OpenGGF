@@ -3,6 +3,8 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameServices;
+import com.openggf.game.rewind.RewindDeterminismAuditor;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.route.RouteFiles;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -21,11 +23,25 @@ class TestSszActOnePresentation {
     private static GameplayCaptureSession.Settings settings(int width, boolean launch) {
         return new GameplayCaptureSession.Settings(width, "sonic", "tails,knuckles", "off", null,
                 launch ? 0x1A40 : null, launch ? 0x66C : null, null, false, false,
-                launch ? null : 4344, null, launch, 50, false, launch, "NATIVE", "NORMAL");
+                launch ? null : 4344, null, launch, 50, false, false, "NATIVE", "NORMAL");
     }
 
     private static void boot(GameplayCaptureSession game, GameplayCaptureSession.Settings settings) throws Exception {
         game.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_SSZ, 0, settings);
+    }
+
+    private static void startLaunch(GameplayCaptureSession game, GameplayCaptureSession.Settings settings)
+            throws Exception {
+        boot(game, settings);
+        // sub_575EA suspends Y wrapping before the results flag. Starting straight
+        // on that flag would wrap the parked $7FFF and delay Obj_583BE's crumble.
+        var camera = GameServices.camera();
+        for (int i = 0; i < 130 && (camera.getMinY() != 0x5C0 || camera.getY() != 0x5C0); i++) {
+            game.step(null);
+        }
+        assertEquals(0x5C0, camera.getMinY());
+        assertEquals(0x5C0, camera.getY());
+        GameServices.gameState().setEndOfLevelFlag(true);
     }
 
     @Test
@@ -67,8 +83,8 @@ class TestSszActOnePresentation {
         for (int width : new int[]{320, 400}) {
             var settings = settings(width, true);
             try (var game = new GameplayCaptureSession(settings)) {
-                boot(game, settings);
-                for (int i = 0; i <= 900; i++) game.step(null);
+                startLaunch(game, settings);
+                for (int i = 0; i <= 1125; i++) game.step(null);
                 var picture = game.render();
                 int centre = 160 + CameraPresentationAccess.inset(GameServices.camera());
                 // Bright green tower tiles on both sides of its centre, above the front ramp.
@@ -88,17 +104,32 @@ class TestSszActOnePresentation {
     void thirdRunnerFollowsTheSameSpiralBehindTails() throws Exception {
         var settings = settings(400, true);
         try (var game = new GameplayCaptureSession(settings)) {
-            boot(game, settings);
-            for (int i = 0; i < 50; i++) game.step(null);
+            game.enableLiveRewind();
+            startLaunch(game, settings);
+            for (int i = 0; i < 130; i++) game.step(null);
             var team = GameServices.sprites().getRegisteredSidekicks();
             var tails = team.getFirst();
             var knuckles = team.get(1);
             assertTrue(knuckles.getYSpeed() < 0, "The third runner jumps off the platform too");
-            for (int i = 50; i < 600; i++) game.step(null);
+            for (int i = 130; i < 600; i++) game.step(null);
             int x = tails.getCentreX(), y = tails.getCentreY();
             for (int i = 0; i < 8; i++) game.step(null);
             assertEquals(x, knuckles.getCentreX());
             assertEquals(y - 4, knuckles.getCentreY(), "Only Tails has the short sprite offset");
+
+            var level = GameServices.level();
+            int end = level.getFrameCounter();
+            var registry = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            var picture = game.render().pixels().clone();
+            var expected = registry.capture();
+            game.holdLiveRewind(true);
+            for (int i = 0; i < 90 && level.getFrameCounter() > end - 50; i++) game.step(null);
+            game.holdLiveRewind(false);
+            assertEquals(end - 50, level.getFrameCounter());
+            for (int i = 0; i < 90 && level.getFrameCounter() < end; i++) game.step(null);
+            assertEquals(end, level.getFrameCounter());
+            assertArrayEquals(picture, game.render().pixels());
+            new RewindDeterminismAuditor(message -> fail(message)).report(end - 50, end, expected, registry.capture());
         }
     }
 }
