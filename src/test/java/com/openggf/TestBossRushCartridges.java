@@ -3,12 +3,15 @@ package com.openggf;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
+import com.openggf.game.palette.PaletteWriteSupport;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance.FalseFloorBlock;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -22,6 +25,43 @@ import static org.lwjgl.glfw.GLFW.*;
 
 /** Runs the real bundled host against stock level events, bosses, rest inputs and retries. */
 class TestBossRushCartridges extends BossRushClassicRoute {
+    @Test
+    void marbleHitFlashesWhiteFirstAndReplaysFromMidFlash() throws Exception {
+        boot(false, List.of("s1"));
+        open(new BossRushTestDriver("MZ"));
+        approach("MZ");
+        player().setInvulnerableFrames(600);
+        advanceUntil(() -> vulnerableBoss() != null && vulnerableBoss().getState().routineSecondary == 2,
+                300, "Marble ship finishes its entrance");
+        var ship = vulnerableBoss();
+        hitDuringObjectPass(ship, false);
+        advanceUntil(() -> ship.getState().invulnerabilityTimer == 39, 4, "first flash write");
+        assertEquals(0xEEE, marbleFlashColour());
+        var registry = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+        var white = registry.capture();
+        for (int frame = 1; frame < 40; frame++) {
+            tick();
+            assertEquals(frame % 2 == 0 ? 0xEEE : 0, marbleFlashColour(), "flash " + frame);
+        }
+        assertNotNull(vulnerableBoss());
+
+        registry.restore(white);
+        assertEquals(0xEEE, marbleFlashColour());
+        tick(); // no presentation on this tick
+        tick();
+        assertEquals(0xEEE, marbleFlashColour(), "skipped pictures must not shift the flash phase");
+        tick();
+        assertEquals(0, marbleFlashColour());
+    }
+
+    private static int marbleFlashColour() {
+        // Headless ticks leave palette writes pending until the presentation pass.
+        var level = GameServices.level().getCurrentLevel();
+        PaletteWriteSupport.resolvePendingFrameWrites(GameServices.paletteOwnershipRegistryOrNull(),
+                level, null, GameServices.graphics());
+        return PaletteWriteSupport.segaWordFromColor(level.getPalette(1).getColor(1));
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {320, 400, 800})
     void marbleKeepsTheGrassUnderTheRunnerWhenTheShipLeaves(int width) throws Exception {

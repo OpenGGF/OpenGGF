@@ -33,6 +33,9 @@ under the matching area heading; see the
   without crashing the game. Hyper Sonic’s stars also appear in both games.
 - **Tails** has his two tails again when Sonic 2 borrows him from
   Sonic 3 & Knuckles.
+- **Marble Zone** in Sonic 1 now has upright flames that spread over the
+  platform in the boss fight. The nozzle under Eggman’s ship flashes white
+  with the rest of it when you hit him. Both fixes also apply in Boss Rush.
 - **A borrowed Sonic** keeps his own colours after Angel Island's plane intro.
   Sonic 1's Sonic with Sonic 3 & Knuckles moves used to come out of it
   slightly paler.

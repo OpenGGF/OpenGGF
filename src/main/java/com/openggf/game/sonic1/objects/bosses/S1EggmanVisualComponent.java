@@ -158,7 +158,8 @@ public final class S1EggmanVisualComponent extends AbstractObjectInstance implem
         var renderer = manager.getRenderer(component == ACCESSORY
                 ? ObjectArtKeys.BOSS_WEAPONS : ObjectArtKeys.EGGMAN);
         if (renderer != null && renderer.isReady()) {
-            renderer.drawFrameIndex(mappingFrame, x, y, flip, false);
+            int palette = component == ACCESSORY ? shipOwner.getAccessoryPaletteOverride() : -1;
+            renderer.drawFrameIndex(mappingFrame, x, y, flip, false, palette);
         }
     }
 }
