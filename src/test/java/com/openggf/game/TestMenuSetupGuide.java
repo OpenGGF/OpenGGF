@@ -174,6 +174,7 @@ class TestMenuSetupGuide {
                     SonicConfiguration.LAUNCH_S2_ASPECT, "WIDE_16_10"));
             var guide = atStyle(new SetupGuideSession(true));
             assertEquals(SetupGuidePreset.KEEP, guide.styles().get(guide.focus()));
+            assertFalse(guide.styles().contains(SetupGuidePreset.MULTIPLAYER), "this host has no multiplayer");
             var page = draw(guide);
             assertTrue(page.texts.stream().anyMatch(t -> t.text().contains("Accurate FM uses more CPU")));
             var row = page.texts(t -> t.text().equals("Performance (Fast FM)")).getFirst();
@@ -801,6 +802,65 @@ class TestMenuSetupGuide {
             assertEquals(1, catalogues, "resolving the same cartridge ties again would hash every image");
         }
 
+        private void selectMultiplayer() {
+            open();
+            key(guide, input, GLFW_KEY_ENTER);
+            key(guide, input, GLFW_KEY_DOWN);
+            key(guide, input, GLFW_KEY_DOWN);
+            assertEquals(SetupGuidePreset.MULTIPLAYER, guide.styles().get(guide.focus()));
+        }
+
+        @Test void repeatedPlayTogetherVisitsReuseCartridgeTiesWithoutSearchingForADisc() throws Exception {
+            writeCartridge(folder.resolve("a.bin"), 0x100000, "SONIC THE HEDGEHOG 2");
+            writeCartridge(folder.resolve("b.bin"), 0x100000, "SONIC THE HEDGEHOG 2");
+            selectMultiplayer();
+            for (int visit = 0; visit < 4; visit++) {
+                key(guide, input, GLFW_KEY_ENTER);
+                assertEquals(MenuSetupGuide.Step.TOGETHER, guide.step());
+                stationary();
+                assertTrue(guide.twoPlayerAvailable());
+                key(guide, input, GLFW_KEY_ESCAPE);
+            }
+            assertEquals(2, probes.get(), "only Games and Continue need hosted media");
+            assertEquals(1, catalogues, "Play Together can reuse the choice made on Games");
+        }
+
+        @Test void playTogetherRechecksCartridgeSettingsAndFilesOnEntry() throws Exception {
+            Path image = writeCartridge(folder.resolve("two.bin"), 0x100000, "SONIC THE HEDGEHOG 2");
+            selectMultiplayer();
+            config.setConfigValue(SonicConfiguration.SONIC_2_ROM, dir.resolve("missing.gen").toString());
+            key(guide, input, GLFW_KEY_ENTER);
+            assertFalse(guide.twoPlayerAvailable(), "an explicit missing path rules out the scanned game");
+            key(guide, input, GLFW_KEY_ESCAPE);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(2, catalogues, "the revised settings need just one new catalogue");
+            key(guide, input, GLFW_KEY_ESCAPE);
+            config.setConfigValue(SonicConfiguration.SONIC_2_ROM, "");
+            key(guide, input, GLFW_KEY_ENTER);
+            assertTrue(guide.twoPlayerAvailable());
+            key(guide, input, GLFW_KEY_ESCAPE);
+            Files.delete(image);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertFalse(guide.twoPlayerAvailable());
+            key(guide, input, GLFW_KEY_DOWN);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertNull(guide.outcome(), "a removed cartridge cannot start a two-player game");
+        }
+
+        @Test void resumingPlayTogetherChecksCartridgesAndDetailsStillFindsANewDisc() throws Exception {
+            writeCartridge(folder.resolve("two.bin"), 0x100000, "SONIC THE HEDGEHOG 2");
+            session.keep(new SetupGuideSession.Progress(
+                    MenuSetupGuide.Step.TOGETHER, SetupGuidePreset.MULTIPLAYER, 1, null));
+            guide = new MenuSetupGuide(config, session, host, true, this::countingLibrary);
+            assertTrue(guide.twoPlayerAvailable());
+            assertEquals(0, probes.get());
+            SyntheticProgramDisc.write(folder.resolve("cd"), CdReleaseVariant.USA);
+            key(guide, input, GLFW_KEY_F1);
+            assertTrue(probes.get() > 0, "opening Details checks hosted media explicitly");
+            assertEquals(SetupGuideLibrary.Status.KEPT, guide.status(cd));
+            assertEquals(1, catalogues);
+        }
+
         @Test void aRemovedCartridgeCannotLaunchFromTheCachedCatalogue() throws Exception {
             Path image = writeCartridge(folder);
             openReady();
@@ -878,10 +938,14 @@ class TestMenuSetupGuide {
         }
 
         private Path writeCartridge(Path directory) throws IOException {
-            byte[] cartridge = new byte[0x80000];
-            byte[] title = "SONIC THE HEDGEHOG".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            return writeCartridge(directory.resolve("one.bin"), 0x80000, "SONIC THE HEDGEHOG");
+        }
+
+        private Path writeCartridge(Path path, int size, String name) throws IOException {
+            byte[] cartridge = new byte[size];
+            byte[] title = name.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
             System.arraycopy(title, 0, cartridge, 0x120, title.length);
-            return Files.write(directory.resolve("one.bin"), cartridge);
+            return Files.write(path, cartridge);
         }
 
         @Test void aDiscThatArrivesDuringSetupProtectsItsFolderWhenACartridgeIsAdded() throws Exception {

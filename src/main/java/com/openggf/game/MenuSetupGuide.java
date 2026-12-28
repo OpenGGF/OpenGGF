@@ -178,20 +178,32 @@ public final class MenuSetupGuide {
 
     private void enterPage() {
         if (showsLibrary()) refreshLibrary();
-        else if (step == Step.TOGETHER) library = libraryReader.apply(config);
+        else if (step == Step.TOGETHER) refreshCartridges();
     }
 
-    /** Reuse cartridge resolutions across pages. Each availability read still probes hosted media live. */
+    /** Play Together only needs cartridges. Keep their resolved ties while the settings and files still match. */
+    private void refreshCartridges() {
+        long revision = ConfigurationInternalAccess.revision(config);
+        if (library == null || libraryRevision != revision || !library.cartridgesCurrent()) {
+            library = libraryReader.apply(config);
+            libraryRevision = revision;
+        }
+    }
+
     private void refreshLibrary() {
-        boolean reuse = library != null && libraryRevision == ConfigurationInternalAccess.revision(config)
-                && library.cartridgesCurrent();
-        refreshLibrary(reuse ? library : libraryReader.apply(config));
+        refreshCartridges();
+        refreshAvailability();
     }
 
     private void refreshLibrary(SetupGuideLibrary.Current current) {
-        cancelRecheck();
         libraryRevision = ConfigurationInternalAccess.revision(config);
         library = current;
+        refreshAvailability();
+    }
+
+    /** Each full refresh still probes hosted media live, even when the cartridges are unchanged. */
+    private void refreshAvailability() {
+        cancelRecheck();
         showAvailable(readAvailable(library));
     }
 
