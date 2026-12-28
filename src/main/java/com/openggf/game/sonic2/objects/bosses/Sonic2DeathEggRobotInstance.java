@@ -21,6 +21,7 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectRenderManager;
+import com.openggf.level.objects.NativeLevelExitInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -1194,8 +1195,11 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             releaseAllEndingSidekicks();
             // loc_3D9D6 (s2.asm:83196-83225) sets GameModeID_EndingSequence, DEZ's exit;
             // an isolated act completes here instead.
-            com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
-                    () -> services().requestCreditsTransition());
+            NativeLevelExitInternalAccess.exitAct(services(), () -> {
+                // The ending provider takes the progression snapshot at fade entry.
+                NativeLevelExitInternalAccess.markCampaignClear(services());
+                services().requestCreditsTransition();
+            });
             defeatPhase = 10;
             setDestroyed(true);
         }
