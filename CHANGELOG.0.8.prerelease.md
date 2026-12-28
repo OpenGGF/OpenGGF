@@ -40,9 +40,10 @@ under the matching area heading; see the
   opens one act early, so you replay that act once.
 - **Sonic 3 & Knuckles** keeps the lift and its pole intact when you play
   straight through to Launch Base Act 2 in widescreen. Knuckles no longer
-  reappears at the edge of the screen after he falls. Eggman also loses his
-  dazed look when he flies away at the end of Mushroom Hill. Thanks to MILES
-  for the reports.
+  reappears at the edge of the screen after he falls. Tails and other
+  partners now fall when the ledge beside the Egg Mobile disappears.
+  Eggman also loses his dazed look when he flies away at the end of
+  Mushroom Hill. Thanks to MILES for the reports.
 
 - **Sonic 3 & Knuckles** no longer closes near the end of Angel Island act 1
   when rewind is on. This hit the Windows, Linux and Mac downloads, and

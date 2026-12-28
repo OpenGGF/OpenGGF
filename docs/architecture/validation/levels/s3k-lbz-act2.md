@@ -537,6 +537,29 @@ not an Android session or continuous pixel agreement with BizHawk.
 `sub_13ECA` (sonic3k.asm:26840-26849) parks Tails at X $7F00.
 `Tails_Catch_Up_Flying`
 (sonic3k.asm:26514-26526) normally waits while that bit is set.
-Player two can request recovery with a jump button or Start. The complete
-run showed no hovering Tails in either width or in BizHawk. A different
-entry into the ride remains unverified.
+Player two can request recovery with a jump button or Start.
+
+### Egg Mobile with a follower on the ledge
+
+For the Sonic and Tails complete run, hold Right on controller two for
+34 frames from LBZ segment row 39070 (zero-based), then release it.
+Leave controller one unchanged. In BizHawk 2.11 Tails stops at
+($3BBD, $0630) beside the rising ship. His airborne bit sets on movie
+frame 202885. He falls and reaches $7F00 on frame 202997, before the
+confrontation with Knuckles.
+
+`loc_1CA52` (sonic3k.asm:39541-39559) queues writes to the block and
+chunk tables in RAM before the pattern modules. `Process_Kos_Queue_Main`
+(sonic3k.asm:2877-2903) writes to the queued destination, while
+`Process_Kos_Module_Queue` (sonic3k.asm:2758-2787) handles the graphics
+transfer separately. OpenGGF clears the empty chunks as soon as the chunk
+job completes. It keeps nonempty definitions with their patterns so a
+redraw cannot mix new references with old art. `TestLbzDeathEggTerrain`
+checks the ledge and background during the transfer and restores the
+event state before the remaining art arrives.
+
+At 320 and 400 pixels Tails starts falling at row 39377, down from 39416.
+BizHawk starts at 39373. The engine receives the complete job and does
+not expose partial decompression writes. With a second follower added
+after the boss, both follower orders also left the screen before Knuckles
+appeared. The longer hover seen in the Android pictures remains unverified.
