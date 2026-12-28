@@ -9,6 +9,11 @@ under the matching area heading; see the
 - **The OpenGGF logo** on the games shelf now flaps its little wings as it
   flies through space. Look out for the golden Super O and the even rarer
   Hyper O, which changes colour and leaves an afterimage.
+- **Sonic 1’s special stages** now show the character you picked. Borrow
+  Sonic, Tails or Knuckles from another game and you’ll see their own roll in
+  their own colours, with Tails’s tails trailing behind him. The walls,
+  bumpers and emeralds keep their usual colours. Thanks to MILES for the
+  report.
 
 ## Mods
 
