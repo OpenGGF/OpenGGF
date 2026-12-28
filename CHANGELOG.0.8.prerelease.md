@@ -19,7 +19,11 @@ under the matching area heading; see the
 - **Heroes mode** — Take Sonic along and everyone who can turn Super
   joins the flight through The Doomsday Zone. Switch leaders in flight
   and the team still spends just one ring per second. Tails flies in his
-  own colours, too. Thanks to MILES for spotting this!
+  own colours, too. Saves now wait until you beat Doomsday to mark
+  the game complete, even when Sonic started as a teammate.
+  The first teammate who stayed behind flies the Tornado. If everyone
+  flew and Super Tails came along, watch him catch the empty plane
+  and turn back to normal in the cockpit. Thanks, MILES!
 - **The Doomsday Zone** now shows the whole boss in widescreen. Parts
   of the ship used to disappear, and later the robot’s arms and the
   Master Emerald looked like they were floating on their own. Thanks

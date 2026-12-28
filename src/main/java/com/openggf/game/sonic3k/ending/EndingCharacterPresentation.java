@@ -14,6 +14,7 @@ import java.util.*;
 final class EndingCharacterPresentation {
     private static final Map<Object, Map<EndingSpriteSet.Surface, PlayerSpriteRenderer>> CACHE = new WeakHashMap<>();
     private EndingCharacterPresentation() { }
+
     /** Atlas slots, in a fixed order: several of these surfaces are on screen in the same frame. */
     private static final List<EndingSpriteSet.Surface> BANKS = List.of(
             EndingSpriteSet.Surface.S3K_TORNADO_PILOT, EndingSpriteSet.Surface.S3K_NORMAL_POSE,
@@ -60,7 +61,11 @@ final class EndingCharacterPresentation {
     static boolean draw(ObjectServices services, EndingSpriteSet.Surface surface, int frame,
             int x, int y, boolean flipX, boolean flipY, boolean high, int bucket) {
         try {
-            var set = resolve(surface);
+            var set = (surface == EndingSpriteSet.Surface.S3K_TORNADO_PILOT
+                    || surface == EndingSpriteSet.Surface.S3K_MINI_TORNADO_PILOT)
+                    && services.zoneRuntimeState() instanceof com.openggf.game.sonic3k.runtime.EndingZoneRuntimeState zone
+                    && zone.rescue() != null
+                    ? zone.rescue().cockpit(services, surface) : resolve(surface);
             if (set == null || !set.sprites().frames().containsKey(frame)) return false;
             var renderers = CACHE.computeIfAbsent(services.currentLevel(), ignored -> new HashMap<>());
             var renderer = renderers.get(surface);

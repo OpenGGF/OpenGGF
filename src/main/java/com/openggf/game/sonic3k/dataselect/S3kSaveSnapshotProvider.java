@@ -9,6 +9,7 @@ import com.openggf.game.save.RuntimeSaveContext;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SaveSnapshotProvider;
 import com.openggf.game.sonic3k.S3kEmeraldProgression;
+import com.openggf.game.sonic3k.S3kFullSaveGame;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,6 +24,8 @@ import java.util.Set;
 public final class S3kSaveSnapshotProvider implements SaveSnapshotProvider, PartialSaveFields {
     /** Captured at the request boundary: the request came from the ROM's full SaveGame. */
     private static final String SAVE_GAME_FIELD = "s3k:save-game";
+
+    private static final String TEAM_FLIGHT = "s3k:team-flight";
 
     private record Destination(ZoneKey key, int act) { }
     private static final ScopedValue<Destination> CAMPAIGN_EXIT = ScopedValue.newInstance();
@@ -146,7 +149,8 @@ public final class S3kSaveSnapshotProvider implements SaveSnapshotProvider, Part
                 && state.act2EndingActive();
         var fields = new LinkedHashMap<String, Object>();
         fields.put("s3k:ending-clear", clear);
-        fields.put(SAVE_GAME_FIELD, com.openggf.game.sonic3k.S3kFullSaveGame.isCapturingSaveGame());
+        fields.put(SAVE_GAME_FIELD, S3kFullSaveGame.isCapturingSaveGame());
+        if (S3kFullSaveGame.enteringHeroesFlight()) fields.put(TEAM_FLIGHT, true);
         if (CAMPAIGN_EXIT.isBound()) {
             var destination = CAMPAIGN_EXIT.get();
             S3kSavedZone.write(fields, destination.key());
@@ -232,7 +236,10 @@ public final class S3kSaveSnapshotProvider implements SaveSnapshotProvider, Part
         int grade = clear ? (S3kSaveProgressions.hasAllSuperEmeralds(superEmeralds) ? 2 : 1) : 0;
         if (next != 0) {
             // SaveGame uses the outgoing act, before resolving the load destination.
-            grade = S3kSaveProgressions.endingGrade(next, context.selectedTeam(),
+            // loc_C464 assumes Tails and Knuckles finish by Death Egg. A Heroes team
+            // entering Doomsday still has a boss to beat, whoever started the save.
+            grade = Boolean.TRUE.equals(context.capturedFields().get(TEAM_FLIGHT)) ? 0
+                    : S3kSaveProgressions.endingGrade(next, context.selectedTeam(),
                     chaosEmeralds.size(), superEmeralds.size());
             if (grade != 0) code = next;
         }
