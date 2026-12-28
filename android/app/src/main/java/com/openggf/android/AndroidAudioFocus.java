@@ -50,7 +50,9 @@ final class AndroidAudioFocus {
     boolean canPlay() { return granted; }
 
     synchronized void start(Runnable interrupt) {
-        if (streams.add(interrupt) && streams.size() == 1 && !suspended) request();
+        // Unplugging leaves the streams registered but abandons the request.
+        // A new preview may request again. A transient loss still has a request.
+        if (streams.add(interrupt) && !requested && !suspended) request();
     }
 
     synchronized void stop(Runnable interrupt) {

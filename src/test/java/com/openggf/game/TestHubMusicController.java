@@ -2,6 +2,7 @@ package com.openggf.game;
 
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
+import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
@@ -162,6 +163,31 @@ class TestHubMusicController {
     }
 
     @Test
+    void stockHubCardsChooseLoopingMusic() {
+        var config = SonicConfigurationService.createStandalone();
+        assertAll(
+                () -> assertEquals(com.openggf.game.sonic1.audio.Sonic1Music.SPECIAL_STAGE.id,
+                        GameModuleRegistry.createStockMenuAudio(GameId.S1, config).musicId()),
+                () -> assertEquals(com.openggf.game.sonic2.audio.Sonic2Music.OPTIONS.id,
+                        GameModuleRegistry.createStockMenuAudio(GameId.S2, config).musicId()),
+                () -> assertEquals(Sonic3kMusic.DATA_SELECT.id,
+                        GameModuleRegistry.createStockMenuAudio(GameId.S3K, config).musicId()));
+    }
+
+    @Test
+    void discCardRequestsTheRepeatingGardenTrack(@TempDir Path directory) throws Exception {
+        com.openggf.game.soniccd.CdTestMedia.usaCue();
+        var config = SonicConfigurationService.createStandalone(directory);
+        try (var music = GameModuleRegistry.hostedMedia(GameId.SCD).menuMusic(config).orElseThrow()) {
+            var audio = ((com.openggf.game.soniccd.audio.SonicCdAudioProfile) music.profile()).subCpuAudio();
+            assertTrue(audio.submit(music.musicId()));
+            var playing = audio.state().cdda();
+            assertEquals(33, playing.track());
+            assertTrue(playing.repeat());
+        }
+    }
+
+    @Test
     @RequiresRom(SonicGame.SONIC_3K)
     void previewUsesSavedMusicIndependentlyOfTheRunningGame(@TempDir Path directory) throws Exception {
         var config = SonicConfigurationService.createStandalone(directory);
@@ -170,9 +196,10 @@ class TestHubMusicController {
         var reference = stock.profile().createSmpsLoader(rom);
         config.setConfigValue(LAUNCH_S3K_SOUNDTRACK, "s3");
         var preview = GameModuleRegistry.createStockMenuAudio(GameId.S3K, config);
-        int offset = preview.profile().createSmpsLoader(rom).findMusicOffset(preview.titleMusicId());
-        assertEquals(reference.findMusicOffset(Sonic3kMusic.TITLE_S3.id), offset);
-        assertNotEquals(reference.findMusicOffset(stock.titleMusicId()), offset);
+        int offset = preview.profile().createSmpsLoader(rom).findMusicOffset(preview.musicId());
+        int sonic3Menu = Sonic3kAudioResourceProfile.SONIC_3.musicId(Sonic3kMusic.DATA_SELECT.id);
+        assertEquals(reference.findMusicOffset(sonic3Menu), offset);
+        assertNotEquals(reference.findMusicOffset(stock.musicId()), offset);
         assertFalse(config.getBoolean(S3K_USE_SONIC_3_MUSIC));
     }
 
@@ -220,20 +247,18 @@ class TestHubMusicController {
     }
 
     @Test
-    void naturallyEndedThemeRestartsAndFinalCleanupRetriesAHostFailure() {
+    void framesKeepTheSessionUntilFinalCleanupRetriesAHostFailure() {
         SonicConfigurationService config = SonicConfigurationService.createStandalone();
         config.setConfigValue(AUDIO_HUB_MUSIC_ENABLED, true);
-        int[] frames = {0}, restarts = {0}, closes = {0};
+        int[] frames = {0}, closes = {0};
         HubMusicController controller = new HubMusicController(config, (game, ignored) -> new HubMusicController.Session() {
             @Override public void volume(int percent, boolean ducked) { }
             @Override public void frame() { frames[0]++; }
-            @Override public boolean complete() { return frames[0] == 1; }
-            @Override public void restart() { restarts[0]++; }
             @Override public void close() { if (++closes[0] == 1) throw new IllegalStateException("retryable device close"); }
         }, Runnable::run);
         controller.update("s2", false);
         controller.update("s2", false);
-        assertEquals(1, restarts[0], "Only native completion requests a restart");
+        assertEquals(2, frames[0]);
         controller.close();
         assertEquals(2, closes[0], "Final cleanup retries the retained owner");
     }

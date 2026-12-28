@@ -6,8 +6,17 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Hub music** now loops the Special Stage in Sonic 1, Options in Sonic 2,
+  Data Select in Sonic 3 & Knuckles and D.A. Garden in Sonic CD. Data Select
+  follows your soundtrack choice in Game Setup.
+- **Switching games** no longer leaves an unused sound output open if the
+  first frame plays before the speakers are ready.
+- **Paused mods** keep their name on the hub card and when you’re asked
+  whether to end the game.
+
 - **Hub music on Android** now plays when you turn it on in Settings.
-  It also comes back when you return to OpenGGF from another app.
+  It comes back when you return to OpenGGF from another app. If you unplug
+  your headphones, the music stops until you select another game or launch one.
 
 - **Sonic 1 and Sonic 2 save slots** now open the act you reached, not the
   one you just finished. This also covers Scrap Brain's fall into act 3,
@@ -157,8 +166,9 @@ under the matching area heading; see the
 ## Mods
 
 - **Tractor Factor** keeps the tractor on the finish sign until the screen
-  fades to black. The fuel gauge now fades back in with the level after a
-  crash. Other mods that run an act get the same fades for custom player
+  fades to black. The tractor turns through the bends on the IceCap
+  snowboard run. The fuel gauge fades back in with the level after a crash.
+  Other mods that run an act get the same fades for custom player
   sprites, signposts and HUDs.
 - **Second Strike** uses the requested ROM, character and partner when
   creating a launch profile.
@@ -168,6 +178,10 @@ under the matching area heading; see the
 - **The Typing of the Hedgehog** saves progress separately if your profile
   is damaged and brings those scores back when you restore the original.
   A temporary read failure keeps results waiting for the next visit.
+- **Playable mods** now have their own cards. Start Tractor Factor or
+  Eggman’s Sky directly, or pick a Sonic game to play it as usual. Open
+  **All cards** with L or the right bumper and pin the ones you play most.
+  Character mods and mutators still apply to the original games.
 
 ## Multiplayer
 
@@ -191,6 +205,9 @@ under the matching area heading; see the
 
 ## Modding and tools
 
+- **Disassembly citation checks** index file names once per scan and read
+  references in batches. The commit hook reads the staged files first and
+  only opens the disassemblies when a file can introduce a stale citation.
 - **Rewind checks** now report 228 object types whose cited tests no longer
   demonstrate a restore. The sweep lists these separately from isolated checks
   and the 38 remaining graph test references.
@@ -199,8 +216,12 @@ under the matching area heading; see the
   with `--sheet`.
 - **The FM capture validator test** uses a fresh folder each time and
   leaves earlier results alone.
+- **Android portability checks** compile bundled shaders in batches and
+  rerun a failed batch one file at a time to identify each error.
 - **Sonic 2 pressure checks** can retry a failed TraceChaser extraction
   without picking up partial files from the previous attempt.
+- **Java 25 builds** spend less time compiling the large rewind and editor
+  tables. The generated classes are unchanged.
 - **Promo audio** rejects WAV files with the wrong sample width before
   mixing. Previously a 24-bit recording could come out as noise.
 - **Playable art verification** rebuilds frames in a temporary folder, so a

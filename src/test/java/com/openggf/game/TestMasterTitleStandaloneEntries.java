@@ -17,6 +17,34 @@ class TestMasterTitleStandaloneEntries {
     @TempDir Path tempDir;
 
     @Test
+    void gridStartsAnOffShelfCardAndPinsSurviveReloadButNeverSupplyMissingMods() {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        var entries = new ArrayList<MasterTitleEntry>();
+        entries.add(new MasterTitleEntry.Stock(MasterTitleScreen.GameEntry.SONIC_2));
+        for (int i = 0; i < 16; i++) entries.add(new MasterTitleEntry.ModGame("mod-" + i, "Mod " + i, "any", true, java.util.Set.of()));
+        var screen = new MasterTitleScreen(config, new LaunchProfileStore(config), entries);
+        var launched = new ArrayList<String>();
+        screen.setModTitleOpener(launched::add);
+        screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
+        assertEquals(5, screen.entriesForTest().size());
+        press(screen, GLFW_KEY_L);
+        press(screen, GLFW_KEY_PAGE_DOWN);
+        assertEquals("mod-11", screen.getSelectedGameId());
+        press(screen, GLFW_KEY_TAB);
+        press(screen, GLFW_KEY_ENTER);
+        assertTrue(launched.isEmpty());
+        press(screen, GLFW_KEY_UP);
+        press(screen, GLFW_KEY_ENTER);
+        assertEquals(List.of("mod-11"), launched);
+        var saved = new TitleGameLibrary(SonicConfigurationService.createStandalone(tempDir));
+        saved.catalog(entries);
+        assertTrue(saved.kept(entries.get(12)));
+        assertTrue(saved.shelf().contains(entries.get(12)));
+        saved.catalog(entries.subList(0, 1));
+        assertEquals(List.of(entries.getFirst()), saved.shelf());
+    }
+
+    @Test
     void entryListIsDefensivelyCopiedAndDrivesSelection() {
         SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
         List<MasterTitleEntry> supplied = new ArrayList<>(List.of(

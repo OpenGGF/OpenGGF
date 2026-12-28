@@ -179,7 +179,7 @@ public final class ConfigCatalog {
                 "Music volume from 0 to 100 percent; 0 silences music and keeps sound effects"));
         put(AUDIO_SFX_VOLUME, of("audio", "sfxVolume", INT, "Sound-effect volume from 0 to 100 percent"));
         put(AUDIO_HUB_MUSIC_ENABLED, of("audio", "hubMusicEnabled", BOOL,
-                "Play the selected game's ROM title theme quietly in the hub"));
+                "Quietly loop music from the selected game in the hub"));
         put(AUDIO_HUB_MUSIC_VOLUME, of("audio", "hubMusicVolume", INT,
                 "Hub music volume from 0 to 100 percent; dialogs duck the filtered theme"));
         put(REGION, ofEnum("audio", "region", "Region for simulation and audio timing", Set.of("NTSC", "PAL")));

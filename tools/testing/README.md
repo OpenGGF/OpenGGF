@@ -61,6 +61,18 @@ The [Android rendering comparison](../../docs/architecture/validation/performanc
 records the ROM-backed routes, rewind intervals and sampling controls used
 alongside this check.
 
+### Repeat builds
+
+Keep test sources under their declared package with the top-level class name as
+the filename. For each test source root, including the racing and Boss Rush
+sources, Maven expects the same relative path under `target/test-classes`.
+A single mismatch can recompile the whole module on an unchanged run.
+
+To diagnose it, run `python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.compiler.showCompilationChanges=true test-compile`
+twice in the same worktree. The second run should find both sets of classes up
+to date. `TestBuildToolingGuard` checks the source-to-output paths on a clean
+build.
+
 ### Resource scheduling (`agent-run`)
 
 `maven_queue.py` wraps Maven commands with `agent-run` using suite-tuned
@@ -84,6 +96,13 @@ eight cases after compiling 6,045 main and 2,583 test sources. The process
 tree peaked at 3.53 GiB here, above the focused default of 3 GiB.
 `--mem 4160M` reserves extra room for a similar run. Check the observed
 peak before choosing a budget for another checkout.
+
+If a clean build spends most of its samples in javac’s `Type.containsAny` or
+`equalsIgnoreMetadata`, look for large `Map.ofEntries(Map.entry(...), ...)`
+initialisers. Supplying the key and value types on the outer call, as in
+`Map.<FieldKey, RewindFieldPolicy>ofEntries(...)`, lets Java 25 check the
+entries without inferring hundreds of nested calls together. Compare
+`.class` files built with the same JDK and flags before and after the edit.
 
 ### ROM and disc discovery
 

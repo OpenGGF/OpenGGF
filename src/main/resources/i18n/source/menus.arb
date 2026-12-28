@@ -1032,6 +1032,57 @@
   "@menu.details.more": {
     "description": "OpenGGF host UI: menu.details.more. Translate the complete message; preserve named arguments."
   },
+  "hub.library.title": "All cards",
+  "@hub.library.title": {
+    "description": "Master title card grid, heading and button to open the grid."
+  },
+  "hub.library.all": "All",
+  "@hub.library.all": {
+    "description": "Master title card grid, tab showing all cards."
+  },
+  "hub.library.empty": "No cards",
+  "@hub.library.empty": {
+    "description": "Master title card grid, empty filter."
+  },
+  "hub.library.pin": "Pin",
+  "@hub.library.pin": {
+    "description": "Master title card grid, shortcut to focus the pin action."
+  },
+  "hub.library.kept": "Unpin card",
+  "@hub.library.kept": {
+    "description": "Master title card grid, remove a pin without uninstalling."
+  },
+  "hub.library.unkept": "Pin card",
+  "@hub.library.unkept": {
+    "description": "Master title card grid, keep the card on the games shelf."
+  },
+  "hub.library.range": "{first}–{last} / {total}",
+  "@hub.library.range": {
+    "description": "Master title card grid, visible range of cards.",
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hub.library.detail": "{title} · {subtitle}",
+  "@hub.library.detail": {
+    "description": "Master title card grid, selected card name and base game.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "subtitle": {
+        "type": "String"
+      }
+    }
+  },
   "hub.catalog_error": "Could not load catalog: {error}",
   "@hub.catalog_error": {
     "description": "OpenGGF host UI: hub.catalog_error. Translate the complete message; preserve named arguments.",

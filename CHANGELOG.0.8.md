@@ -4469,7 +4469,7 @@ For downloads, upgrade instructions and known limits, see the
 
 - **Sonic CD menu media:** show the native title emblem and Sonic's animation over
   the hub backdrop, display the saved Game Setup values as chips, including the
-  team when borrowing from Sonic 3 & Knuckles, and play the title theme in an
+  team when borrowing from Sonic 3 & Knuckles, and play music from the disc in an
   isolated optional audio session. The preview
   closes its media after decoding; menu audio retains its own media until closed.
   Native editor persistence now retains a bounded disc/stage reference and validates
