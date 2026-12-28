@@ -1,8 +1,9 @@
 # OpenGGF 0.8.20261228
 
-28 December 2026. A small update that fixes crashes in Sonic 3 & Knuckles, Boss
-Rush on Android and games with a borrowed Tails, and makes Sonic 1 and Sonic 2
-saves open the right act. Time Attack gameplay and Mod API 0.8.0 are unchanged, so
+28 December 2026. Fixes from player reports: crashes in Sonic 3 & Knuckles, Boss
+Rush on Android and games with a borrowed Tails, Sonic 1 and Sonic 2 saves that
+opened the wrong act, and more than twenty faults in bosses, borrowed characters
+and larger teams. Time Attack gameplay and Mod API 0.8.0 are unchanged, so
 players on all five 0.8 releases can race each other in the same rooms, and mods
 made for 0.8 need no changes.
 
@@ -10,15 +11,12 @@ made for 0.8 need no changes.
 
 - **Sonic 3 & Knuckles** no longer closes near the end of Angel Island act 1 or
   the start of Hydrocity act 1 on Windows, Linux and Mac when rewind is on. The Ice
-  Cap mini-boss had the same fault.
+  Cap mini-boss had the same fault. Thanks to Amar Aliji for the crash report.
 - **Boss Rush** no longer crashes on Android when you start a custom order.
+  Thanks to MILES.
 - **Super Tails** can call his four Flickies in Sonic 1 and Sonic 2 without
-  crashing the game. Hyper Sonic's stars also appear in both games.
-
-## Characters
-
-- **Tails** has his two tails again when Sonic 2 borrows him from Sonic 3 &
-  Knuckles.
+  crashing the game. Hyper Sonic's stars also appear in both games. Thanks to
+  sonic52471.
 
 ## Saves
 
@@ -26,11 +24,63 @@ made for 0.8 need no changes.
   just finished. This also covers Scrap Brain's fall into act 3, the way up to
   Final Zone, giant ring special stages and the Tornado flights. A slot saved
   before this update still opens one act early, so you replay that act once.
+  Thanks to Ralsei peluche.
 
-## Mod characters
+## Teams and borrowed characters
 
+- **Teams with several followers** stay together when you finish an act on the
+  move. Extra followers could keep running through the results, get left behind
+  or start the next act walking the wrong way. Thanks to MILES.
+- **Heroes mode in Sonic 2** shows the leader on the lives counter, signpost, act
+  results and Continue icons. If you take Tails into Sky Chase, Sonic flies the
+  plane so you don't see two Tails. Thanks to MILES.
+- **Heroes mode in Sonic 3 & Knuckles** gives Tails his Super speed and colours
+  with the seven Chaos Emeralds. The team spends one ring a second, even when you
+  switch leaders. Thanks to MILES.
+- **Super Sonic in Sonic 3 & Knuckles** uses Sonic 2's Super poses and colours
+  when you borrow just his sprites. Thanks to MILES.
+- **Tails** has his two tails again when Sonic 2 borrows him from Sonic 3 &
+  Knuckles, and his lives icon no longer has a red face after a Heroes mode
+  switch. Thanks to sonic52471.
+- **A borrowed Sonic** keeps his own colours after Angel Island's plane intro.
+  Sonic 1's Sonic used to come out of it slightly paler. Thanks to Pumpkin Sonic.
 - **Angel Island's intro** keeps its scenery intact when you play as MICA or
-  another mod character.
+  another mod character. Thanks to PappyGD and Ralsei peluche.
+
+## Levels and bosses
+
+- **Aquatic Ruin** shows the bushes Sonic and his teammates run behind. Parts of
+  the team could disappear into bare brickwork, and the same bushes kept
+  repeating along the level. Thanks to MILES.
+- **Sonic 2** shows Eggman in the Oil Ocean submarine again and changes his
+  expression as he escapes Emerald Hill. Casino Night bumpers and bonus blocks
+  bounce the teammate who touched them, even with several followers. Thanks to
+  MILES.
+- **Sky Chase and Wing Fortress** show the pilot's full animation in Sonic 2.
+- **Launch Base** keeps its lift intact when you play straight through to act 2 in
+  widescreen, and Knuckles no longer reappears after he falls. Partners fall when
+  the ledge beside the Egg Mobile disappears. Eggman also loses his dazed look as
+  he flies away from **Mushroom Hill**. Thanks to MILES.
+- **Marble Zone's boss** in Sonic 1 has upright flames that spread over the
+  platform, and the nozzle under Eggman's ship flashes with the rest of it when you
+  hit him. Thanks to Amar Aliji.
+- **Sonic CD** keeps the time travel tunnel centred in widescreen (thanks to
+  EnGamer113) and no longer shows a strip of bare background past the end of
+  Palmtree Panic (thanks to Noah_games).
+
+## Boss Rush
+
+- **You can Spin Dash and jump between fights** without getting stuck on an endless
+  stretch of floor, and the floor stays under you after Casino Night. Thanks to
+  MILES.
+- **Sonic 1's Marble Zone grass and Scrap Brain bridge** stay in view as you run on
+  to the next fight. Thanks to EnGamer113.
+
+## Android
+
+- **Menu music** plays when you turn it on in Settings, and comes back when you
+  return to OpenGGF from another app. If you unplug your headphones, it stops until
+  you select another game or launch one. Thanks to ★Nitr0 the p0rcupine★.
 
 # OpenGGF 0.8.20261227.1
 

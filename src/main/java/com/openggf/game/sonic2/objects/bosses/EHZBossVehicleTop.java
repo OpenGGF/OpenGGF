@@ -60,28 +60,25 @@ public class EHZBossVehicleTop extends AbstractBossChild implements RewindRecrea
             return;
         }
 
-        if (flyingOff) {
-            animationState.setAnimId(4);
-        } else {
-            Sonic2EHZBossInstance ehzParent = (Sonic2EHZBossInstance) parent;
-            if (ehzParent.getState().invulnerabilityTimer == 0x1F) {
-                animationState.setAnimId(2);
-            }
-
-            boolean ball = player != null && (player.getRolling() || player.getAir() || player.getPinballMode());
-            if (ball && animationState.getAnimId() != 2) {
-                animationState.setAnimId(3);
-            }
+        // Obj56_VehicleTop (s2.asm:64128-64153) tests routine 4 (hurt)
+        // for either player. Defeat starts script 4 once, so its $FD,1
+        // can return to the normal face before the vehicle escapes.
+        if (parent.getState().invulnerabilityTimer == 0x1F) {
+            animationState.setAnimId(2);
         }
-
-        animationState.update();
+        if (animationState.getAnimId() != 2
+                && ((player != null && player.isHurt())
+                    || (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite partner
+                        && partner.isHurt()))) {
+            animationState.setAnimId(3);
+        }
+        animationState.updateNativeSprite(() -> {});
         updateDynamicSpawn();
     }
 
     public void setFlyingOff() {
         flyingOff = true;
         animationState.setAnimId(4);
-        animationState.update();
     }
 
     @Override

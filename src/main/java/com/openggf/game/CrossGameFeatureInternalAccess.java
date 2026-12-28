@@ -88,9 +88,33 @@ public final class CrossGameFeatureInternalAccess {
     public static java.util.Map<Character, CharacterPresentation.Image> nameFont(CrossGameFeatureProvider donation)
             throws java.io.IOException { return donation.donorNameFont(); }
 
+    /** Uses the selected sprite source. Sheets without their own Super presentation return null. */
+    public static com.openggf.game.internal.DonorSuperSonicArt.Presentation superSonicArt(AbstractPlayableSprite player) {
+        return player.currentCrossGameFeatures().superSonicArt();
+    }
+
     public static com.openggf.level.Pattern[] loadLifeArt(CrossGameFeatureProvider donation, String character)
             throws java.io.IOException {
         return donation.loadLifeArt(character);
+    }
+
+    public static com.openggf.game.internal.DonorLifeArt.FinishArt borrowedFinishArt(AbstractPlayableSprite player) {
+        if (!donatedArt(player) || !player.characterKey().isBuiltin()) return null;
+        try {
+            return player.currentCrossGameFeatures().finishArt(player.characterKey().persisted());
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+        }
+    }
+
+    /** The life bank matching a borrowed player's palette, or null for host art or a donor without an icon. */
+    public static com.openggf.level.Pattern[] borrowedLifeArt(AbstractPlayableSprite player) throws java.io.IOException {
+        if (!donatedArt(player) || !player.characterKey().isBuiltin()) return null;
+        var donor = player.currentCrossGameFeatures();
+        String character = player.characterKey().persisted();
+        if (!donor.hasLifeArt() || !donor.suppliesCharacter(player.characterKey())) return null;
+        var tiles = donor.loadLifeArt(character);
+        return tiles.length < 4 ? null : tiles;
     }
 
     /** Whether the donor owns this built-in sheet; otherwise native followers retain host art. */

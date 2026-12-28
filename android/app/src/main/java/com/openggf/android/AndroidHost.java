@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 final class AndroidHost implements PlatformHost, com.openggf.platform.PerformanceReport.Host {
+    final AndroidAudioFocus audioFocus;
     private AudioTrackDevice liveDevice;
     private Boolean savedReport;
 
@@ -67,6 +68,8 @@ final class AndroidHost implements PlatformHost, com.openggf.platform.Performanc
     AndroidHost(AndroidSession session, Application application) {
         this.session = session;
         this.application = application;
+        audioFocus = new AndroidAudioFocus(application.getSystemService(android.media.AudioManager.class),
+                session.ui, AudioTrackDevice.ATTRIBUTES);
         downloadedCode = new DownloadedCode(application.getCodeCacheDir());
         Path files = application.getFilesDir().toPath();
         try {
@@ -142,7 +145,7 @@ final class AndroidHost implements PlatformHost, com.openggf.platform.Performanc
         return new AndroidWindow(session, application, events);
     }
     @Override public PcmDevice openPcmDevice(boolean isolated) {
-        var device = new AudioTrackDevice(application, session.ui);
+        var device = new AudioTrackDevice(application, session.ui, audioFocus);
         if (!isolated) liveDevice = device;
         return device;
     }

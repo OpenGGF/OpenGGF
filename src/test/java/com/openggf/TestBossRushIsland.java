@@ -20,6 +20,7 @@ import com.openggf.game.sonic3k.objects.Fbz2SubbossInstance;
 import com.openggf.game.sonic3k.objects.FbzMinibossInstance;
 import com.openggf.game.sonic3k.objects.FlyingBatteryTestContacts;
 import com.openggf.game.sonic3k.objects.LateIslandContacts;
+import com.openggf.game.sonic3k.objects.MhzMinibossInstance;
 import com.openggf.game.sonic3k.objects.SozEndBossInstance;
 import com.openggf.game.sonic3k.objects.SozMinibossInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossWeatherMachineChild;
@@ -76,6 +77,107 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private boolean postJump;
     private boolean lowerDeck;
     private boolean pursuing;
+
+    @Test
+    void spinDashJumpCarriesTheFasterStrideIntoMushroomHillTwo() throws Exception {
+        withGame(false, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "MHZ1", "MHZ2").withPitStops("OFF"));
+            var source = GameServices.level();
+            buttons(INPUT_RIGHT);
+            advanceUntil(driver::inFight, 1500, "Mushroom Hill miniboss");
+
+            // Chase the woodcutter and jump on landing. Play through the fight with
+            // ordinary input so the escape starts with the runner's own momentum.
+            int jumpFrames = 0;
+            for (int i = 0; i < 4800 && !driver.step.bossDefeated(); i++) {
+                int target = source.getObjectManager().getActiveObjects().stream()
+                        .filter(o -> o instanceof MhzMinibossInstance && !o.isDestroyed())
+                        .mapToInt(ObjectInstance::getX).findFirst().orElse(GameServices.camera().getX() + 160);
+                int ahead = player().getCentreX() + player().getXSpeed() / 64;
+                int dx = target + 8 - ahead;
+                int steer = dx > 10 ? INPUT_RIGHT : dx < -10 ? INPUT_LEFT : 0;
+                if (!player().getAir() && jumpFrames < 0) jumpFrames = 40;
+                buttons(steer | (jumpFrames-- > 0 ? INPUT_JUMP : 0));
+                tick();
+            }
+            assertTrue(driver.step.bossDefeated());
+            stopOnRunway(source);
+            spinDashJump();
+            verifyFastTransfer(source, "MHZ2");
+        });
+    }
+
+    @Test
+    void spinDashJumpCarriesTheFasterStrideOutOfChemicalPlant() throws Exception {
+        installed = List.of("s2");
+        withGame(false, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "CPZ", "ARZ").withPitStops("OFF"));
+            approach("CPZ");
+            resolve("CPZ");
+            var source = GameServices.level();
+            stopOnRunway(source);
+            spinDashJump();
+            verifyFastTransfer(source, "ARZ");
+        });
+    }
+
+    @Test
+    void coastAboveRunningSpeedOutOfSpringYard() throws Exception {
+        installed = List.of("s1");
+        withGame(false, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "SYZ", "SLZ").withPitStops("OFF"));
+            approach("SYZ");
+            resolve("SYZ");
+            var source = GameServices.level();
+            stopOnRunway(source);
+
+            // Sonic 1 has no Spin Dash and pressing Right clamps speed.
+            // Seed a fast ground speed once, then coast with normal friction.
+            player().setGSpeed((short) 0xC00);
+            player().setXSpeed((short) 0xC00);
+            advanceUntil(() -> GameServices.level() != source, 180, "coast across the join");
+            assertTrue(player().getGSpeed() > player().getMax());
+            assertEquals("SLZ", driver.currentEncounterId());
+            assertEquals(1, driver.loads);
+        });
+    }
+
+    private void stopOnRunway(LevelManager source) throws Exception {
+        buttons(INPUT_RIGHT);
+        advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(source), 1000, "open the runway");
+        buttons(0);
+        advanceUntil(() -> !player().getAir() && player().getGSpeed() == 0, 300, "stop on the runway");
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+    }
+
+    private void spinDashJump() throws Exception {
+        buttons(INPUT_DOWN);
+        tick();
+        tick();
+        for (int tap = 0; tap < 8; tap++) {
+            buttons(INPUT_DOWN | INPUT_JUMP);
+            tick();
+            buttons(INPUT_DOWN);
+            tick();
+        }
+        buttons(INPUT_RIGHT);
+        for (int i = 0; i < 3; i++) tick();
+        buttons(INPUT_RIGHT | INPUT_JUMP);
+        tick();
+        tick();
+        buttons(INPUT_RIGHT);
+        advanceUntil(() -> !player().getAir() && !player().getRolling(), 120, "land running");
+    }
+
+    private void verifyFastTransfer(LevelManager source, String next) throws Exception {
+        int speed = player().getGSpeed();
+        assertTrue(speed > player().getMax(), "the jump must leave Sonic above his running cap");
+        advanceUntil(() -> GameServices.level() != source, 400, "transfer without braking");
+        assertEquals(speed, player().getGSpeed());
+        assertEquals(next, driver.currentEncounterId());
+        advanceUntil(driver::inFight, 600, "the next arena starts");
+        assertEquals(1, driver.loads);
+    }
 
     @ParameterizedTest
     @CsvSource({"320,GHZ,run", "426,GHZ,run", "320,AIZ1,run", "426,AIZ1,run",

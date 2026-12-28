@@ -459,7 +459,8 @@ public abstract class SuperStateController {
         // and drains a ring on the transformation frame itself before reloading
         // 60 (:37510-37512). Other games override the ROM-owned seed when their
         // transform routine explicitly writes the counter.
-        ringDrainCounter = getInitialRingDrainCounter();
+        // Heroes starts a full shared interval even for a character with a zero native seed.
+        ringDrainCounter = teamFormMember ? getRingDrainInterval() : getInitialRingDrainCounter();
     }
 
     private boolean usesPlayerSlotTransformationLock() {
@@ -541,7 +542,7 @@ public abstract class SuperStateController {
         // already zero -- a reload of 60 therefore yields 61 frames between
         // drains, which is the cadence the complete-emerald recording shows
         // (ARZ1 drains at rows 4019, 4080, 4141).
-        // Heroes mode: a Super team drains the shared rings once per frame, through one member.
+        // Heroes mode advances the shared countdown at the team frame boundary.
         if (teamDrainSuppressed) return;
         ringDrainCounter--;
         if (ringDrainCounter < 0) {
@@ -572,7 +573,7 @@ public abstract class SuperStateController {
         if (state != SuperState.NORMAL) revertToNormal();
     }
 
-    /** Heroes mode: whether ring drain is currently suppressed because another team member drains. */
+    /** Heroes mode: whether the team owns the countdown. */
     boolean isTeamDrainSuppressed() {
         return teamDrainSuppressed;
     }

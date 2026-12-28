@@ -14,6 +14,10 @@ import com.openggf.level.objects.BoxObjectInstance;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.sonic2.Sonic2CharacterPresentation;
+import com.openggf.game.sonic2.Sonic2TeamFinishArt;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
+import com.openggf.game.presentation.CharacterSignRenderer;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.competition.Sonic2CompetitionObjectAccess;
@@ -85,7 +89,7 @@ public class SignpostObjectInstance extends BoxObjectInstance implements Sonic2N
     };
 
     private int routineState = STATE_IDLE;
-    private final transient com.openggf.game.presentation.CharacterSignRenderer characterSign = new com.openggf.game.presentation.CharacterSignRenderer();
+    private final transient CharacterSignRenderer characterSign = new CharacterSignRenderer();
     private int mappingFrame = FRAME_EGGMAN;
     private int competitionPreviousFrame = -1;
     private ObjectAnimationState animationState;
@@ -481,10 +485,29 @@ public class SignpostObjectInstance extends BoxObjectInstance implements Sonic2N
             super.appendRenderCommands(commands);
             return;
         }
+        // A switch may happen after Obj0D was loaded. Keep native/competition animation state
+        // intact and project only the held face (Ani_obj0D scripts 3 and 4) onto the new leader.
+        var leader = SpriteManagerInternalAccess.controlledLeaderOverride(services().spriteManager());
+        int face = leader != null && currentAnimId >= ANIM_FINAL_SONIC
+                ? (Sonic2CharacterPresentation.tailsLeads(services().spriteManager(), services().configuration())
+                        ? 1 : 0) : mappingFrame;
         if (characterSign.draw(services(), com.openggf.game.CharacterPresentation.Host.S2,
-                renderManager.getSignpostSheet(), mappingFrame, 0, 1, 3, 4, 5,
+                renderManager.getSignpostSheet(), face, 0, 1, 3, 4, 5,
                 spawn.x(), spawn.y())) return;
-        renderer.drawFrameIndex(mappingFrame, spawn.x(), spawn.y(), false, false);
+        if (face == 0 && leader != null && drawBorrowedBoard(renderManager, leader)) return;
+        renderer.drawFrameIndex(face, spawn.x(), spawn.y(), false, false);
+    }
+
+    private boolean drawBorrowedBoard(ObjectRenderManager manager, AbstractPlayableSprite leader) {
+        var art = Sonic2TeamFinishArt.forLeader(manager, leader);
+        if (art == null || art.board() == null) return false;
+        var sheet = CharacterSignRenderer.compose(manager.getSignpostSheet(), 0, art.board(),
+                art.paletteLine(leader), null);
+        var graphics = services().graphicsManager();
+        var renderer = new PatternSpriteRenderer(sheet, graphics);
+        renderer.ensurePatternsCached(graphics, graphics.objectHeadFragmentBase());
+        renderer.drawFrameIndex(0, spawn.x(), spawn.y(), false, false);
+        return true;
     }
 
     @Override

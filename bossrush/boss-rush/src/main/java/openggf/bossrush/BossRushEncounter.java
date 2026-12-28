@@ -34,7 +34,11 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
                         strip(0x2960, 0x2B00, 0x2900, 0x3000, 0x2B00).floor(0x3C0).extendFrom(0x2B00), Tier.ZONE),
                 // DLE_MZ3_Boss (_inc/DynamicLevelEvents.asm:445-471).
                 first("MZ", "Marble", 1, 2, new Arrival(0x16A0, 0x287, 0x1600, 0x83),
-                        new Departure(0x1800, 0x18E0, new RunHandle.Runway(0x1A00, 256, 0x1700, 0x1C00, 0x1A00, 0x2C0), 256, false), Tier.ZONE),
+                        // Keep the grassy slope at $1A00. The flat bank at $1900
+                        // joins its far edge without cutting off the raised grass.
+                        new Departure(0x1800, 0x18E0,
+                                new RunHandle.Runway(0x1900, 256, 0x1700, 0x1C00, 0x1A00, 0x2C0),
+                                256, false).extendFrom(0x1B00), Tier.ZONE),
                 // DLE_SYZ3_Main (_inc/DynamicLevelEvents.asm:603-635) installs the floor before the ship.
                 first("SYZ", "Spring Yard", 2, 2, new Arrival(0x2BC0, 0x54D, 0x2B20, 0x85, 256),
                         strip(0x2C00, 0x2E00, 0x2B00, 0x3100, 0x2E00).floor(0x560), Tier.ZONE),
@@ -68,11 +72,12 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
                         exit(0x2A20, 0x2A20, 0x2C80, 0x500).extendFrom(0x2B00)),
                 zone("ARZ", "Aquatic Ruin", 2, 1, new Arrival(0x2898, 0x0463, 0x27F8, 0x86),
                         exit(0x2A40, 0x2A40, 0x2B80, 0x4D0).extendFrom(0x2B80)),
-                // The capsule at $2BB8 stands a full block above the arena.
-                // Keep the bottom of the bowl at $2900/$0700 on exit
-                // (LevEvents_CNZ2_Routine4 (s2.asm:21593-21602)).
+                // Past $2A00, LevEvents_CNZ2_Routine4 (s2.asm:21593-21602)
+                // raises the camera bottom to $5D0. If the escape takes the
+                // runner that far, repeat the bank under the capsule at $2BB8.
+                // The bowl at $700 is now below the death plane ($5D0 + $E0).
                 zone("CNZ", "Casino Night", 3, 1, new Arrival(0x2918, 0x06EC, 0x2878, 0x83, 256),
-                        exit(0x2860, 0x28E0, 0x2900, 0x700)),
+                        exit(0x2860, 0x28E0, 0x2900, 0x700).upperDeck(0x2B80, REPEAT_WIDTH, 0x680)),
                 // The first grass bank after the lava is $3080/$0504.
                 // The capsule is up a slope past the scroll change in
                 // LevEvents_HTZ2_Routine9 (s2.asm:21293-21309).
@@ -237,13 +242,11 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
 
         boolean released(RunStep step, RunHandle.Viewport view) {
             if (onResolution) return true;
-            if (upperDeck != null) {
-                // The first escape pass runs loc_7FBD6's gravity release
-                // (sonic3k.asm:170802-170814). Mid-flip let the camera settle
-                // until it shows either the upper deck with room for the
-                // whole runner or the first complete row of the lower floor.
-                return lowerFloorVisible(view) || step.player().centreY() < upperDeck.floorY()
-                        && upperDeck.floorY() - view.top() >= 48;
+            // On a two-tier exit, wait for a usable floor before testing the
+            // native escape bounds. A jump can briefly hide both surfaces.
+            if (upperDeck != null && !lowerFloorVisible(view)
+                    && (step.player().centreY() >= upperDeck.floorY() || upperDeck.floorY() - view.top() < 48)) {
+                return false;
             }
             // Current_Boss_ID remains set until level load. During escape the boss
             // widens the native bounds. The viewport can scroll past its old limit,

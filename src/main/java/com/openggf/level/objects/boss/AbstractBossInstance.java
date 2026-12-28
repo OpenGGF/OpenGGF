@@ -141,8 +141,6 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
         }
         if (!state.defeated && usesBaseHitHandler()) {
             hitHandler.update();
-            // Note: paletteFlasher.update() is now called inside hitHandler.update()
-            // to match ROM order: flash first, then decrement timer
         }
 
         // ROM routine-read-once deferral: if the boss became defeated during this
@@ -287,6 +285,11 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
      */
     protected int getPaletteLineForFlash() {
         return 1;
+    }
+
+    /** Select the palette operation independently of the hit countdown. */
+    protected void updateHitFlashPalette() {
+        paletteFlasher.update();
     }
 
     /**
@@ -449,7 +452,7 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
         public void update() {
             if (state.invulnerable) {
                 // ROM: s2.asm:60748-60754 - Toggle palette FIRST
-                paletteFlasher.update();
+                updateHitFlashPalette();
 
                 // ROM: s2.asm:60755 - subq.b #1,boss_invulnerable_time(a0)
                 state.invulnerabilityTimer--;
@@ -577,11 +580,15 @@ public abstract class AbstractBossInstance extends AbstractObjectInstance
             // ROM: s2.asm:60749-60754 - Toggle between black (0x0000) and white (0x0EEE)
             // Use internal toggle state to ensure reliable alternation even if
             // palette cyclers or other systems modify the palette between frames
-            int newColor = useWhite ? BOSS_FLASH_WHITE_WORD : BOSS_FLASH_BLACK_WORD;
-            applyFlashColor(newColor);
+            showFlashColor(useWhite);
             useWhite = !useWhite; // Toggle for next frame
 
             flashFrame++;
+        }
+
+        /** For bosses whose own countdown supplies the black/white phase. */
+        public void showFlashColor(boolean white) {
+            applyFlashColor(white ? BOSS_FLASH_WHITE_WORD : BOSS_FLASH_BLACK_WORD);
         }
 
         private void applyFlashColor(int segaWord) {

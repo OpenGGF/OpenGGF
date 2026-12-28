@@ -501,6 +501,22 @@ public class Sonic1MZBossInstance extends AbstractS1EggmanBossInstance
     }
 
     @Override
+    protected int getAccessoryPaletteOverride() {
+        // BossMarble_TubeMain (_incObj/73, 74 Boss - MZ Main and Fire.asm:501-513)
+        // gives the nozzle Tile_Pal2, the same palette as the hull.
+        return 1;
+    }
+
+    @Override
+    protected void updateHitFlashPalette() {
+        // BMZ_ShipUpdate (_incObj/73, 74 Boss - MZ Main and Fire.asm:132-144)
+        // toggles v_palette+$22 from black to white before decrementing $28.
+        // Derive that phase from the existing countdown. Reading the last
+        // presented colour would lose a toggle on a tick without a draw.
+        paletteFlasher.showFlashColor((state.invulnerabilityTimer & 1) == 0);
+    }
+
+    @Override
     public int getCollisionFlags() {
         if (state.routineSecondary >= STATE_DEFEAT_WAIT) {
             return 0;

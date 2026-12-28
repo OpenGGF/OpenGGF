@@ -1496,12 +1496,14 @@ onto a push block. Both directions and the last turn on each edge
 are covered. The moving and switch-driven variants remain open.
 
 The [Marble Zone fire and dropped ring checks](../../src/test/java/com/openggf/level/rings/TestSonic1BossFireAnimation.java)
-cover the falling flame, stationary expiry and reuse of a vacated slot before
-and after rewind. All 2,001 fire slot and routine observations match on rows
-15,700–16,473 of `s1/mz3_completerun`. The moving flame still selects a
-different animation. The short `mz2` and `mz3` special-stage return segments
-retain their standalone startup differences. Both reports were identical
-before and after this change.
+cover the drop, upright spread, priority, stationary expiry, nozzle palette
+and reuse of a vacated slot across rewind. The [Boss Rush hit test](../../src/test/java/com/openggf/TestBossRushCartridges.java)
+checks all 40 flash colours and resumes from white across a skipped draw.
+On rows 15,600–16,500 of `s1/mz3_completerun`, all 2,079 fire observations
+match REV01 for slot, routine, position, velocity, collision, timer, mapping,
+flips and priority. The ship still pauses one movement step early on four
+hits. The short `mz2` and `mz3` special-stage returns retain their
+standalone startup differences.
 
 The [2026-10-23 S1 native boss rewind repair](../architecture/plans/2026-10-22-native-gap-swarm.md#s1-native-boss-rewind-fixture-and-coverage-repair--2026-10-23)
 adds bounded forced-reconstruction/forward obligations for independent SYZ, GHZ,

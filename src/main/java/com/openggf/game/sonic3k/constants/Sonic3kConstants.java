@@ -2704,6 +2704,10 @@ public class Sonic3kConstants {
     public static final int ART_NEM_BOSS_EXPLOSION_ADDR = 0x0D73CE;
 
     // ===== Signpost (Obj_EndSign) - End of act signpost =====
+    // ContinueScreen: palette and ArtNem_ContinueIcons.
+    public static final int CONTINUE_PALETTE_ADDR = 0x5CBCA;
+    public static final int ART_NEM_CONTINUE_ICONS_ADDR = 0x5D3C6;
+
     // ArtUnc_EndSigns - Uncompressed end-of-act signpost art (3328 bytes)
     public static final int ART_UNC_END_SIGNS_ADDR = 0x0DCC76;
     public static final int ART_UNC_END_SIGNS_SIZE = 3328;

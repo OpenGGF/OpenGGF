@@ -238,6 +238,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         }
         if (state.invulnerabilityTimer == 0x1F) {
             onHitTaken(state.hitCount);
+            mainFrame = 10; // Obj55_HandleHits (s2.asm:68522-68530), script 3.
         }
     }
 
@@ -251,6 +252,7 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
             setBossYHighWord(MAIN_SURFACE_Y);
             state.routineSecondary = MAIN_WAIT;
             bossCountdown = MAIN_WAIT_TIME;
+            if ((status & STATUS_HIT) == 0) mainFrame = 8;
         }
     }
 
@@ -260,8 +262,12 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
             alignMainVehicleChild();
             bossCountdown--;
             if (bossCountdown >= 0) {
+                // Obj55_Main_Wait (s2.asm:68454-68463), Ani_obj55 (s2.asm:69120-69145).
+                // Each face holds four frames of ten ticks. The surface turn is tick zero.
+                mainFrame = 8 + (((MAIN_WAIT_TIME - bossCountdown) / 40) & 1);
                 return;
             }
+            mainFrame = 8;
         }
         state.routineSecondary = MAIN_DIVE;
         state.yVel = -0x40;
@@ -944,10 +950,12 @@ public class Sonic2OOZBossInstance extends AbstractBossInstance implements Spawn
         }
         ensureChildSpriteStorage();
         int count = Math.min(childSpriteCount, MAX_CHILD_SPRITES);
-        for (int i = count - 1; i >= 0; i--) {
+        // BuildSprites_MultiDraw (s2.asm:30710-30746) submits the main
+        // mapping first. It wins the overlap with the hull's black window.
+        renderer.drawFrameIndex(mainFrame, state.x, state.y, flipped, false);
+        for (int i = 0; i < count; i++) {
             renderer.drawFrameIndex(childFrames[i], childXs[i], childYs[i], flipped, false);
         }
-        renderer.drawFrameIndex(mainFrame, state.x, state.y, flipped, false);
     }
 
     public int getBossSubtypeForTesting() {

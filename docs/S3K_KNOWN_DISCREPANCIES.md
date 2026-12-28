@@ -295,6 +295,7 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 32. [Knuckles full-chain first-return pose — 2026-10-29](#knuckles-full-chain-first-return-pose--2026-10-29) — Other
 33. [Locked-on level-select presentation](#locked-on-level-select-presentation) — Engine feature
 34. [Moving rings during an interrupted object pass](#moving-rings-during-an-interrupted-object-pass) — Hardware limit
+35. [Detached poses and boss art](#detached-poses-and-boss-art) — Engine feature
 
 ---
 
@@ -2063,3 +2064,19 @@ SONICMILES background across the viewport. F9 and the startup setting can
 open the menu through host routes. The standalone cartridge tables and
 [remaining level-select behavior](status/s3k-known-bugs.md#level-select-cartridge-and-launch-boundaries)
 are tracked separately.
+
+## Detached poses and boss art
+
+Native widescreen prepares poses for objects outside the simulation window.
+A temporary camera can pass a boss gate during that work. Direct Nemesis
+loads used to survive the rollback and replace live tiles. These loads now
+publish only outside a probe. The Launch Base cutscene also leaves its
+pillar empty in the extra margin once the live actor has fallen.
+
+On the Sonic and Tails complete run we compared patterns around each
+pose preparation pass through the start of Act 2 in all eleven two-act
+zones. Only Launch Base and Sandopolis showed writes at the seam. Carnival
+Night, Lava Reef and Death Egg showed writes in Act 1. Lava Reef uses
+`loc_78592` (sonic3k.asm:160135-160144) to request an inline explosion
+cue. The other cases use numbered cues. The checks cover the pattern
+buffer and selected pictures, without certifying every sprite.

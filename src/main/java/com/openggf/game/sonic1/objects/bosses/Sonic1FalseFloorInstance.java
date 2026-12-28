@@ -3,6 +3,8 @@ package com.openggf.game.sonic1.objects.bosses;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.internal.HostedEncounterEntry;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
@@ -335,7 +337,8 @@ public class Sonic1FalseFloorInstance extends AbstractObjectInstance
      * <p>
      * ROM: routine 8 = waiting, routine 0xA = falling fragment.
      */
-    public static class FalseFloorBlock extends AbstractObjectInstance implements RewindRecreatable {
+    public static class FalseFloorBlock extends AbstractObjectInstance
+            implements RewindRecreatable, HostedEncounterEntry.Support {
 
         private static final int BLOCK_HALF_WIDTH = 0x10;  // 16 pixels
         private static final int BLOCK_HALF_HEIGHT = 0x10; // 16 pixels
@@ -372,6 +375,14 @@ public class Sonic1FalseFloorInstance extends AbstractObjectInstance
             this.currentX = x;
             this.currentY = y;
             this.blockIndex = blockIndex;
+        }
+
+        // The runway replaces the master solid at the switch. Its display
+        // children stay until the bridge has passed the left edge.
+        @Override
+        public boolean supportsRunway() {
+            return LevelFrameRuntimeAccess.enteringEncounter(services().levelManager())
+                    && services().camera().getX() < SOLID_BASE_X;
         }
 
         void signalBreak() {

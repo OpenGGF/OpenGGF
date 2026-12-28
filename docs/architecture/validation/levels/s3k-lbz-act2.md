@@ -510,3 +510,56 @@ latter update. Updating the camera outside the object table allowed
 three and left 248 random samples out of step while player motion
 still matched. This check covers the recorded ending at 320 pixels.
 It does not extend the entry or viewport matrix.
+
+## Native widescreen at the act change
+
+The Sonic and Tails complete run goes through the Act 1 boss, sign and
+results. `LBZ1BGE_Normal` (sonic3k.asm:111252-111267) loads the secondary art.
+`LBZ1BGE_DoTransition` (sonic3k.asm:111285-111330) switches to Act 2.
+`PLC_24` (sonic3k.asm:199887-199890) supplies the miscellaneous
+art. Both `Obj_LBZCupElevator` and `Obj_LBZCupElevatorPole`
+(sonic3k.asm:52582-52590,53232-53242) use its $4A offset, tile $40D.
+At 400×224 on 8aae8b617b the detached Knuckles boss passed its camera gate
+during pose preparation. `Obj_LBZFinalBossKnux` and `PLC_71`
+(sonic3k.asm:152572-152582,200120-200123) wrote boss art over $3AA–$457
+and explosion art at $500. The elevator tiles were already correct before
+that write. `TestS3kDormantObjectArt` checks the live pattern buffer across
+preparation and makes the same cue load outside the probe.
+
+Later, `loc_6297A` through `loc_629C0` (sonic3k.asm:129708-129733) keep
+Knuckles falling. A detached starting pose at ($3E28, $608) used to put him
+back on the pillar in the left margin. Only the live actor now draws.
+All 23 sampled 320×224 frames matched the previous engine pixels, including
+the ship ride and the empty pillar. The comparison covers selected frames,
+not an Android session or continuous pixel agreement with BizHawk.
+
+`loc_8D2B6` (sonic3k.asm:192938-192968) gives player one $83 control.
+`sub_13ECA` (sonic3k.asm:26840-26849) parks Tails at X $7F00.
+`Tails_Catch_Up_Flying`
+(sonic3k.asm:26514-26526) normally waits while that bit is set.
+Player two can request recovery with a jump button or Start.
+
+### Egg Mobile with a follower on the ledge
+
+For the Sonic and Tails complete run, hold Right on controller two for
+34 frames from LBZ segment row 39070 (zero-based), then release it.
+Leave controller one unchanged. In BizHawk 2.11 Tails stops at
+($3BBD, $0630) beside the rising ship. His airborne bit sets on movie
+frame 202885. He falls and reaches $7F00 on frame 202997, before the
+confrontation with Knuckles.
+
+`loc_1CA52` (sonic3k.asm:39541-39559) queues writes to the block and
+chunk tables in RAM before the pattern modules. `Process_Kos_Queue_Main`
+(sonic3k.asm:2877-2903) writes to the queued destination, while
+`Process_Kos_Module_Queue` (sonic3k.asm:2758-2787) handles the graphics
+transfer separately. OpenGGF clears the empty chunks as soon as the chunk
+job completes. It keeps nonempty definitions with their patterns so a
+redraw cannot mix new references with old art. `TestLbzDeathEggTerrain`
+checks the ledge and background during the transfer and restores the
+event state before the remaining art arrives.
+
+At 320 and 400 pixels Tails starts falling at row 39377, down from 39416.
+BizHawk starts at 39373. The engine receives the complete job and does
+not expose partial decompression writes. With a second follower added
+after the boss, both follower orders also left the screen before Knuckles
+appeared. The longer hover seen in the Android pictures remains unverified.

@@ -10,6 +10,11 @@ public final class LevelArtInternalAccess {
         Objects.requireNonNull(level, "level").initObjectArt();
     }
 
+    /** Query the rows submitted for this picture, including held and rewound pictures. */
+    public static boolean mayShowHighBackgroundTiles(LevelManager level) {
+        return level.spritePresentationRenderer().mayShowHighBackgroundTiles();
+    }
+
     /** Install dual-camera ring cursors before the new manager's first placement reset. */
     public static void initializeNativeCompetitionRings(LevelManager level,
             com.openggf.level.rings.NativeCompetitionRingStreaming streaming) {
