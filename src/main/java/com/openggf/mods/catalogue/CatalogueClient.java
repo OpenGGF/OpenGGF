@@ -192,6 +192,23 @@ public final class CatalogueClient {
         return CatalogueVerifier.anyOf(pinned);
     }
 
+    /**
+     * The same marketplace for the release check of a packaged game, or null while this build has none.
+     *
+     * @param url another address for the same list, or null. The keys are always this build's
+     */
+    public static CatalogueClient officialAt(Path mods, String url) throws IOException {
+        if (!marketTest && List.of("url", "directory", "listKeys", "codeKeys", "redirectHosts").stream()
+                .anyMatch(name -> System.getProperty(OFFICIAL + name) != null))
+            throw new IllegalArgumentException("This build only takes its own marketplace settings");
+        var settings = officialSettings();
+        if (url != null && !settings.getProperty("listKeys", "").isBlank()) {
+            settings.remove("directory");
+            settings.setProperty("url", url);
+        }
+        return rehearsal(mods, Set.of(), settings);
+    }
+
     private static Properties officialSettings() throws IOException {
         var settings = new Properties();
         for (String name : List.of("url", "directory", "listKeys", "codeKeys", "redirectHosts")) {

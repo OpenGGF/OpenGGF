@@ -27,8 +27,6 @@ public final class HubMusicController implements AutoCloseable {
     interface Session extends AutoCloseable {
         void volume(int percent, boolean ducked);
         void frame();
-        default boolean complete() { return false; }
-        default void restart() { }
         @Override void close();
     }
     interface Factory { Session open(String gameId, SonicConfigurationService config) throws Exception; }
@@ -81,14 +79,13 @@ public final class HubMusicController implements AutoCloseable {
             source = nextSource;
             if (source != null) {
                 try { session = factory.open(next.gameId, config); }
-                catch (Exception failure) { LOGGER.log(Level.FINE, "Hub ROM theme unavailable", failure); }
+                catch (Exception failure) { LOGGER.log(Level.WARNING, "Hub ROM theme unavailable", failure); }
             }
         }
         if (closed) { closeSession(); return; }
         if (session != null) {
             session.volume(next.volume, next.ducked);
             session.frame();
-            if (session.complete()) session.restart();
         }
     }
 
@@ -117,12 +114,11 @@ public final class HubMusicController implements AutoCloseable {
         RomIdentity identity = selected.romGame().identity();
         var source = GameModuleRegistry.createStockMenuAudio(selected, config);
         GameAudioProfile profile = source.profile();
-        int titleId = source.titleMusicId();
         try (Rom rom = Rom.fromReader(RomImageCatalogue.forCurrentWorkingDirectory(config).open(identity), "hub " + gameId)) {
             SmpsLoader loader = profile.createSmpsLoader(rom);
-            var music = loader.loadMusic(titleId);
+            var music = loader.loadMusic(source.musicId());
             var dac = loader.loadDacData();
-            if (music == null) throw new IllegalStateException("Missing ROM title music");
+            if (music == null) throw new IllegalStateException("Missing ROM menu music");
             HubMusicPresentationSink[] filter = new HubMusicPresentationSink[1];
             StandaloneAudioPresentationHost host = StandaloneAudioPresentationHost.open(gameId, profile, source.rules(), config, null, noDevice,
                     sink -> filter[0] = new HubMusicPresentationSink(sink));
@@ -131,8 +127,6 @@ public final class HubMusicController implements AutoCloseable {
             return new Session() {
                 @Override public void volume(int percent, boolean ducked) { filter[0].setVolume(percent, ducked); }
                 @Override public void frame() { host.presentFrame(); }
-                @Override public boolean complete() { return host.isMusicComplete(); }
-                @Override public void restart() { host.playMusic(music, dac); }
                 @Override public void close() { host.close(); }
             };
         }
@@ -151,9 +145,6 @@ public final class HubMusicController implements AutoCloseable {
             return new Session() {
                 @Override public void volume(int percent, boolean ducked) { filter[0].setVolume(percent, ducked); }
                 @Override public void frame() { host.presentFrame(); }
-                // presentFrame synchronously finishes on the producer owner before this read.
-                @Override public boolean complete() { return source.complete(); }
-                @Override public void restart() { host.playNativeMusic(source.musicId()); }
                 @Override public void close() {
                     try { host.close(); }
                     finally {

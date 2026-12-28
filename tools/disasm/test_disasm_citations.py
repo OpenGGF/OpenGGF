@@ -47,6 +47,8 @@ class Fixture:
         (self.dis / 'obj' / '01 Thing.asm').write_text(numbered(12, {3: 'Thing_Main:'}))
         (self.dis / 'maps').mkdir()
         (self.dis / 'maps' / 'Thing.asm').write_text(numbered(4, {}))
+        (self.dis / 'folder.asm').mkdir()
+        (self.dis / 'folder.asm' / 'readme').write_text('tree entry\n')
         git(self.dis, 'add', '-A')
         git(self.dis, 'commit', '-qm', 'A')
         self.A = git(self.dis, 'rev-parse', 'HEAD')
@@ -143,6 +145,21 @@ class ParseTest(unittest.TestCase):
         (cite,) = self.parse('src/Foo.java', '// Widget Thing.asm:3')
         self.assertIsNone(cite.sub)
 
+    def test_directory_suffix_case_fallback_and_short_names_are_distinct(self):
+        resolve = self.resolve
+        self.assertEqual(('fakedisasm', 'obj/01 Thing.asm'), resolve('OBJ/01 THING.asm', 'notes.md'))
+        self.assertEqual(('fakedisasm', 'maps/Thing.asm'), resolve('Thing.asm', 'notes.md'))
+        self.assertEqual((None, 'Thing.asm'), resolve('Thing.asm', 'notes.md', loose=False))
+        self.assertEqual((None, 'ame.asm'), resolve('ame.asm', 'notes.md'))
+
+    def test_shared_basename_depends_on_the_source_game_hint(self):
+        sp = dc.Superproject(self.fx.sup)
+        sp.subs = dict.fromkeys(('s1disasm', 's2disasm'), sp.subs['fakedisasm'])
+        resolve = dc.Resolver(sp, dict.fromkeys(sp.subs, self.fx.A))
+        self.assertEqual((None, 'game.asm'), resolve('game.asm', 'notes.md'))
+        self.assertEqual(('s1disasm', 'game.asm'), resolve('game.asm', 'src/sonic1/One.java'))
+        self.assertEqual(('s2disasm', 'game.asm'), resolve('game.asm', 'src/sonic2/Two.java'))
+
 
 class LineMapTest(unittest.TestCase):
     def test_insert_delete_and_change(self):
@@ -206,6 +223,28 @@ class CheckAndRemapTest(unittest.TestCase):
         self.assertEqual(code, 1)
         kinds = sorted(f['kind'] for f in report['findings'])
         self.assertEqual(kinds, ['missing-file', 'out-of-range'])
+
+    def test_batch_keeps_finding_order_across_missing_and_repeated_files(self):
+        self.fx.write('docs/Assembly.md',
+                      'Obj_A (game.asm:5)\n'
+                      'docs/fakedisasm/obj/01 Thing.asm:99\n'
+                      'docs/fakedisasm/no such.asm:1\n'
+                      'game.asm:80\n'
+                      'Thing_Main (obj/01 Thing.asm:3)\n'
+                      'listing.lst:24\n')
+        code, report = self.statuses()
+        self.assertEqual(1, code)
+        self.assertEqual([(1, 'stale'), (2, 'out-of-range'), (3, 'missing-file'), (4, 'out-of-range')],
+                         [(item['line'], item['kind']) for item in report['findings']])
+        self.assertEqual(1, report['counts']['generated'])
+        self.assertEqual(1, report['counts']['ok'])
+
+    def test_tree_citation_does_not_suppress_the_next_file(self):
+        self.fx.write('docs/Assembly.md', 'docs/fakedisasm/folder.asm:99\ngame.asm:80\n')
+        code, report = self.statuses()
+        self.assertEqual(1, code)
+        self.assertEqual([(1, 'out-of-range'), (2, 'out-of-range')],
+                         [(item['line'], item['kind']) for item in report['findings']])
 
     def test_unresolved_address_label_is_not_judged_by_a_farther_label(self):
         self.fx.write('src/main/java/Far.java', '// Obj_A then loc_9999 (game.asm:12)\n')

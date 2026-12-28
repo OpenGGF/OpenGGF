@@ -1032,6 +1032,57 @@
   "@menu.details.more": {
     "description": "OpenGGF host UI: menu.details.more. Translate the complete message; preserve named arguments."
   },
+  "hub.library.title": "All cards",
+  "@hub.library.title": {
+    "description": "Master title card grid, heading and button to open the grid."
+  },
+  "hub.library.all": "All",
+  "@hub.library.all": {
+    "description": "Master title card grid, tab showing all cards."
+  },
+  "hub.library.empty": "No cards",
+  "@hub.library.empty": {
+    "description": "Master title card grid, empty filter."
+  },
+  "hub.library.pin": "Pin",
+  "@hub.library.pin": {
+    "description": "Master title card grid, shortcut to focus the pin action."
+  },
+  "hub.library.kept": "Unpin card",
+  "@hub.library.kept": {
+    "description": "Master title card grid, remove a pin without uninstalling."
+  },
+  "hub.library.unkept": "Pin card",
+  "@hub.library.unkept": {
+    "description": "Master title card grid, keep the card on the games shelf."
+  },
+  "hub.library.range": "{first}–{last} / {total}",
+  "@hub.library.range": {
+    "description": "Master title card grid, visible range of cards.",
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hub.library.detail": "{title} · {subtitle}",
+  "@hub.library.detail": {
+    "description": "Master title card grid, selected card name and base game.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "subtitle": {
+        "type": "String"
+      }
+    }
+  },
   "hub.catalog_error": "Could not load catalog: {error}",
   "@hub.catalog_error": {
     "description": "OpenGGF host UI: hub.catalog_error. Translate the complete message; preserve named arguments.",
@@ -6119,11 +6170,11 @@
       }
     }
   },
-  "menu.mods.missing.held_note": "Still being finished. You'll be offered it here when it's ready. Your choices and saves are kept.",
+  "menu.mods.missing.held_note": "Still being finished. We'll offer mods here as they're ready. Your choices and saves are kept.",
   "@menu.mods.missing.held_note": {
     "description": "Below the list of mods which are not in the Marketplace yet. \"Choices\" are which mods are on."
   },
-  "menu.mods.missing.held_keep": "To play it until then, use your older OpenGGF-universal-all-mods.jar.",
+  "menu.mods.missing.held_keep": "To keep playing until then, use your older OpenGGF-universal-all-mods.jar.",
   "@menu.mods.missing.held_keep": {
     "description": "Last line on the same page, not shown on Android. OpenGGF-universal-all-mods.jar is a file name: an older download which has the mod inside."
   },
@@ -6314,5 +6365,69 @@
   "performance.failed": "Could not save report.",
   "@performance.failed": {
     "description": "Android performance report, failed."
+  },
+  "speed.title": "Speed up this device",
+  "@speed.title": {
+    "description": "One-time speed setup on Android 10 to 14. Page title, and the name of its row in the Advanced menu. A command: make the games run faster on this phone or tablet."
+  },
+  "speed.note": "One-time setup for smoother games",
+  "@speed.note": {
+    "description": "One-time speed setup on Android 10 to 14. Short note under its row in the Advanced menu."
+  },
+  "speed.explain": "On this version of Android, games can run slowly at first. OpenGGF can fix that by installing itself again, once.\nAndroid may ask you to let OpenGGF install apps. OpenGGF then closes by itself. Wait a minute or two, then open it again.\nYour games, saves, mods and settings are kept.",
+  "@speed.explain": {
+    "description": "One-time speed setup on Android 10 to 14. The question on the first start. Three short paragraphs, separated by line breaks. The buttons are \"Speed up\" and \"Not now\"."
+  },
+  "speed.yes": "Speed up",
+  "@speed.yes": {
+    "description": "One-time speed setup on Android 10 to 14. Button that starts it."
+  },
+  "speed.no": "Not now",
+  "@speed.no": {
+    "description": "One-time speed setup on Android 10 to 14. Button that declines."
+  },
+  "speed.ok": "OK",
+  "@speed.ok": {
+    "description": "One-time speed setup on Android 10 to 14. Closes a message."
+  },
+  "speed.cancel": "Cancel",
+  "@speed.cancel": {
+    "description": "One-time speed setup on Android 10 to 14. Stops the setup while it is being prepared."
+  },
+  "speed.later": "If games feel slow later, open {menu} and choose \"{entry}\".",
+  "@speed.later": {
+    "description": "One-time speed setup on Android 10 to 14. Shown after \"Not now\" or a failed attempt. {menu} is the ADVANCED menu tab and {entry} is the row \"Speed up this device\", both as they appear on screen.",
+    "placeholders": {
+      "menu": {
+        "type": "String"
+      },
+      "entry": {
+        "type": "String"
+      }
+    }
+  },
+  "speed.working": "Setting up. OpenGGF will close by itself. Wait a minute or two, then open it again.",
+  "@speed.working": {
+    "description": "One-time speed setup on Android 10 to 14. Shown while it works."
+  },
+  "speed.not_allowed": "Nothing was changed, because OpenGGF was not allowed to install apps.",
+  "@speed.not_allowed": {
+    "description": "One-time speed setup on Android 10 to 14. The player did not give the Android permission."
+  },
+  "speed.cancelled": "Setup cancelled. Nothing was changed.",
+  "@speed.cancelled": {
+    "description": "One-time speed setup on Android 10 to 14. The player stopped it."
+  },
+  "speed.blocked": "Nothing was changed, because Android blocked the installation.",
+  "@speed.blocked": {
+    "description": "One-time speed setup on Android 10 to 14. Play Protect or a device rule refused it."
+  },
+  "speed.no_space": "Nothing was changed, because there is not enough free storage.",
+  "@speed.no_space": {
+    "description": "One-time speed setup on Android 10 to 14. The device is too full."
+  },
+  "speed.failed": "Setup did not finish. Nothing was changed.",
+  "@speed.failed": {
+    "description": "One-time speed setup on Android 10 to 14. Any other failure."
   }
 }

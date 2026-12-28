@@ -141,6 +141,12 @@ final class LevelScrollPresentation {
             // playable space merely because the camera itself stops earlier.
             if (!locked && !state.isEndOfLevelActive()) {
                 currentMaxX += 64;
+                // Palmtree Panic's map ends inside those $40 pixels. Past its last
+                // column there is nothing to play on, only the bare background.
+                if (level.level != null) {
+                    int mapMaxX = level.getLayerLevelWidthPx((byte) 0) - ArenaMaskState.NATIVE_WIDTH;
+                    currentMaxX = Math.max(camera.getMaxX(), Math.min(currentMaxX, mapMaxX));
+                }
             }
         }
         return LevelBoundsMaskGeometry.select(level, currentMaxX);

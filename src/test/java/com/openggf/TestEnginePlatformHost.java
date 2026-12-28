@@ -1,11 +1,15 @@
 package com.openggf;
 
+import com.openggf.audio.AudioRules;
+import com.openggf.audio.debug.StandaloneAudioPresentationHost;
+import com.openggf.audio.presentation.HubMusicPresentationSink;
 import com.openggf.configuration.EngineSettingsDraft;
 import com.openggf.configuration.PendingRestart;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameMode;
 import com.openggf.game.session.EngineContext;
+import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.PcmDevice;
@@ -48,6 +52,25 @@ class TestEnginePlatformHost {
         assertEquals(0, host.device.resumes);
     }
 
+    @Test
+    void hubPreviewOpensAndClosesAnIsolatedDeviceOnTheInstalledHost() {
+        var host = new FakeHost(data, false);
+        PlatformRuntime.install(host);
+        try {
+            try (var preview = StandaloneAudioPresentationHost.open(
+                    "s2", new Sonic2AudioProfile(), AudioRules.DEFAULT,
+                    SonicConfigurationService.createStandalone(data), null, false, HubMusicPresentationSink::new)) {
+                preview.presentFrame();
+                assertTrue(host.preview.initialized);
+                assertFalse(host.preview.closed);
+            }
+            assertTrue(host.preview.closed);
+            assertFalse(host.device.initialized);
+        } finally {
+            PlatformRuntime.clear();
+        }
+    }
+
     private FakeHost runHost(boolean exitWhileParked) {
         var host = new FakeHost(data, exitWhileParked);
         Engine.run(host, () -> {
@@ -73,6 +96,7 @@ class TestEnginePlatformHost {
         final Thread owner = Thread.currentThread();
         final StorageLocations storage;
         final FakeDevice device = new FakeDevice();
+        final FakeDevice preview = new FakeDevice();
         final boolean exitWhileParked;
         FakeWindow window;
 
@@ -88,7 +112,7 @@ class TestEnginePlatformHost {
 
         public StorageLocations storage() { return storage; }
         public HostCapabilities capabilities() { return HostCapabilities.BASIC; }
-        public PcmDevice openPcmDevice(boolean isolated) { return device; }
+        public PcmDevice openPcmDevice(boolean isolated) { return isolated ? preview : device; }
 
         private final class FakeWindow implements HostWindow {
             final HostWindow.Events events;
@@ -168,8 +192,9 @@ class TestEnginePlatformHost {
     private static final class FakeDevice implements PcmDevice {
         int pauses;
         int resumes;
+        boolean initialized;
         boolean closed;
-        public int initialize() { return 48_000; }
+        public int initialize() { initialized = true; return 48_000; }
         public void enqueue(short[] pcm, int frames, int rate) { }
         public QueueState update() { return new QueueState(0, 0, false); }
         public void flush() { }

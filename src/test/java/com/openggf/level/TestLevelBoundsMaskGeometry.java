@@ -38,6 +38,30 @@ class TestLevelBoundsMaskGeometry {
         assertEquals(560, LevelScrollPresentation.captureArenaMask(level).right());
     }
 
+    /** Palmtree Panic act 1: the camera stops at 10391 and the map ends at 10752. */
+    @Test void extraWalkOutRoomIsShownOnlyWhereTheMapGoesOn() {
+        assertEquals(384, rightEdgeAtTheLastCameraStop(16384), "the $40 pixels past the camera stop are playable");
+        assertEquals(361, rightEdgeAtTheLastCameraStop(10752), "bare background past the last column is covered");
+        assertEquals(320, rightEdgeAtTheLastCameraStop(10700), "the native picture is never covered");
+    }
+
+    private int rightEdgeAtTheLastCameraStop(int mapWidth) {
+        var level = mock(LevelManager.class);
+        var camera = spy(new Camera(defaultConfig()));
+        doReturn((short) 400).when(camera).getWidth();
+        camera.setMinX((short) 0);
+        camera.setMaxX((short) 10391);
+        camera.setX((short) 10391);
+        level.camera = camera;
+        level.level = mock(Level.class);
+        // Sonic 1, 2 and CD movement: the player may walk $40 pixels past the camera's stop.
+        level.gameModule = mock(com.openggf.game.GameModule.class, RETURNS_DEEP_STUBS);
+        when(level.gameModule.getPolicies().rules().playerMovement().levelBoundaryRightStrict()).thenReturn(false);
+        when(level.boundaryGameState()).thenReturn(mock(com.openggf.game.GameStateManager.class));
+        when(level.getLayerLevelWidthPx((byte) 0)).thenReturn(mapWidth);
+        return LevelScrollPresentation.captureArenaMask(level).right();
+    }
+
     @Test void rawWallsCoverOnlyTheColumnsExposedByShake() {
         var config = defaultConfig();
         config.setSessionOverride(com.openggf.configuration.SonicConfiguration.SCREEN_WIDTH_PIXELS, 426);
