@@ -69,26 +69,31 @@ public final class CatalogueShelf implements ModShelf {
 
     /**
      * The same question at start-up, from what is on this device. It leaves out mods which the saved list cannot
-     * give this player, so that nothing points them to an empty offer.
+     * give this player, so that nothing points them to an empty offer. A mod which is held back counts until they were told.
      */
     public boolean missesBundled(ModState choices, List<? extends ModCatalogEntry> scanned) {
         if (official == null) return false;
         var present = scanned.stream().filter(ModDescriptor.class::isInstance)
                 .map(entry -> ((ModDescriptor) entry).manifest().id()).collect(java.util.stream.Collectors.toSet());
         var missed = choices.entries().stream().filter(choice -> choice.enabled() && !present.contains(choice.id())
-                && FormerlyBundled.NAMES.containsKey(choice.id())).map(ModState.Entry::id).toList();
-        return !missed.isEmpty() && official.mayOffer(missed);
+                && FormerlyBundled.NAMES.containsKey(choice.id())).map(ModState.Entry::id)
+                .collect(java.util.stream.Collectors.partitioningBy(
+                        id -> FormerlyBundled.heldBack.contains(id) && !official.lists(id)));
+        return !official.told().containsAll(missed.get(true)) || !missed.get(false).isEmpty() && official.mayOffer(missed.get(false));
     }
 
     private List<Missing> missing(Map<String, Entry> entries) throws IOException {
         if (official == null) return List.of();
         var added = official.claimed();
+        var told = official.told();
         return preferences.load().state().entries().stream().filter(choice -> choice.enabled()
                         && FormerlyBundled.NAMES.containsKey(choice.id()) && official.builtIn(choice.id()) == null
                         && !added.contains(choice.id()))
                 .filter(choice -> !entries.containsKey(choice.id()) || entries.get(choice.id()).installed() == null)
                 .sorted(java.util.Comparator.comparingInt(ModState.Entry::order))
-                .map(choice -> new Missing(choice.id(), FormerlyBundled.NAMES.get(choice.id()))).toList();
+                .map(choice -> new Missing(choice.id(), FormerlyBundled.NAMES.get(choice.id()),
+                        FormerlyBundled.heldBack.contains(choice.id()) && !entries.containsKey(choice.id())))
+                .filter(mod -> !mod.heldBack() || !told.contains(mod.id())).toList();
     }
 
     @Override public Batch installAll(List<Entry> shown, Transfer transfer) throws ShelfException {
@@ -133,6 +138,14 @@ public final class CatalogueShelf implements ModShelf {
             if (preferences.save(new ModState(state.formatVersion(), state.entries().stream()
                     .map(entry -> ids.contains(entry.id()) ? new ModState.Entry(entry.id(), false, entry.order()) : entry)
                     .toList())) instanceof ModStateSaveResult.Failed failure) throw new IOException(failure.message());
+            return null;
+        });
+        return current();
+    }
+
+    @Override public Snapshot toldHeldBack(List<Missing> shown) throws ShelfException {
+        run(() -> {
+            official.tell(shown.stream().filter(Missing::heldBack).map(Missing::id).toList());
             return null;
         });
         return current();

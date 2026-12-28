@@ -50,9 +50,7 @@ class PublishChecks(unittest.TestCase):
         for clause in ["github.event_name == 'push'", "github.ref == 'refs/heads/master'",
                        'github.event.deleted == false', '!cancelled()',
                        "needs.policy.result == 'success'", "needs.test.result == 'success'",
-                       "needs.build.result == 'success'", "needs.universal-jar.result == 'success'",
-                       "(needs.build-macos.result == 'success' || needs.build-macos.result == 'failure' "
-                       "|| needs.build-macos.result == 'cancelled')"]:
+                       "needs.build.result == 'success'", "needs.universal-jar.result == 'success'"]:
             self.assertIn(clause, clauses)
         required, optional = WORKFLOW.split('\n  build:\n', 1)[1].split('\n  build-macos:\n', 1)
         optional = optional.split('\n  universal-jar:', 1)[0]
@@ -66,6 +64,33 @@ class PublishChecks(unittest.TestCase):
         for upload in uploads:
             self.assertIn('if-no-files-found: error', upload.split('\n      - ', 1)[0])
         self.assertLess(PUBLISH.index('release_artifacts.py'), PUBLISH.index('action-gh-release'))
+
+    def test_no_mac_result_can_stop_the_other_platforms(self):
+        """Runs 51751714145 and 52108738875 skipped publication: GitHub had no Mac runner to give.
+
+        That job shows as cancelled, but its result in the release condition is 'abandoned' (probe run
+        52145332205). Evaluate the real condition for every result, including ones GitHub may add.
+        """
+        condition = re.search(r'^    if: (.+)$', PUBLISH, re.M).group(1)
+        jobs = re.search(r'^    needs: \[(.*)]$', PUBLISH, re.M).group(1).split(', ')
+
+        def publishes(cancelled=False, **results):
+            results = {job: results.get(job.replace('-', '_'), 'success') for job in jobs}
+            text = re.sub(r'needs\.([\w-]+)\.result', lambda match: repr(results[match.group(1)]), condition)
+            for github, value in (('github.event_name', "'push'"), ('github.ref', "'refs/heads/master'"),
+                                  ('github.event.deleted', 'False'), ('!cancelled()', str(not cancelled)),
+                                  ('false', 'False'), ('&&', 'and'), ('||', 'or')):
+                text = text.replace(github, value)
+            return eval(text, {'__builtins__': {}})
+
+        for mac in ('success', 'failure', 'cancelled', 'abandoned', 'skipped', 'something new'):
+            with self.subTest(mac=mac):
+                self.assertTrue(publishes(build_macos=mac))
+                self.assertFalse(publishes(build_macos=mac, cancelled=True))
+        for required in ('policy', 'test', 'build', 'universal_jar'):
+            for result in ('failure', 'cancelled', 'abandoned', 'skipped'):
+                with self.subTest(required=required, result=result):
+                    self.assertFalse(publishes(**{required: result}))
 
     def test_optional_macos_uses_the_completed_upload_and_download(self):
         mac = WORKFLOW.split('\n  build-macos:\n', 1)[1].split('\n  universal-jar:', 1)[0]
@@ -256,6 +281,10 @@ class PublishChecks(unittest.TestCase):
                 self.write_mods(bad)
                 with self.assertRaisesRegex(ValueError, why):
                     self.files()
+        with patch.object(self.offline(), 'held_back', lambda: {'chess': 'Its pawns are missing.'}), \
+                self.assertRaisesRegex(ValueError, 'chess must not be in the marketplace yet. Its pawns are missing'):
+            self.write_mods(self.signed_mods(chess={}))
+            self.files()
         self.write_mods(good, (cover, good[cover]))
         with self.assertRaisesRegex(ValueError, 'twice'):
             self.files()
@@ -276,12 +305,16 @@ class PublishChecks(unittest.TestCase):
             index = offline.check_file(path, pins, '0.8.20261227')
         self.assertEqual(['sample-game'], [release['id'] for release in index['releases']])
 
-    def test_the_market_must_have_every_mod_except_the_one_races_depend_on(self):
+    def test_the_market_must_have_every_mod_except_time_attack_and_those_held_back(self):
         offline = self.offline()
         import build
         mods = offline.inventory()
-        self.assertEqual({build.mod_id(project) for project in build.all_mods_projects()} - {'time-attack'}, set(mods))
-        self.assertGreaterEqual(len(mods), 25)
+        held_back = offline.held_back()
+        self.assertEqual({build.mod_id(project) for project in build.all_mods_projects()} - {'time-attack', *held_back}, set(mods))
+        self.assertTrue(all(held_back.values()), 'each with a reason')
+        projects, data = build.settings()  # What gets built, signed and checked.
+        self.assertEqual((set(mods), set(mods)), ({build.mod_id(project) for project in projects}, set(data['mods'])))
+        self.assertGreaterEqual(len(mods), 23)
         self.assertEqual({'android'}, mods['will-it-run'][1])
         java = (ROOT / 'src/main/java/com/openggf/mods/catalogue/ModCatalogue.java').read_text()
         shelf = (ROOT / 'src/main/java/com/openggf/mods/marketplace/ModShelf.java').read_text()

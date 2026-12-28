@@ -44,7 +44,7 @@ class TestRewindArchitectureGuard {
     private static final Pattern RESTORE_OVERRIDE = Pattern.compile(
             "\\bpublic\\s+void\\s+restoreRewindState\\s*\\(");
 
-    private static final Map<String, Integer> OBJECT_REWIND_OVERRIDE_BASELINE = Map.ofEntries(
+    private static final Map<String, Integer> OBJECT_REWIND_OVERRIDE_BASELINE = Map.<String, Integer>ofEntries(
             // Results checkpoints share the immutable claimed ROM art. The scalar
             // schema remains in use for gameplay fields, but copying the art
             // through it would duplicate payload bytes at every checkpoint.
@@ -289,7 +289,7 @@ class TestRewindArchitectureGuard {
             Map.entry("src/main/java/com/openggf/game/sonic3k/objects/PachinkoItemOrbObjectInstance.java#restoreRewindState", 1)
     );
 
-    private static final Map<String, Integer> OBJECT_REWIND_ANNOTATION_BASELINE = Map.ofEntries(
+    private static final Map<String, Integer> OBJECT_REWIND_ANNOTATION_BASELINE = Map.<String, Integer>ofEntries(
             // The display group's immutable bridge link comes from the captured
             // construction family. TestS3kTensionBridgeObject recreates both slots.
             Map.entry("src/main/java/com/openggf/game/sonic3k/objects/TensionBridgeObjectInstance.java#@RewindTransient", 1),

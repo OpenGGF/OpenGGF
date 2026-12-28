@@ -190,6 +190,39 @@ class TestBuildToolingGuard {
     }
 
     @Test
+    void testSourcesHaveOutputsWhereMavenChecksForChanges() throws Exception {
+        // One missing source-relative class makes the compiler plugin consider the
+        // entire module stale, even on a second test-compile with no edits.
+        Document pom = parsePom("pom.xml");
+        List<String> roots = new ArrayList<>(List.of(property(pom, "testSourceDirectory")));
+        NodeList executions = pom.getElementsByTagName("execution");
+        for (int i = 0; i < executions.getLength(); i++) {
+            Element execution = (Element) executions.item(i);
+            if (textValues(execution, "goal").contains("add-test-source")) {
+                roots.addAll(textValues(execution, "source"));
+            }
+        }
+
+        Path classes = TestSessionOutputPaths.compiledTestClasses();
+        List<Path> missing = new ArrayList<>();
+        for (String source : roots) {
+            Path root = Path.of(source);
+            try (var paths = Files.walk(root)) {
+                paths.filter(path -> path.toString().endsWith(".java"))
+                        .filter(path -> !path.endsWith("package-info.java"))
+                        .filter(path -> {
+                            String name = root.relativize(path).toString();
+                            String output = name.substring(0, name.length() - ".java".length()) + ".class";
+                            return !Files.isRegularFile(classes.resolve(output));
+                        })
+                        .forEach(missing::add);
+            }
+        }
+        assertEquals(List.of(), missing.stream().sorted().toList(),
+                "Match the source directory and filename to the declared package and top-level class");
+    }
+
+    @Test
     void agentsMdIsSoleProjectInstructionFile() {
         assertTrue(Files.isRegularFile(Path.of("AGENTS.md")), "AGENTS.md must exist");
         assertFalse(Files.exists(Path.of("CLAUDE.md")), "CLAUDE.md must not exist; AGENTS.md is the sole instruction file");

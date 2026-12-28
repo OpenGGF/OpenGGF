@@ -98,7 +98,7 @@ public final class RewindRoundTripHarness {
     private static final ObjectSpawn PROBE_SPAWN =
             new ObjectSpawn(0x100, 0x100, 1, 0, 0, false, 0);
 
-    private static final Map<String, String> GRAPH_COVERED_ISOLATED_PROBE_CLASSES = Map.ofEntries(
+    private static final Map<String, String> GRAPH_COVERED_ISOLATED_PROBE_CLASSES = Map.<String, String>ofEntries(
             Map.entry("com.openggf.game.sonic3k.objects.HczMinibossEndSignControl",
                     "com.openggf.game.sonic3k.objects.TestHczMinibossPartSlots"),
             Map.entry("com.openggf.game.sonic3k.objects.HczMinibossEndSignControl$Carrier",
@@ -211,7 +211,7 @@ public final class RewindRoundTripHarness {
     // Historical citations only. 226 entries lost their test in 60fa8b63b3.
     // Two further citations exercise other behaviour (see gapReason).
     // Move an identity back to the evidence map only after reviewing its restore assertion.
-    static final Map<String, String> GRAPH_GAPS = Map.ofEntries(
+    static final Map<String, String> GRAPH_GAPS = Map.<String, String>ofEntries(
             Map.entry("com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance$Segment",
                     "com.openggf.game.sonic3k.objects.TestMhzSwingVineObjectInstance"),
             Map.entry("com.openggf.game.sonic3k.objects.MhzSwingVineObjectInstance$Handle",
@@ -1980,7 +1980,7 @@ public final class RewindRoundTripHarness {
      * <p>If a parent FQN is NOT in this table, it is added as a dynamic object
      * (requires the parent to have its own dynamic rewind codec to survive restore).
      */
-    private static final Map<String, Integer> PARENT_SPAWN_OBJECT_IDS = Map.ofEntries(
+    private static final Map<String, Integer> PARENT_SPAWN_OBJECT_IDS = Map.<String, Integer>ofEntries(
             // CnzMinibossInstance: Sonic3kObjectIds.CNZ_MINIBOSS = 0xA6
             Map.entry("com.openggf.game.sonic3k.objects.CnzMinibossInstance", 0xA6),
             // BuggernautBadnikInstance: Sonic3kObjectIds.BUGGERNAUT = 0x95 (lazy child spawn)

@@ -140,9 +140,9 @@ public final class CdHostedMedia implements HostedGameMedia {
                 return com.openggf.game.soniccd.audio.SonicCdAudioRules.RULES;
             }
             @Override public int musicId() {
-                return com.openggf.game.soniccd.audio.CdSubCpuAudio.commandId("SCMD_TITLEMUS");
+                // SPCmd_LoadDAGarden (SPX.asm:1363-1382) repeats the disc's own D.A. Garden track.
+                return com.openggf.game.soniccd.audio.CdSubCpuAudio.commandId("SCMD_DAGRDNMUS");
             }
-            @Override public boolean complete() { return profile.subCpuAudio().state().cdda().track() == 0; }
             @Override public void close() throws IOException { disc.close(); }
         });
     }

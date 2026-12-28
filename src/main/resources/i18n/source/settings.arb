@@ -412,7 +412,7 @@
   "@settings.key.audio_hub_music_enabled.label": {
     "description": "Settings label for stable configuration key AUDIO_HUB_MUSIC_ENABLED (audio.hubMusicEnabled)."
   },
-  "settings.key.audio_hub_music_enabled.help": "Play the selected game's title theme quietly in the hub.",
+  "settings.key.audio_hub_music_enabled.help": "Quietly loop music from the selected game in the hub.",
   "@settings.key.audio_hub_music_enabled.help": {
     "description": "Settings help for stable configuration key AUDIO_HUB_MUSIC_ENABLED. Technical YAML documentation remains separate."
   },
