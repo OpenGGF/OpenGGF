@@ -176,12 +176,10 @@ public class Sonic1FalseFloorInstance extends AbstractObjectInstance
         }
 
         // Spawn 8 child blocks (ROM: moveq #7,d6 -> dbf loop = 8 iterations)
-        boolean hosted = LevelFrameRuntimeAccess.enteringEncounter(services().levelManager());
         for (int i = 0; i < CHILD_COUNT; i++) {
             final int childX = CHILD_START_X + (i * CHILD_SPACING);
             final int slot = i;
-            FalseFloorBlock block = spawnFreeChild(() -> hosted
-                    ? new ExitBlock(childX, slot) : new FalseFloorBlock(childX, CHILD_Y, slot));
+            FalseFloorBlock block = spawnFreeChild(() -> new FalseFloorBlock(childX, CHILD_Y, slot));
             childBlocks.add(block);
         }
 
@@ -328,18 +326,6 @@ public class Sonic1FalseFloorInstance extends AbstractObjectInstance
         childBlocks.add(block);
     }
 
-    // The runway replaces the master solid at the switch. Keep its eight
-    // display children until the bridge has passed the left edge.
-    private static final class ExitBlock extends FalseFloorBlock implements HostedEncounterEntry.Support {
-        ExitBlock(int x, int index) {
-            super(x, CHILD_Y, index);
-        }
-
-        @Override public boolean supportsRunway() {
-            return services().camera().getX() < SOLID_BASE_X;
-        }
-    }
-
     // =========================================================================
     // Inner class: FalseFloorBlock - child block (routine 8)
     // =========================================================================
@@ -351,7 +337,8 @@ public class Sonic1FalseFloorInstance extends AbstractObjectInstance
      * <p>
      * ROM: routine 8 = waiting, routine 0xA = falling fragment.
      */
-    public static class FalseFloorBlock extends AbstractObjectInstance implements RewindRecreatable {
+    public static class FalseFloorBlock extends AbstractObjectInstance
+            implements RewindRecreatable, HostedEncounterEntry.Support {
 
         private static final int BLOCK_HALF_WIDTH = 0x10;  // 16 pixels
         private static final int BLOCK_HALF_HEIGHT = 0x10; // 16 pixels
@@ -388,6 +375,14 @@ public class Sonic1FalseFloorInstance extends AbstractObjectInstance
             this.currentX = x;
             this.currentY = y;
             this.blockIndex = blockIndex;
+        }
+
+        // The runway replaces the master solid at the switch. Its display
+        // children stay until the bridge has passed the left edge.
+        @Override
+        public boolean supportsRunway() {
+            return LevelFrameRuntimeAccess.enteringEncounter(services().levelManager())
+                    && services().camera().getX() < SOLID_BASE_X;
         }
 
         void signalBreak() {
