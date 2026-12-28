@@ -245,8 +245,10 @@ def owned_process(command, *, leases=(), grace=10, track_payload=False, **kwargs
                     previous = {s: signal.signal(s, signal.SIG_IGN) for s in (signal.SIGINT, signal.SIGTERM)}
                     try:
                         stop_owned_group(process, grace=grace)
-                        if marker:
-                            for group in _adopted_payload_groups(marker):
+                        # Stopping a session can expose another owned session
+                        # to this subreaper. Finish before returning the slot.
+                        while marker and (groups := _adopted_payload_groups(marker)):
+                            for group in groups:
                                 _reap_group(group)
                         if process.stdout is not None:
                             process.stdout.close()

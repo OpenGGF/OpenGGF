@@ -529,6 +529,10 @@ def run_suite_batch(suite, steps):
         if result.returncode:
             with log.open('rb') as diagnostics:
                 shutil.copyfileobj(diagnostics, sys.stderr.buffer)
+            if suite == 'trace-torture':
+                # Mark the failed sweep as latest. Never run tests or fill
+                # missing segments against output from an earlier build.
+                subprocess.run(steps[-1])
             return result.returncode
         steps = steps[1:]
 
