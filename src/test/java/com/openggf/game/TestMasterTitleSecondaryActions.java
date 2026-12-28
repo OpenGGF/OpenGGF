@@ -170,6 +170,50 @@ class TestMasterTitleSecondaryActions {
     }
 
     @Test
+    void modsShortcutOnAModsOwnCardListsItsBaseGame() {
+        // The fixture contains only a Sonic 2 mod.
+        assertEquals(1, modsListedFrom(modCard("s2")), "the card's own mod stays in the list");
+        assertEquals(0, modsListedFrom(modCard("s1")));
+        assertEquals(1, modsListedFrom(modCard("any")), "a mod for every game lists all mods");
+        assertEquals(1, modsListedFrom(new MasterTitleEntry.Standalone("own-game", "Own Game", false)));
+    }
+
+    @Test
+    void modsShortcutOnTheAllCardsCardListsEveryMod() {
+        List<MasterTitleEntry> cards = new ArrayList<>();
+        for (int i = 0; i < 16; i++) {
+            cards.add(new MasterTitleEntry.ModGame("mod-" + i, "Mod " + i, "s1", true, java.util.Set.of()));
+        }
+        MasterTitleScreen screen = activeScreen(SonicConfigurationService.createStandalone(tempDir));
+        screen.replaceEntries(cards);
+        int last = screen.entriesForTest().size() - 1;
+        assertTrue(screen.entriesForTest().get(last) instanceof MasterTitleEntry.Library);
+        screen.setSelectedIndexForTest(last);
+        assertEquals(1, modsListedOnShortcut(screen));
+    }
+
+    private static MasterTitleEntry modCard(String baseGame) {
+        return new MasterTitleEntry.ModGame("card-mod", "Card Mod", baseGame, true, java.util.Set.of());
+    }
+
+    private int modsListedFrom(MasterTitleEntry card) {
+        MasterTitleScreen screen = activeScreen(SonicConfigurationService.createStandalone(tempDir));
+        screen.replaceEntries(List.of(card));
+        assertEquals(card.gameId(), screen.getSelectedGameId());
+        return modsListedOnShortcut(screen);
+    }
+
+    private int modsListedOnShortcut(MasterTitleScreen screen) {
+        ModManagerScreen manager = managerScreen(new RecordingFont());
+        screen.setModManagerScreenFactory(font -> new ModManagerScreenHost(manager));
+        InputHandler input = new InputHandler();
+        input.handleKeyEvent(GLFW_KEY_M, GLFW_PRESS);
+        screen.update(input);
+        assertTrue(screen.isModManagerOpenForTest());
+        return manager.rows().size();
+    }
+
+    @Test
     void modsShortcutWithNoGameShowsFullCatalog() {
         MasterTitleScreen screen = activeScreen(SonicConfigurationService.createStandalone(tempDir));
         screen.replaceEntries(List.of());
