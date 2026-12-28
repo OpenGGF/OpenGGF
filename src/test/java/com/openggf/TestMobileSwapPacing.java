@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Real live scheduler with a compositor that can hold the producer until refresh. */
 class TestMobileSwapPacing implements LiveFrameRuntime.Owner {
     private static final long SECOND = 1_000_000_000L, REFRESH = 16_666_667;
-    private long now, draw = 11_700_000;
+    private long now, update = 6_400_000, draw = 11_700_000, swap = 1_400_000;
     private int interval, ticks, polls, swaps;
     private boolean supported = true, mobile = true, automatic = true, blocking = true, clamped, stallInDraw;
     private boolean capture, reverse, protectedInput, paused, screenshot, interpolate;
@@ -30,7 +30,7 @@ class TestMobileSwapPacing implements LiveFrameRuntime.Owner {
     }
     public boolean supportsAsyncSwap() { return supported; }
     public boolean requiresOwnPicture() { return reverse; }
-    public boolean tick(boolean active) { now += 6_400_000; ticks++; return true; }
+    public boolean tick(boolean active) { now += update; ticks++; return true; }
     public boolean draw(LivePictureRequest picture) {
         now += draw;
         if (stallInDraw && interval == 0) now += 8_000_000;
@@ -39,7 +39,7 @@ class TestMobileSwapPacing implements LiveFrameRuntime.Owner {
     public void swapInterval(int next) { intervals.add(next); interval = next; }
     public void swap() {
         swaps++;
-        now += 1_400_000;
+        now += swap;
         if (blocking && (interval != 0 || clamped)) now = (now / REFRESH + 1) * REFRESH;
     }
     public void serviceDevice() { polls++; }
@@ -56,6 +56,7 @@ class TestMobileSwapPacing implements LiveFrameRuntime.Owner {
     @Test void releasesRepeatedWaitsAndKeepsTheServiceClock() {
         runSeconds(6);
         assertEquals(List.of(1, 0), intervals);
+        assertEquals(MobileSwapPolicy.Decision.KEPT, runtime.mobileSwapDecision());
         assertTrue(swaps > 240);
         assertEquals(360, ticks, 4);
         assertTrue(polls >= swaps);
@@ -64,6 +65,21 @@ class TestMobileSwapPacing implements LiveFrameRuntime.Owner {
         runSeconds(4);
         assertEquals(List.of(1, 0, 1), intervals);
         assertEquals(600, ticks, 4);
+        assertEquals(MobileSwapPolicy.Decision.RECOVERED, runtime.mobileSwapDecision());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void fastSwapStaysPacedEvenWhenTheWorkMissesRefresh(boolean loaded) {
+        // Representative healthy and artificially loaded Mali runs at 60 Hz.
+        blocking = false;
+        update = loaded ? 6_000_000 : 1_800_000;
+        draw = loaded ? 10_500_000 : 2_600_000;
+        swap = 600_000;
+        runSeconds(30);
+        assertEquals(List.of(1), intervals);
+        assertEquals(MobileSwapPolicy.Decision.PACED, runtime.mobileSwapDecision());
+        assertEquals(1800, ticks, 4);
     }
 
     @ParameterizedTest
@@ -72,6 +88,8 @@ class TestMobileSwapPacing implements LiveFrameRuntime.Owner {
         clamped = !movesIntoDraw;
         stallInDraw = movesIntoDraw;
         runSeconds(8);
+        assertEquals(movesIntoDraw ? MobileSwapPolicy.Decision.NO_GAIN : MobileSwapPolicy.Decision.SLOW_SWAPS,
+                runtime.mobileSwapDecision());
         assertEquals(List.of(1, 0, 1), intervals);
     }
 

@@ -544,6 +544,8 @@ final class LiveFrameRuntime {
         return true;
     }
 
+    MobileSwapPolicy.Decision mobileSwapDecision() { return mobileSwap.decision(); }
+
     private void resetMobileSwap() {
         mobileSwap.reset();
         if (swapInterval == 0) applySwapInterval(1);

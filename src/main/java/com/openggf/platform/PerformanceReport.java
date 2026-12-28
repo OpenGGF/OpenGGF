@@ -47,6 +47,8 @@ public final class PerformanceReport extends FrameDiagnostics {
     private long previousSwap, duration, update, draw, audio, hostAudio, swapStart;
     private long previousCpu, engineCpu, nextCoreSample, swapWallStart;
     private boolean cpuUnavailable;
+    private int asyncPictures;
+    private String swapDecision;
     private boolean detail, overlay;
     private long texture, buffer, submit, overlays;
     private long initialUnderruns, skipped, previousSkipped;
@@ -201,6 +203,13 @@ public final class PerformanceReport extends FrameDiagnostics {
         device.endGpu();
     }
 
+    /** The host requests an interval. The compositor can still defer or replace a picture. */
+    public void mobileSwap(int requestedInterval, String decision) {
+        if (!measuring) return;
+        if (requestedInterval == 0) asyncPictures++;
+        swapDecision = decision;
+    }
+
     public void beginSwap() {
         if (!measuring) return;
         swapStart = device.cpuNanos();
@@ -302,6 +311,10 @@ public final class PerformanceReport extends FrameDiagnostics {
         text.append("Engine thread CPU as a share of play time (one core) ")
                 .append(cpuUnavailable || duration == 0 ? "unavailable"
                         : String.format(Locale.ROOT, "%.1f%%", 100.0 * engineCpu / duration)).append('\n');
+        if (swapDecision != null) {
+            text.append("Auto swap interval zero requested on ").append(asyncPictures).append('/')
+                    .append(pictures).append(" pictures. Last decision ").append(swapDecision).append(".\n");
+        }
         text.append("Per picture p50 / p95 in microseconds, rounded up to 100 us\n");
         for (Phase phase : new Phase[]{Phase.UPDATE, Phase.DRAW, Phase.SWAP, Phase.AUDIO, Phase.CPU, Phase.GPU, Phase.SWAP_GAP,
                 Phase.SWAP_WALL, Phase.CPU_ONE_UPDATE,
