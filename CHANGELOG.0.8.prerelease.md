@@ -175,6 +175,8 @@ under the matching area heading; see the
   audio settings too large for a stereo buffer fall back to 10 MiB.
 - **Sonic CD** uses less memory when loading scenery and objects after time
   travel or at the start of an act.
+- **Sonic 3 & Knuckles** no longer copies 192 KiB of ROM data each time it
+  loads the three colours of bonus stars that appear above a checkpoint.
 - **Sonic 3 & Knuckles** marks your save as clear when you finish the game.
   Replaying an earlier zone keeps that ending. You can pick the last zone
   you finished, including Sky Sanctuary as Knuckles. Data Select shows

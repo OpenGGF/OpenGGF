@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k;
 import com.openggf.game.sonic3k.scroll.Sonic3kZoneConstants;
 import com.openggf.game.sonic3k.constants.S3kZoneSet;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.Sonic3kStarPostObjectInstance.BonusStarVariant;
 import com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import org.junit.jupiter.api.AfterEach;
@@ -23,11 +24,14 @@ import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelData;
 import com.openggf.level.Palette;
+import com.openggf.level.Pattern;
+import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.physics.GroundSensor;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
+import com.openggf.util.PatternDecompressor;
 
 import java.util.stream.Stream;
 
@@ -177,6 +181,35 @@ class TestSonic3kLevelLoading {
         Camera camera = GameServices.camera();
         camera.setFocusedSprite(sprite);
         camera.setFrozen(false);
+    }
+
+    @Test
+    void checkpointBonusStarsReplaceOnlyTheirThreeRomTiles() throws Exception {
+        preparePlayable();
+        levelManager.loadZoneAndAct(Sonic3kZoneConstants.ZONE_AIZ, 0);
+        var art = GameServices.module().getObjectArtProvider();
+        var base = art.getSheet(ObjectArtKeys.CHECKPOINT_STAR).getPatterns();
+        var rom = GameServices.rom().getRom();
+        byte[] expectedPixels = new byte[Pattern.PATTERN_SIZE_IN_MEM];
+        byte[] actualPixels = new byte[Pattern.PATTERN_SIZE_IN_MEM];
+        for (var variant : BonusStarVariant.values()) {
+            var sheet = art.getSheet(variant.artKey);
+            assertNotNull(sheet, variant.artKey);
+            var tiles = sheet.getPatterns();
+            var expected = PatternDecompressor.kosinskiModuled(rom, variant.artSourceAddress);
+            assertEquals(3, expected.length);
+            assertEquals(base.length, tiles.length);
+            for (int i = 0; i < tiles.length; i++) {
+                if (i < 8 || i >= 11) {
+                    assertSame(base[i], tiles[i], variant.artKey);
+                    continue;
+                }
+                assertNotSame(base[i], tiles[i], variant.artKey);
+                expected[i - 8].copyInto(expectedPixels, 0);
+                tiles[i].copyInto(actualPixels, 0);
+                assertArrayEquals(expectedPixels, actualPixels, variant.artKey + " tile " + i);
+            }
+        }
     }
 
     @Test
