@@ -133,9 +133,6 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
                 "The Doomsday Zone");
     }
 
-    /** {@code cmpi.b #3,(Last_star_post_hit).w} (sonic3k.asm:7716). */
-    private static final int AIZ2_ACT_1_MUSIC_POST = 3;
-
     @Override
     public int getMusicId(int levelIdx) throws IOException {
         // Convert levelIdx to zone/act
@@ -156,17 +153,6 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
             if (main != null && com.openggf.game.CharacterKey.KNUCKLES.equals(main.characterKey())
                     && (checkpoint == null || checkpoint.getLastCheckpointIndex() <= 0)) {
                 return com.openggf.game.sonic3k.audio.Sonic3kMusic.KNUCKLES.id;
-            }
-        }
-        // loc_61FC (sonic3k.asm:7705-7718): post 3 stands before the fire breath
-        // miniboss, where AIZ2's resources are loaded but act 1's tune is still playing.
-        // The results clear the mark for act 2 (loc_2DD06, sonic3k.asm:62753-62755). Leaving a
-        // special stage sets bit 7 of it (loc_978E, sonic3k.asm:12153-12157), which fails the test.
-        if (zone == Sonic3kZoneIds.ZONE_AIZ && act == 1 && GameServices.hasRuntime()
-                && !GameServices.level().hasBigRingReturn()) {
-            var checkpoint = GameServices.level().getCheckpointState();
-            if (checkpoint != null && checkpoint.getStarPostActivationMark() == AIZ2_ACT_1_MUSIC_POST) {
-                act = 0;
             }
         }
         if (GameServices.hasRuntime()) {

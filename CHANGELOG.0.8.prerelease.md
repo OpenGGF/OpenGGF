@@ -15,8 +15,6 @@ under the matching area heading; see the
   eight follow the original's paths. Thank you MILES!
 - **Hyper Sonic's stars** are white, not black and red, with Sonic 1 or Sonic 2 sprites. Thank you MILES!
 - **Marble Zone:** the sky moves in five layers again instead of as one flat sheet. Thank you Wafi!
-- **Angel Island act 2:** dying after the third star post, before the miniboss, restarts act 1's tune as the
-  original does.
 - **Knuckles in Sonic 1:** red badniks stay red instead of turning pink. Thank you Wafi!
 - **Tails and Knuckles** get their own faces on the signpost and their names on the results screen in
   Sonic 1 and Sonic CD. Sonic 1 also names whoever collected all six Chaos Emeralds. Thank you Wafi!
