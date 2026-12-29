@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic1.objects.badniks.Sonic1MotobugBadnikInstance;
 import com.openggf.graphics.RgbaImage;
@@ -13,6 +14,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Knuckles' lives icon keeps his reds without lending them to Sonic 1's own sprites. */
 @Isolated
@@ -25,9 +27,12 @@ class TestBorrowedKnucklesLivesIcon {
 
     @Test
     void motobugStaysRedBesideHisIcon() throws Exception {
+        var donor = RomTestUtils.ensureSonic3kRomAvailable();
+        assumeTrue(donor != null, "S3K donor ROM required");
         var settings = new GameplayCaptureSession.Settings(400, "knuckles", "", "s3k",
-                RomTestUtils.ensureSonic3kRomAvailable().toPath(), 0x2D0, 0x37C, null, false, false);
+                donor.toPath(), 0x2D0, 0x37C, null, false, false);
         try (var session = new GameplayCaptureSession(settings)) {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.DISPLAY_HUD_ANCHOR, "DEFAULT");
             session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), 0, 0, settings);
             for (int i = 0; i < 40; i++) session.step(null);
             // The icon draws last, so a colour it leaves behind shows from the second picture on.

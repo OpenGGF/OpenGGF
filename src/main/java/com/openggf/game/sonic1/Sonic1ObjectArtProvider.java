@@ -48,11 +48,12 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     private static final int HUD_TEXT_E_PAIR_INDEX = 22;
     private static final int MZ_LAVA_WALL_OBGFX_WORD = 0x63A8;
     /**
-     * Remaps S3K Knuckles life-icon tile indices onto the native merged S1 HUD palette.
+     * Remaps the name and lower row of S3K Knuckles' life icon onto the native merged S1 HUD palette.
+     * His face keeps its own colours and draws on the donor's palette line.
      *
      * <p>The active S1 HUD line is not the raw Sonic character palette; it is the
      * merged gameplay line after the zone palette overwrites the blue ramp.
-     * Donated Knuckles life-icon art therefore needs to target the live S1 HUD
+     * Those tiles therefore need to target the live S1 HUD
      * slots directly: red at 12-14, yellow at 15, skin at 10-11, white at 6,
      * black at 1.
      */
