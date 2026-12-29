@@ -7,6 +7,7 @@ import com.openggf.data.RomManager;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.render.PatternArt;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.data.compression.EnigmaReader;
@@ -339,13 +340,8 @@ public class LevelSelectDataLoader {
         }
 
         // Cache all patterns with level select pattern base ID
-        int cachedCount = 0;
-        for (int i = 0; i < combinedPatterns.length; i++) {
-            if (combinedPatterns[i] != null) {
-                graphicsManager.cachePatternTexture(combinedPatterns[i], LevelSelectConstants.PATTERN_BASE + i);
-                cachedCount++;
-            }
-        }
+        int cachedCount = PatternArt.cacheSparsePatterns(graphicsManager, combinedPatterns,
+                LevelSelectConstants.PATTERN_BASE);
 
         LOGGER.info("Cached " + cachedCount + " level select patterns to GPU");
         artCached = true;

@@ -601,13 +601,29 @@ public final class CatalogueClient {
         try {
             zip = new ZipFile(file.toFile());
         } catch (ZipException invalid) {
-            throw new ShelfException(Failure.NOT_OFFICIAL, "Not an official download", 0, invalid);
+            throw refused(startsWithList(file), invalid);
         }
         try {
             return new Download(zip);
         } catch (IOException | RuntimeException failure) {
             zip.close();
             throw failure;
+        }
+    }
+
+    /** @param ours whether the refused file looks like one of our downloads. It only chooses what the player reads. */
+    private static ShelfException refused(boolean ours, IOException cause) {
+        return ours ? new ShelfException(Failure.BAD_DOWNLOAD, "Damaged official download", 0, cause)
+                : new ShelfException(Failure.NOT_OFFICIAL, "Not an official download", 0, cause);
+    }
+
+    /** One of our downloads which was cut short is no longer a ZIP, but the list is its first file. */
+    private static boolean startsWithList(Path file) throws IOException {
+        int name = 30; // A ZIP's first name follows its fixed header.
+        try (var in = Files.newInputStream(file)) {
+            byte[] start = in.readNBytes(name + CatalogueVerifier.INDEX.length());
+            return start.length > name && start[0] == 'P' && start[1] == 'K' && CatalogueVerifier.INDEX.equals(
+                    new String(start, name, start.length - name, java.nio.charset.StandardCharsets.ISO_8859_1));
         }
     }
 
@@ -636,7 +652,8 @@ public final class CatalogueClient {
                 if (covers.isEmpty() || !names.equals(expected) || zip.size() != names.size())
                     throw new IOException("Unexpected files in the download");
             } catch (IOException invalid) {
-                throw new ShelfException(Failure.NOT_OFFICIAL, "Not an official download", 0, invalid);
+                throw refused(zip.getEntry(CatalogueVerifier.INDEX) != null
+                        && zip.getEntry(CatalogueVerifier.SIGNATURE) != null, invalid);
             }
             CatalogueFiles.directory(state);
             verifier.adopt(proof);
@@ -679,7 +696,7 @@ public final class CatalogueClient {
                      var out = Files.newOutputStream(pending, LinkOption.NOFOLLOW_LINKS)) {
                     CatalogueFiles.copyPackage(in, out, release, transfer);
                 } catch (ZipException invalid) {
-                    throw new ShelfException(Failure.NOT_OFFICIAL, "Not an official download", 0, invalid);
+                    throw refused(true, invalid);
                 }
                 publish(pending, release, expected, proof, transfer);
             } finally {

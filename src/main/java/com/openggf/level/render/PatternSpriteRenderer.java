@@ -7,6 +7,7 @@ import com.openggf.graphics.SpriteMaskReplayRole;
 import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.level.PatternDesc;
 import com.openggf.level.Pattern;
+import com.openggf.level.PatternPackedInternalAccess;
 
 import java.util.List;
 import java.util.Objects;
@@ -73,8 +74,15 @@ public class PatternSpriteRenderer {
         int end = Math.min(patterns.length, startIndex + count);
         graphicsManager.beginPatternAtlasBatch();
         try {
+            var atlas = PatternAtlasInternalAccess.sheetBatch(graphicsManager);
             for (int i = Math.max(0, startIndex); i < end; i++) {
-                graphicsManager.updatePatternTexture(patterns[i], patternBase + i);
+                Pattern pattern = patterns[i];
+                int id = patternBase + i;
+                Object image = atlas == null ? null : PatternPackedInternalAccess.pixelVersion(pattern);
+                if (image == null || !PatternAtlasInternalAccess.resubmitImage(atlas, id, image)) {
+                    graphicsManager.updatePatternTexture(pattern, id);
+                    if (image != null) PatternAtlasInternalAccess.rememberImage(atlas, id, image);
+                }
                 patternBoundsCache[i] = null;
             }
         } finally {

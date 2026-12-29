@@ -43,6 +43,7 @@ class TestLbzDeathEggTerrain {
         byte[] duringLoad = events.captureLbzState();
         events.restoreLbzState(duringLoad);
         events.discardHardwareWorkFacadesAfterRewind();
+        assertArrayEquals(duringLoad, events.captureLbzState());
         for (int i = 0; i < 180 && !state.isDeathEggTerrainSwapApplied(); i++) {
             fixture.stepIdleFrames(1);
         }

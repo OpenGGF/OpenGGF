@@ -304,6 +304,26 @@ class TestScopedUnderwaterPaletteFade {
     }
 
     @Test
+    void paletteReaderChecksHostOwnerAndRetirementOnEveryRead() {
+        Object owner = new Object();
+        var reader = ScopedPaletteGraphicsAccess.reader(graphics, owner);
+        var white = palette(255, 255, 255);
+        var bank = ScopedPaletteGraphicsAccess.acquire(graphics, owner,
+                new PaletteView[]{NativeIntensityPalette.shadow(white, 0), white, white, white});
+        try {
+            assertEquals(ScopedPaletteGraphicsAccess.base(bank, graphics, owner), reader.base(bank));
+            assertThrows(IllegalArgumentException.class,
+                    () -> ScopedPaletteGraphicsAccess.reader(graphics, new Object()).base(bank));
+            assertThrows(IllegalArgumentException.class,
+                    () -> ScopedPaletteGraphicsAccess.reader(new GraphicsManager(), owner).base(bank));
+        } finally {
+            ScopedPaletteGraphicsAccess.release(bank, owner);
+        }
+        assertThrows(IllegalArgumentException.class, () -> reader.base(bank));
+        assertFalse(reader.rowsResident(bank, 1));
+    }
+
+    @Test
     void nativeShadowIsAppliedAfterNonNeutralWaterComposition() {
         var white = palette(255, 255, 255);
         graphics.setDisplayColorProfile(com.openggf.graphics.color.DisplayColorProfile.RAW_RGB);

@@ -7,6 +7,7 @@ import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.common.CdGlobalAnimations;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
 import com.openggf.level.animation.AnimatedPatternManager;
@@ -266,11 +267,16 @@ final class WwzAnimatedTiles implements AnimatedPatternManager, StageRingAnimati
     private void upload(int first, Pattern[] source, int count) {
         GraphicsManager graphics = GameServices.graphics();
         boolean textures = graphics != null && graphics.isGlInitialized();
-        for (int i = 0; i < count; i++) {
-            Pattern dest = level.getPattern(first + i);
-            if (source == null) dest.clear();
-            else dest.copyFrom(source[i]);
-            if (textures) graphics.updatePatternTexture(dest, first + i);
+        boolean batch = textures && PatternAtlasInternalAccess.beginEmbeddedBatch(graphics);
+        try {
+            for (int i = 0; i < count; i++) {
+                Pattern dest = level.getPattern(first + i);
+                if (source == null) dest.clear();
+                else dest.copyFrom(source[i]);
+                if (textures) graphics.updatePatternTexture(dest, first + i);
+            }
+        } finally {
+            if (batch) graphics.endPatternAtlasBatch();
         }
     }
 

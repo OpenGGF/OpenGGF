@@ -31,6 +31,39 @@ class TestBk2SystemActions {
         assertTrue(movie.getFrame(1).p1StartPressed());
     }
 
+    @Test void onlyTheOuterPipesAreOptionalAndEmptyFieldsKeepTheirPositions() {
+        var decoder = Bk2SystemActions.decoder("|P1 Up|Reset|Aux|Power|P2 Up|");
+        for (String row : List.of("U|r||.|.", "|U|r||.|.", "U|r||.|.|", "|U|r||.|.|")) {
+            assertEquals(Bk2SystemAction.RESET, decoder.read(0, row), row);
+        }
+        assertEquals(Bk2SystemAction.POWER, decoder.read(1, "||0||P||"));
+    }
+
+    @Test void groupedButtonsUseUtf16OffsetsAndStillValidateLaterBindingsAfterPower() {
+        var decoder = Bk2SystemActions.decoder("#Power|Reset|#X|Y|Reset|#P1 Up|");
+        String twoUnits = "\uD83D\uDE00";
+        assertEquals(Bk2SystemAction.NONE, decoder.read(0, "| 0|" + twoUnits + ".|U|"));
+        assertEquals(Bk2SystemAction.RESET, decoder.read(1, "|0 |" + twoUnits + "r|.|"));
+        assertEquals(Bk2SystemAction.POWER, decoder.read(2, "|Pr|" + twoUnits + "r|.|"));
+        var error = assertThrows(IllegalArgumentException.class, () -> decoder.read(3, "|P.|" + twoUnits + "|.|"));
+        assertEquals("Truncated BK2 system-action field at row 3", error.getMessage());
+    }
+
+    @Test void wrongFieldCountTakesPrecedenceOverTruncatedBindings() {
+        var decoder = Bk2SystemActions.decoder("#Power|Reset|#P1 Up|");
+        for (String row : List.of("", "|", "||", "|P|", "|P|U||")) {
+            var error = assertThrows(IllegalArgumentException.class, () -> decoder.read(17, row), row);
+            assertEquals("BK2 system-action field count at row 17", error.getMessage(), row);
+        }
+    }
+
+    @Test void onlyKeysWithSystemButtonsRequireRawRows() {
+        assertEquals(Bk2SystemAction.NONE, Bk2SystemActions.decoder("#P1 Up|").read(0, null));
+        var decoder = Bk2SystemActions.decoder("Reset");
+        var error = assertThrows(NullPointerException.class, () -> decoder.read(0, null));
+        assertEquals("system-action row", error.getMessage());
+    }
+
     @Test void pauseSeekAndComparisonPadOffsetCannotSelectAResetFromAnotherRow() throws Exception {
         var movie = parse("#Power|Reset|#P1 Up|P1 Down|P1 Left|P1 Right|P1 A|P1 B|P1 C|P1 Start|",
                 "|..|........|", "|.r|........|", "|P.|........|", "|..|.......S|");
