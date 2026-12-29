@@ -1,5 +1,7 @@
 package com.openggf.sprites.playable;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.game.GameModuleRegistry;
@@ -17,7 +19,10 @@ import com.openggf.trace.TraceCharacterState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import java.util.Arrays;
+import java.util.function.IntUnaryOperator;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -320,6 +325,7 @@ class TestRespawnStrategies {
 
         TestableSprite sk = new TestableSprite("sonic_p2");
         TestableSprite main = new TestableSprite("sonic");
+        main.setCentreX((short) 160);
         main.setXSpeed((short) 0x0900);
         main.setGSpeed((short) 0x0900);
         SidekickCpuController ctrl = new SidekickCpuController(sk, main);
@@ -380,6 +386,80 @@ class TestRespawnStrategies {
                 "A staggered Sonic should reserve enough entry speed to catch the main player, not just its slow parent");
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {320, 400, 800})
+    void sonicProbesThePlayableEdgeAtBothStepHeights(int width) {
+        // Each tile below the step also has a top surface. None has headroom.
+        installFloorLevelManager(x -> x >= 256 && x < 512 ? 96 : 160);
+        var sk = new TestableSprite("sonic_p2");
+        var main = new TestableSprite("sonic");
+        var strategy = new SonicRespawnStrategy(new SidekickCpuController(sk, main));
+        var camera = sk.currentCamera();
+        var config = mock(SonicConfigurationService.class);
+        when(config.getShort(SonicConfiguration.SCREEN_WIDTH_PIXELS)).thenReturn((short) width);
+        when(config.getShort(SonicConfiguration.SCREEN_HEIGHT_PIXELS)).thenReturn((short) 224);
+        when(config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE)).thenReturn("EDGE");
+        camera.refreshViewportDimensions(config);
+        camera.setX((short) 256);
+        camera.setMaxX((short) 2048);
+        main.setCentreX((short) 416);
+        main.setCentreY((short) 128);
+
+        main.setXSpeed((short) -256);
+        assertTrue(strategy.beginApproach(sk, main));
+        assertEquals(256 + width + 32, sk.getCentreX());
+        assertEquals(167, sk.getCentreY() + sk.getYRadius());
+
+        camera.setMinX((short) 256);
+        camera.setMaxX((short) 256);
+        main.setXSpeed((short) 256);
+        assertTrue(strategy.beginApproach(sk, main));
+        assertEquals(272, sk.getCentreX());
+        assertEquals(103, sk.getCentreY() + sk.getYRadius());
+    }
+
+    @Test
+    void sonicWalksInOnASlopeWithTheHigherFootSupported() {
+        // A continuous 45-degree slope spanning two tiles. The centre
+        // surface is at y=46, the feet at y=55 and y=37.
+        installFloorLevelManager(x -> x < 16 ? 48 : 32, column -> column + 1);
+        var sk = new TestableSprite("sonic_p2");
+        var main = new TestableSprite("sonic");
+        main.setCentreX((short) 160);
+        var strategy = new SonicRespawnStrategy(new SidekickCpuController(sk, main));
+
+        assertTrue(strategy.beginApproach(sk, main));
+        assertEquals(16, sk.getCentreX());
+        assertEquals(37, sk.getCentreY() + sk.getYRadius());
+        assertFalse(sk.getAir());
+    }
+
+    @Test
+    void sonicJumpsAtADropOrSolidObstacleAndHoldsThroughTheRise() {
+        installFloorLevelManager(x -> x < 128 ? 32 : 64);
+        var sk = new TestableSprite("sonic_p2");
+        var main = new TestableSprite("sonic");
+        main.setCentreX((short) 240);
+        var ctrl = new SidekickCpuController(sk, main);
+        var strategy = new SonicRespawnStrategy(ctrl);
+        assertTrue(strategy.beginApproach(sk, main));
+        strategy.updateApproaching(sk, main, 1);
+        assertFalse(ctrl.getInputJumpPress());
+
+        sk.setPushing(true);
+        strategy.updateApproaching(sk, main, 2);
+        assertTrue(ctrl.getInputJumpPress());
+        sk.setPushing(false);
+        sk.setCentreX((short) 116);
+        strategy.updateApproaching(sk, main, 3);
+        assertTrue(ctrl.getInputJumpPress());
+        sk.setAir(true);
+        sk.setJumping(true);
+        strategy.updateApproaching(sk, main, 4);
+        assertTrue(ctrl.getInputJump());
+        assertFalse(ctrl.getInputJumpPress());
+    }
+
     @Test
     void sonicRunInSkipsScreenEdgeFloorWhenBodyWouldOverlapWallTerrain() {
         installScreenEdgeWallThenClearFloorLevelManager();
@@ -393,7 +473,7 @@ class TestRespawnStrategies {
 
         assertTrue(strategy.beginApproach(sk, main));
 
-        assertEquals((short) 16, sk.getCentreX(),
+        assertEquals((short) 48, sk.getCentreX(),
                 "The run-in spawn should move inward to the first floor position whose wall probes are clear");
     }
 
@@ -1026,16 +1106,27 @@ class TestRespawnStrategies {
     }
 
     private static void installFlatFloorLevelManager() {
+        installFloorLevelManager(x -> 32);
+    }
+
+    private static void installFloorLevelManager(IntUnaryOperator firstSolidRow) {
+        installFloorLevelManager(firstSolidRow, column -> 8);
+    }
+
+    private static void installFloorLevelManager(IntUnaryOperator firstSolidRow, IntUnaryOperator height) {
         GameplayModeContext mode = TestEnvironment.activeGameplayMode();
         LevelManager levelManager = mock(LevelManager.class);
         ChunkDesc solidFloor = new ChunkDesc(7 | 0x1000);
         byte[] heights = new byte[SolidTile.TILE_SIZE_IN_ROM];
-        Arrays.fill(heights, (byte) 8);
-        SolidTile flatTile = new SolidTile(7, heights, new byte[SolidTile.TILE_SIZE_IN_ROM], (byte) 0);
+        for (int i = 0; i < heights.length; i++) {
+            heights[i] = (byte) height.applyAsInt(i);
+        }
+        SolidTile floorTile = new SolidTile(7, heights, new byte[SolidTile.TILE_SIZE_IN_ROM], (byte) 0);
 
         when(levelManager.getCurrentLevel()).thenReturn(mock(Level.class));
-        when(levelManager.getChunkDescAt(eq((byte) 0), anyInt(), anyInt())).thenReturn(solidFloor);
-        when(levelManager.getSolidTileForChunkDesc(eq(solidFloor), eq(0x0C), anyBoolean())).thenReturn(flatTile);
+        when(levelManager.getChunkDescAt(eq((byte) 0), anyInt(), anyInt())).thenAnswer(
+                call -> (int) call.getArgument(2) >= firstSolidRow.applyAsInt(call.getArgument(1)) ? solidFloor : null);
+        when(levelManager.getSolidTileForChunkDesc(eq(solidFloor), eq(0x0C), anyBoolean())).thenReturn(floorTile);
 
         mode.attachLevelManagers(mode.getWaterSystem(), mode.getParallaxManager(),
                 mode.getTerrainCollisionManager(), mode.getCollisionSystem(),
@@ -1068,7 +1159,8 @@ class TestRespawnStrategies {
         when(levelManager.getChunkDescAt(eq((byte) 0), anyInt(), anyInt()))
                 .thenAnswer(invocation -> {
                     int x = invocation.getArgument(1);
-                    return x < 0 ? edgeWallFloor : clearFloor;
+                    if (x < 32) return edgeWallFloor;
+                    return (int) invocation.getArgument(2) >= 32 ? clearFloor : null;
                 });
         when(levelManager.getSolidTileForChunkDesc(eq(edgeWallFloor), eq(0x0C), anyBoolean())).thenReturn(wallFloorTile);
         when(levelManager.getSolidTileForChunkDesc(eq(edgeWallFloor), eq(0x0D), anyBoolean())).thenReturn(wallFloorTile);
