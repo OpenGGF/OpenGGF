@@ -390,8 +390,9 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
 
         // Create zone-specific event handlers after bootstrap resolution
         if (zone == Sonic3kZoneIds.ZONE_AIZ) {
+            Sonic3kAIZEvents previous = aizEvents;
             aizEvents = new Sonic3kAIZEvents(bootstrap);
-            aizEvents.init(act);
+            aizEvents.init(act, previous);
         } else {
             aizEvents = null;
         }
@@ -2689,7 +2690,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         introFallActiveOnPlayer = false;
         introFallActiveOnSidekick = false;
         clearPostTransitionHandoffState();
-        Sonic3kAIZEvents.resetGlobalState();
         CutsceneKnucklesCnz2AInstance.clearActiveInstance();
         CutsceneKnucklesCnz2BInstance.clearActiveInstance();
         CutsceneKnucklesHcz2Instance.clearActiveInstance();
