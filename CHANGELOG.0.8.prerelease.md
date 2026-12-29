@@ -77,9 +77,9 @@ under the matching area heading; see the
 - **Sonic 1 on Android** now shows your results and moves on to the next
   act or special stage when Mica leads. The game could get stuck after
   the signpost turned, even when Mica played solo.
-- **Android** could send you back to the title screen and disable a mod
-  after about three minutes in Sonic 1, Sonic 2 or Sonic 3 & Knuckles.
-  This could happen with Mica leading or even with Sonic in Mutator Lab.
+- **Android** could stop with an error and turn a mod off after a minute
+  or two in Sonic 1, Sonic 2 or Sonic 3 & Knuckles. This could happen
+  with Mica leading or even with Sonic in Mutator Lab.
   Thanks to Ralsei peluche for the signpost report that led us to both fixes.
 - **Green Hill in Sonic 1** keeps its mountains and waterfalls when a mod
   moves the camera across the act in one go. At 320 pixels wide, parts of

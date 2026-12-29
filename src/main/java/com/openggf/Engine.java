@@ -3580,11 +3580,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				reshape(windowWidth, windowHeight);
 			}
 			// Work, capture backpressure and swap time count against this absolute deadline.
-			long deadline = liveFrames.iterate().wakeAtNanos();
-			var report = PerformanceReport.active();
-			long waitStart = report == null ? 0 : System.nanoTime();
-			waitForFrameDeadline(deadline);
-			if (report != null) report.waited(System.nanoTime() - waitStart);
+			waitForFrameDeadline(liveFrames.iterate().wakeAtNanos());
 			if (diagnostics != null) reportIteration(diagnostics, (int) Math.round(frameRate));
 		}
 		if (schedulingRegistry != null) schedulingRegistry.deregisterPostRestoreCallback("live-scheduling");
@@ -3829,6 +3825,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * An unfocused window waits here too, on the runtime's longer deadline.
 	 */
 	private void waitForFrameDeadline(long deadlineNanos) {
+		var report = PerformanceReport.active();
+		long start = report == null ? 0 : System.nanoTime();
+		pollUntil(deadlineNanos);
+		if (report != null) report.waited(System.nanoTime() - start);
+	}
+
+	private void pollUntil(long deadlineNanos) {
 		while (!window.shouldClose()) {
 			long remainingNanos = deadlineNanos - System.nanoTime();
 			if (remainingNanos <= 0) return;
