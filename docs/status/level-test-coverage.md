@@ -66,6 +66,8 @@ the first camera move checks both HUD anchors in interpolated and exact
 16:9 pictures. It leaves later camera locks and rewind open.
 The [miniboss fire curtain check](../architecture/validation/levels/s3k-aiz1-sonic.md#miniboss-fire-curtain)
 follows Knuckles through the Act 2 reload with and without a prepared level.
+It also ends a game during the redraw and checks that Sonic and Tails
+start Act 2 without the previous game's flames.
 
 In Sonic 1, `TestFixedSlotShieldReplacementRestore` collects two shields
 during the object loop. Each restore mode must return one live shield in
