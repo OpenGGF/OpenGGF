@@ -3,6 +3,7 @@ package com.openggf.io;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -238,6 +239,15 @@ class TestModAssetRoot {
     }
 
     @Test
+    void validationRequiresSpaceToReadEvenOneByte() throws Exception {
+        try (var root = (AbstractModAssetRoot) ModAssetRoot.forTests("validation")) {
+            // An exhausted stream also terminates if the precondition ever regresses.
+            var empty = new ByteArrayInputStream(new byte[0]);
+            assertThrows(IllegalArgumentException.class, () -> root.validateFullyBounded(empty, 1, new byte[0]));
+        }
+    }
+
+    @Test
     void jarInflationChargesOnlyActualBytesAcrossShortAndEmptyEntries() throws Exception {
         Map<String, byte[]> entries = new LinkedHashMap<>();
         entries.put("large.bin", new byte[8193]);
@@ -255,6 +265,15 @@ class TestModAssetRoot {
             assertArrayEquals(new byte[]{42}, root.readBounded("last.bin", 1));
             assertThrows(IOException.class, () -> root.readBounded("last.bin", 1));
         }
+
+        // The last entry exceeds the remaining budget even though its declared size looks safe.
+        var shortBudget = ModInputLimits.loweringBuilder().maxModValidationBytes(inflated - 1).build();
+        AtomicReference<Path> snapshot = new AtomicReference<>();
+        var failure = assertThrows(IOException.class, () -> new JarModAssetRoot(temp, jar, shortBudget,
+                (source, copy) -> snapshot.set(copy)));
+        assertTrue(failure.getMessage().contains("validation budget"));
+        assertNotNull(snapshot.get());
+        assertTrue(Files.notExists(snapshot.get()));
     }
 
     @Test

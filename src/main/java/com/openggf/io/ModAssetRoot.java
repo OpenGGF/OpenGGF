@@ -170,6 +170,10 @@ abstract sealed class AbstractModAssetRoot implements ModAssetRoot
 
     final long validateFullyBounded(InputStream input, long cap, byte[] buffer) throws IOException {
         ensureOpen();
+        // A zero-length read can return 0 forever without reaching the end of an entry.
+        if (buffer == null || buffer.length == 0) {
+            throw new IllegalArgumentException("Validation buffer must be non-empty");
+        }
         long count = 0;
         int read;
         while ((read = input.read(buffer)) != -1) {
