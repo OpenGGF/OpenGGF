@@ -280,7 +280,8 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                         GameServices.module().getPolicies(), sourcePolicies, donorCapabilities);
             }
             if (plan == null || plan.members().stream().anyMatch(member -> member.sprites() == requestedDonor
-                    || member.charge() == requestedDonor || member.instaShield() == requestedDonor)) {
+                    || member.moves() == requestedDonor || member.charge() == requestedDonor
+                    || member.instaShield() == requestedDonor)) {
                 donorRenderContext = RenderContext.getOrCreateDonor(donorGameId);
                 String character = plan == null ? ActiveGameplayTeamResolver.resolveMainCharacterCode(configService())
                         : plan.members().stream().filter(m -> m.sprites() == requestedDonor)
