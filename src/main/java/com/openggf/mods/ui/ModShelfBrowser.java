@@ -45,7 +45,7 @@ final class ModShelfBrowser implements AutoCloseable {
     /** Later lasts until the game is closed. Nothing asks before the player opens Mods. */
     static boolean later;
 
-    /** Android can't run the older Java download, so it is not told to use that for a held-back mod. */
+    /** Android can't run the older Java download or a mod from anywhere else, so it is not told to use either. */
     static boolean android = "Dalvik".equals(System.getProperty("java.vm.name"));
 
     static boolean offers(Snapshot snapshot) {
@@ -590,7 +590,8 @@ final class ModShelfBrowser implements AutoCloseable {
             case OFFLINE -> text("menu.mods.catalogue.noFeed");
             case LIST_EXPIRED -> text("menu.mods.catalogue.old");
             case NOT_ENOUGH_SPACE -> text("menu.mods.discover.space") + " " + ModCatalogueScreen.size(error.bytesNeeded());
-            case NOT_OFFICIAL, BAD_DOWNLOAD -> text("menu.mods.discover.invalid");
+            case NOT_OFFICIAL -> text("menu.mods.discover.not_marketplace");
+            case BAD_DOWNLOAD -> text("menu.mods.discover.invalid");
             case WITHDRAWN -> text("menu.mods.catalogue.withdrawnNote");
             case NOT_SUPPORTED -> text("mutator.menu.not_supported_here");
             case NEEDS_MOD -> text("menu.mods.missing_dependency", Map.of("id", error.needs()));
@@ -615,6 +616,8 @@ final class ModShelfBrowser implements AutoCloseable {
         List<String> paragraphs = new ArrayList<>();
         if (error != null) {
             paragraphs.add(failure());
+            if (error.failure() == Failure.NOT_OFFICIAL) paragraphs.add(android ? text("menu.mods.discover.marketplace_only")
+                    : text("menu.mods.discover.own_mod", Map.of("entry", text("hub.ui.import_content"))));
             if (!leftOut.isEmpty()) paragraphs.add(leftOut);
         }
         else if (busy()) {

@@ -77,6 +77,9 @@ under the matching area heading; see the
   Thank you Ralsei peluche!
 - On larger screens, **Sonic 3 & Knuckles** bonus stages now draw the scenery at the
   game's resolution before enlarging it, reducing the work for the graphics chip.
+- If you import a mod in **Discover** that isn't from the Marketplace, OpenGGF now says so. On Android
+  it explains that only Marketplace mods can be added. On a computer it tells you how to add your own.
+  A damaged Marketplace download still says it could not be verified.
 
 ## Multiplayer
 
