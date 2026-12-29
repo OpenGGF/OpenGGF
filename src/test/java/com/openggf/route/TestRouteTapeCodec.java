@@ -9,6 +9,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -102,6 +103,25 @@ class TestRouteTapeCodec {
         }
         assertEquals(RouteFiles.tapeFromScript("1 C ; 1 B"), RouteFiles.tapeFromScript(
                 "1 C ; repeat 0 ; 2147483647 A ; end ; repeat 2147483647 { 0 R } ; 1 B"));
+    }
+
+    @Test
+    void zeroRepeatsValidateWithoutAllocatingTheirRows() {
+        String script = "repeat 0 { 2000000 A }; 1 S / C; repeat 0; repeat 999999 { 1 B; 1 C }; end; 1 R";
+        InputTape expected = RouteFiles.tapeFromScript("1 S / C; 1 R");
+        assertEquals(expected, RouteFiles.tapeFromScript(script));
+        if (ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean threads
+                && threads.isThreadAllocatedMemorySupported() && threads.isThreadAllocatedMemoryEnabled()) {
+            long before = threads.getCurrentThreadAllocatedBytes();
+            InputTape tape = RouteFiles.tapeFromScript(script);
+            long allocated = threads.getCurrentThreadAllocatedBytes() - before;
+            assertEquals(expected, tape);
+            assertTrue(allocated < InputTape.MAX_ROWS * Short.BYTES / 2,
+                    "discarded repeats allocated a tape-sized buffer (" + allocated + " bytes)");
+        }
+        String invalid = "repeat 0\nrepeat 2 { 1 R; 1 / xyz }\nend";
+        assertEquals("Line 2: unknown button token 'xyz'",
+                assertThrows(IllegalArgumentException.class, () -> RouteFiles.tapeFromScript(invalid)).getMessage());
     }
 
     @Test

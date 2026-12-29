@@ -91,16 +91,19 @@ public final class InputScriptCompiler {
                 if (trimmed.isEmpty()) {
                     continue;
                 }
+                // Validate every statement, but never emit rows or instructions inside repeat 0.
+                boolean discarded = !blocks.isEmpty() && blocks.peek().count() == 0;
                 if (trimmed.regionMatches(true, 0, "repeat", 0, "repeat".length())) {
                     String rest = trimmed.substring("repeat".length()).trim();
                     boolean inline = rest.endsWith("}");
                     String countText = inline ? rest.substring(0, rest.indexOf('{')).trim() : rest;
                     int count = parseCount(countText, lineNumber, "repeat count");
+                    if (discarded) count = 0;
                     if (inline) {
                         String body = rest.substring(rest.indexOf('{') + 1, rest.length() - 1);
                         int from = position.getAsInt();
-                        compileBody(body, lineNumber, hold);
-                        repeat.apply(from, count);
+                        compileBody(body, lineNumber, count == 0 ? ignored -> {} : hold);
+                        if (count > 0) repeat.apply(from, count);
                     } else {
                         blocks.push(new Block(position.getAsInt(), count));
                     }
@@ -111,10 +114,11 @@ public final class InputScriptCompiler {
                         throw new IllegalArgumentException("Line " + lineNumber + ": 'end' without 'repeat'");
                     }
                     Block block = blocks.pop();
-                    repeat.apply(block.from(), block.count());
+                    if (block.count() > 0) repeat.apply(block.from(), block.count());
                     continue;
                 }
-                hold.accept(parseHold(trimmed, lineNumber));
+                Hold parsed = parseHold(trimmed, lineNumber);
+                if (!discarded) hold.accept(parsed);
             }
         }
         if (!blocks.isEmpty()) {

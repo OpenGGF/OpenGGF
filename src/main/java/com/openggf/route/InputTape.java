@@ -91,7 +91,7 @@ public final class InputTape {
         return "InputTape[" + rows.length + " rows, " + hash.shortForm() + "]";
     }
 
-    /** Packed script runs. Closing a repeat can extend the last block or discard it entirely. */
+    /** Packed script runs. Closing a positive repeat extends the last block. */
     static final class Runs {
         private short[] packed = new short[256];
         private int size;
@@ -119,8 +119,7 @@ public final class InputTape {
         }
 
         private boolean resize(long length) {
-            // Keep parsing to diagnose malformed input. An enclosing repeat 0 can discard even
-            // an oversized body, so report the limit only once the outermost block has closed.
+            // Keep parsing after overflow so a later syntax error still takes precedence.
             if (length > MAX_ROWS) {
                 size = MAX_ROWS + 1;
                 return false;
