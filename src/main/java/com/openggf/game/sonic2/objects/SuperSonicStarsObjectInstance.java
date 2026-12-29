@@ -166,6 +166,7 @@ public class SuperSonicStarsObjectInstance extends AbstractObjectInstance
     /** Obj7E has no placement; its position is where the current sparkle was drawn. */
     @Override public int getX() { return snapX; }
     @Override public int getY() { return snapY; }
+    @Override public void rebaseWorldX(int delta) { snapX += delta; }
 
     @Override
     public boolean isHighPriority() {

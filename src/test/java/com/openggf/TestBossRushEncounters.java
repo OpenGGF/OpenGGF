@@ -754,7 +754,18 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level()), 850, "the runway starts");
         assertTrue(player().isSuperSonic());
         assertEquals(stars, superStars(), "the runner's own sparkles");
-        for (int i = 0; i < 5; i++) tick();
+        advanceUntil(() -> player().getGSpeed() >= 0x800, 120, "fast enough to sparkle");
+        tick();
+        int wraps = 0;
+        int previous = player().getCentreX();
+        for (int i = 0; i < 90; i++) {
+            tick();
+            if (player().getCentreX() < previous) wraps++;
+            previous = player().getCentreX();
+            int behind = previous - stars.getFirst().getX();
+            assertTrue(behind >= 0 && behind < 200, "the sparkle trails him, " + behind + " px behind");
+        }
+        assertTrue(wraps > 1, "the ground repeated under him");
         PreparedLevelWorkerTestSync.awaitSubmittedWork();
         advanceUntil(() -> GameServices.level().getCurrentZone() == 1, 2_500, "the runway reaches Chemical Plant");
         assertFalse(player().isSuperSonic(), "each arena starts with the normal form");

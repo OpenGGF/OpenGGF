@@ -158,6 +158,8 @@ public sealed class SuperStarsObjectInstance extends AbstractObjectInstance
         if (renderer != null) renderer.drawFrameIndex(frame, x, y, false, false);
     }
 
+    @Override public void rebaseWorldX(int delta) { x += delta; }
+
     int mappingFrame() { return frame; }
     boolean isDrawing() { return drawing; }
 }

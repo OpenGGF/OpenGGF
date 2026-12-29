@@ -40,9 +40,12 @@ public interface HostedEncounterEntry {
         boolean supportsRunway();
     }
 
-    /** A powered form's sparkles or birds. They belong to the character, who
-     * keeps the form on the runway, so they stay when the arena retires. */
-    interface CarriedEffect { }
+    /** A powered form's sparkles. They belong to the character, who keeps
+     * the form on the runway, so they stay when the arena retires. */
+    interface CarriedEffect {
+        /** Follow the runner when the repeating ground moves them back. */
+        void rebaseWorldX(int delta);
+    }
 
     /** A scripted walk or launch takes control on the first live pass. Its
      * support is an object, so there is no terrain column to duplicate. */
