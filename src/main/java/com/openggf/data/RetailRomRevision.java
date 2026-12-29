@@ -57,7 +57,7 @@ public enum RetailRomRevision {
 
     private static RetailRomRevision recognize(RomByteReader reader) {
         if (reader.size() != 0x80000 && reader.size() != 0x100000) return UNKNOWN;
-        RomFingerprint fingerprint = RomFingerprint.of(reader.slice(0, reader.size()));
+        RomFingerprint fingerprint = RomFingerprint.fromReader(reader);
         for (RetailRomRevision revision : values()) {
             var known = revision.knownImage;
             if (known != null && known.size() == fingerprint.size()

@@ -239,7 +239,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             var reader = RomByteReader.fromRom(rom);
             if (reader != boundAttractReader) {
                 boolean lockedOn = reader.size() == 0x400000 && RomIdentityTable.verify(RomIdentity.S3K,
-                        RomFingerprint.of(reader.slice(0, reader.size()))).isPresent();
+                        RomFingerprint.fromReader(reader)).isPresent();
                 attractProgram = lockedOn ? new Sonic3kAttractProgram(reader, specialStageProvider) : null;
                 boundAttractReader = reader;
             }
