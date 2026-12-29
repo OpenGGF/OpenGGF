@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.kis2;
 
+import com.openggf.game.menu.MenuPatternArt;
 import com.openggf.control.InputHandler;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
@@ -131,7 +132,7 @@ public final class Kis2TitleScreen implements TitleScreenProvider, com.openggf.c
         GraphicsManager gm = GameServices.graphics();
         if (gm.isHeadlessMode()) return;
         if (!cached) {
-            for (int i = 0; i < data.patterns.length; i++) gm.cachePatternTexture(data.patterns[i], BASE + i);
+            MenuPatternArt.cachePatternRange(gm, data.patterns, BASE, data.patterns.length);
             knuckles = renderer(data.knuckles, 0); emblem = renderer(data.emblem, -1);
             banner = renderer(data.banner, -1); text = renderer(data.text, 3); stars = renderer(data.stars, 1);
             cached = true;

@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.titlescreen;
 
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
+import com.openggf.game.menu.MenuPatternArt;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomManager;
@@ -665,11 +666,8 @@ public class TitleScreenDataLoader {
         }
 
         // Cache credit text patterns
-        for (int i = 0; i < creditTextPatterns.length; i++) {
-            if (creditTextPatterns[i] != null) {
-                graphicsManager.cachePatternTexture(creditTextPatterns[i], CREDIT_TEXT_PATTERN_BASE + i);
-            }
-        }
+        MenuPatternArt.cacheSparsePatterns(graphicsManager, creditTextPatterns,
+                CREDIT_TEXT_PATTERN_BASE);
 
         LOGGER.fine("Cached " + creditTextPatterns.length + " credit text patterns to GPU");
     }
@@ -687,11 +685,8 @@ public class TitleScreenDataLoader {
                 graphicsManager.cachePaletteTexture(segaPalettes[line], line);
             }
         }
-        for (int i = 0; i < segaLogoPatterns.length; i++) {
-            if (segaLogoPatterns[i] != null) {
-                graphicsManager.cachePatternTexture(segaLogoPatterns[i], SEGA_LOGO_PATTERN_BASE + ART_TILE_SEGA_LOGO + i);
-            }
-        }
+        MenuPatternArt.cacheSparsePatterns(graphicsManager, segaLogoPatterns,
+                SEGA_LOGO_PATTERN_BASE + ART_TILE_SEGA_LOGO);
         segaLogoCached = true;
     }
 
@@ -703,11 +698,8 @@ public class TitleScreenDataLoader {
         if (graphicsManager == null || graphicsManager.isHeadlessMode()) {
             return;
         }
-        for (int i = 0; i < segaGiantSonicPatterns.length; i++) {
-            if (segaGiantSonicPatterns[i] != null) {
-                graphicsManager.cachePatternTexture(segaGiantSonicPatterns[i], SEGA_GIANT_SONIC_PATTERN_BASE + i);
-            }
-        }
+        MenuPatternArt.cacheSparsePatterns(graphicsManager, segaGiantSonicPatterns,
+                SEGA_GIANT_SONIC_PATTERN_BASE);
         segaGiantSonicCached = true;
     }
 

@@ -21,6 +21,7 @@ import com.openggf.level.resources.KosinskiModuleQueue;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -408,6 +409,20 @@ public final class Sonic3kPlcLoader {
      */
     public static void refreshAffectedRenderers(List<TileRange> modifiedRanges,
                                                  LevelManager levelManager) {
+        refreshAffectedRenderers(modifiedRanges, levelManager, false);
+    }
+
+    static void refreshAnimatedRenderers(List<TileRange> modifiedRanges, LevelManager levelManager) {
+        var world = levelManager == null ? null : levelManager.getWorldSession();
+        // Custom code can draw arbitrary sheet indices, including gaps in the ROM mappings.
+        boolean stock = world != null && world.getGameModule().getClass() == Sonic3kGameModule.class
+                && world.rootGameModule().getClass() == Sonic3kGameModule.class
+                && !com.openggf.game.session.WorldSessionPolicyAccess.hasPolicies(world);
+        refreshAffectedRenderers(modifiedRanges, levelManager, stock);
+    }
+
+    private static void refreshAffectedRenderers(List<TileRange> modifiedRanges,
+                                                  LevelManager levelManager, boolean stockAnimation) {
         GraphicsManager gfx = GameServices.graphics();
         if (gfx == null || !gfx.isGlInitialized() || levelManager == null) {
             return;
@@ -432,7 +447,13 @@ public final class Sonic3kPlcLoader {
                 if (renderer != null && renderer.isReady()) {
                     ObjectSpriteSheet sheet = renderManager.getSheet(key);
                     if (sheet != null) {
-                        renderer.updatePatternRange(gfx, 0, sheet.getPatterns().length);
+                        if (stockAnimation && artProvider.getClass() == Sonic3kObjectArtProvider.class
+                                && renderManager.getArtProvider() == artProvider
+                                && usesMappedFramesOnly(key)) {
+                            refreshMappedTiles(gfx, renderer, sheet, artProvider.linearLevelArtRange(key), modifiedRanges);
+                        } else {
+                            renderer.updatePatternRange(gfx, 0, sheet.getPatterns().length);
+                        }
                         refreshed++;
                     }
                 }
@@ -443,6 +464,58 @@ public final class Sonic3kPlcLoader {
 
         if (refreshed > 0) {
             LOG.fine(String.format("Refreshed %d renderer(s) for PLC tile ranges", refreshed));
+        }
+    }
+
+    // These stock objects draw mapping frames only. The FBZ capsule, for example,
+    // spans tiles $019..$378 but its pieces use only small groups at either end.
+    private static boolean usesMappedFramesOnly(String key) {
+        return switch (key) {
+            case Sonic3kObjectArtKeys.FBZ_EGG_CAPSULE, Sonic3kObjectArtKeys.SOZ_ACT1_END_DOOR,
+                    Sonic3kObjectArtKeys.SOZ_FLOATING_PILLAR, Sonic3kObjectArtKeys.SOZ_SWINGING_PLATFORM,
+                    Sonic3kObjectArtKeys.AIZ_DISAPPEARING_FLOOR -> true;
+            default -> false;
+        };
+    }
+
+    private static void refreshMappedTiles(GraphicsManager gfx, PatternSpriteRenderer renderer,
+                                           ObjectSpriteSheet sheet, TileRange source, List<TileRange> changes) {
+        int length = sheet.getPatterns().length;
+        // PatternAtlas.endBatch uses changed rows above 256 submissions. Dropping
+        // below that limit would also upload unchanged runs between the changes.
+        final int largeBatch = 257;
+        if (source == null || source.tileCount() != length || length <= largeBatch) {
+            renderer.updatePatternRange(gfx, 0, length);
+            return;
+        }
+        BitSet tiles = new BitSet(length);
+        tiles.set(0, largeBatch);
+        // Keep every mapped tile current, including writes from other owners and
+        // frozen pictures restored by rewind. No retained dirty state or frame gate.
+        for (int frame = 0; frame < sheet.getFrameCount(); frame++) {
+            for (var piece : sheet.getFrame(frame).pieces()) {
+                int start = piece.tileIndex();
+                int end = start + piece.widthTiles() * piece.heightTiles();
+                if (start < 0 || end > length || end <= start) {
+                    renderer.updatePatternRange(gfx, 0, length);
+                    return;
+                }
+                tiles.set(start, end);
+            }
+        }
+        // Process_DMA_Queue has already published every transfer in order. Include
+        // the complete intersection even when the changed tile lies between pieces.
+        for (TileRange change : changes) {
+            int offset = change.startTileIndex() - source.startTileIndex();
+            int start = Math.max(0, offset);
+            int end = Math.min(length, offset + change.tileCount());
+            if (start < end) tiles.set(start, end);
+        }
+        for (int start = tiles.nextSetBit(0); start >= 0; ) {
+            int end = start + 1;
+            while (end < length && tiles.get(end)) end++;
+            renderer.updatePatternRange(gfx, start, end - start);
+            start = tiles.nextSetBit(end);
         }
     }
 
