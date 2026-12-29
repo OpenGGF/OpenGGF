@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
+  a frame while the thread finishes its sound.
+
 ## Mods
 
 ## Android
