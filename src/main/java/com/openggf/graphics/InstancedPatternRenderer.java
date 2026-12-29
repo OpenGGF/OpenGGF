@@ -296,19 +296,14 @@ public class InstancedPatternRenderer {
      */
     public boolean addPatternRows(PatternAtlas.Entry entry, int paletteIndex, boolean hFlip, boolean vFlip,
             boolean piecePriority, int x, int y, int rowStart, int rowEnd) {
-        if (!batchActive || instanceCount >= MAX_PATTERNS_PER_BATCH
-                || entry.atlasIndex() != batchAtlasIndex
-                || batchUsePriorityShader != (graphicsManager.isUseSpritePriorityShader() && instancedPriorityShader != null)
-                || batchUseWaterShader != (graphicsManager.getShaderProgram() instanceof WaterShaderProgram)
-                || batchUnderwaterPalette != graphicsManager.isUseUnderwaterPaletteForBackground()
-                || batchGhostEffectActive != graphicsManager.isGhostRenderEffectActive()
-                || batchGhostColour != graphicsManager.isGhostRenderColourPreserved()
-                || batchGhostAlpha != graphicsManager.getGhostRenderAlpha()) {
-            return false;
-        }
-        if (rowStart >= rowEnd) {
-            return true;
-        }
+        return addPatternRegion(entry, paletteIndex, hFlip, vFlip, piecePriority, x, y, 0, 8, rowStart, rowEnd);
+    }
+
+    /** Clip in screen order, after applying both flips to the source coordinates. */
+    boolean addPatternRegion(PatternAtlas.Entry entry, int paletteIndex, boolean hFlip, boolean vFlip,
+            boolean piecePriority, int x, int y, int left, int right, int rowStart, int rowEnd) {
+        if (!admitPattern(entry)) return false;
+        if (rowStart >= rowEnd || left >= right) return true;
         int screenY = batchDisplayHeight - y - rowEnd;
         float u0 = hFlip ? entry.u1() : entry.u0();
         float u1 = hFlip ? entry.u0() : entry.u1();
@@ -321,13 +316,13 @@ public class InstancedPatternRenderer {
                 ? 0.0f : gm.getCurrentSpriteTileOcclusionPaletteMask();
 
         int offset = instanceCount * FLOATS_PER_INSTANCE;
-        instanceData[offset] = x;
+        instanceData[offset] = x + left;
         instanceData[offset + 1] = screenY;
-        instanceData[offset + 2] = 8f;
+        instanceData[offset + 2] = right - left;
         instanceData[offset + 3] = rowEnd - rowStart;
-        instanceData[offset + 4] = u0;
+        instanceData[offset + 4] = left == 0 ? u0 : u0 + (u1 - u0) * (left / 8f);
         instanceData[offset + 5] = vTop + (vBottom - vTop) * (rowEnd / 8.0f);
-        instanceData[offset + 6] = u1;
+        instanceData[offset + 6] = right == 8 ? u1 : u0 + (u1 - u0) * (right / 8f);
         instanceData[offset + 7] = vTop + (vBottom - vTop) * (rowStart / 8.0f);
         instanceData[offset + 8] = paletteIndex;
         instanceData[offset + 9] = highPriority;
