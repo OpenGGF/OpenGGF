@@ -16,6 +16,10 @@ under the matching area heading; see the
 - In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
   now draw groups of tiles together. This cuts hundreds of draw calls from busy pictures.
 
+- In **Sonic 3 & Knuckles**, animating scenery in Angel Island and Flying Battery
+  sends much less data to the graphics card. The engine skips tiles that already
+  have the right pixels when it refreshes a whole sheet.
+
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound.
 - With **Sonic 3 & Knuckles moves** in Sonic 2, Sonic, Tails and Knuckles stand properly on the Tornado
@@ -41,6 +45,8 @@ under the matching area heading; see the
 
 ## Android
 
+- Opening **Sonic 1** and starting Green Hill takes fewer graphics calls. The engine
+  sends groups of tiles together, including the scenery behind the title screen.
 - With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
   takes less work. The engine was checking which game supplied the drawing rules several times per ring.
   Thank you Ralsei peluche!
