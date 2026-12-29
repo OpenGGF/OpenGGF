@@ -4,6 +4,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
 import com.openggf.level.animation.AnimatedPatternManager;
@@ -152,14 +153,19 @@ final class MmzAnimatedTiles implements AnimatedPatternManager {
     private void upload(Animator a, byte[] art) {
         GraphicsManager graphics = GameServices.graphics();
         boolean canUpdateTextures = graphics != null && graphics.isGlInitialized();
-        for (int i = 0; i < art.length / TILE_BYTES; i++) {
-            int index = a.destTile() + i;
-            if (index >= level.getPatternCount()) continue;
-            Pattern pattern = level.getPattern(index);
-            byte[] tile = new byte[TILE_BYTES];
-            System.arraycopy(art, i * TILE_BYTES, tile, 0, TILE_BYTES);
-            pattern.fromSegaFormat(tile);
-            if (canUpdateTextures) graphics.updatePatternTexture(pattern, index);
+        boolean batch = canUpdateTextures && PatternAtlasInternalAccess.beginEmbeddedBatch(graphics);
+        try {
+            for (int i = 0; i < art.length / TILE_BYTES; i++) {
+                int index = a.destTile() + i;
+                if (index >= level.getPatternCount()) continue;
+                Pattern pattern = level.getPattern(index);
+                byte[] tile = new byte[TILE_BYTES];
+                System.arraycopy(art, i * TILE_BYTES, tile, 0, TILE_BYTES);
+                pattern.fromSegaFormat(tile);
+                if (canUpdateTextures) graphics.updatePatternTexture(pattern, index);
+            }
+        } finally {
+            if (batch) graphics.endPatternAtlasBatch();
         }
     }
 }

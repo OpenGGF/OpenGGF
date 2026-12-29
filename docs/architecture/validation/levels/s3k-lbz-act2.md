@@ -293,6 +293,14 @@ does not certify additional viewport, donor, roster or full-route coverage.
 The smoke correction also witnesses the directed initial-process-sprites scroll
 load before ScreenInit, native/tall immutable sampling, and restore-failure propagation.
 
+## Releasing live rewind
+
+`TestLbzRewindCompatibility` repeats the [Act 1 rewind and replay](s3k-lbz-act1.md#releasing-live-rewind)
+from a direct Act 2 start. Separate checks reject malformed snapshots and
+foreign act or player identities before changing live state.
+`TestLbzDeathEggTerrain` also compares the recaptured event bytes while
+terrain art is pending. Other teams, widths, donors and full routes remain open.
+
 ## Automatic tunnel exit (2026-12-01)
 
 `TestAutomaticTunnelObjectInstance` covers the normal exit after another

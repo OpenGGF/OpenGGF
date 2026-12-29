@@ -66,6 +66,8 @@ the first camera move checks both HUD anchors in interpolated and exact
 16:9 pictures. It leaves later camera locks and rewind open.
 The [miniboss fire curtain check](../architecture/validation/levels/s3k-aiz1-sonic.md#miniboss-fire-curtain)
 follows Knuckles through the Act 2 reload with and without a prepared level.
+It also ends a game during the redraw and checks that Sonic and Tails
+start Act 2 without the previous game's flames.
 
 In Sonic 1, `TestFixedSlotShieldReplacementRestore` collects two shields
 during the object loop. Each restore mode must return one live shield in
@@ -151,6 +153,9 @@ The [Launch Base laser and tunnel checks](../architecture/validation/levels/s3k-
 cover contact and spray lifetime after rewind in Act 2 and compare
 the [Act 1 smoke](../architecture/validation/levels/s3k-lbz-act1.md#tunnel-exhaust-after-rewind)
 with uninterrupted play.
+The Launch Base [Act 1](../architecture/validation/levels/s3k-lbz-act1.md#releasing-live-rewind)
+and [Act 2](../architecture/validation/levels/s3k-lbz-act2.md#releasing-live-rewind)
+checks compare the whole rewind registry on release and after replaying the same input.
 
 The [combined routes](../architecture/designs/2026-12-12-boss-rush-cartridges.md#selecting-games-and-finishing-a-combined-run)
 run all 49 Sonic fights and 41 Tails fights from setup through the

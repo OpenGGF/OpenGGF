@@ -188,6 +188,24 @@ class TestModShelfBrowser {
         assertFalse(ModShelfBrowser.offers(EMPTY));
     }
 
+    @Test void aModFromElsewhereIsToldApartFromADamagedDownload() throws Exception {
+        for (boolean android : new boolean[]{true, false}) for (Failure why : List.of(Failure.NOT_OFFICIAL, Failure.BAD_DOWNLOAD)) {
+            open(EMPTY);
+            doThrow(new ShelfException(why, "refused")).when(market).importFile(any(), any());
+            when(market.current()).thenReturn(EMPTY);
+            page.importFile(() -> Path.of("mod.jar"));
+            assertEquals(Result.NONE, finish());
+            ModShelfBrowser.android = android;
+            try {
+                assertEquals(why == Failure.BAD_DOWNLOAD ? "This file could not be verified."
+                        : "This file isn't from the Marketplace. " + (android
+                        ? "On Android, you can only add mods from the Marketplace. Pick one in Discover."
+                        : "To add your own mod, drop it on the title screen, or find \"Import content\" in the menus there."),
+                        String.join(" ", page.lines()));
+            } finally { ModShelfBrowser.android = false; }
+        }
+    }
+
     @Test void whatABatchCouldNotGetIsNamedBeforeTheTitleReloadsWithTheRest() throws Exception {
         ModShelfBrowser.later = false;
         var kart = offer("kart", "Kart");

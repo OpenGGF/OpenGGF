@@ -3,6 +3,7 @@ package com.openggf.game.soniccd.program;
 import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternAtlasRange;
+import com.openggf.graphics.PresentationGraphicsAccess;
 import com.openggf.level.Palette;
 import com.openggf.level.PaletteDisplayColor;
 import com.openggf.level.Pattern;
@@ -41,6 +42,8 @@ public final class CdProgramScreenRenderer {
     private static final int BASE = PatternAtlasRange.RESULTS_SCREENS.base();
     private static final int TILES = 0x800;
     private final BitSet cached = new BitSet(TILES);
+    // Engine-private admission is valid only for the graphics host that issued it.
+    private PresentationGraphicsAccess.Batch rows;
     private final Pattern scratch = new Pattern();
     private final byte[] tile = new byte[32];
 
@@ -241,12 +244,17 @@ public final class CdProgramScreenRenderer {
                        boolean high, int offset, PlaneRegion region) {
         PatternDesc desc = new PatternDesc();
         int v = vscroll & 0xFF;
+        // Only an integral viewport puts every logical scanline on a physical pixel edge.
+        // At fractional scales the original scissor decides ties, including shared tile edges.
+        int height = gm.getViewportHeight();
+        boolean integral = height > 0 && height % 224 == 0;
+        boolean batchingRows = false;
         int top = region.top();
         while (top < region.bottom()) {
             int value = scroll.applyAsInt(top) & 0x1FF;
             int bottom = top;
             while (bottom + 1 < region.bottom() && (scroll.applyAsInt(bottom + 1) & 0x1FF) == value) bottom++;
-            boolean drawn = false;
+            boolean drawn = batchingRows;
             for (int screenRow = (top + (v & 7)) >> 3; screenRow <= (bottom + (v & 7)) >> 3; screenRow++) {
                 // Screen line l shows plane line (l + vscroll) mod 256.
                 int row = (screenRow + (v >> 3)) & 31;
@@ -260,15 +268,27 @@ public final class CdProgramScreenRenderer {
                     if ((word & 0x7FF) == 0 || ((word & 0x8000) != 0) != high) continue;
                     if (!drawn) {
                         // The water scrolls every line, so skip the draw when a run has no tiles at this priority.
-                        clip(gm, offset + region.left(), region.right() - region.left(), top, bottom, v);
                         gm.beginPatternBatch();
+                        if (integral && bottom + 1 < region.bottom()) {
+                            if (rows == null || !rows.boundTo(gm)) rows = PresentationGraphicsAccess.batch(gm);
+                            batchingRows = rows.maskIsPerInstance();
+                        }
+                        clip(gm, offset + region.left(), region.right() - region.left(),
+                                batchingRows ? region.top() : top, batchingRows ? region.bottom() - 1 : bottom, v);
                         drawn = true;
                     }
                     desc.set(word);
-                    gm.renderPatternWithId(BASE + (word & 0x7FF), desc, offset + screenX, screenY);
+                    int id = BASE + desc.getPatternIndex();
+                    if (batchingRows && (screenY < top || screenY + 7 > bottom)) {
+                        rows.renderTileRows(id, desc, desc.getPaletteIndex(), desc.getHFlip(), desc.getVFlip(),
+                                high, offset + screenX, screenY, Math.max(0, top - screenY),
+                                Math.min(8, bottom + 1 - screenY));
+                    } else {
+                        gm.renderPatternWithId(id, desc, offset + screenX, screenY);
+                    }
                 }
             }
-            if (drawn) {
+            if (drawn && (!batchingRows || bottom + 1 == region.bottom())) {
                 gm.flushPatternBatch();
                 gm.flushScreenSpace();
             }

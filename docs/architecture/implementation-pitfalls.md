@@ -938,6 +938,13 @@ before host input updates, capture after successful publication, and revalidate
 installation/controller/level/provider identity before mutation. Failed ticks and
 stale completions must not record. Pre-tick assembly remains a separate boundary.
 
+**Check the oldest retained checkpoint when comparing rewind captures.**
+`RewindController.restoreRetainedSnapshot` retires hardware claims against
+the current history floor. In both Launch Base acts an earlier capture still
+listed six or eight jobs already claimed at that floor. Check each missing
+job by snapshot identity against the oldest retained checkpoint, then repeat
+with enough history to retain the entire run. Keep every comparison enabled.
+
 **Binding an owner does not admit a closed object world.** The Tails DEZ route
 exposed eager floor construction while the source level was inactive for
 transition, before existing entry gates could reject it. Both matched baselines

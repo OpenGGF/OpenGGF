@@ -6,12 +6,18 @@ package com.openggf.audio.presentation;
  * contribution into each forward packet on the output clock, after the SMPS session and
  * before PCM history, capture and the speaker, so rewind playback and recordings include it.
  */
-public interface GamePcmContributor {
+public interface GamePcmContributor extends ScenePcmSource {
+    /** Take the lent packet back before accessing shared driver state outside the mixer. */
+    default void bindPresentationBarrier(Runnable takeBack) { }
+
+    /** Opt in only while the driver owns all of its sample sources. */
+    default boolean canPresentAwayFromHost() { return false; }
+
     /** Called once when the presentation producer is built, before any render. */
     void bindOutputRate(int sampleRate);
 
     /** Adds this game's samples into interleaved stereo {@code target}. */
-    void render(short[] target, int stereoFrames);
+    @Override void render(short[] target, int stereoFrames);
 
     /**
      * The player's music and sound-effect volumes, in {@link AudioPresentationMixer#UNITY_GAIN}

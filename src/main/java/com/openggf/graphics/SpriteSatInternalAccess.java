@@ -52,6 +52,9 @@ public final class SpriteSatInternalAccess {
         public void submitGroups(List<SpriteSatEntry> geometry, Runnable producer) {
             graphics.submitSpriteSatGroups(geometry, producer);
         }
+        public void submitShadowGroups(List<SpriteSatEntry> geometry, Runnable producer) {
+            graphics.submitShadowGroups(geometry, producer);
+        }
         public void renderShadowTile(SpritePresentation.Tile tile, int cameraX, int cameraY, float[] quad,
                                      float opacity) {
             graphics.renderShadowTile(tile, cameraX, cameraY, quad, opacity);

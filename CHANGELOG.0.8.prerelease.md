@@ -4,19 +4,55 @@ Unreleased. Changes on `develop` since [0.8.20261229.1](CHANGELOG.0.8.md). Add e
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
+## Editor
+
+- **Route paths** take less memory to draw on long replays. The editor skips stretches outside
+  the level view and draws the rest in small batches, even when the whole route fits on screen.
+
 ## Gameplay and presentation
+
+- In **Sonic 3 & Knuckles**, you can now end a game while Angel Island is on fire
+  and start Act 2 from Level Select without a crash. Thanks to Ralsei peluche!
+
+- Starting a level in **native widescreen** uses less temporary memory. The engine
+  prepares the objects at the edges of the screen without building a full set of
+  drawing lists for each pose.
+- In **Sonic 1 special stages**, the engine draws the player's tiles together.
+  This cuts 15 draw calls from a typical picture of Sonic rolling through the maze.
+- **Sonic 2 special stages** spend less CPU time checking the renderer's
+  identity when the halfpipe fills with rings, bombs and shadows.
+- In **Sonic 2 special stages**, neighbouring shadow tiles now draw together.
+  This cuts the number of small buffer uploads when several rings appear at once.
+- **Sonic CD** draws the scrolling scenery in special stages and the water on the
+  title screen in batches when each scanline fills a whole number of pixels.
+- The **Sonic 2 title screen** draws the rippling water and curved edge of the logo
+  in batches at whole-number scales, cutting dozens of draw calls per frame.
 
 - With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
   keep their grey shading. His birds have white faces and flash yellow again. Thanks to MILES!
+- **Sonic CD** now looks up each stage’s object numbers once. This cuts the work
+  of checking monitors and time posts as you move through the level.
 - In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
   now draw groups of tiles together. This cuts hundreds of draw calls from busy pictures.
 
+- In **Sonic 3 & Knuckles**, animated scenery in Angel Island, Flying Battery and
+  Sandopolis takes less CPU time, including with mods like MICA and TALON enabled.
+  The engine recognises unchanged sprite tiles without comparing every pixel again.
+
+- **Sonic CD** spends less time drawing groups of rings on Android. Rings
+  in a group share access to their renderer while the manager stays the same.
+- On **Android**, Sonic CD now sends level art to the graphics chip in batches.
+  Sonic 2 does the same for competition, special stage results and Hill Top's
+  scrolling scenery. This cuts hundreds of small uploads when a level starts.
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
-  a frame while the thread finishes its sound.
+  a frame while the thread finishes its sound. This now includes **Sonic CD** disc music
+  and sound effects. Videos still play their sound on the game thread.
 - With **Sonic 3 & Knuckles moves** in Sonic 2, Sonic, Tails and Knuckles stand properly on the Tornado
   at the end of Wing Fortress. They were showing pieces of a running pose. Borrowed characters also no longer flash
   a wrong pose when leaving Death Egg launchers, Flying Battery chains or Mushroom Hill swing bars,
   or as they stop in Sonic 1's ending.
+- In **Sonic CD**, when only the timer changes, the game now refreshes just
+  the clock digits. The other HUD tiles stay in place.
 - In **Sky Sanctuary**, your partners now roll up out of the arrival beam where you can see them.
   They stayed invisible until they landed.
 - The **window and Mac app icon** is now the current OpenGGF mark. The old round badge is gone.
@@ -35,9 +71,42 @@ under the matching area heading; see the
 - In **Boss Rush**, you can keep jumping on the way out of Hydrocity and still reach
   the next boss. A Bubble Shield could make the same stretch last forever in Marble
   Garden too. Thanks to MILES for reporting the endless floor in Hydrocity!
+- **Mod Manager** reuses the layout of long reports while you read or scroll through Notices.
+  The page still updates as new findings come in.
+- **Mod Manager** opens faster when it needs to put a large collection of mods in dependency order.
+
+## Setup
+
+- **The desktop file picker** lists large folders faster when you're looking for a game.
 
 ## Android
 
+- Android can now prepare more of the code for title screens, level starts,
+  Sonic 2's halfpipe and Sonic 3 & Knuckles bonus stages during installation.
+
+- Opening **Sonic 1** and starting Green Hill takes fewer graphics calls. The engine
+  sends groups of tiles together, including the scenery behind the title screen.
+- **Sonic 2** and **Sonic 3 & Knuckles** upload menu artwork in groups to reduce
+  pauses when opening a screen.
 - With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
   takes less work. The engine was checking which game supplied the drawing rules several times per ring.
   Thank you Ralsei peluche!
+- On larger screens, **Sonic 3 & Knuckles** bonus stages now draw the scenery at the
+  game's resolution before enlarging it, reducing the work for the graphics chip.
+- If you import a mod in **Discover** that isn't from the Marketplace, OpenGGF now says so. On Android
+  it explains that only Marketplace mods can be added. On a computer it tells you how to add your own.
+  A damaged Marketplace download still says it could not be verified.
+
+## Multiplayer
+
+- **Time Attack** no longer opens your imported ghost files when you browse, host or join a room.
+  Solo still picks up to seven matching ghosts to race alongside you.
+
+## Playback
+
+- **Recording playback** uses less memory to check for desyncs. Opening a long recording could run out of
+  memory before playback started, especially when both players changed inputs often.
+- When you go back while **Playback** is loading, it stops scanning traces and skips the remaining
+  recordings. It also allocates less memory when counting frames in long traces.
+- **BK2 movies** with Reset or Power columns now create fewer temporary objects when you load them or
+  count their frames.

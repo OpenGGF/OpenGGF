@@ -45,6 +45,7 @@ final class Sonic2SpecialStageTerrainPass {
     private int backdropPaletteLocation, backdropRowLocation, backdropViewportLocation;
     private int backdropLogicalWidthLocation, backdropH32Location;
     private final Object paletteOwner = new Object();
+    private final ScopedPaletteGraphicsAccess.Reader paletteReader;
     private final Palette[] sources = new Palette[4];
     private final PaletteView[] shadowSources = new PaletteView[4];
     private ScopedPaletteGraphicsAccess.Bank paletteBank;
@@ -61,6 +62,7 @@ final class Sonic2SpecialStageTerrainPass {
 
     Sonic2SpecialStageTerrainPass(GraphicsManager graphics) {
         this.graphics = Objects.requireNonNull(graphics, "graphics");
+        paletteReader = ScopedPaletteGraphicsAccess.reader(graphics, paletteOwner);
         terrain = new Sonic2SpecialStageRenderer(graphics);
         background = new SpecialStageBackgroundRenderer(graphics);
     }
@@ -327,7 +329,7 @@ final class Sonic2SpecialStageTerrainPass {
         private final int hScroll, vScroll, trackFrame;
         private final int[] trackTiles;
         private final boolean planeB, planeA;
-        private final int preparedBankBase = ScopedPaletteGraphicsAccess.base(paletteBank, graphics, paletteOwner);
+        private final int preparedBankBase = paletteReader.base(paletteBank);
         private final int preparedPaletteTexture = paletteTexture();
 
         BackdropCommand(byte[] mappings, Palette[] palettes, int hScroll, int vScroll,
@@ -376,8 +378,7 @@ final class Sonic2SpecialStageTerrainPass {
     }
 
     private void requirePaletteBank(int base) {
-        if (!ScopedPaletteGraphicsAccess.valid(paletteBank, graphics, paletteOwner)
-                || base != ScopedPaletteGraphicsAccess.base(paletteBank, graphics, paletteOwner))
+        if (base != paletteReader.base(paletteBank))
             throw new IllegalArgumentException("S2 backdrop requires this pass's current prepared shadow bank");
     }
 
@@ -395,7 +396,7 @@ final class Sonic2SpecialStageTerrainPass {
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, preparedTexture);
         glBindSampler(0, 0);
-        if (!ScopedPaletteGraphicsAccess.rowsResident(paletteBank, graphics, paletteOwner, preparedTexture))
+        if (!paletteReader.rowsResident(paletteBank, preparedTexture))
             throw new IllegalStateException("S2 backdrop shadow bank is outside its allocated palette rows");
         int[] physical = new int[4];
         glGetIntegerv(GL_VIEWPORT, physical);
