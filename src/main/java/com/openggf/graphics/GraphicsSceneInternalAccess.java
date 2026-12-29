@@ -18,6 +18,16 @@ public final class GraphicsSceneInternalAccess {
         graphics.nativeSpriteScratch().withOwnedStencil(target, draw);
     }
 
+    public interface PatternRun extends AutoCloseable {
+        @Override void close();
+    }
+
+    /** One ordered run of tiles with fixed render state. Keep shader, clip and mask
+     * commands outside the run. Existing batches stay owned by their caller. */
+    public static PatternRun orderedPatterns(GraphicsManager graphics) {
+        return graphics.beginEffectPatterns() ? graphics::flushPatternBatch : () -> { };
+    }
+
     public static void flushHostScene(GraphicsManager graphics) {
         graphics.flushHostScene();
     }
