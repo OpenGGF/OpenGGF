@@ -133,6 +133,8 @@ under the matching area heading; see the
   the report is ready. Thanks to Ralsei peluche for the tablet reports!
 
 ## Modding and tools
+  They now also separate time spent waiting for the screen from time spent
+  waiting for the next update. That helps us find why slower tablets stutter.
 
 - **Trace loading** parses level rows directly from the CSV line. This cuts
   temporary allocations during replay, especially on long recordings.

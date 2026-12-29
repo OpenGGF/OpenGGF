@@ -3580,7 +3580,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				reshape(windowWidth, windowHeight);
 			}
 			// Work, capture backpressure and swap time count against this absolute deadline.
-			waitForFrameDeadline(liveFrames.iterate().wakeAtNanos());
+			long deadline = liveFrames.iterate().wakeAtNanos();
+			var report = PerformanceReport.active();
+			long waitStart = report == null ? 0 : System.nanoTime();
+			waitForFrameDeadline(deadline);
+			if (report != null) report.waited(System.nanoTime() - waitStart);
 			if (diagnostics != null) reportIteration(diagnostics, (int) Math.round(frameRate));
 		}
 		if (schedulingRegistry != null) schedulingRegistry.deregisterPostRestoreCallback("live-scheduling");
@@ -3647,7 +3651,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public boolean tick(boolean interpolationActive) {
 				var report = PerformanceReport.active();
 				if (report != null) updateReportScene(report, endpoints);
-				long cpu = report == null ? 0 : report.cpu();
+				long cpu = report == null ? 0 : report.beginUpdate();
 				long start = diagnostics == null ? 0 : System.nanoTime();
 				boolean ok = runFrameWithFaultBoundary(() -> {
 					suspension.betweenFrames(suspensionEffects);

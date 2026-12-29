@@ -46,6 +46,8 @@ public final class PerformanceReport extends FrameDiagnostics {
     private final AtomicLong worker = new AtomicLong();
     private long previousSwap, duration, update, draw, audio, hostAudio, swapStart;
     private long previousCpu, engineCpu, nextCoreSample, swapWallStart;
+    private long wait, totalWait, totalSwapWall, totalSwapOffCpu;
+    private long updateStart, drawStart, updateWall;
     private boolean cpuUnavailable;
     private boolean detail, overlay;
     private long texture, buffer, submit, overlays;
@@ -107,6 +109,7 @@ public final class PerformanceReport extends FrameDiagnostics {
         if (playing == measuring) return;
         measuring = playing;
         previousSwap = 0;
+        wait = updateWall = 0;
         batchSize = 0;
         detail = overlay = false;
         texture = buffer = submit = overlays = 0;
@@ -135,8 +138,20 @@ public final class PerformanceReport extends FrameDiagnostics {
 
     public void workerSound(long elapsed) { worker.addAndGet(elapsed); }
 
+    /** Several polls or services can contribute to a single picture. */
+    public void waited(long nanos) {
+        if (measuring) wait += nanos;
+    }
+
+    public long beginUpdate() {
+        if (!measuring) return 0;
+        updateStart = System.nanoTime();
+        return device.cpuNanos();
+    }
+
     public void updated(long start) {
         if (!measuring) return;
+        updateWall += System.nanoTime() - updateStart;
         long cost = Math.max(0, device.cpuNanos() - start - hostAudio);
         update += cost;
         totalUpdate += cost;
@@ -149,6 +164,7 @@ public final class PerformanceReport extends FrameDiagnostics {
         if (!measuring) return 0;
         device.collectGpu(this);
         device.beginGpu();
+        drawStart = System.nanoTime();
         // Sample sparsely and walk through common two/four/eight-picture animation cycles.
         detail = pictures % DETAIL_INTERVAL == 0;
         return device.cpuNanos();
@@ -197,6 +213,7 @@ public final class PerformanceReport extends FrameDiagnostics {
     public void drawn(long start) {
         if (!measuring) return;
         draw += device.cpuNanos() - start;
+        sample(Phase.DRAW_WALL, System.nanoTime() - drawStart);
         detail = overlay = false;
         device.endGpu();
     }
@@ -211,7 +228,18 @@ public final class PerformanceReport extends FrameDiagnostics {
         if (!measuring) return;
         long cpuNow = device.cpuNanos();
         long now = System.nanoTime();
-        sample(Phase.SWAP_WALL, now - swapWallStart);
+        long wall = now - swapWallStart;
+        sample(Phase.SWAP_WALL, wall);
+        totalSwapWall += wall;
+        if (swapStart >= 0 && cpuNow >= swapStart) {
+            long offCpu = Math.max(0, wall - (cpuNow - swapStart));
+            sample(Phase.SWAP_OFF_CPU, offCpu);
+            totalSwapOffCpu += offCpu;
+        }
+        sample(Phase.ENGINE_WAIT, wait);
+        sample(Phase.UPDATE_WALL, updateWall);
+        totalWait += wait;
+        wait = updateWall = 0;
         swappedAt(skippedTotal, cpuNow - swapStart, now, cpuNow);
     }
 
@@ -302,9 +330,16 @@ public final class PerformanceReport extends FrameDiagnostics {
         text.append("Engine thread CPU as a share of play time (one core) ")
                 .append(cpuUnavailable || duration == 0 ? "unavailable"
                         : String.format(Locale.ROOT, "%.1f%%", 100.0 * engineCpu / duration)).append('\n');
+        if (sampleCount(Phase.SWAP_WALL) > 0) {
+            text.append("Mean us ENGINE_WAIT / SWAP_WALL / SWAP_OFF_CPU ")
+                    .append(totalWait / sampleCount(Phase.ENGINE_WAIT) / 1000).append(" / ")
+                    .append(totalSwapWall / sampleCount(Phase.SWAP_WALL) / 1000).append(" / ")
+                    .append(sampleCount(Phase.SWAP_OFF_CPU) == 0 ? "unavailable"
+                            : Long.toString(totalSwapOffCpu / sampleCount(Phase.SWAP_OFF_CPU) / 1000)).append('\n');
+        }
         text.append("Per picture p50 / p95 in microseconds, rounded up to 100 us\n");
         for (Phase phase : new Phase[]{Phase.UPDATE, Phase.DRAW, Phase.SWAP, Phase.AUDIO, Phase.CPU, Phase.GPU, Phase.SWAP_GAP,
-                Phase.SWAP_WALL, Phase.CPU_ONE_UPDATE,
+                Phase.SWAP_WALL, Phase.CPU_ONE_UPDATE, Phase.SWAP_OFF_CPU, Phase.ENGINE_WAIT, Phase.UPDATE_WALL, Phase.DRAW_WALL,
                 Phase.DRAW_TEXTURE, Phase.DRAW_BUFFER, Phase.DRAW_SUBMIT, Phase.DRAW_OVERLAY, Phase.DRAW_OTHER}) {
             text.append(phase).append("  ");
             if (sampleCount(phase) == 0) text.append("unavailable");
@@ -314,6 +349,7 @@ public final class PerformanceReport extends FrameDiagnostics {
         }
         return text.append("CPU sums timed engine work. The share includes work between phases. AUDIO includes both threads.\n")
                 .append("SWAP_WALL includes waiting in swap. CPU_ONE_UPDATE covers single-update pictures.\n")
+                .append("ENGINE_WAIT includes deadline sleep, spin and polling. SWAP_OFF_CPU can include descheduling.\n")
                 .append("DRAW split samples every 11th picture. OVERLAY includes touch and its GL calls.\n")
                 .append("SUBMIT covers draws, clears and targets. OTHER includes state changes and uniforms.\n")
                 .append(details).append('\n').toString();
