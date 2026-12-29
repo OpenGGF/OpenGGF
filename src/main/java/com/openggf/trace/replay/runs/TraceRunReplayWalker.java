@@ -623,7 +623,8 @@ public final class TraceRunReplayWalker {
      *   <li>{@link #POSITIONAL_RESTORE} — {@code starpost_special} (S2): compare
      *       restored {@code Saved_x/y} to the sprite centre; + rings + emeralds.</li>
      *   <li>{@link #CHECKPOINT_RESTORE} — {@code starpost_bonus} (S3K bonus):
-     *       compare {@code last_star_post_hit} to the restored checkpoint index;
+     *       compare the return segment's {@code last_star_post_hit}, when recorded,
+     *       to the restored checkpoint index;
      *       + rings + emeralds.</li>
      *   <li>{@link #NEXT_ACT} — {@code giant_ring} with no {@code saved_x_pos}
      *       (S1 SS return): NO positional assertion; assert act/zone advance;
