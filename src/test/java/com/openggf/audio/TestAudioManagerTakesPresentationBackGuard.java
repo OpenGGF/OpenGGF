@@ -31,6 +31,7 @@ class TestAudioManagerTakesPresentationBackGuard {
 
     /** Methods that must not wait, each with the reason it is safe. */
     private static final Map<String, String> MAY_SKIP = Map.of(
+            "forwardPresentationInProgress", "checks only the handover, which lends forward frames exclusively",
             "isSpeakerRateRegulated", "asked on every scheduler pass; answers from the last host-side reading",
             "servicePresentationDevice", "polled while the host idles; the lent work services the device itself",
             "update", "closes the outer frame that lent the presentation");

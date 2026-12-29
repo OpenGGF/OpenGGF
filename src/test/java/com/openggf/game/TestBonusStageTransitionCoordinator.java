@@ -24,7 +24,7 @@ class TestBonusStageTransitionCoordinator {
             new BonusStageTransitionCoordinator();
 
     @Test
-    void captureEntryUsesActiveStarPostStateAndRomZeroCheckpointIndex() {
+    void captureEntryKeepsTheSavedPostAndItsActivationMark() {
         LevelManager level = mock(LevelManager.class);
         LevelState levelState = mock(LevelState.class);
         RespawnState checkpoint = mock(RespawnState.class);
@@ -45,6 +45,7 @@ class TestBonusStageTransitionCoordinator {
         when(checkpoint.isActive()).thenReturn(true);
         when(checkpoint.getSavedX()).thenReturn(0x4567);
         when(checkpoint.getSavedY()).thenReturn(0x678);
+        when(checkpoint.getLastCheckpointIndex()).thenReturn(7);
         when(checkpoint.getStarPostActivationMark()).thenReturn(9);
         when(playable.getCentreX()).thenReturn((short) 0x1111);
         when(playable.getCentreY()).thenReturn((short) 0x2222);
@@ -64,7 +65,7 @@ class TestBonusStageTransitionCoordinator {
         assertEquals(0x0301, state.savedZoneAndAct());
         assertEquals(0x0300, state.savedApparentZoneAndAct());
         assertEquals(47, state.savedRingCount());
-        assertEquals(0, state.savedLastStarPostHit());
+        assertEquals(7, state.savedLastStarPostHit());
         assertEquals(0x20, state.savedStatusSecondary());
         assertEquals(6, state.dynamicResizeRoutineFg());
         assertEquals(10, state.dynamicResizeRoutineBg());

@@ -249,11 +249,16 @@ public final class HeroesModeRuntime {
         // Heroes uses one second, unlike SonicKnux_SuperHyper (sonic3k.asm:23615-23629),
         // whose shipped FixBugs=0 branch includes zero and takes 61 ticks.
         int sharedDrainCounter = SuperStateInternalAccess.getTeamRingDrainCounter(owner.getSuperStateController());
-        if (owner.getRingCount() > 0 && --sharedDrainCounter <= 0) {
+        // A scripted return can skip the partner's native control pass. Observe
+        // the same timer stop here before a still-powered body can restart the
+        // others' transformations, even if no member ran physics.
+        var level = owner.currentLevelState();
+        boolean timerStopped = level != null && level.isTimerPaused();
+        if (!timerStopped && owner.getRingCount() > 0 && --sharedDrainCounter <= 0) {
             owner.addRings(-1);
             sharedDrainCounter = 60;
         }
-        if (owner.getRingCount() <= 0) {
+        if (timerStopped || owner.getRingCount() <= 0) {
             for (AbstractPlayableSprite member : team) {
                 SuperStateInternalAccess.revertWithTeam(member.getSuperStateController());
                 if (member.isSuperSonic() && !inSuperForm(member)) member.setSuperSonic(false);
