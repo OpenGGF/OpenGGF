@@ -512,7 +512,8 @@ public final class Sonic3kPlcLoader {
             if (start < end) tiles.set(start, end);
         }
         for (int start = tiles.nextSetBit(0); start >= 0; ) {
-            int end = tiles.nextClearBit(start);
+            int end = start + 1;
+            while (end < length && tiles.get(end)) end++;
             renderer.updatePatternRange(gfx, start, end - start);
             start = tiles.nextSetBit(end);
         }
