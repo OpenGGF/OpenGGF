@@ -20,6 +20,8 @@ under the matching area heading; see the
 - **Knuckles in Sonic 1:** red badniks stay red instead of turning pink. Thank you Wafi!
 - **Tails and Knuckles** get their own faces on the signpost and their names on the results screen in
   Sonic 1 and Sonic CD. Sonic 1 also names whoever collected all six Chaos Emeralds. Thank you Wafi!
+- **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
+  a frame while the thread finishes its sound.
 
 ## Mods
 
