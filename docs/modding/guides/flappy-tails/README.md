@@ -35,7 +35,7 @@ py -3 tools/build_project.py examples/flappy-tails
 
 [Run the optional tests](09-tests-and-promo.md) when you start changing the rules.
 
-The step-by-step **part 2 to 5 checkpoints** (`examples/flappy-tails/tutorial/`), the native sample in Path A, and the video capture tool in part 9 live in an **OpenGGF source checkout** (see [Build from source](../../../guide/playing/getting-started.md#option-b-build-from-source)). They also use Maven to compile the engine once. From the repository root, you can play the finished game or any checkpoint directly.
+The step-by-step **part 2 to 5 checkpoints** (`examples/flappy-tails/tutorial/`), the native sample in Path A, and the video capture tool in part 9 live in an **OpenGGF source checkout** (see [Build from source](../../../guide/playing/getting-started.md#build-from-source)). They also use Maven to compile the engine once. From the repository root, you can play the finished game or any checkpoint directly.
 
 ```bash
 ./launch-flappy-tails.sh
