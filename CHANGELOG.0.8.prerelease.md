@@ -50,6 +50,8 @@ under the matching area heading; see the
 - With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
   takes less work. The engine was checking which game supplied the drawing rules several times per ring.
   Thank you Ralsei peluche!
+- On larger screens, **Sonic 3 & Knuckles** bonus stages now draw the scenery at the
+  game's resolution before enlarging it, reducing the work for the graphics chip.
 
 ## Multiplayer
 
