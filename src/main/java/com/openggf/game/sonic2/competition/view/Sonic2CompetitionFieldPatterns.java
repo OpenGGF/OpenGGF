@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.competition.view;
 
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.level.Pattern;
 import java.util.BitSet;
 
@@ -48,8 +49,14 @@ public final class Sonic2CompetitionFieldPatterns implements com.openggf.level.a
     }
     public void flush(GraphicsManager graphics) {
         refresh();
-        for (int id = dirty.nextSetBit(0); id >= 0; id = dirty.nextSetBit(id + 1))
-            graphics.cachePatternTexture(patterns[id], id);
+        if (dirty.isEmpty()) return;
+        boolean batch = PatternAtlasInternalAccess.beginEmbeddedBatch(graphics);
+        try {
+            for (int id = dirty.nextSetBit(0); id >= 0; id = dirty.nextSetBit(id + 1))
+                graphics.cachePatternTexture(patterns[id], id);
+        } finally {
+            if (batch) graphics.endPatternAtlasBatch();
+        }
         dirty.clear();
     }
 }

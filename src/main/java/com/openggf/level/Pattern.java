@@ -28,6 +28,7 @@ public class Pattern {
     private final byte[] pixels;
     private long w0, w1, w2, w3;
     private boolean packedValid;
+    private Object pixelVersion;
     private Watch pixelWatch;
     private Watch[] overlappingWatches;
 
@@ -54,7 +55,16 @@ public class Pattern {
         overlappingWatches[overlappingWatches.length - 1] = watch;
     }
 
+    // A sprite sheet can submit this image to more than one atlas slot.
+    // One token per observed image, shared by every slot, with no link back
+    // to the tile, atlas or level. Changing pixels retires it like packedValid.
+    Object pixelVersion() {
+        if (pixelVersion == null) pixelVersion = new Object();
+        return pixelVersion;
+    }
+
     private void invalidatePixels() {
+        pixelVersion = null;
         packedValid = false;
         if (pixelWatch == null) return;
         pixelWatch.invalidate();

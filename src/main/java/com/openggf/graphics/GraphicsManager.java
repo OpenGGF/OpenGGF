@@ -937,12 +937,17 @@ public class GraphicsManager {
 	 */
 	public void reuploadDirtyPatterns(java.util.BitSet dirtyIndices,
 									  com.openggf.level.Level level) {
-		if (headlessMode || !glInitialized) return;
-		for (int i = dirtyIndices.nextSetBit(0); i >= 0;
-			 i = dirtyIndices.nextSetBit(i + 1)) {
-			if (i < level.getPatternCount()) {
-				updatePatternTexture(level.getPattern(i), i);
+		if (headlessMode || !glInitialized || dirtyIndices.isEmpty()) return;
+		boolean batch = PatternAtlasInternalAccess.beginEmbeddedBatch(this);
+		try {
+			for (int i = dirtyIndices.nextSetBit(0); i >= 0;
+				 i = dirtyIndices.nextSetBit(i + 1)) {
+				if (i < level.getPatternCount()) {
+					updatePatternTexture(level.getPattern(i), i);
+				}
 			}
+		} finally {
+			if (batch) endPatternAtlasBatch();
 		}
 	}
 

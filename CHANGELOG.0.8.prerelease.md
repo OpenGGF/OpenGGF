@@ -36,13 +36,17 @@ under the matching area heading; see the
   now draw groups of tiles together. This cuts hundreds of draw calls from busy pictures.
 
 - In **Sonic 3 & Knuckles**, animated scenery in Angel Island, Flying Battery and
-  Sandopolis takes less CPU time. The engine skips gaps between groups of sprite
-  tiles and sends less data to the graphics card when the scenery changes.
+  Sandopolis takes less CPU time, including with mods like MICA and TALON enabled.
+  The engine recognises unchanged sprite tiles without comparing every pixel again.
 
 - **Sonic CD** spends less time drawing groups of rings on Android. Rings
   in a group share access to their renderer while the manager stays the same.
+- On **Android**, Sonic CD now sends level art to the graphics chip in batches.
+  Sonic 2 does the same for competition, special stage results and Hill Top's
+  scrolling scenery. This cuts hundreds of small uploads when a level starts.
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
-  a frame while the thread finishes its sound.
+  a frame while the thread finishes its sound. This now includes **Sonic CD** disc music
+  and sound effects. Videos still play their sound on the game thread.
 - With **Sonic 3 & Knuckles moves** in Sonic 2, Sonic, Tails and Knuckles stand properly on the Tornado
   at the end of Wing Fortress. They were showing pieces of a running pose. Borrowed characters also no longer flash
   a wrong pose when leaving Death Egg launchers, Flying Battery chains or Mushroom Hill swing bars,
@@ -69,6 +73,9 @@ under the matching area heading; see the
   The page still updates as new findings come in.
 
 ## Android
+
+- Android can now prepare more of the code for title screens, level starts,
+  Sonic 2's halfpipe and Sonic 3 & Knuckles bonus stages during installation.
 
 - Opening **Sonic 1** and starting Green Hill takes fewer graphics calls. The engine
   sends groups of tiles together, including the scenery behind the title screen.

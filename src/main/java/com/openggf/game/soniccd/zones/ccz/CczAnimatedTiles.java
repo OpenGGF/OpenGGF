@@ -8,6 +8,7 @@ import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.ccz.CczAnimationTimer;
 import com.openggf.game.soniccd.objects.common.CdGlobalAnimations;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
 import com.openggf.level.animation.AnimatedPatternManager;
@@ -126,14 +127,19 @@ final class CczAnimatedTiles implements AnimatedPatternManager, StageRingAnimati
     private void publishFrame() {
         GraphicsManager graphics = GameServices.graphics();
         boolean textures = graphics.isGlInitialized();
-        for (Window window : windows[frame]) {
-            for (int t = 0; t < window.tiles().length; t++) {
-                int index = window.firstTile() + t;
-                if (index >= level.getPatternCount()) continue;
-                Pattern dest = level.getPattern(index);
-                dest.copyFrom(window.tiles()[t]);
-                if (textures) graphics.updatePatternTexture(dest, index);
+        boolean batch = textures && PatternAtlasInternalAccess.beginEmbeddedBatch(graphics);
+        try {
+            for (Window window : windows[frame]) {
+                for (int t = 0; t < window.tiles().length; t++) {
+                    int index = window.firstTile() + t;
+                    if (index >= level.getPatternCount()) continue;
+                    Pattern dest = level.getPattern(index);
+                    dest.copyFrom(window.tiles()[t]);
+                    if (textures) graphics.updatePatternTexture(dest, index);
+                }
             }
+        } finally {
+            if (batch) graphics.endPatternAtlasBatch();
         }
     }
 }
