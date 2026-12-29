@@ -19,6 +19,11 @@ under the matching area heading; see the
 - **Tails and Knuckles** get their own faces on the signpost and their names on the results screen in
   Sonic 1 and Sonic CD. Sonic 1 also names whoever collected all six Chaos Emeralds. Thank you Wafi!
 
+## Editor
+
+- **Route paths** take less memory to draw on long replays. The editor skips stretches outside
+  the level view and draws the rest in small batches, even when the whole route fits on screen.
+
 ## Mods
 
 - **Boss Rush** no longer stops with an error when Super Sonic beats a Sonic 2 boss and runs on to the next one.
