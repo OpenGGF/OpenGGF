@@ -6,6 +6,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Casino Night boss:** Eggman's claws open for the wide zap and close for the small spark when he drops at you,
+  and they open and close around the electric ball he releases, as in the original. When you beat him, each claw
+  drops off the ship instead of leaving a copy behind. Thank you MILES!
+
 ## Mods
 
 ## Android
