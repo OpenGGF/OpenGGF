@@ -20,6 +20,8 @@ under the matching area heading; see the
   sends much less data to the graphics card. The engine skips tiles that already
   have the right pixels when it refreshes a whole sheet.
 
+- **Sonic CD** spends less time drawing groups of rings on Android. Rings
+  in a group share access to their renderer while the manager stays the same.
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound.
 - With **Sonic 3 & Knuckles moves** in Sonic 2, Sonic, Tails and Knuckles stand properly on the Tornado
