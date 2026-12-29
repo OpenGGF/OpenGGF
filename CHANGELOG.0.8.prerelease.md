@@ -4,6 +4,11 @@ Unreleased. Changes on `develop` since [0.8.20261229.1](CHANGELOG.0.8.md). Add e
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
+## Multiplayer
+
+- **Time Attack** no longer opens your imported ghost files when you browse, host or join a room.
+  Solo still picks up to seven matching ghosts to race alongside you.
+
 ## Gameplay and presentation
 
 - With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
