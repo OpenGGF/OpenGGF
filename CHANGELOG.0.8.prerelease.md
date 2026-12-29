@@ -51,6 +51,12 @@ under the matching area heading; see the
   takes less work. The engine was checking which game supplied the drawing rules several times per ring.
   Thank you Ralsei peluche!
 
+## Performance tests
+
+- The [headless benchmark](docs/architecture/validation/2026-12-29-ios-headless-benchmark.md)
+  checks that the JVM and a native library agree on each frame of three opening
+  acts. It measures startup, memory and frame times on Linux as part of the iPhone investigation.
+
 ## Multiplayer
 
 - **Time Attack** no longer opens your imported ghost files when you browse, host or join a room.

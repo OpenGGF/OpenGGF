@@ -92,6 +92,7 @@ tools/*
 !tools/i18n/
 /tools/i18n/__pycache__/
 !tools/native-image/
+!tools/ios/
 !tools/project_atlas/
 !tools/performance/
 !tools/media/
