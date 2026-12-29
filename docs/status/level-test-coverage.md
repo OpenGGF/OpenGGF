@@ -151,6 +151,9 @@ The [Launch Base laser and tunnel checks](../architecture/validation/levels/s3k-
 cover contact and spray lifetime after rewind in Act 2 and compare
 the [Act 1 smoke](../architecture/validation/levels/s3k-lbz-act1.md#tunnel-exhaust-after-rewind)
 with uninterrupted play.
+The Launch Base [Act 1](../architecture/validation/levels/s3k-lbz-act1.md#releasing-live-rewind)
+and [Act 2](../architecture/validation/levels/s3k-lbz-act2.md#releasing-live-rewind)
+checks compare the whole rewind registry on release and after replaying the same input.
 
 The [combined routes](../architecture/designs/2026-12-12-boss-rush-cartridges.md#selecting-games-and-finishing-a-combined-run)
 run all 49 Sonic fights and 41 Tails fights from setup through the

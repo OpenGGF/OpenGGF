@@ -3,6 +3,7 @@ package openggf.timeattack;
 import com.openggf.game.arena.MonitorRule;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mockito;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -105,7 +106,33 @@ class TestTimeAttackMenuState {
         assertEquals(1, request.zone());
         assertEquals(0, request.act());
         assertEquals("knuckles", request.character());
+        assertTrue(request.extraGhosts().isEmpty());
         assertNull(state.consumeLaunchRequest(), "launch request should be consumed once");
+    }
+
+    @Test
+    void multiplayerGoSkipsImportsAndSwitchingBackToSoloRacesThem(@TempDir Path root) throws Exception {
+        Path matching = root.resolve("s3k/import/racer.ggfghost");
+        writeImport(matching, 0, 0);
+        GhostStore store = Mockito.spy(new GhostStore(root));
+        var state = new TimeAttackMenuState(List.of("s3k"), "s3k", store);
+        focus(state, TimeAttackMenuState.Row.MODE);
+        for (var mode : List.of(TimeAttackMenuState.Mode.HOST_LAN, TimeAttackMenuState.Mode.JOIN_LAN,
+                TimeAttackMenuState.Mode.BROWSE)) {
+            state.adjust(1);
+            assertEquals(mode, state.mode());
+            assertEquals(1, state.importCount());
+            Mockito.clearInvocations(store); // Changing mode refreshes the summary before GO.
+            state.pressGo();
+            Mockito.verifyNoInteractions(store);
+            assertEquals(new TimeAttackLaunchRequest("s3k", 0, 0, "sonic", List.of()), state.consumeLaunchRequest());
+            assertNull(state.consumeLaunchRequest());
+        }
+
+        state.adjust(1);
+        assertEquals(TimeAttackMenuState.Mode.SOLO, state.mode());
+        state.pressGo();
+        assertEquals(List.of(matching), state.consumeLaunchRequest().extraGhosts());
     }
 
     @Test
@@ -114,17 +141,23 @@ class TestTimeAttackMenuState {
         for (int index = 0; index < TimeAttackMenuState.MAX_GHOSTS_RACED; index++) {
             writeImport(imports.resolve("a-other-" + index + ".ggfghost"), 1, 0);
         }
-        Path matching = imports.resolve("z-selected.ggfghost");
-        writeImport(matching, 0, 0);
+        Files.writeString(imports.resolve("b-invalid.ggfghost"), "invalid");
+        List<Path> matching = new ArrayList<>();
+        for (int index = 7; index >= 0; index--) {
+            Path path = imports.resolve("z-selected-" + index + ".ggfghost");
+            writeImport(path, 0, 0);
+            matching.addFirst(path);
+        }
         TimeAttackMenuState state = new TimeAttackMenuState(List.of("s3k"), "s3k", new GhostStore(root));
 
         state.pressGo();
         var request = state.consumeLaunchRequest();
+        assertEquals(matching.subList(0, 7), request.extraGhosts());
         TimeAttackRuntime runtime = new TimeAttackRuntime(new GhostStore(root), root.resolve("identity"), () -> false);
         runtime.armForLaunch(request);
         runtime.onLevelReady(new com.openggf.mods.run.RunLevelStart(runtime.runSpec(), "fp", false, 0, 0, false));
 
-        assertEquals(1, runtime.activeGhostsForTest().size(), "the selected act's valid ghost must be raced");
+        assertEquals(7, runtime.activeGhostsForTest().size());
     }
 
     private static void writeImport(Path path, int zone, int act) throws Exception {

@@ -29,6 +29,11 @@ public class TestPatternAtlasDirtyUploads {
         record Upload(int x, int y, int width, int height, int srcStride, byte[] pixels) {}
 
         final List<Upload> uploads = new ArrayList<>();
+        boolean embedded;
+
+        @Override
+        public boolean embedded() { return embedded; }
+
         int begins;
         int ends;
         int boundTexture;
@@ -164,6 +169,46 @@ public class TestPatternAtlasDirtyUploads {
     }
 
     @Test
+    void embeddedBatchesTradeExtraTexelsAgainstCallsWithoutOverwritingTheGaps() {
+        Fixture f = newFixture(512, 1025);
+        f.sink().embedded = true;
+        f.atlas().init();
+        // Seed an unchanged tile between the uploads. A widened span must
+        // copy its previous contents from the page, even across rows.
+        f.writePattern(2);
+        f.sink().reset();
+        for (int last : new int[] { 1023, 127 }) {
+            f.atlas().beginBatch();
+            f.writePattern(last);
+            f.writePattern(0);
+            f.writePattern(5);
+            f.atlas().endBatch();
+            if (last == 1023) {
+                assertEquals(2, f.sink().uploads.size(), "bridge one gap but skip 14 empty rows");
+                assertEquals(7 * TILE_BYTES, f.sink().bytesUploaded);
+            } else {
+                assertEquals(1, f.sink().uploads.size(), "combine the two nearby rows");
+                assertEquals(512 * 16, f.sink().bytesUploaded);
+            }
+            assertFrameUploadsMatchExpected(f, 0);
+            f.sink().reset();
+        }
+    }
+
+    @Test
+    void embeddedSparseRunsStaySeparateAcrossALargeEmptyRectangle() {
+        Fixture f = newFixture(512, 1025);
+        f.sink().embedded = true;
+        f.atlas().beginBatch();
+        f.writePattern(63);
+        f.writePattern(1024);
+        f.atlas().endBatch();
+        assertEquals(2, f.sink().uploads.size());
+        assertEquals(2 * TILE_BYTES, f.sink().bytesUploaded);
+        assertFrameUploadsMatchExpected(f, 0);
+    }
+
+    @Test
     public void scatteredTilesUploadIndividuallyUnderOneBind() {
         Fixture f = newFixture(1024, 60);
         int[] dirty = {0, 25, 59}; // non-contiguous slots in the page
@@ -212,6 +257,63 @@ public class TestPatternAtlasDirtyUploads {
         assertEquals(0, f.sink().uploads.size());
         assertEquals(0, f.sink().begins);
         assertEquals(0L, f.sink().bytesUploaded);
+    }
+
+    @Test
+    void refreshingAWholeSheetBoundsTheRectangleByChangedPixels() {
+        int count = PatternAtlas.DIRTY_SLOT_TRACK_LIMIT + 1;
+        Fixture f = newFixture(256, count);
+        var atlas = f.atlas();
+        atlas.init();
+        var pattern = new Pattern();
+        atlas.beginBatch();
+        for (int i = 0; i < count; i++) atlas.cachePattern(pattern, i);
+        atlas.endBatch();
+        assertTrue(f.sink().bytesUploaded >= count * TILE_BYTES, "first writes must initialise blank slots");
+
+        f.sink().reset();
+        atlas.beginBatch();
+        for (int i = 0; i < count; i++) atlas.updatePattern(pattern, i);
+        atlas.endBatch();
+        assertEquals(0, f.sink().begins, "identical sheets need no upload");
+
+        atlas.beginBatch();
+        for (int i = 0; i < count; i++) {
+            pattern.setPixel(7, 7, (byte) (i == count - 1 ? 0x10 : 0));
+            atlas.updatePattern(pattern, i);
+        }
+        atlas.endBatch();
+        assertEquals(TILE_BYTES, f.sink().bytesUploaded);
+        assertEquals(0x10, f.sink().uploads.getFirst().pixels()[63], "a high nibble is a real change");
+
+        f.sink().reset();
+        atlas.beginBatch();
+        atlas.markPageFullyDirty(0);
+        atlas.updatePattern(new Pattern(), 0);
+        atlas.endBatch();
+        assertEquals(256 * 256, f.sink().bytesUploaded, "equal art cannot cancel a texture rebuild");
+    }
+
+    @Test
+    void wholeSheetRefreshLimitsSparseTransfersAndFallsBackOnTheFourthRow() {
+        Fixture f = newFixture(512, 1025);
+        var atlas = f.atlas();
+        atlas.init();
+        var pattern = new Pattern();
+        for (int pass = 0; pass < 3; pass++) {
+            f.sink().reset();
+            atlas.beginBatch();
+            for (int i = 0; i < f.entries().length; i++) {
+                boolean edited = i == 0 || i == 511 || i == 1024 || (pass == 2 && i == 256);
+                pattern.setPixel(0, 0, (byte) (edited ? pass : 0));
+                atlas.updatePattern(pattern, i);
+                writeExpected(f.expectedPage(), f.pageWidth(), f.entries()[i], pattern);
+            }
+            atlas.endBatch();
+            assertEquals(pass == 1 ? 3 : 1, f.sink().uploads.size());
+            assertEquals(pass == 1 ? 3 * TILE_BYTES : 512 * 136, f.sink().bytesUploaded);
+            assertFrameUploadsMatchExpected(f, 0);
+        }
     }
 
     @Test
