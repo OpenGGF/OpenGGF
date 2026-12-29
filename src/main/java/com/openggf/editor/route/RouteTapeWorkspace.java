@@ -5,6 +5,8 @@ import com.openggf.game.MenuTextEditor;
 import com.openggf.editor.project.EditorProjectMenu;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.i18n.UiMessages;
+import com.openggf.route.ContentHash;
+import com.openggf.route.GoalProgram;
 import com.openggf.route.Inlet;
 import com.openggf.route.InputTape;
 import com.openggf.route.LaunchContract;
@@ -169,14 +171,16 @@ public final class RouteTapeWorkspace {
     private final Host host;
     private final EditorProjectMenu menu = new EditorProjectMenu();
     /** Rows and goals change together under undo: a plan replaces both in one step. */
-    private record State(InputTape tape, com.openggf.route.GoalProgram goals, NativeFacts facts) { }
+    private record State(InputTape tape, GoalProgram goals, NativeFacts facts) { }
+    private record WorkingIdentity(LaunchContract launch, GoalProgram goals, InputTape tape, ContentHash hash) { }
+    private WorkingIdentity workingIdentity;
     private NativeFacts currentNativeFacts = NativeFacts.NONE;
     private NativeFacts jobFacts = NativeFacts.NONE;
     private NativeFacts resultFacts = NativeFacts.NONE;
 
     private final Deque<State> undo = new ArrayDeque<>();
     private final Deque<State> redo = new ArrayDeque<>();
-    private com.openggf.route.GoalProgram goals = com.openggf.route.GoalProgram.NONE;
+    private GoalProgram goals = GoalProgram.NONE;
     private PickedTarget picked;
     private List<RouteTapeJob.LiveObject> scanned = List.of();
     private Path stem;
@@ -289,8 +293,25 @@ public final class RouteTapeWorkspace {
     }
 
     public String workingContent() {
-        RouteArtifact working = working();
-        return working == null ? null : working.content().toString();
+        return loaded == null ? null : workingHash().toString();
+    }
+
+    /** Reuse {@link RouteArtifact#content()} only for the same immutable launch, goals and tape. */
+    private ContentHash workingHash() {
+        var cached = workingIdentity;
+        if (cached == null || cached.launch() != loaded.launch() || cached.goals() != goals || cached.tape() != tape) {
+            var route = working();
+            cached = new WorkingIdentity(route.launch(), route.checks(), route.tape(), route.content());
+            workingIdentity = cached;
+        }
+        return cached.hash();
+    }
+
+    private void setTapeAndGoals(InputTape nextTape, GoalProgram nextGoals) {
+        // Release discarded edits before the next status read. Anchor-only undo keeps the same inputs.
+        if (tape != nextTape || goals != nextGoals || loaded == null) workingIdentity = null;
+        tape = nextTape;
+        goals = nextGoals;
     }
 
     public RouteTapeJob.Update job() {
@@ -344,7 +365,8 @@ public final class RouteTapeWorkspace {
         if (scene != null) return Qualification.SCENE;
         if (loaded == null) return Qualification.EMPTY;
         RouteTapeJob.Update current = result();
-        boolean stamped = !unsaved && currentNativeFacts.equals(loaded.manifest().nativeFacts()) && working().engineQualified();
+        boolean stamped = !unsaved && currentNativeFacts.equals(loaded.manifest().nativeFacts())
+                && loaded.manifest().hasPassingEngineStamp(workingHash());
         if (current != null) {
             switch (current.phase()) {
                 case PASSED -> { return stamped ? Qualification.QUALIFIED : Qualification.PASSES_UNSAVED; }
@@ -387,7 +409,7 @@ public final class RouteTapeWorkspace {
 
     private Optional<QualificationStamp> engineStamp() {
         if (loaded == null) return Optional.empty();
-        var content = working().content();
+        var content = workingHash();
         return loaded.manifest().qualification().stream()
                 .filter(stamp -> stamp.scope() == ReplayScope.ENGINE && stamp.content().equals(content)).findFirst();
     }
@@ -426,7 +448,7 @@ public final class RouteTapeWorkspace {
     public List<String[]> nativeFacts() {
         if (loaded == null) return List.of();
         NativeFacts facts = currentNativeFacts;
-        var content = working().content();
+        var content = workingHash();
         var lines = new ArrayList<String[]>();
         if (!facts.exportBlocker().isBlank()) lines.add(fact(UiMessages.text("editor.route_tape.fact_provisional"), facts.exportBlocker()));
         lines.add(fact(UiMessages.text("editor.route_tape.fact_native_entry"), facts.entry()
@@ -442,7 +464,7 @@ public final class RouteTapeWorkspace {
                 ? UiMessages.text("editor.route_tape.native_lag_none")
                 : UiMessages.text("editor.route_tape.native_lag_value",
                         Map.of("count", String.valueOf(facts.lag().size()), "stale", String.valueOf(facts.lag().size() - matching)))));
-        boolean engineQualified = working().engineQualified();
+        boolean engineQualified = loaded.manifest().hasPassingEngineStamp(content);
         for (QualificationStamp stamp : loaded.manifest().qualification()) {
             if (stamp.scope() != ReplayScope.BIZHAWK) continue;
             String verdict = stamp.passed() ? UiMessages.text("editor.route_tape.native_passed")
@@ -467,7 +489,7 @@ public final class RouteTapeWorkspace {
      */
     public boolean needsNativeCheck() {
         if (loaded == null) return false;
-        var content = working().content();
+        var content = workingHash();
         var facts = currentNativeFacts;
         boolean observed = !facts.lag().isEmpty() || loaded.manifest().qualification().stream()
                 .anyMatch(stamp -> stamp.scope() == ReplayScope.BIZHAWK);
@@ -493,7 +515,7 @@ public final class RouteTapeWorkspace {
 
     public String evidenceSummary() {
         if (loaded == null) return UiMessages.text("editor.route_tape.bizhawk_none");
-        var content = working().content();
+        var content = workingHash();
         return loaded.manifest().qualification().stream()
                 .filter(q -> q.scope() == ReplayScope.BIZHAWK && q.content().equals(content))
                 .reduce((a,b) -> b).map(q -> UiMessages.text(q.passed() ? "editor.route_tape.bizhawk_passed" : "editor.route_tape.bizhawk_diverged"))
@@ -578,8 +600,7 @@ public final class RouteTapeWorkspace {
         if (!host.competitionAvailable()) throw new IllegalStateException(UiMessages.text("editor.route_tape.competition_unavailable"));
         var prefix = com.openggf.route.CompetitionRouteEntry.menuPrefix(entry);
         create(manifest, com.openggf.route.CompetitionRouteEntry.launch(), prefix.size());
-        tape = prefix;
-        goals = new com.openggf.route.GoalProgram(com.openggf.route.Guard.NONE, List.of(), prefix.size());
+        setTapeAndGoals(prefix, new GoalProgram(com.openggf.route.Guard.NONE, List.of(), prefix.size()));
         loaded = working();
         cursor = prefix.size() - 1;
     }
@@ -739,7 +760,7 @@ public final class RouteTapeWorkspace {
             markers.add(new RouteTapeTimeline.Marker(RouteTapeTimeline.MarkerKind.DIVERGED, diverged, diverged + 1));
         }
         if (loaded != null) {
-            var content = working().content();
+            var content = workingHash();
             for (QualificationStamp stamp : loaded.manifest().qualification()) {
                 int row = stamp.divergedRow().orElse(-1);
                 if (stamp.scope() == ReplayScope.BIZHAWK && stamp.content().equals(content) && row >= 0 && row < tape.size()) {
@@ -850,8 +871,7 @@ public final class RouteTapeWorkspace {
         unsaved = false;
         loaded = candidate;
         currentNativeFacts = candidate.manifest().nativeFacts();
-        tape = candidate.tape();
-        goals = candidate.checks();
+        setTapeAndGoals(candidate.tape(), candidate.checks());
         picked = null;
         scanned = List.of();
         undo.clear();
@@ -876,8 +896,7 @@ public final class RouteTapeWorkspace {
         currentNativeFacts = NativeFacts.NONE;
         stem = null;
         unsaved = false;
-        tape = rows.original();
-        goals = com.openggf.route.GoalProgram.NONE;
+        setTapeAndGoals(rows.original(), GoalProgram.NONE);
         undo.clear();
         redo.clear();
         result = null;
@@ -912,8 +931,8 @@ public final class RouteTapeWorkspace {
         Runnable back = () -> {
             scene = null;
             loaded = null;
-        currentNativeFacts = NativeFacts.NONE;
-            tape = InputTape.empty();
+            currentNativeFacts = NativeFacts.NONE;
+            setTapeAndGoals(InputTape.empty(), goals);
             deactivate();
             rows.back().run();
         };
@@ -959,8 +978,7 @@ public final class RouteTapeWorkspace {
         loaded = new RouteArtifact(new RouteManifest(launch, rowsTape.hash(), rowsTape.size(), fresh.checks(), true,
                 fresh.manifest().provenance(), List.of(), fresh.manifest().nativeFacts()), rowsTape);
         currentNativeFacts = fresh.manifest().nativeFacts();
-        tape = rowsTape;
-        goals = com.openggf.route.GoalProgram.NONE;
+        setTapeAndGoals(rowsTape, GoalProgram.NONE);
         picked = null;
         scanned = List.of();
         stem = stemOf(absolute);
@@ -1642,8 +1660,7 @@ public final class RouteTapeWorkspace {
         undo.push(new State(tape, goals, currentNativeFacts));
         while (undo.size() > UNDO_LIMIT) undo.removeLast();
         redo.clear();
-        tape = nextTape;
-        goals = nextGoals;
+        setTapeAndGoals(nextTape, nextGoals);
         cursor = Math.min(cursor, Math.max(0, tape.size() - 1));
         if (mark >= tape.size()) mark = -1;
     }
@@ -1669,8 +1686,7 @@ public final class RouteTapeWorkspace {
     }
 
     private void restore(State state) {
-        tape = state.tape();
-        goals = state.goals();
+        setTapeAndGoals(state.tape(), state.goals());
         currentNativeFacts = state.facts();
         cursor = Math.min(cursor, Math.max(0, tape.size() - 1));
         if (mark >= tape.size()) mark = -1;
