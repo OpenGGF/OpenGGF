@@ -682,9 +682,9 @@ public class GameLoop {
         return userPaused;
     }
 
-    /** @see OuterFramePresentation#modeFor */
+    /** @see OuterFramePresentation#modeForScheduling */
     public PresentationMode presentationModeForOuterFrame(boolean modalPicker, boolean frameStepRequested) {
-        return outerFramePresentation.modeFor(modalPicker, isPresentationPaused(), frameStepRequested);
+        return outerFramePresentation.modeForScheduling(modalPicker, isPresentationPaused(), frameStepRequested);
     }
 
     /** @see OuterFramePresentation#present */
