@@ -4,12 +4,40 @@ Unreleased. Changes on `develop` since [0.8.20261229.1](CHANGELOG.0.8.md). Add e
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
+## Editor
+
+- **Route paths** take less memory to draw on long replays. The editor skips stretches outside
+  the level view and draws the rest in small batches, even when the whole route fits on screen.
+
 ## Gameplay and presentation
+
+- In **Sonic 3 & Knuckles**, you can now end a game while Angel Island is on fire
+  and start Act 2 from Level Select without a crash. Thanks to Ralsei peluche!
+
+- Starting a level in **native widescreen** uses less temporary memory. The engine
+  prepares the objects at the edges of the screen without building a full set of
+  drawing lists for each pose.
+- In **Sonic 1 special stages**, the engine draws the player's tiles together.
+  This cuts 15 draw calls from a typical picture of Sonic rolling through the maze.
+- **Sonic 2 special stages** spend less CPU time checking the renderer's
+  identity when the halfpipe fills with rings, bombs and shadows.
+- In **Sonic 2 special stages**, neighbouring shadow tiles now draw together.
+  This cuts the number of small buffer uploads when several rings appear at once.
+- **Sonic CD** draws the scrolling scenery in special stages and the water on the
+  title screen in batches when each scanline fills a whole number of pixels.
+- The **Sonic 2 title screen** draws the rippling water and curved edge of the logo
+  in batches at whole-number scales, cutting dozens of draw calls per frame.
 
 - With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
   keep their grey shading. His birds have white faces and flash yellow again. Thanks to MILES!
+- **Sonic CD** now looks up each stage’s object numbers once. This cuts the work
+  of checking monitors and time posts as you move through the level.
 - In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
   now draw groups of tiles together. This cuts hundreds of draw calls from busy pictures.
+
+- In **Sonic 3 & Knuckles**, animating scenery in Angel Island and Flying Battery
+  sends much less data to the graphics card. The engine skips tiles that already
+  have the right pixels when it refreshes a whole sheet.
 
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound.
@@ -38,6 +66,24 @@ under the matching area heading; see the
 
 ## Android
 
+- Opening **Sonic 1** and starting Green Hill takes fewer graphics calls. The engine
+  sends groups of tiles together, including the scenery behind the title screen.
 - With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
   takes less work. The engine was checking which game supplied the drawing rules several times per ring.
   Thank you Ralsei peluche!
+- On larger screens, **Sonic 3 & Knuckles** bonus stages now draw the scenery at the
+  game's resolution before enlarging it, reducing the work for the graphics chip.
+
+## Multiplayer
+
+- **Time Attack** no longer opens your imported ghost files when you browse, host or join a room.
+  Solo still picks up to seven matching ghosts to race alongside you.
+
+## Playback
+
+- **Recording playback** uses less memory to check for desyncs. Opening a long recording could run out of
+  memory before playback started, especially when both players changed inputs often.
+- When you go back while **Playback** is loading, it stops scanning traces and skips the remaining
+  recordings. It also allocates less memory when counting frames in long traces.
+- **BK2 movies** with Reset or Power columns now create fewer temporary objects when you load them or
+  count their frames.

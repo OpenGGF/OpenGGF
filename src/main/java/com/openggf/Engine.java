@@ -4220,8 +4220,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void flushSceneCommands() {
-		if (getCurrentGameMode() == GameMode.LEVEL) GraphicsSceneInternalAccess.flushHostScene(graphicsManager);
-		else graphicsManager.flush();
+		flushSceneCommands(graphicsManager, getCurrentGameMode());
+	}
+
+	/** Live play and capture share the level queue. Its host still has to own the actual target. */
+	public static void flushSceneCommands(GraphicsManager graphics, GameMode mode) {
+		if (mode == GameMode.LEVEL || mode == GameMode.BONUS_STAGE) {
+			GraphicsSceneInternalAccess.flushHostScene(graphics);
+		} else {
+			graphics.flush();
+		}
 	}
 
 	static boolean runFrameWithModAbort(Runnable frame, Runnable returnToTitle) {

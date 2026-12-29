@@ -3,6 +3,7 @@ package com.openggf.game.sonic2.specialstage;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.level.Palette;
 import com.openggf.level.PatternDesc;
 
@@ -104,8 +105,8 @@ public class Sonic2SpecialStageRenderer {
                 intro == null ? List.of() : intro.getNativeCounterPayloads(),
                 intro == null ? 0 : intro.getNativeRingsToGoBcd(),
                 intro == null ? 0 : intro.getNativeRingsToGoChildCount());
-        com.openggf.graphics.SpriteSatInternalAccess.beginCollection(graphicsManager,
-                com.openggf.graphics.SpriteSatMaskPostProcessor.Raster.h32(origin, 0, H32_HEIGHT));
+        if (spriteTable == null) spriteTable = SpriteSatInternalAccess.engine(graphicsManager);
+        spriteTable.beginCollection(com.openggf.graphics.SpriteSatMaskPostProcessor.Raster.h32(origin, 0, H32_HEIGHT));
         // Admission keeps whole columns of pieces straddling the H32 edge (e.g. Obj5F's
         // flying START flags); the replay is clipped to the 256-pixel display raster.
         var raster = new Sonic2SpecialStageRasterClip(specialStageViewport);
@@ -113,11 +114,9 @@ public class Sonic2SpecialStageRenderer {
             for (var group : groups) {
                 Runnable producer = () -> group.fragments().forEach(graphicsManager::submitSpriteSatPiece);
                 if (group.shadow()) {
-                    com.openggf.graphics.SpriteSatInternalAccess.submitShadowGroups(
-                            graphicsManager, group.geometry(), producer);
+                    spriteTable.submitShadowGroups(group.geometry(), producer);
                 } else {
-                    com.openggf.graphics.SpriteSatInternalAccess.submitGroups(
-                            graphicsManager, group.geometry(), producer);
+                    spriteTable.submitGroups(group.geometry(), producer);
                 }
             }
         } finally {
@@ -141,6 +140,7 @@ public class Sonic2SpecialStageRenderer {
     private static final int MAX_PALETTE_CONTENT_BYTES = PALETTE_ROW_COUNT * PALETTE_ROW_CONTENT_BYTES;
 
     private final GraphicsManager graphicsManager;
+    private SpriteSatInternalAccess.Engine spriteTable;
     private SpecialStageViewport specialStageViewport = SpecialStageViewport.nativeViewport();
 
     // Reusable PatternDesc to avoid per-tile allocations in tight render loops

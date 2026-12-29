@@ -195,6 +195,8 @@ identity, lifetime or changes to the input.
 - `tools/testing/classify_surefire_skips.py` + `tools/testing/release-skip-policy.json`:
   classifies Surefire skips against declared host capabilities and rejects
   unexplained or required skips.
+- `tools/testing/discord_issue_status.py` writes the bugs channel's issue updates for
+  `discord-issues.yml`: new, fixed in the next update, and out now after a release.
 - `tools/testing/release_media.py` checks the six cartridge identities and the
   USA disc header for the [private fixture runner](../../docs/project/release-publishing.md#media-on-the-private-fixture-runner).
   Use the queued launcher for local test runs.

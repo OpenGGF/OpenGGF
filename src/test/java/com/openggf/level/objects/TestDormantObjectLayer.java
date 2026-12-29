@@ -156,6 +156,21 @@ class TestDormantObjectLayer {
         assertTrue(emissions(5).isEmpty());
     }
 
+    @Test void singleBucketPriorityChangesAloneKeepTheirLoopAndSlot() {
+        var spawn = spawn(980, 0);
+        bake(List.of(spawn), registry(s -> new Still(s, 3) {
+            private boolean high;
+            @Override public void update(int tick, PlayableEntity player) { high = !high; }
+            @Override public boolean isHighPriority() { return high; }
+        }));
+        assertEquals(1, objects.dormantLayer.loopedPoseCount());
+        assertEquals(List.of(DormantObjectLayer.SLOT_BASE), slots(3));
+        assertEquals(15, emissions(3).getFirst().tileOcclusionPaletteMask());
+        objects.prepareDormantPresentation(rewind);
+        assertEquals(List.of(DormantObjectLayer.SLOT_BASE), slots(3));
+        assertEquals(0, emissions(3).getFirst().tileOcclusionPaletteMask());
+    }
+
     @Test void nestedBucketDoesNotForgetSurvivingChildrenInTheOuterPass() {
         var first = spawn(980, 0);
         var occupied = spawn(990, 1);

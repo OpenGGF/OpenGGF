@@ -10,8 +10,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mockStatic;
 
 class TestTraceCatalogRunDiscovery {
 
@@ -270,6 +272,17 @@ class TestTraceCatalogRunDiscovery {
         Files.writeString(badRun.resolve("run_manifest.json"), "{}");
         List<TraceEntry> entries = TraceCatalog.scan(root);
         assertTrue(entries.stream().noneMatch(TraceEntry::isRun));
+    }
+
+    @Test
+    void cancelledManifestReadIsNotAMalformedRunOrSegment(@TempDir Path root) throws IOException {
+        Path run = TraceV5RunFixture.writeS3kBonusRun(root.resolve("s3k/runs"));
+        var cancelled = new CancellationException();
+        try (var manifests = mockStatic(TraceRunManifest.class)) {
+            manifests.when(() -> TraceRunManifest.load(run.resolve("run_manifest.json"))).thenThrow(cancelled);
+            assertSame(cancelled, assertThrows(CancellationException.class, () -> TraceCatalog.scan(root)));
+            assertSame(cancelled, assertThrows(CancellationException.class, () -> TraceCatalog.scan(run)));
+        }
     }
 
     private static Path copySyntheticRun(Path root, String game) throws IOException {

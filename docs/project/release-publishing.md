@@ -352,6 +352,18 @@ has a daily scheduled refresh as a backstop. Confirm the cache
 refresh run, its Cloudflare Pages check, and the version/download links served
 at [openggf.com](https://openggf.com) before reporting that the website updated.
 
+## Tell the Discord bugs channel
+
+`discord-issues.yml` posts one line when an issue opens or gets the `fixed in next update` label.
+Once the release is public, list everything it delivered before you move those issues to `fixed`:
+
+```bash
+gh workflow run discord-issues.yml --repo OpenGGF/OpenGGF -f version=X.Y.Z
+```
+
+It reads the `fixed in next update` label, so relabelling first leaves nothing to list. Run it once:
+a second run posts the list again.
+
 ## Manual macOS package
 
 If the tolerated `macos-15` leg did not complete, build on Apple Silicon from
