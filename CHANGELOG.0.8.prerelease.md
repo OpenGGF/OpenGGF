@@ -16,5 +16,5 @@ under the matching area heading; see the
 
 ## Playback
 
-- **Playback** stops reading trace files in the background when you go back while the list is loading.
-  It also allocates less memory when counting frames in long traces.
+- When you go back while **Playback** is loading, it stops scanning traces and skips the remaining
+  recordings. It also allocates less memory when counting frames in long traces.

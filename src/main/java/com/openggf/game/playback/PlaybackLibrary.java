@@ -82,9 +82,11 @@ public record PlaybackLibrary(List<PlaybackEntry> entries, List<String> issues) 
         if (!readableDirectory(recordings, "Recordings", issues)) return;
         try (var directories = Files.list(recordings)) {
             for (Path directory : directories.filter(Files::isDirectory).sorted().toList()) {
+                checkCancelled();
                 String gameId = directory.getFileName().toString();
                 try {
                     for (var movie : UserRecordingCatalog.scanMovies(base, gameId, identity)) {
+                        checkCancelled();
                         if (representedMovies.add(identityPath(movie.path()))) entries.add(entry(gameId, movie));
                     }
                 } catch (IOException | UncheckedIOException | SecurityException failure) {
