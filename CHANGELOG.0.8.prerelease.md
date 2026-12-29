@@ -6,6 +6,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **BK2 playback** needs less memory to load long recordings where the same buttons stay held across many frames.
+
 ## Mods
 
 ## Android
