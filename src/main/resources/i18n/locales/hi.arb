@@ -33361,7 +33361,7 @@
   },
   "menu.mods.discover.not_marketplace": "यह फ़ाइल Marketplace की नहीं है।",
   "menu.mods.discover.marketplace_only": "Android पर केवल Marketplace के मॉड जोड़े जा सकते हैं। \"खोजें\" में से कोई मॉड चुनें।",
-  "menu.mods.discover.own_mod": "अपना मॉड जोड़ने के लिए उसे टाइटल स्क्रीन पर छोड़ें, या वहाँ के मेन्यू में \"{entry}\" चुनें।",
+  "menu.mods.discover.own_mod": "अपना मॉड जोड़ने के लिए उसे खींचकर टाइटल स्क्रीन पर छोड़ें, या वहाँ के मेनू में \"{entry}\" चुनें।",
   "menu.mods.discover.keep": "आपके सेव सुरक्षित रहेंगे।",
   "@menu.mods.discover.keep": {
     "x-openggf": {

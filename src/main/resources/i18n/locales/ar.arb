@@ -33361,7 +33361,7 @@
   },
   "menu.mods.discover.not_marketplace": "هذا الملف ليس من Marketplace.",
   "menu.mods.discover.marketplace_only": "على Android يمكنك إضافة مودات Marketplace فقط. اختر واحدًا من «استكشاف».",
-  "menu.mods.discover.own_mod": "لإضافة مود خاص بك، أفلته على شاشة العنوان، أو ابحث عن «{entry}» في قوائمها.",
+  "menu.mods.discover.own_mod": "لإضافة مود خاص بك، اسحبه وأفلته على شاشة العنوان، أو ابحث عن «{entry}» في قوائمها.",
   "menu.mods.discover.keep": "ستبقى ملفات الحفظ.",
   "@menu.mods.discover.keep": {
     "x-openggf": {

@@ -33361,7 +33361,7 @@
   },
   "menu.mods.discover.not_marketplace": "یہ فائل Marketplace کی نہیں ہے۔",
   "menu.mods.discover.marketplace_only": "Android پر صرف Marketplace کے موڈز شامل کیے جا سکتے ہیں۔ \"دریافت\" میں سے کوئی موڈ چنیں۔",
-  "menu.mods.discover.own_mod": "اپنا موڈ شامل کرنے کے لیے اسے ٹائٹل اسکرین پر چھوڑیں، یا وہاں کے مینو میں \"{entry}\" چنیں۔",
+  "menu.mods.discover.own_mod": "اپنا موڈ شامل کرنے کے لیے اسے کھینچ کر ٹائٹل اسکرین پر چھوڑیں، یا وہاں کے مینو میں \"{entry}\" چنیں۔",
   "menu.mods.discover.keep": "آپ کی محفوظ کردہ پیش رفت برقرار رہے گی۔",
   "@menu.mods.discover.keep": {
     "x-openggf": {

@@ -33361,7 +33361,7 @@
   },
   "menu.mods.discover.not_marketplace": "Ten plik nie pochodzi z Marketplace.",
   "menu.mods.discover.marketplace_only": "Na Androidzie możesz dodawać tylko mody z Marketplace. Wybierz mod w sekcji „Odkrywaj”.",
-  "menu.mods.discover.own_mod": "Aby dodać własny mod, upuść go na ekran tytułowy albo znajdź „{entry}” w tamtejszych menu.",
+  "menu.mods.discover.own_mod": "Aby dodać własny mod, upuść go na ekran tytułowy albo znajdź „{entry}” w menu na tym ekranie.",
   "menu.mods.discover.keep": "Zapisy gry zostaną zachowane.",
   "@menu.mods.discover.keep": {
     "x-openggf": {

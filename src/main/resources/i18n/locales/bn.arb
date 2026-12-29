@@ -33361,7 +33361,7 @@
   },
   "menu.mods.discover.not_marketplace": "এই ফাইলটি Marketplace-এর নয়।",
   "menu.mods.discover.marketplace_only": "Android-এ শুধু Marketplace-এর মড যোগ করা যায়। “অন্বেষণ” থেকে একটি বেছে নিন।",
-  "menu.mods.discover.own_mod": "নিজের মড যোগ করতে সেটি টাইটেল স্ক্রিনে ছাড়ুন, অথবা সেখানকার মেনুতে “{entry}” বেছে নিন।",
+  "menu.mods.discover.own_mod": "নিজের মড যোগ করতে সেটি টাইটেল স্ক্রিনে টেনে এনে ছাড়ুন, অথবা সেখানকার মেনুতে “{entry}” বেছে নিন।",
   "menu.mods.discover.keep": "আপনার সেভগুলি রাখা হবে।",
   "@menu.mods.discover.keep": {
     "x-openggf": {
