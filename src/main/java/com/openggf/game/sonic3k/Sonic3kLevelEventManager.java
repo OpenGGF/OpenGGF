@@ -205,6 +205,13 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     private int sanctuaryMusicWait;
     private boolean sanctuaryRestore;
 
+    @Override
+    public int selectedLevelMusic(int zone, int act) {
+        // Player_ResetAirTimer (sonic3k.asm:33703-33724) reads the same
+        // Current_music as Sonic_ChkInvin, before applying its own overrides.
+        return zone == Sonic3kZoneIds.ZONE_AIZ && act == 1 ? currentMusic : -1;
+    }
+
     public void selectCurrentMusic(int music) {
         currentMusic = music;
     }
@@ -248,8 +255,8 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         }
     }
 
-    private void resetMusic() {
-        currentMusic = -1;
+    private void resetMusic(int selection) {
+        currentMusic = selection;
         sharedBossMusicLock = false;
         sanctuaryMusicWait = 0;
         sanctuaryRestore = false;
@@ -257,8 +264,11 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
 
     @Override
     public void initLevel(int zone, int act) {
+        // AIZ2's Level prefix already selected Current_music before the title.
+        // The fire transition skips Level entirely and carries the existing song.
+        int entryMusic = selectedLevelMusic(zone, act);
         super.initLevel(zone, act);
-        resetMusic();
+        resetMusic(entryMusic);
         // Shared-level fixtures may reinitialize the provider after the player
         // roster already exists. Keep the setup presentation decision at the
         // event-provider boundary so the next initial Process_Sprites pass
@@ -2674,7 +2684,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     @Override
     public void resetState() {
         super.resetState();
-        resetMusic();
+        resetMusic(-1);
         aizPreparedTransitionArt.reset();
         introFallActiveOnPlayer = false;
         introFallActiveOnSidekick = false;
@@ -3066,7 +3076,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         if (buf.remaining() >= S3kFixedAirCountdownManager.REWIND_STATE_BYTES) {
             fixedAirCountdownManager.readRewindState(buf);
         }
-        resetMusic();
+        resetMusic(-1);
         if (buf.remaining() >= 2 * Integer.BYTES) {
             fixedAirCountdownZone = buf.getInt();
             fixedAirCountdownAct = buf.getInt();
