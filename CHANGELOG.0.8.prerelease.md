@@ -11,6 +11,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 1 and Sonic 2**, you no longer stop to take a breath from a large
+  air bubble after you've drowned.
 - In **Sonic 3 & Knuckles**, you can now end a game while Angel Island is on fire
   and start Act 2 from Level Select without a crash. Thanks to Ralsei peluche!
 

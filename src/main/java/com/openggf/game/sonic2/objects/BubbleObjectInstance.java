@@ -325,8 +325,9 @@ public class BubbleObjectInstance extends AbstractObjectInstance
      * but within 16 pixels. This is a downward-only collision box.
      */
     private void checkPlayerCollision(AbstractPlayableSprite player) {
-        // Only interact if player is underwater
-        if (!player.isInWater()) {
+        // loc_1FB0C (s2.asm:45420-45422) tests bit 7 of this player's obj_control.
+        // A vine's $01 still allows a breath.
+        if (!player.isInWater() || (player.isObjectControlled() && !player.isObjectControlAllowsCpu())) {
             return;
         }
 

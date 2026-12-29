@@ -732,28 +732,26 @@ public class Sonic1BubblesObjectInstance extends AbstractObjectInstance
 
     /**
      * Check if Sonic has touched this bubble.
-     * From Bub_ChkSonic subroutine (lines 226-251 of disassembly).
      * <p>
-     * X range: [bubbleX - 0x10, bubbleX + 0x10]
-     * Y range: [bubbleY, bubbleY + 0x10] (downward only from bubble position)
+     * X range: (bubbleX - 0x10, bubbleX + 0x10]
+     * Y range: (bubbleY, bubbleY + 0x10] (downward only from bubble position)
      */
     private boolean checkSonicCollision(AbstractPlayableSprite player) {
-        // tst.b (f_playerctrl).w / bmi.s .no_collision
-        // (skip if player is in a controlled state - we approximate this)
-
         lastCollisionPlayerX = player.getCentreX();
         lastCollisionPlayerY = player.getCentreY();
         lastCollisionPlayerInWater = player.isInWater();
         lastCollisionHit = false;
 
-        if (!lastCollisionPlayerInWater) {
+        // Bub_ChkSonic (_incObj/64 LZ Air Bubbles.asm:256-258) skips only negative
+        // f_playerctrl. A pole's $01 still allows a breath.
+        if (!lastCollisionPlayerInWater
+                || (player.isObjectControlled() && !player.isObjectControlAllowsCpu())) {
             return false;
         }
 
         // S1 Obj64 runs Bub_ChkSonic from the bubble object's ExecuteObjects
         // slot and reads v_player+obX/obY before the bubble's own SpeedToPos
-        // step (docs/s1disasm/s1disasm/_incObj/64 LZ Air Bubbles.asm:77-105,
-        // 226-251). In the engine's S1 inline order, player physics has already
+        // step. In the engine's S1 inline order, player physics has already
         // run before dynamic object slots, so the live centre is the ROM
         // v_player obX/obY sample; the delayed follower-history buffer is only
         // for Sonic_RecordPosition-style consumers.
