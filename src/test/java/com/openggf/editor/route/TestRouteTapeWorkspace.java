@@ -85,13 +85,7 @@ class TestRouteTapeWorkspace {
     void changingOnlyAnchorsStillInvalidatesAReplayAndBlocksExport() throws Exception {
         workspace.open(RouteTapeFixtures.write(directory, "route", "6 R"));
         String original = workspace.workingContent();
-        Files.writeString(directory.resolve("witness.script"), "2 -\n");
-        workspace.invoke(NATIVE_FACTS);
-        workspace.menu().setValue("movie", "witness.script");
-        workspace.menu().setValue("nativeRows", "2");
-        workspace.menu().setValue("engineRows", "1");
-        workspace.menu().submit();
-        assertNull(workspace.menu().error());
+        changeAnchors();
         assertEquals(original, workspace.workingContent());
         assertFalse(workspace.exportBlocker().isEmpty());
 
@@ -110,6 +104,42 @@ class TestRouteTapeWorkspace {
         workspace.tick(null);
         assertEquals(PASSES_UNSAVED, workspace.qualification());
         assertTrue(workspace.exportBlocker().isEmpty());
+    }
+
+    @Test
+    void scanningAfterRedoCannotQualifyNewAnchorsWithAnEarlierReplay() throws Exception {
+        workspace.open(RouteTapeFixtures.write(directory, "route", "6 R"));
+        changeAnchors();
+        workspace.invoke(UNDO);
+        workspace.invoke(REPLAY);
+        String content = workspace.workingContent();
+        var pass = new RouteTapeJob.Update(1, RouteTapeJob.Phase.PASSED, RouteTapeJob.Kind.REPLAY,
+                1, 1, 6, 6, "", content, 6, null, null);
+        update = pass;
+        workspace.tick(null);
+        assertSame(pass, workspace.result());
+
+        workspace.invoke(REDO);
+        assertFalse(workspace.exportBlocker().isEmpty());
+        workspace.invoke(SCAN);
+        update = new RouteTapeJob.Update(2, RouteTapeJob.Phase.SCANNED, RouteTapeJob.Kind.SCAN,
+                1, 1, 1, 1, "", content, 1, null, null);
+        workspace.tick(null);
+        assertThrows(java.io.IOException.class, () -> workspace.exportBk2(directory.resolve("stale.bk2")));
+        assertNull(workspace.result());
+        assertEquals(EDITED, workspace.qualification());
+        workspace.invoke(UNDO);
+        assertSame(pass, workspace.result());
+    }
+
+    private void changeAnchors() throws Exception {
+        Files.writeString(directory.resolve("witness.script"), "2 -\n");
+        workspace.invoke(NATIVE_FACTS);
+        workspace.menu().setValue("movie", "witness.script");
+        workspace.menu().setValue("nativeRows", "2");
+        workspace.menu().setValue("engineRows", "1");
+        workspace.menu().submit();
+        assertNull(workspace.menu().error());
     }
 
     @Test

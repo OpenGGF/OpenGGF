@@ -1126,7 +1126,6 @@ public final class RouteTapeWorkspace {
             status = UiMessages.text("editor.route_tape.status_anchors_changed");
             return;
         }
-        resultFacts = currentNativeFacts;
         switch (next.phase()) {
             case SOLVED, STOPPED -> {
                 if (next.kind() == RouteTapeJob.Kind.PLAN) finishPlan(next);
@@ -1138,7 +1137,7 @@ public final class RouteTapeWorkspace {
                     status = UiMessages.text("editor.route_tape.status_replay_unsupported", Map.of("reason", next.message()));
                     return;
                 }
-                result = next;
+                publishResult(next);
                 if (next.path() != null) pathResult = next;
                 if (next.saved() != null) {
                     try {
@@ -1163,6 +1162,12 @@ public final class RouteTapeWorkspace {
         }
     }
 
+    // A scan or stopped job must not attach its anchors to an earlier replay.
+    private void publishResult(RouteTapeJob.Update next) {
+        result = next;
+        resultFacts = jobFacts;
+    }
+
     private void finishRepair(RouteTapeJob.Update next) {
         repair = next;
         var outcome = next.repair();
@@ -1178,9 +1183,9 @@ public final class RouteTapeWorkspace {
         edit(outcome.rows());
         // The planner cold-replayed exactly these rows; when the route's own content is the same, that
         // pass qualifies them in this session. A goal program the planner did not check stays unreplayed.
-        result = new RouteTapeJob.Update(next.generation(), RouteTapeJob.Phase.PASSED, RouteTapeJob.Kind.REPAIR, 1, 1,
+        publishResult(new RouteTapeJob.Update(next.generation(), RouteTapeJob.Phase.PASSED, RouteTapeJob.Kind.REPAIR, 1, 1,
                 outcome.rows().size(), outcome.rows().size(), next.message(), next.content(), outcome.rows().size(),
-                null, null);
+                null, null));
         status = repairText();
     }
 
@@ -1581,9 +1586,9 @@ public final class RouteTapeWorkspace {
         var planned = next.planned();
         change(planned.tape(), planned.checks());
         repair = null;
-        result = new RouteTapeJob.Update(next.generation(), RouteTapeJob.Phase.PASSED, RouteTapeJob.Kind.PLAN, 1, 1,
+        publishResult(new RouteTapeJob.Update(next.generation(), RouteTapeJob.Phase.PASSED, RouteTapeJob.Kind.PLAN, 1, 1,
                 planned.tape().size(), planned.tape().size(), next.message(), planned.content().toString(),
-                planned.tape().size(), next.path(), null);
+                planned.tape().size(), next.path(), null));
         pathResult = result.path() == null ? pathResult : result;
         status = UiMessages.text("editor.route_tape.status_planned", Map.of("rows", String.valueOf(planned.tape().size())));
     }

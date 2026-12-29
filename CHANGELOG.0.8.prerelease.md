@@ -4,6 +4,11 @@ Unreleased. Changes on `develop` since [0.8.20261229](CHANGELOG.0.8.md). Add ent
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
+## Editor
+
+- In the **route tape editor**, you still need to replay after changing native anchors.
+  Scanning for objects after redoing an anchor change could let you export a BK2 using an earlier replay.
+
 ## Gameplay and presentation
 
 - **Casino Night boss:** Eggman's claws open for the wide zap and close for the small spark when he drops at you,
