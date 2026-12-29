@@ -1,0 +1,114 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    objectVersion = 56;
+    classes = {};
+    objects = {
+        61D64D610000000000000001 = {
+            isa = PBXProject;
+            buildConfigurationList = 61D64D610000000000000002;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = en;
+            knownRegions = (en, Base);
+            mainGroup = 61D64D610000000000000003;
+            productRefGroup = 61D64D610000000000000004;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (61D64D610000000000000005);
+        };
+        61D64D610000000000000002 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (61D64D610000000000000006);
+            defaultConfigurationName = Debug;
+        };
+        61D64D610000000000000003 = {
+            isa = PBXGroup;
+            children = (61D64D610000000000000007, 61D64D610000000000000008, 61D64D610000000000000009, 61D64D610000000000000004);
+            sourceTree = "<group>";
+        };
+        61D64D610000000000000004 = {
+            isa = PBXGroup;
+            name = Products;
+            children = (61D64D61000000000000000A);
+            sourceTree = "<group>";
+        };
+        61D64D610000000000000005 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = 61D64D61000000000000000B;
+            buildPhases = (61D64D61000000000000000C);
+            buildRules = ();
+            dependencies = ();
+            name = OpenGGFProbe;
+            productName = OpenGGFProbe;
+            productReference = 61D64D61000000000000000A;
+            productType = "com.apple.product-type.application";
+        };
+        61D64D610000000000000006 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ARCHS = arm64;
+                SDKROOT = iphoneos;
+                IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+                SWIFT_VERSION = 5.0;
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+            };
+            name = Debug;
+        };
+        61D64D610000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProbeApp.swift; sourceTree = "<group>"; };
+        61D64D610000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Probe.c; sourceTree = "<group>"; };
+        61D64D610000000000000009 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Probe.h; sourceTree = "<group>"; };
+        61D64D61000000000000000A = {isa = PBXFileReference; explicitFileType = wrapper.application; path = OpenGGFProbe.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        61D64D61000000000000000B = {
+            isa = XCConfigurationList;
+            buildConfigurations = (61D64D61000000000000000D);
+            defaultConfigurationName = Debug;
+        };
+        61D64D61000000000000000C = {
+            isa = PBXSourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (61D64D61000000000000000E, 61D64D61000000000000000F);
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        61D64D61000000000000000D = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                PRODUCT_BUNDLE_IDENTIFIER = org.openggf.ios.probe;
+                PRODUCT_NAME = OpenGGFProbe;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                MARKETING_VERSION = 1.0;
+                CURRENT_PROJECT_VERSION = 1;
+                TARGETED_DEVICE_FAMILY = 1;
+                CODE_SIGN_STYLE = Automatic;
+                SWIFT_OBJC_BRIDGING_HEADER = Probe.h;
+                ENABLE_DEBUG_DYLIB = NO;
+                DEAD_CODE_STRIPPING = NO;
+                MOBILE_LIBS = "ios-arm64";
+                "MOBILE_LIBS[sdk=iphonesimulator*]" = "ios-arm64-simulator";
+                HEADER_SEARCH_PATHS = ("$(PROJECT_DIR)");
+                JDK_LIB = "$(PROJECT_DIR)/$(MOBILE_LIBS)/lib";
+                OTHER_LDFLAGS = (
+                    "$(PROJECT_DIR)/libengineprobe.o",
+                    "$(JDK_LIB)/libdarwin.a",
+                    "$(JDK_LIB)/libextnet.a",
+                    "$(JDK_LIB)/libjava.a",
+                    "$(JDK_LIB)/libjsig.a",
+                    "$(JDK_LIB)/libjvm.a",
+                    "$(JDK_LIB)/liblibchelper.a",
+                    "$(JDK_LIB)/libmanagement_ext.a",
+                    "$(JDK_LIB)/libnet.a",
+                    "$(JDK_LIB)/libnio.a",
+                    "$(JDK_LIB)/libprefs.a",
+                    "$(JDK_LIB)/libzip.a",
+                    "-lz", "-framework", Foundation, "-framework", CoreFoundation,
+                    "-framework", Security, "-framework", SystemConfiguration,
+                );
+            };
+            name = Debug;
+        };
+        61D64D61000000000000000E = {isa = PBXBuildFile; fileRef = 61D64D610000000000000007; };
+        61D64D61000000000000000F = {isa = PBXBuildFile; fileRef = 61D64D610000000000000008; };
+    };
+    rootObject = 61D64D610000000000000001;
+}
