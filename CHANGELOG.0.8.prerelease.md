@@ -15,6 +15,8 @@ under the matching area heading; see the
   eight follow the original's paths. Thank you MILES!
 - **Hyper Sonic's stars** are white, not black and red, with Sonic 1 or Sonic 2 sprites. Thank you MILES!
 - **Marble Zone:** the sky moves in five layers again instead of as one flat sheet. Thank you Wafi!
+- **Angel Island act 2:** dying after the third star post, before the miniboss, restarts act 1's tune as the
+  original does.
 
 ## Mods
 
