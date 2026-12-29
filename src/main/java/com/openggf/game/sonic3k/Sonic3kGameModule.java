@@ -18,6 +18,7 @@ import com.openggf.data.RomIdentityTable;
 import com.openggf.game.GameOverFlowProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
+import com.openggf.game.AnimationVocabulary;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.CrossGameDonorProvider;
 import com.openggf.game.DonorCapabilities;
@@ -1122,12 +1123,14 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             };
         }
 
-        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> SONIC_FALLBACKS =
+        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> SONIC_COMPATIBILITY =
                 buildSonicFallbacks();
-        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> TAILS_FALLBACKS =
-                buildTailsFallbacks();
-        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> KNUCKLES_FALLBACKS =
-                buildKnucklesFallbacks();
+        private static final AnimationVocabulary SONIC_VOCABULARY =
+                new AnimationVocabulary(FAMILIES, SONIC_COMPATIBILITY);
+        private static final AnimationVocabulary TAILS_VOCABULARY =
+                new AnimationVocabulary(TAILS_FAMILIES, buildTailsFallbacks());
+        private static final AnimationVocabulary KNUCKLES_VOCABULARY =
+                new AnimationVocabulary(KNUCKLES_FAMILIES, buildKnucklesFallbacks());
 
         private static java.util.Map<CanonicalAnimation, CanonicalAnimation> buildSonicFallbacks() {
             var map = new java.util.EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
@@ -1195,7 +1198,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             // Set_PlayerEndingPose (sonic3k.asm:182073-182084) writes $13 to both
             // players. AniTails13 plays $A5/$A6, independently of AniTails12 (blink).
             var map = new java.util.EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
-            map.putAll(SONIC_FALLBACKS);
+            map.putAll(SONIC_COMPATIBILITY);
             for (var binding : TAILS_FAMILIES.values()) {
                 if (binding.animation() != null) map.put(binding.animation(), binding.animation());
             }
@@ -1215,7 +1218,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             // (0x1D/0x1E index Knuckles' push/glide-drop frames), so BLINK/GET_UP fall
             // back to WAIT and BALANCE3/BALANCE4 fall back to BALANCE.
             var map = new java.util.EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
-            map.putAll(SONIC_FALLBACKS);
+            map.putAll(SONIC_COMPATIBILITY);
             for (var binding : KNUCKLES_FAMILIES.values()) {
                 if (binding.animation() != null) map.put(binding.animation(), binding.animation());
             }
@@ -1257,14 +1260,17 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         @Override
         public boolean hasSidekick() { return true; }
 
+        private AnimationVocabulary vocabulary() {
+            return switch (profile) {
+                case TAILS -> TAILS_VOCABULARY;
+                case KNUCKLES -> KNUCKLES_VOCABULARY;
+                case SONIC -> SONIC_VOCABULARY;
+            };
+        }
+
         @Override
         public java.util.Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() {
-            var compatibility = switch (profile) {
-                case TAILS -> TAILS_FALLBACKS;
-                case KNUCKLES -> KNUCKLES_FALLBACKS;
-                case SONIC -> SONIC_FALLBACKS;
-            };
-            return com.openggf.game.AnimationFamilies.fallbacks(getAnimationFamilies(), compatibility);
+            return vocabulary().fallbacks();
         }
 
         @Override
@@ -1273,7 +1279,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             if (profile == CharacterProfile.TAILS && canonical == CanonicalAnimation.FLY) {
                 canonical = CanonicalAnimation.TAILS_FLY;
             }
-            return com.openggf.game.AnimationFamilies.resolve(getAnimationFamilies(), canonical);
+            return vocabulary().resolve(canonical);
         }
 
         @Override

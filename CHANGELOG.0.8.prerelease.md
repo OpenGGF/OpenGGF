@@ -9,6 +9,10 @@ under the matching area heading; see the
 - **Sonic 3 & Knuckles** draws the title screen and Data Select faster
   with Mica and Talon. On Android, even the fade into Angel Island
   could take several seconds. Thanks to Q's Stuff for the report!
+- **Sonic CD** runs more smoothly with Tails and Knuckles borrowed from
+  Sonic 3 & Knuckles. All games now reuse each character’s animation
+  table. Thanks to Pumpkin Sonic for reporting the slowdown.
+
 - **Boss Rush** keeps the left laser wall in Wing Fortress, so you can’t
   jump out of the fight and fall to your death. Casino Night keeps all
   four flippers and round bumpers when you run in from Aquatic Ruin.

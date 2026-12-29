@@ -121,8 +121,9 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         if (!donorCapabilities.getPlayableCharacters().contains(archetype)) return -1;
         var vocabulary = donorCapabilities.forPlayableCharacter(archetype);
         int id = vocabulary.resolveNativeId(animation);
+        if (id >= 0) return id;
         var fallback = vocabulary.getAnimationFallbacks().get(animation);
-        return id >= 0 || fallback == null ? id : vocabulary.resolveNativeId(fallback);
+        return fallback == null ? id : vocabulary.resolveNativeId(fallback);
     }
 
     private int resolveDonorNativeAnimation(CanonicalAnimation animation) {
