@@ -42,7 +42,8 @@ under the matching area heading; see the
 - **Sonic CD** spends less time drawing groups of rings on Android. Rings
   in a group share access to their renderer while the manager stays the same.
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
-  a frame while the thread finishes its sound.
+  a frame while the thread finishes its sound. This now includes **Sonic CD** disc music
+  and sound effects. Videos still play their sound on the game thread.
 - With **Sonic 3 & Knuckles moves** in Sonic 2, Sonic, Tails and Knuckles stand properly on the Tornado
   at the end of Wing Fortress. They were showing pieces of a running pose. Borrowed characters also no longer flash
   a wrong pose when leaving Death Egg launchers, Flying Battery chains or Mushroom Hill swing bars,

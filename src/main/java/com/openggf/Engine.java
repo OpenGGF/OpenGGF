@@ -1247,6 +1247,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		failure = appendConfiguredHeadlessCleanupFailure(
 				failure, com.openggf.game.save.SessionSaveRequests::flushPendingSaves);
 		failure = appendConfiguredHeadlessCleanupFailure(
+				failure, () -> AudioManagerInternalAccess.takePresentationBack(audioManager));
+		failure = appendConfiguredHeadlessCleanupFailure(
 				failure, SessionManager::clear);
 		failure = appendConfiguredHeadlessCleanupFailure(
 				failure, hostedMediaLaunch::close);
@@ -2193,6 +2195,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** Clears a game's runtime while retaining the scene that owns a hosted run. */
 	private void resetGameplayRuntime() {
+		// A draw fault can return to the hub before openFrame takes back the
+		// last packet. Finish its disc reads before tearing down the world.
+		AudioManagerInternalAccess.takePresentationBack(audioManager);
 		nativeEditorSession = null;
 		suspension.retireGameplay();
 		if (editorProjectPlaytestActive) {
