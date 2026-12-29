@@ -20,6 +20,7 @@ import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.NativeLevelExitInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
@@ -1815,7 +1816,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         final void updateFall() {
             fallTimer--;
             if (fallTimer < 0) {
-                setDestroyed(true);
+                ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
             xFixed += (long) xVel << 8;

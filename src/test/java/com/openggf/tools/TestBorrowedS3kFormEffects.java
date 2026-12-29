@@ -189,7 +189,7 @@ class TestBorrowedS3kFormEffects {
     @Test
     @RequiresRom(SonicGame.SONIC_1)
     void hyperStarsStayWhiteOnAnEarlierSonicSheet() throws Exception {
-        try (var session = hyperSonic("s2+moves=s3k", null, null)) {
+        try (var session = hyperSonic("s2+moves=s3k+charge=s2+shield=s2", null, null)) {
             var stars = GameServices.level().getObjectManager().getActiveObjects().stream()
                     .filter(HyperSonicStarsObjectInstance.class::isInstance).findFirst().orElseThrow();
             var with = session.render().pixels();
