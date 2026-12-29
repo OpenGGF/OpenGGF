@@ -21,6 +21,8 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Mod Manager** reuses the layout of long reports while you read or scroll through Notices.
+  The page still updates as new findings come in.
 - **Boss Rush** no longer stops with an error when Super Sonic beats a Sonic 2 boss and runs on to the next one.
   He keeps his sparkles on the way there, too. Thank you MILES!
 
