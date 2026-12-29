@@ -9,3 +9,7 @@ under the matching area heading; see the
 ## Mods
 
 ## Android
+
+- With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
+  takes less work. The engine was checking which game supplied the drawing rules several times per ring.
+  Thank you Ralsei peluche!
