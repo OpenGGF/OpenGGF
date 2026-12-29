@@ -89,6 +89,10 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Infinite Sonic** draws the score, rings and speed together. That saves
+  hundreds of drawing calls per frame on PCs where the whole game slowed
+  down. Thanks to Amar Aliji for the report and video.
+
 - **Eggman’s Sky** and **Starpost Valley** can now start with a Sonic 3 &
   Knuckles ROM that has the original artwork but differs elsewhere. The same
   fix brings back missing pictures in **Slay the Robotnik** and **Flappy
