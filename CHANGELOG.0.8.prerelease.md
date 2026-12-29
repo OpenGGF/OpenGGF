@@ -27,3 +27,5 @@ under the matching area heading; see the
   He keeps his sparkles on the way there, too. Thank you MILES!
 
 ## Android
+
+- **Extras → Open-source licences** now wraps the notices to fit your screen in one pass.
