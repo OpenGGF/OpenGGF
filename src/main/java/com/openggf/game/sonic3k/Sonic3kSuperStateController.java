@@ -1114,6 +1114,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             ensureHyperSonicStars(levelManager != null ? levelManager.getObjectManager() : null);
         }
         if (activeFormTier == S3kFormTier.SUPER_TAILS && player instanceof Tails) {
+            if (BorrowedSuperTails.usesEarlierSheet(player)) resetFlickyPalette();
             LevelManager levelManager = player.currentLevelManagerIfAvailable();
             ObjectManager objectManager =
                     levelManager != null ? levelManager.getObjectManager() : null;
@@ -1290,13 +1291,27 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         advanceActivePaletteFrame();
     }
 
+    private void resetFlickyPalette() {
+        applyFlickyPalette(0);
+        if (BorrowedSuperTails.usesEarlierSheet(player)) {
+            BorrowedSuperTails.applyFurFrame(player, superTailsPaletteData, 0);
+        }
+    }
+
+    private void applyFlickyPalette(int offset) {
+        if (BorrowedSuperTails.usesEarlierSheet(player)) {
+            BorrowedSuperTails.applyFlickyFrame(player, romReader, paletteData, offset, this::sonicUnderwaterPaletteTable);
+        } else {
+            applyPaletteFrameData(paletteData, offset, new int[] {2, 3, 4}, true);
+        }
+    }
+
     private void updateSuperTailsCompanionPaletteCycle() {
         superTailsCompanionPaletteTimer--;
         if (superTailsCompanionPaletteTimer >= 0) {
             return;
         }
-        applyPaletteFrameData(paletteData, superTailsCompanionPaletteFrame,
-                new int[] {2, 3, 4}, true);
+        applyFlickyPalette(superTailsCompanionPaletteFrame);
         superTailsCompanionPaletteTimer = 6;
         superTailsCompanionPaletteFrame += BYTES_PER_FRAME;
         if (superTailsCompanionPaletteFrame >= CYCLE_WRAP_OFFSET) {
@@ -1381,10 +1396,8 @@ public class Sonic3kSuperStateController extends SuperStateController implements
 
     private void applyNonSonicRevertPalette() {
         if (player instanceof Tails) {
-            applyPaletteFrameData(superTailsPaletteData, 0,
-                    new int[] {8, 9, 11}, false);
-            applyPaletteFrameData(paletteData, 0,
-                    new int[] {2, 3, 4}, true);
+            applyPaletteFrameData(superTailsPaletteData, 0, activePaletteColorIndices(), false);
+            resetFlickyPalette();
         } else if (player instanceof Knuckles) {
             applyPaletteFrameData(superKnucklesRevertPaletteData, 0,
                     new int[] {2, 3, 4}, false);
@@ -1633,6 +1646,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         }
         applyPaletteFrameData(source, frameOffset, activePaletteColorIndices(),
                 useSonicUnderwaterTable, romBase);
+        if (source == superTailsPaletteData && BorrowedSuperTails.usesEarlierSheet(player)) {
+            BorrowedSuperTails.applyFurFrame(player, superTailsPaletteData, frameOffset);
+        }
     }
 
     private void applyPaletteFrameData(byte[] source, int frameOffset, int[] indices,
@@ -1786,6 +1802,8 @@ public class Sonic3kSuperStateController extends SuperStateController implements
 
     private int[] activePaletteColorIndices() {
         if (borrowedSonic != null) return new int[] {2, 3, 4, 5};
+        // Both Tails sheets share the brown shade. S2 uses 8 and 9 for greys.
+        if (BorrowedSuperTails.usesEarlierSheet(player)) return new int[] {14, 15, 11};
         return player instanceof Tails ? new int[] {8, 9, 11} : new int[] {2, 3, 4};
     }
 
@@ -1869,6 +1887,12 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                     GameServices.paletteOwnershipRegistryOrNull(), level, GameServices.graphics(),
                     target.palette(), target.gpuLine(), S3kPaletteOwners.SUPER_PALETTE,
                     S3kPaletteOwners.PRIORITY_OBJECT_OVERRIDE, indices[i], word);
+        }
+        // A native body can revert between frames. Publish the final level-row
+        // writes before the next beginFrame clears them, even without a draw.
+        if (target.gpuLine() == SONIC_PALETTE_INDEX && BorrowedSuperTails.usesEarlierSheet(player)) {
+            S3kPaletteWriteSupport.resolvePendingWritesNow(
+                    GameServices.paletteOwnershipRegistryOrNull(), level, GameServices.graphics());
         }
         var own = SuperStateInternalAccess.teamWater(this);
         if (own != null) {
@@ -1956,7 +1980,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         }
         player.setShieldVisible(true);
         if (player instanceof Tails) {
-            applyPaletteFrameData(paletteData, 0, new int[] {2, 3, 4}, true);
+            resetFlickyPalette();
         }
         restoreNormalPalette();
         // No music here: this is a presentation-only lifecycle reset (death,
