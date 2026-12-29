@@ -11,6 +11,8 @@ under the matching area heading; see the
 
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound.
+- In **Sky Sanctuary**, your partners now roll up out of the arrival beam where you can see them.
+  They stayed invisible until they landed.
 
 ## Mods
 
