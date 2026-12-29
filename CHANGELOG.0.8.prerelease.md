@@ -6,6 +6,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
+  keep their grey shading. His birds have white faces and flash yellow again. Thanks to MILES!
 - In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
   now draw groups of tiles together. This cuts hundreds of draw calls from busy pictures.
 
@@ -27,6 +29,10 @@ under the matching area heading; see the
   instead of running against it until the results appear. Thanks to MILES for both reports!
 
 ## Mods
+
+- In **Boss Rush**, you can keep jumping on the way out of Hydrocity and still reach
+  the next boss. A Bubble Shield could make the same stretch last forever in Marble
+  Garden too. Thanks to MILES for reporting the endless floor in Hydrocity!
 
 ## Android
 
