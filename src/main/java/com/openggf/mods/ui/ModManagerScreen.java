@@ -1099,12 +1099,21 @@ public final class ModManagerScreen {
     private final class NoticesPage {
         private record Inputs(BannerData banners, String status, long language, long metrics, long sinkMetrics) { }
         private Inputs inputs;
+        private long reportsRevision;
         private List<ReadingLine> lines;
 
         List<ReadingLine> lines() {
-            var current = new Inputs(bannerData(true), statusMessage, UiMessages.revision(),
+            // Read the revision first. A concurrent publication can force another snapshot
+            // next frame, but can never mark an old snapshot as current.
+            long revision = runtimeFindings.revision();
+            var reports = inputs != null && reportsRevision == revision
+                    ? inputs.banners().reports() : bannerReports(true);
+            var current = new Inputs(bannerData(reports), statusMessage, UiMessages.revision(),
                     HostTextContext.revision(), text == null ? 0 : text.widthRevision());
-            if (current.equals(inputs)) return lines;
+            if (current.equals(inputs)) {
+                reportsRevision = revision;
+                return lines;
+            }
 
             List<String> source = new ArrayList<>();
             if (!current.status().isBlank()) source.add(current.status());
@@ -1114,6 +1123,7 @@ public final class ModManagerScreen {
             lines = readingLines(source, false);
             readingTones.clear(); // The wrapped lines now own the tones.
             inputs = current;
+            reportsRevision = revision;
             return lines;
         }
     }
@@ -1311,15 +1321,21 @@ public final class ModManagerScreen {
     }
 
     public List<String> bannerLines() {
-        return bannerLines(bannerData(false));
+        return bannerLines(bannerData(bannerReports(false)));
     }
 
     // Map equality ignores insertion order, but the reader presents owners in publication order.
-    private record BannerData(List<Map.Entry<String, List<ModFinding>>> findings,
-                              List<ModCompatibilityDiagnostic> compatibility, String context,
-                              boolean restartRequired, String saveFailure, String reloadFailure) { }
+    private record BannerReports(List<Map.Entry<String, List<ModFinding>>> findings,
+                                 List<ModCompatibilityDiagnostic> compatibility, String context) { }
 
-    private BannerData bannerData(boolean includeCatalogCompatibility) {
+    private record BannerData(BannerReports reports, boolean restartRequired,
+                              String saveFailure, String reloadFailure) { }
+
+    private BannerData bannerData(BannerReports reports) {
+        return new BannerData(reports, editor.restartRequired(), saveFailure, reloadFailure);
+    }
+
+    private BannerReports bannerReports(boolean includeCatalogCompatibility) {
         Map<String, List<ModFinding>> findings;
         List<ModCompatibilityDiagnostic> compatibility;
         String context;
@@ -1336,7 +1352,7 @@ public final class ModManagerScreen {
             compatibility = compatibility.stream().filter(diagnostic -> diagnostic.participants().stream()
                     .anyMatch(owner -> !catalogOwners.contains(owner))).toList();
         }
-        return new BannerData(orphans, compatibility, context, editor.restartRequired(), saveFailure, reloadFailure);
+        return new BannerReports(orphans, compatibility, context);
     }
 
     private List<String> bannerLines(BannerData data) {
@@ -1348,14 +1364,14 @@ public final class ModManagerScreen {
                 addTonedLine(banners, UiMessages.text("menu.mods.repository_error", java.util.Map.of("error", finding.message())), Tone.ERROR);
             }
         }
-        for (var entry : data.findings()) {
+        for (var entry : data.reports().findings()) {
             for (ModFinding finding : entry.getValue()) {
                 addTonedLine(banners, UiMessages.text("menu.mods.runtime_finding", Map.of(
                         "severity", finding.severity().name(), "owner", entry.getKey(),
                         "code", finding.code(), "message", finding.message())), findingSeverity(finding.severity()));
             }
         }
-        appendCompatibility(banners, data.compatibility(), data.context(), data.restartRequired());
+        appendCompatibility(banners, data.reports().compatibility(), data.reports().context(), data.restartRequired());
         if (data.restartRequired()) banners.add(UiMessages.text("menu.mods.ui.changes_await_apply"));
         if (data.saveFailure() != null) addTonedLine(banners, UiMessages.text("menu.mods.save_failed",
                 Map.of("error", data.saveFailure())), Tone.ERROR);

@@ -91,6 +91,23 @@ class TestModManagerNotices {
     }
 
     @Test
+    void anUpsertRefreshesEvidenceButUnchangedVisibleReportsKeepTheirLayout() {
+        findings.upsertCompatibility("scanner", report("original"));
+        var screen = open(editable());
+        assertTrue(page.text().contains("original"));
+        int measured = page.measures;
+        findings.upsertOwnerFinding("pack-one", new ModFinding(ModFindingSeverity.INFO, "NOTE", "Local", null));
+        findings.upsertCompatibility("scanner", report("original"));
+        screen.render();
+        assertEquals(measured, page.measures, "only the installed mod's own details changed");
+
+        findings.upsertCompatibility("scanner", report("revised"));
+        screen.render();
+        assertTrue(page.text().contains("revised"));
+        assertFalse(page.text().contains("original"));
+    }
+
+    @Test
     void evidenceContextAndDraftRemainLiveAcrossDuplicateReportsAndWithdrawal() {
         var editor = editable();
         findings.beginCompatibilityContext("old-context");
