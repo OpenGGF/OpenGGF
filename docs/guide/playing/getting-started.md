@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide covers [OpenGGF 0.8.20261228.1](../../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20261229](../../changelog/v0.8-release-summary.md).
 Earlier versions may have different menus.
 
 ```mermaid
@@ -102,7 +102,8 @@ For desktop, choose one of the two options below. Native packages need no Java i
    Did you use `OpenGGF-universal-all-mods.jar`? Switch to any package above and keep
    your `config.yaml` and your `saves/` and `mods/` folders. OpenGGF remembers which
    mods you had switched on in `mods/`. Open **Mods** and choose **Get all** to download
-   them. Without a connection, choose **Import** there and pick `OpenGGF-mods.zip` from the same release page. It has every mod in one file.
+   them. Without a connection, choose **Import** there and pick `OpenGGF-mods.zip`
+   from the same release page. It has every mod in one file.
    Second Strike and Post Two Ambush aren't finished, so they aren't there yet. Keep
    the old JAR to play them.
 
@@ -132,10 +133,10 @@ MICA and TALON example art. See
 terminal:
 
 ```bash
-git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
+git clone --branch v0.8.20261229 https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 tools/testing/install-hooks.sh
-python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true package
+python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true -Dopenggf.multiplayer.channel=master package
 ```
 
 The last command packages without running tests. For development validation,
@@ -149,7 +150,7 @@ Put your `.gen`, `.bin` or `.md` cartridge images beside `pom.xml`.
 Then run the game.
 
 ```bash
-java -jar target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar
+java -jar target/OpenGGF-0.8.20261229-jar-with-dependencies.jar
 ```
 
 On macOS, add `-XstartOnFirstThread` before `-jar`. The filename follows the
