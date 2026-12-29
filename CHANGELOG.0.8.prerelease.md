@@ -26,4 +26,9 @@ under the matching area heading; see the
 - **Boss Rush** no longer stops with an error when Super Sonic beats a Sonic 2 boss and runs on to the next one.
   He keeps his sparkles on the way there, too. Thank you MILES!
 
+## Routes and Stageplay
+
+- **Long input scripts** use less memory when you open a route or load a frozen input track in Stageplay.
+  Repeats that would take a route past two million rows now report the limit without expanding every frame.
+
 ## Android

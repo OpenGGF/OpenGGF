@@ -70,6 +70,51 @@ class TestRouteTapeCodec {
     }
 
     @Test
+    void nestedScriptRepeatsPreserveBothPadsAndTheirHash() {
+        String script = "1 S / C ; RePeAt ３ # 両方\r\n"
+                + "repeat 2 { ٢ up+DOWN B / left+right+jump+C+start ; 0 A ; 1 / B }\r\n"
+                + "1 none ; end ; 1 A / -";
+        var mixed = new PadRow(0x43, 0xBC); // U+D+B / L+R+A+C+Start
+        var expected = new InputTape.Builder().add(new PadRow(0x10, 0x80));
+        for (int block = 0; block < 3; block++) {
+            for (int pair = 0; pair < 2; pair++) {
+                expected.add(mixed).add(mixed).add(new PadRow(0, 0x40));
+            }
+            expected.add(PadRow.NEUTRAL);
+        }
+        InputTape tape = expected.add(new PadRow(0x20, 0)).build();
+        InputTape actual = RouteFiles.tapeFromScript(script);
+        assertEquals(tape, actual);
+        assertEquals(tape.hash(), actual.hash());
+        assertEquals(InputScriptCompiler.compile(RouteFiles.scriptText(tape)), InputScriptCompiler.compile(script));
+    }
+
+    @Test
+    void scriptLimitAppliesToTheExpandedTapeAndIgnoresDiscardedBlocks() {
+        String exact = "repeat " + InputTape.MAX_ROWS / 2 + " { 1 R / B ; 1 L / C }";
+        InputTape tape = RouteFiles.tapeFromScript(exact);
+        assertEquals(InputTape.MAX_ROWS, tape.size());
+        assertEquals(new PadRow(0x04, 0x80), tape.row(tape.size() - 1));
+        for (String script : List.of(exact + "; 1 -", "2147483647 A",
+                "repeat 2147483647\nrepeat 2147483647 { 2 B }\nend")) {
+            assertEquals("tape exceeds " + InputTape.MAX_ROWS + " rows",
+                    assertThrows(IllegalArgumentException.class, () -> RouteFiles.tapeFromScript(script)).getMessage());
+        }
+        assertEquals(RouteFiles.tapeFromScript("1 C ; 1 B"), RouteFiles.tapeFromScript(
+                "1 C ; repeat 0 ; 2147483647 A ; end ; repeat 2147483647 { 0 R } ; 1 B"));
+    }
+
+    @Test
+    void scriptSyntaxErrorsTakePrecedenceEvenInDiscardedOrOversizedBlocks() {
+        for (String script : List.of("repeat 0 { 1 R ; 1 ✗ }", "2147483647 L\r\n1 U / wrong",
+                "1 R\nend", "repeat 2\n1 S", "1 R\n-1 S", "1 R\r1 L")) {
+            var error = assertThrows(IllegalArgumentException.class, () -> InputScriptCompiler.compile(script));
+            assertEquals(error.getMessage(),
+                    assertThrows(IllegalArgumentException.class, () -> RouteFiles.tapeFromScript(script)).getMessage());
+        }
+    }
+
+    @Test
     void exportedMovieUsesTheBizHawkKeyHeaderAndSyncSettings(@TempDir Path dir) throws Exception {
         var tape = InputTape.of(List.of(PadRow.of(PlayerSlot.P1, PhysicalButton.A, PhysicalButton.START),
                 PadRow.NEUTRAL, PadRow.of(PlayerSlot.P2, PhysicalButton.B)));
