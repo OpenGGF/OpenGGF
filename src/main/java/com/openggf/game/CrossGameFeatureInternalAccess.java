@@ -76,6 +76,12 @@ public final class CrossGameFeatureInternalAccess {
         return moves == null ? null : moves.effectArt();
     }
 
+    /** The colours that go with {@link #effectArtFor}, separate from a borrowed body's own. */
+    public static com.openggf.graphics.RenderContext effectPaletteFor(AbstractPlayableSprite player) {
+        var moves = movesFor(player);
+        return moves == null ? null : moves.getDonorRenderContext();
+    }
+
     public static CrossGameFeatureProvider chargeFor(CrossGameFeatureProvider root, AbstractPlayableSprite player) {
         if (root == null || !CrossGameFeatureProvider.isActive()) return null;
         return root.team() == null ? root : root.team().charge(player);

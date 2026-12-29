@@ -184,7 +184,8 @@ public class Sonic1SpikeObjectInstance extends AbstractObjectInstance
             return;
         }
         // From disassembly: tst.b (v_invinc).w / bne.s Spik_Display
-        if (player.getInvincibleFrames() > 0) {
+        // A borrowed Super or Hyper form counts as invincible, as it does on S2 and S3K spikes.
+        if (player.getInvincibleFrames() > 0 || player.isSuperSonic()) {
             return;
         }
         // From disassembly: cmpi.b #4,obRoutine(a0) / bhs.s loc_CF20

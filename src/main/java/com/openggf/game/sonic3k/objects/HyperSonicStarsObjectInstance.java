@@ -209,7 +209,7 @@ public final class HyperSonicStarsObjectInstance extends AbstractObjectInstance
         if (owner.getSuperStateController() == null
                 || !owner.getSuperStateController().isHyperFormActive()) return;
         boolean borrowed = BorrowedFormArt.usesDonor(owner);
-        int palette = borrowed ? BorrowedFormArt.palette(owner) : -1;
+        int palette = borrowed ? BorrowedFormArt.starPalette(owner) : -1;
         PatternSpriteRenderer renderer = borrowed
                 ? BorrowedFormArt.renderer(services(), owner,
                         Sonic3kObjectArtKeys.HYPER_SONIC_STARS, BorrowedFormArt.HYPER_STARS)

@@ -143,7 +143,7 @@ public final class ObjFallingBlock extends CdObject implements ReevaluatingSolid
         var timeTravel = com.openggf.game.soniccd.timetravel.CdTimeTravel.of(services().gameModule());
         boolean warping = timeTravel != null && timeTravel.starsActive();
         if (warping || sprite.getInvincibleFrames() > 0 || sprite.getInvulnerableFrames() > 0 || sprite.isHurt()
-                || sprite.getDead()) {
+                || sprite.getDead() || sprite.isSuperSonic()) {
             return;
         }
         boolean hadRings = sprite.getRingCount() > 0;
