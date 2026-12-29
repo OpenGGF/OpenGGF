@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.inOrder;
@@ -129,6 +130,46 @@ public class TestCNZBossArtAndAnimation {
                 assertClaws(step(boss, player, renderer), false, "back on patrol");
             }
         }
+    }
+
+    /** Each claw is drawn once: it leaves the ship and falls with the frame it had when he lost. */
+    @Test
+    public void beatenBossDropsHisOwnClaws() throws Exception {
+        LevelManager levelManager = mock(LevelManager.class);
+        ObjectRenderManager renderManager = mock(ObjectRenderManager.class);
+        PatternSpriteRenderer renderer = mock(PatternSpriteRenderer.class);
+        when(levelManager.getObjectRenderManager()).thenReturn(renderManager);
+        when(renderManager.getRenderer(Sonic2ObjectArtKeys.CNZ_BOSS)).thenReturn(renderer);
+        when(renderer.isReady()).thenReturn(true);
+        Sonic2CNZBossInstance boss = new Sonic2CNZBossInstance(
+                new ObjectSpawn(0, 0, Sonic2ObjectIds.CNZ_BOSS, 0, 0, false, 0));
+        boss.setServices(new TestObjectServices().withLevelManager(levelManager));
+        AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+        step(boss, player, renderer);
+        boss.getState().defeated = true;
+        boss.getState().routine = 6;
+        var countdownField = Sonic2CNZBossInstance.class.getDeclaredField("bossCountdown");
+        countdownField.setAccessible(true);
+        countdownField.setInt(boss, 0xB3);
+        int left = -1;
+        int right = -1;
+        // The countdown runs from $B3: one claw goes at $78, the other at 60.
+        for (int countdown = 0xB2; countdown > 20; countdown--) {
+            Set<Integer> drawn = step(boss, player, renderer);
+            assertClaws(drawn, false, "falling");
+            assertTrue(!drawn.contains(3) && !drawn.contains(5), "no second copy: drew frames " + drawn);
+            left = drawnY(renderer, 2);
+            right = drawnY(renderer, 4);
+            if (countdown > 0x78) assertEquals(left, right, "both still on the ship");
+            if (countdown == 61) assertTrue(left > right, "the first claw falls alone");
+        }
+        assertTrue(left >= 0x6F0 && right > boss.getY(), "both claws have dropped: " + left + ", " + right);
+    }
+
+    private static int drawnY(PatternSpriteRenderer renderer, int frame) {
+        ArgumentCaptor<Integer> y = ArgumentCaptor.forClass(Integer.class);
+        verify(renderer).drawFrameIndex(eq(frame), anyInt(), y.capture(), anyBoolean(), anyBoolean());
+        return y.getValue();
     }
 
     private static Set<Integer> step(Sonic2CNZBossInstance boss, AbstractPlayableSprite player,
