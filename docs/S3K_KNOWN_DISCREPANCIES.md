@@ -296,6 +296,7 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 33. [Locked-on level-select presentation](#locked-on-level-select-presentation) — Engine feature
 34. [Moving rings during an interrupted object pass](#moving-rings-during-an-interrupted-object-pass) — Hardware limit
 35. [Detached poses and boss art](#detached-poses-and-boss-art) — Engine feature
+36. [Angel Island rock rebounds](#angel-island-rock-rebounds) — Other
 
 ---
 
@@ -2091,3 +2092,16 @@ Night, Lava Reef and Death Egg showed writes in Act 1. Lava Reef uses
 `loc_78592` (sonic3k.asm:160135-160144) to request an inline explosion
 cue. The other cases use numbered cues. The checks cover the pattern
 buffer and selected pictures, without certifying every sprite.
+
+## Angel Island rock rebounds
+
+The rock used to combine one character's standing bit with the last
+character's animation and then bounce the leader. The
+[rider checks](architecture/validation/levels/s3k-aiz1-sonic.md#breaking-rocks-from-above)
+now pair each standing bit with that rider's animation before landing.
+Either player can break an ordinary rock from above.
+
+The Knuckles-only variant checks Player 1. Its second launch in
+`AIZLRZEMZRock_CheckKnucklesStanding` (sonic3k.asm:44453-44461) would
+also bounce a standing Player 2. In an engine team with Knuckles leading,
+only Knuckles triggers that break and gets the bounce. Other riders fall.

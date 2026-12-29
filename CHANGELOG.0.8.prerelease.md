@@ -9,6 +9,10 @@ under the matching area heading; see the
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound.
 
+- **Angel Island** now bounces the character who breaks a rock from above.
+  If Tails lands on one while Sonic is jumping, Sonic keeps his own jump.
+  If both roll onto the rock together, both bounce.
+
 ## Mods
 
 ## Android

@@ -9,6 +9,26 @@ Returning through a checkpoint must suppress the intro. The first enemy
 art requests then leave room for the fire sequence. Check the kept layout
 for already broken walls, rocks and corks before the first object pass.
 
+## Breaking rocks from above
+
+`AIZ1_Sprites` (sonic3k.asm:202718-202720) places two rocks of subtype
+`$21`. `AIZLRZEMZRock_MainSolid` (sonic3k.asm:43961-43975) saves each
+player's animation before landing. With two riders,
+`AIZLRZEMZRock_BreakFromStanding` (sonic3k.asm:44006-44013) checks each
+saved animation separately. With only Player 2 standing,
+`AIZLRZEMZRock_CheckP2Standing` (sonic3k.asm:44054-44060) bounces Player 2.
+
+[`TestAizLrzRockContacts`](../../../../src/test/java/com/openggf/game/sonic3k/objects/TestAizLrzRockContacts.java)
+puts Tails on the rock while Sonic is mid-jump. Sonic keeps his upward
+speed. With both riders on top, each rolling rider rebounds at `-$300`,
+the other riders fall and the rock breaks once. A rolling side contact
+cannot trigger a standing rider's bounce. The check also covers an
+offscreen rider, a change of leader and rewind with both riders standing.
+
+These are positioned contacts at 320 pixels. The recorded routes check
+ordinary play and the Hydrocity handoff. They do not demonstrate every
+combination of riders, donor characters or display widths.
+
 ## Miniboss fire curtain
 
 The Act 1 miniboss covers the change from layout 0 to layout 1 with fire.

@@ -5,6 +5,11 @@ The boss ship, arm, smoke and bomb each run in their own slot. Defeat
 transfers the live controls into the end sequence. Check both the last solid
 contact and the first results pass.
 
+The [rock landing checks](s3k-aiz1-sonic.md#breaking-rocks-from-above)
+also apply to the `$11` and `$21` rocks in `AIZ2_Sprites`
+(sonic3k.asm:202721-202723). At the `$1F` rock, Knuckles must stand on
+it himself. A follower landing alone cannot launch him.
+
 Selection update (2026-10-27): routine canonical entry/reload checks cover supported
 axis pairs; bonus transitions retain their existing pilots. Full Cartesian
 products are explicitly manual `exhaustive-audit` coverage, excluded from routine
