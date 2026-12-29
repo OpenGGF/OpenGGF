@@ -15,6 +15,7 @@ import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.level.objects.AbstractResultsScreen;
 import com.openggf.game.sonic3k.Sonic3kObjectArt;
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardManager;
 import com.openggf.level.CarriedTitlePublicationTiming;
@@ -884,8 +885,11 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
             // ROM: move.b #1,(Apparent_act).w — update display act so
             // death/restart title cards show "Act 2" from this point on.
             services().setApparentAct(1);
-            if (fbzCarriedTitleOwner && services().levelManager() != null) {
+            if ((fbzCarriedTitleOwner || aizAct1MinibossTitleHandoff) && services().levelManager() != null) {
+                // loc_2DD06 (sonic3k.asm:62753-62756) retires the pre-boss
+                // post. A subsequent death takes the act 2 start table.
                 services().levelManager().clearCheckpointAndBonusReturnForActTitle();
+                if (aizAct1MinibossTitleHandoff) services().levelManager().clearLastStarPostHit();
             }
             // The level data continues seamlessly (S3K acts share the same level).
 
@@ -1221,7 +1225,10 @@ public class S3kResultsScreenObjectInstance extends AbstractResultsScreen implem
                 int musicId = services().gameModule().getZoneRegistry()
                         .getMusicId(services().romZoneId(), 1);
                 if (musicId >= 0) {
-                    services().playMusic(musicId);
+                    // loc_2D810 (sonic3k.asm:62267-62281) stores the apparent track via
+                    // Restore_LevelMusic (sonic3k.asm:180431-180445).
+                    services().playMusic(services().romZoneId() == Sonic3kZoneIds.ZONE_AIZ
+                            ? S3kLevelMusicRestore.resolve(services(), musicId) : musicId);
                 }
                 carriedTitleWaitTimer = 90;
                 carriedTitlePhase = CarriedTitlePhase.TITLE_CARD_WAIT2;
