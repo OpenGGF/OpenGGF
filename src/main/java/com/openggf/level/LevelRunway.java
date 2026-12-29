@@ -602,13 +602,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
             var prepared = built.runwayBackground();
             if (prepared != null) background = new RunwayBackground(manager, previewArrival, prepared);
         }
-        // Observe the native running cycle even on a slow build. Acceptance
-        // can be deferred by complete strides, never by part of a stride.
-        boolean stride = gameChange == null || gameChange.departureStride(player);
-        // Keep preparing and observing movement while the room is open.
         // Only a step that started outside the room may reserve a transfer.
-        sampledAdvanceReady = stop == null && extension == null && built != null && stride
+        boolean ready = stop == null && extension == null && built != null
                 && (background == null || background.complete());
+        sampledAdvanceReady = gameChange == null ? ready : gameChange.canDepart(player, ready);
         if (sampledAdvanceReady && gameChange != null) gameChange.resumeReservation();
     }
 

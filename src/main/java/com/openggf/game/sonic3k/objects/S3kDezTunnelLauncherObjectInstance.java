@@ -11,6 +11,7 @@ import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import java.io.IOException;
 import java.util.List;
 
@@ -203,7 +204,7 @@ public final class S3kDezTunnelLauncherObjectInstance extends AbstractObjectInst
                 player.setAnimationId(2); player.setJumping(false);
                 ObjectControlState.nativeBit7FullControl().applyTo(player);
                 player.setGSpeed((short) 0x800); player.setAir(true);
-                player.setMappingFrame(0x96);
+                player.setMappingFrame(PlayableSpriteInternalAccess.hostPoseFrame(player, 0x96));
             }
             if (routine[slot] == 0) releaseControl(player);
         }

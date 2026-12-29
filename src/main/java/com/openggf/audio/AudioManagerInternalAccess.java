@@ -54,6 +54,11 @@ public final class AudioManagerInternalAccess {
         Objects.requireNonNull(manager, "manager").setPresentationThread(enabled);
     }
 
+    /** The live scheduler can identify a forward frame without touching the running producer. */
+    public static boolean forwardPresentationInProgress(AudioManager manager) {
+        return Objects.requireNonNull(manager, "manager").forwardPresentationInProgress();
+    }
+
     /** Ends the overlap with the presentation thread before an update may touch sound. */
     public static void takePresentationBack(AudioManager manager) {
         Objects.requireNonNull(manager, "manager").takePresentationBack();
