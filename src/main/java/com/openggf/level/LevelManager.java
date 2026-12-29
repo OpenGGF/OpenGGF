@@ -2965,15 +2965,19 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      * Returns -1 if no level is loaded or music ID cannot be determined.
      */
     public int getCurrentLevelMusicId() {
+        var module = activeGameModule();
+        if (game != null && module.getLevelEventProvider() instanceof com.openggf.game.internal.PowerUpMusic music) {
+            int selected = music.selectedLevelMusic(currentZone, currentAct);
+            if (selected >= 0) return selected;
+        }
         return LevelMusicCoordinator.currentMusicId(
-                game, activeGameModule().getZoneRegistry(), levels, currentZone, currentAct, LOGGER);
+                game, module.getZoneRegistry(), levels, currentZone, currentAct, LOGGER);
     }
 
     /**
      * Gets the music selected by the ROM's {@code Apparent_zone_and_act}.
-     * This intentionally differs from {@link #getCurrentLevelMusicId()} during
-     * seamless transitions such as AIZ's fire curtain, where AIZ2 resources
-     * are loaded while the apparent act remains AIZ1.
+     * Restore routines use this playlist entry even when the current song
+     * was selected by an encounter or a checkpoint restart.
      */
     @EngineOnly
     public int getApparentLevelMusicId() {

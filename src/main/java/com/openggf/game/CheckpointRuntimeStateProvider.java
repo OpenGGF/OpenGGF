@@ -6,4 +6,7 @@ package com.openggf.game;
  */
 public interface CheckpointRuntimeStateProvider {
     int checkpointDynamicResizeRoutine();
+
+    /** Saved post to reinstate on bonus exit, independent of the interior's live post. */
+    default int bonusReturnCheckpointIndex(int savedIndex) { return 0; }
 }
