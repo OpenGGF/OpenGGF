@@ -83,6 +83,7 @@ public final class CdFmSoundRequestService implements AudioRequestService, GameP
 
     @Override
     public void submitSound(int nativeRequestId, AudioCommand command) {
+        subCpu.awaitPresentation();
         int id = nativeRequestId & 0xFF;
         Snapshot s = state;
         if (s.queue1() == 0) {
@@ -96,6 +97,7 @@ public final class CdFmSoundRequestService implements AudioRequestService, GameP
 
     @Override
     public void submitSecondarySound(int nativeRequestId, AudioCommand command) {
+        subCpu.awaitPresentation();
         if (nativeRequestId == CdSoundRequests.RESULTS_CHIME) {
             // FMDrvQueue1 is the driver's pending request, downstream of the three stage queues.
             Snapshot s = state;
@@ -111,16 +113,19 @@ public final class CdFmSoundRequestService implements AudioRequestService, GameP
     }
 
     public Snapshot pipelineState() {
+        subCpu.awaitPresentation();
         return state;
     }
 
     @Override
     public ServiceSnapshot snapshot() {
+        subCpu.awaitPresentation();
         return new ServiceSnapshot(state, driver.ringChannel(), driver.trackQueued(), driver.jumpCondition());
     }
 
     @Override
     public void restore(AudioPresentationForwardService.Snapshot snapshot) {
+        subCpu.awaitPresentation();
         if (!(snapshot instanceof ServiceSnapshot selected)) {
             throw new IllegalArgumentException("snapshot does not belong to the Sonic CD request service");
         }
@@ -138,12 +143,23 @@ public final class CdFmSoundRequestService implements AudioRequestService, GameP
     }
 
     @Override
+    public void bindPresentationBarrier(Runnable takeBack) {
+        subCpu.bindPresentationBarrier(takeBack);
+    }
+
+    @Override
+    public boolean canPresentAwayFromHost() {
+        return subCpu.canPresentAwayFromHost();
+    }
+
+    @Override
     public void bindOutputRate(int sampleRate) {
         subCpu.bindOutputRate(sampleRate);
     }
 
     @Override
     public void render(short[] target, int stereoFrames) {
+        subCpu.awaitPresentation();
         int samples = stereoFrames * 2;
         if (contribution.length < samples) contribution = new short[samples];
         java.util.Arrays.fill(contribution, 0, samples, (short) 0);
@@ -166,6 +182,7 @@ public final class CdFmSoundRequestService implements AudioRequestService, GameP
 
     @Override
     public ForwardBoundary beginForwardBoundary() {
+        subCpu.awaitPresentation();
         if (forwardOpen) {
             throw new IllegalStateException("Sonic CD request boundary is already open");
         }

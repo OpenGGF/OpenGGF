@@ -14,11 +14,18 @@ public final class ModRuntimeFindingStore {
     private final Map<String, List<ModFinding>> byOwner = new LinkedHashMap<>();
     private final Map<CompatibilitySource, ModCompatibilityDiagnostic> compatibility = new LinkedHashMap<>();
     private String compatibilityContext = "";
+    private long revision;
+
+    /** A new revision means readers must check for changes, including publication order. */
+    public synchronized long revision() {
+        return revision;
+    }
 
     public synchronized void replaceOwner(String owner, List<ModFinding> findings) {
         Objects.requireNonNull(owner, "owner");
         List<ModFinding> immutable = List.copyOf(Objects.requireNonNull(findings, "findings"));
         if (immutable.isEmpty()) byOwner.remove(owner); else byOwner.put(owner, immutable);
+        revision++;
     }
 
     /** Appends or replaces one stable-code finding without clobbering unrelated owner diagnostics. */
@@ -29,6 +36,7 @@ public final class ModRuntimeFindingStore {
         updated.removeIf(existing -> existing.code().equals(finding.code()));
         updated.add(finding);
         byOwner.put(owner, List.copyOf(updated));
+        revision++;
     }
 
     public synchronized List<ModFinding> findingsFor(String owner) {
@@ -45,6 +53,7 @@ public final class ModRuntimeFindingStore {
         if (!compatibilityContext.equals(fingerprint)) {
             compatibility.clear();
             compatibilityContext = fingerprint;
+            revision++;
         }
     }
 
@@ -65,6 +74,7 @@ public final class ModRuntimeFindingStore {
             compatibility.put(entry.getKey(), entry.getValue());
             enforceCompatibilityBound();
         }
+        revision++;
     }
 
     /** Updates one complete identity; reports with the same code on other targets remain visible. */
@@ -73,6 +83,7 @@ public final class ModRuntimeFindingStore {
         Objects.requireNonNull(diagnostic, "diagnostic");
         compatibility.put(new CompatibilitySource(producer, CompatibilityKey.of(diagnostic)), diagnostic);
         enforceCompatibilityBound();
+        revision++;
     }
 
     /** A multi-owner report is visible to every participant, with immutable snapshot semantics. */

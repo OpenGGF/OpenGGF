@@ -88,6 +88,15 @@ public final class PresentationGraphicsAccess {
         public void restoreFrozenPatterns(SpritePresentation.Frame frame) {
             graphics.restoreFrozenPatterns(frame);
         }
+        /** Caller owns the batch until flushPatternBatch. A false result leaves the queue untouched. */
+        public boolean beginTileRegions() { return graphics.beginEffectPatterns(); }
+
+        /** Half-open bounds in a displayed 8 by 8 tile. Only valid inside a successful beginTileRegions. */
+        public void renderTileRegion(int id, int palette, boolean flipX, boolean flipY, boolean priority,
+                                     int x, int y, int left, int right, int top, int bottom) {
+            graphics.drawPatternRegion(id, palette, flipX, flipY, priority, x, y, left, right, top, bottom);
+        }
+
         public void renderTileRows(int id, Object descriptor, int palette, boolean hFlip, boolean vFlip,
                                    boolean priority, int x, int y, int start, int end) {
             graphics.renderPatternRowsWithId(id, descriptor, palette, hFlip, vFlip, priority, x, y, start, end);
