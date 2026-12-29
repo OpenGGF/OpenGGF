@@ -26,6 +26,12 @@ picture and on the next frame. It also checks the return of the darker
 palette after the fire clears. The 400-pixel case installs the prepared
 level. The 320-pixel case discards it to exercise the synchronous load.
 
+The same test also ends a 320-pixel session during the first Act 2 redraw
+and starts Sonic and Tails directly in Act 2 in a new session. The curtain
+must be inactive. Only the Act 1 handler that requested the synchronous
+reload supplies the fire state to its replacement. This check covers
+session isolation, leaving the shelf controls to separate checks.
+
 On `a7b6c95e5e` both paths showed the darker reds for one frame at the
 reload. Both cases now pass. Of 142 Knuckles pictures compared at each
 width, only the reload picture changed. The 400-pixel capture used

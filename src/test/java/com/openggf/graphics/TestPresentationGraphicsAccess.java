@@ -57,6 +57,8 @@ class TestPresentationGraphicsAccess {
                 public static BiFunction<ObjectManager,GraphicsManager,Object> hiddenObjects(){return ObjectDrawInternalAccess::bucketPass;}
                 public static Object rings(RingManager m){return RingDrawInternalAccess.engine(m);}
                 public static Function<RingManager,Object> hiddenRings(){return RingDrawInternalAccess::engine;}
+                public static Object reader(GraphicsManager g,Object o){return ScopedPaletteGraphicsAccess.reader(g,o);}
+                public static BiFunction<GraphicsManager,Object,Object> hiddenReader(){return ScopedPaletteGraphicsAccess::reader;}
                 public static Object sat(GraphicsManager g){return SpriteSatInternalAccess.engine(g);}
                 public static Function<GraphicsManager,Object> hiddenSat(){return SpriteSatInternalAccess::engine;}
             }
@@ -68,6 +70,7 @@ class TestPresentationGraphicsAccess {
             for(var direct:new Object[][]{{"batch",new Class<?>[]{GraphicsManager.class},new Object[]{graphics}},
                     {"objects",new Class<?>[]{com.openggf.level.objects.ObjectManager.class,GraphicsManager.class},new Object[]{null,graphics}},
                     {"rings",new Class<?>[]{com.openggf.level.rings.RingManager.class},new Object[]{null}},
+                    {"reader",new Class<?>[]{GraphicsManager.class,Object.class},new Object[]{graphics,new Object()}},
                     {"sat",new Class<?>[]{GraphicsManager.class},new Object[]{graphics}}}) {
                 var denied=assertThrows(InvocationTargetException.class,
                         ()->probe.getMethod((String)direct[0],(Class<?>[])direct[1]).invoke(null,(Object[])direct[2]));
@@ -81,6 +84,9 @@ class TestPresentationGraphicsAccess {
             assertThrows(SecurityException.class,()->rings.apply(null));
             @SuppressWarnings("unchecked")var sat=(java.util.function.Function<GraphicsManager,Object>)probe.getMethod("hiddenSat").invoke(null);
             assertThrows(SecurityException.class,()->sat.apply(graphics));
+            @SuppressWarnings("unchecked")var reader=(java.util.function.BiFunction<GraphicsManager,Object,Object>)
+                    probe.getMethod("hiddenReader").invoke(null);
+            assertThrows(SecurityException.class,()->reader.apply(graphics,new Object()));
         }
     }
     @Test void anAdmittedBatchAnswersLikeTheCheckedBridgeWithoutAllocatingPerCall() {
