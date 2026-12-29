@@ -23,8 +23,15 @@ under the matching area heading; see the
   identity when the halfpipe fills with rings, bombs and shadows.
 - In **Sonic 2 special stages**, neighbouring shadow tiles now draw together.
   This cuts the number of small buffer uploads when several rings appear at once.
+- **Sonic CD** draws the scrolling scenery in special stages and the water on the
+  title screen in batches when each scanline fills a whole number of pixels.
+- The **Sonic 2 title screen** draws the rippling water and curved edge of the logo
+  in batches at whole-number scales, cutting dozens of draw calls per frame.
+
 - With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
   keep their grey shading. His birds have white faces and flash yellow again. Thanks to MILES!
+- **Sonic CD** now looks up each stage’s object numbers once. This cuts the work
+  of checking monitors and time posts as you move through the level.
 - In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
   now draw groups of tiles together. This cuts hundreds of draw calls from busy pictures.
 
@@ -62,6 +69,8 @@ under the matching area heading; see the
 - With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
   takes less work. The engine was checking which game supplied the drawing rules several times per ring.
   Thank you Ralsei peluche!
+- On larger screens, **Sonic 3 & Knuckles** bonus stages now draw the scenery at the
+  game's resolution before enlarging it, reducing the work for the graphics chip.
 
 ## Multiplayer
 
