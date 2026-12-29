@@ -64,6 +64,9 @@ under the matching area heading; see the
 
 ## Android
 
+- Android can now prepare more of the code for title screens, level starts,
+  Sonic 2's halfpipe and Sonic 3 & Knuckles bonus stages during installation.
+
 - Opening **Sonic 1** and starting Green Hill takes fewer graphics calls. The engine
   sends groups of tiles together, including the scenery behind the title screen.
 - With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
