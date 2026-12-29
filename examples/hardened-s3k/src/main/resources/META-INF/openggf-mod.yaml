@@ -1,7 +1,7 @@
 formatVersion: 1
 id: hardened-s3k
 name: Post Two Ambush
-version: 0.1.0
+version: 0.1.1
 authors:
   - OpenGGF contributors
 description: A short, telegraphed encounter beside Mushroom Hill's real second checkpoint. Native solo Sonic, 320px, donor off, no save. JVM prototype; not a hardened campaign.
