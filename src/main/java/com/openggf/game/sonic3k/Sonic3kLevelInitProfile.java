@@ -430,9 +430,31 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
         }
     }
 
+    private void initAngelIslandMusic(LevelLoadContext ctx) throws java.io.IOException {
+        var level = GameServices.level();
+        // loc_61FC (sonic3k.asm:7705-7733) compares the whole byte once.
+        // loc_978E sets bit 7 for the special-stage return until loc_64DC
+        // (sonic3k.asm:12153-12157,7913). Standalone S3 omits the comparison.
+        boolean resultsReturn = level.getTransitions().isResultsReturnCardOwnedByCaller();
+        boolean beforeMiniboss = ctx.getCheckpointIndex() == 3 && !resultsReturn && !level.hasBigRingReturn()
+                && !Sonic3kCartridgePolicy.isStandaloneS3(level.getWorldSession().getDataSource().rom().orElseThrow());
+        int music = GameServices.module().getZoneRegistry().getMusicId(Sonic3kZoneIds.ZONE_AIZ, beforeMiniboss ? 0 : 1);
+        levelEventManager.selectCurrentMusic(music);
+        // A caller-owned return title publishes this selection at its own gate.
+        if (!level.isSuppressNextMusicChange()) {
+            level.configureAudio();
+            if (!resultsReturn) level.publishPreparedLevelMusic(music);
+        }
+    }
+
     @Override
     public List<InitStep> levelLoadSteps(LevelLoadContext ctx) {
         List<InitStep> steps = buildCoreSteps(ctx);
+        if (ctx.getLevelIndex() == com.openggf.level.LevelData.S3K_ANGEL_ISLAND_2.levelIndex()) {
+            steps.replaceAll(step -> step.name().equals("InitAudio")
+                    ? ioStep("InitAudio", "loc_61FC: select Angel Island music", () -> initAngelIslandMusic(ctx))
+                    : step);
+        }
         if (ctx.permitsInitialProcessSpritesRequest()) {
             // Level/loc_6068 and loc_60DA fill Nem_decomp_queue before
             // loc_62B6 installs Obj_TitleCard, with no intervening VBlank.
