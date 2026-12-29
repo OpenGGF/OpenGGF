@@ -195,14 +195,34 @@ cannot be opened until Android has compiled the code. That took 3.5 seconds on
 a fast emulator and about a minute with every core slowed to 10%, and adds about
 50 MB to the installed size. Android then records OpenGGF as its own installer.
 
-Collect the list again after moving or renaming many classes, or when a new
-game or mode should start fast. Log play on the desktop with
-`-XX:+PrintCompilation`, for example `TraceBenchmarkTool --mode full` over each
-zone's trace, then run:
+### Refresh before a release
+
+Use a recent APK built from the release candidate, the checkout's verified
+Sonic 1, Sonic 2 and Sonic 3 & Knuckles ROMs and the US Sonic CD CHD.
+On Linux with Java 25 and surfaceless EGL, run this from the repository root.
 
 ```sh
-python3 tools/android/gameplay_profile.py collect --apk APK LOG...
+python3 tools/android/gameplay_profile.py refresh --apk PATH
 ```
+
+The command compiles the desktop engine and runs each game's level start
+and title screen, Sonic 2's halfpipe and all three Sonic 3 & Knuckles bonus
+stages. It keeps earlier trace coverage for classes still in the APK, adds
+engine classes that HotSpot initializes or compiles and drops missing classes.
+Initialization catches one-off work such as preparing menu art. The source
+rules cover all methods of a sampled class and its D8 lambda classes.
+It stops if a game is missing or a requested mode never appears.
+Build the APK again to include the updated list.
+
+Add `--verify-only` to replay the scenes without changing the profile. The check fails
+if the APK contains a sampled engine class that the source rules omit.
+Each run saves its samples in `target/gameplay-hits.txt`. To check the final
+APK and the source rules against this file or saved `-XX:+PrintCompilation`
+logs, run
+`python3 tools/android/gameplay_profile.py check PATH --samples LOG...`.
+The ordinary APK check above still verifies both embedded profiles against
+the actual DEX files. For a full replacement from your own recordings,
+`collect --apk PATH LOG...` uses only the supplied logs.
 
 ## Run in an emulator window
 
