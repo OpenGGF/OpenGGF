@@ -247,7 +247,7 @@ And modern Java is fast enough to run all three games at full speed.
 Windows, macOS and Linux. OpenGGF uses OpenGL 4.1 core on macOS.
 Windows and Linux also try 4.0 and 3.3 if 4.1 is unavailable.
 The universal JAR runs on all three platforms, including Intel Macs.
-See the [download table](docs/guide/playing/getting-started.md#option-a-download-a-release)
+See the [install steps](docs/guide/playing/getting-started.md#install-and-run)
 for native packages and launch commands.
 
 The [experimental Android app](android/README.md) needs Android 10 or newer and OpenGL ES 3.0.
