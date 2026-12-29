@@ -60,7 +60,7 @@ class PublishChecks(unittest.TestCase):
         self.assertIn('continue-on-error: true', optional)
         packaging = WORKFLOW.split('\n  build:\n', 1)[1].split('\n  release:\n', 1)[0]
         uploads = re.split(r'uses: actions/upload-artifact@\w+', packaging)[1:]
-        self.assertEqual(4, len(uploads))  # Shared native steps, published kit, the marketplace's mods, JVM matrix.
+        self.assertEqual(4, len(uploads))  # Shared native steps, published kit, the marketplace's mods, universal JAR.
         for upload in uploads:
             self.assertIn('if-no-files-found: error', upload.split('\n      - ', 1)[0])
         self.assertLess(PUBLISH.index('release_artifacts.py'), PUBLISH.index('action-gh-release'))
@@ -138,8 +138,7 @@ class PublishChecks(unittest.TestCase):
         (self.root / release_artifacts.NOTICE).write_bytes(notice)
         root = self.root / 'artifacts'
         for folder, name, prefix in [('windows', 'windows.zip', 'OpenGGF/'),
-                                      ('universal-jar', 'universal.jar', 'META-INF/openggf/'),
-                                      ('universal-jar-all-mods', 'universal-all-mods.jar', 'META-INF/openggf/')]:
+                                      ('universal-jar', 'universal.jar', 'META-INF/openggf/')]:
             path = root / ('openggf-' + folder) / ('OpenGGF-' + name)
             path.parent.mkdir(parents=True, exist_ok=True)
             with zipfile.ZipFile(path, 'w') as archive:
@@ -246,7 +245,7 @@ class PublishChecks(unittest.TestCase):
                 archive.writestr(name, data)
         return path
 
-    def test_a_release_needs_an_open_market_and_the_whole_signed_file(self):
+    def test_a_release_without_all_mods_needs_an_open_market_and_the_whole_signed_file(self):
         self.packages()
         held = self.write_mods(self.signed_mods())
         *others, path = self.files()
@@ -339,7 +338,7 @@ class PublishChecks(unittest.TestCase):
     def test_missing_macos_is_optional_but_other_archives_are_required(self):
         self.packages()
         required = self.files()
-        self.assertEqual(5, len(required))
+        self.assertEqual(4, len(required))
         with self.assertRaises(FileNotFoundError):
             self.files(macos=True)
         for path in required:
@@ -384,8 +383,8 @@ class PublishChecks(unittest.TestCase):
             expected = ROOT / release_artifacts.OWN_LICENCES.get(project.name, release_artifacts.NOTICE)
             self.assertEqual(expected.read_text().strip(), (project / 'LICENSE').read_text().strip(), str(project))
 
-    def test_all_mods_edition_bundles_the_default_set_and_every_example_mod(self):
-        # The Marketplace, the Android example build and the all-mods JAR read this list.
+    def test_all_mods_list_names_the_default_set_and_every_example_mod(self):
+        # The Marketplace and the Android example build both read this list.
         ns = {'m': 'http://maven.apache.org/POM/4.0.0'}
         pom = ElementTree.parse(ROOT / 'pom.xml').getroot()
 
