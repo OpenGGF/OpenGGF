@@ -17,6 +17,7 @@ under the matching area heading; see the
 - **Marble Zone:** the sky moves in five layers again instead of as one flat sheet. Thank you Wafi!
 - **Angel Island act 2:** dying after the third star post, before the miniboss, restarts act 1's tune as the
   original does.
+- **Knuckles in Sonic 1:** red badniks stay red instead of turning pink. Thank you Wafi!
 
 ## Mods
 
