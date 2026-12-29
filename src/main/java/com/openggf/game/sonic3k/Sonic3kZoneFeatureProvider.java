@@ -1132,7 +1132,11 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         if (zoneIndex == Sonic3kZoneIds.ZONE_HCZ && player != null && !player.getDead()) {
             var levelManager = GameServices.levelOrNull();
             int act = levelManager != null ? levelManager.getFeatureActId() : 0;
-            HCZWaterTunnelHandler.update(act);
+            // The approach replaces the tunnel with a walkable extension.
+            // Its current must not seize a runner still on the outgoing bank.
+            if (!com.openggf.level.LevelFrameRuntimeAccess.beforeRunwayEntrance(levelManager, player.getCentreX())) {
+                HCZWaterTunnelHandler.update(act);
+            }
         }
         for (PlayableEntity participant :
                 playerQuery.playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {

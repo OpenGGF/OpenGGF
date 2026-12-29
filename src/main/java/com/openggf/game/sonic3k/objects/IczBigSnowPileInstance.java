@@ -8,6 +8,7 @@ import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.events.Sonic3kICZEvents;
 import com.openggf.graphics.GLCommand;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.LevelManager;
@@ -126,8 +127,10 @@ public final class IczBigSnowPileInstance extends AbstractObjectInstance
 
     /** Returns this draw's diagnostic tile count without retaining it in rewind state. */
     public int renderBackgroundLayer(SpecialRenderEffectContext context) {
-        if (isDestroyed()) return 0;
-        return renderBackgroundSnowSource(context.levelManager(), context.graphicsManager());
+        if (isDestroyed() || context.graphicsManager() == null) return 0;
+        try (var snow = GraphicsSceneInternalAccess.orderedPatterns(context.graphicsManager())) {
+            return renderBackgroundSnowSource(context.levelManager(), context.graphicsManager());
+        }
     }
 
     @Override
@@ -174,7 +177,7 @@ public final class IczBigSnowPileInstance extends AbstractObjectInstance
     }
 
     private int renderBackgroundSnowSource(LevelManager levelManager, GraphicsManager graphicsManager) {
-        if (levelManager == null || graphicsManager == null) {
+        if (levelManager == null) {
             return 0;
         }
 

@@ -200,6 +200,19 @@ final class PlayableSpriteRuntimeServices {
                 return first > 0 ? first : requestedFrame;
         }
 
+        /** A raw frame a host object writes once: the same pose on the donor's sheet while one dresses this player. */
+        static int hostPoseFrame(AbstractPlayableSprite sprite, int hostFrame) {
+                if (!wearsDonorArt(sprite, sprite.currentCrossGameFeatures())) {
+                        return hostFrame;
+                }
+                var pose = hostNativeFramePose(sprite, hostFrame);
+                if (pose == null) {
+                        return hostFrame;
+                }
+                int frame = pickScriptFrame(sprite, sprite.getSpriteRenderer(), pose.fallback(), parsePoseStep(pose.key()));
+                return frame > 0 ? frame : hostFrame;
+        }
+
         /** Poses held from above or below. A vertical pole keeps the donor's sideways grip. */
         private static int uprightHangFrame(com.openggf.sprites.render.PlayerSpriteRenderer renderer,
                         com.openggf.game.DonorCapabilities.NativeFramePose pose) {

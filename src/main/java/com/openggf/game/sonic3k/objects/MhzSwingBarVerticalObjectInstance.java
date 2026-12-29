@@ -19,6 +19,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -295,7 +296,8 @@ public final class MhzSwingBarVerticalObjectInstance extends AbstractObjectInsta
         player.setRollingJump(false);
         player.setDoubleJumpFlag(0);
         player.setFlipAngle(0);
-        player.setMappingFrame(isTailsCharacter(player) ? TAILS_AUTO_RELEASE_FRAME : SONIC_AUTO_RELEASE_FRAME);
+        player.setMappingFrame(PlayableSpriteInternalAccess.hostPoseFrame(player,
+                isTailsCharacter(player) ? TAILS_AUTO_RELEASE_FRAME : SONIC_AUTO_RELEASE_FRAME));
     }
 
     private boolean isInLeftGrabWindow(AbstractPlayableSprite player) {
