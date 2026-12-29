@@ -62,3 +62,8 @@ under the matching area heading; see the
   maintainers working on [#1333](https://github.com/OpenGGF/OpenGGF/issues/1333).
   It checks whether a native app can run OpenGGF's rewind and image code
   with GraalVM Community. It needs no ROM.
+
+## Playback
+
+- **Recording playback** uses less memory to check for desyncs. Opening a long recording could run out of
+  memory before playback started, especially when both players changed inputs often.
