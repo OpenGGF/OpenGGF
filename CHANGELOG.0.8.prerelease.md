@@ -11,6 +11,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic CD** draws the scrolling scenery in special stages and the water on the
+  title screen in batches when each scanline fills a whole number of pixels.
+
 - With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
   keep their grey shading. His birds have white faces and flash yellow again. Thanks to MILES!
 - In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
