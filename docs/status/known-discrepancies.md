@@ -159,7 +159,13 @@ Flickies. The original requires Tails alone and seven Super Emeralds
 Heroes mode spends one ring every 60 level frames across the whole team,
 including when the leader changes. The original takes 61 frames because
 `SonicKnux_SuperHyper` (`sonic3k.asm:23615-23629`) counts zero too.
-Everyone reverts together. When switching becomes unavailable mid-Super
+When the level timer stops, everyone reverts together, including a partner
+whose scripted return skips normal movement. Heroes mode blocks a fresh
+transformation while the timer is stopped and releases any interrupted
+transformation's movement lock. Outside the team, Sonic 2 retains its
+native jump check and reversion behaviour.
+
+When switching becomes unavailable mid-Super
 (a recording, demo, playback or bonus stage starts), the team grants end.
 Members without a form lose the
 invincibility, followers leave the forms the team gave them, and the leader

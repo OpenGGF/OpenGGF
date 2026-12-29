@@ -18,6 +18,9 @@ under the matching area heading; see the
 - In **Sky Sanctuary**, your partners now roll up out of the arrival beam where you can see them.
   They stayed invisible until they landed.
 - The **window and Mac app icon** is now the current OpenGGF mark. The old round badge is gone.
+- **Heroes mode** teams now finish the act even if a partner is still jumping back on screen
+  when the leader passes the sign. In 0.8.20261229.1 a team member could also keep their
+  Super colours. Thanks to MILES for reporting the partner who stayed yellow!
 
 ## Mods
 

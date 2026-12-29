@@ -423,9 +423,10 @@ public abstract class SuperStateController {
         if (player.getDead() || player.isHurt() || player.isDebugMode()) return false;
         if (player.isObjectControlled()) return false;
         LevelState levelState = player.currentLevelState();
-        if (levelState != null && levelState.isTimerPaused()
-                && !(this instanceof NativeSuperStateBeforeAnimation nativeSuper
-                && nativeSuper.allowsTransformationWhileHudTimerStopped())) return false;
+        if (levelState != null && levelState.isTimerPaused()) {
+            if (teamFormMember || !(this instanceof NativeSuperStateBeforeAnimation nativeSuper)
+                    || !nativeSuper.allowsTransformationWhileHudTimerStopped()) return false;
+        }
         if (!passesGameSpecificTransformGates()) return false;
         return true;
     }
@@ -495,7 +496,9 @@ public abstract class SuperStateController {
             ObjectControlState.nativeBit7FullControl().applyTo(player);
         }
         if (state == SuperState.TRANSFORMING || state == SuperState.SUPER) {
-            runSuperFrameWork(false, state == SuperState.TRANSFORMING);
+            // A team transformation can be cancelled before the native animation
+            // releases its freeze. Keep the ROM's pose on revert outside Heroes.
+            runSuperFrameWork(false, !teamFormMember && state == SuperState.TRANSFORMING);
         }
     }
 
