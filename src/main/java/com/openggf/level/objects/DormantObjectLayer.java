@@ -418,6 +418,24 @@ final class DormantObjectLayer {
     }
 
     private Object renderSignature(ObjectInstance instance, GraphicsManager graphics) {
+        // A single-bucket object emits one entry. Keep its priority and
+        // callback, without building three sets of eight lists to find it.
+        if (!(instance instanceof MultiBucketRenderable)) {
+            int bucket = RenderPriority.clamp(instance.getPriorityBucket());
+            var entry = new ObjectRenderParts.RenderEntry(instance, instance.isHighPriority(),
+                    ObjectRenderParts.slotIndex(instance));
+            SpritePresentation.Frame frame;
+            try {
+                frame = SpritePresentation.prepare(graphics, 0, 0,
+                        () -> manager.runObjectCallback(instance,
+                                () -> ObjectRenderParts.appendRenderCommands(entry, scratch, bucket)),
+                        DESCRIPTORS);
+            } finally {
+                scratch.clear();
+            }
+            int key = (bucket - RenderPriority.MIN) << 1 | (entry.high() ? 1 : 0);
+            return frame.primitives().isEmpty() ? new RenderSignature(List.of(key), frame) : null;
+        }
         var buckets = buckets(instance);
         List<Integer> entries = new ArrayList<>();
         SpritePresentation.Frame frame;
