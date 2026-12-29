@@ -5,6 +5,7 @@ import com.openggf.data.RomManager;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.level.Pattern;
 import com.openggf.data.compression.EnigmaReader;
 
@@ -123,24 +124,28 @@ public class MenuBackgroundDataLoader {
         // - Tiles 20-29: Frame 2
         // - Tiles 30-39: Frame 3
 
-        // VRAM tile 0 is BLANK in the original game - cache a blank pattern at index 0.
-        Pattern blankPattern = new Pattern();
-        graphicsManager.cachePatternTexture(blankPattern, patternBase + patternOffset + 0);
+        boolean batch = PatternAtlasInternalAccess.beginEmbeddedBatch(graphicsManager);
+        try {
+            // VRAM tile 0 is BLANK in the original game - cache a blank pattern at index 0.
+            Pattern blankPattern = new Pattern();
+            graphicsManager.cachePatternTexture(blankPattern, patternBase + patternOffset + 0);
 
-        // Cache tiles 1-10 from animation source as initial values.
-        // Source tile i-1 → VRAM tile i (source tiles 0-9 map to VRAM tiles 1-10).
-        // The animator will overwrite these with the current frame.
-        for (int i = 1; i <= 10 && (i - 1) < menuBackPatterns.length; i++) {
-            if (menuBackPatterns[i - 1] != null) {
-                graphicsManager.cachePatternTexture(menuBackPatterns[i - 1], patternBase + patternOffset + i);
+            // Cache tiles 1-10 from animation source as initial values.
+            // Source tile i-1 → VRAM tile i (source tiles 0-9 map to VRAM tiles 1-10).
+            // The animator will overwrite these with the current frame.
+            for (int i = 1; i <= 10 && (i - 1) < menuBackPatterns.length; i++) {
+                if (menuBackPatterns[i - 1] != null) {
+                    graphicsManager.cachePatternTexture(menuBackPatterns[i - 1], patternBase + patternOffset + i);
+                }
             }
-        }
 
-        // Cache blank patterns for indices 11+ (unused in original VRAM)
-        for (int i = 11; i < 16; i++) {
-            graphicsManager.cachePatternTexture(blankPattern, patternBase + patternOffset + i);
+            // Cache blank patterns for indices 11+ (unused in original VRAM)
+            for (int i = 11; i < 16; i++) {
+                graphicsManager.cachePatternTexture(blankPattern, patternBase + patternOffset + i);
+            }
+        } finally {
+            if (batch) graphicsManager.endPatternAtlasBatch();
         }
-
         artCached = true;
         LOGGER.info("Cached menu background patterns to GPU (tile 0=blank, 1-10=anim, 11-15=blank)");
     }

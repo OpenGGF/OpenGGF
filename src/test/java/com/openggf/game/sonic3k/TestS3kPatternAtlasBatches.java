@@ -178,6 +178,7 @@ class TestS3kPatternAtlasBatches {
                     assertPixels(module, dmaOnly, moduleSprite);
                     assertPixels(ordinary, overlap, overlapSprite);
                 }
+                assertCapsuleAnimationRefresh(level, animator);
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
                 GL.install(driver);
@@ -185,6 +186,30 @@ class TestS3kPatternAtlasBatches {
                 graphics.initHeadless();
             }
         }
+    }
+
+    private static void assertCapsuleAnimationRefresh(Sonic3kLevel level, Sonic3kPatternAnimator animator) {
+        var graphics = GameServices.graphics();
+        var provider = Sonic3kObjectArtProvider.of(GameServices.level().getObjectRenderManager().getArtProvider());
+        var key = Sonic3kObjectArtKeys.FBZ_EGG_CAPSULE;
+        var sheet = provider.getSheet(key);
+        int base = PatternAtlasRange.OBJECTS.endExclusive() - 0x500;
+        provider.getRenderer(key).ensurePatternsCached(graphics, base);
+
+        // FBZ scenery animates inside the gap between the capsule's two groups
+        // of pieces. A different writer has also changed the last mapped tile.
+        int scenery = 0x200;
+        int index = scenery - provider.linearLevelArtRange(key).startTileIndex();
+        assertSame(level.getPattern(scenery), sheet.getPatterns()[index]);
+        var last = sheet.getPatterns()[sheet.getPatterns().length - 1];
+        last.setPixel(0, 0, (byte) (last.getPixel(0, 0) ^ 0xF));
+        var tile = new Pattern();
+        tile.setPixel(0, 0, (byte) 9);
+        animator.tickScript(new AniPlcScriptState((byte) 1, scenery,
+                new int[] {0}, null, 1, new Pattern[] {tile}));
+        animator.publishAniPlcAtVBlank();
+        assertPixels(tile, scenery, base + index);
+        assertPixels(last, base + sheet.getPatterns().length - 1);
     }
 
     private static void stepModuleQueue(LevelFrameContext context) {

@@ -1,5 +1,6 @@
 package com.openggf.graphics;
 
+import com.openggf.game.menu.MenuPatternArt;
 import com.openggf.graphics.PatternAtlas.Entry;
 import com.openggf.graphics.PatternAtlas.SparsePatternMap;
 import com.openggf.level.Pattern;
@@ -16,6 +17,22 @@ import static org.junit.jupiter.api.Assertions.*;
  * an open-addressing fallback map ({@link SparsePatternMap}).
  */
 public class TestPatternAtlasLookup {
+
+    @Test
+    void menuUploadsKeepHolesAndBoundedTransfersInTheirOriginalSlots() {
+        var graphics = new GraphicsManager();
+        graphics.setHeadlessMode(true);
+        Pattern[] art = {new Pattern(), null, new Pattern()};
+        assertEquals(2, MenuPatternArt.cacheSparsePatterns(graphics, art, 10));
+        assertNotNull(graphics.getPatternAtlasEntry(10));
+        assertNull(graphics.getPatternAtlasEntry(11));
+        assertNotNull(graphics.getPatternAtlasEntry(12));
+
+        MenuPatternArt.cachePatternRange(graphics, art, 20, 2);
+        assertNotNull(graphics.getPatternAtlasEntry(20));
+        assertNotNull(graphics.getPatternAtlasEntry(21));
+        assertNull(graphics.getPatternAtlasEntry(22));
+    }
 
     private static Entry entry(int patternId) {
         return new Entry(patternId, 0, 0, 0, 0, 0f, 0f, 0f, 0f);

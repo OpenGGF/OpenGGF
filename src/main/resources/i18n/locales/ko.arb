@@ -33359,6 +33359,9 @@
       "reviewed": false
     }
   },
+  "menu.mods.discover.not_marketplace": "이 파일은 Marketplace에서 받은 파일이 아닙니다.",
+  "menu.mods.discover.marketplace_only": "Android에서는 Marketplace의 모드만 추가할 수 있습니다. ‘탐색’에서 골라 보세요.",
+  "menu.mods.discover.own_mod": "직접 준비한 모드를 추가하려면 타이틀 화면에 끌어다 놓거나 타이틀 화면 메뉴에서 ‘{entry}’ 항목을 선택하세요.",
   "menu.mods.discover.keep": "저장 데이터는 유지됩니다.",
   "@menu.mods.discover.keep": {
     "x-openggf": {
@@ -34590,6 +34593,27 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "57f0e175970db48028c559011a0244ea5c5c8100338c185865c11433c916bd44",
+      "reviewed": false
+    }
+  },
+  "@menu.mods.discover.not_marketplace": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "1fbb3ee7cfd1ae9a478199e0173ca748e992803cf41de50468f9ed7d4f71c7ed",
+      "reviewed": false
+    }
+  },
+  "@menu.mods.discover.marketplace_only": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "70f8fab47439ce18115a4a573552e4ff0efffa088d3ebc722d5208bce72f3ce2",
+      "reviewed": false
+    }
+  },
+  "@menu.mods.discover.own_mod": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "ce86466010ea3cb9e3bdd0294ce31ba3db537b24b826ea2d5c118ddd3b5645d5",
       "reviewed": false
     }
   }

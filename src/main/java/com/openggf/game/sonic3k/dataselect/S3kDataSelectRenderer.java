@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.dataselect;
 
+import com.openggf.game.menu.MenuPatternArt;
 import com.openggf.game.GameServices;
 import com.openggf.game.dataselect.HostSlotPreview;
 import com.openggf.game.sonic3k.S3kFrontendPaletteUploader;
@@ -365,9 +366,8 @@ public class S3kDataSelectRenderer {
             if (patterns != null && patterns.length > 0) {
                 int patternBase = DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_MISC
                         + (portrait ? 0x27D : 0x31B);
-                cachePatterns(graphics,
-                        java.util.Arrays.copyOf(patterns, Math.min(patterns.length, SELECTED_ICON_DMA_TILE_COUNT)),
-                        patternBase);
+                MenuPatternArt.cachePatternRange(graphics, patterns, patternBase,
+                        Math.min(patterns.length, SELECTED_ICON_DMA_TILE_COUNT));
             }
         }
 
