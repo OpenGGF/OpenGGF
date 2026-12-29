@@ -152,6 +152,14 @@ does not certify additional viewport, donor, roster or full-route coverage.
 The smoke correction also witnesses the directed initial-process-sprites scroll
 load before ScreenInit, native/tall immutable sampling, and restore-failure propagation.
 
+## Releasing live rewind
+
+`TestLbzRewindCompatibility` holds Right from a direct Act 1 start with
+Sonic and Tails at 320 pixels and no donor. It rewinds 23 steps across
+checkpoints and compares every registered snapshot with uninterrupted play
+both on landing and after replaying those inputs. Other teams, widths,
+donors and the act transition remain outside this check.
+
 ## Super transformation release — 2026-12-01
 
 `TestSonic3kTransformationPalettePhase` loads LBZ1, starts Sonic's transform
