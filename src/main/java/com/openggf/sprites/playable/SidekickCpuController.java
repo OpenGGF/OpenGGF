@@ -4121,10 +4121,12 @@ public class SidekickCpuController {
     public boolean getInputRight() { return inputRight; }
     public boolean getInputJumpPress() { return inputJumpPress; }
 
-    /** Package-private: allows respawn strategies to set directional input toward the leader. */
-    void setApproachInput(boolean left, boolean right) {
-        this.inputLeft = left;
-        this.inputRight = right;
+    /** Package-private: allows respawn strategies to steer and jump toward the leader. */
+    void setApproachInput(int dx, boolean jump, boolean jumpPress) {
+        inputLeft = dx < 0;
+        inputRight = dx > 0;
+        inputJump = jump;
+        inputJumpPress = jumpPress;
     }
     public boolean getInputJump() { return inputJump; }
     public State getState() { return state; }

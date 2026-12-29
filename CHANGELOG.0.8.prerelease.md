@@ -22,6 +22,10 @@ under the matching area heading; see the
   when the leader passes the sign. In 0.8.20261229.1 a team member could also keep their
   Super colours. Thanks to MILES for reporting the partner who stayed yellow!
 
+- **Returning Sonic partners** now land on top of the block at the Marble Zone boss
+  and jump across the lava to catch up. They also jump over the open capsule
+  instead of running against it until the results appear. Thanks to MILES for both reports!
+
 ## Mods
 
 ## Android
