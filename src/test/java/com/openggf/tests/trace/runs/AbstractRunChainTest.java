@@ -4191,15 +4191,6 @@ abstract class AbstractRunChainTest {
         }
     }
 
-    /** S3K starpost_bonus: checkpoint index restored from last_star_post_hit. */
-    protected void assertCheckpointRestore(TraceRunManifest.Transition entry, Path runDir) {
-        if (entry.lastStarPostHit() != null) {
-            int actual = GameServices.level().getCheckpointState().getLastCheckpointIndex();
-            assertEquals(entry.lastStarPostHit().intValue(), actual,
-                    "Star-post restore after bonus-stage return for " + runDir);
-        }
-    }
-
     /**
      * S1 giant_ring (no saved position): the special-stage return is a NEXT-ACT
      * advance, not a positional resume. Asserts the engine settled into the
