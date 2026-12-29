@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.levelselect;
 
+import com.openggf.game.menu.MenuPatternArt;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.sonic3k.dataselect.S3kDataSelectDataLoader;
@@ -453,14 +454,8 @@ public class Sonic3kLevelSelectDataLoader {
         }
 
         // Cache all patterns
-        int cachedCount = 0;
-        for (int i = 0; i < combinedPatterns.length; i++) {
-            if (combinedPatterns[i] != null) {
-                graphicsManager.cachePatternTexture(combinedPatterns[i],
-                        Sonic3kLevelSelectConstants.PATTERN_BASE + i);
-                cachedCount++;
-            }
-        }
+        int cachedCount = MenuPatternArt.cacheSparsePatterns(graphicsManager, combinedPatterns,
+                Sonic3kLevelSelectConstants.PATTERN_BASE);
 
         LOGGER.info("Cached " + cachedCount + " S3K level select patterns to GPU");
         artCached = true;

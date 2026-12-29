@@ -2,59 +2,33 @@ name: Discord issue notifications
 
 on:
   issues:
-    types: [opened]
+    types: [opened, labeled]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Released version. Lists every issue still labelled "fixed in next update" as out now.
+        required: true
+        type: string
 
-permissions: {}
+permissions:
+  contents: read
+  issues: read
 
 jobs:
   notify:
-    if: github.server_url == 'https://github.com' && github.repository == 'OpenGGF/OpenGGF'
+    if: >-
+      github.server_url == 'https://github.com' && github.repository == 'OpenGGF/OpenGGF'
+      && (github.event.action != 'labeled' || github.event.label.name == 'fixed in next update')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Post the new issue to Feedback and Bugs
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/testing/discord_issue_status.py
+          sparse-checkout-cone-mode: false
+      - name: Tell Feedback and Bugs
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_FEEDBACK_WEBHOOK_URL }}
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          from urllib.error import HTTPError, URLError
-          from urllib.parse import urlsplit
-          from urllib.request import Request, urlopen
-
-          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-          if event["action"] != "opened":
-              raise SystemExit(0)
-
-          webhook = os.environ["DISCORD_WEBHOOK_URL"]
-          endpoint = urlsplit(webhook)
-          if (endpoint.scheme != "https" or endpoint.netloc != "discord.com"
-                  or not endpoint.path.startswith("/api/webhooks/")):
-              raise SystemExit("Set DISCORD_FEEDBACK_WEBHOOK_URL to the Discord channel webhook URL.")
-
-          issue = event["issue"]
-          number = int(issue["number"])
-          title = f"#{number} {issue['title']}"[:256]
-          payload = {
-              "username": "OpenGGF",
-              "allowed_mentions": {"parse": []},
-              "embeds": [{
-                  "title": title,
-                  "url": f"https://github.com/OpenGGF/OpenGGF/issues/{number}",
-              }],
-          }
-          request = Request(
-              webhook,
-              data=json.dumps(payload).encode(),
-              headers={"Content-Type": "application/json", "User-Agent": "OpenGGF issue notifier"},
-          )
-          try:
-              with urlopen(request, timeout=15):
-                  pass
-          except HTTPError as error:
-              raise SystemExit(f"Discord rejected the notification (HTTP {error.code}).")
-          except (URLError, TimeoutError):
-              raise SystemExit("Could not deliver the Discord notification.")
-          PY
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/testing/discord_issue_status.py

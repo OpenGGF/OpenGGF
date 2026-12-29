@@ -412,9 +412,13 @@ public class GraphicsManager {
 		flushPatternBatch();
 		var command=PatternRenderCommand.obtainRows(entry,palette,paletteIndex,hFlip,vFlip,priority,0,0,rowStart,rowEnd,this);
 		command.presentation(quad,hue,opacity,tint);
+        registerAdjacentPattern(command);
+    }
+
+    private void registerAdjacentPattern(PatternRenderCommand command) {
         // The queue is the painter-order boundary, including captured commands.
         // Never merge across a primitive, normal instance batch, or state command.
-        List<GLCommandable> target = commandCaptureTarget != null ? commandCaptureTarget : commands;
+        List<GLCommandable> target = activeCommandQueue();
         if (!batchingEnabled || target.isEmpty()
                 || !(target.getLast() instanceof PatternRenderCommand previous)
                 || !previous.appendPresentation(command)) registerCommand(command);
@@ -2531,6 +2535,22 @@ public class GraphicsManager {
 		}
 	}
 
+    /** One tile inside an engine-owned, fixed-state batch of screen-space regions. */
+    void drawPatternRegion(int id, int palette, boolean flipX, boolean flipY, boolean priority,
+                           int x, int y, int left, int right, int top, int bottom) {
+        var entry = getPatternAtlasEntry(id);
+        if (entry == null || resolveEffectivePatternPaletteTextureId() == null) return;
+        if (instancedPatternRenderer.addPatternRegion(entry, palette, flipX, flipY, priority,
+                x, y, left, right, top, bottom)) return;
+        // The atlas page or instance capacity changed. Finish the prefix in painter order.
+        flushPatternBatch();
+        restartPatternBatch(true, false, entry.atlasIndex());
+        if (!instancedPatternRenderer.addPatternRegion(entry, palette, flipX, flipY, priority,
+                x, y, left, right, top, bottom)) {
+            throw new IllegalStateException("Fresh pattern batch rejected its first region");
+        }
+    }
+
     // Effect producers submit one uninterrupted sequence of ordinary patterns.
     // A nested producer already appends to the caller's batch and must not end it.
     boolean beginEffectPatterns() {
@@ -2755,8 +2775,9 @@ public class GraphicsManager {
                 || entry.pixelOperation() == SpriteSatEntry.PixelOperation.SHADOW_15) {
             prepareReplayDesc(entry,patternIndex,pieceHFlip,pieceVFlip,paletteIndex);
             flushSatReplayBatch();
-            registerCommand(obtainReplayCommand(entry,atlasEntry,paletteTextureId,paletteIndex,
-                    pieceHFlip,pieceVFlip,drawX,drawY,rowStart,rowEnd));return;
+            registerAdjacentPattern(obtainReplayCommand(entry, atlasEntry, paletteTextureId, paletteIndex,
+                    pieceHFlip, pieceVFlip, drawX, drawY, rowStart, rowEnd));
+            return;
         }
 		prepareReplayDesc(entry, patternIndex, pieceHFlip, pieceVFlip, paletteIndex);
 		if (addToSatReplayBatch(entry, atlasEntry, paletteIndex, pieceHFlip, pieceVFlip, drawX, drawY,

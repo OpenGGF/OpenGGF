@@ -529,7 +529,7 @@ class TestCatalogueShelf {
         assertEquals(State.WITHDRAWN, entry.state());
         assertInstanceOf(InvalidModEntry.class, shelf.launchable().getFirst());
         shelf.remove(entry);
-        fails(Failure.NOT_OFFICIAL, () -> shelf.importFile(unlisted, new Transfer()));
+        fails(Failure.BAD_DOWNLOAD, () -> shelf.importFile(unlisted, new Transfer()));
         publish(1, first, List.of()); // A file saved before the withdrawal.
         fails(Failure.WITHDRAWN, () -> shelf.importFile(download(first), new Transfer()));
     }
@@ -556,6 +556,10 @@ class TestCatalogueShelf {
 
         for (byte[] bad : List.of(first.jar(), new byte[100], zip(Map.of("catalogue.json", new byte[3]))))
             fails(Failure.NOT_OFFICIAL, () -> shelf.importFile(Files.write(file, bad), new Transfer()));
+        // One of ours, but cut short or with a list nobody signed.
+        for (byte[] bad : List.of(java.util.Arrays.copyOf(good, good.length / 2),
+                zip(Map.of("catalogue.json", new byte[3], "catalogue.sig", new byte[64]))))
+            fails(Failure.BAD_DOWNLOAD, () -> shelf.importFile(Files.write(file, bad), new Transfer()));
         // Change one byte of the stored package while its name still claims the signed hash.
         Files.write(file, good);
         try (var zip = java.nio.file.FileSystems.newFileSystem(file)) {
@@ -753,7 +757,7 @@ class TestCatalogueShelf {
         }
         extra.put("other.txt", new byte[1]);
         Path bad = Files.write(temp.resolve("bad.zip"), zip(extra));
-        fails(Failure.NOT_OFFICIAL, () -> shelf.importFile(bad, new Transfer()));
+        fails(Failure.BAD_DOWNLOAD, () -> shelf.importFile(bad, new Transfer()));
         extra.remove("other.txt");
         extra.put("packages/" + golf.release().fileName(), new byte[golf.jar().length]);
         for (String id : List.of("golf", "kart")) shelf.remove(named(shelf.current(), id));

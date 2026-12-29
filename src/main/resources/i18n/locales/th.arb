@@ -33359,6 +33359,9 @@
       "reviewed": false
     }
   },
+  "menu.mods.discover.not_marketplace": "ไฟล์นี้ไม่ได้มาจาก Marketplace",
+  "menu.mods.discover.marketplace_only": "บน Android เพิ่มได้เฉพาะม็อดจาก Marketplace เท่านั้น เลือกได้ในหน้า “ค้นพบ”",
+  "menu.mods.discover.own_mod": "หากต้องการเพิ่มม็อดของคุณเอง ให้ลากไฟล์ไปวางที่หน้าไตเติล หรือเลือก “{entry}” ในเมนูของหน้านั้น",
   "menu.mods.discover.keep": "ระบบจะเก็บข้อมูลบันทึกไว้",
   "@menu.mods.discover.keep": {
     "x-openggf": {
@@ -34590,6 +34593,27 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "57f0e175970db48028c559011a0244ea5c5c8100338c185865c11433c916bd44",
+      "reviewed": false
+    }
+  },
+  "@menu.mods.discover.not_marketplace": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "1fbb3ee7cfd1ae9a478199e0173ca748e992803cf41de50468f9ed7d4f71c7ed",
+      "reviewed": false
+    }
+  },
+  "@menu.mods.discover.marketplace_only": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "70f8fab47439ce18115a4a573552e4ff0efffa088d3ebc722d5208bce72f3ce2",
+      "reviewed": false
+    }
+  },
+  "@menu.mods.discover.own_mod": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "ce86466010ea3cb9e3bdd0294ce31ba3db537b24b826ea2d5c118ddd3b5645d5",
       "reviewed": false
     }
   }

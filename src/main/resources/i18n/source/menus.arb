@@ -6083,6 +6083,23 @@
   "@menu.mods.discover.invalid": {
     "description": "Discover. Failed check on a mod download or import."
   },
+  "menu.mods.discover.not_marketplace": "This file isn't from the Marketplace.",
+  "@menu.mods.discover.not_marketplace": {
+    "description": "Discover, after the player chose a file to import. It is some other file, such as a fan-made mod, and nothing is wrong with it. Marketplace is the name of our mod service: keep it as it is. Never call it a store or shop."
+  },
+  "menu.mods.discover.marketplace_only": "On Android, you can only add mods from the Marketplace. Pick one in Discover.",
+  "@menu.mods.discover.marketplace_only": {
+    "description": "Below menu.mods.discover.not_marketplace on Android, where no other mods can be added. Marketplace is a name: keep it as it is. Discover is the page the player is on: use menu.mods.discover.title."
+  },
+  "menu.mods.discover.own_mod": "To add your own mod, drop it on the title screen, or find \"{entry}\" in the menus there.",
+  "@menu.mods.discover.own_mod": {
+    "description": "Below menu.mods.discover.not_marketplace on a computer. The player can drag the mod's file onto the window while the title screen is open. {entry} is the caption hub.ui.import_content, a row in one of the title screen's menus.",
+    "placeholders": {
+      "entry": {
+        "type": "String"
+      }
+    }
+  },
   "menu.mods.discover.keep": "Your saves will be kept.",
   "@menu.mods.discover.keep": {
     "description": "Discover. Removal keeps saved progress."
