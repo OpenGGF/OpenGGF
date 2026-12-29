@@ -1,3 +1,35 @@
+# OpenGGF 0.8.20261229.1
+
+29 December 2026. A second set of fixes from player reports. Time Attack gameplay and
+Mod API 0.8.0 are unchanged, so players on every 0.8 release can race each other in the
+same rooms, and mods made for 0.8 need no changes.
+
+## Gameplay and presentation
+
+- **Angel Island** keeps the act 1 tune when you restart at the third star post. Once you beat
+  Fire Breath, the act 2 tune comes back when invincibility wears off or you get air. Dying
+  before the next star post now restarts at the beginning of act 2, as in the original. Thank you MILES!
+- **Sonic 3 & Knuckles** remembers which star post you used when you return from a bonus stage.
+- **Casino Night boss:** Eggman's claws open for the wide zap and close for the small spark when he drops at you,
+  and they open and close around the electric ball he releases, as in the original. When you beat him, each claw
+  drops off the ship instead of leaving a copy behind. Thank you MILES!
+- **Super and Hyper on spikes:** spikes and similar hazards in Sonic 1 and Sonic CD no longer take a borrowed
+  Super or Hyper character's rings. Thank you MILES!
+- **Death Egg Robot:** both forearms and the shoulder fall away with the other parts when you beat it, and all
+  eight follow the original's paths. Thank you MILES!
+- **Angel Island restarts:** leaving or restarting while the zone name is on screen no longer
+  crashes the next visit.
+- **Hyper Sonic's stars** are white, not black and red, with Sonic 1 or Sonic 2 sprites. Thank you MILES!
+- **Marble Zone:** the sky moves in five layers again instead of as one flat sheet. Thank you Wafi!
+- **Knuckles in Sonic 1:** red badniks stay red instead of turning pink. Thank you Wafi!
+- **Tails and Knuckles** get their own faces on the signpost and their names on the results screen in
+  Sonic 1 and Sonic CD. Sonic 1 also names whoever collected all six Chaos Emeralds. Thank you Wafi!
+
+## Mods
+
+- **Boss Rush** no longer stops with an error when Super Sonic beats a Sonic 2 boss and runs on to the next one.
+  He keeps his sparkles on the way there, too. Thank you MILES!
+
 # OpenGGF 0.8.20261229
 
 29 December 2026. Fixes from player reports across all four games. Sonic 1 acts
