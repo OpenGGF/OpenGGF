@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 3 & Knuckles** draws the title screen and Data Select faster
+  with Mica and Talon. On Android, even the fade into Angel Island
+  could take several seconds. Thanks to Q's Stuff for the report!
 - **Boss Rush** keeps the left laser wall in Wing Fortress, so you can’t
   jump out of the fight and fall to your death. Casino Night keeps all
   four flippers and round bumpers when you run in from Aquatic Ruin.
