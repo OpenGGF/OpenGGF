@@ -36,17 +36,24 @@ public final class UiMessages {
     public static long revision() { return current().revision(); }
     public static Locale locale() { return current().locale(); }
 
-    public static synchronized void selectLanguage(String preference) {
+    public static void selectLanguage(String preference) {
+        selectLanguage(preference, () -> {});
+    }
+
+    @FunctionalInterface
+    public interface PreferenceSave<E extends Exception> {
+        void save() throws E;
+    }
+
+    /** Resolve the entire lazy fallback chain before saving, then publish that exact view on success. */
+    public static synchronized <E extends Exception> void selectLanguage(String preference, PreferenceSave<E> save) throws E {
         String requested = preference == null || preference.equals("auto") ? SYSTEM_LANGUAGE.toLanguageTag() : preference;
         LocaleView before = current();
-        if (before.locale().toLanguageTag().equalsIgnoreCase(requested)) {
-            HostTextContext.activate(before.locale());
-            return;
-        }
-        LocaleView next = Holder.CATALOGS.view(requested, before.revision() + 1);
+        LocaleView next = before.locale().toLanguageTag().equalsIgnoreCase(requested)
+                ? before : Holder.CATALOGS.view(requested, before.revision() + 1);
+        save.save();
         HostTextContext.activate(next.locale());
-        if (next.locale().equals(before.locale())) return;
-        active = next;
+        if (!next.locale().equals(before.locale())) active = next;
     }
 
     public static List<UiLanguage> languages() {
