@@ -12,19 +12,19 @@ public interface SpriteTableBuildProfile {
         if (module == null) return null;
         var service = module.getGameService(SpriteTableBuildProfile.class);
         if (service != null) return service;
-        // A scattered ring asks for priority several times per picture. For one patch
-        // over a native module, the final base() already gives us the lineage root.
-        // Avoid building a caller stack and a visited set for every one of those reads.
-        if (module instanceof DelegatingGameModule patch) {
-            var base = patch.base();
-            if (base instanceof SpriteTableBuildProfile profile
-                    && !(base instanceof DelegatingGameModule)
-                    && !Proxy.isProxyClass(base.getClass())
-                    && base.getClass().getClassLoader() == GameModule.class.getClassLoader()) {
-                return profile;
-            }
+        // Scattered rings ask for priority several times per picture. The final base()
+        // links need no caller stack or visited set. Bound the shortcut so the full
+        // resolver still handles unusual depth, cycles, proxies and foreign roots.
+        GameModule base = module;
+        for (int depth = 0; depth < 16 && base instanceof DelegatingGameModule patch; depth++) {
+            base = patch.base();
         }
-        // Leave nested patches, projections and foreign implementations to the full resolver.
+        if (base instanceof SpriteTableBuildProfile profile
+                && !(base instanceof DelegatingGameModule)
+                && !Proxy.isProxyClass(base.getClass())
+                && base.getClass().getClassLoader() == GameModule.class.getClassLoader()) {
+            return profile;
+        }
         return NativeGameModuleLineage.root(module) instanceof SpriteTableBuildProfile profile ? profile : null;
     }
 
