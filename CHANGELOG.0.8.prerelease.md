@@ -99,6 +99,10 @@ under the matching area heading; see the
 
 ## Mods
 
+- **The all-mods JAR** has retired. `OpenGGF-universal.jar` has Time Attack,
+  Boss Rush and MICA & TALON. Get our other mods from **Mods → Discover**, or
+  use **Import** with `OpenGGF-mods.zip` if you have no connection. Coming from
+  the old JAR? Keep your `mods` folder and choose **Get all** in **Mods**.
 - **Infinite Sonic** draws the score, rings and speed together. That saves
   hundreds of drawing calls per frame on PCs where the whole game slowed
   down. Thanks to Amar Aliji for the report and video.
