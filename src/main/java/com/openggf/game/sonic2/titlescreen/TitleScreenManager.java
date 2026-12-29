@@ -18,6 +18,7 @@ import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.titlescreen.SegaPaletteFade;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PresentationGraphicsAccess;
 import com.openggf.level.Palette;
 import com.openggf.level.PatternDesc;
 import com.openggf.level.objects.ObjectSpriteSheet;
@@ -152,6 +153,8 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
     // Emblem palette (line 3) fades from black starting at frame 56: 21 steps × 2 frames = 42 frames
     private static final int EMBLEM_FADE_START = 56;
     private static final int EMBLEM_FADE_FRAMES = 42;
+
+    private PresentationGraphicsAccess.Batch regions;
 
     // Sprite rendering
     private PatternSpriteRenderer spriteRenderer;
@@ -1192,7 +1195,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
             gm.beginPatternBatch();
             renderPlaneBNonRipple(gm);
             gm.flushPatternBatch();
-            // Scanline ripple uses immediate GL scissor state, so the non-ripple commands
+            // The fallback ripple uses immediate GL scissor state, so the non-ripple commands
             // must be flushed before any per-line scissor rendering starts.
             gm.flushScreenSpace();
             renderPlaneBRipple(gm);
@@ -1269,7 +1272,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         // Re-render the curved lower portion of the logo in front so Sonic/Tails
         // pass behind the lower banner while staying in front of the top.
         if (showEmblem) {
-            // Curved occlusion uses per-column scissor + immediate flushes.
+            // The fallback uses per-column scissors and immediate flushes.
             // Flush queued passes first so only the occlusion draw executes under scissor.
             gm.flushScreenSpace();
             renderPlaneAFrontCurvedOcclusion(gm);
@@ -1857,6 +1860,19 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         }
     }
 
+    /** Fractional surface scales retain the original, independently rounded scissor edges. */
+    private boolean beginTileRegions(GraphicsManager gm) {
+        if (gm.getViewportHeight() <= 0 || gm.getViewportHeight() % SCREEN_HEIGHT != 0
+                || gm.getViewportWidth() <= 0 || gm.getViewportWidth() % viewportWidth() != 0) return false;
+        if (regions == null || !regions.boundTo(gm)) regions = PresentationGraphicsAccess.batch(gm);
+        return regions.beginTileRegions();
+    }
+
+    private void drawRegion(int id, int x, int y, int left, int right, int top, int bottom) {
+        regions.renderTileRegion(id, reusableDesc.getPaletteIndex(), reusableDesc.getHFlip(),
+                reusableDesc.getVFlip(), reusableDesc.getPriority(), x, y, left, right, top, bottom);
+    }
+
     /**
      * Renders Plane B ripple rows (24-25, lines 192-207) with per-scanline horizontal scroll.
      *
@@ -1864,7 +1880,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
      * gets its own horizontal scroll value = base_scroll + ripple_data[index]. This creates
      * the wavy water distortion effect.
      *
-     * <p>Implementation uses GL scissor to clip rendering to one scanline at a time,
+     * <p>Clip tiles to one scanline in a batch or with the original scissor,
      * allowing each line to have a different horizontal offset.
      */
     private void renderPlaneBRipple(GraphicsManager gm) {
@@ -1892,6 +1908,7 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         int vpH = gm.getViewportHeight();
         float scaleY = (float) vpH / SCREEN_HEIGHT;
 
+        boolean batched = beginTileRegions(gm);
         // Render each of the 16 scanlines (lines 192-207) individually
         for (int line = 0; line < 16; line++) {
             int mdY = 192 + line;           // Mega Drive scanline Y (top-down)
@@ -1901,18 +1918,23 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
             }
 
             // Per-line ripple offset from SwScrl_RippleData
-            int linePixelScroll = pixelScroll + dataLoader.rippleOffset(currentRippleIndex + line);
+            int firstRow = line & 7;
+            int rippleOffset = dataLoader.rippleOffset(currentRippleIndex + line);
+            // Identical offsets within a tile row can share both geometry and source rows.
+            while (batched && (line & 7) < 7 && dataLoader.rippleOffset(currentRippleIndex + line + 1) == rippleOffset) {
+                line++;
+            }
+            int linePixelScroll = pixelScroll + rippleOffset;
             int lineTileScroll = linePixelScroll >> 3;
             int lineSubTile = linePixelScroll & 7;
 
-            // Calculate scissor rectangle in window space (OpenGL Y-up)
-            // Game Y=mdY (top-down) → OpenGL Y = SCREEN_HEIGHT - mdY - 1 (bottom-up)
-            int scissorY = vpY + (int) ((SCREEN_HEIGHT - mdY - 1) * scaleY);
-            int scissorH = Math.max(1, (int) Math.ceil(scaleY));
-
-            gm.enableScissor(vpX, scissorY, vpW, scissorH);
-
-            gm.beginPatternBatch();
+            if (!batched) {
+                // Game Y is top-down, scissor Y is bottom-up.
+                int scissorY = vpY + (int) ((SCREEN_HEIGHT - mdY - 1) * scaleY);
+                int scissorH = Math.max(1, (int) Math.ceil(scaleY));
+                gm.enableScissor(vpX, scissorY, vpW, scissorH);
+                gm.beginPatternBatch();
+            }
 
             int baseIndex = ty * planeWidth;
             for (int screenTile = -1; screenTile < screenCols + 1; screenTile++) {
@@ -1930,15 +1952,19 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
                 reusableDesc.set(word);
                 int patternId = TitleScreenDataLoader.PATTERN_BASE + reusableDesc.getPatternIndex();
                 int drawX = screenTile * 8 + lineSubTile;
-                // Render the full tile at the tile row's Y position; scissor clips to one line
-                gm.renderPatternWithId(patternId, reusableDesc, drawX, ty * 8);
+                if (batched) drawRegion(patternId, drawX, ty * 8, 0, 8, firstRow, (line & 7) + 1);
+                else gm.renderPatternWithId(patternId, reusableDesc, drawX, ty * 8);
             }
 
+            if (!batched) {
+                gm.flushPatternBatch();
+                gm.flushScreenSpace();
+                gm.disableScissor();
+            }
+        }
+        if (batched) {
             gm.flushPatternBatch();
-            // Apply scissor clipping to this line by flushing while the scissor
-            // state is active. Title screen rendering is screen-space.
             gm.flushScreenSpace();
-            gm.disableScissor();
         }
     }
 
@@ -1994,8 +2020,8 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
     /**
      * Renders only the lower curved occlusion portion of Plane A.
      *
-     * <p>Uses per-column scissor rectangles so the front-occlusion boundary can
-     * be curved in pixel space instead of snapping to full tile rows.
+     * <p>Clip each tile to the curve in screen pixels. Retain per-column scissors
+     * when the projection or renderer cannot represent the clip exactly.
      */
     private void renderPlaneAFrontCurvedOcclusion(GraphicsManager gm) {
         int[] map = dataLoader.getPlaneAMap();
@@ -2013,6 +2039,12 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
         float scaleY = (float) gm.getViewportHeight() / SCREEN_HEIGHT;
         int step = LOGO_OCCLUSION_COLUMN_WIDTH;
         int limit = Math.min(SCREEN_WIDTH, width * 8);
+        if (beginTileRegions(gm)) {
+            drawLogoRegions(map, width, height, ox, limit);
+            gm.flushPatternBatch();
+            gm.flushScreenSpace();
+            return;
+        }
         for (int mdX = 0; mdX < limit; mdX += step) {
             int tx = mdX >> 3;
             int startY = getLogoOcclusionStartPixel(mdX + step / 2);
@@ -2041,6 +2073,33 @@ public class TitleScreenManager implements TitleScreenProvider, com.openggf.cont
             gm.flushPatternBatch();
             gm.flushScreenSpace();
             gm.disableScissor();
+        }
+    }
+
+    private void drawLogoRegions(int[] map, int width, int height, int ox, int limit) {
+        int step = LOGO_OCCLUSION_COLUMN_WIDTH;
+        // Each column is disjoint. Only tiles crossing the curve need narrow strips.
+        for (int tx = 0; tx * 8 < limit; tx++) {
+            for (int ty = LOGO_OCCLUSION_BASE_Y / 8; ty < height && ty * 8 < SCREEN_HEIGHT; ty++) {
+                int idx = ty * width + tx;
+                if (idx >= map.length || !planeATileVisible(map[idx])) continue;
+                reusableDesc.set(map[idx]);
+                int id = TitleScreenDataLoader.PATTERN_BASE + reusableDesc.getPatternIndex();
+                int x = tx * 8, y = ty * 8;
+                if (y >= LOGO_OCCLUSION_BASE_Y + LOGO_OCCLUSION_CURVE_PIXELS) {
+                    drawRegion(id, x + ox, y, 0, 8, 0, 8);
+                    continue;
+                }
+                for (int left = 0; left < 8;) {
+                    int top = Math.max(0, getLogoOcclusionStartPixel(x + left + step / 2) - y);
+                    int right = left + step;
+                    while (right < 8 && Math.max(0, getLogoOcclusionStartPixel(x + right + step / 2) - y) == top) {
+                        right += step;
+                    }
+                    if (top < 8) drawRegion(id, x + ox, y, left, right, top, 8);
+                    left = right;
+                }
+            }
         }
     }
 
