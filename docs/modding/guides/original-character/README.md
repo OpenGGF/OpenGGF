@@ -42,7 +42,7 @@ py -3 tools/build_project.py examples/mica-and-talon
 
 To start drawing your own character, [make a separate project](../../quickstarts/character.md) and leave this one as a reference.
 
-An **OpenGGF source checkout** (built once following [Build from source](../../../guide/playing/getting-started.md#option-b-build-from-source), with Maven) adds the minimal **part 2 checkpoint** (`examples/mica-and-talon/tutorial/part-2-first-playable`), the raw frame folders under `examples/mica-and-talon/art/`, the Python art pipeline under `tools/modding/playable_art/`, and `examples/mica-and-talon/build.py`. Run all source-checkout commands from the repository root.
+An **OpenGGF source checkout** (built once following [Build from source](../../../guide/playing/getting-started.md#build-from-source), with Maven) adds the minimal **part 2 checkpoint** (`examples/mica-and-talon/tutorial/part-2-first-playable`), the raw frame folders under `examples/mica-and-talon/art/`, the Python art pipeline under `tools/modding/playable_art/`, and `examples/mica-and-talon/build.py`. Run all source-checkout commands from the repository root.
 
 ```bash
 # Part 2's minimal playable checkpoint (source checkout)
