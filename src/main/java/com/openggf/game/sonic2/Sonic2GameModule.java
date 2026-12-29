@@ -35,6 +35,7 @@ import com.openggf.game.sonic2.scroll.Sonic2ScrollHandlerProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.titlecard.TitleCardManager;
 import com.openggf.game.sonic2.titlescreen.TitleScreenManager;
+import com.openggf.game.AnimationVocabulary;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.CheckpointState;
 import com.openggf.game.CrossGameFeatureProvider;
@@ -831,10 +832,12 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             return tails ? TAILS_FAMILIES : FAMILIES;
         }
 
-        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> SONIC_FALLBACKS =
+        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> SONIC_COMPATIBILITY =
                 buildSonicFallbacks();
-        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> TAILS_FALLBACKS =
-                buildTailsFallbacks();
+        private static final AnimationVocabulary SONIC_VOCABULARY =
+                new AnimationVocabulary(FAMILIES, SONIC_COMPATIBILITY);
+        private static final AnimationVocabulary TAILS_VOCABULARY =
+                new AnimationVocabulary(TAILS_FAMILIES, buildTailsFallbacks());
 
         private static java.util.Map<CanonicalAnimation, CanonicalAnimation> buildSonicFallbacks() {
             return DonorCapabilities.buildFallbackMap(
@@ -899,7 +902,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             // and SUPER_TRANSFORM (0x1F is HaulAss). Slot 0x0B (Dummy2, frames 7,8,8,9 -> $FD,5)
             // is bound to family GET_UP in s2-tails.json and resolves directly.
             var map = new java.util.EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
-            map.putAll(SONIC_FALLBACKS);
+            map.putAll(SONIC_COMPATIBILITY);
             map.put(CanonicalAnimation.BALANCE2,        CanonicalAnimation.BALANCE);
             map.put(CanonicalAnimation.BALANCE3,        CanonicalAnimation.BALANCE);
             map.put(CanonicalAnimation.BALANCE4,        CanonicalAnimation.BALANCE);
@@ -943,17 +946,20 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         @Override
         public boolean hasSidekick() { return true; }
 
+        private AnimationVocabulary vocabulary() {
+            return tails ? TAILS_VOCABULARY : SONIC_VOCABULARY;
+        }
+
         @Override
         public java.util.Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() {
-            return com.openggf.game.AnimationFamilies.fallbacks(
-                    getAnimationFamilies(), tails ? TAILS_FALLBACKS : SONIC_FALLBACKS);
+            return vocabulary().fallbacks();
         }
 
         @Override
         public int resolveNativeId(CanonicalAnimation canonical) {
             // CPU recovery asks for the generic flying pose before art is bound.
             if (tails && canonical == CanonicalAnimation.FLY) canonical = CanonicalAnimation.TAILS_FLY;
-            return com.openggf.game.AnimationFamilies.resolve(getAnimationFamilies(), canonical);
+            return vocabulary().resolve(canonical);
         }
 
         @Override

@@ -62,6 +62,7 @@ import com.openggf.game.sonic1.levelselect.Sonic1LevelSelectManager;
 import com.openggf.game.sonic1.objects.Sonic1ObjectRegistry;
 import com.openggf.game.sonic1.scroll.Sonic1ScrollHandlerProvider;
 import com.openggf.game.CheckpointState;
+import com.openggf.game.AnimationVocabulary;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.CrossGameDonorProvider;
@@ -826,8 +827,8 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             return FAMILIES;
         }
 
-        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> FALLBACKS =
-                buildFallbacks();
+        private static final AnimationVocabulary VOCABULARY =
+                new AnimationVocabulary(FAMILIES, buildFallbacks());
 
         private static java.util.Map<CanonicalAnimation, CanonicalAnimation> buildFallbacks() {
             return DonorCapabilities.buildFallbackMap(
@@ -911,12 +912,12 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
 
         @Override
         public java.util.Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() {
-            return com.openggf.game.AnimationFamilies.fallbacks(FAMILIES, FALLBACKS);
+            return VOCABULARY.fallbacks();
         }
 
         @Override
         public int resolveNativeId(CanonicalAnimation canonical) {
-            int familyId = com.openggf.game.AnimationFamilies.resolve(FAMILIES, canonical);
+            int familyId = VOCABULARY.resolve(canonical);
             if (familyId >= 0) return familyId;
             return Sonic1AnimationIds.fromCanonical(canonical);
         }
