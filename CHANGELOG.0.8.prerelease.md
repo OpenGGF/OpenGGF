@@ -130,11 +130,10 @@ under the matching area heading; see the
 - **Performance reports** show how busy the game thread was, where drawing
   took time and which cores and speeds Android let us see. The countdown
   no longer adds work to each picture. You’ll still see a message when
-  the report is ready. Thanks to Ralsei peluche for the tablet reports!
+  the report is ready. They also separate time spent waiting for the screen
+  from time spent waiting for the next update. Thanks to Ralsei peluche for the tablet reports!
 
 ## Modding and tools
-  They now also separate time spent waiting for the screen from time spent
-  waiting for the next update. That helps us find why slower tablets stutter.
 
 - **Trace loading** parses level rows directly from the CSV line. This cuts
   temporary allocations during replay, especially on long recordings.
