@@ -1,10 +1,26 @@
 package com.openggf.io;
 
+import com.openggf.graphics.RgbaImage;
+import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.platform.image.PngCodec;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
 import java.io.*;import java.nio.*;import java.util.zip.*;
 import static org.junit.jupiter.api.Assertions.*;
 class TestPngTransparency {
+    @Test
+    void frameWriterRetainsEveryChannelIncludingColourUnderZeroAlpha(@TempDir Path directory) throws IOException {
+        int[] pixels = {0x00334455, 0x01020304, 0x80304050, 0xFF204060};
+        Path frame = directory.resolve("frames/00000.png");
+        ScreenshotCapture.saveFramePNG(new RgbaImage(2, 2, pixels), frame);
+
+        var decoded = PngCodec.decode(frame);
+        assertEquals(2, decoded.getWidth());
+        assertEquals(2, decoded.getHeight());
+        assertArrayEquals(pixels, decoded.pixels());
+    }
+
  @Test void truecolorAndGrayTransparencyKeysAreHonored()throws Exception {
   assertEquals(0x00010203,PngCodec.decode(png(2,new byte[]{1,2,3},new byte[]{0,1,0,2,0,3})).getRGB(0,0));
   assertEquals(0x00070707,PngCodec.decode(png(0,new byte[]{7},new byte[]{0,7})).getRGB(0,0));

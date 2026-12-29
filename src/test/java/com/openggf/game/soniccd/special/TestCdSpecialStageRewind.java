@@ -5,8 +5,10 @@ import com.openggf.game.rewind.LiveRewindManager;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -24,53 +26,55 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestCdSpecialStageRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     @Test
     void immutableArraysAndInPlaceRestore() throws Exception {
-        try (var disc = CdSpecialNative.disc()) {
-            var provider = new CdSpecialStageProvider(() -> disc);
-            provider.initializeStage(0);
-            var adapter = new CdSpecialStageRewindAdapter(provider);
-            var session = provider.session();
-            session.stage().playSound(CdSpecialSound.JUMP);
-            // The live views accept whole bytes, even though the renderer only emits nibbles.
-            session.stage().image()[0] = (byte) 0x80;
-            session.displayedFloor()[1] = 0x10;
-            var state = adapter.capture();
-            String saved = fingerprint(state);
-            String liveSaved = liveFingerprint(provider);
-            var sonic = session.stage().sonic();
-            session.stage().image()[0] ^= 1;
-            session.displayedFloor()[0] ^= 1;
-            session.stage().floor().mapView()[0] ^= 1;
-            session.screen().tiles[32] ^= 1;
-            session.screen().dirty.clear();
-            state.session().collected()[0] ^= 1;
-            state.session().buffer0()[1] ^= 1;
-            state.session().buffer1()[2] ^= 1;
-            state.session().stage().image()[0] ^= 1;
-            state.session().stage().floor().map()[0] ^= 1;
-            state.session().screen().floorTiles()[0] ^= 1;
-            state.session().screen().sonicTiles()[0] ^= 1;
-            assertEquals(saved, fingerprint(state));
-            adapter.restore(state);
-            assertEquals(session.screen().tiles.length / 32, session.screen().dirty.nextClearBit(0));
-            assertSame(session, provider.session());
-            assertSame(sonic, session.stage().sonic());
-            assertEquals(liveSaved, liveFingerprint(provider));
-            session.stage().image()[0] ^= 1;
-            session.stage().sonic().x++;
-            session.screen().palette[0] ^= 1;
-            assertEquals(saved, fingerprint(state));
-            adapter.restore(state);
-            assertEquals(liveSaved, liveFingerprint(provider));
-            provider.initializeStage(0); // even the same stage number has a different owner
-            String replacement = liveFingerprint(provider);
-            assertThrows(IllegalStateException.class, () -> adapter.restore(state));
-            assertEquals(replacement, liveFingerprint(provider));
-            assertThrows(IllegalStateException.class, adapter::resetForMissingSnapshot);
-            long bytes = retainedBytes(state);
-            assertTrue(bytes < 200_000, "Snapshot retained bytes: " + bytes + " (budget 200000)");
-        }
+        var disc = DISC.borrow();
+        var provider = new CdSpecialStageProvider(() -> disc);
+        provider.initializeStage(0);
+        var adapter = new CdSpecialStageRewindAdapter(provider);
+        var session = provider.session();
+        session.stage().playSound(CdSpecialSound.JUMP);
+        // The live views accept whole bytes, even though the renderer only emits nibbles.
+        session.stage().image()[0] = (byte) 0x80;
+        session.displayedFloor()[1] = 0x10;
+        var state = adapter.capture();
+        String saved = fingerprint(state);
+        String liveSaved = liveFingerprint(provider);
+        var sonic = session.stage().sonic();
+        session.stage().image()[0] ^= 1;
+        session.displayedFloor()[0] ^= 1;
+        session.stage().floor().mapView()[0] ^= 1;
+        session.screen().tiles[32] ^= 1;
+        session.screen().dirty.clear();
+        state.session().collected()[0] ^= 1;
+        state.session().buffer0()[1] ^= 1;
+        state.session().buffer1()[2] ^= 1;
+        state.session().stage().image()[0] ^= 1;
+        state.session().stage().floor().map()[0] ^= 1;
+        state.session().screen().floorTiles()[0] ^= 1;
+        state.session().screen().sonicTiles()[0] ^= 1;
+        assertEquals(saved, fingerprint(state));
+        adapter.restore(state);
+        assertEquals(session.screen().tiles.length / 32, session.screen().dirty.nextClearBit(0));
+        assertSame(session, provider.session());
+        assertSame(sonic, session.stage().sonic());
+        assertEquals(liveSaved, liveFingerprint(provider));
+        session.stage().image()[0] ^= 1;
+        session.stage().sonic().x++;
+        session.screen().palette[0] ^= 1;
+        assertEquals(saved, fingerprint(state));
+        adapter.restore(state);
+        assertEquals(liveSaved, liveFingerprint(provider));
+        provider.initializeStage(0); // even the same stage number has a different owner
+        String replacement = liveFingerprint(provider);
+        assertThrows(IllegalStateException.class, () -> adapter.restore(state));
+        assertEquals(replacement, liveFingerprint(provider));
+        assertThrows(IllegalStateException.class, adapter::resetForMissingSnapshot);
+        long bytes = retainedBytes(state);
+        assertTrue(bytes < 200_000, "Snapshot retained bytes: " + bytes + " (budget 200000)");
     }
 
     @Test
@@ -107,42 +111,41 @@ class TestCdSpecialStageRewind {
 
     @Test
     void aMinuteOfWideHistoryKeepsEachFloorPhaseAndPendingSounds() throws Exception {
-        try (var disc = CdSpecialNative.disc()) {
-            int width = 800;
-            var session = new CdSpecialStageSession(CdSpecialStageAssets.load(disc),
-                    new CdSpecialStageEntry(0, CdSpecialStageFlags.TIME_ATTACK, 0), width);
-            // Live gameplay checkpoints are ten frames apart, including frame zero.
-            var history = new CdSpecialStageSession.State[361];
-            int first = 31; // Frame 310 collects the stage's requests before the host drains them.
-            var originals = new String[4];
-            history[0] = session.capture();
-            for (int frame = 1; frame <= 3600; frame++) {
-                if (frame == first * 10) session.stage().playSound(CdSpecialSound.JUMP);
+        var disc = DISC.borrow();
+        int width = 800;
+        var session = new CdSpecialStageSession(CdSpecialStageAssets.load(disc),
+                new CdSpecialStageEntry(0, CdSpecialStageFlags.TIME_ATTACK, 0), width);
+        // Live gameplay checkpoints are ten frames apart, including frame zero.
+        var history = new CdSpecialStageSession.State[361];
+        int first = 31; // Frame 310 collects the stage's requests before the host drains them.
+        var originals = new String[4];
+        history[0] = session.capture();
+        for (int frame = 1; frame <= 3600; frame++) {
+            if (frame == first * 10) session.stage().playSound(CdSpecialSound.JUMP);
+            session.frame(pad(frame), width);
+            if (frame % 10 == 0) {
+                int key = frame / 10;
+                if (key >= first && key < first + originals.length) originals[key - first] = liveFingerprint(session);
+                history[key] = session.capture();
+            }
+            session.takeSounds();
+        }
+        assertFalse(session.ended());
+        long bytes = retainedBytes(history);
+        assertTrue(bytes < 70L * 1024 * 1024, "Wide history retained bytes: " + bytes);
+        assertTrue(history[first].pendingSounds().contains(CdSpecialSound.JUMP));
+        for (int phase = 0; phase < 3; phase++) {
+            var saved = history[first + phase];
+            assertEquals(phase, saved.phase());
+            session.restore(saved);
+            assertEquals(originals[phase], liveFingerprint(session));
+            assertEquals(saved.pendingSounds(), session.takeSounds());
+            assertTrue(session.takeSounds().isEmpty());
+            for (int frame = saved.frame() + 1; frame <= saved.frame() + 10; frame++) {
                 session.frame(pad(frame), width);
-                if (frame % 10 == 0) {
-                    int key = frame / 10;
-                    if (key >= first && key < first + originals.length) originals[key - first] = liveFingerprint(session);
-                    history[key] = session.capture();
-                }
-                session.takeSounds();
+                if (frame % 10 != 0) session.takeSounds();
             }
-            assertFalse(session.ended());
-            long bytes = retainedBytes(history);
-            assertTrue(bytes < 70L * 1024 * 1024, "Wide history retained bytes: " + bytes);
-            assertTrue(history[first].pendingSounds().contains(CdSpecialSound.JUMP));
-            for (int phase = 0; phase < 3; phase++) {
-                var saved = history[first + phase];
-                assertEquals(phase, saved.phase());
-                session.restore(saved);
-                assertEquals(originals[phase], liveFingerprint(session));
-                assertEquals(saved.pendingSounds(), session.takeSounds());
-                assertTrue(session.takeSounds().isEmpty());
-                for (int frame = saved.frame() + 1; frame <= saved.frame() + 10; frame++) {
-                    session.frame(pad(frame), width);
-                    if (frame % 10 != 0) session.takeSounds();
-                }
-                assertEquals(originals[phase + 1], liveFingerprint(session));
-            }
+            assertEquals(originals[phase + 1], liveFingerprint(session));
         }
     }
 
@@ -152,7 +155,8 @@ class TestCdSpecialStageRewind {
         TestEnvironment.resetAll();
         List<Integer> emitted = new ArrayList<>();
         com.openggf.game.GameServices.audio().setRequestObserver((kind, id) -> emitted.add(id));
-        try (var disc = CdSpecialNative.disc()) {
+        try {
+            var disc = DISC.borrow();
             var provider = new CdSpecialStageProvider(() -> disc);
             provider.begin(new CdSpecialStageEntry(stageId,
                     demo ? CdSpecialStageFlags.DEMO : CdSpecialStageFlags.NORMAL, 0));
@@ -203,7 +207,8 @@ class TestCdSpecialStageRewind {
     @Test
     void hazardRingLossAndItsLiveEffectsReplay() throws Exception {
         TestEnvironment.resetAll();
-        try (var disc = CdSpecialNative.disc()) {
+        try {
+            var disc = DISC.borrow();
             var provider = new CdSpecialStageProvider(() -> disc);
             provider.initializeStage(0);
             for (int i = 0; i < 310; i++) advance(provider, 0);
@@ -261,7 +266,8 @@ class TestCdSpecialStageRewind {
         TestEnvironment.resetAll();
         var config = SonicConfigurationService.getInstance();
         config.setConfigValue(SonicConfiguration.LIVE_REWIND_ENABLED, true);
-        try (var disc = CdSpecialNative.disc()) {
+        try {
+            var disc = DISC.borrow();
             var provider = new CdSpecialStageProvider(() -> disc);
             provider.initializeStage(0);
             var context = TestEnvironment.activeGameplayMode();

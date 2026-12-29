@@ -6,8 +6,11 @@ import com.openggf.game.GameServices;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance.FalseFloorBlock;
-import com.openggf.level.objects.boss.AbstractBossInstance;
+import com.openggf.game.sonic2.objects.BumperObjectInstance;
+import com.openggf.game.sonic2.objects.FlipperObjectInstance;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;
@@ -25,6 +28,31 @@ import static org.lwjgl.glfw.GLFW.*;
 
 /** Runs the real bundled host against stock level events, bosses, rest inputs and retries. */
 class TestBossRushCartridges extends BossRushClassicRoute {
+    @ParameterizedTest
+    @CsvSource({"ARZ,CNZ", "MTZ,WFZ"})
+    void runInKeepsTheLeftSideOfTheArena(String from, String to) throws Exception {
+        boot();
+        open(new BossRushTestDriver(from, to).withPitStops("OFF"));
+        approach(from);
+        resolve(from);
+        depart(from);
+        approach(to);
+
+        assertEquals(1, driver.loads, "seamless arrival");
+        var objects = GameServices.level().getObjectManager().getActiveObjects();
+        if (to.equals("CNZ")) {
+            assertAll(
+                    () -> assertTrue(objects.stream().anyMatch(o -> o instanceof BumperObjectInstance
+                            && o.getX() == 0x2900 && o.getY() == 0x5A0), "left round bumper"),
+                    () -> assertTrue(objects.stream().anyMatch(o -> o instanceof FlipperObjectInstance
+                            && o.getX() == 0x28C8 && o.getY() == 0x6A8), "outer flipper"));
+        } else {
+            // ObjC5_CaseStart creates a solid laser wall at either side of the case.
+            assertTrue(objects.stream().anyMatch(o -> o instanceof SolidObjectProvider
+                    && o.getX() == 0x2AF8 && o.getY() == 0x4B0), "left laser wall");
+        }
+    }
+
     @Test
     void marbleHitFlashesWhiteFirstAndReplaysFromMidFlash() throws Exception {
         boot(false, List.of("s1"));

@@ -3647,7 +3647,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public boolean tick(boolean interpolationActive) {
 				var report = PerformanceReport.active();
 				if (report != null) updateReportScene(report, endpoints);
-				long cpu = report == null ? 0 : report.cpu();
+				long cpu = report == null ? 0 : report.beginUpdate();
 				long start = diagnostics == null ? 0 : System.nanoTime();
 				boolean ok = runFrameWithFaultBoundary(() -> {
 					suspension.betweenFrames(suspensionEffects);
@@ -3825,6 +3825,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * An unfocused window waits here too, on the runtime's longer deadline.
 	 */
 	private void waitForFrameDeadline(long deadlineNanos) {
+		var report = PerformanceReport.active();
+		long start = report == null ? 0 : System.nanoTime();
+		pollUntil(deadlineNanos);
+		if (report != null) report.waited(System.nanoTime() - start);
+	}
+
+	private void pollUntil(long deadlineNanos) {
 		while (!window.shouldClose()) {
 			long remainingNanos = deadlineNanos - System.nanoTime();
 			if (remainingNanos <= 0) return;
@@ -4181,12 +4188,15 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			renderUserPauseIndicator();
 		}
 
+		long overlayStart = PerformanceReport.beginOverlays();
 		renderDiagnosticOverlays(userRecordingSceneSuppressed, playbackHud,
 				performanceOverlayVisible, postFadeRecorder);
-
 		renderDisplayShaderPickerOverlay();
+		PerformanceReport.endOverlays(overlayStart);
 		applyDisplayShaderPhase(ShaderPhase.FINAL);
+		overlayStart = PerformanceReport.beginOverlays();
 		renderWindowOverlays();
+		PerformanceReport.endOverlays(overlayStart);
 		// F12 screenshot capture (after all rendering is complete) is the middle
 		// callback: capture pixels first, then screenshot, then window-only REC.
 		LiveCapturePresentationState presentationState = resolveLiveCapturePresentationState(
@@ -4515,15 +4525,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			liveCaptureInterruption = null;
 		}
 		if (!recording && liveCaptureInterruption == null) {
-			var report = PerformanceReport.active();
-			if ((report != null || PerformanceReport.notice()) && getCurrentGameMode() == GameMode.LEVEL
+			// Only draw the result. A countdown adds text and GL work to every measured picture.
+			if (PerformanceReport.notice() && getCurrentGameMode() == GameMode.LEVEL
 					&& touchPause == null && !gameLoop.isPaused()) {
 				prepareOverlayState();
 				traceHudTextRenderer.setProjectionMatrix(getProjectionMatrixBuffer());
 				com.openggf.game.presentation.TransportHud.render(traceHudTextRenderer, graphicsManager,
-						(int) projectionWidth, report == null ? com.openggf.game.presentation.TransportHud.Placement.NOTICE
-								: com.openggf.game.presentation.TransportHud.Placement.COUNTDOWN,
-						ReportPage.plate(report == null ? 0 : report.remaining(), PerformanceReport.failed()));
+						(int) projectionWidth, com.openggf.game.presentation.TransportHud.Placement.NOTICE,
+						ReportPage.plate(0, PerformanceReport.failed()));
 			}
 			return;
 		}

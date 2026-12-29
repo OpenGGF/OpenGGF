@@ -68,7 +68,7 @@ class TestS3kAizIntroModCharacterTerrain {
         }
     }
 
-    private static GameModule withHero(GameModule module) {
+    static GameModule withHero(GameModule module) {
         var hero = new CharacterDefinition(HERO, "Hero", (code, x, y) -> CharacterConstructionScope.call(HERO, () -> new Hero(code, (short) x, (short) y)),
                 SonicRespawnStrategy::new, PlayerCharacter.SONIC_ALONE, SecondaryAbility.NONE, false,
                 code -> sheetFromTileZero());

@@ -5,10 +5,10 @@ import com.openggf.game.rewind.snapshot.SolidExecutionSnapshot;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.shared.ObjWwzPohBee;
 import com.openggf.game.soniccd.objects.shared.ObjWwzPohMissile;
 import com.openggf.game.soniccd.objects.shared.ObjWwzSeesaw;
@@ -24,6 +24,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,13 +43,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * breaks and hurts them (Freezer/Main.asm:83-178, :265-286).
  */
 class TestWwzDynamicRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     /** ObjPohBee, entry 49 of Wacky Workbench's object index ({@code CdR6DataLayout}). */
     private static final int POH_BEE = 0x31;
 
     @Test
     void snakeCopyCarryingThePlayerReturnsWithItsMotion() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var sonic = bootStage(boot, disc, CdStagePayload.R61A);
             var objects = GameServices.level().getObjectManager();
             var level = (CdLevel) GameServices.level().getCurrentLevel();
@@ -94,8 +98,8 @@ class TestWwzDynamicRewind {
 
     @Test
     void pohBeeDiveAndMissileReplayAfterRestore() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var sonic = bootStage(boot, disc, CdStagePayload.R62B);
             var objects = GameServices.level().getObjectManager();
             var level = (CdLevel) GameServices.level().getCurrentLevel();
@@ -132,8 +136,8 @@ class TestWwzDynamicRewind {
 
     @Test
     void pistonAndItsSidesReturnOnEveryRestore() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var sonic = bootStage(boot, disc, CdStagePayload.R61A);
             var objects = GameServices.level().getObjectManager();
             var level = (CdLevel) GameServices.level().getCurrentLevel();
@@ -163,8 +167,8 @@ class TestWwzDynamicRewind {
 
     @Test
     void seesawPadCarriesThePlayerAndReturnsOnEveryRestore() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var sonic = bootStage(boot, disc, CdStagePayload.R61B);
             var objects = GameServices.level().getObjectManager();
             var level = (CdLevel) GameServices.level().getCurrentLevel();
@@ -205,8 +209,8 @@ class TestWwzDynamicRewind {
 
     @Test
     void beamHandlerAndMinomusiPartsReturnOnEveryRestore() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var sonic = bootStage(boot, disc, CdStagePayload.R61B);
             var objects = GameServices.level().getObjectManager();
             var level = (CdLevel) GameServices.level().getCurrentLevel();
@@ -260,8 +264,8 @@ class TestWwzDynamicRewind {
 
     @Test
     void fullPoolLeavesSonicFreeUntilTheNozzleCanAllocateIce() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var sonic = bootStage(boot, disc, CdStagePayload.R61B);
             var objects = GameServices.level().getObjectManager();
             int x = sonic.getCentreX(), y = sonic.getCentreY();
@@ -285,8 +289,8 @@ class TestWwzDynamicRewind {
 
     @Test
     void iceBlockHoldsReleasesAndHurtsThePlayerOnEveryRestore() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var sonic = bootStage(boot, disc, CdStagePayload.R61B);
             var objects = GameServices.level().getObjectManager();
             var level = (CdLevel) GameServices.level().getCurrentLevel();

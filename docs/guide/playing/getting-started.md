@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide covers [OpenGGF 0.8.20261228.1](../../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20261229](../../changelog/v0.8-release-summary.md).
 Earlier versions may have different menus.
 
 ```mermaid
@@ -19,7 +19,7 @@ flowchart LR
 - **ROM files** for the games you want to play. The engine does not include any game data.
   You must supply your own legally obtained copies.
 - **Java only for JAR builds.** Native release packages include their own runtime.
-  Both universal JARs need Java 25 or later. Source builds need JDK 25.
+  The universal JAR needs Java 25 or later. Source builds need JDK 25.
   [Download Java 25 from Adoptium](https://adoptium.net/temurin/releases/?version=25)
   or use your preferred distribution. Run `java -version` to check.
 
@@ -99,15 +99,13 @@ For desktop, choose one of the two options below. Native packages need no Java i
    mods, including the Advent examples, from **Mods → Discover** in the game. Add
    the game ROMs each mod requires.
 
-   `OpenGGF-universal-all-mods.jar` has all our mods inside, including Second Strike
-   and Post Two Ambush, which aren't finished. Start it like the other JAR. Discover
-   still offers newer versions. This is the last release with this file.
-
-   To switch from it, choose any package above and keep your `config.yaml` and your
-   `saves/` and `mods/` folders. OpenGGF remembers which mods you had switched on in
-   `mods/`. Open **Mods** and choose **Get all** to download them. Without a connection, choose **Import** there and pick
-   `OpenGGF-mods.zip` from the same release page. It has every mod in one file.
-   Second Strike and Post Two Ambush aren't finished, so they aren't there yet.
+   Did you use `OpenGGF-universal-all-mods.jar`? Switch to any package above and keep
+   your `config.yaml` and your `saves/` and `mods/` folders. OpenGGF remembers which
+   mods you had switched on in `mods/`. Open **Mods** and choose **Get all** to download
+   them. Without a connection, choose **Import** there and pick `OpenGGF-mods.zip`
+   from the same release page. It has every mod in one file.
+   Second Strike and Post Two Ambush aren't finished, so they aren't there yet. Keep
+   the old JAR to play them.
 
    If the release has no macOS package, use the universal JAR on Apple Silicon too.
 2. Extract the native package to a writable folder. For a universal JAR, run it
@@ -135,7 +133,7 @@ MICA and TALON example art. See
 terminal:
 
 ```bash
-git clone --branch v0.8.20261228.1 https://github.com/OpenGGF/OpenGGF.git
+git clone --branch v0.8.20261229 https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 tools/testing/install-hooks.sh
 python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true -Dopenggf.multiplayer.channel=master package
@@ -144,7 +142,7 @@ python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true -Dopenggf.
 The last command packages without running tests. For development validation,
 follow the [testing guide](../contributing/testing.md).
 
-To build the all-mods universal JAR from source, add
+To build a universal JAR with every example mod inside, add
 `-Puniversal-jar,all-builtin-mods` to the package command. The JAR uses the same
 versioned filename shown below.
 
@@ -152,7 +150,7 @@ Put your `.gen`, `.bin` or `.md` cartridge images beside `pom.xml`.
 Then run the game.
 
 ```bash
-java -jar target/OpenGGF-0.8.20261228.1-jar-with-dependencies.jar
+java -jar target/OpenGGF-0.8.20261229-jar-with-dependencies.jar
 ```
 
 On macOS, add `-XstartOnFirstThread` before `-jar`. The filename follows the

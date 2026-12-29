@@ -488,11 +488,12 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
             steps.add(spawnPlayerStep(ctx));
             steps.add(resetPlayerStateStep(ctx));
             steps.add(initCameraStep(ctx));
-            steps.add(new InitStep("PlaceEndingScreenInit",
+            steps.add(new InitStep("PlaceScreenInit",
                     "Level/loc_6310: an in-run Level entry runs LevelSetup after the loc_7870 wait",
                     () -> {
                         if (GameServices.module().getLevelEventProvider() instanceof Sonic3kLevelEventManager events)
-                            events.deferEndingScreenInitToLevelSetup(ctx.isQueueFreshLevelRuntimeArt());
+                            events.deferScreenInitToLevelSetup(ctx.isQueueFreshLevelRuntimeArt()
+                                    || GameServices.level().isBonusStageReturn());
                     }));
             InitStep events = initLevelEventsStep();
             steps.add(new InitStep(events.name(),

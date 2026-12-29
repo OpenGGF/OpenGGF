@@ -776,6 +776,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         }
         fireMusicRestoreTimer--;
         if (fireMusicRestoreTimer < 0) {
+            eventManager().selectCurrentMusic(levelManager().getApparentLevelMusicId());
             int levelMusicId = S3kLevelMusicRestore.resolve(
                     levelManager().getApparentLevelMusicId(), spriteManager().getMainPlayable());
             if (levelMusicId >= 0) {

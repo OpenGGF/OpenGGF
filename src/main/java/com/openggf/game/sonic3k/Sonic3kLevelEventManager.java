@@ -8,6 +8,11 @@ import com.openggf.game.PlayerCharacter;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.internal.CameraMinimumYPolicy;
 import com.openggf.game.internal.HostedEncounterEntry;
+import com.openggf.game.internal.PowerUpMusic;
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
+import com.openggf.game.sonic3k.audio.Sonic3kMusic;
+import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
+import com.openggf.game.sonic3k.runtime.S3kDezZoneRuntimeState;
 import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.level.LevelFrameRuntimeAccess;
@@ -110,7 +115,7 @@ import java.util.logging.Logger;
  * Zone event handlers will be added incrementally per zone.
  */
 public class Sonic3kLevelEventManager extends AbstractLevelEventManager
-        implements CheckpointRuntimeStateProvider, HostedEncounterEntry,
+        implements CheckpointRuntimeStateProvider, HostedEncounterEntry, PowerUpMusic,
         AizObjectEventBridge, CnzObjectEventBridge, HczObjectEventBridge, MgzObjectEventBridge,
         FbzObjectEventBridge, IczObjectEventBridge,
         S3kTransitionEventBridge, AizPreparedTransitionArtBridge, CameraMinimumYPolicy {
@@ -139,8 +144,8 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     private com.openggf.game.sonic3k.events.Sonic3kSSZEvents sszEvents;
     private com.openggf.game.sonic3k.events.Sonic3kDEZEvents dezEvents;
     private com.openggf.game.sonic3k.events.Sonic3kEndingEvents endingEvents;
-    // Load-scoped placement of Ending_ScreenInit; set by the init profile per load.
-    private boolean deferEndingScreenInit;
+    // Load-scoped placement of ScreenInit; set by the init profile per load.
+    private boolean deferScreenInit;
     private final AizPreparedTransitionArtState aizPreparedTransitionArt =
             new AizPreparedTransitionArtState();
     private final S3kFixedAirCountdownManager fixedAirCountdownManager =
@@ -193,9 +198,67 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         super();
     }
 
+    // Current_music survives jingles, fades and power-ups. A lock suppresses the
+    // request altogether, even if the boss has not submitted its new song yet.
+    private int currentMusic = -1;
+    private boolean sharedBossMusicLock;
+    private int sanctuaryMusicWait;
+    private boolean sanctuaryRestore;
+
+    public void selectCurrentMusic(int music) {
+        currentMusic = music;
+    }
+
+    @Override
+    public int afterInvincibility(AbstractPlayableSprite player, int levelMusic, boolean bossActive) {
+        if (bossLocksPowerUpMusic(bossActive)) return -1;
+        return currentMusic >= 0 ? currentMusic : levelMusic;
+    }
+
+    /** Sonic_ChkInvin and Monitor_Give_Invincibility read the same Boss_flag. */
+    public boolean bossLocksPowerUpMusic(boolean bossActive) {
+        // Sonic_ChkInvin (sonic3k.asm:22083-22101). The Golem and Eggman in SOZ
+        // write Current_music without setting Boss_flag. The latter has an engine
+        // encounter ID even before loc_77710 starts the song.
+        if ((bossActive && sozEvents == null) || isBossActive() || sharedBossMusicLock
+                || cnzEvents != null && cnzEvents.isBossFlag()
+                || hczEvents != null && hczEvents.isBossFlag()
+                || mhzEvents != null && mhzEvents.isBossFlag()) return true;
+        var registry = GameServices.zoneRuntimeRegistryOrNull();
+        return registry != null && (S3kRuntimeStates.currentSsz(registry).map(SszZoneRuntimeState::bossFlag).orElse(false)
+                || S3kRuntimeStates.currentDez(registry).map(S3kDezZoneRuntimeState::bossFlag).orElse(false));
+    }
+
+    // Obj_SSZGHZBoss and Obj_SSZMTZBoss share the same entry and escape cues.
+    // These encounters inline the helper objects. Keep the delay in the level
+    // owner so the escape cue survives the ship, without allocating gameplay slots.
+    public void startSanctuaryMusicFade(boolean restore) {
+        sanctuaryRestore = restore;
+        sanctuaryMusicWait = 1 + (restore ? SongFadeTransitionInstance.TO_LEVEL_MUSIC_WAIT_WORD
+                : SongFadeTransitionInstance.TRANSITION_WAIT_WORD);
+    }
+
+    private void advanceSanctuaryMusicFade() {
+        if (sanctuaryMusicWait == 0 || --sanctuaryMusicWait != 0) return;
+        var services = GameServices.level().getObjectManager().getObjectServices();
+        if (sanctuaryRestore) {
+            services.playMusic(S3kLevelMusicRestore.resolve(services, services.getCurrentLevelMusicId()));
+        } else {
+            S3kLevelMusicRestore.playCurrent(services, Sonic3kMusic.BOSS.id);
+        }
+    }
+
+    private void resetMusic() {
+        currentMusic = -1;
+        sharedBossMusicLock = false;
+        sanctuaryMusicWait = 0;
+        sanctuaryRestore = false;
+    }
+
     @Override
     public void initLevel(int zone, int act) {
         super.initLevel(zone, act);
+        resetMusic();
         // Shared-level fixtures may reinitialize the provider after the player
         // roster already exists. Keep the setup presentation decision at the
         // event-provider boundary so the next initial Process_Sprites pass
@@ -556,7 +619,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
             registry.install(new FbzZoneRuntimeState(act, playerCharacter, fbzEvents));
             if (act == 0) {
                 fbzEvents.initializeAct1Runtime();
-            } else if (act == 1) {
+            } else if (act == 1 && !deferScreenInit) {
                 // FBZ2_ScreenInit runs before the first Act 2 Load_Sprites pass.
                 // This lets Obj_FBZOutdoorBGMotion retain the first allocatable
                 // SST slot, matching the native ScreenInit allocation order.
@@ -575,11 +638,14 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         } else if (zone == Sonic3kZoneIds.ZONE_SSZ) {
             registry.install(new com.openggf.game.sonic3k.runtime.SszZoneRuntimeState(act, playerCharacter));
         } else if (zone == Sonic3kZoneIds.ZONE_INTRO_ENDING && act == 1) {
-            registry.install(new com.openggf.game.sonic3k.runtime.EndingZoneRuntimeState(playerCharacter));
+            var rescue = registry.current() instanceof com.openggf.game.sonic3k.runtime.DdzZoneRuntimeState flight
+                    ? flight.rescue() : null;
+            if (rescue != null) S3kHeroesFlight.carryEmerald(GameServices.sprites());
+            registry.install(new com.openggf.game.sonic3k.runtime.EndingZoneRuntimeState(playerCharacter, rescue));
             // Ending_ScreenInit runs in LevelSetup, which loc_6310 (sonic3k.asm:7788-7796)
             // calls after the level-size and terrain-wait calls. A load that
             // holds behind that wait runs it from prepareInitialScreenObjects instead.
-            if (endingEvents != null && !deferEndingScreenInit) endingEvents.initializeScreen();
+            if (endingEvents != null && !deferScreenInit) endingEvents.initializeScreen();
         } else if (zone == Sonic3kZoneIds.ZONE_DEZ) {
             registry.install(new com.openggf.game.sonic3k.runtime.S3kDezZoneRuntimeState(
                     act, playerCharacter));
@@ -681,6 +747,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
 
     @Override
     protected void onUpdate() {
+        advanceSanctuaryMusicFade();
         handleBonusStageTopExit();
         // After HCZ seamless transition to Act 2: start the whirlpool descent
         // cutscene that spirals Sonic down into the Act 2 starting area.
@@ -831,11 +898,19 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
      * opens during the teleporter rise instead of his later jump.
      */
     /** Whether this load's LevelSetup follows a held loc_7870 terrain wait. */
-    void deferEndingScreenInitToLevelSetup(boolean defer) {
-        deferEndingScreenInit = defer;
+    void deferScreenInitToLevelSetup(boolean defer) {
+        deferScreenInit = defer;
     }
 
     void prepareInitialScreenObjects() {
+        // loc_62CC (sonic3k.asm:7769-7796) waits for the title and Nemesis.
+        // loc_7870 (sonic3k.asm:9772-9780) drains the terrain modules
+        // before LevelSetup. FBZ2_ScreenInit (sonic3k.asm:109351-109371) then queues the
+        // cloud and pillar on a late checkpoint start, before the first Load_Sprites.
+        if (currentZone == Sonic3kZoneIds.ZONE_FBZ && currentAct == 1 && fbzEvents != null
+                && !fbzEvents.isAct1ScreenInitialized()) {
+            fbzEvents.initializeAct2Runtime();
+        }
         if (sszEvents != null && currentZone == Sonic3kZoneIds.ZONE_SSZ) {
             sszEvents.applyScreenInitAtLoad(currentAct);
         }
@@ -894,6 +969,13 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         if (sprites != null && sprites.getMainPlayable() instanceof com.openggf.sprites.playable.AbstractPlayableSprite main
                 && main.getSuperStateController() instanceof Sonic3kSuperStateController powered) {
             powered.advanceSuperPaletteAtAnPal();
+        }
+        if (currentZone == Sonic3kZoneIds.ZONE_DDZ && sprites != null) {
+            for (var follower : sprites.getRegisteredSidekicks()) {
+                if (follower.getSuperStateController() instanceof Sonic3kSuperStateController powered) {
+                    powered.advanceSuperPaletteAtAnPal();
+                }
+            }
         }
         // D01 Animate_Palette precedes SpecialEvents/Process_Sprites. The
         // ordinary animator's post-object tail retains only its late resolution.
@@ -1734,6 +1816,9 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
 
     @Override
     public void setBossFlag(boolean value) {
+        // MHZ and LRZ share the signpost release. Do not change camera gates
+        // or the encounter IDs to represent a music lock.
+        if (mhzEvents != null || currentZone == Sonic3kZoneIds.ZONE_LRZ) sharedBossMusicLock = value;
         if (currentZone == Sonic3kZoneIds.ZONE_DEZ) {
             com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentDez(GameServices.zoneRuntimeRegistry())
                     .ifPresent(state -> state.setBossFlag(value));
@@ -2589,6 +2674,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     @Override
     public void resetState() {
         super.resetState();
+        resetMusic();
         aizPreparedTransitionArt.reset();
         introFallActiveOnPlayer = false;
         introFallActiveOnSidekick = false;
@@ -2739,7 +2825,7 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         size += mhzBytes != null ? 1 + Integer.BYTES + mhzBytes.length : 1;
         size += iczBytes != null ? 1 + Integer.BYTES + iczBytes.length : 1;
         size += lbzBytes != null ? 1 + Integer.BYTES + lbzBytes.length : 1;
-        size += S3kFixedAirCountdownManager.REWIND_STATE_BYTES + 2 * Integer.BYTES;
+        size += S3kFixedAirCountdownManager.REWIND_STATE_BYTES + 4 * Integer.BYTES + 2;
         java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate(size);
         // Manager-level
         buf.put((byte) bootstrap.mode().ordinal());
@@ -2815,6 +2901,10 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         fixedAirCountdownManager.writeRewindState(buf);
         buf.putInt(fixedAirCountdownZone);
         buf.putInt(fixedAirCountdownAct);
+        buf.putInt(currentMusic);
+        buf.put((byte) (sharedBossMusicLock ? 1 : 0));
+        buf.putInt(sanctuaryMusicWait);
+        buf.put((byte) (sanctuaryRestore ? 1 : 0));
         return buf.array();
     }
 
@@ -2976,9 +3066,16 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
         if (buf.remaining() >= S3kFixedAirCountdownManager.REWIND_STATE_BYTES) {
             fixedAirCountdownManager.readRewindState(buf);
         }
+        resetMusic();
         if (buf.remaining() >= 2 * Integer.BYTES) {
             fixedAirCountdownZone = buf.getInt();
             fixedAirCountdownAct = buf.getInt();
+            if (buf.remaining() >= 2 * Integer.BYTES + 2) {
+                currentMusic = buf.getInt();
+                sharedBossMusicLock = buf.get() != 0;
+                sanctuaryMusicWait = buf.getInt();
+                sanctuaryRestore = buf.get() != 0;
+            }
         } else {
             // Older snapshots predate the owner metadata. Treat the restored
             // countdown as unowned so a later init cannot mistake it for a

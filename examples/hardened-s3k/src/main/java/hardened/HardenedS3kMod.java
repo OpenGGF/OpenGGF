@@ -42,32 +42,30 @@ public final class HardenedS3kMod implements GgfMod {
         @Override public Set<LogicalRom> romPrerequisites() { return Set.of(LogicalRom.S3K); }
         @Override public List<String> providedMainCharacters() { return List.of(); }
         @Override public GameModule apply(GameModule base, PatchContext context) {
-            requireSupported(context.configService());
-            requireSurveyedRom(context);
+            String unavailable = !surveyedRom(context) ? "result.abort.rom"
+                    : !supported(context.configService()) ? "result.abort.settings" : null;
             if (base.gameplayFrameController() != null) throw new IllegalArgumentException(
                     "Post Two Ambush cannot share another gameplay mode. Disable the other mode and retry.");
-            return new Module(base, messages);
+            return new Module(base, messages, unavailable);
         }
-        private static void requireSurveyedRom(PatchContext context) {
+        private static boolean surveyedRom(PatchContext context) {
             try {
                 var rom = context.openLogicalRom(LogicalRom.S3K);
-                if (rom.size() != 0x400000) throw new IllegalArgumentException("Use the surveyed locked-on S3K ROM.");
+                if (rom.size() != 0x400000) return false;
                 String actual = java.util.HexFormat.of().withUpperCase().formatHex(
                         java.security.MessageDigest.getInstance("SHA-1").digest(rom.slice(0, rom.size())));
-                if (!actual.equals(EncounterPlan.ROM_SHA1)) throw new IllegalArgumentException(
-                        "This encounter was surveyed for the locked-on S3K World ROM. Select that ROM and retry.");
-            } catch (java.io.IOException | java.security.NoSuchAlgorithmException failure) {
-                throw new IllegalStateException("The encounter ROM could not be verified. Select the ROM and retry.", failure);
+                return actual.equals(EncounterPlan.ROM_SHA1) || actual.equals(EncounterPlan.REGION_J_SHA1);
+            } catch (java.io.IOException unavailable) {
+                return false;
+            } catch (java.security.NoSuchAlgorithmException impossible) {
+                throw new IllegalStateException(impossible);
             }
         }
-        private static void requireSupported(SonicConfigurationService config) {
+        private static boolean supported(SonicConfigurationService config) {
             var requested = GameplayLaunchRequest.fromConfig(config, "s3k");
-            if (!requested.mainCharacter().equals("sonic") || !requested.sidekicks().isEmpty()
-                    || config.getBoolean(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED)
-                    || config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS) != 320) {
-                throw new IllegalArgumentException("Post Two Ambush supports solo Sonic, donor off and a 320px view."
-                        + " Use the example launcher or select those options, then retry.");
-            }
+            return requested.mainCharacter().equals("sonic") && requested.sidekicks().isEmpty()
+                    && !config.getBoolean(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED)
+                    && config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS) == 320;
         }
     }
 
@@ -77,12 +75,12 @@ public final class HardenedS3kMod implements GgfMod {
         private final AmbushFlow flow;
         private final Title title;
         private final LevelInputOverlay input;
-        public Module(GameModule base) { this(base, null); }
-        Module(GameModule base, ModMessages messages) {
+        public Module(GameModule base) { this(base, null, null); }
+        Module(GameModule base, ModMessages messages, String unavailable) {
             super(base, "hardened-s3k:post-two");
             this.canvas = new Canvas(messages);
-            this.flow = new AmbushFlow(encounter, canvas, messages);
-            this.title = new Title(canvas, flow::newLaunch, messages);
+            this.flow = new AmbushFlow(encounter, canvas, messages, unavailable);
+            this.title = new Title(canvas, flow::newLaunch, messages, unavailable);
             this.input = handler -> {
                 flow.attachInput(handler);
                 return flow.ownsMenuInput(handler);

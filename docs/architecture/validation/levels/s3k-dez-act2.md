@@ -4,6 +4,14 @@
 An inverted Spikebonker mirrors its mace pivot around its body. The gravity
 room's next vertical probe follows the current gravity direction.
 
+**Native widescreen, 28 December 2026.** `TestS3kWidescreenRightEdge`
+compares the exposed planet in the middle of a 400-pixel picture with the
+same positioned Sonic run at 320. The right wall holds the picture, so
+the world-space pillars and floor are outside the comparison.
+The gravity-pad preview must finish without a second rider.
+`TestS3kDormantObjectArt` also checks that a preview leaves a live Boss Rush
+trigger intact. These checks do not cover the escape or the full act change.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

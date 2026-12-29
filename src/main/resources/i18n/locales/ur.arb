@@ -33511,10 +33511,10 @@
       "reviewed": false
     }
   },
-  "menu.mods.missing.held_keep": "تب تک کھیلنے کے لیے OpenGGF-universal-all-mods.jar استعمال کریں۔",
+  "menu.mods.missing.held_keep": "تب تک کھیلنے کے لیے اپنی پرانی OpenGGF-universal-all-mods.jar استعمال کریں۔",
   "@menu.mods.missing.held_keep": {
     "x-openggf": {
-      "sourceHash": "5cedff3c540f4bbf2c7a1ad6a1210b7fa7f06dcd93618dd26101bcee7792d215",
+      "sourceHash": "f17871b6779df5bac4b44fa067335c49db25c5a2a49a0a92bee1b5e6e96d2a0a",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

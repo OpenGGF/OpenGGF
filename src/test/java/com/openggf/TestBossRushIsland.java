@@ -78,6 +78,40 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private boolean lowerDeck;
     private boolean pursuing;
 
+    @ParameterizedTest
+    @ValueSource(strings = {"OOZ", "GHZ"})
+    void arenaTriggerEndsTheRunwayPicture(String destination) throws Exception {
+        installed = destination.equals("GHZ") ? List.of("s1", "s2") : List.of("s2");
+        screenWidth = 800;
+        withGame(true, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "EHZ", destination).withPitStops("OFF"));
+            approach("EHZ");
+            resolve("EHZ");
+            // A headless advance alone never retains the outgoing terrain.
+            var source = GameServices.level();
+            input.handleKeyEvent(right, GLFW_PRESS);
+            for (int i = 0; i < 1500 && GameServices.level() == source; i++) {
+                tick();
+                renderGameplay(LevelManager.LevelRenderOptions.gameplay());
+                loop.renderHostedRunOverlay();
+            }
+            assertNotSame(source, GameServices.level());
+            assertNotNull(driver.handle.runwayJoin(), "the crossing still shows the old terrain");
+            approach(destination);
+            var picture = drawGameplay();
+            int masked = RunwayBackgroundProbe.opaqueLeftColumns(screenWidth);
+            if (destination.equals("OOZ")) {
+                assertTrue(masked > 0, "Oil Ocean must cover the left margin");
+                // The opaque mask is dark grain, well below Emerald Hill’s blue sky.
+                for (int x = 0; x < masked; x++) {
+                    assertTrue((picture.argb(x, HEIGHT / 2) & 255) < 64, "previous sky at column " + x);
+                }
+            }
+            // Green Hill's join reaches into the playable picture, beyond the mask.
+            assertNull(driver.handle.runwayJoin(), "the arena has taken over the whole picture");
+        });
+    }
+
     @Test
     void spinDashJumpCarriesTheFasterStrideIntoMushroomHillTwo() throws Exception {
         withGame(false, () -> {
@@ -631,7 +665,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         var folder = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-island-" + screenWidth);
         Files.createDirectories(folder);
         loop.renderHostedRunOverlay();
-        ScreenshotCapture.savePNG(captureViewport(),
+        ScreenshotCapture.saveFramePNG(captureViewport(),
                 folder.resolve(name + ".png"));
     }
 
@@ -1497,7 +1531,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private void captureMenu(String page) throws Exception {
         if (output == null) return;
         var frame = drawMenu();
-        ScreenshotCapture.savePNG(frame, output.resolve(prefix + page + ".png"));
+        ScreenshotCapture.saveFramePNG(frame, output.resolve(prefix + page + ".png"));
     }
 
     private void approachIsland(String id) throws Exception {
@@ -1917,7 +1951,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             if (output != null && (step == 200 || step == 600 || step == 1200)) {
                 renderGameplay(LevelManager.LevelRenderOptions.gameplay());
                 var frame = captureViewport();
-                ScreenshotCapture.savePNG(frame, output.resolve(segment + "-step" + step + ".png"));
+                ScreenshotCapture.saveFramePNG(frame, output.resolve(segment + "-step" + step + ".png"));
                 assertRunwayPixels(view.last(), frame);
             }
         }
@@ -2103,7 +2137,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 if (output != null) {
                     assertFalse(loop.resolveFadeManager().isActive());
                     assertNotNull(previous);
-                    ScreenshotCapture.savePNG(previous, output.resolve(segment + "-before.png"));
+                    ScreenshotCapture.saveFramePNG(previous, output.resolve(segment + "-before.png"));
                     save("publish");
                     var first = captureViewport();
                     assertFalse(java.util.Arrays.equals(previous.pixels(), first.pixels()), segment + " repeated a frame");
@@ -2221,15 +2255,13 @@ class TestBossRushIsland extends BossRushClassicRoute {
         }
         loop.renderHostedRunOverlay();
         var picture = captureViewport();
-        if (sanctuary != null && LevelFrameRuntimeAccess.onRunwayApproach(GameServices.level())) {
-            assertNotNull(driver.handle.runwayJoin(), "a masked join is still part of the approach");
-        }
         if (sanctuary != null) {
+            assertNull(driver.handle.runwayJoin(), "the fight has replaced the runway picture");
             // A moving camera can already be on a different tick from the
-            // published columns. Only a fully opaque wing hides the support.
+            // published columns. Compare only the fully opaque margin.
             int inset = RunwayBackgroundProbe.opaqueLeftColumns(screenWidth);
             if (screenWidth == 426 && screenHeight == 240 && suffix.equals("SSZG-contact")) {
-                assertTrue(inset > 0, "the tall sanctuary control must exercise a masked pole");
+                assertTrue(inset > 0, "the tall sanctuary control must exercise a masked margin");
             }
             for (int y = 0; y < picture.height(); y++) {
                 for (int x = 0; x < inset; x++) {
@@ -2237,7 +2269,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 }
             }
         }
-        ScreenshotCapture.savePNG(picture, output.resolve(segment + "-" + suffix + ".png"));
+        ScreenshotCapture.saveFramePNG(picture, output.resolve(segment + "-" + suffix + ".png"));
     }
 
     private void trace(String phase) {

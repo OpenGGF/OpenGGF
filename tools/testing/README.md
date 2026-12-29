@@ -108,8 +108,37 @@ launcher or argument file too.
 `--cores`, `--mem`, `--est`, and `--java-cores` flags (override with
 `--cores`, `--mem`, `--est`, or disable with `--no-agent-run` when already
 inside an owned allocation). Every worktree keeps its own `target/` directory
-and `target/.openggf-worktree.lock`; do not share build trees across worktrees
-or delete lock files while a command is running.
+and a `maven-worktree.lock` in its Git directory. Never share build trees or
+delete lock files.
+
+When `target/test-classes` is absent, the main, guards, trace, trace-torture
+and segment presets run `test-compile` and `surefire:test` in separate Maven
+JVMs under one reservation and lock.
+This releases the compiler heap before the first test fork, at the cost of
+one more Maven startup. Compiler output goes to
+`target/maven-queue-compile.log` and is printed on failure. The test log
+keeps one Maven verdict for release and validation evidence. The all
+preset already separates those phases and keeps its combined output.
+On repeat runs the single-suite presets keep the goals together to save
+startup time. Both paths let Maven check for changed inputs.
+For a cold focused run, use `--suite main -Dtest=TestCollisionLogic`. Raw
+Maven calls keep their original goals. Extra goals, profiles and custom
+options that could have side effects keep the two goals together. This
+includes goals supplied through `MAVEN_ARGS`.
+
+Check `--dry-run` for the queue label. For example,
+`agent-run --suggest --label "OpenGGF main --forks 2"` uses previous jobs
+with that label. Filtered suites have a separate label. A `cold` test
+label means the checkout lacked `target/test-classes` when the command
+was submitted. Even warm runs can recompile after a source change.
+The guards preset ignores `--forks`, and i18n and build-only jobs have
+no test forks to reserve.
+
+If a waiting command is interrupted, retry it from the same directory with
+the same arguments while its detached ticket is still valid. Trace torture
+chooses its sweep ID inside the reservation. Presets also check for compiled
+tests there, so another build warming the tree does not change the ticket.
+Each actual run still has a separate evidence ledger.
 
 The old `--lean` switch is retired. Remove it and run the same queued command.
 A single `-Dtest` still allows Maven to compile every test source. If javac
@@ -118,6 +147,18 @@ runs out of heap during `testCompile`, check the build JVM settings in
 Its `surefire.argLine` defaults to `-Xmx3g` in the main build and `-Xmx2g`
 in the trace replay profile. The `--mem` reservation covers the whole process
 tree. It does not change either heap limit.
+
+If the build JVM is competing for memory, try a one-off Maven setting
+on a small CPU allocation. This bounds the Java heap and selects serial
+garbage collection. Compiler memory needs vary across revisions.
+Check existing `MAVEN_OPTS` for conflicting heap or collector settings
+first. Keep enough room for the test fork.
+
+```bash
+MAVEN_OPTS="$MAVEN_OPTS -Xmx2304m -XX:+UseSerialGC" \
+  python3 tools/testing/maven_queue.py --cores 3 --mem 4G --est 4m \
+  -Dmse=off "-Dtest=TestCollisionLogic,TestSonic3kDecodingUtils" test
+```
 
 For a clean focused build, allow room for compilation. For example, on
 Java 25 at `d39dffefeb`, `-Dtest=TestMasterTitleScreenAudio test` ran
@@ -141,6 +182,13 @@ root (or, from a linked worktree, the main checkout) and passes absolute
 `-Dsonic1.rom.path=`, `-Dsonic2.rom.path=`, `-Ds3k.rom.path=`, and
 `-Dsoniccd.disc.path=` properties. Passing any ROM property explicitly overrides
 discovery for that invocation.
+
+Sonic CD tests that only read the USA disc can register a static
+`@RegisterExtension CdTestDisc` and call `borrow()` in the cases that need it.
+The first call opens and hashes the disc. Later calls check the descriptor
+and backing tracks, and JUnit closes it after the class. Each test still
+owns its boot and game session. Open a separate disc for tests of media
+identity, lifetime or changes to the input.
 
 ## Release and trace helpers
 

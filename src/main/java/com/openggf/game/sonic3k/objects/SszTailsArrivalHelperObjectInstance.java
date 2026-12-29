@@ -90,6 +90,10 @@ public final class SszTailsArrivalHelperObjectInstance extends AbstractObjectIns
         }
     }
 
+    // Extra followers can get a slot ahead of the cursor. Start their countdown
+    // on the next pass, just like P2 in the already visited native slot.
+    @Override protected boolean skipsSameFrameUpdateAfterSpawn() { return true; }
+
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         AbstractPlayableSprite sidekick = ownedPlayer == null ? sidekick() : ownedPlayer;

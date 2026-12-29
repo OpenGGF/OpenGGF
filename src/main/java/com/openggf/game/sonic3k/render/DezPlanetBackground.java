@@ -33,7 +33,7 @@ public final class DezPlanetBackground {
 
     /**
      * {@code nativeLeft} is where the native 320px window starts in the raster: centred in
-     * a wide gameplay camera, but 0 when a native camera is drawn into a wider raster.
+     * a wide picture, but 0 when a trace extends the raster only to the right.
      */
     public Columns columns(LevelManager manager, int width, int nativeLeft, int endY) {
         Level level = manager.getCurrentLevel();

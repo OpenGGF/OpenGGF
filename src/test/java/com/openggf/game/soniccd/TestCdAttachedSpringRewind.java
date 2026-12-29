@@ -3,6 +3,7 @@ package com.openggf.game.soniccd;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.ccz.CczBlock;
 import com.openggf.game.soniccd.objects.shared.ObjQqzPlatform;
 import com.openggf.game.soniccd.objects.shared.SharedAttachedSpring;
@@ -14,6 +15,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +37,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code obj.var_38}.
  */
 class TestCdAttachedSpringRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     /** ObjBlock, object $21. */
     private static final int BLOCK_ID = 0x21;
     /** ObjBlock's spring: oVar38 = 0, oVar39 = $EA (Block/Main.asm init). */
@@ -65,8 +70,8 @@ class TestCdAttachedSpringRewind {
      */
     @Test
     void qqzPlatformSpringsKeepTheirSlotsAndOffsetsAcrossDestructiveRewind() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var payload = CdStagePayload.R51A;
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload),
                     SonicCdZoneRegistry.actIndex(payload));
@@ -146,8 +151,8 @@ class TestCdAttachedSpringRewind {
     }
 
     private static void verify(CdStagePayload payload, int blockX, int blockY, boolean blockMoves) throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload),
                     SonicCdZoneRegistry.actIndex(payload));
             var camera = GameServices.camera();

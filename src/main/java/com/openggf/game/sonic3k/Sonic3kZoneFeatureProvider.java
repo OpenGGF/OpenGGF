@@ -1,6 +1,8 @@
 package com.openggf.game.sonic3k;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
@@ -230,9 +232,9 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         // sub_82920 (sonic3k.asm:175104-175118) advances the bounds with
         // the flight controller. Plane A is a separate window on the boss
         // body (loc_596BC, sonic3k.asm:119013-119022). Clipping it
-        // against the distant flight camera removes the entire machine.
+        // against the distant flight camera removes the entire machine
+        // in ordinary play as well as in Boss Rush.
         if (getFeatureZoneId() == Sonic3kZoneIds.ZONE_DDZ
-                && com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(GameServices.levelOrNull())
                 && GameServices.zoneRuntimeState() instanceof com.openggf.game.sonic3k.runtime.DdzZoneRuntimeState flight
                 && flight.controllerPresent()) return true;
         // The ending scenes fill a wider picture themselves until their closing art on black.
@@ -276,7 +278,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         int width = presentationWidth();
         if (width <= 320 || !state.screenInitApplied()) return 0;
         var camera = GameServices.camera();
-        int inset = com.openggf.camera.NativeViewportFraming.inset(camera.getWidth());
+        int inset = NativeViewportFraming.inset(camera.getWidth());
         int nativeOffset = (com.openggf.game.sonic3k.runtime.DezFinalCamera.nativeCopyX(camera)
                 - state.arenaPlane().drawnX()) & 0x1FF;
         // Visible right edge, and the first whole cell before the left margin's ring offset.
@@ -541,14 +543,14 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             var displayed = com.openggf.level.LevelSpritePresentation.backgroundScrollForDraw(manager);
             int scrollY = displayed != null ? Math.round(displayed.y()) : state.screenY();
             int originY = Math.floorDiv(scrollY, tileHeight) * tileHeight;
-            // The native window starts at the camera's own inset: centred in a wide
-            // camera, at the left of a native camera drawn into a wider raster.
+            // The planet stays centred in the picture even when the simulation is 320px.
+            // A trace that widens only the output raster still has no left margin.
             return dezPlanetBackground.columns(manager, presentationWidth(),
-                    com.openggf.camera.NativeViewportFraming.inset(GameServices.camera().getWidth()),
+                    NativeViewportFraming.inset(CameraPresentationAccess.width(GameServices.camera())),
                     0xE0 - originY);
         }
         return manager.getFeatureZoneId() == Sonic3kZoneIds.ZONE_DEZ && manager.getFeatureActId() == 1
-                ? dezPlanetBackground.columns(manager, GameServices.camera().getWidth()) : null;
+                ? dezPlanetBackground.columns(manager, CameraPresentationAccess.width(GameServices.camera())) : null;
     }
 
     @Override
@@ -911,7 +913,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
 
     private boolean extendedSozPyramid(com.openggf.game.sonic3k.runtime.SozZoneRuntimeState state) {
         return state.actIndex() == 0 && state.backgroundPlaneWindowActive()
-                && GameServices.camera().getWidth() > 320;
+                && com.openggf.camera.CameraPresentationAccess.width(GameServices.camera()) > 320;
     }
 
     /**
@@ -1438,9 +1440,9 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             registry.register(new com.openggf.game.sonic3k.render.SozBgHighPriorityForegroundOverlayEffect());
             registry.register(com.openggf.game.sonic3k.render.SozBgHighPriorityForegroundOverlayEffect.spritePriorityMask());
         }
-        if (zoneIndex == Sonic3kZoneIds.ZONE_SSZ && actIndex == 1) {
-            registry.register(new com.openggf.game.sonic3k.render.SszAct2BackgroundPriorityEffect(false));
-            registry.register(new com.openggf.game.sonic3k.render.SszAct2BackgroundPriorityEffect(true));
+        if (zoneIndex == Sonic3kZoneIds.ZONE_SSZ) {
+            registry.register(new com.openggf.game.sonic3k.render.SszBackgroundPriorityEffect(false));
+            registry.register(new com.openggf.game.sonic3k.render.SszBackgroundPriorityEffect(true));
         }
         if (zoneIndex == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA && actIndex == 0)
             registry.register(new com.openggf.game.sonic3k.render.DezFinalBackgroundPriorityEffect());

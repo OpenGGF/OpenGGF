@@ -78,11 +78,12 @@ class SteadyEnemyAnchorTest {
     }
 
     /** Every ROM frame index draws as a different-sized box, so a blink changes this frame's bounds. */
-    private static SceneSpriteSet frames() {
+    private static SceneSpriteSet frames(List<Integer> requested) {
         return proxy(SceneSpriteSet.class, (p, m, a) -> switch (m.getName()) {
             case "frameCount" -> 64;
             case "frame" -> {
                 int i = (Integer) a[0];
+                if (requested != null) requested.add(i);
                 yield new SceneSprite(new SceneImage(8 + i * 3, 8 + i * 2, new int[(8 + i * 3) * (8 + i * 2)]),
                         -(4 + i), -(4 + i));
             }
@@ -91,13 +92,40 @@ class SteadyEnemyAnchorTest {
         });
     }
 
+    @Test
+    void pilotsAndCockpitsUseTheSameRomAsTheMachineOnCompatibleLockOns() {
+        // The [f2] image differs in three bytes before any of the boss art.
+        List<Integer> ship = new ArrayList<>();
+        Shell shell = shell("0393b2da57ef0a44730b15c54a51f718e0afa721", ship);
+        for (String id : List.of("aiz:flame_craft", "hcz:screw_mobile", "lbz:big_arm",
+                "lbz:beam_rocket", "lbz:beam_rocket_core")) {
+            ship.clear();
+            var pose = EnemyVisuals.prepare(shell, enemy(id), 200, 180, 0, 0, 1);
+            assertNull(pose.placeholder(), id);
+            int cockpit = switch (id) {
+                case "hcz:screw_mobile" -> 5;
+                case "lbz:beam_rocket", "lbz:beam_rocket_core" -> 0xC;
+                default -> 8;
+            };
+            assertTrue(ship.containsAll(List.of(0, cockpit)), () -> id + " " + shell.art.failures());
+        }
+    }
+
     private static Shell shell() {
-        SceneSpriteSet set = frames();
+        return shell(StockSceneArt.S3K_EGG_ROBO.romSha1(), null);
+    }
+
+    private static Shell shell(String sha1, List<Integer> ship) {
+        SceneSpriteSet set = frames(null);
         SceneRomArt rom = proxy(SceneRomArt.class, (p, m, a) -> {
+            if (m.getName().equals("sprites") && a[0] instanceof RomSpriteRequest request
+                    && request.artAddress() == 0x0D771E && request.mappingAddress() == 0x06820C) {
+                return frames(ship);
+            }
             if (m.getReturnType() == SceneSpriteSet.class) return set;
             if (m.getName().equals("palette")) return new int[(Integer) a[1]];
             if (m.getName().equals("gameId")) return StockSceneArt.S3K_EGG_ROBO.gameId();
-            if (m.getName().equals("romSha1")) return StockSceneArt.S3K_EGG_ROBO.romSha1();
+            if (m.getName().equals("romSha1")) return sha1;
             if (m.getReturnType() == int.class) return 0;
             if (m.getReturnType() == boolean.class) return false;
             return null;

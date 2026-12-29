@@ -32,6 +32,7 @@ public class TexturedQuadRenderer {
     private FloatBuffer quadVertexBuffer;
     private int allocatedFloatCapacity;
     private float[] cachedProjectionMatrix;
+    private final float[] pendingProjection = new float[16];
 
     // Per-vertex color batch resources (lazy-initialized)
     private ShaderProgram coloredShader;
@@ -83,6 +84,12 @@ public class TexturedQuadRenderer {
         cachedProjectionMatrix = matrixBuffer;
         // Passing null restores the uniform's initial value after a temporary projection.
         float[] projection = matrixBuffer == null ? UNSET_PROJECTION : matrixBuffer;
+        if (driver() instanceof com.openggf.platform.gl.GlesState) {
+            // A temporary touch projection can be restored without either
+            // shader drawing. Snapshot it and apply only to the shader used.
+            System.arraycopy(projection, 0, pendingProjection, 0, 16);
+            return;
+        }
         shader.use();
         glUniformMatrix4fv(projectionLocation, false, projection);
         shader.stop();
@@ -127,6 +134,9 @@ public class TexturedQuadRenderer {
                                   float u0, float v0, float u1, float v1,
                                   float r, float g, float b, float a) {
         shader.use();
+        if (driver() instanceof com.openggf.platform.gl.GlesState) {
+            glUniformMatrix4fv(projectionLocation, false, pendingProjection);
+        }
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, textureId);
@@ -167,6 +177,9 @@ public class TexturedQuadRenderer {
         ensureVertexCapacity(floatCount);
 
         shader.use();
+        if (driver() instanceof com.openggf.platform.gl.GlesState) {
+            glUniformMatrix4fv(projectionLocation, false, pendingProjection);
+        }
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, textureId);
@@ -219,6 +232,9 @@ public class TexturedQuadRenderer {
 
     private void submitColored(int textureId, float[] vertexData, int quadCount) {
         coloredShader.use();
+        if (driver() instanceof com.openggf.platform.gl.GlesState) {
+            glUniformMatrix4fv(coloredProjectionLocation, false, pendingProjection);
+        }
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, textureId);

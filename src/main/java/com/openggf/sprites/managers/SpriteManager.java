@@ -870,8 +870,12 @@ public class SpriteManager implements PlayableSstDispatcher {
 		boolean giveSuperEmeraldsPressed = debugShortcutsEnabled && allowLiveDebugInput
 				&& isChordPressed(handler, giveSuperEmeraldsKey);
 
-		// Give all chaos emeralds (debug)
-		if (giveEmeraldsPressed) {
+		// Give all chaos emeralds, or the host's own collectibles (debug)
+		var hostedForm = giveEmeraldsPressed
+				? GameServices.module().getGameService(com.openggf.game.internal.HostedSuperForm.class) : null;
+		if (hostedForm != null) {
+			hostedForm.giveAllCollectibles();
+		} else if (giveEmeraldsPressed) {
 			var gsm = currentGameStateManager();
 			if (!gsm.hasAllEmeralds()) {
 				for (int i = 0; i < gsm.getChaosEmeraldCount(); i++) {
@@ -1101,6 +1105,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 						continue;
 					}
 
+                    if (playable.isCpuControlled() && GameServices.hasRuntime()
+                            && GameServices.zoneRuntimeState() instanceof com.openggf.game.internal.ScriptedTeamFlight flight
+                            && flight.teamInFlight()) {
+                        playable.getAnimationManager().update(cadence);
+                        playable.tickStatus();
+                        playable.endOfTick();
+                        continue;
+                    }
                     if (primaryDrowning) {
                         tickPlayablePhysics(playable, false, false, false, false, false, false,
                                 false, false, levelManager, cadence);

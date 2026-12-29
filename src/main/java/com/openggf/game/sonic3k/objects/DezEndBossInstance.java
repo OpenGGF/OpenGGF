@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.ShieldType;
@@ -44,7 +45,7 @@ public final class DezEndBossInstance extends DezEndBossSprite implements SpawnR
         var camera=services().camera();
         switch(codePointer) {
             case 0x7F0CE -> {
-                if(cameraGate.update(camera,()->services().playMusic(Sonic3kMusic.BOSS.id),nativeFramedCameraX())) {
+                if(cameraGate.update(camera,()->S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.BOSS.id),nativeFramedCameraX())) {
                     // loc_7F0D2 changes only the next code pointer.
                     codePointer=0x7F0DA;
                 }
@@ -83,7 +84,7 @@ public final class DezEndBossInstance extends DezEndBossSprite implements SpawnR
                 if(timer==0) {
                     codePointer=0x7F2DC; runtime().setBossFlag(false);
                     runtime().clearWidescreenHorizontalArenaLock();
-                    services().playMusic(Sonic3kMusic.DEZ2.id);
+                    S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.DEZ2.id);
                     runtime().setCameraStoredMaxX(0x3620);
                     spawnFreeChild(()->new S3kCameraGradualObjectInstance(S3kCameraGradualObjectInstance.INC_END_X));
                 } else if(timer==0x30) runtime().setEventsFg4(0xFF);

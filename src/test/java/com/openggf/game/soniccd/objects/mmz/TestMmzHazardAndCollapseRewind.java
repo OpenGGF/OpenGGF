@@ -7,10 +7,10 @@ import com.openggf.game.rewind.schema.RewindSchemaRegistry;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.zones.mmz.MmzStageSignals;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
@@ -20,6 +20,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@link MmzCollapseFloor}/{@link MmzCollapseFloor.Piece} (R83x).
  */
 class TestMmzHazardAndCollapseRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
 
     @Test
     void compactSchemaCapturesAllTargetClassesAndLinksWithoutFallback() {
@@ -66,8 +70,8 @@ class TestMmzHazardAndCollapseRewind {
 
     @Test
     void propellerBladesFollowHurtAndDespawnAcrossDestructiveRestores() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R81A);
             var sonic = GameServices.camera().getFocusedSprite();
 
@@ -149,8 +153,8 @@ class TestMmzHazardAndCollapseRewind {
 
     @Test
     void laserBeamSplashLinkAndShrinkHitSurviveDestructiveRestores() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R82A);
             var sonic = GameServices.camera().getFocusedSprite();
             var level = (CdLevel) GameServices.level().getCurrentLevel();
@@ -252,8 +256,8 @@ class TestMmzHazardAndCollapseRewind {
 
     @Test
     void collapseFloorSolidStandingAndFallingPiecesSurviveDestructiveRestores() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R83C);
             var objects = GameServices.level().getObjectManager();
             var sonic = GameServices.camera().getFocusedSprite();

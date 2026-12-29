@@ -14,6 +14,7 @@ public final class Title implements TitleScreenProvider {
     private final Canvas canvas;
     private final Runnable launch;
     private final ModMessages messages;
+    private final String unavailable;
     private State state = State.INACTIVE;
     private int ticks;
     private boolean lesson;
@@ -21,10 +22,11 @@ public final class Title implements TitleScreenProvider {
     /** Rows since the lesson page opened or closed; drives its short page slide. */
     private int pageTicks;
 
-    Title(Canvas canvas, Runnable launch, ModMessages messages) {
+    Title(Canvas canvas, Runnable launch, ModMessages messages, String unavailable) {
         this.canvas = canvas;
         this.launch = launch;
         this.messages = messages;
+        this.unavailable = unavailable;
     }
     private String t(String id) { return messages != null ? messages.text(id) : id; }
     private String t(String id, Map<String, ?> args) { return messages != null ? messages.text(id, args) : id; }
@@ -33,6 +35,7 @@ public final class Title implements TitleScreenProvider {
     }
     @Override public void update(InputHandler input) { update(input, null); }
     @Override public void update(InputHandler input, AudioManager audio) {
+        if (unavailable != null) return;
         // The host supplies audio on the first update, after the title has been installed.
         if (ticks == 0 && state == State.ACTIVE && audio != null) audio.playMusic(0x0F); // S&K MHZ1.
         ticks++; pageTicks++;
@@ -89,6 +92,11 @@ public final class Title implements TitleScreenProvider {
         canvas.rect(0, Canvas.HEIGHT - 3, Canvas.WIDTH, 3, 0xFFCF74);
         canvas.headline(t("title.heading"), 13, Canvas.GOLD);
         canvas.center(t("title.zone"), 39, Canvas.SAGE);
+        if (unavailable != null) {
+            canvas.headline(t("result.unavailable.title"), 80, Canvas.AMBER);
+            canvas.centerWrapped(t(unavailable), 112, Canvas.MINT, 5);
+            return;
+        }
         canvas.warning(160, 70 + (ticks / 20 % 2), ticks, true);
         int rise = Math.max(0, RISE_TICKS - ticks) * 4;
         // Lesson and menu pages share one panel; switching nudges the page up into place.

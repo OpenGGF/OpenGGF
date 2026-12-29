@@ -35,6 +35,7 @@ import com.openggf.game.sonic2.scroll.Sonic2ScrollHandlerProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.titlecard.TitleCardManager;
 import com.openggf.game.sonic2.titlescreen.TitleScreenManager;
+import com.openggf.game.AnimationVocabulary;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.CheckpointState;
 import com.openggf.game.CrossGameFeatureProvider;
@@ -442,6 +443,33 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     private final com.openggf.game.internal.UnofferedServices unofferedServices =
             new com.openggf.game.internal.UnofferedServices();
 
+    private static final com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay DEATH_DISPLAY =
+            com.openggf.sprites.playable.NativePlayableRoutine::isAtOrBeyondDeathForNativeRead;
+    private static final PlayableNativeFloorReset.AnimationPolicy FLOOR_ANIMATION =
+            Sonic2GameModule::resetFloorAnimation;
+    private final com.openggf.level.render.ZonePictureSource.Factory zonePictures = rom ->
+            new com.openggf.level.render.DetachedLevelPictures(1, 0,
+                    () -> new Sonic2(rom).buildDetachedLevel(
+                            com.openggf.level.LevelData.CHEMICAL_PLANT_1.levelIndex()), 512, 512,
+            (zone, act) -> {
+                // Any act of the public zone registry, for SceneRomArt.levelKit.
+                if (zone < 0 || zone >= zoneRegistry.getZoneCount()) return null;
+                var acts = zoneRegistry.getLevelDataForZone(zone);
+                if (act < 0 || act >= acts.size()) return null;
+                int levelIndex = acts.get(act).levelIndex();
+                return () -> new Sonic2(rom).buildDetachedLevel(levelIndex);
+            }).withBackgrounds((zone, act, kit) -> {
+                var tables = new com.openggf.game.sonic2.scroll.ParallaxTables(rom);
+                com.openggf.level.scroll.ZoneScrollHandler scroll = switch (zone) {
+                    case 0 -> new com.openggf.game.sonic2.scroll.SwScrlEhz(tables);
+                    case 1 -> new com.openggf.game.sonic2.scroll.SwScrlCpz(tables);
+                    case 5 -> new com.openggf.game.sonic2.scroll.SwScrlMcz(tables, () -> false);
+                    default -> null;
+                };
+                return scroll == null ? null : new com.openggf.level.render.DetachedBackground(
+                        kit.backdrop().picture(), scroll, act, 512, 512);
+            });
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
@@ -470,14 +498,13 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             // RunObjects (s2.asm:29805-29822) checks the primary routine before
             // dispatch. RunObjectsWhenPlayerIsDead (s2.asm:29854-29860) still
             // executes the reserved slots. The two-player runtime omits this policy.
-            return type.cast((com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay)
-                    com.openggf.sprites.playable.NativePlayableRoutine::isAtOrBeyondDeathForNativeRead);
+            return type.cast(DEATH_DISPLAY);
         }
         if (type == com.openggf.game.internal.ProfileSuperHostRules.class)
             return type.cast(new com.openggf.game.internal.ProfileSuperHostRules(false, false, 0, com.openggf.game.GameId.S2));
         if (type == com.openggf.game.internal.BadnikChainPolicy.class) return type.cast(badnikChain);
         if (type == PlayableNativeFloorReset.AnimationPolicy.class) {
-            return type.cast((PlayableNativeFloorReset.AnimationPolicy) Sonic2GameModule::resetFloorAnimation);
+            return type.cast(FLOOR_ANIMATION);
         }
         if (type == com.openggf.game.arena.RaceSwapApplier.class) return type.cast(raceSwaps);
         if (type == com.openggf.game.PlayableSkinDomain.class) {
@@ -524,28 +551,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
                 || type == com.openggf.game.sonic2.options.Sonic2NativeModeProvider.class) return type.cast(nativeModes);
         if (type == com.openggf.level.render.ZonePictureSource.Factory.class) {
             // Public ZoneRegistry zone 1 / act 0 is CPZ1. Level index 2 resolves ROM zone $0D.
-            return (T) (com.openggf.level.render.ZonePictureSource.Factory) rom ->
-                    new com.openggf.level.render.DetachedLevelPictures(1, 0,
-                            () -> new Sonic2(rom).buildDetachedLevel(
-                                    com.openggf.level.LevelData.CHEMICAL_PLANT_1.levelIndex()), 512, 512,
-                    (zone, act) -> {
-                        // Any act of the public zone registry, for SceneRomArt.levelKit.
-                        if (zone < 0 || zone >= zoneRegistry.getZoneCount()) return null;
-                        var acts = zoneRegistry.getLevelDataForZone(zone);
-                        if (act < 0 || act >= acts.size()) return null;
-                        int levelIndex = acts.get(act).levelIndex();
-                        return () -> new Sonic2(rom).buildDetachedLevel(levelIndex);
-                    }).withBackgrounds((zone, act, kit) -> {
-                        var tables = new com.openggf.game.sonic2.scroll.ParallaxTables(rom);
-                        com.openggf.level.scroll.ZoneScrollHandler scroll = switch (zone) {
-                            case 0 -> new com.openggf.game.sonic2.scroll.SwScrlEhz(tables);
-                            case 1 -> new com.openggf.game.sonic2.scroll.SwScrlCpz(tables);
-                            case 5 -> new com.openggf.game.sonic2.scroll.SwScrlMcz(tables, () -> false);
-                            default -> null;
-                        };
-                        return scroll == null ? null : new com.openggf.level.render.DetachedBackground(
-                                kit.backdrop().picture(), scroll, act, 512, 512);
-                    });
+            return type.cast(zonePictures);
         }
         if (type == com.openggf.game.internal.NativeLostRingLifetime.class)
             return type.cast(com.openggf.game.internal.NativeLostRingLifetime.DELETE_OFFSCREEN_ON_FLOOR_PROBE);
@@ -831,10 +837,12 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             return tails ? TAILS_FAMILIES : FAMILIES;
         }
 
-        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> SONIC_FALLBACKS =
+        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> SONIC_COMPATIBILITY =
                 buildSonicFallbacks();
-        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> TAILS_FALLBACKS =
-                buildTailsFallbacks();
+        private static final AnimationVocabulary SONIC_VOCABULARY =
+                new AnimationVocabulary(FAMILIES, SONIC_COMPATIBILITY);
+        private static final AnimationVocabulary TAILS_VOCABULARY =
+                new AnimationVocabulary(TAILS_FAMILIES, buildTailsFallbacks());
 
         private static java.util.Map<CanonicalAnimation, CanonicalAnimation> buildSonicFallbacks() {
             return DonorCapabilities.buildFallbackMap(
@@ -899,7 +907,7 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
             // and SUPER_TRANSFORM (0x1F is HaulAss). Slot 0x0B (Dummy2, frames 7,8,8,9 -> $FD,5)
             // is bound to family GET_UP in s2-tails.json and resolves directly.
             var map = new java.util.EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
-            map.putAll(SONIC_FALLBACKS);
+            map.putAll(SONIC_COMPATIBILITY);
             map.put(CanonicalAnimation.BALANCE2,        CanonicalAnimation.BALANCE);
             map.put(CanonicalAnimation.BALANCE3,        CanonicalAnimation.BALANCE);
             map.put(CanonicalAnimation.BALANCE4,        CanonicalAnimation.BALANCE);
@@ -943,17 +951,20 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
         @Override
         public boolean hasSidekick() { return true; }
 
+        private AnimationVocabulary vocabulary() {
+            return tails ? TAILS_VOCABULARY : SONIC_VOCABULARY;
+        }
+
         @Override
         public java.util.Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() {
-            return com.openggf.game.AnimationFamilies.fallbacks(
-                    getAnimationFamilies(), tails ? TAILS_FALLBACKS : SONIC_FALLBACKS);
+            return vocabulary().fallbacks();
         }
 
         @Override
         public int resolveNativeId(CanonicalAnimation canonical) {
             // CPU recovery asks for the generic flying pose before art is bound.
             if (tails && canonical == CanonicalAnimation.FLY) canonical = CanonicalAnimation.TAILS_FLY;
-            return com.openggf.game.AnimationFamilies.resolve(getAnimationFamilies(), canonical);
+            return vocabulary().resolve(canonical);
         }
 
         @Override

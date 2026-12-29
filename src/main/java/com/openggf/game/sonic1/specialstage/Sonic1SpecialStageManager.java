@@ -9,6 +9,8 @@ import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.resources.DynamicArtLifecycleService;
+import com.openggf.game.presentation.BorrowedRollingCharacter;
+import com.openggf.game.presentation.StageCharacterPresentation;
 import com.openggf.game.sonic1.Sonic1PlayerArt;
 import com.openggf.game.sonic1.Sonic1RingArt;
 import com.openggf.game.sonic1.audio.Sonic1Music;
@@ -23,6 +25,7 @@ import com.openggf.level.Pattern;
 import com.openggf.level.rings.RingSpriteSheet;
 import com.openggf.sprites.animation.SpriteAnimationScript;
 import com.openggf.sprites.art.SpriteArtSet;
+import com.openggf.sprites.managers.TailsTailPose;
 import com.openggf.sprites.render.PlayerSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
 
@@ -250,6 +253,11 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
     private int sonicSpriteFrame;
     private SpriteAnimationScript sonicRollScript;
     private SpriteAnimationScript sonicRoll2Script;
+    /** The leader's borrowed rolling pictures, or null when the host's or a creator's sheet is on show. */
+    private BorrowedRollingCharacter borrowedCharacter;
+    /** A borrowed Tails's rotating tails: their script clock and the pose held between its reads. */
+    private int tailsTick;
+    private TailsTailPose.Pose tailsPose;
     private Sonic1SpecialStageBackgroundRenderer bgRenderer;
     private Sonic1SpecialStageBackgroundRenderer fgRenderer;
     private int bgCloudBase;
@@ -1490,6 +1498,7 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
         updateItemAnimations();
 
         updateSonicAnimation();
+        updateBorrowedTails();
         updateSpecialStagePaletteCycle();
     }
 
@@ -1712,31 +1721,32 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
 
     private void loadSonicSprite() throws IOException {
         Rom rom = GameServices.rom().getRom();
-        SpriteArtSet sonicArt = com.openggf.game.presentation.StageCharacterPresentation.playable(
-                new Sonic1PlayerArt(RomByteReader.fromRom(rom)).loadSonic());
-        if (sonicArt == null) {
-            sonicSpriteRenderer = null;
-            sonicSpriteFrame = 0;
-            sonicRollScript = null;
-            sonicRoll2Script = null;
-            return;
+        tailsTick = 0;
+        tailsPose = null;
+        borrowedCharacter = BorrowedRollingCharacter.load(graphicsManager);
+        if (borrowedCharacter != null) {
+            sonicSpriteRenderer = borrowedCharacter.body();
+            sonicRollScript = borrowedCharacter.roll();
+            sonicRoll2Script = borrowedCharacter.fastRoll();
+        } else {
+            SpriteArtSet nativeArt = new Sonic1PlayerArt(RomByteReader.fromRom(rom)).loadSonic();
+            SpriteArtSet sonicArt = StageCharacterPresentation.playable(nativeArt);
+            // A creator sheet with no roll pose would leave the stage without a player.
+            boolean usable = hasFrames(sonicArt, Sonic1AnimationIds.ROLL);
+            if (!usable) sonicArt = nativeArt;
+            sonicSpriteRenderer = new PlayerSpriteRenderer(sonicArt);
+            if (usable) {
+                StageCharacterPresentation.bindPalette(sonicSpriteRenderer, StageCharacterPresentation.activeDefinition());
+            }
+            sonicSpriteRenderer.ensureCached(graphicsManager);
+            sonicRollScript = sonicArt.animationSet().getScript(Sonic1AnimationIds.ROLL);
+            sonicRoll2Script = sonicArt.animationSet().getScript(Sonic1AnimationIds.ROLL2);
         }
-
-        sonicSpriteRenderer = new PlayerSpriteRenderer(sonicArt);
-        com.openggf.game.presentation.StageCharacterPresentation.bindPalette(sonicSpriteRenderer,
-                com.openggf.game.presentation.StageCharacterPresentation.activeDefinition());
-        sonicSpriteRenderer.ensureCached(graphicsManager);
-        sonicRollScript = sonicArt.animationSet() != null
-                ? sonicArt.animationSet().getScript(Sonic1AnimationIds.ROLL)
-                : null;
-        sonicRoll2Script = sonicArt.animationSet() != null
-                ? sonicArt.animationSet().getScript(Sonic1AnimationIds.ROLL2)
-                : null;
 
         sonicAnimId = Sonic1AnimationIds.ROLL.id();
         sonicAnimFrameIndex = 0;
         sonicAnimFrameTimer = 0;
-        sonicSpriteFrame = resolveSpecialStageSonicFrame(sonicArt);
+        sonicSpriteFrame = sonicRollScript.frames().getFirst();
         // No dynamic-art publication here: GM_Special
         // (docs/s1disasm/sonic.asm:3222-3292) never runs Sonic_LoadGfx while
         // setting the stage up. It clears v_levelvariables
@@ -1750,15 +1760,19 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
         // consume that first change and swallow the ROM's first transfer.
     }
 
-    private int resolveSpecialStageSonicFrame(SpriteArtSet sonicArt) {
-        if (sonicArt == null || sonicArt.animationSet() == null) {
-            return 0;
+    private static boolean hasFrames(SpriteArtSet art, Sonic1AnimationIds animation) {
+        var script = art == null || art.isEmpty() || art.animationSet() == null
+                ? null : art.animationSet().getScript(animation);
+        return script != null && script.frames() != null && !script.frames().isEmpty();
+    }
+
+    /** {@code TAnim_GetTailFrame} (s2.asm:41484-41516) picks a new frame and direction every fourth tick. */
+    private void updateBorrowedTails() {
+        if (borrowedCharacter == null || borrowedCharacter.tails() == null) return;
+        if ((tailsTick & 3) == 0) {
+            tailsPose = borrowedCharacter.tailPose(tailsTick, sonicFacingLeft, sonicVelX, sonicVelY);
         }
-        SpriteAnimationScript rollScript = sonicArt.animationSet().getScript(Sonic1AnimationIds.ROLL);
-        if (rollScript != null && rollScript.frames() != null && !rollScript.frames().isEmpty()) {
-            return rollScript.frames().get(0);
-        }
-        return 0;
+        tailsTick = (tailsTick + 1) & 0xF;
     }
 
     private void updateSonicAnimation() {
@@ -1812,7 +1826,7 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
         }
         DynamicArtLifecycleService.ArtUpdate update =
                 lifecycle.observePlayerDplc(
-                        "sonic",
+                        borrowedCharacter == null ? "sonic" : borrowedCharacter.artOwner(),
                         sonicSpriteFrame,
                         sonicSpriteRenderer.dplcFrame(sonicSpriteFrame));
         sonicSpriteRenderer.applyRuntimeArtUpdate(sonicSpriteFrame, update);
@@ -2223,6 +2237,10 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
                         + Sonic1SpecialStageRenderer.SCREEN_CENTER_OFFSET
                         + (int) (sonicPosX >> 16) - cameraX;
                 int sonicScreenY = (int) (sonicPosY >> 16) - cameraY;
+                if (borrowedCharacter != null && borrowedCharacter.tails() != null && tailsPose != null) {
+                    borrowedCharacter.tails().drawFrame(tailsPose.mappingFrame(), sonicScreenX, sonicScreenY,
+                            tailsPose.flipX(), tailsPose.flipY());
+                }
                 sonicSpriteRenderer.drawFrame(sonicSpriteFrame, sonicScreenX, sonicScreenY,
                         sonicFacingLeft, false);
             }
@@ -2710,6 +2728,8 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
                 ani3Frame,
                 ani3Timer,
                 sonicSpriteFrame,
+                tailsTick,
+                tailsPose,
                 exitTriggered,
                 exitPhase,
                 exitTimer,
@@ -2781,6 +2801,8 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
         ani3Frame = snapshot.ani3Frame;
         ani3Timer = snapshot.ani3Timer;
         sonicSpriteFrame = snapshot.sonicSpriteFrame;
+        tailsTick = snapshot.tailsTick;
+        tailsPose = snapshot.tailsPose;
         exitTriggered = snapshot.exitTriggered;
         exitPhase = snapshot.exitPhase;
         exitTimer = snapshot.exitTimer;
@@ -2872,6 +2894,9 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
         dataLoader = null;
         renderer = null;
         sonicSpriteRenderer = null;
+        borrowedCharacter = null;
+        tailsTick = 0;
+        tailsPose = null;
         sonicSpriteFrame = 0;
         sonicRollScript = null;
         sonicRoll2Script = null;

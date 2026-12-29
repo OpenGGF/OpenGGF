@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
@@ -53,7 +54,7 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
         art.service(services());
         switch(codePointer) {
             case 0x7DE28 -> {
-                if(cameraGate.updateArena(services().camera(),()->services().playMusic(Sonic3kMusic.MINIBOSS_S3.id))) {
+                if(cameraGate.updateArena(services().camera(),()->S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.MINIBOSS_S3.id))) {
                     codePointer=0x7DE46; arenaMinX+=0x40; arenaMaxX+=0x100;
                 }
             }

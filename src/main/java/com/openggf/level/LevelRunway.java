@@ -242,8 +242,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     void arenaTriggered() {
         boolean returnsRoom = awaitingArena && approach != null;
         awaitingArena = false;
-        // Draw the room's own terrain in place of the stitched ground.
         if (returnsRoom && approach.arenaOwnsRoom()) {
+            // The placement cursors have already passed the covered part of the
+            // room. Revisit it once, keeping the live boss and its children.
+            ObjectManagerInternalAccess.refreshPlacementAfterRelocation(manager.objectManager);
             GameServices.zoneLayoutMutationPipeline().queue(context -> MutationEffects.foregroundRedraw());
         }
     }
@@ -517,9 +519,12 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         ObjectManagerInternalAccess.retireRunwayObjects(manager.objectManager, state.strip());
     }
 
+    // Only defer placements. A live child can belong to the incoming
+    // boss even while it overlaps the runway (Wing Fortress's laser wall).
     boolean excludesPlacement(int x) {
         return state.strip() != null && state.strip().test(x)
                 || extension != null && extension.terrain().test(x)
+                || manager.preparedLoads.defersApproachPlacement(x)
                 || approach != null && approach.extendsGround(x);
     }
     boolean releasesLaunchArea() { return state.strip() != null || retryTarget != null; }

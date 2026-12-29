@@ -29,6 +29,10 @@ public final class SuperStateInternalAccess {
         controller.finishNativeTransformationAfterPalette();
     }
 
+    public static boolean hasTeamForm(SuperStateController controller) {
+        return controller != null && controller.hasTeamForm();
+    }
+
     /** Heroes mode: joins the team's Super form under the body's own form rules. */
     public static boolean startTeamTransformation(SuperStateController controller) {
         return controller != null && controller.startTeamTransformation();

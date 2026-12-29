@@ -1,23 +1,34 @@
 package com.openggf.widescreen;
 
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.game.GameServices;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.runtime.DdzZoneRuntimeState;
 import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageManager;
 import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageProvider;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.level.render.PlaneRasterizer;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Verifies that Sonic 3 &amp; Knuckles Blue Spheres clips its sub-tile scrolling
+ * Checks the native boss-room crop in widescreen and verifies that Blue Spheres clips its sub-tile scrolling
  * background strictly to the centred 320px native raster in widescreen, leaving
  * clean black pillarbox margins with no 8-pixel blue right-edge strip (straight
  * or turning) while keeping native 320px unchanged.
@@ -26,6 +37,84 @@ import static org.junit.jupiter.api.Assertions.*;
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kWidescreenRightEdge {
     private static final String OUT_DIR_PROP = "openggf.test.s3k.widescreen.outDir";
+
+    @Test
+    void doomsdayKeepsTheBossPlaneWithItsSpritesDuringOrdinaryFlight() throws Exception {
+        var rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
+        var movie = new Bk2MovieLoader().load(Path.of("src/test/resources/routes/s3k/ddz-super-fresh-320.bk2"));
+        var settings = new GameplayCaptureSession.Settings(352, "sonic", "", "off", null, null, null,
+                "1111111", false, false, null, null, false, null, false, false, "NATIVE", "NORMAL");
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(rom, Sonic3kZoneIds.ZONE_DDZ, 0, settings);
+            var flight = (DdzZoneRuntimeState) GameServices.zoneRuntimeState();
+            var level = GameServices.level().getCurrentLevel();
+            // sub_59648 (sonic3k.asm:118965-118976) scrolls the ship independently of the
+            // flight camera. Follow its first layout block into the native window.
+            int size = 128;
+            for (var input : movie.getFrames()) {
+                session.step(input);
+                int left = flight.foregroundWindowBase() - flight.displayedForegroundX();
+                int top = 0x100 - flight.displayedForegroundY();
+                if (flight.foregroundWindowBase() != 0x200 || left < 0 || left > 320 - size
+                        || top < 0 || top > 224 - size) continue;
+
+                int[] ship = PlaneRasterizer.rasterize(level, (layer, index, x) -> level.getPattern(index),
+                        PlaneRasterizer.FOREGROUND, flight.foregroundWindowBase(), 0x100, size, size, 0);
+                var frame = session.render();
+                left += CameraPresentationAccess.inset(GameServices.camera());
+                int matches = 0;
+                for (int i = 0; i < ship.length; i++) {
+                    // Black also matches empty sky. Ignore it and allow sprites to cover the hull.
+                    if ((ship[i] & 0xffffff) != 0 && frame.argb(left + i % size, top + i / size) == ship[i]) {
+                        matches++;
+                    }
+                }
+                assertTrue(matches > 1000, "visible ship pixels " + matches);
+                return;
+            }
+            fail("Doomsday ship never entered the window");
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "2, 1, 0x3C00, 0x73C, 320",  // Marble Garden, after the lift
+            "11, 1, 0x3480, 0x32C, 192", // Death Egg, gravity pads
+            "23, 0, 0x30, 0xCD, 320"    // Final arena, planet and robot
+    })
+    void nativeBossRoomSurvivesWidening(int zone, int act, int x, int y, int columns) throws Exception {
+        var rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
+        var nativeFrame = approach(rom, zone, act, x, y, 320);
+        var wide = approach(rom, zone, act, x, y, 400);
+        // The right wall already holds Death Egg 2's camera. Its pillars and floor
+        // follow the world, so compare only the unobstructed planet there. Elsewhere
+        // compare both planes and the sprites across the full HUD-free strip.
+        for (int row = 56; row < 180; row++) {
+            int left = nativeFrame.width() * row;
+            int insetLeft = wide.width() * row + (wide.width() - nativeFrame.width()) / 2;
+            int difference = Arrays.mismatch(nativeFrame.pixels(), left, left + columns,
+                    wide.pixels(), insetLeft, insetLeft + columns);
+            assertEquals(-1, difference, "first changed column on native row " + row);
+        }
+    }
+
+    private static RgbaImage approach(Path rom, int zone, int act, int x, int y, int width)
+            throws Exception {
+        var settings = new GameplayCaptureSession.Settings(width, "sonic", "", "off", null, x, y,
+                null, false, false, null, null, false, 10, false, false, "NATIVE", "NORMAL");
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(rom, zone, act, settings);
+            for (int i = 0; i < 130; i++) {
+                session.step(new Bk2FrameInput(i, AbstractPlayableSprite.INPUT_RIGHT, 0, false, ""));
+            }
+            assertFalse(session.player().getDead());
+            assertEquals(320, GameServices.camera().getWidth());
+            var frame = session.render();
+            assertEquals(width, frame.width());
+            assertTrue(Arrays.stream(frame.pixels()).anyMatch(pixel -> pixel != frame.argb(0, 0)), "blank room");
+            return frame;
+        }
+    }
 
     @Test
     void blueSpheresClipsStarfieldToCentred320pxRasterInWidescreen() throws Exception {

@@ -239,8 +239,10 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
             // sub_55DB6 streams a continuous pyramid layout through the native
             // 512px plane. Widescreen needs a larger residency window, not a
             // repeated copy of those first 512 pixels. Include column alignment
-            // and the per-line shimmer at the right edge.
-            int width = com.openggf.game.GameServices.camera().getWidth();
+            // and the per-line shimmer at the right edge. Size it for the picture:
+            // NATIVE widescreen draws wider than its 320px camera.
+            int width = com.openggf.camera.CameraPresentationAccess.width(
+                    com.openggf.game.GameServices.camera());
             return Math.max(512, (width + 31) & ~15);
         }
         return 512;

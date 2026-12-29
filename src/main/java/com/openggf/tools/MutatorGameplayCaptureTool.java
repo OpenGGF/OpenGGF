@@ -178,7 +178,7 @@ public final class MutatorGameplayCaptureTool {
                     if (monitors != null && omb != null) for (var m : omb.activeObjectsOfType(AbstractMonitorObjectInstance.class))
                         if (!m.isDestroyed()) { monitors.write(f + "," + m.getClass().getSimpleName() + "," + m.getX() + "," + m.getY()); monitors.newLine(); }
                     if (f >= a.captureFrom() && (f - a.captureFrom()) % a.every() == 0)
-                        ScreenshotCapture.savePNG(options.showcase() ? renderShowcase(session) : session.render(),
+                        ScreenshotCapture.saveFramePNG(options.showcase() ? renderShowcase(session) : session.render(),
                                 frames.resolve(String.format(Locale.ROOT, "%05d.png", f)));
                     if (session.player().getDead()) {
                         if (dead < 0) dead = f;

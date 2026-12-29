@@ -187,6 +187,16 @@ In Sonic 2 the signpost, act results and Continue icons also follow the leader.
 Sonic and Tails still appear together on the Continue screen. If Tails leads
 the team into Sky Chase, Sonic flies the plane.
 
+In Sonic 3 & Knuckles, collect all seven emeralds with Sonic on the team
+to reach The Doomsday Zone. Everyone who can turn Super flies with you.
+If your current leader can't transform, Sonic takes over. You can switch
+between flyers once you can steer. Without Sonic, the character you started
+with determines the ending.
+
+If anyone stayed behind, the first of those teammates in team order
+pilots the Tornado. Otherwise Super Tails lands in the empty cockpit and
+turns back to normal. If Tails wasn't on the team, he flies in to meet you.
+
 A shield moves to the member you control. Invincibility and speed shoes stay
 with the member who collected them.
 Air countdowns follow their bodies when you switch.
@@ -325,7 +335,7 @@ These shortcuts require **Debug tools** and honour their configured modifiers.
 
 | Key | Action |
 |-----|--------|
-| E | Instantly award all Chaos Emeralds |
+| E | Instantly award all Chaos Emeralds, or all seven Time Stones in Sonic CD |
 | U | Toggle the current character’s super transformation (requires the appropriate emeralds) |
 | Shift+E | Award all Super Emeralds |
 | Shift+U | Toggle the highest unlocked S3K form: Hyper Sonic, Super Tails or Hyper Knuckles |

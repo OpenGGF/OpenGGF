@@ -3,6 +3,7 @@ package com.openggf.game.soniccd;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.AnimationFamilies;
+import com.openggf.game.AnimationVocabulary;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.DonorCapabilities;
 import com.openggf.game.PlayerCharacter;
@@ -82,11 +83,11 @@ final class CdGameDonor implements HostedGameDonor.Source {
 
     private static final class Capabilities implements DonorCapabilities {
         private final Map<Integer, AnimationFamilies.Binding> families;
-        private final Map<CanonicalAnimation, CanonicalAnimation> fallbacks;
+        private final AnimationVocabulary vocabulary;
 
         private Capabilities(String familyProfile) {
             families = AnimationFamilies.load(familyProfile);
-            fallbacks = AnimationFamilies.fallbacks(families, buildCompatibility(families));
+            vocabulary = new AnimationVocabulary(families, buildCompatibility(families));
         }
 
         private static Map<CanonicalAnimation, CanonicalAnimation> buildCompatibility(
@@ -147,9 +148,9 @@ final class CdGameDonor implements HostedGameDonor.Source {
         @Override public boolean hasElementalShields() { return false; }
         @Override public boolean hasSidekick() { return false; }
         @Override public Map<Integer, AnimationFamilies.Binding> getAnimationFamilies() { return families; }
-        @Override public Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() { return fallbacks; }
+        @Override public Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() { return vocabulary.fallbacks(); }
         @Override public int resolveNativeId(CanonicalAnimation pose) {
-            int familyId = AnimationFamilies.resolve(families, pose);
+            int familyId = vocabulary.resolve(pose);
             return familyId >= 0 ? familyId : CdAnimationIds.resolveNative(pose);
         }
         @Override public PlayerSpriteArtProvider getPlayerArtProvider(RomByteReader reader) { return null; }

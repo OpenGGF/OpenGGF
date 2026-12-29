@@ -66,10 +66,16 @@ class TestSidekickRespawnStrategyRewind {
         cpu.update(65);
         cpu.update(66);
         PerObjectRewindSnapshot insideGlide = sidekick.captureRewindState();
+        leader.setTopSolidBit((byte) 0xE);
+        leader.setLrbSolidBit((byte) 0xF);
+        leader.setHighPriority(true);
 
         // Past the drop, well beyond the frame the glide reaches the leader.
         List<Frame> live = run(cpu, sidekick, 67, 120);
         assertTrue(live.stream().anyMatch(Frame::physics), "the uninterrupted glide must reach its drop");
+        assertEquals(0xE, sidekick.getTopSolidBit());
+        assertEquals(0xF, sidekick.getLrbSolidBit());
+        assertTrue(sidekick.isHighPriority());
 
         sidekick.restoreRewindState(insideGlide);
         assertEquals(live, run(cpu, sidekick, 67, 120));
@@ -95,8 +101,14 @@ class TestSidekickRespawnStrategyRewind {
         List<Frame> live = run(cpu, sidekick, 65, 200);
         assertTrue(live.get(live.size() - 1).damageImmune(), "the uninterrupted run must be jumping in");
         PerObjectRewindSnapshot midRise = sidekick.captureRewindState();
+        leader.setTopSolidBit((byte) 0xE);
+        leader.setLrbSolidBit((byte) 0xF);
+        leader.setHighPriority(true);
         List<Frame> liveRise = run(cpu, sidekick, 201, 260);
         assertTrue(liveRise.stream().anyMatch(Frame::physics), "the rise must reach its peak");
+        assertEquals(0xE, sidekick.getTopSolidBit());
+        assertEquals(0xF, sidekick.getLrbSolidBit());
+        assertTrue(sidekick.isHighPriority());
 
         sidekick.restoreRewindState(midRise);
         assertEquals(liveRise, run(cpu, sidekick, 201, 260), "rewind into the rise");
@@ -118,7 +130,8 @@ class TestSidekickRespawnStrategyRewind {
     }
 
     private record Frame(int frame, SidekickCpuController.State state, int x, int y, int xSpeed, int ySpeed,
-                         boolean locked, boolean physics, boolean damageImmune, int forcedAnimation) {}
+                         boolean locked, boolean physics, boolean damageImmune, int forcedAnimation,
+                         byte topBit, byte lrbBit, boolean highPriority) {}
 
     private static List<Frame> run(SidekickCpuController cpu, AbstractPlayableSprite sidekick, int first, int last) {
         List<Frame> frames = new ArrayList<>();
@@ -127,7 +140,8 @@ class TestSidekickRespawnStrategyRewind {
             frames.add(new Frame(frame, cpu.getState(), sidekick.getCentreX(), sidekick.getCentreY(),
                     sidekick.getXSpeed(), sidekick.getYSpeed(), sidekick.isControlLocked(),
                     cpu.getRespawnStrategy().requiresPhysics(), cpu.isRespawnEntryDamageImmune(),
-                    sidekick.getForcedAnimationId()));
+                    sidekick.getForcedAnimationId(), sidekick.getTopSolidBit(), sidekick.getLrbSolidBit(),
+                    sidekick.isHighPriority()));
         }
         return frames;
     }

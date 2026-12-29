@@ -398,7 +398,11 @@ public class ObjectManager {
     void runObjectCallback(ObjectInstance instance, Runnable callback) { objectCallbacks.run(instance, callback); }
 
     void bindObjectServices(AbstractObjectInstance object) {
-        object.setServices(objectServices);
+        bindObjectServices(object, objectServices);
+    }
+
+    void bindObjectServices(AbstractObjectInstance object, ObjectServices services) {
+        object.setServices(services);
         object.bindStageplayActivation(stageplayActivation);
     }
 
@@ -1999,7 +2003,11 @@ public class ObjectManager {
         // Sonic 2 Obj03 tracks separate crossover state for MainCharacter and
         // Sidekick (objoff_34 / objoff_35) and updates both each frame.
         if (planeSwitchers != null) {
+            // This pass also sees layout entries with no live object yet.
+            // A switch under the approach must wait for the native floor.
             planeSwitchers.update(player, spawn -> !stageplayAllowsPlacement(spawn)
+                    || objectServices != null && com.openggf.level.LevelFrameRuntimeAccess
+                            .beforeRunwayEntrance(objectServices.levelManager(), spawn.x())
                     || registry instanceof PlaneSwitcherSlotPolicy policy
                             && policy.planeSwitcherRequiresObjectSlot(spawn)
                     || hasInlinePlaneSwitcher(spawn));

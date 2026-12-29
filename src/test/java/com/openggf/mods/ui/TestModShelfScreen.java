@@ -1,5 +1,9 @@
 package com.openggf.mods.ui;
 
+import com.openggf.control.InputHandler;
+import com.openggf.control.InputHandlerInternalAccess;
+import com.openggf.game.TouchMenuFooter;
+import com.openggf.graphics.PixelFont;
 import com.openggf.i18n.UiMessages;
 import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
 import com.openggf.mods.marketplace.ModShelf;
@@ -41,6 +45,18 @@ class TestModShelfScreen {
             @Override public int pointerX() { return x; }
             @Override public int pointerY() { return y; }
         };
+    }
+
+    @Test void backOnATouchShelfClosesItEvenWhenThereAreModsToOpen() {
+        var input = new InputHandler();
+        InputHandlerInternalAccess.noteTouch(input);
+        var footer = new TouchMenuFooter();
+        try (var page = screen(entry("A", State.AVAILABLE, FIRST), entry("B", State.INSTALLED, SECOND))) {
+            footer.draw(input, () -> page.render(mock(PixelFont.class), true, MenuInput.NEUTRAL, Map.of(), 0));
+            assertTrue(footer.tap(input, 400, 40 + 300, 214));
+            assertEquals(CLOSE, page.update(MenuInput.NEUTRAL, true, 0, 0, false,
+                    com.openggf.control.MenuInput.back(input)));
+        }
     }
 
     @Test void compatibleFirstAndTouchRowsUseTheRenderedHeight() {

@@ -10,7 +10,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
-from diagnostic_process import agent_lease, handle_termination, owned_process
+from diagnostic_process import agent_lease, handle_termination, owned_process, wait_for_owned_process
 
 
 def verify(reports, requested):
@@ -40,7 +40,7 @@ def main(command):
         with handle_termination(), owned_process(
                 [*command, f'-Dopenggf.surefire.reports={reports}'],
                 leases=() if lease is None else (lease,)) as proc:
-            status = proc.wait()
+            status = wait_for_owned_process(proc)
         if status:
             return status
         verify(reports, selectors.split(','))

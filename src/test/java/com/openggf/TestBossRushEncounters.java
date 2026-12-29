@@ -484,7 +484,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                     assertGrassAtFeet(route);
                 }
                 if (handoff.lastGameplay != null) {
-                    ScreenshotCapture.savePNG(handoff.lastGameplay, captureDirectory.resolve(route + "-first-wrap.png"));
+                    ScreenshotCapture.saveFramePNG(handoff.lastGameplay, captureDirectory.resolve(route + "-first-wrap.png"));
                 }
                 // Sample the first wrap at speed before jumping on a box.
                 if (collectBoth) {
@@ -957,11 +957,11 @@ class TestBossRushEncounters extends BossRushSceneFixture {
     }
 
     private void saveRulesCapture(String name, RgbaImage frame) throws Exception {
-        ScreenshotCapture.savePNG(frame, rulesCaptureDirectory.resolve(name + ".png"));
+        ScreenshotCapture.saveFramePNG(frame, rulesCaptureDirectory.resolve(name + ".png"));
     }
 
     private void saveIntegrationCapture(String name, RgbaImage frame) throws Exception {
-        ScreenshotCapture.savePNG(frame, integrationCaptureDirectory.resolve(name + ".png"));
+        ScreenshotCapture.saveFramePNG(frame, integrationCaptureDirectory.resolve(name + ".png"));
     }
 
     private void saveOverlayCapture(String name) throws Exception {
