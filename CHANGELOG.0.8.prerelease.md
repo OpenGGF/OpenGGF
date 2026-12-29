@@ -8,6 +8,9 @@ under the matching area heading; see the
 
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound.
+- With **Sonic 3 & Knuckles moves** in Sonic 2, Sonic, Tails and Knuckles stand properly on the Tornado
+  at the end of Wing Fortress. They were showing pieces of a running pose. Sonic 2 characters no longer flash
+  the wrong pose when a Death Egg light tunnel launches them in Sonic 3 & Knuckles.
 
 ## Mods
 
