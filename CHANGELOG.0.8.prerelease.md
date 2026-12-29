@@ -11,6 +11,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 1 special stages**, the engine draws the player's tiles together.
+  This cuts 15 draw calls from a typical picture of Sonic rolling through the maze.
 - With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
   keep their grey shading. His birds have white faces and flash yellow again. Thanks to MILES!
 - In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
