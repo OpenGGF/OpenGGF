@@ -324,6 +324,33 @@ class TestEngineSettingsScreen {
     }
 
     @Test
+    void tapOnRemovedWindowModeCannotOpenScalingBeforeRedraw() {
+        var window = mock(HostWindow.class);
+        when(window.supportsWindowManagement()).thenReturn(true);
+        PlatformRuntime.attachWindow(window);
+        try {
+            Fixture f = new Fixture();
+            InputHandlerInternalAccess.noteTouch(f.input);
+            f.texts();
+            int y = f.screen.rowYForTest(DISPLAY_WINDOW_MODE);
+            assertTrue(y > 0);
+            var tap = new MenuInput.Pointer(60, y + 2, true, true, false, 0);
+
+            when(window.supportsWindowManagement()).thenReturn(false);
+            f.screen.update(f.input, tap);
+            assertEquals(DISPLAY_ASPECT, f.screen.selectedForTest());
+            assertFalse(f.texts().contains("Restore default"));
+
+            assertEquals(y, f.screen.rowYForTest(DISPLAY_SCALING));
+            f.screen.update(f.input, tap);
+            assertEquals(DISPLAY_SCALING, f.screen.selectedForTest());
+            assertTrue(f.texts().contains("Restore default"));
+        } finally {
+            PlatformRuntime.attachWindow(null);
+        }
+    }
+
+    @Test
     void changingHostFeaturesRefiltersCaptionsAndKeepsTheLastAdvancedRowInView() {
         var host = mock(PlatformHost.class);
         when(host.capabilities()).thenReturn(HostCapabilities.DESKTOP);

@@ -109,6 +109,7 @@ public final class EngineSettingsScreen {
     private List<String> descriptionLines = List.of();
     private String message;
     private int messageTicks;
+    private boolean hostLayoutPending;
     private int lastPointerX = Integer.MIN_VALUE;
     private int lastPointerY = Integer.MIN_VALUE;
 
@@ -497,6 +498,8 @@ public final class EngineSettingsScreen {
             if (pointer.leftPressed()) openResetPrompt();
             return pointer.leftPressed();
         }
+        // A click still refers to the last drawn tabs and rows, even if keyboard focus survived.
+        if (hostLayoutPending) return false;
         Tab[] strip = tabStrip(frame.width());
         for (int i = 0; i < tabCount() && tabCount() > 1; i++) {
             if (!pointer.over(strip[i].x(), TAB_Y, strip[i].width(), tabHeight())) continue;
@@ -1102,12 +1105,15 @@ public final class EngineSettingsScreen {
         if (capabilities.equals(current) && windowManagement == managed) return true;
 
         boolean mods = modTabSelected();
+        int previousTabCount = tabs.length;
+        var previousKeys = mods ? null : keys();
         var previous = mods ? null : selected();
         capabilities = current;
         windowManagement = managed;
         cachedRows = null;
         presentationRevision = -1;
         tabs = availableTabs();
+        hostLayoutPending |= previousTabCount != tabs.length;
         if (mods) {
             category = tabs.length;
             return true;
@@ -1117,6 +1123,7 @@ public final class EngineSettingsScreen {
             selectCategory(tabs.length - 1);
             resetPrompt = false;
         }
+        hostLayoutPending |= !keys().equals(previousKeys);
         int retained = keys().indexOf(previous);
         if (retained >= 0) {
             row = retained;
@@ -1374,6 +1381,7 @@ public final class EngineSettingsScreen {
                 }
                 MenuChrome.compact(font, pageCompact(resetButtonText(), resetButtonWidth() - 14), resetX + 7, resetTextY, MenuChrome.AMBER);
             }
+            hostLayoutPending = false;
             renderDescription(width);
             int unsaved = draft.changedCount();
             String status = message != null ? message : unsaved > 0 ? UiMessages.text("settings.unsaved_count", java.util.Map.of("count", unsaved))
