@@ -32,6 +32,10 @@ public class SonicRespawnStrategy implements SidekickRespawnStrategy {
     /** Maximum floor search in either direction from the leader. */
     private static final int FLOOR_SEARCH_DEPTH = 128;
 
+    // Player_AnglePos (sonic3k.asm:18840-18866) accepts up to 14 pixels of
+    // upward correction. Use that limit on each side of the centre sample.
+    private static final int MAX_FOOT_OFFSET = 14;
+
     /** Horizontal distance to scan inward when the first edge floor is embedded in terrain. */
     private static final int SPAWN_CLEARANCE_SEARCH_WIDTH = 96;
 
@@ -350,13 +354,22 @@ public class SonicRespawnStrategy implements SidekickRespawnStrategy {
         }
         int floorY = y + hit.distance();
         int radius = sidekick.getStandXRadius();
-        int headY = floorY - 2 * sidekick.getStandYRadius();
-        if (!clearColumn(sidekick, x, headY, floorY)
-                || !clearColumn(sidekick, x - radius, headY, floorY)
-                || !clearColumn(sidekick, x + radius, headY, floorY)) {
+        int left = floorAt(sidekick, x - radius, floorY).distance();
+        int right = floorAt(sidekick, x + radius, floorY).distance();
+        if (Math.abs(left) > MAX_FOOT_OFFSET || Math.abs(right) > MAX_FOOT_OFFSET) {
             return null;
         }
-        return floorY;
+
+        // Ground attachment takes the higher foot. Keep the centre clear
+        // too, and check each column against its own exposed surface.
+        int feetY = floorY + Math.min(0, Math.min(left, right));
+        int headY = feetY - 2 * sidekick.getStandYRadius();
+        if (!clearColumn(sidekick, x, headY, floorY)
+                || !clearColumn(sidekick, x - radius, headY, floorY + left)
+                || !clearColumn(sidekick, x + radius, headY, floorY + right)) {
+            return null;
+        }
+        return feetY;
     }
 
     private static boolean clearColumn(AbstractPlayableSprite sidekick, int x, int headY, int floorY) {

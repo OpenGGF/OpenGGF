@@ -419,6 +419,22 @@ class TestRespawnStrategies {
     }
 
     @Test
+    void sonicWalksInOnASlopeWithTheHigherFootSupported() {
+        // A continuous 45-degree slope spanning two tiles. The centre
+        // surface is at y=46, the feet at y=55 and y=37.
+        installFloorLevelManager(x -> x < 16 ? 48 : 32, column -> column + 1);
+        var sk = new TestableSprite("sonic_p2");
+        var main = new TestableSprite("sonic");
+        main.setCentreX((short) 160);
+        var strategy = new SonicRespawnStrategy(new SidekickCpuController(sk, main));
+
+        assertTrue(strategy.beginApproach(sk, main));
+        assertEquals(16, sk.getCentreX());
+        assertEquals(37, sk.getCentreY() + sk.getYRadius());
+        assertFalse(sk.getAir());
+    }
+
+    @Test
     void sonicJumpsAtADropOrSolidObstacleAndHoldsThroughTheRise() {
         installFloorLevelManager(x -> x < 128 ? 32 : 64);
         var sk = new TestableSprite("sonic_p2");
@@ -1094,17 +1110,23 @@ class TestRespawnStrategies {
     }
 
     private static void installFloorLevelManager(IntUnaryOperator firstSolidRow) {
+        installFloorLevelManager(firstSolidRow, column -> 8);
+    }
+
+    private static void installFloorLevelManager(IntUnaryOperator firstSolidRow, IntUnaryOperator height) {
         GameplayModeContext mode = TestEnvironment.activeGameplayMode();
         LevelManager levelManager = mock(LevelManager.class);
         ChunkDesc solidFloor = new ChunkDesc(7 | 0x1000);
         byte[] heights = new byte[SolidTile.TILE_SIZE_IN_ROM];
-        Arrays.fill(heights, (byte) 8);
-        SolidTile flatTile = new SolidTile(7, heights, new byte[SolidTile.TILE_SIZE_IN_ROM], (byte) 0);
+        for (int i = 0; i < heights.length; i++) {
+            heights[i] = (byte) height.applyAsInt(i);
+        }
+        SolidTile floorTile = new SolidTile(7, heights, new byte[SolidTile.TILE_SIZE_IN_ROM], (byte) 0);
 
         when(levelManager.getCurrentLevel()).thenReturn(mock(Level.class));
         when(levelManager.getChunkDescAt(eq((byte) 0), anyInt(), anyInt())).thenAnswer(
                 call -> (int) call.getArgument(2) >= firstSolidRow.applyAsInt(call.getArgument(1)) ? solidFloor : null);
-        when(levelManager.getSolidTileForChunkDesc(eq(solidFloor), eq(0x0C), anyBoolean())).thenReturn(flatTile);
+        when(levelManager.getSolidTileForChunkDesc(eq(solidFloor), eq(0x0C), anyBoolean())).thenReturn(floorTile);
 
         mode.attachLevelManagers(mode.getWaterSystem(), mode.getParallaxManager(),
                 mode.getTerrainCollisionManager(), mode.getCollisionSystem(),
