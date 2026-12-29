@@ -99,7 +99,7 @@ class TestMenuPathBrowser {
     }
 
     @Test
-    void namesThatDifferOnlyInCaseKeepDirectoryOrder() throws Exception {
+    void namesThatDifferOnlyInCaseRemainVisible() throws Exception {
         Path root = Files.createDirectory(directory.resolve("ties"));
         for (String name : List.of("twin.gen", "Twin.GEN", "TWIN.gen", "tWiN.Gen")) {
             Files.writeString(root.resolve(name), "");
@@ -109,7 +109,9 @@ class TestMenuPathBrowser {
         try (var paths = Files.list(root)) {
             names = paths.map(path -> path.getFileName().toString()).toList();
         }
-        assertEquals(names, visibleEntries(new MenuPathBrowser(root.toString(), true, "LOCATE", "Choose a file"), names));
+        // Separate directory listings need not return ties in the same order.
+        var visible = visibleEntries(new MenuPathBrowser(root.toString(), true, "LOCATE", "Choose a file"), names);
+        assertEquals(names.stream().sorted().toList(), visible.stream().sorted().toList());
     }
 
     @Test
