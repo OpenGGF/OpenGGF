@@ -20,6 +20,7 @@ under the matching area heading; see the
 - **Knuckles in Sonic 1:** red badniks stay red instead of turning pink. Thank you Wafi!
 - **Tails and Knuckles** get their own faces on the signpost and their names on the results screen in
   Sonic 1 and Sonic CD. Sonic 1 also names whoever collected all six Chaos Emeralds. Thank you Wafi!
+- **The desktop file picker** lists large folders faster when you're looking for a game.
 
 ## Mods
 
@@ -27,7 +28,3 @@ under the matching area heading; see the
   He keeps his sparkles on the way there, too. Thank you MILES!
 
 ## Android
-
-## Setup
-
-- **The desktop file picker** lists large folders faster when you're looking for a game.
