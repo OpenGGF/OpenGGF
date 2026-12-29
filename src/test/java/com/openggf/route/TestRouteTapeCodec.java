@@ -9,11 +9,16 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -94,6 +99,44 @@ class TestRouteTapeCodec {
     }
 
     @Test
+    void exportMatchesASingleWriteEvenWhenRowsAndTheFooterSpanBlocks(@TempDir Path dir) throws Exception {
+        var rom = new RomIdentity("練習 – Málaga", 0, "12".repeat(20));
+        var tape = new InputTape.Builder();
+        // With 8,542 rows, the first byte of [/Input] ends the third 64 KiB block.
+        for (int i = 0; i < 2847; i++) {
+            tape.add(new PadRow(0xFF, 0)).add(new PadRow(0, 0xFF)).add(PadRow.NEUTRAL);
+        }
+        tape.add(new PadRow(PhysicalButton.START.bit(), PhysicalButton.A.bit()));
+        String log = "[Input]\nLogKey:" + RouteBk2.LOG_KEY + "\n"
+                + "|..|UDLRABCS|........|\n|..|........|UDLRABCS|\n|..|........|........|\n".repeat(2847)
+                + "|..|.......S|....A...|\n[/Input]\n";
+        Path movie = dir.resolve("blocks.bk2");
+        RouteBk2.write(movie, rom, tape.build());
+        // Recompress on this JDK and in this time zone. Equal decoded rows alone can hide ZIP drift.
+        var expected = new ByteArrayOutputStream();
+        try (var zip = new ZipFile(movie.toFile()); var reference = new ZipOutputStream(expected)) {
+            for (String name : List.of("Header.txt", "Comments.txt", "Subtitles.txt", "SyncSettings.json", "Input Log.txt")) {
+                var entry = new ZipEntry(name);
+                entry.setTime(315532800000L);
+                reference.putNextEntry(entry);
+                reference.write(name.equals("Input Log.txt") ? log.getBytes(StandardCharsets.US_ASCII)
+                        : zip.getInputStream(zip.getEntry(name)).readAllBytes());
+                reference.closeEntry();
+            }
+        }
+        assertArrayEquals(expected.toByteArray(), Files.readAllBytes(movie));
+        assertEquals(rom.game(), new Bk2MovieLoader().load(movie).getHeaderMetadata().get("GameName"));
+    }
+
+    @Test
+    void exportStillRequiresTheLoaderToAcceptTheWrittenMovie(@TempDir Path dir) {
+        Path movie = dir.resolve("empty.bk2");
+        IOException error = assertThrows(IOException.class,
+                () -> RouteBk2.write(movie, launch().rom(), InputTape.empty()));
+        assertEquals("BK2 Input Log contains no frame lines", error.getMessage());
+    }
+
+    @Test
     void pressEdgesComeFromThePreviousHeldRow() {
         PadRow a = PadRow.of(PlayerSlot.P1, PhysicalButton.A);
         LogicalInputSnapshot first = RecordedInputSnapshots.fromBk2(a.toEngine(1), PadRow.NEUTRAL.toEngine(0));
@@ -117,7 +160,7 @@ class TestRouteTapeCodec {
         Path movie = RouteFiles.exportBk2(RouteArtifact.of(launch(), tape, new Provenance("t", "", "", List.of())),
                 dir.resolve("two.bk2"));
         assertEquals(2, RouteFiles.tapeFromMovie(movie, 2).size());
-        assertThrows(java.io.IOException.class, () -> RouteFiles.tapeFromMovie(movie, 3), "no clamping past the end");
+        assertThrows(IOException.class, () -> RouteFiles.tapeFromMovie(movie, 3), "no clamping past the end");
     }
 
     static LaunchContract launch() {
