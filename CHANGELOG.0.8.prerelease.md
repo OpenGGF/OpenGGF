@@ -23,5 +23,6 @@ under the matching area heading; see the
 
 - **Boss Rush** no longer stops with an error when Super Sonic beats a Sonic 2 boss and runs on to the next one.
   He keeps his sparkles on the way there, too. Thank you MILES!
+- **Mod Manager** opens faster when it needs to put a large collection of mods in dependency order.
 
 ## Android

@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -30,6 +31,8 @@ class TestPendingModStateEditor {
         assertThrows(IllegalStateException.class, () -> editor.setEnabledCascade(List.of("dev-code"), false));
         assertThrows(IllegalStateException.class, () -> editor.trust("dev-code"));
         assertThrows(IllegalStateException.class, () -> editor.move("dev-code", 0));
+        assertThrows(IllegalStateException.class,
+                () -> editor.applyDependencyOrder(List.of("dev-code"), Set.of("dev-code")));
         assertThrows(IllegalStateException.class, editor::save);
         assertEquals(startup, editor.pendingState());
         assertFalse(editor.dirty());
@@ -129,6 +132,21 @@ class TestPendingModStateEditor {
     }
 
     @Test
+    void anInvalidDependencyMoveLeavesTheWholeDraftUntouched() {
+        var startup = new ModState(1, List.of(new ModState.Entry("first", false, 0),
+                new ModState.Entry("absent", true, 1)));
+        var editor = new PendingModStateEditor(startup, List.of(descriptor("first"), descriptor("second")),
+                new ModStateStore(temp));
+        editor.enable("first");
+        ModState before = editor.pendingState();
+
+        // Moving second to the front succeeds, then the manager tries to move an uneditable id.
+        var order = List.of("second", "absent", "first");
+        assertThrows(IllegalArgumentException.class, () -> editor.applyDependencyOrder(order, Set.copyOf(order)));
+        assertEquals(before, editor.pendingState());
+    }
+
+    @Test
     void editorPropagatesSaveResultAndRejectsUnknownEditTargets() throws Exception {
         Path root = temp.toAbsolutePath().normalize();
         ModDescriptor descriptor = descriptor("known");
@@ -137,6 +155,10 @@ class TestPendingModStateEditor {
                 startup, List.of(descriptor), new ModStateStore(root));
 
         assertThrows(IllegalArgumentException.class, () -> editor.enable("unknown"));
+        assertThrows(IllegalArgumentException.class, () -> editor.move("unknown", 0));
+        assertThrows(IllegalArgumentException.class, () -> editor.move("known", -1));
+        assertThrows(IllegalArgumentException.class, () -> editor.move("known", 1));
+        assertFalse(editor.dirty());
         editor.enable("known");
         assertInstanceOf(ModStateSaveResult.Saved.class, editor.save());
         assertEquals(editor.pendingState(), new ModStateStore(root).load().state());

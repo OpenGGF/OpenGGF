@@ -2273,12 +2273,6 @@ public final class ModManagerScreen {
             }
         }
         for (String id : currentIds) if (emitted.add(id)) ordered.add(id); // blocked cycles stay stable
-        for (int target = 0; target < ordered.size(); target++) {
-            String id = ordered.get(target);
-            if (descriptorsById.containsKey(id)
-                    && indexOf(editor.pendingState().entries(), id) != target) {
-                editor.move(id, target);
-            }
-        }
+        editor.applyDependencyOrder(ordered, descriptorsById.keySet());
     }
 }
