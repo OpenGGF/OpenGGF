@@ -7,13 +7,17 @@ import com.openggf.tests.trace.TraceV5RunFixture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.BufferedReader;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TraceCatalogTest {
@@ -255,6 +259,30 @@ class TraceCatalogTest {
         assertEquals(2, TraceData.load(dir).frameCount());
         assertEquals(List.of(0, 1), StoredPhysicsFrameDomain.scan(
                 dir.resolve("physics.csv")).frames());
+    }
+
+    @Test
+    void interruptionDuringSkippedLinesStopsTheCurrentCount(@TempDir Path tmp) throws IOException {
+        Path csv = Files.writeString(tmp.resolve("physics.csv"),
+                "0\n" + "# comment\r\n\n".repeat(65_536) + "1\n");
+        try (var reader = new BufferedReader(Files.newBufferedReader(csv)) {
+            int reads;
+
+            @Override
+            public String readLine() throws IOException {
+                String line = super.readLine();
+                if (++reads == 4096) {
+                    Thread.currentThread().interrupt();
+                }
+                return line;
+            }
+        }) {
+            assertThrows(CancellationException.class, () -> TraceCatalog.countCsvRows(reader));
+            assertTrue(Thread.currentThread().isInterrupted());
+            assertEquals(4096, reader.reads);
+        } finally {
+            Thread.interrupted();
+        }
     }
 
     @Test

@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CancellationException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
@@ -85,13 +86,15 @@ public final class TraceCatalog {
         }
     }
 
+    /** @throws CancellationException if the scanning thread is interrupted */
     public static List<TraceEntry> scan(Path root) {
         return scan(root, ignored -> { });
     }
 
+    /** @throws CancellationException if the scanning thread is interrupted */
     public static List<TraceEntry> scan(Path root, java.util.function.Consumer<String> issues) {
         Objects.requireNonNull(issues, "issues");
-        if (!Files.isDirectory(root)) {
+        if (!isScanDirectory(root)) {
             return List.of();
         }
         List<TraceEntry> entries = new ArrayList<>();
@@ -100,20 +103,35 @@ public final class TraceCatalog {
         // multi-minute whole-project scans if TRACE_CATALOG_DIR is
         // misconfigured and resolves to the project root.
         try (Stream<Path> stream = Files.walk(root, 2)) {
-            stream.filter(Files::isDirectory)
+            stream.filter(TraceCatalog::isScanDirectory)
                     .filter(p -> !isSyntheticSubtree(root, p))
                     .forEach(dir -> tryLoad(dir, issues).ifPresent(entries::add));
         } catch (IOException | java.io.UncheckedIOException | SecurityException e) {
+            checkCancelled();
             LOGGER.log(Level.WARNING, "Could not scan " + root, e);
             issues.accept("Could not scan trace folder " + root + ": " + diagnosticMessage(e));
         }
+        checkCancelled();
         scanRuns(root, entries, issues);
+        checkCancelled();
         entries.sort(Comparator
                 .comparing(TraceEntry::gameId, GAME_ORDER)
                 .thenComparingInt(TraceEntry::zone)
                 .thenComparingInt(TraceEntry::act)
                 .thenComparing(e -> e.dir().getFileName().toString()));
+        checkCancelled();
         return Collections.unmodifiableList(entries);
+    }
+
+    private static boolean isScanDirectory(Path path) {
+        checkCancelled();
+        return Files.isDirectory(path);
+    }
+
+    private static void checkCancelled() {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new CancellationException("Trace catalog scan interrupted");
+        }
     }
 
     /**
@@ -302,22 +320,25 @@ public final class TraceCatalog {
             // mirroring the level scan's synthetic filter (:56). Synthetic fixtures
             // currently live under `synthetic/` (not `synthetic/runs/`) so this is
             // a no-op today, but it keeps run discovery aligned if that ever changes.
-            for (Path gameDir : gameDirs.filter(Files::isDirectory)
+            for (Path gameDir : gameDirs.filter(TraceCatalog::isScanDirectory)
                     .filter(gd -> !isSyntheticSubtree(root, gd)).toList()) {
                 Path runsDir = gameDir.resolve("runs");
-                if (!Files.isDirectory(runsDir)) {
+                if (!isScanDirectory(runsDir)) {
                     continue;
                 }
                 try (Stream<Path> runDirs = Files.list(runsDir)) {
-                    for (Path runDir : runDirs.filter(Files::isDirectory).toList()) {
+                    for (Path runDir : runDirs.filter(TraceCatalog::isScanDirectory).toList()) {
+                        checkCancelled();
                         tryLoadRun(runDir).ifPresent(entries::add);
                     }
                 } catch (IOException | java.io.UncheckedIOException | SecurityException e) {
+                    checkCancelled();
                     LOGGER.log(Level.FINE, "Could not list runs under " + runsDir, e);
                     issues.accept("Could not list trace runs under " + runsDir + ": " + diagnosticMessage(e));
                 }
             }
         } catch (IOException | java.io.UncheckedIOException | SecurityException e) {
+            checkCancelled();
             LOGGER.log(Level.FINE, "Could not list game dirs under " + root, e);
             issues.accept("Could not list trace games under " + root + ": " + diagnosticMessage(e));
         }
@@ -336,6 +357,8 @@ public final class TraceCatalog {
                 return Optional.empty();
             }
             return Optional.of(TraceEntry.forRun(runDir, manifest, bk2));
+        } catch (CancellationException cancelled) {
+            throw cancelled;
         } catch (IOException | RuntimeException e) {
             // TraceRunManifest.validate throws IllegalStateException; a
             // malformed manifest should be skipped, never crash the picker.
@@ -419,12 +442,15 @@ public final class TraceCatalog {
         TraceMetadata meta;
         int frameCount;
         try {
+            checkCancelled();
             meta = TraceMetadata.load(metaPath);
             frameCount = countCsvRows(physicsPath);
         } catch (IOException | IllegalArgumentException e) {
+            checkCancelled();
             LOGGER.log(Level.FINE, "Could not load trace at " + dir, e);
             return Optional.empty();
         }
+        checkCancelled();
         if (meta.game() == null || !VALID_GAME_IDS.contains(meta.game())) {
             return Optional.empty();
         }
@@ -444,11 +470,13 @@ public final class TraceCatalog {
                 meta.recordedSidekicks());
         if ("scd".equals(meta.game())) {
             try {
+                checkCancelled();
                 var stage = new CdHostedMedia().traceStage(dir);
                 return Optional.of(new TraceEntry(dir, meta.game(), stage.level().zone(),
                         stage.level().act(), frameCount, meta.bk2FrameOffset(), 0, team, bk2,
                         meta, null, null, stage.payload()));
             } catch (IOException | IllegalArgumentException e) {
+                checkCancelled();
                 issues.accept("Could not load Sonic CD trace at " + dir + ": " + diagnosticMessage(e));
                 return Optional.empty();
             }
@@ -539,6 +567,8 @@ public final class TraceCatalog {
             // Reuse the run's contained-path and shared-before-local movie authority;
             // no copied fixture, inferred movie, or alternate replay bootstrap.
             return resolveRunBk2(containingRun, manifest);
+        } catch (CancellationException cancelled) {
+            throw cancelled;
         } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
             LOGGER.log(Level.FINE, "Could not resolve containing run movie for " + dir, failure);
             return null;
@@ -611,21 +641,29 @@ public final class TraceCatalog {
     }
 
     private static int countCsvRows(Path physicsCsv) throws IOException {
+        checkCancelled();
         try (BufferedReader reader = TraceFiles.openReader(physicsCsv)) {
-            int count = 0;
-            boolean firstDataLine = true;
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (!line.isBlank() && !line.startsWith("#")) {
-                    if (firstDataLine && TraceFiles.isCsvHeader(line)) {
-                        firstDataLine = false;
-                        continue;
-                    }
-                    firstDataLine = false;
-                    count++;
-                }
+            return countCsvRows(reader);
+        }
+    }
+
+    static int countCsvRows(BufferedReader reader) throws IOException {
+        int count = 0;
+        boolean firstDataLine = true;
+        while (true) {
+            checkCancelled();
+            String line = reader.readLine();
+            if (line == null) {
+                return count;
             }
-            return count;
+            if (!line.isBlank() && !line.startsWith("#")) {
+                if (firstDataLine && TraceFiles.isCsvHeader(line)) {
+                    firstDataLine = false;
+                    continue;
+                }
+                firstDataLine = false;
+                count++;
+            }
         }
     }
 
