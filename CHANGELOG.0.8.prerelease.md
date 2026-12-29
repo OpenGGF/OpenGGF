@@ -25,6 +25,8 @@ under the matching area heading; see the
   This cuts the number of small buffer uploads when several rings appear at once.
 - **Sonic CD** draws the scrolling scenery in special stages and the water on the
   title screen in batches when each scanline fills a whole number of pixels.
+- The **Sonic 2 title screen** draws the rippling water and curved edge of the logo
+  in batches at whole-number scales, cutting dozens of draw calls per frame.
 
 - With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
   keep their grey shading. His birds have white faces and flash yellow again. Thanks to MILES!
