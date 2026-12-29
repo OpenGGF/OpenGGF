@@ -159,7 +159,13 @@ Flickies. The original requires Tails alone and seven Super Emeralds
 Heroes mode spends one ring every 60 level frames across the whole team,
 including when the leader changes. The original takes 61 frames because
 `SonicKnux_SuperHyper` (`sonic3k.asm:23615-23629`) counts zero too.
-Everyone reverts together. When switching becomes unavailable mid-Super
+When the level timer stops, everyone reverts together, including a partner
+whose scripted return skips normal movement. Heroes mode blocks a fresh
+transformation while the timer is stopped and releases any interrupted
+transformation's movement lock. Outside the team, Sonic 2 retains its
+native jump check and reversion behaviour.
+
+When switching becomes unavailable mid-Super
 (a recording, demo, playback or bonus stage starts), the team grants end.
 Members without a form lose the
 invincibility, followers leave the forms the team gave them, and the leader
@@ -747,7 +753,16 @@ character keys still go through the registry.
 **Per-character respawn strategies.** The ROM's Tails CPU respawn is a single fly-in-from-above behavior. The engine generalizes this via `SidekickRespawnStrategy`:
 - **Tails**: flies in from above (ROM-accurate)
 - **Knuckles**: glides in from the screen edge opposite to the leader's movement direction
-- **Sonic**: walks or spindashes in from the nearest floor at the screen edge
+- **Sonic** walks or spindashes in from a clear floor near the screen edge.
+  The search stays inside the movement bounds, even when a boss lock leaves
+  part of the screen outside the arena. The partner uses normal jump input
+  at drops and when pushing against a solid obstacle.
+
+**Open capsules.** Sonic 1 skips body collision once the animals are released
+(Pri_BodyMain, 3E Prison Capsule.asm:64-84). The engine still treats the open
+body as solid. Sonic 2 and Sonic 3 & Knuckles keep the solid body in the
+originals too (loc_3F278, s2.asm:84994-85006 and Obj_EggCapsule,
+sonic3k.asm:181592-181603). The returning partner can jump over it in all three.
 
 **Jump-in when there is no floor to walk in on.** The walk-in (Sonic, and any character without its own strategy, such as a walking mod character) needs terrain floor at the screen edge. Some places have none: the floor of the Sonic 3 & Knuckles final boss arena is made of objects, and a leader can stand over a pit. After three failed walk-in attempts in a row (the spawn wait retries every 64 frames, so at least 128 frames after the first) the sidekick jumps in instead. The jump sound plays; it rises from below the screen, 96 pixels behind the leader, in its rolling animation, on an arc that peaks 48 pixels above the leader; from the peak it falls under normal physics and takes up following when it lands on terrain or on a solid object. The rise is scripted and passes through terrain and objects. The sidekick takes no damage from the jump sound until it lands. If it falls back out of the screen it returns to the spawn wait and the count of failed attempts starts over, so the next jump is again at least 128 frames away. The original games have no walking CPU partner, so there is no ROM routine to compare with; recorded-run teams (Tails fly-in) never reach this code. The rise and fall phase is not part of rewind snapshots, like the Knuckles glide-in phase.
 
