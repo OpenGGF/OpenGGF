@@ -238,6 +238,26 @@ class TestModAssetRoot {
     }
 
     @Test
+    void jarInflationChargesOnlyActualBytesAcrossShortAndEmptyEntries() throws Exception {
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        entries.put("large.bin", new byte[8193]);
+        entries.put("empty.bin", new byte[0]);
+        entries.put("last.bin", new byte[]{42});
+        Path jar = writeJar(temp.resolve("mixed.jar"), entries);
+        patchAllCentralDirectorySizes(jar, 1);
+        long inflated = entries.values().stream().mapToLong(bytes -> bytes.length).sum();
+        ModInputLimits limits = ModInputLimits.loweringBuilder()
+                .maxAssetBytes(8193)
+                .maxModValidationBytes(inflated + 1)
+                .build();
+
+        try (ModAssetRoot root = ModAssetRoot.jar(temp, jar, limits)) {
+            assertArrayEquals(new byte[]{42}, root.readBounded("last.bin", 1));
+            assertThrows(IOException.class, () -> root.readBounded("last.bin", 1));
+        }
+    }
+
+    @Test
     void cumulativeActualReadBudgetChargesSuccessesAndRollsBackFailures() throws Exception {
         Path rootDir = Files.createDirectory(temp.resolve("cumulative-budget"));
         Map<String, byte[]> entries = new LinkedHashMap<>();
