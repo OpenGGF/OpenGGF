@@ -6,6 +6,7 @@ import com.openggf.level.objects.ObjectManager;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.sprites.NativePositionOps;
 
 /**
@@ -131,7 +132,7 @@ class Sonic1EndingEvents extends Sonic1ZoneEvents {
             int waiting = participant.resolveAnimationId(CanonicalAnimation.WAIT);
             participant.setAnimationId(waiting);
             participant.getAnimationManager().publishPreviousAnimationId(waiting);
-            participant.setMappingFrame(3); // fr_Wait2, forced after BuildSprites
+            participant.setMappingFrame(PlayableSpriteInternalAccess.hostPoseFrame(participant, 3)); // fr_Wait2, forced after BuildSprites
             participant.setAnimationTick(3);
         }
     }

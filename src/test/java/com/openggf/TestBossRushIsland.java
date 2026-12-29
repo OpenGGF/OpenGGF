@@ -113,6 +113,36 @@ class TestBossRushIsland extends BossRushClassicRoute {
     }
 
     @Test
+    void repeatedUnderwaterJumpsWithABubbleShieldLeaveTheRunway() throws Exception {
+        withGame(false, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "HCZ1", "HCZ2").withPitStops("OFF"));
+            approachIsland("HCZ1");
+            resolve("HCZ1", 1);
+            driver.handle.setPlayerLoadout(20, ShieldType.BUBBLE);
+            var source = GameServices.level();
+            var outgoing = player();
+            buttons(INPUT_RIGHT);
+            advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(source), 1000, "open the runway");
+            for (int i = 0; i < 4; i++) stepProtected();
+            PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            assertTrue(player().isInWater());
+            for (int i = 0; i < 300 && GameServices.level() == source; i++) {
+                buttons(INPUT_RIGHT | (i % 120 < 20 ? INPUT_JUMP : 0));
+                stepProtected();
+            }
+            assertNotSame(source, GameServices.level());
+            assertTrue(outgoing.getAir() && outgoing.isInWater(), "leave in mid-jump");
+            assertTrue(player().getAir() && player().isInWater());
+            assertEquals(outgoing.getXSpeed(), player().getXSpeed());
+            assertEquals(outgoing.getYSpeed(), player().getYSpeed());
+            assertEquals(ShieldType.BUBBLE, player().getShieldType());
+            assertEquals("HCZ2", driver.currentEncounterId());
+            buttons(INPUT_RIGHT);
+            advanceUntil(driver::inFight, 600, "the next arena starts");
+        });
+    }
+
+    @Test
     void spinDashJumpCarriesTheFasterStrideIntoMushroomHillTwo() throws Exception {
         withGame(false, () -> {
             open(BossRushTestDriver.cartridges("sonic", "MHZ1", "MHZ2").withPitStops("OFF"));
