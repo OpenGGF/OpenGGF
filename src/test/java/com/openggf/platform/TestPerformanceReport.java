@@ -195,4 +195,28 @@ class TestPerformanceReport {
         report.swapped(2);
         assertEquals(1, report.sampleCount(UPDATE));
     }
+
+    @Test void waitsAccumulateAcrossPollsAndResetOnPauseAndSwap() {
+        var report = new PerformanceReport(mock(PerformanceReport.Device.class));
+        report.scene("Level", 60, 60);
+        report.play(true, 0);
+        report.waited(10_000_000);
+        report.play(false, 0);
+        report.play(true, 0);
+        report.waited(200_000);
+        report.waited(500_000);
+        report.updated(report.beginUpdate());
+        report.updated(report.beginUpdate());
+        report.drawn(report.beginDraw());
+        report.beginSwap();
+        report.swapped(0);
+        assertEquals(700, report.upperMicros(ENGINE_WAIT, 50));
+        assertEquals(1, report.sampleCount(UPDATE_WALL));
+        assertEquals(1, report.sampleCount(DRAW_WALL));
+        assertEquals(1, report.sampleCount(SWAP_OFF_CPU));
+        report.beginSwap();
+        report.swapped(0);
+        assertEquals(0, report.upperMicros(ENGINE_WAIT, 50));
+        assertTrue(report.format("", 0).contains("Mean us ENGINE_WAIT / SWAP_WALL / SWAP_OFF_CPU 350 /"));
+    }
 }

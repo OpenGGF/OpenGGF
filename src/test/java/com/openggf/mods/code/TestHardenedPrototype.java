@@ -2,7 +2,10 @@ package com.openggf.mods.code;
 
 import com.openggf.configuration.*;
 import com.openggf.control.*;
+import com.openggf.data.RomByteReader;
 import com.openggf.game.*;
+import com.openggf.game.patch.GamePatch;
+import com.openggf.game.patch.PatchContext;
 import com.openggf.game.mode.ControlledFrameRuntime;
 import com.openggf.game.mode.GameplayFrameController;
 import com.openggf.game.session.SessionManager;
@@ -135,6 +138,31 @@ class TestHardenedPrototype {
         assertEquals("PLAY", screen(), "production entry presentation must release movement");
         assertTrue(fixture.gameplayMode().getSpriteManager().getRegisteredSidekicks().isEmpty(),
                 "the mid-act solo encounter must not install the opening fly-in carrier");
+    }
+
+    @Test void regionByteVariantCanStartButChangedGameDataStaysAtTheTitle() throws Exception {
+        var patch = (GamePatch) loader.loadClass("hardened.HardenedS3kMod$Patch").getConstructor().newInstance();
+        var config = SonicConfigurationService.createStandalone();
+        config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, 320);
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, "sonic");
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+        config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, WidescreenAspect.NATIVE_4_3.name());
+        byte[] bytes = GameServices.rom().getRom().readAllBytes();
+        bytes[0x2001f0] = 'J';
+        var boundary = new ModFaultBoundary(Map.of(), findings, owners -> new ModStateSaveResult.Saved(), disabled::set);
+        var owned = OwnerBoundGamePatch.wrap("hardened-s3k", patch, boundary);
+        for (boolean supported : new boolean[]{true, false}) {
+            if (!supported) bytes[0x200200] ^= 1;
+            var module = owned.apply(new com.openggf.game.sonic3k.Sonic3kGameModule(),
+                    new PatchContext(rom -> RomByteReader.fromBytes(bytes), config));
+            var title = module.getTitleScreenProvider();
+            title.initialize();
+            input.setLogicalOverride(action(0, true, false));
+            title.update(input);
+            assertEquals(supported, title.isExiting());
+            assertNull(disabled.get(), "an unsupported image is not a mod crash");
+        }
     }
 
     @Test void titleLessonLaunchAndNoSavePolicyUseThePackagedSource() throws Exception {

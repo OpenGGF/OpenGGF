@@ -380,6 +380,11 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
                 }
             };
 
+    private static final com.openggf.game.internal.SceneEntryPreparation SCENE_ENTRY =
+            world -> world.getLevelManager().getObjectManager().getActiveObjects().stream().anyMatch(object ->
+                    object instanceof com.openggf.game.soniccd.objects.common.CdTitleCard && !object.isDestroyed());
+    private final com.openggf.game.internal.NativeTimedRun timedRun = scenes::timeAttackMode;
+
     @Override
     public <T> T getGameService(Class<T> type) {
         if (type == com.openggf.game.PlayableSkinDomain.class) {
@@ -434,9 +439,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
                     }
                 });
         if (type == com.openggf.game.internal.SceneEntryPreparation.class)
-            return type.cast((com.openggf.game.internal.SceneEntryPreparation) world ->
-                world.getLevelManager().getObjectManager().getActiveObjects().stream().anyMatch(object ->
-                    object instanceof com.openggf.game.soniccd.objects.common.CdTitleCard && !object.isDestroyed()));
+            return type.cast(SCENE_ENTRY);
         if (type == com.openggf.game.internal.MediaSceneArt.class) return type.cast(new CdMediaSceneArt());
         if (type == com.openggf.game.soniccd.objects.art.CdObjectArtProvider.class) return type.cast(objectArt);
         // ObjHUD draws the HUD as level objects (HUD and Points/Main.asm:67-140).
@@ -484,7 +487,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
         // Title exits to programs other than stages run in the OPTIONS host (docs/architecture/plans/2026-11-12-sonic-cd-programs.md).
         if (type == com.openggf.game.nativemenu.NativeTitleModeProvider.class) return type.cast(programHost);
         if (type == com.openggf.game.internal.NativeTimedRun.class) {
-            return type.cast((com.openggf.game.internal.NativeTimedRun) scenes::timeAttackMode);
+            return type.cast(timedRun);
         }
         if (type == com.openggf.game.soniccd.program.CdSceneCoordinator.class) {
             getSpecialStageProvider(); // binds the flow's special-stage entry and exit

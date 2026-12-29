@@ -3647,7 +3647,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public boolean tick(boolean interpolationActive) {
 				var report = PerformanceReport.active();
 				if (report != null) updateReportScene(report, endpoints);
-				long cpu = report == null ? 0 : report.cpu();
+				long cpu = report == null ? 0 : report.beginUpdate();
 				long start = diagnostics == null ? 0 : System.nanoTime();
 				boolean ok = runFrameWithFaultBoundary(() -> {
 					suspension.betweenFrames(suspensionEffects);
@@ -3825,6 +3825,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * An unfocused window waits here too, on the runtime's longer deadline.
 	 */
 	private void waitForFrameDeadline(long deadlineNanos) {
+		var report = PerformanceReport.active();
+		long start = report == null ? 0 : System.nanoTime();
+		pollUntil(deadlineNanos);
+		if (report != null) report.waited(System.nanoTime() - start);
+	}
+
+	private void pollUntil(long deadlineNanos) {
 		while (!window.shouldClose()) {
 			long remainingNanos = deadlineNanos - System.nanoTime();
 			if (remainingNanos <= 0) return;

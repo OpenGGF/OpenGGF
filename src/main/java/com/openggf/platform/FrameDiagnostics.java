@@ -6,7 +6,8 @@ import java.util.Arrays;
 public abstract class FrameDiagnostics {
     public enum Phase {
         UPDATE, AUDIO, CAPTURE, DORMANT, DRAW, SWAP, SWAP_GAP, CPU, GPU,
-        DRAW_TEXTURE, DRAW_BUFFER, DRAW_SUBMIT, DRAW_OVERLAY, DRAW_OTHER, CPU_ONE_UPDATE, SWAP_WALL
+        DRAW_TEXTURE, DRAW_BUFFER, DRAW_SUBMIT, DRAW_OVERLAY, DRAW_OTHER, CPU_ONE_UPDATE, SWAP_WALL,
+        SWAP_OFF_CPU, ENGINE_WAIT, UPDATE_WALL, DRAW_WALL
     }
 
     // 100 us upper bounds through 250 ms, then an explicit overflow bucket.

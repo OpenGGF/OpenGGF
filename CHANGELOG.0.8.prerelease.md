@@ -6,6 +6,13 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 3 & Knuckles** draws the title screen and Data Select faster
+  with Mica and Talon. On Android, even the fade into Angel Island
+  could take several seconds. Thanks to Q's Stuff for the report!
+- **Sonic CD** runs more smoothly with Tails and Knuckles borrowed from
+  Sonic 3 & Knuckles. All games now reuse each character’s animation
+  table. Thanks to Pumpkin Sonic for reporting the slowdown.
+
 - **Boss Rush** keeps the left laser wall in Wing Fortress, so you can’t
   jump out of the fight and fall to your death. Casino Night keeps all
   four flippers and round bumpers when you run in from Aquatic Ruin.
@@ -69,8 +76,11 @@ under the matching area heading; see the
   Hyper O, which changes colour and leaves an afterimage.
 - **Sonic 1 on Android** now shows your results and moves on to the next
   act or special stage when Mica leads. The game could get stuck after
-  the signpost turned, even when Mica played solo. Thanks to Ralsei peluche
-  for the report.
+  the signpost turned, even when Mica played solo.
+- **Android** could stop with an error and turn a mod off after a minute
+  or two in Sonic 1, Sonic 2 or Sonic 3 & Knuckles. This could happen
+  with Mica leading or even with Sonic in Mutator Lab.
+  Thanks to Ralsei peluche for the signpost report that led us to both fixes.
 - **Green Hill in Sonic 1** keeps its mountains and waterfalls when a mod
   moves the camera across the act in one go. At 320 pixels wide, parts of
   the scenery could turn into solid blue rectangles.
@@ -89,11 +99,21 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Infinite Sonic** draws the score, rings and speed together. That saves
+  hundreds of drawing calls per frame on PCs where the whole game slowed
+  down. Thanks to Amar Aliji for the report and video.
+
 - **Eggman’s Sky** and **Starpost Valley** can now start with a Sonic 3 &
   Knuckles ROM that has the original artwork but differs elsewhere. The same
   fix brings back missing pictures in **Slay the Robotnik** and **Flappy
   Tails**, restores Chaos Mode’s side games and lets Starfall Frontier,
-  Robotnik Tower Defense and Hello Scene start. Thanks to Kofun and MILES.
+  Robotnik Tower Defense and Hello Scene start. Thanks to Kofun, MILES
+  and Amar Aliji.
+
+- **Post Two Ambush** accepts both copies of Sonic 3 & Knuckles that
+  differ only in the region letter. If you need a different ROM or
+  settings, the title now tells you what to change instead of turning
+  the mod off.
 
 - **Slay the Robotnik 0.1.4** puts Eggman back in the cockpit of Flame
   Craft, Screw Mobile, Beam Rocket and Big Arm. Some copies of Sonic 3 &
@@ -114,7 +134,8 @@ under the matching area heading; see the
 - **Performance reports** show how busy the game thread was, where drawing
   took time and which cores and speeds Android let us see. The countdown
   no longer adds work to each picture. You’ll still see a message when
-  the report is ready. Thanks to Ralsei peluche for the tablet reports!
+  the report is ready. They also separate time spent waiting for the screen
+  from time spent waiting for the next update. Thanks to Ralsei peluche for the tablet reports!
 
 ## Modding and tools
 
