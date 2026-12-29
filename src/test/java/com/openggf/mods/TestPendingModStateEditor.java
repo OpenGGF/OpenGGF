@@ -147,6 +147,19 @@ class TestPendingModStateEditor {
     }
 
     @Test
+    void dependencyOrderMustDescribeTheCurrentDraftExactlyOnce() {
+        var editor = new PendingModStateEditor(ModState.EMPTY,
+                List.of(descriptor("first"), descriptor("second")), new ModStateStore(temp));
+        var ids = Set.of("first", "second");
+        var before = editor.pendingState();
+        for (var invalid : List.of(List.of("second", "second"), List.of("second"),
+                List.of("second", "gone"), List.of("gone", "second", "first"))) {
+            assertThrows(IllegalArgumentException.class, () -> editor.applyDependencyOrder(invalid, ids));
+            assertEquals(before, editor.pendingState());
+        }
+    }
+
+    @Test
     void editorPropagatesSaveResultAndRejectsUnknownEditTargets() throws Exception {
         Path root = temp.toAbsolutePath().normalize();
         ModDescriptor descriptor = descriptor("known");

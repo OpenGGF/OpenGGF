@@ -194,15 +194,25 @@ public final class PendingModStateEditor {
     }
 
     /**
-     * Apply the manager's dependency moves to one draft. A vanished id still counts towards
-     * target indices, but can only shift when a scanned mod moves past it.
+     * The order must contain every pending id exactly once. A vanished id still counts
+     * towards target indices, but can only shift when a scanned mod moves past it.
      */
     public synchronized void applyDependencyOrder(List<String> orderedIds, Set<String> scannedIds) {
         requireWritable();
+        Objects.requireNonNull(orderedIds, "orderedIds");
+        Objects.requireNonNull(scannedIds, "scannedIds");
         List<ModState.Entry> current = pending.entries();
+        if (orderedIds.size() != current.size()) {
+            throw new IllegalArgumentException("Dependency order must cover the entire pending state");
+        }
+        Set<String> remaining = new HashSet<>();
+        for (ModState.Entry entry : current) remaining.add(entry.id());
         List<ModState.Entry> draft = current;
         for (int target = 0; target < orderedIds.size(); target++) {
-            String id = orderedIds.get(target);
+            String id = Objects.requireNonNull(orderedIds.get(target), "id");
+            if (!remaining.remove(id)) {
+                throw new IllegalArgumentException("Unknown or repeated mod in dependency order: " + id);
+            }
             if (!scannedIds.contains(id) || draft.get(target).id().equals(id)) continue;
             requireEditable(id);
             if (draft == current) draft = new ArrayList<>(current);
