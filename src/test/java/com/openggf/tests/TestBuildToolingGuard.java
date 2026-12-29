@@ -69,7 +69,6 @@ class TestBuildToolingGuard {
             "src/main/java/com/openggf/game/sonic3k/features/HCZWaterSkimHandler.java - private static List<PlayableEntity> lastParticipants = List.of();",
             "src/main/java/com/openggf/game/sonic3k/features/HCZWaterTunnelHandler.java - private static List<PlayableEntity> lastParticipants = List.of();",
             "src/main/java/com/openggf/game/sonic3k/events/S3kSeamlessMutationExecutor.java - private static volatile AizFireTerrainData cachedAizFireTerrain;",
-            "src/main/java/com/openggf/game/sonic3k/events/Sonic3kAIZEvents.java - private static volatile PendingFireSequence pendingFireSequence;",
             "src/main/java/com/openggf/game/sonic3k/features/HCZWaterSkimHandler.java - private static boolean slotRetired;",
             "src/main/java/com/openggf/game/sonic3k/features/HCZWaterSkimHandler.java - private static boolean skimActiveP1;",
             "src/main/java/com/openggf/game/sonic3k/features/HCZWaterSkimHandler.java - private static boolean skimActiveP2;",
