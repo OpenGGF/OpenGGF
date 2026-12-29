@@ -1,6 +1,7 @@
 package com.openggf.game.sonic1.objects;
 
 import com.openggf.camera.Camera;
+import com.openggf.game.sonic1.Sonic1CharacterPresentation;
 import com.openggf.game.sonic1.audio.Sonic1Music;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic1.audio.Sonic1Sfx;
@@ -653,6 +654,9 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
             CardPart part = CARD_PARTS[nativeOrder ? i : CARD_PARTS.length - 1 - i];
             int element = part.element();
             int frame = element == ELEM_ACT ? FRAME_ACT_BASE + actNumber - 1 : part.frame();
+            if (element == ELEM_SONIC_HAS) {
+                frame = Sonic1CharacterPresentation.actHeader(renderManager.getResultsSheet(), services().spriteManager());
+            }
             renderer.drawFrameIndex(frame, worldXBase + elemCurrentX[element],
                     worldBaseY + ELEM_SCREEN_Y[element], false, false);
         }
