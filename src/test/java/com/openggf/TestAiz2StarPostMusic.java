@@ -7,6 +7,7 @@ import com.openggf.game.CheckpointState;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance;
 import com.openggf.level.BigRingReturnState;
@@ -98,6 +99,14 @@ class TestAiz2StarPostMusic {
         savePost(3);
         objects.addDynamicObject(ObjectConstructionContext.construct(services,
                 () -> new S3kResultsScreenObjectInstance(PlayerCharacter.SONIC_ALONE, 0)));
+        var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+        var beforeResults = rewind.capture();
+        advanceUntil(() -> level.getApparentAct() == 1 && music.contains(AIZ2.id));
+        assertFalse(checkpoint().isActive());
+        rewind.restore(beforeResults);
+        assertEquals(3, checkpoint().getLastCheckpointIndex());
+        assertEquals(AIZ1.id, level.getCurrentLevelMusicId());
+        music.clear();
         advanceUntil(() -> level.getApparentAct() == 1 && music.contains(AIZ2.id));
         assertFalse(checkpoint().isActive(), "the act 2 title clears the post");
         checkResumes(AIZ2);

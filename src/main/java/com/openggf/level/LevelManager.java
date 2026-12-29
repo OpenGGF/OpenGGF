@@ -2962,6 +2962,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     /**
      * Gets the music ID for the current level.
+     * In Angel Island act 2 this is the selected tune, which can be the boss music.
      * Returns -1 if no level is loaded or music ID cannot be determined.
      */
     public int getCurrentLevelMusicId() {

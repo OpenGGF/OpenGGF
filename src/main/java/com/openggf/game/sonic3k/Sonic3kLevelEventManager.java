@@ -206,14 +206,6 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     private boolean sanctuaryRestore;
 
     @Override
-    public int bonusReturnCheckpointIndex(int savedIndex) {
-        // loc_2D4CA clears the live byte, not Saved_last_star_post_hit. The
-        // exit copies the latter back before Level chooses the AIZ2 track
-        // (sonic3k.asm:61959-61965,99042-99048).
-        return currentZone == Sonic3kZoneIds.ZONE_AIZ && currentAct == 1 ? savedIndex : 0;
-    }
-
-    @Override
     public int selectedLevelMusic(int zone, int act) {
         // Player_ResetAirTimer (sonic3k.asm:33703-33724) reads the same
         // Current_music as Sonic_ChkInvin, before applying its own overrides.

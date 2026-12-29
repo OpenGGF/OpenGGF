@@ -8,6 +8,7 @@ under the matching area heading; see the
 
 - **Angel Island** keeps the act 1 tune when you restart at the third star post. Once you beat
   Fire Breath, the act 2 tune comes back when invincibility wears off or you get air. Thank you MILES!
+- **Sonic 3 & Knuckles** remembers which star post you used when you return from a bonus stage.
 - **Casino Night boss:** Eggman's claws open for the wide zap and close for the small spark when he drops at you,
   and they open and close around the electric ball he releases, as in the original. When you beat him, each claw
   drops off the ship instead of leaving a copy behind. Thank you MILES!
