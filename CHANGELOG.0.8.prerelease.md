@@ -11,9 +11,18 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- **Sonic CD** draws the scrolling scenery in special stages and the water on the
-  title screen in batches when each scanline fills a whole number of pixels.
+- In **Sonic 3 & Knuckles**, you can now end a game while Angel Island is on fire
+  and start Act 2 from Level Select without a crash. Thanks to Ralsei peluche!
 
+- Starting a level in **native widescreen** uses less temporary memory. The engine
+  prepares the objects at the edges of the screen without building a full set of
+  drawing lists for each pose.
+- In **Sonic 1 special stages**, the engine draws the player's tiles together.
+  This cuts 15 draw calls from a typical picture of Sonic rolling through the maze.
+- **Sonic 2 special stages** spend less CPU time checking the renderer's
+  identity when the halfpipe fills with rings, bombs and shadows.
+- In **Sonic 2 special stages**, neighbouring shadow tiles now draw together.
+  This cuts the number of small buffer uploads when several rings appear at once.
 - With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
   keep their grey shading. His birds have white faces and flash yellow again. Thanks to MILES!
 - In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
@@ -22,6 +31,9 @@ under the matching area heading; see the
 - In **Sonic 3 & Knuckles**, animating scenery in Angel Island and Flying Battery
   sends much less data to the graphics card. The engine skips tiles that already
   have the right pixels when it refreshes a whole sheet.
+
+- **Sonic CD** draws the scrolling scenery in special stages and the water on the
+  title screen in batches when each scanline fills a whole number of pixels.
 
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound.
@@ -63,3 +75,5 @@ under the matching area heading; see the
 
 - **Recording playback** uses less memory to check for desyncs. Opening a long recording could run out of
   memory before playback started, especially when both players changed inputs often.
+- When you go back while **Playback** is loading, it stops scanning traces and skips the remaining
+  recordings. It also allocates less memory when counting frames in long traces.

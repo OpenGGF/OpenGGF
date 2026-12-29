@@ -2237,12 +2237,19 @@ public final class Sonic1SpecialStageManager implements com.openggf.game.interna
                         + Sonic1SpecialStageRenderer.SCREEN_CENTER_OFFSET
                         + (int) (sonicPosX >> 16) - cameraX;
                 int sonicScreenY = (int) (sonicPosY >> 16) - cameraY;
-                if (borrowedCharacter != null && borrowedCharacter.tails() != null && tailsPose != null) {
-                    borrowedCharacter.tails().drawFrame(tailsPose.mappingFrame(), sonicScreenX, sonicScreenY,
-                            tailsPose.flipX(), tailsPose.flipY());
+                // The maze is already flushed. Keep the tail and body together
+                // inside the native viewport, in their original painter order.
+                graphicsManager.beginPatternBatch();
+                try {
+                    if (borrowedCharacter != null && borrowedCharacter.tails() != null && tailsPose != null) {
+                        borrowedCharacter.tails().drawFrame(tailsPose.mappingFrame(), sonicScreenX, sonicScreenY,
+                                tailsPose.flipX(), tailsPose.flipY());
+                    }
+                    sonicSpriteRenderer.drawFrame(sonicSpriteFrame, sonicScreenX, sonicScreenY,
+                            sonicFacingLeft, false);
+                } finally {
+                    graphicsManager.flushPatternBatch();
                 }
-                sonicSpriteRenderer.drawFrame(sonicSpriteFrame, sonicScreenX, sonicScreenY,
-                        sonicFacingLeft, false);
             }
         } finally {
             graphicsManager.registerCommand(clip.closeCommand());
