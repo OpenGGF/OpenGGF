@@ -44,6 +44,7 @@ import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 
 import com.openggf.debug.DebugColor;
 import java.util.ArrayList;
@@ -1563,7 +1564,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
             player.setXSpeed((short) 0);
             player.setYSpeed((short) 0);
         } else {
-            player.setMappingFrame(1);
+            player.setMappingFrame(PlayableSpriteInternalAccess.hostPoseFrame(player, 1));
             player.getAnimationManager().publishPreviousAnimationId(Sonic2AnimationIds.WAIT.id());
             player.setAnimationFrameIndex(0);
         }

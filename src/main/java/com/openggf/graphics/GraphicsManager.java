@@ -2513,7 +2513,7 @@ public class GraphicsManager {
 			// batching is unavailable — the original direct per-tile commands.
 			withNativeSpriteOwnership(() -> {
 			setCurrentSpriteHighPriority(false);
-			if (canBatchSpriteSatReplay()) {
+			if (canBeginInstancedBatch()) {
 				replaySpriteSatEntriesBatched(processedEntries);
 				return;
 			}
@@ -2531,7 +2531,19 @@ public class GraphicsManager {
 		}
 	}
 
-	private boolean canBatchSpriteSatReplay() {
+    // Effect producers submit one uninterrupted sequence of ordinary patterns.
+    // A nested producer already appends to the caller's batch and must not end it.
+    boolean beginEffectPatterns() {
+        if (headlessMode || spritePresentationBuilder != null || !canBeginInstancedBatch()
+                || (batchedRenderer != null && batchedRenderer.isBatchActive())
+                || spritePresentationSubject.paletteReplay() != null || getShaderProgram() instanceof WaterShaderProgram) {
+            return false;
+        }
+        beginPatternBatch();
+        return true;
+    }
+
+	private boolean canBeginInstancedBatch() {
 		return batchingEnabled
 				&& instancedBatchingEnabled
 				&& instancedPatternRenderer != null
@@ -2545,7 +2557,7 @@ public class GraphicsManager {
         Integer paletteTextureId = resolveSpriteSatReplayPaletteTextureId();
         int palette = paletteTextureId == null ? -1 : paletteTextureId;
         setCurrentSpriteHighPriority(false);
-        if (canBatchSpriteSatReplay()) {
+        if (canBeginInstancedBatch()) {
             try {
                 satReplayBatchOpen = false;
                 for (SpriteSatEntry entry : entries) {

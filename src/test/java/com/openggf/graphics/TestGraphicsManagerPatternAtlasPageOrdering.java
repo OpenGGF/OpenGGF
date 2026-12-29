@@ -45,6 +45,26 @@ class TestGraphicsManagerPatternAtlasPageOrdering {
     }
 
     @Test
+    void nestedEffectTilesUseOneOrderedBatchAndReleaseItOnFailure() {
+        var desc = new PatternDesc();
+        assertThrows(IllegalStateException.class, () -> {
+            try (var outer = GraphicsSceneInternalAccess.orderedPatterns(manager)) {
+                manager.renderPatternWithId(0, desc, 10, 10);
+                try (var nested = GraphicsSceneInternalAccess.orderedPatterns(manager)) {
+                    manager.renderPatternWithId(0, desc, 20, 10);
+                }
+                manager.renderPatternWithId(0, desc, 30, 10);
+                manager.renderPatternWithId(pageOneId, desc, 40, 10);
+                throw new IllegalStateException("interrupted effect");
+            }
+        });
+        manager.renderPatternWithId(0, desc, 50, 10);
+        assertEquals(List.of(0, 1, 0), queuedAtlasPages());
+        assertEquals(3, commandField(manager.commands.getFirst(), "instanceCount"));
+        assertInstanceOf(PatternRenderCommand.class, manager.commands.getLast());
+    }
+
+    @Test
     void generalBatchingFlushesInSubmissionOrderAcrossAtlasPages() throws Exception {
         PatternDesc desc = new PatternDesc();
         manager.beginPatternBatch();
