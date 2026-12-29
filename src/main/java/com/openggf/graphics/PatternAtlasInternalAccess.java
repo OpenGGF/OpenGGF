@@ -4,6 +4,13 @@ package com.openggf.graphics;
 public final class PatternAtlasInternalAccess {
     private PatternAtlasInternalAccess() { }
 
+    /** Batch a draw-free sequence on GLES only. Pair a true result with endPatternAtlasBatch(). */
+    public static boolean beginEmbeddedBatch(GraphicsManager graphics) {
+        if (!graphics.isGlInitialized() || !com.openggf.platform.gl.GL.isEmbedded()) return false;
+        graphics.beginPatternAtlasBatch();
+        return true;
+    }
+
     public static void reclaimLevelPatterns(PatternAtlas atlas) {
         if (atlas != null) {
             atlas.reclaimLevelPatterns();
