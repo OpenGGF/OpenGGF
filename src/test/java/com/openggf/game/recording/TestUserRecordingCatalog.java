@@ -1,5 +1,6 @@
 package com.openggf.game.recording;
 
+import com.openggf.game.playback.PlaybackLibrary;
 import com.openggf.version.BuildIdentity;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -11,6 +12,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -18,7 +20,11 @@ import java.util.zip.ZipOutputStream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 
 class TestUserRecordingCatalog {
 
@@ -49,6 +55,34 @@ class TestUserRecordingCatalog {
         assertEquals(RecordingVersionWarning.NONE, entries.get(0).versionWarning());
         assertTrue(entries.get(0).isLoadable());
         assertEquals(older, entries.get(1).path());
+    }
+
+    @Test
+    void cancellingPlaybackAfterOneRecordingLeavesTheNextArchiveClosed() throws Exception {
+        var identity = new BuildIdentity("0.8.0", "", false);
+        Path first = writeRecording("first.bk2", manifest("first", identity, 2));
+        Path next = writeRecording("next.bk2", manifest("next", identity, 1));
+        setModifiedAt(first, "2026-06-29T13:00:00Z");
+        setModifiedAt(next, "2026-06-29T12:00:00Z");
+
+        try (var catalog = mockStatic(UserRecordingCatalog.class, CALLS_REAL_METHODS)) {
+            catalog.when(() -> UserRecordingCatalog.inspectMovie(first, identity)).thenAnswer(call -> {
+                Object movie = call.callRealMethod();
+                Thread.currentThread().interrupt();
+                return movie;
+            });
+            try {
+                assertThrows(CancellationException.class, () -> PlaybackLibrary.scan(tempDir, null, null, identity));
+                assertTrue(Thread.currentThread().isInterrupted());
+            } finally {
+                Thread.interrupted();
+            }
+            catalog.verify(() -> UserRecordingCatalog.inspectMovie(next, identity), never());
+        }
+
+        var retry = PlaybackLibrary.scan(tempDir, null, null, identity);
+        assertEquals(List.of(first, next), retry.entries().stream().map(entry -> entry.path()).toList());
+        assertTrue(retry.issues().isEmpty());
     }
 
     @Test

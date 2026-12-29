@@ -412,9 +412,13 @@ public class GraphicsManager {
 		flushPatternBatch();
 		var command=PatternRenderCommand.obtainRows(entry,palette,paletteIndex,hFlip,vFlip,priority,0,0,rowStart,rowEnd,this);
 		command.presentation(quad,hue,opacity,tint);
+        registerAdjacentPattern(command);
+    }
+
+    private void registerAdjacentPattern(PatternRenderCommand command) {
         // The queue is the painter-order boundary, including captured commands.
         // Never merge across a primitive, normal instance batch, or state command.
-        List<GLCommandable> target = commandCaptureTarget != null ? commandCaptureTarget : commands;
+        List<GLCommandable> target = activeCommandQueue();
         if (!batchingEnabled || target.isEmpty()
                 || !(target.getLast() instanceof PatternRenderCommand previous)
                 || !previous.appendPresentation(command)) registerCommand(command);
@@ -2771,8 +2775,9 @@ public class GraphicsManager {
                 || entry.pixelOperation() == SpriteSatEntry.PixelOperation.SHADOW_15) {
             prepareReplayDesc(entry,patternIndex,pieceHFlip,pieceVFlip,paletteIndex);
             flushSatReplayBatch();
-            registerCommand(obtainReplayCommand(entry,atlasEntry,paletteTextureId,paletteIndex,
-                    pieceHFlip,pieceVFlip,drawX,drawY,rowStart,rowEnd));return;
+            registerAdjacentPattern(obtainReplayCommand(entry, atlasEntry, paletteTextureId, paletteIndex,
+                    pieceHFlip, pieceVFlip, drawX, drawY, rowStart, rowEnd));
+            return;
         }
 		prepareReplayDesc(entry, patternIndex, pieceHFlip, pieceVFlip, paletteIndex);
 		if (addToSatReplayBatch(entry, atlasEntry, paletteIndex, pieceHFlip, pieceVFlip, drawX, drawY,

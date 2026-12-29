@@ -17,6 +17,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.CancellationException;
 
 public final class UserRecordingCatalog {
     private static final String BK2_EXTENSION = ".bk2";
@@ -57,13 +58,23 @@ public final class UserRecordingCatalog {
         return new UserRecordingCatalog(root).scanFromRoot(gameId, currentIdentity);
     }
 
+    /** @throws CancellationException if Playback cancels the scan between archives */
     public static List<InspectedMovie> scanMovies(Path root, String gameId, BuildIdentity currentIdentity)
             throws IOException {
+        checkCancelled();
         List<InspectedMovie> entries = new ArrayList<>();
         for (Path path : recordingPaths(root, gameId)) {
+            checkCancelled();
             entries.add(inspectMovie(path, currentIdentity));
         }
+        checkCancelled();
         return List.copyOf(entries);
+    }
+
+    private static void checkCancelled() {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new CancellationException("Recording scan interrupted");
+        }
     }
 
     public static InspectedMovie inspectMovie(Path path, BuildIdentity currentIdentity) {
