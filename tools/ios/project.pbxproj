@@ -47,6 +47,7 @@
             isa = XCBuildConfiguration;
             buildSettings = {
                 ARCHS = arm64;
+                ALWAYS_SEARCH_USER_PATHS = NO;
                 SDKROOT = iphoneos;
                 IPHONEOS_DEPLOYMENT_TARGET = 15.0;
                 SWIFT_VERSION = 5.0;
@@ -87,7 +88,8 @@
                 MOBILE_LIBS = "ios-arm64";
                 "MOBILE_LIBS[sdk=iphonesimulator*]" = "ios-arm64-simulator";
                 HEADER_SEARCH_PATHS = ("$(PROJECT_DIR)");
-                JDK_LIB = "$(PROJECT_DIR)/$(MOBILE_LIBS)/lib";
+                /* JdkMobileFeature writes the archives directly into each target directory. */
+                JDK_LIB = "$(PROJECT_DIR)/$(MOBILE_LIBS)";
                 OTHER_LDFLAGS = (
                     "$(PROJECT_DIR)/libengineprobe.o",
                     "$(JDK_LIB)/libdarwin.a",

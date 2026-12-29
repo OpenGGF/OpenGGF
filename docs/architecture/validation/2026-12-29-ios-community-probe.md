@@ -23,7 +23,7 @@ all three match the JVM and the isolate shuts down cleanly.
 | --- | --- |
 | Linux x86-64, engine sources at `36b96b7dd6` | Community 25.4.4.1.1+1.1 built the host shared library. C and the JVM returned `682745126`, `3401743403`, `682745126`. A separate build using `-H:+ExitAfterRelocatableImageWrite` and a static link passed the same checks. Increasing the first expected value by one made the C caller exit 2. |
 | Linux → iOS | The mobile feature accepted the Community version and extracted the Darwin cache. Native Image stopped at the missing Darwin `HostLocaleProviderAdapterImpl` substitution. Use the macOS JDK on Apple Silicon. |
-| Apple Silicon | The [PR check](../../../.github/workflows/ios-probe.yml) is set up to link an unsigned iPhone app and a Simulator app against separate ARM64 archives. A run only counts when the fresh simulator reports the result after launch. |
+| Apple Silicon | [The first Mac run](https://github.com/OpenGGF/OpenGGF/actions/runs/52591197325/job/162732882227) at `c1f15b78d9` built the iOS ARM64 object with Community in 22.6 seconds. Xcode 16.4 then failed to find the 11 device libraries. The [PR check](../../../.github/workflows/ios-probe.yml) requires both links and a result from a fresh simulator. |
 | iPhone | Requires a signed run on a physical device. A successful simulator run leaves this open. |
 
 The [mobile example](https://github.com/HebiRobotics/staticfx/tree/main/jfx-static-examples/example-jfx-library#ios)
@@ -31,6 +31,12 @@ reports isolate creation failures on hardware at the default address reservation
 We start with its 2 GiB virtual address reservation. That value tells us nothing
 about the working set a phone will tolerate. The project links the AOT object
 and mobile archives into the executable. It contains no standalone dylib.
+
+The JAR stores its archives under `<target>/lib/`. When generating a
+relocatable object, HEBI's `JdkMobileFeature.beforeImageWrite` extracts them
+directly into `jdk-mobile-libs/<target>/`. The original project kept the
+extra `lib/` in the linker paths. Check both Xcode targets against the
+extracted files when changing the mobile library pin.
 
 ## Try it
 
