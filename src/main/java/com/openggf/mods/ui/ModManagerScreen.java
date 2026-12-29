@@ -225,7 +225,11 @@ public final class ModManagerScreen {
         descriptorsInScanOrder = List.copyOf(scannedDescriptors);
         invalidEntries = List.copyOf(invalid);
         repositoryFailures = List.copyOf(failures);
-        normalizeDependencyOrder();
+        // A save can adopt another window's additions and removals. Calculate and apply
+        // the order against one draft, under the same monitor as the editor's save().
+        synchronized (editor) {
+            normalizeDependencyOrder();
+        }
         rebuildRows(null);
         actionFocus = rows.isEmpty();
     }
@@ -2304,7 +2308,6 @@ public final class ModManagerScreen {
         if (!editor.editable()) return;
         List<ModState.Entry> current = editor.pendingState().entries();
         List<String> currentIds = current.stream().map(ModState.Entry::id).toList();
-        Set<String> currentSet = Set.copyOf(currentIds);
         Map<String, Integer> originalIndex = new HashMap<>();
         Map<String, Integer> indegree = new HashMap<>();
         Map<String, List<String>> dependents = new HashMap<>();
@@ -2317,7 +2320,7 @@ public final class ModManagerScreen {
                     ? descriptorsById.get(id) : null;
             if (descriptor == null) continue;
             for (ModDependency dependency : descriptor.manifest().dependencies()) {
-                if (!currentSet.contains(dependency.id())) continue;
+                if (!originalIndex.containsKey(dependency.id())) continue;
                 indegree.put(id, indegree.get(id) + 1);
                 dependents.computeIfAbsent(dependency.id(), ignored -> new ArrayList<>()).add(id);
             }
@@ -2336,12 +2339,6 @@ public final class ModManagerScreen {
             }
         }
         for (String id : currentIds) if (emitted.add(id)) ordered.add(id); // blocked cycles stay stable
-        for (int target = 0; target < ordered.size(); target++) {
-            String id = ordered.get(target);
-            if (descriptorsById.containsKey(id)
-                    && indexOf(editor.pendingState().entries(), id) != target) {
-                editor.move(id, target);
-            }
-        }
+        editor.applyDependencyOrder(ordered, descriptorsById.keySet());
     }
 }

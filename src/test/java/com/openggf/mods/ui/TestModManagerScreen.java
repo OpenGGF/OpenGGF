@@ -1180,19 +1180,52 @@ class TestModManagerScreen {
     @Test
     void topologyRepairRetainsUnknownPersistedIdsWithoutTryingToEditThem() {
         ModDescriptor core = descriptor("pack-core", "Core", List.of(), List.of());
-        ModDescriptor addon = descriptor("pack-addon", "Addon",
-                List.of(new ModDependency("pack-core", VersionRange.parse("*"))), List.of());
+        ModDescriptor addon = codeDescriptor("pack-addon", "Addon", "b".repeat(64),
+                List.of(new ModDependency("pack-core", VersionRange.parse("*"))));
         ModState startup = new ModState(ModState.CURRENT_FORMAT_VERSION, List.of(
-                new ModState.Entry("pack-addon", false, 0),
+                new ModState.Entry("pack-addon", true, 0, true, addon.sha256()),
                 new ModState.Entry("temporarily-missing", true, 1),
                 new ModState.Entry("pack-core", false, 2)));
+        var catalog = catalog(List.of(addon, core));
+        var editor = new PendingModStateEditor(startup, catalog.scanned(), new ModStateStore(temp));
+        editor.enable("pack-core");
 
-        ModManagerScreen screen = screen(catalog(List.of(addon, core)), startup,
-                new ModRuntimeFindingStore(), null, temp.resolve("mods"));
+        new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), null);
 
-        List<String> ids = pendingIds(screen);
-        assertTrue(ids.contains("temporarily-missing"));
-        assertTrue(ids.indexOf("pack-core") < ids.indexOf("pack-addon"));
+        // The sort puts the missing id first. Only core and addon can move, in that order.
+        assertEquals(List.of(new ModState.Entry("pack-core", true, 0),
+                new ModState.Entry("temporarily-missing", true, 1),
+                new ModState.Entry("pack-addon", true, 2, true, addon.sha256())), editor.pendingState().entries());
+        assertEquals(startup, editor.startupState());
+        assertTrue(editor.dirty());
+        assertTrue(editor.restartRequired());
+        editor.discardDraft();
+        assertEquals(startup, editor.pendingState());
+        assertFalse(editor.dirty());
+        assertFalse(editor.restartRequired());
+    }
+
+    @Test
+    void openingOrdersDuplicateIdsOnceAndKeepsBlockedCyclesStable() {
+        var needsA = List.of(new ModDependency("cycle-a", VersionRange.parse("*")));
+        var catalog = catalog(List.of(
+                descriptor("cycle-a", "A", List.of(new ModDependency("cycle-b", VersionRange.parse("*"))), List.of()),
+                descriptor("addon", "Addon", List.of(new ModDependency("core", VersionRange.parse("*"))), List.of()),
+                descriptor("duplicate", "First", needsA, List.of()),
+                descriptorAt("duplicate", "Second", temp.resolve("copy.jar"), List.of(), List.of()),
+                descriptor("cycle-b", "B", needsA, List.of()),
+                descriptor("core", "Core", List.of(), List.of())));
+        var editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(), new ModStateStore(temp));
+        var findings = new ModRuntimeFindingStore();
+        var fixed = PendingModStateEditor.readOnly(editor.startupState(), catalog.scanned());
+        new ModManagerScreen(catalog, fixed, findings, null);
+        assertSame(fixed.startupState(), fixed.pendingState());
+
+        var screen = new ModManagerScreen(catalog, editor, findings, null);
+        assertEquals(List.of("duplicate", "core", "addon", "cycle-a", "cycle-b"), pendingIds(screen));
+        ModState repaired = editor.pendingState();
+        new ModManagerScreen(catalog, editor, findings, null);
+        assertSame(repaired, editor.pendingState(), "an ordered draft stays untouched on reopen");
     }
 
     @Test
