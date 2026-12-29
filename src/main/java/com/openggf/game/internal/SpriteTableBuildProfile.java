@@ -1,6 +1,9 @@
 package com.openggf.game.internal;
 
 import com.openggf.game.GameModule;
+import com.openggf.game.patch.DelegatingGameModule;
+
+import java.lang.reflect.Proxy;
 
 /** Native sprite-table producer order; independent of game names and presentation width. */
 public interface SpriteTableBuildProfile {
@@ -9,7 +12,19 @@ public interface SpriteTableBuildProfile {
         if (module == null) return null;
         var service = module.getGameService(SpriteTableBuildProfile.class);
         if (service != null) return service;
-        // Decorators and engine-owned projections may only expose the GameModule surface.
+        // A scattered ring asks for priority several times per picture. For one patch
+        // over a native module, the final base() already gives us the lineage root.
+        // Avoid building a caller stack and a visited set for every one of those reads.
+        if (module instanceof DelegatingGameModule patch) {
+            var base = patch.base();
+            if (base instanceof SpriteTableBuildProfile profile
+                    && !(base instanceof DelegatingGameModule)
+                    && !Proxy.isProxyClass(base.getClass())
+                    && base.getClass().getClassLoader() == GameModule.class.getClassLoader()) {
+                return profile;
+            }
+        }
+        // Leave nested patches, projections and foreign implementations to the full resolver.
         return NativeGameModuleLineage.root(module) instanceof SpriteTableBuildProfile profile ? profile : null;
     }
 
