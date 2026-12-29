@@ -41,6 +41,9 @@ under the matching area heading; see the
 
 - **Sonic CD** spends less time drawing groups of rings on Android. Rings
   in a group share access to their renderer while the manager stays the same.
+- On **Android**, Sonic CD now sends level art to the graphics chip in batches.
+  Sonic 2 does the same for competition, special stage results and Hill Top's
+  scrolling scenery. This cuts hundreds of small uploads when a level starts.
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound. This now includes **Sonic CD** disc music
   and sound effects. Videos still play their sound on the game thread.

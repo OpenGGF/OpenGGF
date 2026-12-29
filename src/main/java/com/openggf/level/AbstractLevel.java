@@ -1,6 +1,7 @@
 package com.openggf.level;
 
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.game.GameServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingSpawn;
@@ -96,11 +97,16 @@ public abstract class AbstractLevel implements Level {
         }
         patterns = Arrays.copyOf(patterns, minCount);
         GraphicsManager graphicsMan = GameServices.graphics();
-        for (int i = patternCount; i < minCount; i++) {
-            patterns[i] = new Pattern();
-            if (graphicsMan.isGlInitialized()) {
-                graphicsMan.cachePatternTexture(patterns[i], i);
+        boolean batch = PatternAtlasInternalAccess.beginEmbeddedBatch(graphicsMan);
+        try {
+            for (int i = patternCount; i < minCount; i++) {
+                patterns[i] = new Pattern();
+                if (graphicsMan.isGlInitialized()) {
+                    graphicsMan.cachePatternTexture(patterns[i], i);
+                }
             }
+        } finally {
+            if (batch) graphicsMan.endPatternAtlasBatch();
         }
         patternCount = minCount;
     }

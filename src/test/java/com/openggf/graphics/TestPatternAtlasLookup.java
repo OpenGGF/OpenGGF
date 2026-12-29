@@ -1,9 +1,9 @@
 package com.openggf.graphics;
 
-import com.openggf.game.menu.MenuPatternArt;
 import com.openggf.graphics.PatternAtlas.Entry;
 import com.openggf.graphics.PatternAtlas.SparsePatternMap;
 import com.openggf.level.Pattern;
+import com.openggf.level.render.PatternArt;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -19,16 +19,22 @@ import static org.junit.jupiter.api.Assertions.*;
 public class TestPatternAtlasLookup {
 
     @Test
-    void menuUploadsKeepHolesAndBoundedTransfersInTheirOriginalSlots() {
+    void artUploadsKeepHolesAndBoundedTransfersInTheirOriginalSlots() {
         var graphics = new GraphicsManager();
         graphics.setHeadlessMode(true);
         Pattern[] art = {new Pattern(), null, new Pattern()};
-        assertEquals(2, MenuPatternArt.cacheSparsePatterns(graphics, art, 10));
+        assertEquals(2, PatternArt.cacheSparsePatterns(graphics, art, 10));
         assertNotNull(graphics.getPatternAtlasEntry(10));
         assertNull(graphics.getPatternAtlasEntry(11));
         assertNotNull(graphics.getPatternAtlasEntry(12));
 
-        MenuPatternArt.cachePatternRange(graphics, art, 20, 2);
+        // The last digit window can stop partway through the source array.
+        assertEquals(1, PatternArt.cacheSparsePatterns(graphics, art, 30, 1, 8));
+        assertNull(graphics.getPatternAtlasEntry(30));
+        assertNull(graphics.getPatternAtlasEntry(31));
+        assertNotNull(graphics.getPatternAtlasEntry(32));
+
+        PatternArt.cachePatternRange(graphics, art, 20, 2);
         assertNotNull(graphics.getPatternAtlasEntry(20));
         assertNotNull(graphics.getPatternAtlasEntry(21));
         assertNull(graphics.getPatternAtlasEntry(22));
