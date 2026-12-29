@@ -34,6 +34,8 @@ class TestSszTeamArrival {
                 assertEquals(0x7F00, follower.getCentreX());
                 for (int i = 0; i < 12; i++) game.step(null);
                 assertEquals(game.player().getCentreX(), follower.getCentreX());
+                assertFalse(follower.isHidden(), "the roll out of the beam is drawn, not only the landing");
+                assertTrue(follower.getRolling());
             }
             for (int i = 0; i < 64; i++) game.step(null);
             for (var follower : team) {

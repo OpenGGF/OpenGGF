@@ -374,6 +374,11 @@ public final class TimeAttackMenuState {
         if (request == null) {
             return;
         }
+        // Only Solo races imported ghosts. Rooms build their own launch when the round starts.
+        if (mode() != Mode.SOLO) {
+            launchRequest = request;
+            return;
+        }
         List<Path> extraGhosts;
         try {
             extraGhosts = ghostStore.listImports(currentGameId()).stream()

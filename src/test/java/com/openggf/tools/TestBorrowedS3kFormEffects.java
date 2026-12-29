@@ -40,6 +40,46 @@ class TestBorrowedS3kFormEffects {
         checkFlock(RomTestUtils.ensureSonic2RomAvailable(), Sonic2ObjectIds.BUZZER);
     }
 
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void earlierTailsSheetKeepsItsGreysAndTheFlickiesUseTheirOwnColours() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "tails", "", "custom", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            var config = GameServices.configuration();
+            config.setSessionOverride(SonicConfiguration.SONIC_3K_ROM, donorRom().getAbsolutePath());
+            config.setSessionOverride(SonicConfiguration.CROSS_GAME_DONATIONS, "s2+moves=s3k");
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            var body = GameServices.level().getCurrentLevel().getPalette(0);
+            var normal = body.deepCopy();
+            transform(session);
+            for (int i = 0; i < 40 && body.dataEquals(normal); i++) session.step(null);
+            assertNotEquals(normal.blue(14), body.blue(14), "orange fur brightens");
+            var unchanged = body.deepCopy();
+            for (int slot : new int[] {14, 15, 11}) unchanged.setColor(slot, normal.getColor(slot));
+            assertTrue(unchanged.dataEquals(normal), "only the fur shades change");
+
+            var registry = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            var snapshot = registry.capture();
+            advance(session, 2);
+            var with = session.render().pixels();
+            registry.restore(snapshot);
+            flock(GameServices.level().getObjectManager()).setVisible(false);
+            advance(session, 2);
+            var without = session.render().pixels();
+            var colours = new java.util.HashSet<Integer>();
+            for (int i = 0; i < with.length; i++) {
+                if (with[i] != without[i]) colours.add(with[i] & 0xFFFFFF);
+            }
+            assertTrue(colours.contains(0xFFFFFF), "white faces");
+            assertFalse(colours.contains(0), "Sonic 2's black must not replace white");
+            assertTrue(colours.stream().anyMatch(rgb -> (rgb >> 16) == (rgb >> 8 & 255)
+                    && (rgb >> 16) > (rgb & 255)), "yellow feathers");
+            session.player().getSuperStateController().debugDeactivate();
+            advance(session, 40);
+            assertTrue(normal.dataEquals(body));
+        }
+    }
+
     private static File donorRom() {
         var donor = RomTestUtils.ensureSonic3kRomAvailable();
         assumeTrue(donor != null, "S3K donor ROM required");
