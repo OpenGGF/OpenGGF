@@ -14,6 +14,7 @@ under the matching area heading; see the
 - **Death Egg Robot:** both forearms and the shoulder fall away with the other parts when you beat it, and all
   eight follow the original's paths. Thank you MILES!
 - **Hyper Sonic's stars** are white, not black and red, with Sonic 1 or Sonic 2 sprites. Thank you MILES!
+- **Marble Zone:** the sky moves in five layers again instead of as one flat sheet. Thank you Wafi!
 
 ## Mods
 

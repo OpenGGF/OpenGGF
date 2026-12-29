@@ -15,7 +15,7 @@ import static com.openggf.level.scroll.M68KMath.*;
  *
  * REV01 MZ uses four horizontal parallax bands selected by BG Y:
  * <ul>
- *   <li>Cloud blend strip (5 entries): interpolates from 1/2x toward 1/4x</li>
+ *   <li>Cloud blend strip (5 entries): steps from 1/2x down to 1/5x</li>
  *   <li>Mountains (2 entries): BG3 at 1/4x (scrshiftx * 64)</li>
  *   <li>Bushes/buildings (9 entries): BG2 at 1/2x (scrshiftx * 128)</li>
  *   <li>Dungeon interior (16 entries): BG1 at 3/4x (scrshiftx * 192)</li>
@@ -116,9 +116,10 @@ public class SwScrlMz extends AbstractZoneScrollHandler implements Sonic1Checkpo
         int d2 = negWord(cameraX);
         int idx = 0;
 
-        // Cloud blend (5 entries): starts at 1/2x and steps toward 1/4x.
+        // Cloud blend (5 entries): 1/2x at the top down to 1/5x above the mountains.
+        // asl.l #3 / divs.w #5 (Deform_MZ, _inc/DeformLayers (REV01).asm).
         int stepSource = asrWord(d2, 2) - d2;
-        short step = (short) (stepSource / 5);
+        short step = (short) ((stepSource << 3) / 5);
         long increment16 = (long) step << 12;
         long current = (long) asrWord(d2, 1) << 16;
         for (int i = 0; i < CLOUD_ENTRY_COUNT; i++) {
