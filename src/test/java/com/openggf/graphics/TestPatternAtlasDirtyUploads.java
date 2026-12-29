@@ -215,6 +215,41 @@ public class TestPatternAtlasDirtyUploads {
     }
 
     @Test
+    void refreshingAWholeSheetBoundsTheRectangleByChangedPixels() {
+        int count = PatternAtlas.DIRTY_SLOT_TRACK_LIMIT + 1;
+        Fixture f = newFixture(256, count);
+        var atlas = f.atlas();
+        atlas.init();
+        var pattern = new Pattern();
+        atlas.beginBatch();
+        for (int i = 0; i < count; i++) atlas.cachePattern(pattern, i);
+        atlas.endBatch();
+        assertTrue(f.sink().bytesUploaded >= count * TILE_BYTES, "first writes must initialise blank slots");
+
+        f.sink().reset();
+        atlas.beginBatch();
+        for (int i = 0; i < count; i++) atlas.updatePattern(pattern, i);
+        atlas.endBatch();
+        assertEquals(0, f.sink().begins, "identical sheets need no upload");
+
+        atlas.beginBatch();
+        for (int i = 0; i < count; i++) {
+            pattern.setPixel(7, 7, (byte) (i == count - 1 ? 0x10 : 0));
+            atlas.updatePattern(pattern, i);
+        }
+        atlas.endBatch();
+        assertEquals(TILE_BYTES, f.sink().bytesUploaded);
+        assertEquals(0x10, f.sink().uploads.getFirst().pixels()[63], "a high nibble is a real change");
+
+        f.sink().reset();
+        atlas.beginBatch();
+        atlas.markPageFullyDirty(0);
+        atlas.updatePattern(new Pattern(), 0);
+        atlas.endBatch();
+        assertEquals(256 * 256, f.sink().bytesUploaded, "equal art cannot cancel a texture rebuild");
+    }
+
+    @Test
     public void overflowFallsBackToDirtyBoundingRect() {
         // 256x256 page = 32x32 tiles, 1024 slots. LIMIT+1 distinct dirty slots
         // overflows the exact tracker -> single bounding-rect upload.
