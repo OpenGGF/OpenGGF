@@ -4,6 +4,10 @@ Unreleased. Changes on `develop` since [0.8.20261229](CHANGELOG.0.8.md). Add ent
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
+## Setup
+
+- **The desktop file picker** lists large folders faster when you're looking for a game.
+
 ## Gameplay and presentation
 
 - **Casino Night boss:** Eggman's claws open for the wide zap and close for the small spark when he drops at you,

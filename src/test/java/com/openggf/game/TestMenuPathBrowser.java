@@ -83,6 +83,57 @@ class TestMenuPathBrowser {
     }
 
     @Test
+    void onlyTheFilePickerPrioritisesRomSuffixesWithinBothGroups() throws Exception {
+        Path root = Files.createDirectory(directory.resolve("mixed"));
+        Files.createDirectory(root.resolve("alpha"));
+        Files.createDirectory(root.resolve("z.MD"));
+        Files.createFile(root.resolve("a.txt"));
+        Files.createFile(root.resolve("z.SmD"));
+        List<String> names = List.of("alpha", "z.MD", "a.txt", "z.SmD");
+
+        assertEquals(List.of("z.MD", "alpha", "z.SmD", "a.txt"),
+                visibleEntries(new MenuPathBrowser(root.toString(), true, "LOCATE", "Choose a file"), names));
+        assertEquals(names, visibleEntries(new MenuPathBrowser(root.toString()), names));
+        assertEquals(List.of("alpha", "z.MD"),
+                visibleEntries(MenuPathBrowser.folder(root.toString(), "FOLDER", "Choose a folder"), names));
+    }
+
+    @Test
+    void namesThatDifferOnlyInCaseKeepDirectoryOrder() throws Exception {
+        Path root = Files.createDirectory(directory.resolve("ties"));
+        for (String name : List.of("twin.gen", "Twin.GEN", "TWIN.gen", "tWiN.Gen")) {
+            Files.writeString(root.resolve(name), "");
+        }
+        // Case-insensitive filesystems may expose a single name for all four writes.
+        List<String> names;
+        try (var paths = Files.list(root)) {
+            names = paths.map(path -> path.getFileName().toString()).toList();
+        }
+        assertEquals(names, visibleEntries(new MenuPathBrowser(root.toString(), true, "LOCATE", "Choose a file"), names));
+    }
+
+    @Test
+    void unicodeNameOrderAndSuffixRecognitionKeepTheirDistinctCaseRules() throws Exception {
+        Path root = Files.createDirectory(directory.resolve("unicode"));
+        Files.createFile(root.resolve("a.B\u0130N")); // Dotted I lowercases to i plus a combining dot.
+        Files.createFile(root.resolve("J.bin"));
+        Path first = Files.createFile(root.resolve("\u0131mage.GEN")); // Dotless i sorts with I, before J.
+        var browser = new MenuPathBrowser(root.toString(), true, "LOCATE", "Choose a file");
+        InputHandler input = input();
+        awaitLoad(browser, input);
+        browser.pointer(30, 91, true, true, false, 0);
+        input.refreshLogicalSnapshot(); browser.update(input);
+        assertEquals(first.toString(), browser.selected());
+    }
+
+    private List<String> visibleEntries(MenuPathBrowser browser, List<String> names) {
+        awaitLoad(browser, input());
+        List<String> visible = render(browser, 320).stream().map(Drawn::text).filter(names::contains).toList();
+        browser.cancel();
+        return visible;
+    }
+
+    @Test
     void shortcutsAreAvailableByKeyboardDirectionsAndPointer() {
         var browser = new MenuPathBrowser(directory.toString(), true, "LOCATE", "Choose a file");
         InputHandler input = input();
