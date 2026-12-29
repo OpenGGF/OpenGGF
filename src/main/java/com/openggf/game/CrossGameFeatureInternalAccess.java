@@ -76,6 +76,12 @@ public final class CrossGameFeatureInternalAccess {
         return moves == null ? null : moves.effectArt();
     }
 
+    /** The colours that go with {@link #effectArtFor}, separate from a borrowed body's own. */
+    public static com.openggf.graphics.RenderContext effectPaletteFor(AbstractPlayableSprite player) {
+        var moves = movesFor(player);
+        return moves == null ? null : moves.getDonorRenderContext();
+    }
+
     public static CrossGameFeatureProvider chargeFor(CrossGameFeatureProvider root, AbstractPlayableSprite player) {
         if (root == null || !CrossGameFeatureProvider.isActive()) return null;
         return root.team() == null ? root : root.team().charge(player);
@@ -105,6 +111,11 @@ public final class CrossGameFeatureInternalAccess {
         } catch (java.io.IOException failure) {
             throw new java.io.UncheckedIOException(failure);
         }
+    }
+
+    public static CharacterPresentation.SignFrame borrowedSignBoard(AbstractPlayableSprite player) {
+        if (!donatedArt(player) || !player.characterKey().isBuiltin()) return null;
+        return player.currentCrossGameFeatures().signBoard(player.characterKey());
     }
 
     /** The life bank matching a borrowed player's palette, or null for host art or a donor without an icon. */

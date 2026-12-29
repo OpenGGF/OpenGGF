@@ -4,7 +4,6 @@ import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
 import com.openggf.data.RomByteReader;
 import com.openggf.game.internal.HudSatLayout;
-import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.HudStaticArt;
 import com.openggf.level.objects.HudStaticArtFactory;
@@ -80,17 +79,6 @@ public final class Sonic1HudStaticArtFactory {
         return new HudSatLayout(S1SpriteDataLoader.loadMappingFrames(reader, resolve(reader, HUD_SAT_MAPPING_ADDR), 4));
     }
 
-    static Palette createKnucklesLivesPalette(Palette basePalette) {
-        if (basePalette == null) {
-            return null;
-        }
-        Palette override = basePalette.deepCopy();
-        setColor(override, 12, 255, 73, 109);
-        setColor(override, 13, 219, 0, 36);
-        setColor(override, 14, 109, 0, 36);
-        return override;
-    }
-
     static void copyPatternPair(Pattern[] dest, int destIndex, Pattern[] src, int srcIndex) {
         if (src == null || srcIndex < 0 || srcIndex + 1 >= src.length) {
             return;
@@ -106,12 +94,5 @@ public final class Sonic1HudStaticArtFactory {
         }
         dest[destIndex].copyFrom(src[srcIndex]);
         dest[destIndex + 1].copyFrom(src[srcIndex + 1]);
-    }
-
-    private static void setColor(Palette palette, int index, int r, int g, int b) {
-        Palette.Color color = palette.getColor(index);
-        color.r = (byte) r;
-        color.g = (byte) g;
-        color.b = (byte) b;
     }
 }

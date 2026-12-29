@@ -984,6 +984,26 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
 
         @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
                 throws java.io.IOException { return Sonic2CharacterFont.title(rom); }
+        @Override
+        public com.openggf.game.CharacterPresentation.SignFrame signBoard(RomByteReader reader, String character)
+                throws java.io.IOException {
+            if (!"tails".equals(character)) return null;
+            // Obj0D_MapUnc_195BE frame 1: column $3A, 4x4 centre $3E, then $3A mirrored.
+            try (var channel = com.openggf.data.RomChannel.at(reader, Sonic2Constants.ART_NEM_SIGNPOST_ADDR)) {
+                var tiles = com.openggf.util.PatternDecompressor.fromBytes(
+                        com.openggf.data.compression.NemesisReader.decompress(channel));
+                var left = com.openggf.game.presentation.CharacterNameComposer.extract(tiles, 0x3A, 5, 4, 0, 0, 40, 32);
+                byte[] source = left.pixels();
+                byte[] board = new byte[48 * 32];
+                for (int y = 0; y < 32; y++) {
+                    System.arraycopy(source, y * 40, board, y * 48, 40);
+                    for (int x = 0; x < 8; x++) board[y * 48 + 47 - x] = source[y * 40 + x];
+                }
+                return new com.openggf.game.CharacterPresentation.SignFrame(
+                        new com.openggf.game.CharacterPresentation.Image(48, 32, board), null);
+            }
+        }
+
         @Override public int lifeArtAddress(RomByteReader reader, String character) {
             return "tails".equals(character) ? Sonic2TailsName.from(GameServices.configuration()).lifeArt
                     : Sonic2Constants.ART_NEM_SONIC_LIFE_ADDR;

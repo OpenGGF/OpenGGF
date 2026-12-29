@@ -14,6 +14,21 @@ import java.util.*;
 /** Character-owned sign pixels; native consumers own pose selection, motion and timing. */
 public final class CharacterSignRenderer {
 
+    private final boolean borrowFace;
+
+    public CharacterSignRenderer() {
+        this(false);
+    }
+
+    private CharacterSignRenderer(boolean borrowFace) {
+        this.borrowFace = borrowFace;
+    }
+
+    /** Hosts with only a Sonic face may borrow the controlled player's board. */
+    public static CharacterSignRenderer withBorrowedFace() {
+        return new CharacterSignRenderer(true);
+    }
+
     /** Cartridge sign boards: 32 pixels tall at y=-16, with the pole below. */
     public static final int CARTRIDGE_BOARD_Y = -16;
 
@@ -40,7 +55,11 @@ public final class CharacterSignRenderer {
                 pose = art.endSignFace() == null ? null : new SignFrame(art.endSignFace(), null);
             }
         }
-        if (pose==null) return false;
+        if (pose == null && borrowFace && frame == faceFrame
+                && playerRenderer != null && playerRenderer.getRenderContext() != null) {
+            pose = CrossGameFeatureInternalAccess.borrowedSignBoard(player);
+        }
+        if (pose == null) return false;
         var graphics=services.graphicsManager();
         var context = playerRenderer == null ? null : playerRenderer.getRenderContext();
         int palette=context==null ? 0 : context.getPaletteLineBase();

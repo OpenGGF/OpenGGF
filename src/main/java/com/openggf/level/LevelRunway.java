@@ -488,6 +488,11 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
                 NativePositionOps.rebaseWorldX(player, -delta);
             }
         }
+        for (var object : manager.objectManager.getActiveObjects()) {
+            if (object instanceof com.openggf.game.internal.HostedEncounterEntry.CarriedEffect effect) {
+                effect.rebaseWorldX(-delta);
+            }
+        }
         camera.setXAfterRenderCopy((short) (camera.getX() - delta));
         camera.setXCopy((short) (camera.getXCopy() - delta));
         state = new State(strip, state.distance() + delta, state.retaining(), -1);

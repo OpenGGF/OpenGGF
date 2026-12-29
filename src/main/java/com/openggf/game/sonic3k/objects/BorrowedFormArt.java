@@ -36,6 +36,18 @@ final class BorrowedFormArt {
         return renderer;
     }
 
+    /**
+     * The Hyper stars use colours 1, 12 and 13, which no form cycle writes. An earlier game's body
+     * keeps black and reds there, so its stars take the move source's line instead.
+     */
+    static int starPalette(AbstractPlayableSprite owner) {
+        if (!GameId.S3K.code().equals(owner.currentCrossGameFeatures().getDonorGameId())) {
+            var effects = CrossGameFeatureInternalAccess.effectPaletteFor(owner);
+            if (effects != null) return effects.getEffectivePaletteLine(0);
+        }
+        return palette(owner);
+    }
+
     static int palette(AbstractPlayableSprite owner) {
         var body = owner.getSpriteRenderer();
         var context = body == null ? null : body.getRenderContext();

@@ -4,6 +4,10 @@ import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.Mhz1CutsceneKnucklesInstance;
+import com.openggf.game.sonic3k.objects.Sonic3kStarPostBonusStarChild;
+import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
@@ -15,6 +19,7 @@ import static com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_FBZ;
 import static com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_GUMBALL;
 import static com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_HCZ;
 import static com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_MGZ;
+import static com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_MHZ;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_JUMP;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,6 +60,26 @@ class TestS3kBonusPostReturn {
         }
     }
 
+    @Test
+    void mushroomHillReturnSkipsKnucklesIntroWhenTheObjectLoadsAgain() throws Exception {
+        var settings = settings(0x1D60, 0x1A8, 320);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), ZONE_MHZ, 0, settings);
+            returnFromGumball(session, ZONE_MHZ, 0, 2);
+            // The first post is beyond the intro's placement window. Dispatch
+            // its native object against the restored checkpoint as on a revisit.
+            var level = GameServices.level();
+            var spawn = level.getCurrentLevel().getObjects().stream()
+                    .filter(o -> o.objectId() == Sonic3kObjectIds.MHZ1_CUTSCENE_KNUCKLES).findFirst().orElseThrow();
+            var services = level.getObjectManager().getObjectServices();
+            var intro = ObjectConstructionContext.construct(services,
+                    () -> new Mhz1CutsceneKnucklesInstance(spawn));
+            intro.setServices(services);
+            intro.update(0, session.player());
+            assertTrue(intro.isDestroyed());
+        }
+    }
+
     private static Sonic3kLevelEventManager events() {
         return (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
     }
@@ -67,6 +92,8 @@ class TestS3kBonusPostReturn {
     private static void returnFromGumball(GameplayCaptureSession session, int zone, int act, int post) {
         for (int i = 0; i < 119; i++) session.step(null);
         if (zone == ZONE_MGZ) assertTrue(events().getMgzEvents().backgroundCollisionState().active());
+        var postState = GameServices.level().getCheckpointState();
+        int savedX = postState.getSavedX(), savedY = postState.getSavedY();
         var jump = new Bk2FrameInput(0, INPUT_JUMP, 1, false, "");
         boolean entered = false;
         for (int frame = 0; frame < 800; frame++) {
@@ -80,7 +107,14 @@ class TestS3kBonusPostReturn {
             if (entered && mode == GameMode.LEVEL && !GameServices.level().hasPendingFreshLevelTransitionBoundary()) {
                 assertEquals(zone, GameServices.level().getCurrentZone());
                 assertEquals(act, GameServices.level().getCurrentAct());
-                assertEquals(post, GameServices.level().getCheckpointState().getStarPostActivationMark());
+                var restored = GameServices.level().getCheckpointState();
+                assertEquals(post, restored.getStarPostActivationMark());
+                assertEquals(post, restored.getLastCheckpointIndex());
+                assertEquals(savedX, restored.getSavedX());
+                assertEquals(savedY, restored.getSavedY());
+                assertEquals(savedX, session.player().getCentreX());
+                assertTrue(GameServices.level().getObjectManager()
+                        .activeObjectsOfType(Sonic3kStarPostBonusStarChild.class).isEmpty());
                 return;
             }
         }

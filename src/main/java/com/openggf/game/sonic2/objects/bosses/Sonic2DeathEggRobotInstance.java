@@ -20,6 +20,7 @@ import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.NativeLevelExitInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
@@ -1463,7 +1464,9 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
     private void positionNonAnimatedChildren() {
         int flipSign = facingLeft ? -1 : 1;
 
-        if (shoulder != null) {
+        // ObjC7_Break (s2.asm:83917-83930) switches the shoulder to ObjC7_FallingPieces,
+        // which no longer follows the body. The head keeps loc_3E282.
+        if (shoulder != null && !shoulder.falling) {
             shoulder.setPosition(state.x + (SHOULDER_DX * flipSign), state.y + SHOULDER_DY);
         }
         if (head != null) {
@@ -1790,6 +1793,9 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
 
         void startFalling(int xVel, int yVel) {
             this.falling = true;
+            // Keep the group animation's subpixels. The shoulder only ever tracked whole pixels.
+            if ((int) (xFixed >> 16) != currentX) xFixed = (long) currentX << 16;
+            if ((int) (yFixed >> 16) != currentY) yFixed = (long) currentY << 16;
             this.xVel = xVel;
             this.yVel = yVel;
             this.fallTimer = 0x80;
@@ -1800,15 +1806,23 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
             if (!beginUpdate(vIntRunCount)) return;
             if (falling) {
-                fallTimer--;
-                if (fallTimer < 0) {
-                    setDestroyed(true);
-                    return;
-                }
-                currentX += (xVel >> 8);
-                currentY += (yVel >> 8);
-                yVel += GRAVITY;
+                updateFall();
+            } else {
+                updateDynamicSpawn();
             }
+        }
+
+        /** ObjC7_FallingPieces (s2.asm:83835-83839): $80 frames of ObjectMoveAndFall, then delete. */
+        final void updateFall() {
+            fallTimer--;
+            if (fallTimer < 0) {
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
+            xFixed += (long) xVel << 8;
+            yFixed += (long) yVel << 8;
+            yVel += GRAVITY;
+            syncFromFixed();
             updateDynamicSpawn();
         }
 
@@ -1896,7 +1910,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             if (!beginUpdate(vIntRunCount)) return;
 
             if (falling) {
-                super.update(vIntRunCount, player);
+                updateFall();
                 return;
             }
 

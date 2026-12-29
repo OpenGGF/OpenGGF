@@ -165,4 +165,69 @@ class TestBorrowedS3kFormEffects {
             assertTrue(flock(objects).isBoundTo(session.player()));
         }
     }
+
+    private static GameplayCaptureSession hyperSonic(String donations, Integer x, Integer y) throws Exception {
+        var sonic2 = RomTestUtils.ensureSonic2RomAvailable();
+        assumeTrue(sonic2 != null, "S2 donor ROM required");
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "custom", null, x, y);
+        var session = new GameplayCaptureSession(settings);
+        try {
+            var config = GameServices.configuration();
+            config.setSessionOverride(SonicConfiguration.SONIC_2_ROM, sonic2.getAbsolutePath());
+            config.setSessionOverride(SonicConfiguration.SONIC_3K_ROM, donorRom().getAbsolutePath());
+            config.setSessionOverride(SonicConfiguration.CROSS_GAME_DONATIONS, donations);
+            session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), 0, 0, settings);
+            transform(session);
+            assertTrue(session.player().getSuperStateController().isHyperFormActive());
+            return session;
+        } catch (Exception | Error failure) {
+            session.close();
+            throw failure;
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_1)
+    void hyperStarsStayWhiteOnAnEarlierSonicSheet() throws Exception {
+        try (var session = hyperSonic("s2+moves=s3k+charge=s2+shield=s2", null, null)) {
+            var stars = GameServices.level().getObjectManager().getActiveObjects().stream()
+                    .filter(HyperSonicStarsObjectInstance.class::isInstance).findFirst().orElseThrow();
+            var with = session.render().pixels();
+            for (int child = 0; child < 4; child++) {
+                // A star that is still waiting to start is not drawn.
+                var delay = HyperSonicStarsObjectInstance.class.getDeclaredField("delay" + child);
+                delay.setAccessible(true);
+                delay.setInt(stars, 1);
+            }
+            var without = session.render().pixels();
+            int drawn = 0;
+            for (int i = 0; i < with.length; i++) {
+                if (with[i] == without[i]) continue;
+                // Colours 1, 12 and 13 are $EEE, $ECC and $CAA.
+                assertTrue((with[i] >> 8 & 0xFF) > 0x90, "dark star pixel " + Integer.toHexString(with[i]));
+                drawn++;
+            }
+            assertTrue(drawn > 64, "stars drawn");
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_1)
+    void hyperSonicKeepsHisRingsOnSonic1Spikes() throws Exception {
+        try (var session = hyperSonic("s3k", 0xD10, 0x336)) {
+            var player = session.player();
+            int rings = player.getRingCount();
+            player.setCentreX((short) 0xD58);
+            player.setCentreY((short) 0x316);
+            player.setAir(true);
+            boolean stood = false;
+            for (int i = 0; i < 60; i++) {
+                session.step(null);
+                stood |= player.isOnObject();
+            }
+            assertTrue(stood, "landed on the spikes");
+            assertTrue(player.isSuperSonic());
+            assertTrue(player.getRingCount() >= rings - 2, "only the form's own drain");
+        }
+    }
 }

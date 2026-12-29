@@ -50,26 +50,26 @@ class TestOrdinaryCheckpointActivationRestore {
                 () -> assertFalse(f.state.isUsedForSpecialStage()));
     }
 
-    @Test void actualBonusCoordinatorRestoresSeparateHighWaterWithNativeZeroIndex() {
+    @Test void bonusReturnRestoresTheSavedPostWithoutActivatingItAgain() {
         var f = new Fixture();
         f.state.saveCheckpoint(INDEX, X, Y, false);
         var bonusLevel = mock(LevelManager.class);
         when(bonusLevel.getCheckpointState()).thenReturn(f.state);
         var bonus = new BonusStageTransitionCoordinator();
         var captured = bonus.captureEntry(bonusLevel, new Camera(), null, null, null, 0);
-        assertEquals(0, captured.savedState().savedLastStarPostHit());
+        assertEquals(INDEX, captured.savedState().savedLastStarPostHit());
         assertEquals(INDEX, captured.pendingStarPostActivationMark());
         bonus.prepareReturnLoad(bonusLevel, captured.savedState());
         bonus.restoreReturnState(bonusLevel, new Camera(), null, null, null,
                 captured.savedState(), captured.pendingStarPostActivationMark(), 0, null, null, null);
-        assertEquals(0, f.state.getLastCheckpointIndex());
+        assertEquals(INDEX, f.state.getLastCheckpointIndex());
         assertEquals(INDEX, f.state.getStarPostActivationMark());
         assertFalse(f.state.isUsedForSpecialStage());
         int savesBeforeUpdate = f.state.saves;
         f.touchFreshStockPost();
         assertEquals(savesBeforeUpdate, f.state.saves);
         assertTrue(f.sounds.isEmpty());
-        assertEquals(0, f.state.getLastCheckpointIndex(), "the post must not turn bonus return into ordinary checkpoint save");
+        assertEquals(INDEX, f.state.getLastCheckpointIndex());
     }
 
     private static final class Fixture {
