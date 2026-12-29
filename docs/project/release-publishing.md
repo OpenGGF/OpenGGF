@@ -1,7 +1,7 @@
 # Publishing a GitHub release
 
 **Pushing `master` automatically publishes a release** after the policy check,
-hosted tests, Windows and Linux builds and both universal JARs pass.
+hosted tests, Windows and Linux builds and the universal JAR pass.
 The release can proceed if the macOS build fails. Complete the
 [local ROM checks](#local-exact-candidate-rom-qualification) on the exact
 commit before pushing. The automatic job does not wait for those checks.
@@ -32,7 +32,7 @@ and takes 45 to 60 minutes, with a 90-minute limit. The full mod contract stays.
 If the macOS job fails or GitHub cancels it before a runner
 is available, the other packages can still ship. Check the release for
 `OpenGGF-macos.zip` before announcing it.
-Windows, Linux and both universal JARs remain required. The compiler settings
+Windows, Linux and the universal JAR remain required. The compiler settings
 leave the game's launch options unchanged. A manual dispatch on a candidate
 branch with `validate_roms=false` checks hosted packaging without publishing.
 Complete the required ROM and trace checks separately.
@@ -141,7 +141,7 @@ qualifying another candidate.
    ```
 
 5. Confirm the `release` job succeeded and the release exists at `v<version>`,
-   with Windows, Linux, and both universal-JAR downloads, plus macOS when its
+   with Windows, Linux, and the universal JAR, plus macOS when its
    tolerated leg built. A release carrying a published Mod API also attaches
    `OpenGGF-creator-kit.zip` with the matching engine, SDK, Javadoc and testkit.
 
@@ -285,31 +285,29 @@ executable (inside `Contents/MacOS` on macOS). The
 runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 
 Every release needs filled-in [marketplace settings](../../src/main/resources/META-INF/openggf/marketplace.properties),
-because players of most packages get our other mods from the marketplace. It also carries `OpenGGF-mods.zip`: every mod the
+because players get most of our mods from the marketplace. It also carries `OpenGGF-mods.zip`: every mod the
 marketplace offers, in one signed file for players without a connection. The workflow downloads it from the live
 marketplace, and `release_artifacts.py` stops a release without the settings or the file, with a mod missing from
 it, or with one which `mods.json` holds back. On every platform the workflow also runs the packaged game with
 `--check-marketplace`, which gets, runs and removes one mod from the live marketplace. If two tries fail, the
 Windows and Linux builds stop; on a Mac it is only a warning.
 
-The release workflow also builds `OpenGGF-universal-all-mods.jar` with
-`-Puniversal-jar,all-builtin-mods`, for one more release. The Marketplace and the
-local Android example build read their mods from the same profile, so it stays when
-that JAR goes. It lists Time Attack, Boss Rush and the top-level projects under `examples/`. Add new top-level mods to its project list. Time Attack
-and Boss Rush start enabled in both editions. The Mod Manager can enable the
-other mods. Each distribution must carry the shared first-party MIT text in
+The `all-builtin-mods` profile lists Time Attack, Boss Rush and the top-level projects
+under `examples/`. No release package uses it. The Marketplace and the local Android
+example build read their mods from it, so add new top-level mods to its project list.
+Time Attack and Boss Rush start enabled. The Mod Manager can enable MICA and TALON. Each distribution must carry the shared first-party MIT text in
 `LICENSES/OpenGGF-Mods-MIT.txt` (under `META-INF/openggf` in the JARs).
 
 Only list trusted source projects. Maven passes `bundled.python` to the first-party
 packager so each selected project's `generate_resources.py`, if present, runs on
 the copied files before overlays, validation and hashing. Starpost Valley compacts
 its catalogs there and Three Islands builds the High Tide music bank. To check
-these steps locally, run the all-mods profile above. The standard edition includes
+these steps locally, package with that profile. The release packages include
 neither project. Installing a mod or using `ggfmod package` never runs this script.
 
 The `universal-jar` job fails unless the jar contains the manifest and every listed jar
-with its pinned size and hash. It checks the catalog and startup defaults for both editions.
-It also runs each JAR on Java 8 in headless mode to check that the launcher reports
+with its pinned size and hash. It checks the catalog and startup defaults.
+It also runs the JAR on Java 8 in headless mode to check that the launcher reports
 the detected version, the required version and the Java 25 download link.
 The native packaging smoke check
 requires every manifest-listed jar and Community runtime notices on Windows,
@@ -378,7 +376,7 @@ the ZIP for the same version.
 
 Check the event, ref, SHA and dependency results. Publication requires a
 non-deletion push to `master` and successful `policy`, `test`, `build` (Windows
-and Linux) and `universal-jar` (both editions) jobs. The publish job waits for
+and Linux) and `universal-jar` jobs. The publish job waits for
 `build-macos` to end, but no result from it blocks publication. Cancelling the
 whole run or skipping a required job does. The publisher downloads
 the Mac ZIP only by the artifact ID from a successful Mac build. A skipped or

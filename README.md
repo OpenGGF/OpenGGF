@@ -7,7 +7,7 @@ Genesis games *Sonic the Hedgehog*, *Sonic the Hedgehog 2* and *Sonic 3 & Knuckl
 It is written in Java. You bring your own copies of the games, and OpenGGF does the rest.
 
 > [!NOTE]
-> [Download OpenGGF 0.8.20261228.1](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261228.1)
+> [Download OpenGGF 0.8.20261229](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261229)
 > or read the [release notes](docs/changelog/v0.8-release-summary.md).
 > [Game status](docs/guide/playing/game-status.md) lists what works and what doesn't yet.
 
@@ -124,8 +124,7 @@ lock-on dumps, and separate Sonic 3 and Sonic & Knuckles ROMs. See
 For the universal JAR, use Java 25. On macOS run
 `java -XstartOnFirstThread -jar OpenGGF-universal.jar`. On Windows or Linux
 run `java -jar OpenGGF-universal.jar`. Get more of our mods from **Mods → Discover**
-in the game. `OpenGGF-universal-all-mods.jar` has them all inside; this is the last
-release with it. Mod authors can download the
+in the game. Mod authors can download the
 [Creator Kit](docs/modding/getting-started.md) from the same release.
 
 ### Build from source
@@ -309,7 +308,8 @@ goal is finishing and testing the three original games. See the
 
 | Release | Status | Main themes |
 |---|---|---|
-| [0.8.20261228.1](docs/changelog/v0.8-release-summary.md) | Latest release | The [OpenGGF Marketplace](docs/modding/installing-mods.md): find, get and update our mods in the game under **Mods → Discover**, on Android too. Playable mods have their own cards on the games shelf. Slower Android devices run faster from the first minute. See the [0.8 changelog](CHANGELOG.0.8.md). |
+| [0.8.20261229](docs/changelog/v0.8-release-summary.md) | Latest release | Fixes from player reports in all four games. Mica can finish Sonic 1 acts on Android, bosses and rooms line up on wide screens, partners come through the Sky Sanctuary teleporter, and more Sonic 3 & Knuckles ROMs work with our mods. See the [0.8 changelog](CHANGELOG.0.8.md). |
+| [0.8.20261228.1](docs/changelog/v0.8-release-summary.md) | Released | The [OpenGGF Marketplace](docs/modding/installing-mods.md): find, get and update our mods in the game under **Mods → Discover**, on Android too. Playable mods have their own cards on the games shelf. Slower Android devices run faster from the first minute. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.8.20261228](docs/changelog/v0.8-release-summary.md) | Released | Fixes for crashes in Sonic 3 & Knuckles on the Windows, Linux and Mac downloads, in Boss Rush on Android, and with Super Tails in Sonic 1 and Sonic 2. Sonic 1 and Sonic 2 saves open the act you reached. Larger teams, borrowed characters, bosses and levels have fixes too. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.8.20261227.1](docs/changelog/v0.8-release-summary.md) | Released | Fixes for crashes in Sonic 3 & Knuckles Competition and when you leave two-player games. On Android, **Add your games** opens the file picker after a skipped setup, and a mod that fails while you play is switched off on every supported version. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.8.20261227](docs/changelog/v0.8-release-summary.md) | Released | Fixes for crashes in Sonic 2, Sonic CD, Slay the Robotnik and the level editor, and for saves and settings that could be lost. Less work per frame on Android, with a lighter setup choice and an optional performance report. Sonic CD draws its goal posts and robot generators in every zone. See the [0.8 changelog](CHANGELOG.0.8.md). |
