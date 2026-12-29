@@ -250,6 +250,28 @@ public class TestPatternAtlasDirtyUploads {
     }
 
     @Test
+    void wholeSheetRefreshLimitsSparseTransfersAndFallsBackOnTheFourthRow() {
+        Fixture f = newFixture(512, 1025);
+        var atlas = f.atlas();
+        atlas.init();
+        var pattern = new Pattern();
+        for (int pass = 0; pass < 3; pass++) {
+            f.sink().reset();
+            atlas.beginBatch();
+            for (int i = 0; i < f.entries().length; i++) {
+                boolean edited = i == 0 || i == 511 || i == 1024 || (pass == 2 && i == 256);
+                pattern.setPixel(0, 0, (byte) (edited ? pass : 0));
+                atlas.updatePattern(pattern, i);
+                writeExpected(f.expectedPage(), f.pageWidth(), f.entries()[i], pattern);
+            }
+            atlas.endBatch();
+            assertEquals(pass == 1 ? 3 : 1, f.sink().uploads.size());
+            assertEquals(pass == 1 ? 3 * TILE_BYTES : 512 * 136, f.sink().bytesUploaded);
+            assertFrameUploadsMatchExpected(f, 0);
+        }
+    }
+
+    @Test
     public void overflowFallsBackToDirtyBoundingRect() {
         // 256x256 page = 32x32 tiles, 1024 slots. LIMIT+1 distinct dirty slots
         // overflows the exact tracker -> single bounding-rect upload.
