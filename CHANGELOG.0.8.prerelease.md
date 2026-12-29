@@ -44,3 +44,8 @@ under the matching area heading; see the
 - With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
   takes less work. The engine was checking which game supplied the drawing rules several times per ring.
   Thank you Ralsei peluche!
+
+## Multiplayer
+
+- **Time Attack** no longer opens your imported ghost files when you browse, host or join a room.
+  Solo still picks up to seven matching ghosts to race alongside you.
