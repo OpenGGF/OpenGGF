@@ -37,6 +37,7 @@ public final class TraceRunBoundaryComparator {
             Integer resolvedReturnZone,
             Integer returnArmFrameX,
             Integer returnArmFrameY,
+            Integer returnLastStarPostHit,
             RecordedSuperEmeraldReward superEmeraldReward) {
         public ExpectedBoundary {
             Objects.requireNonNull(entry, "entry");
@@ -64,7 +65,8 @@ public final class TraceRunBoundaryComparator {
             }
             return new ExpectedBoundary(entry, exit, preEntry.segment(), destination.segment(),
                     destination.openingFrame(), resolvedReturnZone,
-                    destination.metadata().startX() & 0xFFFF, destination.metadata().startY() & 0xFFFF, reward);
+                    destination.metadata().startX() & 0xFFFF, destination.metadata().startY() & 0xFFFF,
+                    destination.metadata().lastStarPostHit(), reward);
         }
     }
 
@@ -108,9 +110,10 @@ public final class TraceRunBoundaryComparator {
         switch (mode) {
             case POSITIONAL_RESTORE -> comparePosition(fields, expected, actual);
             case CHECKPOINT_RESTORE -> {
-                if (expected.entry().lastStarPostHit() != null) {
-                    put(fields, PREFIX + "checkpoint",
-                            expected.entry().lastStarPostHit(),
+                // loc_2D4CA (sonic3k.asm:61959-61965) has already cleared the
+                // entry sample. Without a return sample, only this check is unavailable.
+                if (expected.returnLastStarPostHit() != null) {
+                    put(fields, PREFIX + "checkpoint", expected.returnLastStarPostHit() & 0x7F,
                             actual.checkpointIndex());
                 }
                 comparePosition(fields, expected, actual);

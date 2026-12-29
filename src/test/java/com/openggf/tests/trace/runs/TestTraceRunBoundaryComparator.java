@@ -70,12 +70,13 @@ class TestTraceRunBoundaryComparator {
 
     @Test
     void checkpointReturnRequiresCheckpointAndFrameZeroPosition() {
-        ExpectedBoundary expected = expected(
-                transition("starpost_bonus", 400, 220, 3, 12, null, 4),
-                stageExit(12, 4),
-                level(5, 1), level(5, 1), frame(404, 224), 5);
+        var entry = transition("starpost_bonus", 400, 220, 0, 12, null, 4);
+        var expected = new ExpectedBoundary(entry, stageExit(12, 4), level(5, 1), level(5, 1),
+                frame(404, 224), 5, ARM_X, ARM_Y, 0x83, null);
+        var restored = new ActualBoundary(404, 224, 3, 5, 0, 12, 4, true, ROW_ZERO_RUN);
+        assertFalse(TraceRunBoundaryComparator.compare(200, expected, restored).hasError());
         ActualBoundary actual = new ActualBoundary(
-                404, 224, 2, 5, 0, 99, 4, true, ROW_ZERO_RUN);
+                404, 224, 0, 5, 0, 99, 4, true, ROW_ZERO_RUN);
 
         FrameComparison comparison = TraceRunBoundaryComparator.compare(
                 200, expected, actual);
@@ -83,6 +84,17 @@ class TestTraceRunBoundaryComparator {
         assertTrue(comparison.hasErrorInField("run_boundary.checkpoint"));
         assertFalse(comparison.hasErrorInField("run_boundary.position.x"));
         assertFalse(comparison.hasErrorInField("run_boundary.position.y"));
+        assertTrue(comparison.hasErrorInField("run_boundary.rings"));
+    }
+
+    @Test
+    void absentReturnPostOmitsOnlyTheCheckpointComparison() {
+        var expected = expected(transition("starpost_bonus", 400, 220, 0, 12, null, 4),
+                stageExit(12, 4), level(5, 1), level(5, 1), frame(404, 224), 5);
+        var actual = new ActualBoundary(405, 224, 3, 5, 0, 11, 4, true, ROW_ZERO_RUN);
+        var comparison = TraceRunBoundaryComparator.compare(200, expected, actual);
+        assertFalse(comparison.fields().containsKey("run_boundary.checkpoint"));
+        assertTrue(comparison.hasErrorInField("run_boundary.position.x"));
         assertTrue(comparison.hasErrorInField("run_boundary.rings"));
     }
 
@@ -252,9 +264,9 @@ class TestTraceRunBoundaryComparator {
         var entry = transition("giant_ring", 320, 170, null, 42, 7, null);
         var actual = new ActualBoundary(320, 173, 0, 0, 0, 0, 0, false, ROW_ZERO_RUN);
         var correct = new ExpectedBoundary(entry, stageExit(0, 7), level(23, 2), level(7, 1),
-                frame(320, 173), 7, ARM_X, ARM_Y, new RecordedSuperEmeraldReward(0, 1));
+                frame(320, 173), 7, ARM_X, ARM_Y, null, new RecordedSuperEmeraldReward(0, 1));
         var wrongBank = new ExpectedBoundary(entry, stageExit(0, 8), level(23, 2), level(7, 1),
-                frame(320, 173), 7, ARM_X, ARM_Y, new RecordedSuperEmeraldReward(0, 0));
+                frame(320, 173), 7, ARM_X, ARM_Y, null, new RecordedSuperEmeraldReward(0, 0));
 
         assertFalse(TraceRunBoundaryComparator.compare(200, correct, actual).hasError());
         var mismatch = TraceRunBoundaryComparator.compare(200, wrongBank, actual);
@@ -302,7 +314,7 @@ class TestTraceRunBoundaryComparator {
             TraceFrame returnFrameZero,
             int resolvedReturnZone) {
         return new ExpectedBoundary(entry, exit, preEntry, returned,
-                returnFrameZero, resolvedReturnZone, ARM_X, ARM_Y, null);
+                returnFrameZero, resolvedReturnZone, ARM_X, ARM_Y, null, null);
     }
 
     private static TraceRunManifest.Transition transition(
