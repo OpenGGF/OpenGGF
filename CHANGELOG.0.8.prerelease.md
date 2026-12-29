@@ -73,6 +73,10 @@ under the matching area heading; see the
   The page still updates as new findings come in.
 - **Mod Manager** opens faster when it needs to put a large collection of mods in dependency order.
 
+## Setup
+
+- **The desktop file picker** lists large folders faster when you're looking for a game.
+
 ## Android
 
 - Android can now prepare more of the code for title screens, level starts,
