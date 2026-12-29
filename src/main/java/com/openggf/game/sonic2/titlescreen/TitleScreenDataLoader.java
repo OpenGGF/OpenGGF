@@ -2,7 +2,6 @@ package com.openggf.game.sonic2.titlescreen;
 
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
-import com.openggf.game.menu.MenuPatternArt;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomManager;
@@ -13,6 +12,7 @@ import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.scroll.ParallaxTables;
 import com.openggf.game.titlescreen.SegaPaletteFade;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.render.PatternArt;
 import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
@@ -666,7 +666,7 @@ public class TitleScreenDataLoader {
         }
 
         // Cache credit text patterns
-        MenuPatternArt.cacheSparsePatterns(graphicsManager, creditTextPatterns,
+        PatternArt.cacheSparsePatterns(graphicsManager, creditTextPatterns,
                 CREDIT_TEXT_PATTERN_BASE);
 
         LOGGER.fine("Cached " + creditTextPatterns.length + " credit text patterns to GPU");
@@ -685,7 +685,7 @@ public class TitleScreenDataLoader {
                 graphicsManager.cachePaletteTexture(segaPalettes[line], line);
             }
         }
-        MenuPatternArt.cacheSparsePatterns(graphicsManager, segaLogoPatterns,
+        PatternArt.cacheSparsePatterns(graphicsManager, segaLogoPatterns,
                 SEGA_LOGO_PATTERN_BASE + ART_TILE_SEGA_LOGO);
         segaLogoCached = true;
     }
@@ -698,7 +698,7 @@ public class TitleScreenDataLoader {
         if (graphicsManager == null || graphicsManager.isHeadlessMode()) {
             return;
         }
-        MenuPatternArt.cacheSparsePatterns(graphicsManager, segaGiantSonicPatterns,
+        PatternArt.cacheSparsePatterns(graphicsManager, segaGiantSonicPatterns,
                 SEGA_GIANT_SONIC_PATTERN_BASE);
         segaGiantSonicCached = true;
     }

@@ -2,12 +2,12 @@ package com.openggf.game.sonic2.levelselect;
 
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
-import com.openggf.game.menu.MenuPatternArt;
 import com.openggf.data.Rom;
 import com.openggf.data.RomManager;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.render.PatternArt;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.data.compression.EnigmaReader;
@@ -340,7 +340,7 @@ public class LevelSelectDataLoader {
         }
 
         // Cache all patterns with level select pattern base ID
-        int cachedCount = MenuPatternArt.cacheSparsePatterns(graphicsManager, combinedPatterns,
+        int cachedCount = PatternArt.cacheSparsePatterns(graphicsManager, combinedPatterns,
                 LevelSelectConstants.PATTERN_BASE);
 
         LOGGER.info("Cached " + cachedCount + " level select patterns to GPU");
