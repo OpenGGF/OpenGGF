@@ -111,6 +111,22 @@ public class TestOwnerBoundGamePatch {
         assertEquals(1, updates.get());
     }
 
+    @Test void forwardedNativePoliciesKeepTheirHostIdentity() throws Exception {
+        // A fresh wrapper per frame eventually aborts the run at the mod's callback limit.
+        // CD's bound method reference also exercises fresh allocation on a desktop JVM.
+        for (GameModule host : List.of(new com.openggf.game.sonic1.Sonic1GameModule(),
+                new com.openggf.game.sonic2.Sonic2GameModule(), new com.openggf.game.sonic3k.Sonic3kGameModule(),
+                new com.openggf.game.soniccd.SonicCdGameModule())) {
+            var patched = wrap(host, new Patched(host, new Mode(null), null), fixture());
+            Class<?> policy = host instanceof com.openggf.game.soniccd.SonicCdGameModule
+                    ? com.openggf.game.internal.NativeTimedRun.class
+                    : com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class;
+            var nativePolicy = host.getGameService(policy);
+            assertNotNull(nativePolicy);
+            assertSame(nativePolicy, patched.getGameService(policy), host.getClass().getSimpleName());
+        }
+    }
+
     @Test void noSaveAndFreshEntryQueriesRemainOwnedCallbacks() throws Exception {
         for (String callback : List.of("requiresNoSaveSession", "freshLevelStartPosition")) {
             Fixture fixture = fixture(); GameModule base = mock(GameModule.class);
