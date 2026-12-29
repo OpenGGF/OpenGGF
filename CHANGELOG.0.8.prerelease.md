@@ -11,6 +11,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- The **Sonic 2 title screen** draws the rippling water and curved edge of the logo
+  in batches at whole-number scales, cutting dozens of draw calls per frame.
+
 - With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
   keep their grey shading. His birds have white faces and flash yellow again. Thanks to MILES!
 - In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile

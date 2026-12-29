@@ -50,6 +50,25 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /** Exercises the actual title, ROM menu, runtime replacement and production draw owner. */
 @RequiresRom(SonicGame.SONIC_2)
 class TestSonic2NativeMenuLaunch {
+    @Test
+    void batchedRippleAndCurvedEmblemMatchTheScissoredTitle() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(400, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            waitForTitle(session);
+            var graphics = GameServices.graphics();
+            assertTrue(graphics.isInstancedBatchingEnabled());
+            var batched = session.render();
+            graphics.setInstancedBatchingEnabled(false);
+            try {
+                assertArrayEquals(batched.pixels(), session.render().pixels());
+            } finally {
+                graphics.setInstancedBatchingEnabled(true);
+            }
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void optionsOnePlayerStartsWithTheRetailContinueCount(boolean enterCheat) throws Exception {
