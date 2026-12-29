@@ -23,6 +23,7 @@ import com.openggf.mods.catalogue.CatalogueClient;
 import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.platform.PickedModPackage;
 import com.openggf.graphics.PixelFont;
+import com.openggf.graphics.text.HostTextContext;
 import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.game.session.PatternWindowState;
 import com.openggf.mods.code.ModPatternWindowAllocator;
@@ -152,7 +153,7 @@ public final class ModManagerScreen {
     private boolean closeAfterApply;
     private int selectedAction;
     private boolean detailsPage;
-    private boolean noticesPage;
+    private NoticesPage noticesPage;
     private boolean orderPage;
     private boolean orderReading;
     private int ticks;
@@ -249,7 +250,7 @@ public final class ModManagerScreen {
 
     private List<Object> feedbackState() {
         return List.of(storedIndex, moreChoice, moreInstalled, selectedIndex, detailScrollOffset, actionFocus, selectedAction, detailsPage,
-                noticesPage, orderPage, orderReading, pageOffset, closeRequested, discardPrompt, promptChoice, confirmChoice, statusMessage, editor.pendingState(),
+                noticesPage != null, orderPage, orderReading, pageOffset, closeRequested, discardPrompt, promptChoice, confirmChoice, statusMessage, editor.pendingState(),
                 java.util.Optional.ofNullable(armedTrust), java.util.Optional.ofNullable(armedCascade),
                 sourceChoice, discover == null ? false : discover.feedbackState(),
                 browser == null ? false : browser.feedbackState(),
@@ -281,7 +282,7 @@ public final class ModManagerScreen {
 
     /** Mods which an older version of the game included are offered on Discover as soon as the page is quiet. */
     private boolean openOffer() {
-        if (offerMissing && !shelfOpen() && !detailsPage && !noticesPage && !orderPage && !discardPrompt && !moreInstalled
+        if (offerMissing && !shelfOpen() && !detailsPage && noticesPage == null && !orderPage && !discardPrompt && !moreInstalled
                 && discover == null && armedTrust == null && armedCascade == null && !editor.dirty()) {
             offerMissing = false;
             openDiscover();
@@ -364,7 +365,7 @@ public final class ModManagerScreen {
             switch (menu.get(moreChoice)) {
                 case DETAILS -> openInstalledDetails(installedItem(installedIndex()));
                 case ORDER -> orderPage = true;
-                case NOTICES -> noticesPage = true;
+                case NOTICES -> noticesPage = new NoticesPage();
                 case APPLY -> applyDraft();
                 default -> throw new IllegalStateException();
             }
@@ -490,12 +491,13 @@ public final class ModManagerScreen {
         return browser == null || discover != null ? null : browser.screenshot();
     }
     private boolean showingShelfImage() {
-        return shelf != null && discover == null && !detailsPage && !noticesPage && !orderPage && !discardPrompt
+        return shelf != null && discover == null && !detailsPage && noticesPage == null && !orderPage && !discardPrompt
                 && armedTrust == null && armedCascade == null && !moreInstalled;
     }
     public boolean showingCover() { return showingShelfImage() && shelf.cover(); }
 
     public void close() {
+        noticesPage = null;
         if (shelf != null) shelf.close();
         sourceChoice = -1;
         if (browser != null) browser.close();
@@ -667,7 +669,7 @@ public final class ModManagerScreen {
         if (escapeEdge || back) {
             if (moreInstalled) { moreInstalled = false; return; }
             if (orderReading) { orderReading = false; return; }
-            if (detailsPage || noticesPage || orderPage) { detailsPage = false; noticesPage = false; orderPage = false; return; }
+            if (detailsPage || noticesPage != null || orderPage) { detailsPage = false; noticesPage = null; orderPage = false; return; }
             // Keyboard Back steps from the buttons to the list; right-click goes straight back.
             if (shelf == null && actionFocus && !rows.isEmpty() && !input.pointerBack()) { actionFocus = false; return; }
             handleBack();
@@ -688,9 +690,9 @@ public final class ModManagerScreen {
             if (accept) orderPage = false;
             return;
         }
-        if (detailsPage || noticesPage) {
+        if (detailsPage || noticesPage != null) {
             // A click leaves a reading page; its keyboard-only actions stay on Enter.
-            if (click) { detailsPage = false; noticesPage = false; return; }
+            if (click) { detailsPage = false; noticesPage = null; return; }
             if (wheel != 0) { up = wheel > 0; down = wheel < 0; }
             if (detailsPage) {
                 if (accept && editor.editable() && selectedEnabledCodeNeedsTrust()) {
@@ -703,7 +705,7 @@ public final class ModManagerScreen {
             } else {
                 if (up || down || left || right) pageOffset = Math.clamp(pageOffset
                         + (down ? 1 : up ? -1 : right ? visibleDetailCapacity() : -visibleDetailCapacity()),
-                        0, Math.max(0, noticeLines().size() - visibleDetailCapacity()));
+                        0, Math.max(0, noticesPage.lines().size() - visibleDetailCapacity()));
                 if (accept && (saveFailure != null || reloadFailure != null)) applyDraft();
             }
             return;
@@ -769,7 +771,7 @@ public final class ModManagerScreen {
                 switch (actions.get(selectedAction).action()) {
                     case DETAILS -> { detailsPage = true; detailScrollOffset = 0; }
                     case ORDER -> { orderPage = true; orderReading = false; }
-                    case NOTICES -> noticesPage = true;
+                    case NOTICES -> noticesPage = new NoticesPage();
                     case DISCOVER -> openDiscover();
                     case APPLY -> applyDraft();
                     case BACK -> closeRequested = true;
@@ -879,8 +881,8 @@ public final class ModManagerScreen {
                 renderReadingPage(UiMessages.text("menu.mods.ui.mod_details_caps"), detailReadingLines(), detailScrollOffset, hints);
                 return;
             }
-            if (noticesPage) {
-                List<ReadingLine> lines = noticeLines();
+            if (noticesPage != null) {
+                List<ReadingLine> lines = noticesPage.lines();
                 List<Hint> hints = new ArrayList<>();
                 hints.add(new Hint(verticalKey(), UiMessages.text("menu.mods.merge.read")));
                 if (saveFailure != null || reloadFailure != null) hints.add(new Hint(confirmLabel, UiMessages.text("menu.mods.merge.retry_apply")));
@@ -1093,13 +1095,37 @@ public final class ModManagerScreen {
         text.footer(hints, controller, ticks);
     }
 
-    private List<ReadingLine> noticeLines() {
-        List<String> lines = new ArrayList<>();
-        if (!statusMessage.isBlank()) lines.add(statusMessage);
-        lines.addAll(bannerLines(true));
-        if (lines.isEmpty()) lines.add(editor.editable() ? UiMessages.text("menu.mods.ui.no_notices_apply_reloads_mods_at_title")
-                : UiMessages.text("menu.mods.ui.no_notices_mods_are_fixed_for_this_launch"));
-        return readingLines(lines, false);
+    /** Keep one layout for this visit. Scroll bounds and drawing both check the live reports. */
+    private final class NoticesPage {
+        private record Inputs(BannerData banners, String status, long language, long metrics, long sinkMetrics) { }
+        private Inputs inputs;
+        private long reportsRevision;
+        private List<ReadingLine> lines;
+
+        List<ReadingLine> lines() {
+            // Read the revision first. A concurrent publication can force another snapshot
+            // next frame, but can never mark an old snapshot as current.
+            long revision = runtimeFindings.revision();
+            var reports = inputs != null && reportsRevision == revision
+                    ? inputs.banners().reports() : bannerReports(true);
+            var current = new Inputs(bannerData(reports), statusMessage, UiMessages.revision(),
+                    HostTextContext.revision(), text == null ? 0 : text.widthRevision());
+            if (current.equals(inputs)) {
+                reportsRevision = revision;
+                return lines;
+            }
+
+            List<String> source = new ArrayList<>();
+            if (!current.status().isBlank()) source.add(current.status());
+            source.addAll(bannerLines(current.banners()));
+            if (source.isEmpty()) source.add(editor.editable() ? UiMessages.text("menu.mods.ui.no_notices_apply_reloads_mods_at_title")
+                    : UiMessages.text("menu.mods.ui.no_notices_mods_are_fixed_for_this_launch"));
+            lines = readingLines(source, false);
+            readingTones.clear(); // The wrapped lines now own the tones.
+            inputs = current;
+            reportsRevision = revision;
+            return lines;
+        }
     }
 
     private void renderConfirmationPage() {
@@ -1295,10 +1321,41 @@ public final class ModManagerScreen {
     }
 
     public List<String> bannerLines() {
-        return bannerLines(false);
+        return bannerLines(bannerData(bannerReports(false)));
     }
 
-    private List<String> bannerLines(boolean includeCatalogCompatibility) {
+    // Map equality ignores insertion order, but the reader presents owners in publication order.
+    private record BannerReports(List<Map.Entry<String, List<ModFinding>>> findings,
+                                 List<ModCompatibilityDiagnostic> compatibility, String context) { }
+
+    private record BannerData(BannerReports reports, boolean restartRequired,
+                              String saveFailure, String reloadFailure) { }
+
+    private BannerData bannerData(BannerReports reports) {
+        return new BannerData(reports, editor.restartRequired(), saveFailure, reloadFailure);
+    }
+
+    private BannerReports bannerReports(boolean includeCatalogCompatibility) {
+        Map<String, List<ModFinding>> findings;
+        List<ModCompatibilityDiagnostic> compatibility;
+        String context;
+        synchronized (runtimeFindings) {
+            findings = runtimeFindings.snapshot();
+            compatibility = runtimeFindings.compatibilitySnapshot();
+            context = runtimeFindings.compatibilityContext();
+        }
+        Set<String> catalogOwners = descriptorsById.keySet();
+        var orphans = findings.entrySet().stream()
+                .filter(entry -> !catalogOwners.contains(entry.getKey()))
+                .map(entry -> Map.entry(entry.getKey(), entry.getValue())).toList();
+        if (!includeCatalogCompatibility) {
+            compatibility = compatibility.stream().filter(diagnostic -> diagnostic.participants().stream()
+                    .anyMatch(owner -> !catalogOwners.contains(owner))).toList();
+        }
+        return new BannerReports(orphans, compatibility, context);
+    }
+
+    private List<String> bannerLines(BannerData data) {
         readingTones.clear();
         List<String> banners = new ArrayList<>();
         if (!editor.editable()) banners.add(UiMessages.text("menu.mods.ui.mods_are_fixed_for_this_launch"));
@@ -1307,21 +1364,19 @@ public final class ModManagerScreen {
                 addTonedLine(banners, UiMessages.text("menu.mods.repository_error", java.util.Map.of("error", finding.message())), Tone.ERROR);
             }
         }
-        Set<String> catalogOwners = descriptorsById.keySet();
-        runtimeFindings.snapshot().forEach((owner, findings) -> {
-            if (catalogOwners.contains(owner)) return;
-            for (ModFinding finding : findings) {
-                addTonedLine(banners, UiMessages.text("menu.mods.runtime_finding", java.util.Map.of("severity", finding.severity().name(), "owner", owner, "code", finding.code(), "message", finding.message())), findingSeverity(finding.severity()));
+        for (var entry : data.reports().findings()) {
+            for (ModFinding finding : entry.getValue()) {
+                addTonedLine(banners, UiMessages.text("menu.mods.runtime_finding", Map.of(
+                        "severity", finding.severity().name(), "owner", entry.getKey(),
+                        "code", finding.code(), "message", finding.message())), findingSeverity(finding.severity()));
             }
-        });
-        List<ModCompatibilityDiagnostic> compatibility = runtimeFindings.compatibilitySnapshot().stream()
-                .filter(diagnostic -> includeCatalogCompatibility || diagnostic.participants().stream()
-                        .anyMatch(owner -> !catalogOwners.contains(owner)))
-                .toList();
-        appendCompatibility(banners, compatibility);
-        if (editor.restartRequired()) banners.add(UiMessages.text("menu.mods.ui.changes_await_apply"));
-        if (saveFailure != null) addTonedLine(banners, UiMessages.text("menu.mods.save_failed", java.util.Map.of("error", saveFailure)), Tone.ERROR);
-        if (reloadFailure != null) addTonedLine(banners, UiMessages.text("menu.mods.reload_failed", java.util.Map.of("error", reloadFailure)), Tone.ERROR);
+        }
+        appendCompatibility(banners, data.reports().compatibility(), data.reports().context(), data.restartRequired());
+        if (data.restartRequired()) banners.add(UiMessages.text("menu.mods.ui.changes_await_apply"));
+        if (data.saveFailure() != null) addTonedLine(banners, UiMessages.text("menu.mods.save_failed",
+                Map.of("error", data.saveFailure())), Tone.ERROR);
+        if (data.reloadFailure() != null) addTonedLine(banners, UiMessages.text("menu.mods.reload_failed",
+                Map.of("error", data.reloadFailure())), Tone.ERROR);
         return immutableSafeLines(banners);
     }
 
@@ -1414,7 +1469,7 @@ public final class ModManagerScreen {
         selectedIndex = index;
         actionFocus = false;
         detailsPage = false;
-        noticesPage = false;
+        noticesPage = null;
         orderPage = false;
         keepSelectionVisible();
         detailScrollOffset = 0;
@@ -1919,6 +1974,13 @@ public final class ModManagerScreen {
     }
 
     private void appendCompatibility(List<String> lines, List<ModCompatibilityDiagnostic> diagnostics) {
+        if (!diagnostics.isEmpty()) {
+            appendCompatibility(lines, diagnostics, runtimeFindings.compatibilityContext(), editor.restartRequired());
+        }
+    }
+
+    private void appendCompatibility(List<String> lines, List<ModCompatibilityDiagnostic> diagnostics,
+                                     String context, boolean restartRequired) {
         if (diagnostics.isEmpty()) return;
         for (ModCompatibilityDiagnostic diagnostic : new LinkedHashSet<>(diagnostics)) {
             String level = switch (diagnostic.level()) {
@@ -1938,9 +2000,8 @@ public final class ModManagerScreen {
             }
             for (String evidence : diagnostic.evidence()) lines.add(UiMessages.text("menu.mods.evidence", java.util.Map.of("evidence", evidence)));
         }
-        String context = runtimeFindings.compatibilityContext();
         lines.add(context.isBlank() ? UiMessages.text("menu.mods.ui.active_mod_configuration") : UiMessages.text("menu.mods.active_configuration", java.util.Map.of("context", context)));
-        if (editor.restartRequired()) {
+        if (restartRequired) {
             lines.add(UiMessages.text("menu.mods.ui.compatibility_evidence_covers_active_mods_pending_changes_await_apply"));
         }
     }
@@ -2131,6 +2192,8 @@ public final class ModManagerScreen {
         void end();
         /** Width of one line of text at {@code scale}; plain sinks use fixed 6- and 9-pixel cells. */
         default int width(String text, float scale) { return text.length() * (scale < 1 ? 6 : 9); }
+        /** Change this revision if the sink's widths change independently of HostTextContext. */
+        default long widthRevision() { return 0; }
         default void page(String title, String subtitle) {
             draw(title, 9, 7, 1, 1, 1, 1, 1);
             draw(safeText(subtitle), 9, 34, SCALE, .7f, .8f, .95f, 1);
