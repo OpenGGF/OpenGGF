@@ -55,3 +55,8 @@ under the matching area heading; see the
 
 - **Time Attack** no longer opens your imported ghost files when you browse, host or join a room.
   Solo still picks up to seven matching ghosts to race alongside you.
+
+## Playback
+
+- **Recording playback** uses less memory to check for desyncs. Opening a long recording could run out of
+  memory before playback started, especially when both players changed inputs often.
