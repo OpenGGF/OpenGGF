@@ -60,3 +60,5 @@ under the matching area heading; see the
 
 - **Recording playback** uses less memory to check for desyncs. Opening a long recording could run out of
   memory before playback started, especially when both players changed inputs often.
+- When you go back while **Playback** is loading, it stops scanning traces and skips the remaining
+  recordings. It also allocates less memory when counting frames in long traces.
