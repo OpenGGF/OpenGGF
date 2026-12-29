@@ -9,6 +9,10 @@ under the matching area heading; see the
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound.
 
+- **Returning Sonic partners** now land on top of the block at the Marble Zone boss
+  and jump across the lava to catch up. They also jump over the open capsule
+  instead of running against it until the results appear. Thanks to MILES for both reports!
+
 ## Mods
 
 ## Android
