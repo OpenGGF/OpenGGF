@@ -62,6 +62,9 @@ under the matching area heading; see the
 - With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
   takes less work. The engine was checking which game supplied the drawing rules several times per ring.
   Thank you Ralsei peluche!
+- If you import a mod in **Discover** that isn't from the Marketplace, OpenGGF now says so. On Android
+  it explains that only Marketplace mods can be added. On a computer it tells you how to add your own.
+  A damaged Marketplace download still says it could not be verified.
 
 ## Multiplayer
 
