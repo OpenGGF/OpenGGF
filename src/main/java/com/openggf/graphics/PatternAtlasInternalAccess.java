@@ -11,6 +11,21 @@ public final class PatternAtlasInternalAccess {
         return true;
     }
 
+    /** Only the ordinary live batch has a physical image to resubmit. */
+    public static PatternAtlas sheetBatch(GraphicsManager graphics) {
+        if (graphics.getClass() != GraphicsManager.class || graphics.isHeadlessMode()
+                || !graphics.isGlInitialized() || PreparedLevelGraphics.hasActiveBuild()) return null;
+        return graphics.getPatternAtlas();
+    }
+
+    public static boolean resubmitImage(PatternAtlas atlas, int id, Object image) {
+        return atlas.resubmitImage(id, image);
+    }
+
+    public static void rememberImage(PatternAtlas atlas, int id, Object image) {
+        atlas.rememberImage(id, image);
+    }
+
     public static void reclaimLevelPatterns(PatternAtlas atlas) {
         if (atlas != null) {
             atlas.reclaimLevelPatterns();

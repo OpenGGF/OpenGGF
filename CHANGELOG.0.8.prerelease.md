@@ -36,8 +36,8 @@ under the matching area heading; see the
   now draw groups of tiles together. This cuts hundreds of draw calls from busy pictures.
 
 - In **Sonic 3 & Knuckles**, animated scenery in Angel Island, Flying Battery and
-  Sandopolis takes less CPU time. The engine skips gaps between groups of sprite
-  tiles and sends less data to the graphics card when the scenery changes.
+  Sandopolis takes less CPU time, including with mods like MICA and TALON enabled.
+  The engine recognises unchanged sprite tiles without comparing every pixel again.
 
 - **Sonic CD** spends less time drawing groups of rings on Android. Rings
   in a group share access to their renderer while the manager stays the same.

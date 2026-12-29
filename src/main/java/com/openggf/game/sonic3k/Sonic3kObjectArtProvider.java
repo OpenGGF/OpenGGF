@@ -2910,13 +2910,6 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         return new ObjectSpriteSheet(sheetPatterns, adjustedMappings, paletteIndex, 1);
     }
 
-    /** Only a single linear bank can translate a level DMA address by subtraction.
-     * Compact and composite sheets (hover fan, spikes) retain full refreshes. */
-    Sonic3kPlcLoader.TileRange linearLevelArtRange(String key) {
-        var ranges = levelArtTileRanges.get(key);
-        return ranges != null && ranges.size() == 1 ? ranges.getFirst() : null;
-    }
-
     /**
      * Returns renderer keys whose level tile ranges overlap any of the given modified ranges.
      * Used by {@link Sonic3kPlcLoader#refreshAffectedRenderers} to find which
