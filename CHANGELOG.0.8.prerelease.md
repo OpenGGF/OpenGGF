@@ -4,6 +4,11 @@ Unreleased. Changes on `develop` since [0.8.20261229.1](CHANGELOG.0.8.md). Add e
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
+## Editor
+
+- **Route paths** take less memory to draw on long replays. The editor skips stretches outside
+  the level view and draws the rest in small batches, even when the whole route fits on screen.
+
 ## Gameplay and presentation
 
 - With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
@@ -39,3 +44,8 @@ under the matching area heading; see the
 - With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
   takes less work. The engine was checking which game supplied the drawing rules several times per ring.
   Thank you Ralsei peluche!
+
+## Multiplayer
+
+- **Time Attack** no longer opens your imported ghost files when you browse, host or join a room.
+  Solo still picks up to seven matching ghosts to race alongside you.
