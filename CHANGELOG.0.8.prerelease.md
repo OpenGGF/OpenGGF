@@ -10,6 +10,10 @@ under the matching area heading; see the
 
 ## Android
 
+- With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
+  takes less work. The engine was checking which game supplied the drawing rules several times per ring.
+  Thank you Ralsei peluche!
+
 ## Playback
 
 - **BK2 movies** with Reset or Power columns now create fewer temporary objects when you load them or
