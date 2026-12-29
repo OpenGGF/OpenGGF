@@ -15,6 +15,9 @@ under the matching area heading; see the
   at the end of Wing Fortress. They were showing pieces of a running pose. Borrowed characters also no longer flash
   a wrong pose when leaving Death Egg launchers, Flying Battery chains or Mushroom Hill swing bars,
   or as they stop in Sonic 1's ending.
+- In **Sky Sanctuary**, your partners now roll up out of the arrival beam where you can see them.
+  They stayed invisible until they landed.
+- The **window and Mac app icon** is now the current OpenGGF mark. The old round badge is gone.
 
 ## Mods
 

@@ -3852,7 +3852,7 @@ public class SidekickCpuController {
         restoreInitialLevelEventPresentation();
     }
 
-    private void restoreInitialLevelEventPresentation() {
+    void restoreInitialLevelEventPresentation() {
         if (!initialPresentationSuppressed) {
             return;
         }
