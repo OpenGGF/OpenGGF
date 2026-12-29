@@ -4,6 +4,11 @@ package com.openggf.level;
 public final class PatternPackedInternalAccess {
     private PatternPackedInternalAccess() { }
 
+    /** Subclasses can supply different pixels on each copy, so never certify them. */
+    public static Object pixelVersion(Pattern pattern) {
+        return pattern != null && pattern.getClass() == Pattern.class ? pattern.pixelVersion() : null;
+    }
+
     public static long word(Pattern pattern, int word) {
         return pattern.packedWord(word);
     }

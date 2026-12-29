@@ -10,6 +10,7 @@ import com.openggf.game.soniccd.objects.ssz.SszStageLayer;
 import com.openggf.game.soniccd.zones.ssz.SszPlayerProfile;
 import com.openggf.game.soniccd.zones.wwz.WwzPlayerProfile;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.render.PatternArt;
 import com.openggf.level.AbstractLevel;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
@@ -589,7 +590,9 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         }
         for (int i = 0; i < patternCount; i++) {
             if (patterns[i] == null) patterns[i] = new Pattern();
-            if (graphics != null && graphics.isGlInitialized()) graphics.cachePatternTexture(patterns[i], i);
+        }
+        if (graphics != null && graphics.isGlInitialized()) {
+            PatternArt.cachePatternRange(graphics, patterns, 0, patternCount);
         }
     }
 

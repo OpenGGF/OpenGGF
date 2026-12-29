@@ -1,6 +1,5 @@
 package com.openggf.game.sonic2.options;
 
-import com.openggf.game.menu.MenuPatternArt;
 import com.openggf.audio.GameSound;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameServices;
@@ -10,6 +9,7 @@ import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.titlescreen.SegaPaletteFade;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.render.PatternArt;
 import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.level.Palette;
@@ -170,7 +170,7 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen, com.openggf.
             return;
         }
         if (!artCached) {
-            MenuPatternArt.cachePatternRange(gm, data.patterns, PATTERN_BASE, data.patterns.length);
+            PatternArt.cachePatternRange(gm, data.patterns, PATTERN_BASE, data.patterns.length);
             artCached = true;
         }
         for (int line = 0; line < data.palettes.length; line++) {

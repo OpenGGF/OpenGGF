@@ -604,7 +604,7 @@ public class PatternAtlas {
     private void publishPatternSample(Entry entry, boolean upload) {
         scenePatternSamples.put(entry.patternId(), patternUploadScratch);
         if (upload && getTextureId(entry.atlasIndex()) != 0 && pixelsFitSample(patternUploadScratch)) {
-            pages.get(entry.atlasIndex()).matchingSamples[entry.slot()] = entry;
+            pages.get(entry.atlasIndex()).certify(entry);
         }
     }
 
@@ -615,6 +615,29 @@ public class PatternAtlas {
             bits |= pixel;
         }
         return (bits & 0xF0) == 0;
+    }
+
+    // A sheet owner may reuse an exact image only while the same entry
+    // owns the physical slot. Count even a hit towards the batch run budget.
+    boolean resubmitImage(int id, Object image) {
+        if (!batchMode || !initialized || image == null) return false;
+        Entry entry = getEntry(id);
+        if (entry == null) return false;
+        AtlasPage page = pages.get(entry.atlasIndex());
+        if (page.matchingSamples[entry.slot()] != entry || page.pixelVersions == null
+                || page.pixelVersions[entry.slot()] != image) return false;
+        noteSubmittedSlot(entry.atlasIndex(), entry.slot());
+        return true;
+    }
+
+    void rememberImage(int id, Object image) {
+        if (!batchMode || !initialized) return;
+        Entry entry = getEntry(id);
+        if (entry == null) return;
+        AtlasPage page = pages.get(entry.atlasIndex());
+        if (page.matchingSamples[entry.slot()] != entry) return;
+        if (page.pixelVersions == null) page.pixelVersions = new Object[maxSlots];
+        page.pixelVersions[entry.slot()] = image;
     }
 
     private void invalidateSampleMatch(Entry entry) {
@@ -1296,7 +1319,7 @@ public class PatternAtlas {
         }
         if (!headless) {
             flushRestoredPage(atlasPage);
-            if (atlasPage.textureId() != 0) matches[entry.slot()] = entry;
+            if (atlasPage.textureId() != 0) atlasPage.certify(entry);
         }
     }
 
@@ -1549,8 +1572,16 @@ public class PatternAtlas {
         // The entry whose ID-keyed sample matches this slot's mirror bytes.
         // At most one alias is certified per slot. Any write clears its certificate.
         private final Entry[] matchingSamples;
+        private Object[] pixelVersions;
         private int nextSlot;
         private final ArrayDeque<Integer> freeSlots = new ArrayDeque<>();
+
+        // A frozen picture or a different upload may certify the same entry
+        // again with new bytes. Never carry over the previous source identity.
+        private void certify(Entry entry) {
+            matchingSamples[entry.slot()] = entry;
+            if (pixelVersions != null) pixelVersions[entry.slot()] = null;
+        }
 
         private AtlasPage(int atlasIndex, int textureId, int maxSlots) {
             this.atlasIndex = atlasIndex;
