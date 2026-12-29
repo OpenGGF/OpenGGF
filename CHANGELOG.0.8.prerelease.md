@@ -6,6 +6,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
+  now draw groups of tiles together. This cuts hundreds of draw calls from busy pictures.
+
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound.
 
