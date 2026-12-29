@@ -16,6 +16,9 @@ under the matching area heading; see the
 - **Hyper Sonic's stars** are white, not black and red, with Sonic 1 or Sonic 2 sprites. Thank you MILES!
 - **Marble Zone:** the sky moves in five layers again instead of as one flat sheet. Thank you Wafi!
 - **Knuckles in Sonic 1:** red badniks stay red instead of turning pink. Thank you Wafi!
+- **Time Attack** now groups ready updates when you join a room where everyone is ready.
+  In 0.8.20261229, those updates together with custom player colours could disconnect you
+  as you joined a large room.
 - **Tails and Knuckles** get their own faces on the signpost and their names on the results screen in
   Sonic 1 and Sonic CD. Sonic 1 also names whoever collected all six Chaos Emeralds. Thank you Wafi!
 
