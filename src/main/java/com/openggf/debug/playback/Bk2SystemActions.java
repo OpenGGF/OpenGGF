@@ -87,34 +87,48 @@ public final class Bk2SystemActions {
         }
 
         Bk2SystemAction read(int index, String rawLine) {
+            if (!hasBindings()) return Bk2SystemAction.NONE;
+            Objects.requireNonNull(rawLine, "system-action row");
+
             Bk2SystemAction action = Bk2SystemAction.NONE;
-            if (hasBindings()) {
-                List<String> row = fields(Objects.requireNonNull(rawLine, "system-action row"));
-                if (!row.isEmpty() && row.getFirst().isEmpty()) row.removeFirst();
-                if (!row.isEmpty() && row.getLast().isEmpty()) row.removeLast();
-                if (row.size() != fieldCount) {
-                    throw new IllegalArgumentException("BK2 system-action field count at row " + index);
-                }
-                for (Binding binding : bindings) {
-                    String value = row.get(binding.field());
-                    if (binding.character() >= value.length()) {
-                        throw new IllegalArgumentException("Truncated BK2 system-action field at row " + index);
+            int field = 0;
+            int nextBinding = 0;
+            boolean truncated = false;
+            // Skip one optional outer pipe at each end. Adjacent pipes still delimit empty fields.
+            int start = rawLine.startsWith("|") ? 1 : 0;
+            while (start < rawLine.length()) {
+                int end = rawLine.indexOf('|', start);
+                if (end < 0) end = rawLine.length();
+                // The LogKey supplies bindings in field order, sometimes several in one field.
+                while (nextBinding < bindings.size() && bindings.get(nextBinding).field() == field) {
+                    Binding binding = bindings.get(nextBinding++);
+                    if (binding.character() >= end - start) {
+                        // Finish counting first. A wrong field count takes precedence.
+                        truncated = true;
+                        continue;
                     }
-                    char held = value.charAt(binding.character());
-                    if (held != '.' && held != ' ' && held != '0') {
-                        // A cold boot dominates when both requests are present on one row.
-                        if (binding.action() == Bk2SystemAction.POWER || action == Bk2SystemAction.NONE) {
-                            action = binding.action();
-                        }
+                    char held = rawLine.charAt(start + binding.character());
+                    if (held == '.' || held == ' ' || held == '0') continue;
+                    // A cold boot dominates when both requests are present on one row.
+                    if (binding.action() == Bk2SystemAction.POWER || action == Bk2SystemAction.NONE) {
+                        action = binding.action();
                     }
                 }
+                field++;
+                start = end + 1;
+            }
+            if (field != fieldCount) {
+                throw new IllegalArgumentException("BK2 system-action field count at row " + index);
+            }
+            if (truncated) {
+                throw new IllegalArgumentException("Truncated BK2 system-action field at row " + index);
             }
             return action;
         }
     }
 
     private static List<String> fields(String line) {
-        return new ArrayList<>(List.of(line.split("\\|", -1)));
+        return List.of(line.split("\\|", -1));
     }
 
     private record Binding(int field, int character, Bk2SystemAction action) { }
