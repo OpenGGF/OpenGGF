@@ -11,6 +11,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 2 special stages** spend less CPU time checking the renderer's
+  identity when the halfpipe fills with rings, bombs and shadows.
 - With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
   keep their grey shading. His birds have white faces and flash yellow again. Thanks to MILES!
 - In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
