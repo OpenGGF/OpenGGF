@@ -197,10 +197,13 @@ class TestS3kPatternAtlasBatches {
         provider.getRenderer(key).ensurePatternsCached(graphics, base);
 
         // FBZ scenery animates inside the gap between the capsule's two groups
-        // of pieces. A different writer has also changed the last mapped tile.
+        // of pieces. Another writer also changed a neighbouring unmapped
+        // tile and the last mapped tile before this one-tile transfer.
         int scenery = 0x200;
-        int index = scenery - provider.linearLevelArtRange(key).startTileIndex();
-        assertSame(level.getPattern(scenery), sheet.getPatterns()[index]);
+        int index = Arrays.asList(sheet.getPatterns()).indexOf(level.getPattern(scenery));
+        assertTrue(index >= 0);
+        var neighbour = sheet.getPatterns()[index + 1];
+        neighbour.setPixel(7, 7, (byte) (neighbour.getPixel(7, 7) ^ 0xF));
         var last = sheet.getPatterns()[sheet.getPatterns().length - 1];
         last.setPixel(0, 0, (byte) (last.getPixel(0, 0) ^ 0xF));
         var tile = new Pattern();
@@ -209,6 +212,7 @@ class TestS3kPatternAtlasBatches {
                 new int[] {0}, null, 1, new Pattern[] {tile}));
         animator.publishAniPlcAtVBlank();
         assertPixels(tile, scenery, base + index);
+        assertPixels(neighbour, base + index + 1);
         assertPixels(last, base + sheet.getPatterns().length - 1);
     }
 
