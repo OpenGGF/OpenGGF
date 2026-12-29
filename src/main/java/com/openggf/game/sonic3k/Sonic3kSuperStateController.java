@@ -1124,7 +1124,11 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                         new SuperTailsFlickyFlockObjectInstance(player));
             }
         }
-        captureNormalPalette();
+        // A teammate can rejoin while the previous fade is still writing
+        // powered colours. Keep the original surface and underwater rows.
+        if (!SuperStateInternalAccess.isTeamFormMember(this) || paletteState == 0) {
+            captureNormalPalette();
+        }
         // Sonic_Transform leaves Palette_frame intact, including the residue
         // from a previous fade-out (sonic3k.asm:23521-23539).
         int initialPaletteFrame = usesSonicFormPresentation() && !doomsdayForm ? paletteFrame : 0;
@@ -1873,13 +1877,19 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         var own = SuperStateInternalAccess.teamWater(this);
         if (own != null) {
             for (int index : indices) own.restore(index);
-            return;
+        } else if (target.gpuLine() == SONIC_PALETTE_INDEX) {
+            if (usesSonicFormPresentation()) {
+                restoreNormalUnderwaterSonicPalette(levelManager, level);
+            } else {
+                restoreSavedNormalUnderwaterPalette(levelManager, level, indices);
+            }
         }
-        if (target.gpuLine() != SONIC_PALETTE_INDEX) return;
-        if (usesSonicFormPresentation()) {
-            restoreNormalUnderwaterSonicPalette(levelManager, level);
-        } else {
-            restoreSavedNormalUnderwaterPalette(levelManager, level, indices);
+        // Private rows are written directly. A host without a palette cycler
+        // resolves level rows only on draw, so skipping this last fade frame
+        // would lose the team's restore at the next beginFrame().
+        if (target.gpuLine() == SONIC_PALETTE_INDEX && SuperStateInternalAccess.isTeamFormMember(this)) {
+            S3kPaletteWriteSupport.resolvePendingWritesNow(
+                    GameServices.paletteOwnershipRegistryOrNull(), level, GameServices.graphics());
         }
     }
 
