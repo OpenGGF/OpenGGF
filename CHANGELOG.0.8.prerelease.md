@@ -45,6 +45,8 @@ under the matching area heading; see the
 
 ## Android
 
+- Opening **Sonic 1** and starting Green Hill takes fewer graphics calls. The engine
+  sends groups of tiles together, including the scenery behind the title screen.
 - With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
   takes less work. The engine was checking which game supplied the drawing rules several times per ring.
   Thank you Ralsei peluche!

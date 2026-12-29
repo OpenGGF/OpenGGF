@@ -29,6 +29,11 @@ public class TestPatternAtlasDirtyUploads {
         record Upload(int x, int y, int width, int height, int srcStride, byte[] pixels) {}
 
         final List<Upload> uploads = new ArrayList<>();
+        boolean embedded;
+
+        @Override
+        public boolean embedded() { return embedded; }
+
         int begins;
         int ends;
         int boundTexture;
@@ -161,6 +166,46 @@ public class TestPatternAtlasDirtyUploads {
         for (var upload : f.sink().uploads) assertUploadMatchesExpected(f.expectedPage(), f.pageWidth(), upload);
         f.atlas().endBatch();
         assertEquals(1, f.sink().ends, "a redundant end remains harmless");
+    }
+
+    @Test
+    void embeddedBatchesTradeExtraTexelsAgainstCallsWithoutOverwritingTheGaps() {
+        Fixture f = newFixture(512, 1025);
+        f.sink().embedded = true;
+        f.atlas().init();
+        // Seed an unchanged tile between the uploads. A widened span must
+        // copy its previous contents from the page, even across rows.
+        f.writePattern(2);
+        f.sink().reset();
+        for (int last : new int[] { 1023, 127 }) {
+            f.atlas().beginBatch();
+            f.writePattern(last);
+            f.writePattern(0);
+            f.writePattern(5);
+            f.atlas().endBatch();
+            if (last == 1023) {
+                assertEquals(2, f.sink().uploads.size(), "bridge one gap but skip 14 empty rows");
+                assertEquals(7 * TILE_BYTES, f.sink().bytesUploaded);
+            } else {
+                assertEquals(1, f.sink().uploads.size(), "combine the two nearby rows");
+                assertEquals(512 * 16, f.sink().bytesUploaded);
+            }
+            assertFrameUploadsMatchExpected(f, 0);
+            f.sink().reset();
+        }
+    }
+
+    @Test
+    void embeddedSparseRunsStaySeparateAcrossALargeEmptyRectangle() {
+        Fixture f = newFixture(512, 1025);
+        f.sink().embedded = true;
+        f.atlas().beginBatch();
+        f.writePattern(63);
+        f.writePattern(1024);
+        f.atlas().endBatch();
+        assertEquals(2, f.sink().uploads.size());
+        assertEquals(2 * TILE_BYTES, f.sink().bytesUploaded);
+        assertFrameUploadsMatchExpected(f, 0);
     }
 
     @Test
