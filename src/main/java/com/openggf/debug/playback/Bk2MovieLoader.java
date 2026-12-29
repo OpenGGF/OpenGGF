@@ -271,8 +271,6 @@ public final class Bk2MovieLoader {
         Bk2FrameInput[] frames = new Bk2FrameInput[log.frameCount()];
         int i = 0;
         for (String raw : runs) {
-            // The next clear bit starts the next run or marks the end of the log.
-            int end = repeated.nextClearBit(i + 1);
             List<String> fields = splitFields(raw);
 
             ParsedLane p1 = parseLane(log.p1Bindings(), fields);
@@ -287,7 +285,7 @@ public final class Bk2MovieLoader {
                         p2.inputMask(), p2.actionMask(), p2.startPressed(),
                         raw);
                 i++;
-            } while (i < end);
+            } while (repeated.get(i));
         }
 
         return new DecodedInput(log.logKey(), List.of(frames), log.firstFrameLineNumber());
