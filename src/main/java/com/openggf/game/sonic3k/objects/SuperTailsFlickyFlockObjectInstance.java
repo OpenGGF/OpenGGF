@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PowerUpObject;
+import com.openggf.game.sonic3k.BorrowedSuperTails;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
@@ -463,6 +464,7 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
             renderer = getRenderer(Sonic3kObjectArtKeys.SUPER_TAILS_BIRDS);
         }
         if (renderer == null) return;
+        palette = BorrowedSuperTails.flickyLine(owner, palette);
         boolean reverseGravity = services().gameState() != null
                 && services().gameState().isReverseGravityActive();
         for (int bird = 0; bird < COUNT; bird++) {

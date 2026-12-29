@@ -2,6 +2,7 @@ package com.openggf.tools;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -41,6 +42,31 @@ class TestWfzScriptedJump {
             }
             assertTrue(jumped);
             assertEquals(Sonic2ZoneConstants.ZONE_DEZ, GameServices.level().getCurrentZone());
+        }
+    }
+
+    /** The deck writes Sonic 2's standing frame. In another game's sheet that number is a running pose. */
+    @ParameterizedTest
+    @CsvSource({"sonic,off", "tails,off", "sonic,s3k", "tails,s3k", "knuckles,s3k"})
+    void leaderStandsOnThePlaneInTheirOwnArt(String leader, String donor) throws Exception {
+        var art = donor.equals("off") ? null : RomTestUtils.ensureSonic3kRomAvailable();
+        assumeTrue(donor.equals("off") || art != null);
+        var settings = new GameplayCaptureSession.Settings(320, leader, "", donor,
+                art == null ? null : art.toPath(), 0x2D20, 0x584);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_WFZ, 0, settings);
+            GameServices.camera().setMaxY((short) 0x720);
+            var player = session.player();
+            boolean jumped = false;
+            for (int i = 0; i < 1000 && !(jumped && !player.getAir()); i++) {
+                session.step(null);
+                jumped |= player.isJumping();
+            }
+            assertTrue(jumped && !player.getAir(), "never landed on the plane");
+            for (int i = 0; i < 60; i++) session.step(null);
+            int wait = player.resolveAnimationId(CanonicalAnimation.WAIT);
+            int standing = donor.equals("off") ? 1 : player.getAnimationSet().getScript(wait).frames().getFirst();
+            assertEquals(standing, player.getMappingFrame());
         }
     }
 

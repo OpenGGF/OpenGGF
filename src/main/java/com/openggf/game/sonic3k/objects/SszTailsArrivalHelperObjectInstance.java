@@ -118,6 +118,7 @@ public final class SszTailsArrivalHelperObjectInstance extends AbstractObjectIns
                 sidekick.setAnimationId(Sonic3kAnimationIds.ROLL);
                 sidekick.setRollingFlagPreserveRadii(true);
                 sidekick.setYSpeed((short) -1);
+                SidekickLevelEventRelease.showDuringLevelEvent(sidekick);
             }
             swinging = true;
         }

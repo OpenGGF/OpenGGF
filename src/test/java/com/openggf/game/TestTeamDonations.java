@@ -471,6 +471,41 @@ class TestTeamDonations {
         }
     }
 
+    @Test
+    void stoppedTimerEndsTeamSuperEvenWhenOneMemberMissedReversion() {
+        var fixture = boot(List.of("sonic", "sonic", "sonic"), "s2,s2,s1+moves=s3k");
+        var team = fixture.gameplayMode().getHeroesMode().team();
+        fixture.stepIdleFrames(60);
+        var leader = team.getFirst();
+        var colours = team.getLast().getSpriteRenderer().getRenderContext().getPalette(0);
+        var normal = colours.deepCopy();
+        var progress = leader.currentGameState();
+        for (int i = 0; i < progress.getChaosEmeraldCount(); i++) progress.markEmeraldCollected(i);
+        leader.getSuperStateController().debugActivate();
+        fixture.stepIdleFrames(90);
+        assertTrue(team.stream().allMatch(AbstractPlayableSprite::isSuperSonic));
+        assertFalse(normal.dataEquals(colours));
+
+        // Rejoining before the fade completes must keep the original colours.
+        team.getLast().getSuperStateController().debugDeactivate();
+        fixture.stepIdleFrames(60);
+        assertTrue(team.getLast().isSuperSonic());
+
+        // Only the returning partner missed control. The other two have
+        // started fading back before the next Heroes frame boundary.
+        leader.currentLevelState().pauseTimer();
+        leader.getSuperStateController().update();
+        team.getLast().getSuperStateController().update();
+        assertTrue(team.get(1).isSuperSonic());
+        fixture.stepIdleFrames(60);
+        for (var member : team) {
+            assertFalse(member.isSuperSonic());
+            assertFalse(member.isObjectControlled());
+            assertFalse(member.isControlLocked());
+        }
+        assertTrue(normal.dataEquals(colours));
+    }
+
     /** The level's own Sonic colours also draw the lives icon, whichever sheet or moves the player has. */
     @ParameterizedTest
     @ValueSource(strings = {"s3k", "s3k+sprites=s1", "s3k+moves=s2"})
