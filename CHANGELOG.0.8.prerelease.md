@@ -13,6 +13,7 @@ under the matching area heading; see the
   a frame while the thread finishes its sound.
 - In **Sky Sanctuary**, your partners now roll up out of the arrival beam where you can see them.
   They stayed invisible until they landed.
+- The **window and Mac app icon** is now the current OpenGGF mark. The old round badge is gone.
 
 ## Mods
 
