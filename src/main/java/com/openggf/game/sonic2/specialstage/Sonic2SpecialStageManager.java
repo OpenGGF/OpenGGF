@@ -4535,8 +4535,9 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
             for (Sonic2SpecialStageSnapshot.SpilledRingSnapshot ring : snapshot.spilledRings()) {
                 spilledRings.add(new SpilledRing(ring));
             }
-            objectLocationData = Sonic2SpecialStageSnapshot.cloneByteArray(snapshot.objectLocationData());
-            stageOffsets = Sonic2SpecialStageSnapshot.cloneIntArray(snapshot.stageOffsets());
+            // Both accessors already return private copies for this restore.
+            objectLocationData = snapshot.objectLocationData();
+            stageOffsets = snapshot.stageOffsets();
             currentPosition = snapshot.currentPosition();
             currentStage = snapshot.currentStage();
             lastProcessedSegment = snapshot.lastProcessedSegment();
