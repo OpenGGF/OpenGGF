@@ -1301,19 +1301,30 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
                 throws java.io.IOException { return Sonic3kCharacterFont.title(rom); }
         @Override
+        public com.openggf.game.CharacterPresentation.SignFrame signBoard(RomByteReader reader, String character) {
+            // DPLC_EndSigns frames 1 and 2 each load two adjacent 3x4 pieces.
+            int first = switch (character) {
+                case "tails" -> 0x38;    // $038B, $044B
+                case "knuckles" -> 0x50; // $050B, $05CB
+                default -> -1;
+            };
+            if (first < 0) return null;
+            var tiles = com.openggf.util.PatternDecompressor.fromBytes(
+                    reader.slice(Sonic3kConstants.ART_UNC_END_SIGNS_ADDR + first * 32, 24 * 32));
+            var board = com.openggf.game.presentation.CharacterNameComposer.extract(tiles, 0, 6, 4, 0, 0, 48, 32);
+            return new com.openggf.game.CharacterPresentation.SignFrame(board, null);
+        }
+
+        @Override
         public FinishArt finishArt(RomByteReader reader, String character) throws IOException {
             if (!"knuckles".equals(character)) return null;
-            // DPLC_EndSigns frame 2: two adjacent 3x4 pieces ($050B, $05CB).
-            var tiles = com.openggf.util.PatternDecompressor.fromBytes(
-                    reader.slice(Sonic3kConstants.ART_UNC_END_SIGNS_ADDR + 0x50 * 32, 24 * 32));
-            var board = com.openggf.game.presentation.CharacterNameComposer.extract(tiles, 0, 6, 4, 0, 0, 48, 32);
             // Map_ContinueIcons frames 7 and 8 use six tiles each on the fourth palette line.
             var palette = new Palette();
             palette.fromSegaFormat(reader.slice(Sonic3kConstants.CONTINUE_PALETTE_ADDR + 3 * 32, 32));
             try (var channel = com.openggf.data.RomChannel.at(reader, Sonic3kConstants.ART_NEM_CONTINUE_ICONS_ADDR)) {
                 var icons = com.openggf.util.PatternDecompressor.fromBytes(
                         com.openggf.data.compression.NemesisReader.decompress(channel));
-                return new FinishArt(new com.openggf.game.CharacterPresentation.SignFrame(board, null),
+                return new FinishArt(signBoard(reader, character),
                         new Portrait(java.util.Arrays.copyOfRange(icons, 0x22, 0x2E), palette));
             }
         }

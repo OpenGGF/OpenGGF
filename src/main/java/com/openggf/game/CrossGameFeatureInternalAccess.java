@@ -113,6 +113,11 @@ public final class CrossGameFeatureInternalAccess {
         }
     }
 
+    public static CharacterPresentation.SignFrame borrowedSignBoard(AbstractPlayableSprite player) {
+        if (!donatedArt(player) || !player.characterKey().isBuiltin()) return null;
+        return player.currentCrossGameFeatures().signBoard(player.characterKey());
+    }
+
     /** The life bank matching a borrowed player's palette, or null for host art or a donor without an icon. */
     public static com.openggf.level.Pattern[] borrowedLifeArt(AbstractPlayableSprite player) throws java.io.IOException {
         if (!donatedArt(player) || !player.characterKey().isBuiltin()) return null;

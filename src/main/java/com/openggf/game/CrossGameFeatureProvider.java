@@ -64,6 +64,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     private GameId donorGameId;
     private RomByteReader donorReader;
     private CrossGameDonorProvider donorProvider;
+    private final Map<CharacterKey, CharacterPresentation.SignFrame> signBoards = new java.util.HashMap<>();
     private HostedGameDonor hostedDonor;
     private PlayerSpriteArtProvider donorPlayerArtProvider;
     private SpindashDustArtProvider donorDustArtProvider;
@@ -728,6 +729,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         donorGameId = null;
         donorReader = null;
         donorProvider = null;
+        signBoards.clear();
         hostedDonor = null;
         donorPlayerArtProvider = null;
         donorDustArtProvider = null;
@@ -770,6 +772,17 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     com.openggf.game.internal.DonorLifeArt.FinishArt finishArt(String character) throws IOException {
         return donorProvider instanceof com.openggf.game.internal.DonorLifeArt art
                 ? art.finishArt(donorReader, character) : null;
+    }
+
+    CharacterPresentation.SignFrame signBoard(CharacterKey character) {
+        if (!(donorProvider instanceof com.openggf.game.internal.DonorLifeArt art)) return null;
+        return signBoards.computeIfAbsent(character, key -> {
+            try {
+                return art.signBoard(donorReader, key.persisted());
+            } catch (IOException failure) {
+                throw new java.io.UncheckedIOException(failure);
+            }
+        });
     }
 
     boolean hasLifeArt() {
