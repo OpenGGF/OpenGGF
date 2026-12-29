@@ -11,6 +11,8 @@ under the matching area heading; see the
   drops off the ship instead of leaving a copy behind. Thank you MILES!
 - **Super and Hyper on spikes:** spikes and similar hazards in Sonic 1 and Sonic CD no longer take a borrowed
   Super or Hyper character's rings. Thank you MILES!
+- **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
+  a frame while the thread finishes its sound.
 - **Death Egg Robot:** both forearms and the shoulder fall away with the other parts when you beat it, and all
   eight follow the original's paths. Thank you MILES!
 - **Angel Island restarts:** leaving or restarting while the zone name is on screen no longer
@@ -20,8 +22,6 @@ under the matching area heading; see the
 - **Knuckles in Sonic 1:** red badniks stay red instead of turning pink. Thank you Wafi!
 - **Tails and Knuckles** get their own faces on the signpost and their names on the results screen in
   Sonic 1 and Sonic CD. Sonic 1 also names whoever collected all six Chaos Emeralds. Thank you Wafi!
-- **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
-  a frame while the thread finishes its sound.
 
 ## Mods
 
