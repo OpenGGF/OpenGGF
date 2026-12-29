@@ -647,22 +647,54 @@ public final class TraceCatalog {
         }
     }
 
+    private enum CsvLineState { START, LEADING_WHITESPACE, CLASSIFIED }
+
     static int countCsvRows(BufferedReader reader) throws IOException {
-        int count = 0;
-        boolean firstDataLine = true;
+        // Only the first meaningful line can be a header. Keep its BOM and column
+        // handling in TraceFiles, then count without building a String per frame.
+        String first;
+        do {
+            checkCancelled();
+            first = reader.readLine();
+            checkCancelled();
+            if (first == null) {
+                return 0;
+            }
+        } while (first.isBlank() || first.startsWith("#"));
+        int count = TraceFiles.isCsvHeader(first) ? 0 : 1;
+
+        char[] chunk = new char[8192];
+        CsvLineState state = CsvLineState.START;
         while (true) {
             checkCancelled();
-            String line = reader.readLine();
-            if (line == null) {
+            int length = reader.read(chunk);
+            checkCancelled();
+            if (length < 0) {
                 return count;
             }
-            if (!line.isBlank() && !line.startsWith("#")) {
-                if (firstDataLine && TraceFiles.isCsvHeader(line)) {
-                    firstDataLine = false;
+            for (int i = 0; i < length; ) {
+                char c = chunk[i++];
+                if (c == '\n' || c == '\r') {
+                    checkCancelled();
+                    state = CsvLineState.START;
                     continue;
                 }
-                firstDataLine = false;
-                count++;
+                if (state != CsvLineState.CLASSIFIED) {
+                    if (Character.isWhitespace(c)) {
+                        state = CsvLineState.LEADING_WHITESPACE;
+                        continue;
+                    }
+                    // Only a '#' in column zero starts a comment.
+                    if (c != '#' || state != CsvLineState.START) {
+                        count++;
+                    }
+                    state = CsvLineState.CLASSIFIED;
+                }
+                // Both readLine terminators are <= CR. Recheck other control
+                // characters above without losing the state across chunks.
+                while (i < length && chunk[i] > '\r') {
+                    i++;
+                }
             }
         }
     }

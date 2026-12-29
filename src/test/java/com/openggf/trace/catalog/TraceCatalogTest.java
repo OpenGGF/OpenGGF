@@ -2,6 +2,7 @@ package com.openggf.trace.catalog;
 
 import com.openggf.trace.StoredPhysicsFrameDomain;
 import com.openggf.trace.TraceData;
+import com.openggf.trace.TraceFiles;
 import com.openggf.tests.trace.TraceV5TestFixture;
 import com.openggf.tests.trace.TraceV5RunFixture;
 import org.junit.jupiter.api.Test;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -221,7 +223,8 @@ class TraceCatalogTest {
         writeValidTrace(dir, "s3k", 3, 1);
         String physics = Files.readString(dir.resolve("physics.csv"));
         Files.delete(dir.resolve("physics.csv"));
-        try (var out = Files.newOutputStream(dir.resolve("physics.csv.gz"));
+        Path compressed = dir.resolve("physics.csv.gz");
+        try (var out = Files.newOutputStream(compressed);
              var gzip = new java.util.zip.GZIPOutputStream(out)) {
             gzip.write(physics.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
@@ -230,6 +233,11 @@ class TraceCatalogTest {
 
         assertEquals(1, entries.size());
         assertEquals(2, entries.getFirst().frameCount());
+
+        byte[] corrupt = Files.readAllBytes(compressed);
+        corrupt[corrupt.length - 1] ^= 1;
+        Files.write(compressed, corrupt);
+        assertTrue(TraceCatalog.scan(tmp).isEmpty(), "a bad trailer invalidates even complete rows");
     }
 
     @Test
@@ -262,9 +270,36 @@ class TraceCatalogTest {
     }
 
     @Test
+    void csvCountMatchesPhysicalLinesAcrossShortReads() throws IOException {
+        for (String csv : List.of(
+                "", "#\r\n\t \n#final", "frame", "0", "0\rframe,x\n1",
+                "# lead\r\n\u2003\t\r \uFEFF FrAmE ,x\r\n0\r1\n#last",
+                "frame\n#ignored\t\0still ignored\n #data\r\n\u2003#data\n\u2003\t\n\u00A0",
+                "0\n" + "1".repeat(8191) + "\r\n2\t\0still data\n3",
+                "frame\n#" + "x".repeat(16384) + "\r" + " ".repeat(8192) + "#data")) {
+            var meaningful = csv.lines().filter(line -> !line.isBlank() && !line.startsWith("#")).toList();
+            int expected = meaningful.size();
+            if (!meaningful.isEmpty() && TraceFiles.isCsvHeader(meaningful.getFirst())) {
+                expected--;
+            }
+            for (int limit : List.of(1, 7, 8192)) {
+                try (var reader = new BufferedReader(new StringReader(csv)) {
+                    @Override
+                    public int read(char[] buffer, int offset, int length) throws IOException {
+                        return super.read(buffer, offset, Math.min(limit, length));
+                    }
+                }) {
+                    assertEquals(expected, TraceCatalog.countCsvRows(reader),
+                            "input length " + csv.length() + ", read limit " + limit);
+                }
+            }
+        }
+    }
+
+    @Test
     void interruptionDuringSkippedLinesStopsTheCurrentCount(@TempDir Path tmp) throws IOException {
         Path csv = Files.writeString(tmp.resolve("physics.csv"),
-                "0\n" + "# comment\r\n\n".repeat(65_536) + "1\n");
+                "# comment\r\n\n".repeat(4096) + "0\n1\n");
         try (var reader = new BufferedReader(Files.newBufferedReader(csv)) {
             int reads;
 
@@ -282,6 +317,32 @@ class TraceCatalogTest {
             assertEquals(4096, reader.reads);
         } finally {
             Thread.interrupted();
+        }
+    }
+
+    @Test
+    void interruptionInsideALongCommentStopsBeforeTheNextRead() throws IOException {
+        String csv = "0\n#" + "x".repeat(65_536) + "\n1\n";
+        try (var reader = new BufferedReader(new StringReader(csv)) {
+            int reads;
+
+            @Override
+            public int read(char[] buffer, int offset, int length) throws IOException {
+                int read = super.read(buffer, offset, length);
+                if (++reads == 2) {
+                    Thread.currentThread().interrupt();
+                }
+                return read;
+            }
+        }) {
+            assertThrows(CancellationException.class, () -> TraceCatalog.countCsvRows(reader));
+            assertTrue(Thread.currentThread().isInterrupted());
+            assertEquals(2, reader.reads);
+        } finally {
+            Thread.interrupted();
+        }
+        try (var retry = new BufferedReader(new StringReader(csv))) {
+            assertEquals(2, TraceCatalog.countCsvRows(retry));
         }
     }
 

@@ -17,6 +17,7 @@ under the matching area heading; see the
   crashes the next visit.
 - **Hyper Sonic's stars** are white, not black and red, with Sonic 1 or Sonic 2 sprites. Thank you MILES!
 - **Playback** stops reading trace files in the background when you go back while the list is loading.
+  It also allocates less memory when counting frames in long traces.
 - **Marble Zone:** the sky moves in five layers again instead of as one flat sheet. Thank you Wafi!
 - **Knuckles in Sonic 1:** red badniks stay red instead of turning pink. Thank you Wafi!
 - **Tails and Knuckles** get their own faces on the signpost and their names on the results screen in
