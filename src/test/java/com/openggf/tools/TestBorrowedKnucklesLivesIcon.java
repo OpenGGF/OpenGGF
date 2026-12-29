@@ -1,0 +1,55 @@
+package com.openggf.tools;
+
+import com.openggf.game.GameServices;
+import com.openggf.game.sonic1.objects.badniks.Sonic1MotobugBadnikInstance;
+import com.openggf.graphics.RgbaImage;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
+
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Knuckles' lives icon keeps his reds without lending them to Sonic 1's own sprites. */
+@Isolated
+@RequiresRom(SonicGame.SONIC_1)
+class TestBorrowedKnucklesLivesIcon {
+    /** Pal_Sonic colours 12 and 13, $00E and $008. The badniks share this line. */
+    private static final Set<Integer> SONIC_1_REDS = Set.of(0xFF0000, 0x920000);
+    /** Pal_Knuckles colours 2 to 4. */
+    private static final Set<Integer> KNUCKLES_REDS = Set.of(0xFF496D, 0xDB0024, 0x6D0024);
+
+    @Test
+    void motobugStaysRedBesideHisIcon() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(400, "knuckles", "", "s3k",
+                RomTestUtils.ensureSonic3kRomAvailable().toPath(), 0x2D0, 0x37C, null, false, false);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), 0, 0, settings);
+            for (int i = 0; i < 40; i++) session.step(null);
+            // The icon draws last, so a colour it leaves behind shows from the second picture on.
+            session.render();
+            var image = session.render();
+            var motobug = GameServices.level().getObjectManager().getActiveObjects().stream()
+                    .filter(Sonic1MotobugBadnikInstance.class::isInstance).findFirst().orElseThrow();
+            int x = motobug.getX() - GameServices.camera().getX() - 24;
+            int y = motobug.getY() - GameServices.camera().getY() - 20;
+            assertTrue(count(image, x, y, 48, 40, SONIC_1_REDS) > 100, "the shell is Sonic 1's red");
+            assertEquals(0, count(image, x, y, 48, 40, KNUCKLES_REDS), "the shell borrows nothing from Knuckles");
+            assertTrue(count(image, 56, 200, 16, 16, KNUCKLES_REDS) > 100, "the icon still has his own reds");
+        }
+    }
+
+    private static int count(RgbaImage image, int left, int top, int width, int height, Set<Integer> colours) {
+        int found = 0;
+        for (int y = Math.max(0, top); y < Math.min(image.height(), top + height); y++) {
+            for (int x = Math.max(0, left); x < Math.min(image.width(), left + width); x++) {
+                if (colours.contains(image.argb(x, y) & 0xFFFFFF)) found++;
+            }
+        }
+        return found;
+    }
+}

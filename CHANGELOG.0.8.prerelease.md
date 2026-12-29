@@ -15,6 +15,7 @@ under the matching area heading; see the
   eight follow the original's paths. Thank you MILES!
 - **Hyper Sonic's stars** are white, not black and red, with Sonic 1 or Sonic 2 sprites. Thank you MILES!
 - **Marble Zone:** the sky moves in five layers again instead of as one flat sheet. Thank you Wafi!
+- **Knuckles in Sonic 1:** red badniks stay red instead of turning pink. Thank you Wafi!
 
 ## Mods
 
