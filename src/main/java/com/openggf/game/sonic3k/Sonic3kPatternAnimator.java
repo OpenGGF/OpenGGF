@@ -951,7 +951,7 @@ class Sonic3kPatternAnimator implements AnimatedPatternManager,
                 if (glReady) publishedRanges.add(new Sonic3kPlcLoader.TileRange(destination, count));
             });
             // Several payloads can overlap one object sheet. Publish its final pixels once.
-            if (glReady) Sonic3kPlcLoader.refreshAffectedRenderers(publishedRanges, GameServices.level());
+            if (glReady) Sonic3kPlcLoader.refreshAnimatedRenderers(publishedRanges, GameServices.level());
         } finally {
             publishedRanges.clear();
             if (glReady) graphics.endPatternAtlasBatch();

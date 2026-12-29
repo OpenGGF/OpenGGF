@@ -35,9 +35,9 @@ under the matching area heading; see the
 - In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
   now draw groups of tiles together. This cuts hundreds of draw calls from busy pictures.
 
-- In **Sonic 3 & Knuckles**, animating scenery in Angel Island and Flying Battery
-  sends much less data to the graphics card. The engine skips tiles that already
-  have the right pixels when it refreshes a whole sheet.
+- In **Sonic 3 & Knuckles**, animated scenery in Angel Island, Flying Battery and
+  Sandopolis takes less CPU time. The engine skips gaps between groups of sprite
+  tiles and sends less data to the graphics card when the scenery changes.
 
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound.
