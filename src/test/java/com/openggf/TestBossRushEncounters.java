@@ -20,6 +20,7 @@ import com.openggf.level.objects.HudRenderManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ShieldObjectInstance;
+import com.openggf.game.sonic2.objects.SuperSonicStarsObjectInstance;
 import com.openggf.game.sonic2.objects.bosses.Sonic2CNZBossInstance;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.scene.host.SceneSurface;
@@ -732,6 +733,38 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         assertTrue(crossedEntrance, IDS[target] + " boss swept left of the runway entrance");
         assertFalse(driver.step.bossDefeated());
         defeat(elapsed);
+    }
+
+    /** Obj7E has no placement to read a position from, and it belongs to the runner, not the arena. */
+    @Test
+    void superSonicKeepsHisSparklesOnTheRunway() throws Exception {
+        boot();
+        GameServices.configuration().setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, true);
+        open(new BossRushTestDriver(3, 3, false, false, 0, 1).withPitStops("OFF"));
+        approach(ARENA_MIN[0], ARENA_MAX[0], 0);
+        int superKey = GameServices.configuration().getInt(SonicConfiguration.SUPER_SONIC_DEBUG_KEY);
+        input.handleKeyEvent(superKey, GLFW_PRESS);
+        tick();
+        input.handleKeyEvent(superKey, GLFW_RELEASE);
+        var stars = superStars();
+        assertEquals(1, stars.size());
+        player().setInvulnerableFrames(2_000);
+        defeat(0);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level()), 850, "the runway starts");
+        assertTrue(player().isSuperSonic());
+        assertEquals(stars, superStars(), "the runner's own sparkles");
+        for (int i = 0; i < 5; i++) tick();
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        advanceUntil(() -> GameServices.level().getCurrentZone() == 1, 2_500, "the runway reaches Chemical Plant");
+        assertFalse(player().isSuperSonic(), "each arena starts with the normal form");
+        assertTrue(superStars().isEmpty());
+    }
+
+    private static List<SuperSonicStarsObjectInstance> superStars() {
+        return GameServices.level().getObjectManager().getActiveObjects().stream()
+                .filter(SuperSonicStarsObjectInstance.class::isInstance)
+                .map(SuperSonicStarsObjectInstance.class::cast).toList();
     }
 
     /**

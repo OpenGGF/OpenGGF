@@ -40,6 +40,10 @@ public interface HostedEncounterEntry {
         boolean supportsRunway();
     }
 
+    /** A powered form's sparkles or birds. They belong to the character, who
+     * keeps the form on the runway, so they stay when the arena retires. */
+    interface CarriedEffect { }
+
     /** A scripted walk or launch takes control on the first live pass. Its
      * support is an object, so there is no terrain column to duplicate. */
     default java.util.OptionalInt scriptedApproachFloor() {

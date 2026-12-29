@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.objects;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.internal.HostedEncounterEntry;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -28,7 +29,8 @@ import java.util.List;
  * The idle trigger retains the old timer, so a fresh zeroed object's first frame lasts one pass.
  * 6-frame cycle: small-medium-large-medium-small-empty.
  */
-public class SuperSonicStarsObjectInstance extends AbstractObjectInstance implements RewindRecreatable {
+public class SuperSonicStarsObjectInstance extends AbstractObjectInstance
+        implements RewindRecreatable, HostedEncounterEntry.CarriedEffect {
     private final AbstractPlayableSprite player;
     private PatternSpriteRenderer renderer;
 
@@ -160,6 +162,10 @@ public class SuperSonicStarsObjectInstance extends AbstractObjectInstance implem
 
         renderer.drawFrameIndex(mappingFrame, snapX, snapY, false, false);
     }
+
+    /** Obj7E has no placement; its position is where the current sparkle was drawn. */
+    @Override public int getX() { return snapX; }
+    @Override public int getY() { return snapY; }
 
     @Override
     public boolean isHighPriority() {
