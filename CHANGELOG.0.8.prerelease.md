@@ -15,6 +15,8 @@ under the matching area heading; see the
   eight follow the original's paths. Thank you MILES!
 - **Angel Island restarts:** leaving or restarting while the zone name is on screen no longer
   crashes the next visit.
+- **Water surfaces** in Labyrinth, Chemical Plant, Aquatic Ruin and Hydrocity take fewer draw calls.
+  The renderer draws neighbouring tiles together when they share the same settings.
 - **Hyper Sonic's stars** are white, not black and red, with Sonic 1 or Sonic 2 sprites. Thank you MILES!
 - **Marble Zone:** the sky moves in five layers again instead of as one flat sheet. Thank you Wafi!
 - **Knuckles in Sonic 1:** red badniks stay red instead of turning pink. Thank you Wafi!
