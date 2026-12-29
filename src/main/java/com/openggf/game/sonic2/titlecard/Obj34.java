@@ -29,6 +29,9 @@ final class Obj34 {
     private PlaneImage capturedPlanes;
     private List<PartState> preparedParts = List.of();
     List<PartState> publishedParts = List.of();
+    // A pass or any callback it returned can retain this instance even after completion.
+    // This flag belongs to the live instance for its entire lifetime.
+    private boolean initialPassIssued;
     boolean leave;
     boolean twoPlayer;
     boolean singleAct;
@@ -167,6 +170,7 @@ final class Obj34 {
     }
 
     TitleCardManager.InitialTitleObjectPass prepareInitialObjectPass() {
+        initialPassIssued = true;
         return new TitleCardManager.InitialTitleObjectPass() {
             private int nextSlot;
 
@@ -342,6 +346,12 @@ final class Obj34 {
         if(capturedPlanes==null) capturedPlanes=new PlaneImage(planes[0],planes[1]);
         return new Snapshot(leave,twoPlayer,singleAct,zoneFrame,actFrame,
             Arrays.stream(parts).map(Part::capture).toList(), preparedParts, publishedParts, capturedPlanes); }
+
+    boolean canRestoreInPlace(Snapshot s) {
+        // Keep the fresh destination on a truncated restore that would fail partway.
+        return !initialPassIssued && s.parts.size() == parts.length;
+    }
+
     void restore(Snapshot s) {
         leave=s.leave;twoPlayer=s.twoPlayer;singleAct=s.singleAct;zoneFrame=s.zoneFrame;actFrame=s.actFrame;
         preparedParts = s.preparedParts;
