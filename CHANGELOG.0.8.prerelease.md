@@ -9,6 +9,8 @@ under the matching area heading; see the
 - **Casino Night boss:** Eggman's claws open for the wide zap and close for the small spark when he drops at you,
   and they open and close around the electric ball he releases, as in the original. When you beat him, each claw
   drops off the ship instead of leaving a copy behind. Thank you MILES!
+- **Recording playback** uses less memory to check for desyncs. Opening a long recording could run out of
+  memory before playback started, especially when both players changed inputs often.
 - **Super and Hyper on spikes:** spikes and similar hazards in Sonic 1 and Sonic CD no longer take a borrowed
   Super or Hyper character's rings. Thank you MILES!
 - **Death Egg Robot:** both forearms and the shoulder fall away with the other parts when you beat it, and all
