@@ -18,6 +18,10 @@ under the matching area heading; see the
 
 ## Mods
 
+- In **Boss Rush**, you can keep jumping on the way out of Hydrocity and still reach
+  the next boss. A Bubble Shield could make the same stretch last forever in Marble
+  Garden too. Thanks to MILES for reporting the endless floor in Hydrocity!
+
 ## Android
 
 - With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
