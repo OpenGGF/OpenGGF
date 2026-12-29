@@ -48,7 +48,20 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
         @Override public void run() {
             com.openggf.game.internal.NativePhysicalLevelLoad.clearFresh(
                     java.lang.invoke.MethodHandles.lookup(), this, profile, context);
+            // loc_60DE's Object_RAM clear (sonic3k.asm:7649-7652) also ends the last level's
+            // Obj_TitleCard. An act that starts without a card would otherwise keep running it.
+            var card = GameServices.module().getTitleCardProvider();
+            if (card != null && !card.isComplete() && !callerOwnsTitle(GameServices.level())) card.reset();
         }
+    }
+
+    /** A bonus or results return installs its own card, possibly before the load. */
+    private static boolean callerOwnsTitle(com.openggf.level.LevelManager manager) {
+        var bonus = GameServices.bonusStageOrNull();
+        boolean bonusActive = bonus != null && bonus.getActiveType() != null
+                && bonus.getActiveType() != com.openggf.game.BonusStageType.NONE;
+        return manager.isBonusStageReturn()
+                || manager.getTransitions().isResultsReturnCardOwnedByCaller() || bonusActive;
     }
 
     Sonic3kFreshTitleCardSst freshTitleCardSst() { return freshTitleCardSst; }
@@ -78,11 +91,7 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
         // boundary. An explicitly installed production phase client selects the
         // resumable execution of the same ROM work before any row is consulted.
         if (!com.openggf.level.NativeLevelLoadAccess.hasPhaseAdmission(manager)) return null;
-        var bonus = GameServices.bonusStageOrNull();
-        boolean bonusActive = bonus != null && bonus.getActiveType() != null
-                && bonus.getActiveType() != com.openggf.game.BonusStageType.NONE;
-        boolean callerOwnedTitle = manager.isBonusStageReturn()
-                || manager.getTransitions().isResultsReturnCardOwnedByCaller() || bonusActive;
+        boolean callerOwnedTitle = callerOwnsTitle(manager);
         // The death fade branches back to Level, including the display
         // clear and the title's terrain handoff (sonic3k.asm:7555-7573,
         // 7760-7795). A titleless fast respawn never enters this path.
@@ -421,9 +430,31 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
         }
     }
 
+    private void initAngelIslandMusic(LevelLoadContext ctx) throws java.io.IOException {
+        var level = GameServices.level();
+        // loc_61FC (sonic3k.asm:7705-7733) compares the whole byte once.
+        // loc_978E sets bit 7 for the special-stage return until loc_64DC
+        // (sonic3k.asm:12153-12157,7913). Standalone S3 omits the comparison.
+        boolean resultsReturn = level.getTransitions().isResultsReturnCardOwnedByCaller();
+        boolean beforeMiniboss = ctx.getCheckpointIndex() == 3 && !resultsReturn && !level.hasBigRingReturn()
+                && !Sonic3kCartridgePolicy.isStandaloneS3(level.getWorldSession().getDataSource().rom().orElseThrow());
+        int music = GameServices.module().getZoneRegistry().getMusicId(Sonic3kZoneIds.ZONE_AIZ, beforeMiniboss ? 0 : 1);
+        levelEventManager.selectCurrentMusic(music);
+        // A caller-owned return title publishes this selection at its own gate.
+        if (!level.isSuppressNextMusicChange()) {
+            level.configureAudio();
+            if (!resultsReturn) level.publishPreparedLevelMusic(music);
+        }
+    }
+
     @Override
     public List<InitStep> levelLoadSteps(LevelLoadContext ctx) {
         List<InitStep> steps = buildCoreSteps(ctx);
+        if (ctx.getLevelIndex() == com.openggf.level.LevelData.S3K_ANGEL_ISLAND_2.levelIndex()) {
+            steps.replaceAll(step -> step.name().equals("InitAudio")
+                    ? ioStep("InitAudio", "loc_61FC: select Angel Island music", () -> initAngelIslandMusic(ctx))
+                    : step);
+        }
         if (ctx.permitsInitialProcessSpritesRequest()) {
             // Level/loc_6068 and loc_60DA fill Nem_decomp_queue before
             // loc_62B6 installs Obj_TitleCard, with no intervening VBlank.

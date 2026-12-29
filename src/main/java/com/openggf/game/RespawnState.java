@@ -77,7 +77,7 @@ public interface RespawnState {
      * Restores the star-post activation mark after a level reload cleared it
      * (see {@link #getStarPostActivationMark()}). Used by the bonus-stage return
      * path to re-establish the pre-entry activation high-water so the return
-     * star post stays used even though the checkpoint index was reset to 0.
+     * star post stays used independently of the restored checkpoint index.
      * Default: no-op for impls that do not track the mark separately.
      */
     default void restoreStarPostActivationMark(int mark) {
