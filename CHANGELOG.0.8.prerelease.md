@@ -23,6 +23,12 @@ under the matching area heading; see the
 - In **widescreen**, Sonic and his teammates now run all the way off the
   screen at the end of an act. They used to run on the spot while the
   results came up. Thanks to EnGamer113 and SYM for reporting this!
+- In **Sonic 1**, the shortcut raft in **Labyrinth Act 1** stays hidden
+  until you press the switch. In **Sonic 1 and Sonic 2**, you no longer
+  stop to take a breath from a bubble after drowning. Thanks to Jayden!
+- In **Angel Island Act 1** and **Boss Rush**, you and Fire Breath can
+  only hit each other once it starts to drop. Thanks to MILES!
+  Time Attack and online races keep the previous behaviour for all three fixes.
 
 - In **Sonic 3 & Knuckles**, dying as the forest catches fire in **Angel
   Island Act 1** no longer crashes the game when the title card comes back.

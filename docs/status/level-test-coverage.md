@@ -1,5 +1,13 @@
 # Level test coverage backlog
 
+`TestS1MovingBlockHandoff` checks the Labyrinth Act 1 shortcut raft before,
+during and after the switch press. `TestAirBubbleObjectControl` checks a
+large bubble against a drowning player and a living partner in Labyrinth
+and Aquatic Ruin. The [Fire Breath check](../architecture/validation/levels/s3k-aiz1-sonic.md#fire-breath-contact)
+flies Tails through the waiting miniboss. Each check also exercises the
+published race behaviour. The raft artwork, other player routes and rewind
+across these interactions remain open.
+
 `TestSonic1Gargoyle` checks both directions of fireball travel and the
 sprite flip before and after rewind reconstruction. It covers the object
 shared by Labyrinth and Scrap Brain Act 3. Full routes, donor characters

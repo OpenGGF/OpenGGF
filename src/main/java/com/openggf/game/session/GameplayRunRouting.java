@@ -1,6 +1,9 @@
 package com.openggf.game.session;
 
 import com.openggf.level.SeamlessLevelTransitionRequest;
+import com.openggf.level.objects.ObjectServices;
+
+import java.util.function.Consumer;
 
 /**
  * Transition decisions derived from the session's {@link GameplayRunPolicy}. Kept out of
@@ -14,6 +17,25 @@ public final class GameplayRunRouting {
     public static GameplayRunPolicy currentPolicy() {
         GameplayModeContext session = SessionManager.getCurrentGameplayMode();
         return session != null ? session.getRunPolicy() : GameplayRunPolicy.stock();
+    }
+
+    /**
+     * Keep the simulation published for racing build 0.8.20261225. The attempt verifier
+     * restores either fast restart policy directly, without a scene. Boss Rush and
+     * practice scenes can use those same policies without recording a race. The
+     * challenge worker owns live input exclusively under a stock policy.
+     */
+    public static boolean usesPublishedRacingBehaviour(ObjectServices services) {
+        var world = services.worldSession();
+        if (world != null && world.exclusiveLiveInput) return true;
+        return (world == null || !world.ordinarySceneRun)
+                && services.runPolicy().deathRestart() != GameplayRunPolicy.DeathRestart.STOCK;
+    }
+
+    /** Capture the host before a cartridge change. The worker must not read the live world. */
+    public static Consumer<WorldSession> carrySceneRun(WorldSession source) {
+        boolean ordinarySceneRun = source.ordinarySceneRun;
+        return next -> next.ordinarySceneRun = ordinarySceneRun;
     }
 
     public static boolean endsRunOnSeamlessTransition(GameplayModeContext run,
