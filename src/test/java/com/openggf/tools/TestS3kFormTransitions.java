@@ -51,6 +51,9 @@ class TestS3kFormTransitions {
                 null, false, false, null, null, true);
         try (var session = new GameplayCaptureSession(settings)) {
             GameServices.configuration().setSessionOverride(SonicConfiguration.HEROES_MODE, true);
+            // This positioned boot inherits the snowboard lock before applying the checkpoint.
+            // Use original recording rules so the flock and stars can form before the reload.
+            session.useOriginalRecordingForNextBoot();
             // Positioned checkpoint on the approach to ICZ1BGE_Normal's $6900
             // camera gate (sonic3k.asm:110304-110310). Let the game cross it.
             session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 5, 0, settings);
@@ -75,7 +78,6 @@ class TestS3kFormTransitions {
         player.addRings(100);
         var state = player.currentGameState();
         for (int i = 0; i < state.getChaosEmeraldCount(); i++) state.markSuperEmeraldCollected(i);
-        // The monitor entry also works while the IceCap approach controls Sonic.
         assertTrue(player.getSuperStateController().activateFromMonitor());
         for (int i = 0; i < 20; i++) session.step(null);
     }
