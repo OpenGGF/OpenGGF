@@ -37,7 +37,8 @@ Once the horn catches hold, lean away from the guest. Tap the same button
 when the line turns gold. Keep leaning and tap on the next beat. Watch
 where the guest lands. The first guest waits while you get the hang of it.
 
-A shiny sticker takes a close startle and quick pulls. Once a room lights
+A gold ribbon takes a close startle and quick pulls. Select a guest in the
+book for a free rematch, even in the middle of another catch. Once a room lights
 up, check the furniture for a sparkle. Each secret has a hint in the book.
 The map takes you back to any room you have opened. If you lose all three
 rings, Tails puts the kettle on and you can try again.
@@ -78,6 +79,7 @@ studies only. No concept pixels are included.
 | `kit.png`, `details.png` | Drew the horn, wheels, coupling, invitation, sparkles, beam stipple, trinkets and catch effects. Aligned the horn to enlarged native hand positions in a local preview. |
 | `kitchen.png` | Drew a copper stove, crockery and workbench around a chalk drawing of the horn. |
 | `manor.png`, `lettering.png` | Drew the moonlit house, trees and ironwork and lettered the sign from original pixel alphabets. |
+| `album.png` | Drew a stitched album, brass clasps and ribbons, then made miniature versions of the rooms for the cutaway map. |
 
 Sonic, Tails, Robotnik, the rings, driver music and sound effects come from
 the player's game at run time. OpenGGF supplies the fonts and menu helpers.

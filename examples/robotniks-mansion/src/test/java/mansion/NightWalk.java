@@ -71,22 +71,25 @@ final class NightWalk {
         assertTrue(Math.abs(target - h.x) < 21, () -> "At " + h.x + " heading to " + target);
     }
 
-    void catchOne() {
-        assertEquals(ROOM, h.page);
+    void catchOne() { catchOne(66); }
+
+    void catchOne(int shade) {
+        boolean rematch = h.page == ENCORE;
+        if (!rematch) assertEquals(ROOM, h.page);
         int before = h.journal.step;
         if (!h.inReach()) walkTo(h.tug.home - 76);
         waitFor(25);
-        hold(A, 66);
+        hold(A, shade);
         assertEquals(PEEK, h.tug.phase);
         waitFor(14);
         assertEquals(FLASH, h.tug.phase);
-        for (int i = 0; h.journal.step == before && i < 600; i++) {
+        for (int i = 0; h.journal.step == before && (!rematch || h.page == ENCORE) && i < 600; i++) {
             int lean = h.tug.side > 0 ? LEFT : RIGHT;
             if (h.tug.phase == PULL && h.tug.age == h.tug.ready() + 9) hold(lean | A, 1);
             else if (h.tug.phase == SIP || h.tug.phase == POP) waitFor(1);
             else hold(lean, 1);
         }
-        assertEquals(before + 1, h.journal.step);
+        assertEquals(rematch ? before : before + 1, h.journal.step);
         waitFor(95);
         if (h.page == STORY) press(A);
         waitFor(35);

@@ -9,11 +9,38 @@ import static org.junit.jupiter.api.Assertions.*;
 class HouseTest {
     private final NightWalk p = new NightWalk();
 
+    @Test void steadyTugAndWalkingDoNotAllocatePerTick() {
+        var threads = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        org.junit.jupiter.api.Assumptions.assumeTrue(threads.isThreadAllocatedMemorySupported());
+        if (!threads.isThreadAllocatedMemoryEnabled()) threads.setThreadAllocatedMemoryEnabled(true);
+        p.enter();
+        long thread = Thread.currentThread().threadId();
+        for (int stage = 0; stage < 2; stage++) {
+            if (stage == 1) {
+                p.walkTo(114);
+                p.hold(A, 58);
+                p.waitFor(35);
+                assertEquals(Tug.Phase.PULL, p.h.tug.phase);
+            }
+            // Warm both paths. Ignore one-time JIT bookkeeping, never an object per tick.
+            long least = Long.MAX_VALUE;
+            for (int batch = 0; batch < 5; batch++) {
+                long start = threads.getThreadAllocatedBytes(thread);
+                for (int i = 0; i < 12000; i++) {
+                    int held = (i & 63) < 32 ? LEFT : RIGHT;
+                    p.h.step(held, 0, 0);
+                    p.h.tip();
+                }
+                least = Math.min(least, threads.getThreadAllocatedBytes(thread) - start);
+            }
+            assertEquals(0, least, "bytes allocated during steady play");
+        }
+        assertEquals(Tug.Phase.PULL, p.h.tug.phase);
+    }
+
     @Test void aNightFromTheTitleToTheLastStickerWithOneThumbButton() {
         p.firstWing();
         assertEquals(RESULTS, p.h.page);
-        p.press(A);
-        p.press(A);
         p.press(A);
         p.search();
         p.press(START);
@@ -86,6 +113,49 @@ class HouseTest {
         p.shelf.full = false;
         p.press(A);
         assertEquals(1, new House(p.shelf).journal.bolts());
+    }
+
+    @Test void aStickerRematchCanEarnGoldWithoutMovingThePlayerOrPayingTwice() {
+        p.enter();
+        p.catchOne(26);
+        assertEquals(0, p.h.journal.foil);
+        p.next();
+        p.hold(A, 63);
+        p.waitFor(30);
+        assertEquals(Tug.Phase.PULL, p.h.tug.phase);
+        int x = p.h.x, age = p.h.tug.age;
+        p.press(B);
+        p.press(DOWN);
+        p.press(DOWN);
+        p.press(A);
+        assertEquals(BOOK, p.h.page);
+        p.press(A);
+        assertEquals(ENCORE, p.h.page);
+        p.catchOne();
+        assertEquals(BOOK, p.h.page);
+        assertEquals(1, p.h.journal.foil);
+        assertEquals(1, p.h.journal.bolts());
+        assertEquals(1, new House(p.shelf).journal.foil);
+        p.press(B);
+        assertEquals(PAUSE, p.h.page);
+        assertEquals(x, p.h.x);
+        assertEquals(age, p.h.tug.age);
+        assertEquals(Room.CLOAK, p.h.journal.room);
+    }
+
+    @Test void aHeldThumbCanOnlyLoseOneRingAndDiagonalsDoNotOpenTheMap() {
+        p.enter();
+        p.catchOne();
+        p.next();
+        p.hold(A, 540);
+        assertEquals(ROOM, p.h.page);
+        assertEquals(2, p.h.journal.courage);
+        assertEquals(Tug.Phase.HIDDEN, p.h.tug.phase);
+        p.hold(RIGHT | DOWN, 12);
+        assertEquals(ROOM, p.h.page);
+        p.waitFor(15);
+        p.press(DOWN);
+        assertEquals(MAP, p.h.page);
     }
 
     @Test void aRestKeepsGuestsAndInsufficientFundsNeverOpenTheBossDoor() {

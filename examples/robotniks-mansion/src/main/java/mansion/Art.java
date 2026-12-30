@@ -16,13 +16,13 @@ import com.openggf.mods.scene.art.StockSceneArt;
  * Room plates are independent, so changing the light needs no texture update.
  */
 final class Art {
-    record Source(byte[][] rooms, byte[] guests, byte[] kit, byte[] manor, byte[] logo, byte[] kitchen, byte[] details) { }
+    record Source(byte[][] rooms, byte[] guests, byte[] kit, byte[] manor, byte[] logo, byte[] kitchen, byte[] details, byte[] album) { }
 
     static final int WALK = 0, RUN = 8, PUSH = 12, SKID = 16, IDLE = 20, LOOK = 25, HURT = 26,
             SPIN = 27, TAILS = 32, TAIL = 35, RING = 40, DOCTOR = 44;
     private static final int WIDTH = 512, ACTORS = 448, DETAILS = ACTORS + 6 * 64, HEIGHT = DETAILS + 160;
     final SceneImage[] rooms;
-    final SceneImage sheet, manor, logo, kitchen;
+    final SceneImage sheet, manor, logo, kitchen, album;
     final SceneDraw plain = SceneDraw.plain();
     final SceneDraw flip = plain.withFlipX(true);
     final SceneDraw flash = plain.withFlash(0xc0ffffdb);
@@ -34,6 +34,7 @@ final class Art {
     Art(SceneArt decoder, Source source) {
         rooms = new SceneImage[source.rooms.length];
         for (int i = 0; i < rooms.length; i++) rooms[i] = decoder.png(source.rooms[i]);
+        album = decoder.png(source.album);
         manor = decoder.png(source.manor);
         logo = decoder.png(source.logo);
         kitchen = decoder.png(source.kitchen);
@@ -99,6 +100,14 @@ final class Art {
         c.drawRegion(sheet, frame * 64, row * 64, 64, 64, x - size / 2, y - size / 2, size, size, style);
     }
 
+    void miniature(SceneCanvas c, int n, int x, int y, boolean lit, boolean open) {
+        c.drawRegion(album, n * 72, lit ? 208 : 144, 72, 64, x - 36, y, 72, 64, open ? lit ? plain : dim : shadow);
+    }
+
+    void badge(SceneCanvas c, int n, int x, int y) {
+        c.drawRegion(album, n * 64, 272, 64, 64, x - 32, y - 32, 64, 64, plain);
+    }
+
     void letter(SceneCanvas c, int x, int y) {
         c.drawRegion(sheet, 0, DETAILS, 64, 64, x - 32, y - 32, 64, 64, plain);
     }
@@ -111,6 +120,11 @@ final class Art {
         int w = extended ? 165 : 114;
         c.drawRegion(sheet, extended ? 192 : 0, DETAILS + 64, w, 96,
                 x - (facing < 0 ? w : 0), y - 79, w, 96, facing < 0 ? flip : plain);
+    }
+
+    void workbench(SceneCanvas c, int x, int y, boolean extended) {
+        // The bench carries the instrument by itself, without the leading glove.
+        c.drawRegion(sheet, extended ? 192 : 128, DETAILS, 64, 64, x - 32, y - 32, 64, 64, plain);
     }
 
     void horn(SceneCanvas c, int x, int y, int side, int frame) {

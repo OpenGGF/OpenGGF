@@ -29,7 +29,7 @@ final class MansionScene implements ModScene {
     }
 
     @Override public void update(SceneContext ctx) {
-        if (controls.sample(ctx) || !text.language.equals(ctx.messages().languageTag()))
+        if (controls.sample(ctx, !house.playing()) || !text.language.equals(ctx.messages().languageTag()))
             text = new Lettering(ctx.messages(), controls.action, controls.back);
         house.step(controls.held, controls.pressed, controls.repeated);
         if (house.page == House.Page.LEAVE) {
@@ -41,7 +41,8 @@ final class MansionScene implements ModScene {
     }
 
     @Override public void draw(SceneContext ctx, SceneCanvas canvas) {
-        if (house.page == House.Page.ROOM) room.draw(canvas, text, ctx.hudEdgeAnchored(), true);
+        room.touch = controls.touch;
+        if (house.playing()) room.draw(canvas, text, ctx.hudEdgeAnchored(), true);
         else menus.draw(canvas, text, ctx.hudEdgeAnchored());
     }
 
@@ -50,13 +51,14 @@ final class MansionScene implements ModScene {
         int next = switch (house.page) {
             case TITLE, REPLACE, LEAVE -> 0x24;
             case RESULTS -> 0x29;
+            case ENCORE -> 0x12;
             case ROOM, STORY, LAB -> house.journal.inLab ? 0x2f
                     : house.journal.room == Room.DINING && !house.lit() ? 0x18 : 0x12;
             default -> track;
         };
         int rate = next == 0x12 ? house.lit() ? 100 : 86 : 100;
         int level = switch (house.page) {
-            case ROOM -> house.tug.phase == Tug.Phase.PEEK ? 32 : house.lit() ? 82 : 65;
+            case ROOM, ENCORE -> house.tug.phase == Tug.Phase.PEEK ? 32 : house.lit() ? 82 : 65;
             case PAUSE, STORY, HOW, BOOK, MAP -> 46;
             default -> 78;
         };
@@ -70,7 +72,7 @@ final class MansionScene implements ModScene {
     }
 
     @Override public void focusLost(SceneContext ctx) {
-        if (house.page == House.Page.ROOM) house.step(0, START, 0);
+        if (house.playing()) house.step(0, START, 0);
     }
 
     @Override public void exit(SceneContext ctx) {

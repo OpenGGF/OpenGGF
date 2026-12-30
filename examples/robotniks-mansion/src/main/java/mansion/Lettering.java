@@ -26,7 +26,7 @@ final class Lettering {
     private final SceneImage badges;
     private final Badge[] tips = new Badge[House.Tip.values().length];
     private final Badge[] rooms = new Badge[Room.values().length];
-    private final Badge saved, unsaved;
+    private final Badge saved, unsaved, practice;
     private final Badge[] numbers = new Badge[10];
 
     Lettering(ModMessages messages, String key, String back) {
@@ -38,7 +38,7 @@ final class Lettering {
         for (House.Tip tip : House.Tip.values()) {
             if (tip == House.Tip.NONE) continue;
             String cap = switch (tip) {
-                case HOLD, LET_GO, GOLD, TAP, SEARCH -> key;
+                case HOLD, GOLD, TAP, SEARCH -> key;
                 default -> "";
             };
             int ink = switch (tip) {
@@ -52,6 +52,7 @@ final class Lettering {
         for (Room room : Room.values()) {
             rooms[room.ordinal()] = badge(strip, messages.text("place." + room.id), "", TEXT);
         }
+        practice = badge(strip, messages.text("ui.practice"), "", GOLD);
         saved = badge(strip, messages.text("save.saved"), "", GREEN);
         unsaved = badge(strip, messages.text("save.warning"), "", RED);
         for (int i = 0; i < numbers.length; i++) numbers[i] = badge(strip, Integer.toString(i), "", GOLD);
@@ -80,6 +81,7 @@ final class Lettering {
 
     void tip(SceneCanvas c, House.Tip tip, int x, int y) { stamp(c, tips[tip.ordinal()], x, y, 184); }
     void room(SceneCanvas c, Room room, int x, int y) { stamp(c, rooms[room.ordinal()], x, y, 120); }
+    void practice(SceneCanvas c, int x, int y) { stamp(c, practice, x, y, 60); }
     void number(SceneCanvas c, int n, int x, int y) { stamp(c, numbers[n], x, y, 10); }
     void save(SceneCanvas c, boolean pending, int x, int y) { stamp(c, pending ? unsaved : saved, x, y, 86); }
 

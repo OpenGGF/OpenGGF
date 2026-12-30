@@ -125,6 +125,14 @@
   "@ui.done": {
     "description": "Short menu label. About 18 characters at most."
   },
+  "ui.hunt": "Find a missing sticker",
+  "@ui.hunt": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.practice": "Rematch",
+  "@ui.practice": {
+    "description": "Short menu label. About 18 characters at most."
+  },
   "ui.found": "Stickers",
   "@ui.found": {
     "description": "Short menu label. About 18 characters at most."
@@ -187,91 +195,99 @@
   },
   "tip.look": "Follow the eyes",
   "@tip.look": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.nearer": "Get closer to the eyes",
   "@tip.nearer": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.hold": "Hold to hide the light",
   "@tip.hold": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
-  "tip.let_go": "Let go!",
-  "@tip.let_go": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  "tip.wait": "Wait for the glint…",
+  "@tip.wait": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.gold": "Let go for gold!",
   "@tip.gold": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.left": "Pull left!",
   "@tip.left": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.right": "Pull right!",
   "@tip.right": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.keep": "Keep pulling…",
   "@tip.keep": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.tap": "Tap now!",
   "@tip.tap": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.turn": "Switch sides!",
   "@tip.turn": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.again": "Lean away!",
   "@tip.again": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.secret": "Sticker found!",
   "@tip.secret": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.search": "Search",
   "@tip.search": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
-  "tip.next": "Find the next door",
+  "tip.sparkle": "Look for the sparkle",
+  "@tip.sparkle": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+  },
+  "tip.next": "Next door on the right",
   "@tip.next": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+  },
+  "tip.lid": "Lid off!",
+  "@tip.lid": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.up": "Go through",
   "@tip.up": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.locked": "Guests still hiding!",
   "@tip.locked": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.back": "Go back",
   "@tip.back": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.to_lab": "To the kitchen",
   "@tip.to_lab": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.caught": "Got you!",
   "@tip.caught": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.foil": "Gold sticker!",
   "@tip.foil": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.flee": "It got away!",
   "@tip.flee": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "tip.roll": "Give it a spin!",
   "@tip.roll": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
   },
   "who.robotnik": "Robotnik",
   "@who.robotnik": {
@@ -313,7 +329,7 @@
   "@story.sonic": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.tails": "See those eyes? Hold the button to hide the light. Let go when the guest peeks out!",
+  "story.tails": "See those eyes? Hold the button to hide the light. Let go when you see gold!",
   "@story.tails": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
@@ -371,6 +387,10 @@
   },
   "desk.hint": "Fit the long hose in the kitchen.",
   "@desk.hint": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.lid": "Use the long hose on the big silver lid.",
+  "@desk.lid": {
     "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
   },
   "desk.lock": "Find the guests in the previous room.",

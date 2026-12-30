@@ -15,11 +15,11 @@ final class Tug {
     static final int CLOSE = 54;
     static final int LATE = 94;
     static final int READY = 34;
-    static final int YANK = 65;
+    static final int FREEWHEEL = 6;
     static final int HEAVE = 19;
     static final int CROSS = 31;
     static final int SIP = 25;
-    static final int POP = 48;
+    static final int POP = 66;
 
     Guest guest;
     Phase phase = Phase.HIDDEN;
@@ -76,6 +76,11 @@ final class Tug {
     int ready() {
         if (lesson && hits == 0) return READY + 12;
         return guest == Guest.SERVICE && !lid && hits == 2 ? READY - 10 : READY;
+    }
+
+    int window() {
+        int regular = guest == Guest.SERVICE && !lid ? 36 : guest == Guest.SCARF && hits > 0 ? 44 : 48;
+        return regular + (close ? 9 : 0);
     }
 
     boolean taut() {
@@ -170,7 +175,7 @@ final class Tug {
                 if (age >= SIP) enter(Phase.POP);
             }
             case POP -> {
-                if (age >= POP) enter(Phase.CAUGHT);
+                if (age >= (guest == Guest.SERVICE && !lid ? POP + 42 : POP)) enter(Phase.CAUGHT);
             }
             default -> { }
         }
@@ -189,7 +194,7 @@ final class Tug {
     private void pull(int horizontal, boolean pressed) {
         if (horizontal == -side) {
             grip = Math.min(24, grip + 2);
-            lastLean = 6; // a thumb can roll through the pad's dead zone
+            lastLean = 11; // a thumb can roll through the pad's dead zone
         } else {
             grip = Math.max(0, grip - (horizontal == side ? 3 : 1));
             lastLean = horizontal == side ? 0 : Math.max(0, lastLean - 1);
@@ -207,9 +212,9 @@ final class Tug {
                 return;
             }
             // A premature jab makes the wheel freewheel briefly. The first lesson is patient.
-            if (!lesson) stun = 12;
+            if (!lesson) stun = FREEWHEEL;
         }
-        if (age >= wind + YANK - READY + (close ? 9 : 0) && !lesson) {
+        if (age >= wind + window() && !lesson) {
             misses++;
             gold = false;
             // A close startle banks one free miss.
