@@ -83,6 +83,37 @@ class TestNativeWidescreenFrontPlanes {
                 0x1920, 0x480, shaking, 180, 240);
     }
 
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void casinoNightReelsStayInsideTheFrameOnEveryDraw() throws Exception {
+        // Act 1's linked cage at (1728,480). Draw the same
+        // sprite table twice without stepping the machine or the camera.
+        var rom = RomTestUtils.ensureSonic2RomAvailable();
+        var reference = casinoNight(rom, 320, "EDGE").getFirst();
+        assertEquals(0, reference.image().argb(116, 162) & 0xffffff, "black BAR on the first reel");
+        var nativeView = casinoNight(rom, 400, "NATIVE");
+        var edgeView = casinoNight(rom, 528, "EDGE");
+        assertAll(
+                () -> assertWindow(reference, nativeView.getFirst(), 1664, 1792, "Native"),
+                () -> assertWindow(reference, nativeView.getLast(), 1664, 1792, "Native redraw"),
+                () -> assertWindow(reference, edgeView.getFirst(), 1664, 1792, "Edge"),
+                () -> assertWindow(reference, edgeView.getLast(), 1664, 1792, "Edge redraw"));
+    }
+
+    private static List<Picture> casinoNight(File rom, int width, String mode) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(width, "sonic", "tails", "off", null, 1728, 420, null,
+                false, false, null, null, false, null, false, false, mode, "NORMAL");
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(rom.toPath(), Sonic2LevelEventManager.ZONE_CNZ, 0, settings);
+            for (int i = 0; i < 60; i++) {
+                session.step(null);
+                session.renderFrame();
+            }
+            session.step(null);
+            return List.of(picture(session), picture(session));
+        }
+    }
+
     private static void assertNativeWindow(File rom, int zone, int act, int x, int y, Check check,
                                            int... frames) throws Exception {
         int right = AbstractPlayableSprite.INPUT_RIGHT;

@@ -15,6 +15,15 @@ public final class LevelArtInternalAccess {
         return level.spritePresentationRenderer().mayShowHighBackgroundTiles();
     }
 
+    /** World origin of the foreground being drawn, including held and interpolated pictures. */
+    public static int foregroundLeft(LevelManager level) {
+        return (int) level.spritePresentationRenderer().foregroundOriginX();
+    }
+
+    public static int foregroundTop(LevelManager level) {
+        return (int) level.spritePresentationRenderer().foregroundOriginY();
+    }
+
     /** Install dual-camera ring cursors before the new manager's first placement reset. */
     public static void initializeNativeCompetitionRings(LevelManager level,
             com.openggf.level.rings.NativeCompetitionRingStreaming streaming) {
