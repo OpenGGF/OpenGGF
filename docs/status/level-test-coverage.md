@@ -1,5 +1,11 @@
 # Level test coverage backlog
 
+`TestSolidObjectManager.s1PushesEachEligiblePlayerOnce` checks Star Light
+fans and Scrap Brain Act 2 belts with a leader and three partners. It covers
+each rider's height before a staircase moves them, airborne belt exclusion
+and preservation of horizontal subpixels. Full team routes, viewport and
+donor combinations and rewind across these interactions remain open.
+
 `TestS1MovingBlockHandoff` checks the Labyrinth Act 1 shortcut raft before,
 during and after the switch press. `TestAirBubbleObjectControl` checks a
 large bubble against a drowning player and a living partner in Labyrinth
