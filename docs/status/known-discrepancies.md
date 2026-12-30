@@ -511,7 +511,15 @@ name uses donor ROM lettering fitted to CD's native 72-pixel cell. This is
 creator-selected cross-game behavior, not a correction to shipped CD physics.
 
 **CD as a donor.** Sonic CD contributes its timed spin dash, super peel-out,
-and their FM sounds to cartridge hosts. Marble Garden's dash trigger arms on a
+and their FM sounds to cartridge hosts. The disc driver can use FM1 and FM2
+freely because the music plays elsewhere. On a cartridge, the engine prepares
+the charge and release from the disc bank at load time and plays them as
+samples. The held note loops after its pitch sweep. Cancelling stops that
+loop, and standing still no longer sends repeated stops to the host driver.
+Other donated player effects share FM3–5, leaving FM6 for cartridge drums.
+Sonic CD itself still uses the original channel assignments and stop requests.
+
+Marble Garden's dash trigger arms on a
 timed spin dash with CD art. The stock S3K arming condition still reads animation
 $09 in `loc_25D9C` (sonic3k.asm:51533-51568). The existing Flying Battery aids for
 players without a spin dash stay inactive when the timed dash is available.
