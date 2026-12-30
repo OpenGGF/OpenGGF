@@ -345,6 +345,22 @@ class TestMarketplaceBoot {
         try (var boot = boot()) { assertFalse(boot.modsToGetBack()); }
     }
 
+    @Test void aNewGameHeldForReleaseIsNeverOfferedAsAReturningMod() throws Exception {
+        String game = "robotniks-mansion";
+        feed.holdBack(game);
+        try (var fresh = boot()) {
+            assertFalse(fresh.modsToGetBack());
+            assertTrue(fresh.shelf().current().missing().isEmpty());
+        }
+        // An example build may even have saved a choice for this game.
+        new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry(game, true, 0))));
+        try (var next = boot()) {
+            assertFalse(next.modsToGetBack());
+            assertTrue(next.shelf().current().missing().isEmpty());
+            assertTrue(next.shelf().refresh(new Transfer()).missing().isEmpty());
+        }
+    }
+
     /** Nobody is told to connect or import a file for it, and the notice comes once. A list which has it decides. */
     @Test void aHeldBackModIsExplainedOnceAndOfferedWhenAListHasIt() throws Exception {
         String held = "hello-scene", flappy = "flappy-tails";
