@@ -11,6 +11,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic CD’s Sonic** now curls into a ball when a spinning spring or ramp
+  sends him tumbling in Sonic 2 or Sonic 3 & Knuckles. He used to cycle through
+  unrelated poses, including drowning. Thanks to Q's Stuff!
+
 - Borrow **Tails** from Sonic 2 or Sonic 3 & Knuckles in **Sonic 1** and his feet
   now touch the ground. He used to float four pixels above it. Thanks to Pumpkin Sonic!
 
