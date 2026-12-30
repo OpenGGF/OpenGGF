@@ -66,7 +66,7 @@ caption{text-align:left;font-weight:650;padding-bottom:6px}
         <option value="">All results</option><option value="work">Repeated misses</option>
         <option value="level">In-level misses</option><option value="change">At scene changes</option>
         <option value="title">After returning to title</option><option value="cadence">Repeated timing gaps</option>
-        <option value="transfer">Repeated uploads</option><option value="cpu">Repeated CPU jumps</option>
+        <option value="transfer">Repeated uploads</option><option value="finish">Repeated GL waits</option><option value="cpu">Repeated CPU jumps</option>
         <option value="issues">Coverage warnings</option><option value="unmatched">Unmatched runs</option>
       </select>
     </div>
@@ -76,7 +76,7 @@ caption{text-align:left;font-weight:650;padding-bottom:6px}
 </section>
 <section id="detail" aria-live="polite"></section>
 <footer>
-  <p>Columns show the worst run after warm-up. Misses count frames over 16.67 ms. Repeats count clusters in two or more
+  <p>Columns show the worst run after warm-up. Misses count frames over 16.67 ms. Repeat misses count clusters in two or more
   matching runs within two frames. In play counts the subset during level, bonus or special-stage play,
   excluding scene changes, level clock resets and everything after the title screen returns. CPU time covers the game thread. GL finish and upload timings overlap other work.
   Client data counts texture and buffer writes once. Peak KiB and mean KiB per frame highlight isolated and sustained traffic.
@@ -96,7 +96,7 @@ const tag=(parent,name,text,cls="")=>{
 el("setup").textContent=[settings.revision.slice(0,10)+(settings.dirty?" + local changes":""),
   settings.paced?"60 Hz pacing":"Unpaced",settings.class_loads?"JFR with class loads":settings.jfr?"JFR sampling":"No JFR",
   settings.audio?"Audio on":"Audio off",settings.rewind?"Rewind on":"Rewind off",
-  fmt(report.warmup)+" warm-up frames"].join("  ·  ");
+  fmt(report.warmup)+" warm-up frames",settings.gpu_frame!=null?"GL timestamps on frame "+fmt(settings.gpu_frame):""].filter(Boolean).join("  ·  ");
 // Search labels only. The suite ID remains the reproducible command argument.
 const places={
   ghz:"Green Hill",mz:"Marble",syz:"Spring Yard",lz:"Labyrinth",slz:"Star Light",sbz:"Scrap Brain",fz:"Final Zone",
@@ -127,7 +127,7 @@ const data=report.cases.map(c=>{
 const totals=[[data.length,"Cases"],[report.frames,"Measured frames"],[report.counts.matched||0,"Matching repeats"],
   [data.filter(c=>c.repeats).length,"Cases with repeated misses"]];
 for(const [n,label] of totals){const div=tag(el("metrics"),"div","");tag(div,"strong",fmt(n));tag(div,"small",label)}
-const columns={id:"Case",live:"In play",repeats:"Repeats",misses:"Misses",p99:"p99 ms",worst:"Max ms",cpu:"CPU ms",wait:"Finish ms",
+const columns={id:"Case",live:"In play",repeats:"Repeat misses",misses:"Misses",p99:"p99 ms",worst:"Max ms",cpu:"CPU ms",wait:"Finish ms",
   upload:"Upload ms",client:"Peak KiB",mean:"KiB/frame",status:"Control"};
 const status={matched:"Matched",different:"Changed",incomplete:"Incomplete",single:"One run"};
 const hints={live:"Repeated misses during level, special or bonus play",repeats:"All repeated 60 Hz misses",
@@ -150,6 +150,7 @@ function filter(c){
     case "title":return c.by_scene["after-title"];
     case "cadence":return r.cadence||r.between;
     case "cpu":return r.thread||r.step_cpu;
+    case "finish":return r.finish;
     case "transfer":return r.client||r.texture||r.buffer||r.unpack||r.upload;
     case "issues":return c.warnings||c.status==="incomplete";
     case "unmatched":return c.status!=="matched";
@@ -200,6 +201,21 @@ function details(c){
   if(c.status==="incomplete"&&!c.errors.length)tag(box,"p","Batch interrupted. Repeated events are suppressed.","warn");
   if(c.status==="different")tag(box,"p","State, playback order or renderer differed. Repeated events are suppressed.","warn");
   if(c.runs.length)tag(box,"p",c.runs[0].renderer);
+  if(settings.gpu_frame!=null){
+    tag(box,"p","Diagnostic run · Inserting timestamps can change the cost of the selected frame. GL spans include dependencies and possible idle time. An unpack reads previously submitted bytes.","warn");
+    const table=tag(tag(box,"div","","table"),"table","");
+    tag(table,"caption","Upload calls on frame "+fmt(settings.gpu_frame)+" · in submission order");
+    const header=tag(table,"tr","");
+    for(const key of ["Run","Call","Source","Bytes","Width","Height","Host µs","GL span µs"])tag(header,"th",key);
+    for(const r of c.runs){
+      if(!r.uploads.length)tag(box,"p","No uploads in run "+r.run);
+      for(const u of r.uploads){
+        const tr=tag(table,"tr","");
+        for(const x of [r.run,u.call,u.source,fmt(+u.bytes),u.source==="buffer"?"—":u.width,
+                        u.source==="buffer"?"—":u.height,fmt(u.host_ns/1000),fmt(u.gl_span_ns/1000)])tag(tr,"td",x);
+      }
+    }
+  }
   chart(box,c);
   if(Object.keys(c.recurring).length)tag(box,"p","Repeated after warm-up · "+Object.entries(c.recurring).map(([k,n])=>k+" "+n).join("   ·   "));
   function windows(title,labels,metrics,warnIndex){
@@ -229,6 +245,10 @@ function details(c){
     if(p.absent_player)notes.push(fmt(p.absent_player)+" rows without a leader");
     if(p.longest_still_in_level)notes.push("Longest stationary spell in play "+fmt(p.longest_still_in_level)+" steps");
     tag(box,"p",notes.join("  ·  "));
+    for(const a of p.level_areas){
+      tag(box,"p","Zone "+a.zone+" / act "+a.act+" (engine IDs) · "+fmt(a.frames)+" live steps · "+
+        fmt(a.cells)+" cells in "+fmt(a.columns)+" distinct 16 px columns");
+    }
   }
   const examples=tag(box,"details","");
   if(c.examples.length)tag(examples,"summary","Strongest repeated events · "+c.examples.length);
@@ -236,6 +256,11 @@ function details(c){
   for(const lead of c.examples){
     tag(examples,"p",lead.signal+" · "+lead.scene+" · frame "+fmt(lead.frame)+" · "+(lead.previous_mode&&lead.previous_mode!==lead.mode?lead.previous_mode+" → ":"")+lead.mode+" ("+lead.main_x+", "+lead.main_y+") · "+
         fmt(lead.low)+"–"+fmt(lead.high)+" "+lead.unit+" · "+lead.runs+" runs");
+    if(lead.trace_position){
+      const delta=lead.trace_position==="absent"?"":(" · Δx "+lead.trace_dx+" / Δy "+lead.trace_dy+" px");
+      const label={absent:"Player absent",exact:"Exact trace position",near:"Within 16 px",off:"Outside 16 px"};
+      tag(examples,"small",label[lead.trace_position]+delta,lead.trace_position==="off"?"warn":"");
+    }
     if(lead.signal==="work"){
       tag(examples,"small","Run "+lead.run+" at this frame"+(lead.trace_index!=null?" · trace row "+lead.trace_index:"")+
         " · "+fmt(lead.work_ms)+" ms total · update "+fmt(lead.step_ms)+" ms ("+fmt(lead.step_cpu_ms)+" ms CPU)"+
@@ -275,7 +300,15 @@ function draw(){
   }
   details(chosen);
 }
-for(const k of ["find","game","group","filter"])el(k).addEventListener("input",draw);
+for(const k of ["find","game","group"])el(k).addEventListener("input",draw);
+el("filter").addEventListener("input",()=>{
+  const mode=el("filter").value;
+  // A CPU or upload spike can occur on an update well inside the frame budget.
+  // Start with that signal instead of ranking the result by unrelated misses.
+  order=({transfer:"client",cpu:"cpu",finish:"wait",work:"repeats",change:"repeats",title:"repeats"})[mode]||"live";
+  metric=({transfer:"client",cpu:"thread",finish:"finish",cadence:"gap"})[mode]||"work";
+  descending=true;chosen=null;draw();
+});
 if(location.hash){
   const selected=data.find(c=>c.id===location.hash.slice(1));
   if(selected){chosen=selected;el("find").value=selected.id}

@@ -88,6 +88,26 @@ class Levels(unittest.TestCase):
     def analyse(self, name="report", warmup=1):
         return report.analyse([self.root], self.root / name, warmup)["cases"][0]
 
+    def test_shards_reassemble_the_same_selection_and_require_every_part(self):
+        cases = suite.cases("openings", "^s2-(ehz|htz|dez)", 60)
+        self.assertGreater(len(cases), 4)
+        parts = []
+        for spec in ("2/3", "1/3", "3/3"):
+            batch, shard = suite.shard(cases, spec)
+            parts.append(dict(cases=batch, shard=shard))
+        self.assertCountEqual(cases, [c for p in parts for c in p["cases"]])
+        report.check_shards(parts)
+        with self.assertRaisesRegex(ValueError, "missing shard 2/3"):
+            report.check_shards(parts[1:])
+        with self.assertRaisesRegex(ValueError, "duplicate shard"):
+            report.check_shards(parts + parts[:1])
+        parts[0]["cases"][0]["frames"] += 1
+        with self.assertRaisesRegex(ValueError, "planned workload"):
+            report.check_shards(parts)
+        for bad in ("2of3", "1/0", "0/3", "4/3", "1/100"):
+            with self.assertRaises(ValueError):
+                suite.shard(cases, bad)
+
     def test_catalogue_resolves_independent_inputs_and_all_cd_stages(self):
         all_cases = suite.cases("all", ".", 1200)
         cases = {c["id"]: c for c in all_cases}
@@ -139,6 +159,42 @@ class Levels(unittest.TestCase):
         with self.assertRaises(ValueError):
             suite.checked_frames(path, 1)
 
+    def test_selected_uploads_must_match_measured_calls_and_sources(self):
+        frames = [frame(0), frame(1, texture_bytes=0, buffer_bytes=16, unpack_bytes=16,
+                                   upload_calls=2, upload_ns=1500)]
+        header = "GL_UPLOAD " + suite.GL_COLUMNS + "\n"
+        log = header + "GL_UPLOAD 1,0,buffer,16,0,0,500,0\nGL_UPLOAD 1,1,unpack,16,2,2,1000,8192\n"
+        self.assertEqual(log.replace("GL_UPLOAD ", ""), suite.upload_csv(log, 1, frames))
+        for bad in (log.replace("1,1,", "1,0,"), log.replace("unpack", "texture"),
+                    log.replace("8192", "-1"), log.replace("1000", "900"),
+                    log.replace("16,2", "8,2"), header, ""):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                suite.upload_csv(bad, 1, frames)
+        for wrong in (None, -1, 0, 2):
+            with self.assertRaises(ValueError):
+                suite.upload_csv(log, wrong, frames)
+        empty = frame(0, upload_calls=0, texture_bytes=0, upload_ns=0, upload_max_ns=0)
+        self.assertEqual(suite.GL_COLUMNS + "\n", suite.upload_csv(header, 0, [empty]))
+
+    def test_upload_report_labels_frame_zero_and_rejects_an_edited_sidecar(self):
+        samples = [frame(i) for i in range(4)]
+        self.batch(samples, samples)
+        path = self.root / "suite.json"
+        data = json.loads(path.read_text())
+        data["gpu_frame"] = 0
+        for item in data["runs"]:
+            log = self.root / (item["name"] + ".uploads.csv")
+            log.write_text(suite.GL_COLUMNS + "\n0,0,texture,16,2,2,1000,6000\n")
+            item["uploads_sha256"] = suite.sha256(log)
+        suite.write_json(path, data)
+        result = self.analyse()
+        self.assertEqual(result["status"], "matched")
+        self.assertEqual(result["runs"][0]["uploads"][0]["gl_span_ns"], "6000")
+        log.write_text("unrelated capture")
+        damaged = self.analyse("edited")
+        self.assertEqual(damaged["status"], "incomplete")
+        self.assertIn("upload log checksum changed", damaged["errors"][0])
+
     def test_separates_jumps_cost_and_pacing_with_missing_final_interval(self):
         rows = [frame(0), frame(1, work_ns=19_000_000, thread_ns=3_000_000, buffer_bytes=150_000,
                                unpack_bytes=150_000, upload_ns=2_000_000, upload_max_ns=1_990_000),
@@ -170,6 +226,17 @@ class Levels(unittest.TestCase):
         run, _ = report.observations(dict(id="demo", kind="route"), dict(repeat=1), rows, 0, False)
         self.assertEqual(1, run["progress"]["level_cells"])
         self.assertEqual(0, run["progress"]["longest_still_in_level"])
+
+    def test_level_coverage_separates_acts_and_vertical_motion(self):
+        rows = [frame(0), frame(1, main_x=15), frame(2, main_x=15, main_y=16),
+                frame(3, main_x=16), frame(4, act=1, main_x=320),
+                frame(5, act=1, main_x=15), frame(6, act=1, main_x=96, has_player=0),
+                frame(7, mode="TITLE_SCREEN"), frame(8, main_x=160)]
+        run, _ = report.observations(dict(id="tour", kind="route"), dict(repeat=1), rows, 3, False)
+        self.assertEqual(4, run["progress"]["level_cells"])
+        self.assertEqual([dict(zone="0", act="0", frames=3, cells=3, columns=2),
+                          dict(zone="0", act="1", frames=1, cells=1, columns=1)],
+                         run["progress"]["level_areas"])
 
     def test_repeat_requires_a_second_matched_run_and_correct_window(self):
         early = [frame(i, work_ns=18_000_000 if i in {0, 1, 2} else 1_000_000) for i in range(4)]
@@ -233,6 +300,18 @@ class Levels(unittest.TestCase):
         r, _ = report.observations(dict(id="trace", kind="trace"), dict(repeat=1), rows, 0, False)
         self.assertEqual(1, r["progress"]["exact_positions"])
         self.assertGreater(r["progress"]["on_route_pct"], 0)
+        # Keep the position at the event, even when the overall run is repeatable.
+        rows[2]["trace_y"] = "-16"
+        rows[2]["trace_x"] = rows[2]["player_x"]
+        rows[3]["trace_y"] = "17"
+        rows[3]["trace_x"] = rows[3]["player_x"]
+        rows[4]["has_player"] = "0"
+        _, events = report.observations(dict(id="trace", kind="trace"), dict(repeat=1), rows, 0, False)
+        self.assertEqual(["exact", "near", "near", "off", "absent"], [e["trace_position"] for e in events[:5]])
+        self.assertEqual((-1, 16, -17), (events[1]["trace_dx"], events[2]["trace_dy"], events[3]["trace_dy"]))
+        self.assertNotIn("trace_dx", events[4])
+        first = list(report.recurring([events[3], dict(events[3], run=2)]))[0]
+        self.assertEqual(("off", -17), (first["trace_position"], first["trace_dy"]))
         rows[-1]["trace_index"] = "21"
         capture(self.root, rows)
         with self.assertRaises(ValueError):
@@ -280,6 +359,10 @@ class Levels(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.comparison(left, right, csv_out)
         del right["settings"]["class_loads"]
+        right["settings"]["gpu_frame"] = 0
+        with self.assertRaises(ValueError):
+            report.comparison(left, right, csv_out)
+        del right["settings"]["gpu_frame"]
         right["cases"][0]["runs"][0]["drive_sha256"] = "other-input"
         self.assertEqual(1, report.comparison(left, right, csv_out))
         self.assertIn("different workload", csv_out.getvalue())

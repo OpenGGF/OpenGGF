@@ -223,6 +223,33 @@ Use a fresh directory for each command that takes `--out`.
   Each JVM has its own `--timeout` in seconds. Use `--repeat 1` to check a
   launch. Only a repeated workload can confirm an event.
 
+### Split a long run
+
+Use `--shard 1/4` through `--shard 4/4` with otherwise identical arguments
+to run four shorter batches. Filtering comes first. The first batch takes
+every fourth case, starting with the first. Each case keeps all its
+repeats. The number of batches cannot exceed the case count. Preview
+any batch by using the same filters and shard number with `list`.
+
+For practice, split four openings into two batches using the build and
+scratch directory from the small sample above.
+
+```bash
+for i in 1 2; do
+    python3 tools/performance/run_isolated.py --audit-report "$work/split-$i.json" \
+        --estimate-seconds 24 --cores 4 --mem 1200M --vram 128M -- \
+        python3 tools/performance/level_suite.py run --group openings \
+        --only '^s2-(ehz|htz)' --shard "$i/2" --out "$work/part-$i" || break
+done
+python3 tools/performance/level_report.py report "$work/part-1" "$work/part-2" --out "$work/combined"
+```
+
+If a build interrupts a measurement, repeat just that batch in a fresh
+directory. Pass all successful directories to one report command. It
+reassembles the selection and checks its case settings. A missing or
+changed part fails the check. Use `--only` on its own for a smaller
+standalone report.
+
 ### Interpret the results
 
 Frame work runs from the beginning of the step through rendering and enabled
@@ -268,9 +295,18 @@ percentiles use nearest rank.
   the title screen from in-play misses. A stopped player or a trace more than
   16 pixels away on either axis for 60 consecutive steps warrants investigation.
   Identical repeats can take the same wrong route. The report shows exact
-  position matches separately from the 16-pixel tolerance. Check the count of
+  position matches separately from the 16-pixel tolerance. Trace events
+  include `trace_dx` and `trace_dy` in pixels (player minus recording).
+  `trace_position` is `exact`, `near` (up to 16 pixels on each axis),
+  `off` or `absent`. A repeated group uses the first event's position.
+  A nearby position does not establish agreement on other state.
+  Check the count of
   distinct 16-pixel cells visited and the longest stationary stretch during
   level play before treating an opening as coverage of the whole act.
+  Jumping in place can visit new cells. Check horizontal coverage by zone
+  and act too. The report uses the engine's IDs and counts each 16-pixel
+  column once per act, including warm-up. Entry, mode changes, absent
+  players and any demo after returning to the title contribute nothing.
 
 ### Follow a lead
 
@@ -283,7 +319,24 @@ the first use of an object is slow. The output lists the six longest
 class loads on the selected thread and the calls that requested them.
 Loading a class can load others. Their durations overlap.
 
-Java 25 reads the event timestamps directly. Calls and samples belong
+To examine individual uploads, select one case with `--only` and add
+`--gpu-frame 6048` to the run for `^s2-htz$`, for example. Use the measured
+frame number from the first sweep. This separate diagnostic requires 64-bit
+desktop [GL timestamps](https://registry.khronos.org/OpenGL/extensions/ARB/ARB_timer_query.txt).
+It brackets up to 512 upload calls on that one update, reads the queries
+after the run and writes a matching `.uploads.csv` per pass. An unsupported
+timer, overflow or missing target fails the run. The HTML report shows
+the transfer order, byte counts, texture dimensions, host call times and
+GL clock intervals. A buffer write and a texture read from that buffer are
+different calls. The latter reuses the bytes.
+
+GL timestamps mark completion of earlier commands. Time between two
+markers may include waiting or other dependencies. Inserting markers can
+also change how work gets batched. Recheck the same frame without them
+before drawing conclusions about a hitch. Don't divide the byte count by
+the interval to estimate bus bandwidth.
+
+Java 25 reads the Flight Recorder event timestamps directly. Calls and samples belong
 to the measured frame containing their start. Traced calls outside frame
 work have frame number `-1`. The report also intersects top-level GC pauses
 with each slow frame, including pauses on VM threads. A whole collection
