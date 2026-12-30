@@ -1,0 +1,51 @@
+# Stable ID	Display name	Section key	Contribution key
+jamesj999	jamesj999	project	creator
+raiscan	Raiscan	project	creator
+valleybell	ValleyBell	audio	smpsplay
+tweaker	Tweaker	audio	music_guide
+drx	drx	audio	hacking_cult
+jsgroth	jsgroth	audio	fm_reference
+maxim	Maxim	audio	psg_docs
+stephan-dittrich	Stephan Dittrich	audio	gens_port
+xeeynamo	Xeeynamo	audio	smpsplay
+eke-eke	Eke-Eke	audio	genesis_plus
+jarek-burczynski	Jarek Burczynski	audio	mame_fm
+tatsuyuki-satoh	Tatsuyuki Satoh	audio	mame_fm
+nemesis	Nemesis	audio	fm_research
+sauraen	Sauraen	audio	chip_tests
+nukeykt	Alexey Khokholov (Nuke.YKT)	audio	nuked
+digshadow	Silicon Pr0n (digshadow)	audio	die_shot
+matthew-gambrell	Matthew Gambrell	audio	opl2
+olli-niemitalo	Olli Niemitalo	audio	opl2
+blargg	Shay Green (blargg)	audio	blip
+mame-team	MAME Team	audio	sound_cores
+libvgm	libvgm	audio	audio_library
+flamewing	flamewing	audio	driver_docs
+clownacy	clownacy	audio	driver_tools
+markeyjester	MarkeyJester	audio	s3_driver
+linncaki	Linncaki	audio	s3_driver
+xenowhirl	Xenowhirl	audio	s2_driver
+id-software	id Software	doom	doom_source
+simon-howard	Simon Howard	doom	chocolate
+chocolate-doom	Chocolate Doom contributors	doom	chocolate
+freedoom	The Freedoom project	doom	wads
+sonic-retro	Sonic Retro	physics	physics_guide
+lapperdev	LapperDev	physics	overlay
+mercurysilver	MercurySilver	physics	overlay
+hivebrain	Hivebrain	research	sonic1
+mainmemory	MainMemory	research	maintenance
+devonartmeier	DevonArtmeier	research	sonic_cd
+fragag	FraGag	research	sonic2
+shobiz	shobiz	research	sonic2
+qiuu	qiuu	research	sonic2
+marzojr	Marzo (marzojr)	research	sonic2
+natsumi	Natsumi	research	sonic3
+thestonebanana	TheStoneBanana	research	sonic_cd
+brett-kosinski	Brett Kosinski	research	kosinski
+olivier-galibert	Olivier Galibert	research	mega_cd
+aaron-giles	Aaron Giles	research	mega_cd
+david-haywood	David Haywood	research	mega_cd
+superctr	Ian Karlsson (superctr)	research	bram
+sms-power	SMS Power!	community	hardware
+hacking-cult	Hacking CulT	community	rom_research
+thsottiaux	Tibo Sottiaux	thanks	resets

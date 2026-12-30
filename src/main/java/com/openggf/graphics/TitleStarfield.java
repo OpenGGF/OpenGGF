@@ -4,7 +4,7 @@ import java.util.Random;
 
 import static com.openggf.graphics.TexturedQuadRenderer.COLORED_QUAD_FLOATS;
 
-/** One opaque sky, right-to-left star trails and a squadron of flying logo letters, all in one draw. */
+/** One opaque sky, right-to-left star trails and either the idle squadron or the playable O. */
 final class TitleStarfield {
     private static final int SCREEN_HEIGHT = 224;
     private static final int MARGIN = 64, PITCH = 320;
@@ -13,6 +13,7 @@ final class TitleStarfield {
     private static final int GLINT_INTERVAL = 15;
     private static final double BOB_RATE = 2.4;
     private static final int NEAR_STAR_SPEED = 588;
+    private static final int DASH_GLINTS = 3, BURST_GLINTS = 4;
     private static final int[] TINTS = {0x8acbff, 0x9897ff, 0xd6efff, 0xffd586};
 
     private record Sprite(float left, float top, float right, float bottom) {
@@ -93,22 +94,33 @@ final class TitleStarfield {
         int skyTiles = 2 + width / SKY_WIDTH;
         int columns = 1 + (width + MARGIN + HYPER_MARGIN) / PITCH;
         // The blue O uses the most quads: two trails, two wings and a body.
+        int squadron = columns * FLIGHTS.length * 5;
+        // Four quads for either Super (two streaks, body, shine) or Hyper (two bodies and rims).
+        int credits = 4 + DASH_GLINTS + BURST_GLINTS;
         int maxQuads = skyTiles + stars.length + Math.ceilDiv(stars.length, GLINT_INTERVAL)
-                + columns * FLIGHTS.length * 5;
+                + Math.max(squadron, credits);
         vertices = new float[maxQuads * COLORED_QUAD_FLOATS];
     }
 
-    void draw(TexturedQuadRenderer renderer, int texture, double seconds) {
+    private void sky(double seconds) {
         offset = 0;
         for (int x = -(int) (seconds * 9 % SKY_WIDTH); x < width; x += SKY_WIDTH) {
             quad(SKY, x, 0, SKY_WIDTH, SCREEN_HEIGHT, 0xffffff, 1);
         }
+    }
+
+    private void stars(double seconds) {
         for (Star star : stars) {
             int x = width + 8 - (int) ((star.start + seconds * star.speed) % (width + 48));
             float alpha = (float) (.6 + .25 * Math.sin(star.phase + seconds * 2.5));
             quad(star.length < 3 ? POINT : STREAK, x, star.y, star.length, 1, star.tint, alpha);
             if (star.glint) quad(GLINT, x - 3, star.y - 3, 7, 7, star.tint, alpha);
         }
+    }
+
+    void draw(TexturedQuadRenderer renderer, int texture, double seconds) {
+        sky(seconds);
+        stars(seconds);
         // A 60 Hz tick in nanoseconds can land just short of a whole frame.
         // Rounding keeps all twelve rotor poses in the cycle.
         long frame = Math.round(seconds * 60);
@@ -128,11 +140,42 @@ final class TitleStarfield {
                     hyperO(x, y, phase, frame, travel - Math.floor(travel));
                 } else if (flight == LEAD && Math.floorMod(pass, 9) == 4) {
                     // Every ninth foreground O (about 59 s), for the whole crossing.
-                    superO(x, y, phase, frame);
+                    superO(x, y, phase, frame, s);
                 } else if (x < width + MARGIN) {
                     int flap = FLAP[Math.floorMod((frame + flight.x - pass * 7) / 2, FLAP.length)];
                     wingedO(x, y, s, quillPose(phase), flap);
                 }
+            }
+        }
+        renderer.drawColoredTextureBatch(texture, vertices, offset / COLORED_QUAD_FLOATS);
+    }
+
+    void drawFlight(TexturedQuadRenderer renderer, int texture, long frame, TitleScreenArt.Pilot pilot) {
+        double seconds = frame / 60.0;
+        sky(seconds);
+        stars(seconds);
+        int x = pilot.x(), y = pilot.y();
+        if (pilot.dashX() != 0 || pilot.dashY() != 0) {
+            for (int i = 1; i <= DASH_GLINTS; i++) {
+                quad(GLINT, x - 3 - (pilot.dashX() * i >> 7), y - 3 - (pilot.dashY() * i >> 7),
+                        7, 7, 0xffed60, 1 - i * .22f);
+            }
+        }
+        double phase = seconds * BOB_RATE;
+        if (pilot.hyper()) {
+            // Project the actual earlier position through the same scrolling sky as the saver.
+            int delay = (frame & 1) == 0 ? 2 : 4;
+            int echoX = pilot.echoX() - Math.ceilDiv(delay * NEAR_STAR_SPEED, 60);
+            hyperPair(x, y, phase, frame, echoX, pilot.echoY(), 1);
+        } else {
+            superO(x, y, phase, frame, 1);
+        }
+        if (pilot.sparkle() > 0) {
+            int radius = 10 + pilot.sparkle();
+            for (int i = 0; i < BURST_GLINTS; i++) {
+                int dx = (i & 1) == 0 ? radius : -radius;
+                int dy = (i & 2) == 0 ? radius : -radius;
+                quad(GLINT, x + dx - 3, y + dy - 3, 7, 7, 0xfff7ae, 1 - pilot.sparkle() / 12f);
             }
         }
         renderer.drawColoredTextureBatch(texture, vertices, offset / COLORED_QUAD_FLOATS);
@@ -152,8 +195,7 @@ final class TitleStarfield {
         quad(COMET[pose], x - 17 * s, y - 11 * s, 28 * s, 22 * s, 0xffffff, 1);
     }
 
-    private void superO(int x, int y, double phase, long frame) {
-        int s = LEAD.scale;
+    private void superO(int x, int y, double phase, long frame, int s) {
         quad(STREAK, x - 10 * s, y - 5 * s, -15 * s, 1, 0xffed60, .7f);
         quad(STREAK, x - 7 * s, y + 2 * s, -11 * s, 1, 0xff9b30, .8f);
         quad(SUPER_O[quillPose(phase)], x - 18 * s, y - 16 * s, 28 * s, 28 * s, 0xffffff, 1);
@@ -171,14 +213,17 @@ final class TitleStarfield {
         // The camera has also moved since then. Use the nearest stars' scroll
         // speed to project that earlier position onto the current screen.
         int echoX = x + (int) Math.floor(fraction - (LEAD.speed + NEAR_STAR_SPEED) * delay);
-        Sprite pose = HYPER_O[quillPose(phase)];
-        int tint = HYPER_TINTS[Math.floorMod(frame / 5, HYPER_TINTS.length)];
-        hyperSprite(pose, echoX, previousY, tint);
-        hyperSprite(pose, x, y, tint);
+        hyperPair(x, y, phase, frame, echoX, previousY, LEAD.scale);
     }
 
-    private void hyperSprite(Sprite pose, int x, int y, int tint) {
-        int s = LEAD.scale;
+    private void hyperPair(int x, int y, double phase, long frame, int echoX, int echoY, int scale) {
+        Sprite pose = HYPER_O[quillPose(phase)];
+        int tint = HYPER_TINTS[Math.floorMod(frame / 5, HYPER_TINTS.length)];
+        hyperSprite(pose, echoX, echoY, tint, scale);
+        hyperSprite(pose, x, y, tint, scale);
+    }
+
+    private void hyperSprite(Sprite pose, int x, int y, int tint, int s) {
         quad(pose, x - 18 * s, y - 16 * s, 28 * s, 28 * s, tint, 1);
         quad(HYPER_RIM, x - 8 * s, y - 8 * s, 16 * s, 16 * s, 0xffffff, 1);
     }

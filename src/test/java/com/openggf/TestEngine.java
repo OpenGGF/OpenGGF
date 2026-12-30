@@ -31,8 +31,12 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
+import com.openggf.control.MouseWheel;
 import com.openggf.control.TouchControlContext;
 import com.openggf.control.TouchControls;
+import com.openggf.game.TouchControlContexts;
+import com.openggf.game.TouchMenuFooter;
+import com.openggf.game.launch.LaunchProfileStore;
 import com.openggf.game.nativemenu.NativeExtra;
 import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.EngineSettingsScreen;
@@ -84,6 +88,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.lwjgl.glfw.GLFW.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -199,6 +204,90 @@ class TestEngine {
         assertNull(loop.getNativeMenuScreen());
         verify(screen).reset();
         verify(title, never()).initialize();
+    }
+
+    @Test
+    void creditsTouchRoutesTheReaderAndBothBackGesturesWithoutPausingGameplay() throws Exception {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
+        config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
+        var graphics = new GraphicsManager();
+        var engine = newTestEngine(config, graphics);
+        var controls = new TouchControls(GamepadStateSource.noop());
+        var input = new InputHandler(InputBindingFactory.supplier(config), controls);
+        engine.setInputHandler(input);
+        engine.getGameLoop().setGameMode(GameMode.MASTER_TITLE_SCREEN);
+        var window = mock(HostWindow.class);
+        when(window.safeArea()).thenReturn(HostWindow.Insets.NONE);
+        var size = new HostWindow.Size(640, 448);
+        when(window.size()).thenReturn(size);
+        when(window.framebufferSize()).thenReturn(size);
+        setPrivateField(engine, "window", window);
+        setPrivateField(engine, "touchControls", controls);
+        var hub = new MasterTitleScreen(config, new LaunchProfileStore(config), List.of());
+        setPrivateField(engine, "masterTitleScreen", hub);
+        Runnable tick = () -> {
+            input.refreshLogicalSnapshot();
+            hub.update(input);
+            input.update();
+            controls.acknowledge();
+        };
+        java.util.function.IntConsumer press = key -> {
+            input.handleKeyEvent(key, GLFW_PRESS);
+            tick.run();
+            input.handleKeyEvent(key, GLFW_RELEASE);
+            tick.run();
+        };
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(640, 448,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            engine.applyResolvedDisplayDimensions();
+            try {
+                hub.initialize();
+                hub.setStateForTest(MasterTitleScreen.State.ACTIVE);
+                hub.setProjectionMatrix(com.openggf.graphics.OrthoMatrix.ortho2D(0, 320, 0, 224));
+                assertTrue(hub.availableStockGames().isEmpty());
+                press.accept(GLFW_KEY_ESCAPE); // Close Add your games on this empty shelf.
+                for (int key : new int[]{GLFW_KEY_UP, GLFW_KEY_RIGHT, GLFW_KEY_RIGHT, GLFW_KEY_ENTER, GLFW_KEY_ENTER})
+                    press.accept(key);
+                var events = (HostWindow.Events) invokePrivateMethod(engine, "windowEvents", new Class<?>[]{});
+                var context = (TouchControlContext) invokePrivateMethod(engine, "syncTouchContext", new Class<?>[]{});
+                assertEquals(TouchControlContext.CREDITS, context);
+                var layout = (TouchControls.Layout) invokePrivateMethod(engine, "touchLayout",
+                        new Class<?>[]{TouchControlContext.class}, context);
+                // A vertical drag in open space between the controls must not scroll Extras.
+                events.touch(0, HostWindow.TouchAction.DOWN, 320, 300);
+                events.touch(0, HostWindow.TouchAction.MOVE, 320, 100);
+                events.touch(0, HostWindow.TouchAction.UP, 320, 100);
+                assertEquals(0, MouseWheel.of(input).notches());
+                var footer = (TouchMenuFooter) getPrivateField(engine, "touchFooter");
+                footer.draw(input, hub::draw);
+                assertTrue(events.touch(1, HostWindow.TouchAction.DOWN, 600, 430));
+                events.touch(1, HostWindow.TouchAction.UP, 600, 430);
+                tick.run();
+                tick.run();
+                assertEquals(TouchControlContext.ENGINE, TouchControlContexts.hub(hub));
+                events.backRequested(); // Reader to flight.
+                tick.run();
+                tick.run();
+                assertEquals(TouchControlContext.CREDITS, TouchControlContexts.hub(hub));
+                double x = layout.pause().x() * layout.scale(), y = layout.pause().y() * layout.scale();
+                assertTrue(events.touch(2, HostWindow.TouchAction.DOWN, x, y));
+                assertTrue(events.touch(2, HostWindow.TouchAction.UP, x, y));
+                tick.run();
+                tick.run();
+                assertEquals(TouchControlContext.ENGINE, TouchControlContexts.hub(hub));
+                press.accept(GLFW_KEY_ENTER); // Still focused on Credits.
+                assertEquals(TouchControlContext.CREDITS, TouchControlContexts.hub(hub));
+                events.backRequested(); // Android Back has the same owner as the Back disc.
+                tick.run();
+                assertEquals(TouchControlContext.ENGINE, TouchControlContexts.hub(hub));
+                assertEquals(GameMode.MASTER_TITLE_SCREEN, engine.getCurrentGameMode());
+                assertFalse(engine.getGameLoop().isUserPaused());
+                assertNull(getPrivateField(engine, "touchPause"));
+            } finally {
+                hub.cleanup();
+            }
+        }
     }
 
     @Test

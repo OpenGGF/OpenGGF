@@ -9,6 +9,11 @@ import static com.openggf.control.TouchControlContext.*;
 public final class TouchControlContexts {
     private TouchControlContexts() {}
 
+    /** The reader needs ordinary taps and scrolling. Only the flight owns the virtual pad. */
+    public static TouchControlContext hub(MasterTitleScreen title) {
+        return title != null && title.credits() != null && !title.credits().reading() ? CREDITS : ENGINE;
+    }
+
     /** Levels gain a Start disc while a mod is active; stock games keep {@code GAMEPLAY}. */
     public static TouchControlContext withModStart(TouchControlContext context, boolean modsActive) {
         return modsActive && context == GAMEPLAY ? MOD_GAMEPLAY : context;

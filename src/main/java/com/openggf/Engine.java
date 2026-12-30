@@ -949,6 +949,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		TouchControlContext next = com.openggf.game.TouchControlContexts.withModStart(
 				gameLoop.touchMenus.touchControlContext(modal), modRuntime != null
 						&& !modRuntime.runtimeDisabledOwners().containsAll(modRuntime.owners()));
+		if (!modal && next == TouchControlContext.ENGINE && getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN) {
+			next = com.openggf.game.TouchControlContexts.hub(masterTitleScreen);
+		}
 		if (touchContext != next) {
 			cancelTouch();
 			touchContext = next;
@@ -1008,7 +1011,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (action == HostWindow.TouchAction.UP) touchPadContacts.remove(pointer);
 			return true;
 		}
-		if (context == TouchControlContext.SCENE) {
+		if (context == TouchControlContext.CREDITS) {
+			// Only the reader footer is tappable. Never turn a flight drag into a menu swipe.
+			return action == HostWindow.TouchAction.DOWN && tapTouchPicture(context, x, y);
+		} else if (context == TouchControlContext.SCENE) {
 			touchPointer.touchScene(inputHandler, pointer, action, x, y);
 		} else if (context == TouchControlContext.ENGINE || context == TouchControlContext.TITLE
 				|| context.titleControls() || context == TouchControlContext.MENU || context == TouchControlContext.SOUND_TEST) {
@@ -1028,7 +1034,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		int width = (int) projectionWidth;
 		int[] point = com.openggf.graphics.LogicalMouse.map(window, graphicsManager, x, y, width, (int) realHeight);
 		if (point == null || point[2] == 0) return false;
-		if (context != TouchControlContext.ENGINE) {
+		if (context != TouchControlContext.ENGINE && context != TouchControlContext.CREDITS) {
 			var result = gameLoop.touchMenus.tapNativeChoice(point[0], point[1]);
 			// A direct row tap still selects first. Elsewhere the picture acts as Start.
 			if (context.titleControls() && result == NativeTouchMenu.Tap.IGNORED) {
@@ -1061,6 +1067,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		switch (context.secondary) {
 			case PAUSE -> openTouchPause();
 			case BACK -> gameLoop.touchMenus.backFromTouchScreen();
+			case HUB_BACK -> InputHandlerInternalAccess.backPointerPress(inputHandler);
 			case SKIP -> {
 				touchControls.noteTouch();
 				gameLoop.touchMenus.skipTouchSequence(touchControls::tapStart);
@@ -2839,7 +2846,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		for (var extra : extras) extraLabels.add(extra.label());
 		for (var entry : titleEntries) extraLabels.add(entry.displayLabel());
 		if (!extraLabels.isEmpty()) {
-			screen.setTitleEntries(extraLabels, !extras.isEmpty(), (games, index) -> {
+			screen.setTitleEntries(extraLabels, (games, index) -> {
 				if (index < extras.size()) gameLoop.requestNativeExtraOpen(extras.get(index));
 				else gameLoop.requestTitleEntryOpen(
 						() -> openTitleEntryScene(titleEntries.get(index - extras.size()), games));

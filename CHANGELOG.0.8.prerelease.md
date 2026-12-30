@@ -8,6 +8,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Fly Super O through whole names in **Extras > Credits** to collect them all
+  and unlock Hyper O. Choose **Read credits** at any time to browse the list.
+
 ## Mods
 
 ## Setup

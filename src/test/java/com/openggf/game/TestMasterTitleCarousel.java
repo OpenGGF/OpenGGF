@@ -63,7 +63,7 @@ class TestMasterTitleCarousel {
         press(screen, GLFW_KEY_ESCAPE);
         // Engine-wide tabs stay usable without games: Up to the tabs, then across to Quit.
         for (int i = 0; i < 3; i++) press(screen, GLFW_KEY_UP);
-        for (int i = 0; i < 3; i++) press(screen, GLFW_KEY_RIGHT);
+        for (int i = 1; i < screen.hubLayout().tabs().size(); i++) press(screen, GLFW_KEY_RIGHT);
         press(screen, GLFW_KEY_ENTER);
         press(screen, GLFW_KEY_DOWN);
         press(screen, GLFW_KEY_ENTER);

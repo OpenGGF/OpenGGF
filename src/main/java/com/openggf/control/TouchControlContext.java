@@ -11,6 +11,7 @@ public enum TouchControlContext {
     TRANSITION(false, Action.NONE, Action.NONE, false),
     CINEMATIC(false, Action.NONE, Action.PAUSE, false),
     MENU(true, Action.OK, Action.BACK, false),
+    CREDITS(true, Action.DASH, Action.HUB_BACK, false),
     SCENE(true, Action.ABC, Action.PAUSE, false),
     CONFIRM(false, Action.OK, Action.NONE, false),
     GAMEPLAY(true, Action.JUMP, Action.PAUSE, true),
@@ -21,7 +22,10 @@ public enum TouchControlContext {
     BONUS(true, Action.JUMP, Action.PAUSE, true),
     SKIP(false, Action.NONE, Action.SKIP, false);
 
-    public enum Action { NONE, JUMP, ABC, OK, PAUSE, BACK, SKIP }
+    public enum Action { NONE, JUMP, DASH, ABC, OK, PAUSE, BACK, HUB_BACK, SKIP }
+
+    /** Keep both floating controls above the contributor showcase and reader button. */
+    public static final int CREDITS_SHOWCASE_TOP = 165;
 
     public final boolean pad;
     public final Action primary;
@@ -44,7 +48,7 @@ public enum TouchControlContext {
     }
 
     public boolean floating() {
-        return primary == Action.JUMP;
+        return primary == Action.JUMP || primary == Action.DASH;
     }
 
     /** A small Start disc beside pause, for menus that a mod runs inside a level. */

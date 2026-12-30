@@ -102,13 +102,14 @@ class TestMasterTitleScreenAudio {
         audio.resetState();
         pressFrame(screen, input, GLFW_KEY_ENTER);
         pressFrame(screen, input, GLFW_KEY_ESCAPE);
+        pressFrame(screen, input, GLFW_KEY_RIGHT); // Extras
         pressFrame(screen, input, GLFW_KEY_RIGHT); // Advanced
         pressFrame(screen, input, GLFW_KEY_ENTER);
         pressFrame(screen, input, GLFW_KEY_DOWN);
         pressFrame(screen, input, GLFW_KEY_DOWN);  // Controls / help
         pressFrame(screen, input, GLFW_KEY_ENTER);
         pressFrame(screen, input, GLFW_KEY_ESCAPE);
-        assertEquals(List.of("UI_CONFIRM", "UI_CANCEL", "UI_NAVIGATE", "UI_CONFIRM",
+        assertEquals(List.of("UI_CONFIRM", "UI_CANCEL", "UI_NAVIGATE", "UI_NAVIGATE", "UI_CONFIRM",
                 "UI_NAVIGATE", "UI_NAVIGATE", "UI_CONFIRM", "UI_CANCEL"), emittedSfxNames());
     }
 

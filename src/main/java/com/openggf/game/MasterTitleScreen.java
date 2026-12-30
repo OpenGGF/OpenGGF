@@ -159,7 +159,9 @@ public class MasterTitleScreen {
         NAVIGATE("UI_NAVIGATE"),
         CONFIRM("UI_CONFIRM"),
         CANCEL("UI_CANCEL"),
-        ERROR("UI_ERROR");
+        ERROR("UI_ERROR"),
+        DASH("UI_DASH"),
+        STASH("UI_STASH");
 
         private final String sfxName;
 
@@ -303,6 +305,7 @@ public class MasterTitleScreen {
     private MenuSetupGuide setupGuide;
     /** Open-source licences page opened from Extras; null when closed. */
     private MenuDetailsScreen licences;
+    private CreditsFlightScreen credits;
     /** The Extras entry Race online opens (the bundled Time Attack mode), or -1 when it is not enabled. */
     private int multiplayerEntry = -1;
     private HubMusicController hubMusic;
@@ -339,11 +342,12 @@ public class MasterTitleScreen {
     private boolean gameSelected = false;
     private MasterTitleEntry.Launch selectedLaunch;
     private boolean standaloneActionOpen;
+    // Capture tooling also reads these registered labels. Host rows belong only to the chooser.
     private List<String> titleEntries = List.of();
+    private List<ExtraRow> cachedExtraRows;
     private java.util.function.ObjIntConsumer<List<String>> titleEntryOpener = (games, index) -> { };
     private boolean extrasOpen;
-    private boolean extrasIncludeBuiltIns;
-    private int extrasIndex;
+    private int extrasIndex, extrasFirst;
     private int standaloneActionIndex;
 
     /** The game suspended with a held Escape: first on the shelf until it is resumed or ended. */
@@ -494,6 +498,16 @@ public class MasterTitleScreen {
             if (!idle.showing()) pointer = readPointer(inputHandler);
             return;
         }
+        if (credits != null && state == State.ACTIVE) {
+            pointer = readPointer(inputHandler);
+            if (credits.update(inputHandler, pointer, idle.nowNanos())) {
+                credits = null;
+                extrasOpen = true;
+                extrasIndex = extrasRows().indexOf(HostExtra.CREDITS);
+                childInputPending = true;
+            }
+            return;
+        }
         navigation.capture(inputHandler);
         pointer = readPointer(inputHandler);
         frameCounter++;
@@ -573,6 +587,10 @@ public class MasterTitleScreen {
         }
 
         if (childInputPending) {
+            if (extrasOpen) {
+                childInputPending = HubMenuInput.controlsHeld(inputHandler);
+                return;
+            }
             if (MenuInput.accept(inputHandler) || MenuInput.back(inputHandler) || MenuInput.up(inputHandler)
                     || MenuInput.down(inputHandler) || MenuInput.left(inputHandler) || MenuInput.right(inputHandler)) return;
             childInputPending = false;
@@ -813,44 +831,47 @@ public class MasterTitleScreen {
     }
 
     /**
-     * Mod-contributed master-title entries (from enabled mods' latest registration pass) and
-     * how to open one; the opener receives the games whose ROMs are present.
+     * Built-in modes followed by enabled mods' entries. The opener receives the
+     * originally registered index, independent of the hub's own rows.
      */
     public void setTitleEntries(List<String> labels, java.util.function.ObjIntConsumer<List<String>> opener) {
-        setTitleEntries(labels, false, opener);
-    }
-
-    /**
-     * Extras entries: built-in extras (when {@code includesBuiltIns}) followed by
-     * mod-contributed entries; the opener receives the games whose ROMs are present.
-     */
-    public void setTitleEntries(List<String> labels, boolean includesBuiltIns,
-                                java.util.function.ObjIntConsumer<List<String>> opener) {
-        extrasIncludeBuiltIns = includesBuiltIns;
         titleEntries = List.copyOf(labels);
+        cachedExtraRows = null;
         titleEntryOpener = Objects.requireNonNull(opener, "opener");
-        navigation.setExtrasVisible(!extrasRows().isEmpty());
     }
 
-    /**
-     * Extras rows: the engine's and mods' entries, then the setup guide when this hub has a session, then
-     * the open-source licences when the package carries their index.
-     */
-    private List<String> extrasRows() {
-        if (setupGuideSession == null && !OpenSourceLicences.available()) return titleEntries;
-        List<String> rows = new ArrayList<>(titleEntries);
-        if (setupGuideSession != null) rows.add(UiMessages.text("menu.setup.extras.entry"));
-        if (OpenSourceLicences.available()) rows.add(UiMessages.text("menu.licences.entry"));
-        return rows;
+    private sealed interface ExtraRow { String label(); }
+    private record TitleExtra(String label, int index) implements ExtraRow { }
+    private enum HostExtra implements ExtraRow {
+        SETUP("menu.setup.extras.entry"), CREDITS("credits.title"), LICENCES("menu.licences.entry");
+
+        private final String key;
+        HostExtra(String key) { this.key = key; }
+        @Override public String label() { return UiMessages.text(key); }
     }
 
-    private void openExtrasRow(int index) {
-        if (index < titleEntries.size()) { openTitleEntry(index); return; }
-        playConfirmSound();
-        if (setupGuideSession != null && index == titleEntries.size()) openSetupGuide(true);
-        else {
-            licences = new MenuDetailsScreen(OpenSourceLicences.content(), viewportWidth);
-            childInputPending = true;
+    private List<ExtraRow> extrasRows() {
+        if (cachedExtraRows != null) return cachedExtraRows;
+        var rows = new ArrayList<ExtraRow>();
+        for (int i = 0; i < titleEntries.size(); i++) rows.add(new TitleExtra(titleEntries.get(i), i));
+        if (setupGuideSession != null) rows.add(HostExtra.SETUP);
+        rows.add(HostExtra.CREDITS);
+        if (OpenSourceLicences.available()) rows.add(HostExtra.LICENCES);
+        cachedExtraRows = List.copyOf(rows);
+        return cachedExtraRows;
+    }
+
+    private void openExtrasRow(ExtraRow row) {
+        extrasOpen = false;
+        if (row instanceof HostExtra) playConfirmSound();
+        switch (row) {
+            case TitleExtra title -> openTitleEntry(title.index());
+            case HostExtra.SETUP -> openSetupGuide(true);
+            case HostExtra.CREDITS -> credits = new CreditsFlightScreen(viewportWidth, audioSink);
+            case HostExtra.LICENCES -> {
+                licences = new MenuDetailsScreen(OpenSourceLicences.content(), viewportWidth);
+                childInputPending = true;
+            }
         }
     }
 
@@ -863,7 +884,7 @@ public class MasterTitleScreen {
     public void setSetupGuideSession(SetupGuideSession session, int multiplayerEntry) {
         this.setupGuideSession = session;
         this.multiplayerEntry = multiplayerEntry;
-        navigation.setExtrasVisible(!extrasRows().isEmpty());
+        cachedExtraRows = null;
     }
 
     /**
@@ -895,8 +916,10 @@ public class MasterTitleScreen {
     List<String> toolLabelsForTest() { return toolActions().stream().map(ToolAction::label).toList(); }
     MenuSetupGuide setupGuideForTest() { return setupGuide; }
     boolean onboardingOpenForTest() { return onboarding != null; }
-    List<String> extrasRowsForTest() { return extrasRows(); }
-    void openExtrasRowForTest(int index) { extrasIndex = index; extrasOpen = false; openExtrasRow(index); }
+    private List<String> extrasLabels() { return extrasRows().stream().map(ExtraRow::label).toList(); }
+    List<String> extrasRowsForTest() { return extrasLabels(); }
+    void openExtrasRowForTest(int index) { extrasIndex = index; openExtrasRow(extrasRows().get(index)); }
+    CreditsFlightScreen credits() { return state == State.ACTIVE ? credits : null; }
 
     private void openSetupGuide(boolean reentry) {
         setupGuide = new MenuSetupGuide(configService, setupGuideSession, new MenuSetupGuide.Host() {
@@ -931,13 +954,9 @@ public class MasterTitleScreen {
     }
 
     private void openExtras() {
-        if (extrasRows().isEmpty()) {
-            showActionError(UiMessages.text("hub.ui.extras"));
-        } else {
-            extrasOpen = true;
-            extrasIndex = 0;
-            playConfirmSound();
-        }
+        extrasOpen = true;
+        extrasIndex = extrasFirst = 0;
+        playConfirmSound();
     }
 
     private void openTitleEntry(int index) {
@@ -957,21 +976,26 @@ public class MasterTitleScreen {
     private void updateExtrasChooser() {
         if (navigation.back() || backClicked()) { extrasOpen = false; playCancelSound(); return; }
         int previous = extrasIndex;
-        if (navigation.up()) extrasIndex = Math.max(0, extrasIndex - 1);
-        int rows = extrasRows().size();
-        if (navigation.down()) extrasIndex = Math.min(rows - 1, extrasIndex + 1);
+        var entries = extrasRows();
+        int rows = entries.size();
+        int wheel = pointer == null ? 0 : pointer.wheel();
+        int step = navigation.up() ? -1 : navigation.down() ? 1 : -wheel;
+        extrasIndex = Math.clamp(extrasIndex + step, 0, rows - 1);
+        // Wheel movement pans the list immediately. Keep that window steady
+        // when a pointer crosses a visible row or a key moves within the page.
+        extrasFirst = chooserStart(rows, extrasIndex, extrasFirst - wheel);
         boolean clicked = false;
-        int start = chooserStart(rows, extrasIndex);
+        int start = extrasFirst;
         for (int i = start; pointer != null && i < Math.min(rows, start + chooserVisible()); i++) {
-            if (pointer.over(viewportWidth / 2 - 90, 76 + (i - start) * chooserStep(), 180, chooserStep() - 5) && (pointer.moved() || pointer.click())) {
+            if (pointer.over(viewportWidth / 2 - 90, 76 + (i - start) * chooserStep(), 180, chooserStep() - 5)
+                    && (pointer.click() || pointer.moved() && wheel == 0)) {
                 extrasIndex = i;
                 clicked |= pointer.click();
             }
         }
         if (extrasIndex != previous) playNavigateSound();
         if (navigation.accept() || clicked) {
-            extrasOpen = false;
-            openExtrasRow(extrasIndex);
+            openExtrasRow(entries.get(extrasIndex));
         }
     }
 
@@ -1698,7 +1722,7 @@ public class MasterTitleScreen {
         if (navigation.up()) standaloneActionIndex = Math.max(0, standaloneActionIndex - 1);
         if (navigation.down()) standaloneActionIndex = Math.min(actions.size() - 1, standaloneActionIndex + 1);
         boolean clickedAction = false;
-        int start = chooserStart(actions.size(), standaloneActionIndex);
+        int start = chooserStart(actions.size(), standaloneActionIndex, 0);
         for (int i = start; pointer != null && i < Math.min(actions.size(), start + chooserVisible()); i++) {
             if (pointer.over(viewportWidth / 2 - 90, 76 + (i - start) * chooserStep(), 180, chooserStep() - 5) && (pointer.moved() || pointer.click())) {
                 standaloneActionIndex = i;
@@ -1794,6 +1818,10 @@ public class MasterTitleScreen {
     }
 
     private void drawContent() {
+        if (credits != null && state == State.ACTIVE) {
+            credits.draw(menuInput, branding, renderer, font);
+            return;
+        }
         if (showingScreensaver()) {
             branding.drawScreensaver(renderer, viewportWidth, idle.seconds());
             return;
@@ -2094,10 +2122,11 @@ public class MasterTitleScreen {
     /** Fit inactive labels; the focused control pages through every measured part of a long label. */
     private String hubPageCompact(String value, int width) { return MenuStyle.pageText(value, width, MenuStyle.COMPACT, frameCounter); }
     private String hubPageLabel(String value, int width) { return MenuStyle.pageText(value, width, 1, frameCounter); }
-    private static int chooserStep() { return Math.max(28, MenuChrome.labelLineHeight() + 12); }
+    private static int chooserStep() { return Math.max(28, MenuChrome.compactLineHeight() + 12); }
     private static int chooserVisible() { return Math.max(1, (MenuChrome.FOOTER_Y - 76) / chooserStep()); }
-    private static int chooserStart(int count, int selected) {
-        return Math.max(0, Math.min(selected - chooserVisible() + 1, count - chooserVisible()));
+    private static int chooserStart(int count, int selected, int first) {
+        int visible = chooserVisible();
+        return Math.clamp(Math.clamp(first, selected - visible + 1, selected), 0, Math.max(0, count - visible));
     }
 
 
@@ -2231,9 +2260,8 @@ public class MasterTitleScreen {
             return;
         }
         if (extrasOpen) {
-            drawChooser(UiMessages.text("hub.ui.extras_caps"), UiMessages.text(extrasIncludeBuiltIns || setupGuideSession != null
-                    ? "hub.ui.extra_modes" : "hub.ui.modes_added_by_your_mods"), extrasRows().stream()
-                    .toList(), extrasIndex, UiMessages.text("hub.ui.open_caps"));
+            drawChooser(UiMessages.text("hub.ui.extras_caps"), UiMessages.text("credits.extras"),
+                    extrasLabels(), extrasIndex, UiMessages.text("hub.ui.open_caps"));
             return;
         }
         if (standaloneActionOpen) {
@@ -2870,8 +2898,7 @@ public class MasterTitleScreen {
                 case SETTINGS -> restartPending() ? UiMessages.text("hub.ui.restart_openggf_to_finish_applying_saved_settings")
                         : suspended != null ? UiMessages.text("hub.ui.for_all_games_some_reach_your_paused_game")
                         : UiMessages.text("hub.ui.display_sound_controls_and_more_for_all_games");
-                case EXTRAS -> UiMessages.text(extrasIncludeBuiltIns || setupGuideSession != null
-                        ? "hub.ui.extra_modes" : "hub.ui.extra_modes_added_by_your_mods");
+                case EXTRAS -> UiMessages.text("credits.extras");
                 case ADVANCED -> UiMessages.text("hub.ui.playback_browser_advanced_settings_and_tools");
                 case QUIT -> UiMessages.text("hub.ui.close_openggf");
             };
@@ -2928,13 +2955,16 @@ public class MasterTitleScreen {
         MenuChrome.background(font, w);
         MenuChrome.header(font, w, title, null);
         MenuChrome.compact(font, hubPageCompact(subtitle, w - 18), 9, 36, MenuChrome.MUTED);
-        int start = chooserStart(rows.size(), selected);
+        int start = chooserStart(rows.size(), selected, extrasOpen ? extrasFirst : 0);
+        MenuChrome.scrollbar(font, w / 2 + 96, 76, chooserVisible() * chooserStep() - 5,
+                start, chooserVisible(), rows.size());
         for (int i = start; i < Math.min(rows.size(), start + chooserVisible()); i++) {
             int y = 76 + (i - start) * chooserStep();
             if (i == selected) MenuChrome.focus(font, w / 2 - 90, y, 180, chooserStep() - 5, frameCounter);
             else MenuChrome.panel(font, w / 2 - 90, y, 180, chooserStep() - 5);
-            String label = hubPageLabel(rows.get(i), 170);
-            MenuChrome.label(font, label, (w - MenuChrome.labelWidth(label)) / 2, y + 7,
+            String label = hubPageCompact(rows.get(i), 170);
+            int top = y + (chooserStep() - 5 - MenuChrome.compactLineHeight()) / 2;
+            MenuChrome.compact(font, label, (w - MenuChrome.compactWidth(label)) / 2, top + MenuChrome.compactMetrics().above(),
                     i == selected ? MenuChrome.WHITE : MenuChrome.TEXT);
         }
         MenuChrome.footer(font, w, null, List.of(MenuChrome.hint(MenuChrome.confirmKey(menuInput), verb),
@@ -3366,6 +3396,7 @@ public class MasterTitleScreen {
      */
     public void setViewportWidth(int width) {
         viewportWidth = Math.max(SCREEN_W, width);
+        if (credits != null) credits.resize(viewportWidth);
     }
 
     static String expectedRomFilename(GameEntry entry) {
@@ -3925,6 +3956,7 @@ public class MasterTitleScreen {
 
     /** Cleans up all GL resources. */
     public void cleanup() {
+        cachedExtraRows = null;
         if (settingsScreen != null) settingsScreen.close();
         hubProgress.flush();
         cancelCatalogLoad();
@@ -3959,6 +3991,9 @@ public class MasterTitleScreen {
         if (setupGuide != null) setupGuide.close();
         setupGuide = null;
         licences = null;
+        credits = null;
+        extrasOpen = false;
+        childInputPending = false;
         if (hubMusic != null) hubMusic.close();
         hubMusic = null;
         settingsScreen = null;
@@ -3989,7 +4024,7 @@ public class MasterTitleScreen {
                 || settingsScreen != null || launchConfigPanel != null || modManagerScreen != null
                 || playbackBrowser != null || standaloneActionOpen || extrasOpen || toolsOpen || helpOpen
                 || romLocator != null || onboarding != null || speedPage != null || setupGuide != null
-                || licences != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
+                || licences != null || credits != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
     }
 
     /** Menu ownership is intentionally separate from the exported title-screen API. */
@@ -4000,7 +4035,7 @@ public class MasterTitleScreen {
     boolean acceptsContentDrop() {
         return state == State.ACTIVE && !quitPrompt && supportNotice == null && !childInputPending
                 && romLocator == null && onboarding == null && speedPage == null && setupGuide == null && licences == null && settingsScreen == null && launchConfigPanel == null && modManagerScreen == null
-                && playbackBrowser == null && catalogLoad == null;
+                && playbackBrowser == null && catalogLoad == null && credits == null;
     }
 
     public interface ModManagerView {

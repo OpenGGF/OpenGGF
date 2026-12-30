@@ -13,7 +13,7 @@ import com.openggf.control.MenuInput;
 final class TitleHubNavigation {
     enum Zone { TABS, CARD, ACTIONS }
 
-    /** Engine-wide header tabs. Extras appears only when a built-in extra or a mod title entry exists. */
+    /** Engine-wide header tabs. Credits is available even on a completely empty shelf. */
     enum Tab {
         MODS("MODS"), SETTINGS("SETTINGS"), EXTRAS("EXTRAS"), ADVANCED("ADVANCED"), QUIT("QUIT");
         final String label;
@@ -35,7 +35,6 @@ final class TitleHubNavigation {
     private Zone zone = Zone.CARD;
     private int tab;
     private int action;
-    private boolean extrasVisible;
     private int actionCount = Action.values().length;
 
     void capture(InputHandler input) {
@@ -63,11 +62,8 @@ final class TitleHubNavigation {
 
     /** Visible tabs in drawing order. */
     Tab[] tabs() {
-        if (com.openggf.platform.PlatformRuntime.capabilities().modManager()) {
-            return extrasVisible ? Tab.values() : new Tab[] { Tab.MODS, Tab.SETTINGS, Tab.ADVANCED, Tab.QUIT };
-        }
-        return extrasVisible ? new Tab[] { Tab.SETTINGS, Tab.EXTRAS, Tab.ADVANCED, Tab.QUIT }
-                : new Tab[] { Tab.SETTINGS, Tab.ADVANCED, Tab.QUIT };
+        return com.openggf.platform.PlatformRuntime.capabilities().modManager() ? Tab.values()
+                : new Tab[] { Tab.SETTINGS, Tab.EXTRAS, Tab.ADVANCED, Tab.QUIT };
     }
 
     int tabIndex() { return tab; }
@@ -77,14 +73,6 @@ final class TitleHubNavigation {
     int actionIndex() { return action; }
     Action action() { return Action.values()[Math.clamp(action, 0, actionCount - 1)]; }
     void selectAction(int index) { action = Math.clamp(index, 0, actionCount - 1); zone = Zone.ACTIONS; }
-
-    void setExtrasVisible(boolean visible) {
-        Tab current = tab();
-        extrasVisible = visible;
-        Tab[] tabs = tabs();
-        tab = 0;
-        for (int i = 0; i < tabs.length; i++) if (tabs[i] == current) tab = i;
-    }
 
     /** The actions depend on the selected game. */
     void setActionCount(int actions) {

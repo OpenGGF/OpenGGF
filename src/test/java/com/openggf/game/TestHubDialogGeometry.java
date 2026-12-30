@@ -261,6 +261,7 @@ class TestHubDialogGeometry {
         press(screen, GLFW_KEY_UP);
         press(screen, GLFW_KEY_RIGHT);
         press(screen, GLFW_KEY_RIGHT);
+        press(screen, GLFW_KEY_RIGHT);
         press(screen, GLFW_KEY_ENTER);
         draw(screen);
         List<Text> names = rec.texts(t -> t.light() && t.x() == 31 && rec.colour(t, MenuChrome.WHITE, MenuChrome.TEXT));

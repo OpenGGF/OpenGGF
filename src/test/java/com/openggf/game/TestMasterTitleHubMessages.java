@@ -180,7 +180,8 @@ class TestMasterTitleHubMessages {
             assertEquals((width - MenuChrome.labelWidth(name)) / 2, font.x(name), "the name is centred under the card");
             assertTrue(font.has("ROM MISSING"), "neighbours without a ROM say so on their card");
             assertTrue(font.has("SETTINGS"));
-            assertTrue(font.has("ADVANCED"));
+            assertTrue(font.has("EXTRAS"));
+            assertTrue(font.has(width == 320 ? "MORE" : "ADVANCED"));
             assertTrue(font.has("QUIT"));
             assertTrue(font.has("START"));
             assertTrue(font.has("GAME SETUP"));
@@ -215,6 +216,9 @@ class TestMasterTitleHubMessages {
 
         draw(screen);
         assertTrue(font.has("2 MODS"));
+        assertTrue(font.has("MODS"));
+        screen.setViewportWidth(400);
+        draw(screen);
         assertTrue(font.has("MODS 3"), "the Mods tab counts every enabled mod once");
         screen.setSelectedIndexForTest(0);
         draw(screen);
@@ -224,7 +228,7 @@ class TestMasterTitleHubMessages {
         assertFalse(font.allText().contains(" MOD"), "no mods chip when no mod changes the game");
     }
 
-    @Test void optionalExtrasRetainBrandSpaceAtNativeWidth() throws Exception {
+    @Test void extrasRetainBrandSpaceAtNativeWidth() throws Exception {
         var screen = screen(false);
         screen.setTitleEntries(List.of("Extra mode"), (games, index) -> { });
         screen.setEnabledModsByGame(Map.of(MasterTitleScreen.GameEntry.SONIC_2, List.of("One", "Two")));

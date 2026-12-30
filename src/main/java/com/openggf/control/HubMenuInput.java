@@ -6,6 +6,9 @@ import static com.openggf.control.WindowInputCodes.*;
 public final class HubMenuInput {
     private HubMenuInput() { }
 
+    /** Hold a change of input owner through keyboard, pad, touch and pointer release. */
+    public static boolean controlsHeld(InputHandler input) { return input.menuControlsHeld(); }
+
     public static boolean library(InputHandler input) {
         return input.touchMenuKeyPressed(KEY_L)
                 || input.isKeyPressedWithoutModifiers(KEY_L) || input.menuLibraryPressed();

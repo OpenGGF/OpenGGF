@@ -71,6 +71,9 @@ public final class TouchControls implements GamepadStateSource {
             int bottom = (int) Math.floor((framebufferHeight - safe.bottom()) / scale) - margin;
             boolean scene = context.primary == ABC;
             boolean clearCenter = framebufferWidth * 9L >= framebufferHeight * 20L;
+            if (context == TouchControlContext.CREDITS) {
+                bottom = Math.min(bottom, (int) ((height - 224) / 2) + TouchControlContext.CREDITS_SHOWCASE_TOP);
+            }
             // Inside the picture, keep A and the pad clear of the standard scene key hints.
             if (context == TouchControlContext.SCENE && !clearCenter) {
                 int footer = (int) ((height - 224) / 2) + com.openggf.mods.ui.MenuTheme.FOOTER_Y;
@@ -135,6 +138,22 @@ public final class TouchControls implements GamepadStateSource {
                 jumpRadius = Math.min(jumpRadius, (int) Math.round(action.width() * .3 * size));
             }
             int jumpBottom = action.bottom - lift;
+            if (context == TouchControlContext.CREDITS) {
+                // Rest between the two moving lines (64 and 122), keeping the full
+                // floating movement region. Even on one side the discs can sit abreast.
+                int middle = (int) ((height - 224) / 2) + 93;
+                int limit = Math.min(20, Math.min(middle - padTop, bottom - middle));
+                if (movement == action) limit = Math.min(limit, (movement.width() - gap) / 4);
+                if (limit >= 10) {
+                    int r = radius(6.5 * mm * size, Math.min(movement.width(), action.width()) / 2, limit);
+                    int inset = movement == action ? Math.min(margin, (movement.width() - 4 * r - gap) / 2) : margin;
+                    var pad = new Disc(movement.x(r, inset), middle, r);
+                    var dash = new Disc(action.x(r, movement == action ? inset + 2 * r + gap : inset), middle, r);
+                    return new Layout(scale, width, height, pad, dash, pause, rewind, null,
+                            movement.left, movement.right, padTop, bottom, movement.bottom, padding);
+                }
+                // Extremely narrow safe areas use the ordinary stacked layout below.
+            }
             SceneButtons buttons = null;
             if (scene) {
                 // Keep the middle of the picture available for scenes with pointer targets.

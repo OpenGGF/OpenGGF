@@ -1,6 +1,7 @@
 package com.openggf.game;
 
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.i18n.UiMessages;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,7 +32,8 @@ class TestMasterTitleSetupGuide {
         empty.openStartupChildForTest();
         assertTrue(empty.onboardingOpenForTest(), "no games: Add your games, as before");
         assertNull(empty.setupGuideForTest());
-        assertTrue(empty.extrasRowsForTest().isEmpty(), "no Extras entry without a session");
+        assertEquals(List.of(UiMessages.text("credits.title")), empty.extrasRowsForTest(),
+                "Credits works without a guide session");
     }
 
     @Test void theGuideOpensOnItsOwnOncePerRunEvenWhenTheHubIsRebuilt() {
@@ -69,13 +71,14 @@ class TestMasterTitleSetupGuide {
         assertTrue(hub.onboardingOpenForTest(), "skipped with no games: Add your games still helps");
     }
 
-    @Test void extrasListsTheGuideLastAndOpensItAsAReentry() throws Exception {
+    @Test void extrasListsTheGuideBeforeCreditsAndOpensItAsAReentry() throws Exception {
         var config = SonicConfigurationService.createStandalone(dir);
         SetupGuidePreset.skip(config);
         var hub = hub(config, new SetupGuideSession(false), true);
         hub.setTitleEntries(List.of("Time Attack"), (games, index) -> { });
         List<String> rows = hub.extrasRowsForTest();
-        assertEquals(2, rows.size());
+        assertEquals(3, rows.size());
+        assertEquals(UiMessages.text("credits.title"), rows.getLast());
         assertEquals("Time Attack", rows.getFirst());
         hub.openExtrasRowForTest(1);
         assertNotNull(hub.setupGuideForTest(), "Extras opens the guide whatever its saved state");

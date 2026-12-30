@@ -118,7 +118,7 @@ class TestMasterTitleQuitFlow {
     @Test
     void visibleQuitActionIsReachableWithControllerAndUsesConfirmation() {
         tap(GLFW_GAMEPAD_BUTTON_DPAD_UP); // Up to the engine-wide tabs.
-        for (int tab = 0; tab < 3; tab++) tap(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Mods, Settings, Advanced, Quit.
+        for (int tab = 0; tab < 4; tab++) tap(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT); // Mods, Settings, Extras, More, Quit.
         tap(GLFW_GAMEPAD_BUTTON_A); // Open Quit, leaving Return selected.
         assertFalse(fade.isActive());
         tap(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);

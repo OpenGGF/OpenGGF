@@ -10,6 +10,7 @@
       { "pattern": "pixel-font\\.png" },
       { "pattern": "pixel-font-ns\\.png" },
       { "pattern": "titlescreen/.*\\.png" },
+      { "pattern": "titlescreen/credits\\.tsv" },
       { "pattern": "crash/.*\\.png" },
       { "pattern": "icon/.*\\.png" },
       { "pattern": "mod-covers/.*\\.png" },

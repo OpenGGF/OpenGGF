@@ -120,9 +120,20 @@ public final class TitleScreenArt {
         }
     }
 
-    /** Allocate the star and vertex arrays only when the saver actually runs. */
-    public void drawScreensaver(TexturedQuadRenderer renderer, int width, double seconds) {
+    /** The two flight pictures share one lazily allocated sky and sprite batch. */
+    private TitleStarfield starfield(int width) {
         if (starfield == null || starfield.width != width) starfield = new TitleStarfield(width);
-        starfield.draw(renderer, sprites, seconds);
+        return starfield;
+    }
+
+    public void drawScreensaver(TexturedQuadRenderer renderer, int width, double seconds) {
+        starfield(width).draw(renderer, sprites, seconds);
+    }
+
+    /** The current rim centre, previous echo sample and dash vector in 8.8 pixels per tick. */
+    public record Pilot(int x, int y, boolean hyper, int echoX, int echoY, int dashX, int dashY, int sparkle) { }
+
+    public void drawCreditsFlight(TexturedQuadRenderer renderer, int width, long tick, Pilot pilot) {
+        starfield(width).drawFlight(renderer, sprites, tick, pilot);
     }
 }

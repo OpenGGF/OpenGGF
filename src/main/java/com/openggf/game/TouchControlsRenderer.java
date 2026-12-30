@@ -57,13 +57,15 @@ public final class TouchControlsRenderer {
                 if (directions.down) padArrow(font, MenuChrome.Icon.DOWN, pad.x(), pad.y() + offset, appearance.down(), arrowScale, opacity);
                 padArrow(font, MenuChrome.Icon.LEFT, pad.x() - offset, pad.y(), appearance.left(), arrowScale, opacity);
                 padArrow(font, MenuChrome.Icon.RIGHT, pad.x() + offset, pad.y(), appearance.right(), arrowScale, opacity);
-                if (context.floating()) drawStick(font, layout, appearance, opacity);
+                if (context.floating()) drawStick(font, layout, appearance, context, opacity);
             }
             Disc jump = layout.jump();
             float menuOpacity = context.compactPad() ? opacity : 1f;
             switch (context.primary) {
                 case JUMP -> drawControl(font, jump, appearance.jump(), MenuChrome.Icon.UP,
                         Math.max(1, jump.radius() / 12), opacity);
+                case DASH -> drawLabel(font, jump, appearance.jump(), UiMessages.text("credits.dash"),
+                        MenuChrome.Icon.RIGHT, opacity);
                 case OK -> drawMenuAction(font, jump, MenuChrome.Icon.CHECK, true, appearance.jump(), menuOpacity);
                 case ABC -> {
                     var buttons = layout.scene();
@@ -78,7 +80,7 @@ public final class TouchControlsRenderer {
             Disc secondary = layout.pause();
             switch (context.secondary) {
                 case PAUSE -> drawControl(font, secondary, appearance.secondary(), MenuChrome.Icon.PAUSE, 1, opacity);
-                case BACK -> drawMenuAction(font, secondary, MenuChrome.Icon.LEFT, false, appearance.secondary(), menuOpacity);
+                case BACK, HUB_BACK -> drawMenuAction(font, secondary, MenuChrome.Icon.LEFT, false, appearance.secondary(), menuOpacity);
                 case SKIP -> drawLabel(font, secondary, appearance.secondary(), UiMessages.text("touch.skip"), MenuChrome.Icon.RIGHT, opacity);
                 default -> { }
             }
@@ -92,7 +94,8 @@ public final class TouchControlsRenderer {
         }
     }
 
-    private static void drawStick(PixelFont font, Layout layout, Appearance appearance, float opacity) {
+    private static void drawStick(PixelFont font, Layout layout, Appearance appearance,
+                                  TouchControlContext context, float opacity) {
         Disc pad = appearance.pad();
         Disc thumb = appearance.thumb();
         var colour = appearance.steering() ? MenuChrome.GOLD : MenuChrome.CYAN;
@@ -108,6 +111,10 @@ public final class TouchControlsRenderer {
         int w = MenuChrome.compactWidth(text) + 8;
         int h = MenuChrome.compactLineHeight() + 6;
         int y = pad.y() - pad.radius() - h - 3;
+        if (context == TouchControlContext.CREDITS) {
+            // Leave the upper name readable all the way to the screen edge.
+            y = Math.min(y, (int) ((layout.height() - 224) / 2) + CreditsFlight.UPPER - h - 10);
+        }
         if (w > room || y < layout.padTop()) return;
         int x = Math.clamp(pad.x() - w / 2, layout.left(), layout.padRight() - w);
         MenuChrome.fill(font, x, y, w, h, MenuChrome.NAVY, opacity);

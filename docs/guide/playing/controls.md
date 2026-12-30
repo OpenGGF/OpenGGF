@@ -90,6 +90,23 @@ connected pad:
 | Back button | View | Share / Select | Open or close Game Setup on the shelf (`Tab`). In play, hold alone for one second to return to the shelf. |
 | Start | Start | Options | Pause / unpause (`input.pause`, same as Enter -- shows the top-right `PAUSE` plate and halts audio). Keyboard Player 1 Start uses this same pause. |
 
+## Credits
+
+Choose **Extras → Credits** on the games shelf. You can play without a ROM
+or leave a game paused while you fly.
+
+Steer Super O with the arrow keys, D-pad, left stick or touch pad. As you
+reach either end of a name, press Space or Enter, use the west or south
+face button or Start on a gamepad, or tap **Dash**. Keep steering through
+to the other end.
+If you leave the line early, the name comes round again. The counter
+goes up as each name slides off the left of the screen. Collect them
+all to unlock Hyper O.
+
+Press F1 or the north face button, or tap **Read credits**, to pause the
+flight and read the whole list. Escape, the east face button or **Back** returns to
+the flight. Press it again to return to Extras.
+
 ## Level select
 
 On the **Sonic 1** title screen, press **Up, Down, Left, Right**. REV01

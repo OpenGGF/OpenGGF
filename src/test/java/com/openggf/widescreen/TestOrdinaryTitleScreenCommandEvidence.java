@@ -110,7 +110,9 @@ class TestOrdinaryTitleScreenCommandEvidence {
             drawForRecording.invoke(title);
 
             assertEquals(new Quad(1, 0, 0, width, 224), renderer.quads().get(0));
-            assertEquals(List.of(new Quad(3, 13, 202, 72, 18)),
+            // At native width the fifth tab takes part of the logo's room.
+            Quad logo = width == 320 ? new Quad(3, 12, 205, 61, 16) : new Quad(3, 13, 202, 72, 18);
+            assertEquals(List.of(logo),
                     renderer.quads().stream().filter(q -> q.texture() == 3).toList(),
                     "stationary letters inside the header, one submission for all layers");
             for (String hint : new String[] {"GAME", "START", "QUIT"}) {

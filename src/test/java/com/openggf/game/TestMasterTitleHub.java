@@ -120,7 +120,7 @@ class TestMasterTitleHub {
         assertEquals(0, exits.get());
 
         press(screen, GLFW_KEY_UP);
-        for (int i = 0; i < 3; i++) press(screen, GLFW_KEY_RIGHT);
+        for (int i = 1; i < screen.hubLayout().tabs().size(); i++) press(screen, GLFW_KEY_RIGHT);
         press(screen, GLFW_KEY_ENTER);
         assertTrue(screen.isQuitPromptOpenForTest(), "the Quit tab opens the same prompt");
         press(screen, GLFW_KEY_ESCAPE);

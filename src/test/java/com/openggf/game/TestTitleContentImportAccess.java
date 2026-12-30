@@ -23,6 +23,8 @@ class TestTitleContentImportAccess {
         press(screen, input, GLFW_KEY_UP);
         press(screen, input, GLFW_KEY_RIGHT);
         press(screen, input, GLFW_KEY_RIGHT);
+        press(screen, input, GLFW_KEY_RIGHT);
+        assertEquals(TitleHubNavigation.Tab.ADVANCED, screen.focusedTabForTest());
         assertTrue(TitleContentImportAccess.acceptsDrop(screen), "The ordinary action list can receive a drop");
         press(screen, input, GLFW_KEY_ENTER);
         for (int i = 0; i < 4; i++) press(screen, input, GLFW_KEY_DOWN);

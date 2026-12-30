@@ -26,7 +26,8 @@ class TestUiCatalogUsageGuard {
     private static final Set<String> DYNAMIC_ADAPTERS = Set.of(
             "EngineSettingLabels.java", "EditorLabels.java", "EditorCommandPalette.java", "MasterTitleScreen.java",
             "StageplayWorkspace.java", "EngineSettingsScreen.java", "HubSetupChips.java", "LaunchConfigPanel.java",
-            "EditorLevelTeams.java", "ObjectPropertyText.java");
+            "EditorLevelTeams.java", "ObjectPropertyText.java",
+            "HubCredits.java"); // TestHubCreditsGuard checks every key in the packaged roster.
 
     @Test
     void everyLiteralMessageAndNamedArgumentMatchesTheCanonicalCatalog() throws Exception {
@@ -51,7 +52,7 @@ class TestUiCatalogUsageGuard {
                 new TreeScanner<Void, Void>() {
                     @Override public Void visitLiteral(LiteralTree literal, Void unused) {
                         if (DYNAMIC_ADAPTERS.contains(owner) && literal.getValue() instanceof String id
-                                && id.matches("(editor|settings|menu|hub|launch|legal|language|mutator|mod)\\.[a-z0-9_]+(?:\\.[a-z0-9_]+)*")) {
+                                && id.matches("(credits|editor|settings|menu|hub|launch|legal|language|mutator|mod)\\.[a-z0-9_]+(?:\\.[a-z0-9_]+)*")) {
                             if (!repository.ids().contains(id)) errors.add(owner + ": unknown adapter ID " + id);
                         }
                         return super.visitLiteral(literal, unused);

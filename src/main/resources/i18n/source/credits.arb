@@ -1,0 +1,215 @@
+{
+  "@@locale": "en",
+  "credits.title": "Credits",
+  "@credits.title": {
+    "description": "Title of the OpenGGF contributor list and the row in Extras that opens the interactive credits."
+  },
+  "credits.extras": "Extra modes and credits",
+  "@credits.extras": {
+    "description": "What the Extras tab and its chooser contain."
+  },
+  "credits.read": "READ CREDITS",
+  "@credits.read": {
+    "description": "Footer button to open the complete contributor list without playing. Keep it short."
+  },
+  "credits.dash": "DASH",
+  "@credits.dash": {
+    "description": "Button that gives the flying OpenGGF logo a burst of speed."
+  },
+  "credits.count": "STASHED {count, number, integer}/{total, number, integer}",
+  "@credits.count": {
+    "description": "Names already stashed after sliding off screen, out of all contributors. Keep it short.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "credits.hint": "Dash through each name from end to end.",
+  "@credits.hint": {
+    "description": "How to collect a contributor. The player must dash across the entire name."
+  },
+  "credits.thanks": "Thank you for playing!",
+  "@credits.thanks": {
+    "description": "Message after stashing every name and unlocking Hyper O."
+  },
+  "credits.section.project": "Project",
+  "@credits.section.project": {
+    "description": "Section heading in the OpenGGF contributor list."
+  },
+  "credits.section.audio": "Audio and sound",
+  "@credits.section.audio": {
+    "description": "Section heading in the OpenGGF contributor list."
+  },
+  "credits.section.doom": "Doom in Will It Run?",
+  "@credits.section.doom": {
+    "description": "Section heading in the OpenGGF contributor list."
+  },
+  "credits.section.physics": "Physics and collision",
+  "@credits.section.physics": {
+    "description": "Section heading in the OpenGGF contributor list."
+  },
+  "credits.section.research": "Disassembly and research",
+  "@credits.section.research": {
+    "description": "Section heading in the OpenGGF contributor list."
+  },
+  "credits.section.community": "Communities",
+  "@credits.section.community": {
+    "description": "Section heading in the OpenGGF contributor list."
+  },
+  "credits.section.thanks": "Special thanks",
+  "@credits.section.thanks": {
+    "description": "Section heading in the OpenGGF contributor list."
+  },
+  "credits.role.creator": "Created OpenGGF",
+  "@credits.role.creator": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.smpsplay": "SMPSPlay development",
+  "@credits.role.smpsplay": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.music_guide": "Music hacking guide",
+  "@credits.role.music_guide": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.hacking_cult": "Hacking CulT website",
+  "@credits.role.hacking_cult": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.fm_reference": "YM2612 synthesis guide",
+  "@credits.role.fm_reference": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.psg_docs": "SN76489 documentation",
+  "@credits.role.psg_docs": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.gens_port": "Gens YM2612 Java port",
+  "@credits.role.gens_port": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.genesis_plus": "Genesis Plus GX and blip_buf",
+  "@credits.role.genesis_plus": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.mame_fm": "Original MAME FM core",
+  "@credits.role.mame_fm": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.fm_research": "YM2612 research and Sonic 2 disassembly",
+  "@credits.role.fm_research": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.chip_tests": "YM2612 hardware tests",
+  "@credits.role.chip_tests": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.nuked": "Nuked OPN2 emulation",
+  "@credits.role.nuked": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.die_shot": "YM3438 die photography",
+  "@credits.role.die_shot": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.opl2": "OPL2 ROM dumps",
+  "@credits.role.opl2": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.blip": "blip_buf audio resampling",
+  "@credits.role.blip": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.sound_cores": "Sound emulation cores",
+  "@credits.role.sound_cores": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.audio_library": "SMPSPlay audio libraries",
+  "@credits.role.audio_library": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.driver_docs": "Sound driver documentation and tools",
+  "@credits.role.driver_docs": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.driver_tools": "Driver disassemblies and compression tools",
+  "@credits.role.driver_tools": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.s3_driver": "Sonic 3 sound driver research",
+  "@credits.role.s3_driver": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.s2_driver": "Sonic 2 sound driver and disassembly",
+  "@credits.role.s2_driver": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.doom_source": "Doom and its source code",
+  "@credits.role.doom_source": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.chocolate": "Chocolate Doom development",
+  "@credits.role.chocolate": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.wads": "Free WADs for testing",
+  "@credits.role.wads": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.physics_guide": "Sonic Physics Guide and community wiki",
+  "@credits.role.physics_guide": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.overlay": "Sonic 2 collision overlay",
+  "@credits.role.overlay": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.sonic1": "Sonic 1 disassembly",
+  "@credits.role.sonic1": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.maintenance": "Sonic disassembly maintenance",
+  "@credits.role.maintenance": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.sonic_cd": "Sonic CD disassembly",
+  "@credits.role.sonic_cd": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.sonic2": "Sonic 2 disassembly",
+  "@credits.role.sonic2": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.sonic3": "Sonic 3 & Knuckles disassembly",
+  "@credits.role.sonic3": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.kosinski": "Kosinski compression research",
+  "@credits.role.kosinski": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.mega_cd": "Mega-CD audio and graphics in MAME",
+  "@credits.role.mega_cd": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.bram": "Mega-CD backup RAM tools",
+  "@credits.role.bram": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.hardware": "Sega hardware documentation",
+  "@credits.role.hardware": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.rom_research": "Sonic ROM research",
+  "@credits.role.rom_research": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  },
+  "credits.role.resets": "Announced Codex and ChatGPT usage resets",
+  "@credits.role.resets": {
+    "description": "Contribution displayed next to a name in the credits and briefly below the flight. Keep it concise."
+  }
+}

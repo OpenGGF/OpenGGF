@@ -41,6 +41,8 @@ import static org.lwjgl.system.MemoryUtil.NULL;
 public final class MasterTitleCaptureTool {
 
     private record Scene(String name, List<Integer> keys, int settleFrames) { }
+    private static final List<Integer> OPEN_ADVANCED = List.of(
+            GLFW_KEY_UP, GLFW_KEY_RIGHT, GLFW_KEY_RIGHT, GLFW_KEY_RIGHT, GLFW_KEY_ENTER);
 
     private MasterTitleCaptureTool() { }
 
@@ -78,7 +80,7 @@ public final class MasterTitleCaptureTool {
                 new Scene("13-settings-gameplay", List.of(up, right, enter, up, right, right, right, down), 20),
                 new Scene("14-settings-controls", List.of(up, right, enter, up, right, right, down, down, down, down,
                         down, down, down, down, down, down), 20),
-                new Scene("15-advanced", List.of(up, right, right, enter), 20),
+                new Scene("15-advanced", OPEN_ADVANCED, 20),
                 new Scene("16-help", List.of(GLFW_KEY_F1), 20),
                 new Scene("17-quit", List.of(esc), 20),
                 new Scene("18-confirm", List.of(enter), 3),
@@ -108,7 +110,7 @@ public final class MasterTitleCaptureTool {
                 // The scan's longest outcome: stopped at the depth limit, unreadable files skipped, nothing found.
                 new Scene("68-add-games-scan-limit", List.of(down, enter), 20),
                 // Advanced with every host tool bound (editor projects and content import).
-                new Scene("57-advanced-all-tools", List.of(up, right, right, enter), 20),
+                new Scene("57-advanced-all-tools", OPEN_ADVANCED, 20),
                 // The 3&K donor's save-screen team on Start, and a setup too wide for the chip row
                 // (named in full on the card and on Start).
                 new Scene("58-hub-crowded-start", List.of(down), 40),
@@ -456,8 +458,9 @@ public final class MasterTitleCaptureTool {
     }
 
     private static List<Integer> advancedSettingKeys(SonicConfiguration key) {
-        var keys = new java.util.ArrayList<>(List.of(GLFW_KEY_UP, GLFW_KEY_RIGHT, GLFW_KEY_RIGHT,
-                GLFW_KEY_ENTER, GLFW_KEY_DOWN, GLFW_KEY_ENTER));
+        var keys = new java.util.ArrayList<>(OPEN_ADVANCED);
+        keys.add(GLFW_KEY_DOWN);
+        keys.add(GLFW_KEY_ENTER);
         var settings = com.openggf.configuration.ConfigCatalog.emitOrder().stream()
                 .filter(k -> com.openggf.configuration.EngineSettingsDraft.category(k)
                         == com.openggf.configuration.EngineSettingsDraft.Category.ADVANCED).toList();

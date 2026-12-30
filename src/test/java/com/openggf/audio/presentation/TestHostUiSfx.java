@@ -17,9 +17,12 @@ class TestHostUiSfx {
 
     @Test
     void cuesEaseToSilenceAtTheirEndsAndBetweenNotesWithMixingHeadroom() {
-        for (String cue : new String[]{"UI_NAVIGATE", "UI_CONFIRM", "UI_CANCEL", "UI_ERROR"}) {
+        for (String cue : new String[]{"UI_NAVIGATE", "UI_CONFIRM", "UI_CANCEL", "UI_ERROR", "UI_DASH", "UI_STASH"}) {
             DecodedPcm pcm = HostUiSfx.forCue(cue);
+            assertNotNull(pcm, cue);
             short[] samples = pcm.copySamples();
+            assertSame(pcm, HostUiSfx.forAsset(pcm.assetId()));
+            assertFalse(Arrays.equals(samples, new short[samples.length]), cue);
             assertEquals(0, samples[0], cue);
             assertEquals(0, samples[samples.length - 1], cue);
             // An 8 ms attack and 18 ms release should be effectively silent at the edges.
@@ -33,6 +36,8 @@ class TestHostUiSfx {
         }
         assertSilentJoin("UI_CONFIRM", 55);
         assertSilentJoin("UI_ERROR", 75);
+        assertSilentJoin("UI_DASH", 32);
+        assertSilentJoin("UI_STASH", 50);
     }
 
     private static void assertSilentJoin(String cue, int firstNoteMillis) {

@@ -104,7 +104,8 @@ and leaves your changes available to edit. Unconfirmed modes are not saved.
 ## How do I turn off the screensaver?
 
 Turn off **Settings → Display → Picture → Hub screensaver** and save.
-The small logo in the corner still animates.
+The small logo in the corner still animates, and you can fly Super O
+from [Extras → Credits](controls.md#credits).
 
 By default, the O and F fly through space after a minute without input
 on the games shelf. Move the mouse, tap the screen or press a key or

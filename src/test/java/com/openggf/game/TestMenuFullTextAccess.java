@@ -47,8 +47,9 @@ class TestMenuFullTextAccess {
         try (var index = mockStatic(OpenSourceLicences.class)) {
             index.when(OpenSourceLicences::available).thenReturn(true);
             index.when(OpenSourceLicences::content).thenReturn(page);
-            assertEquals(List.of(UiMessages.text("menu.licences.entry")), title.extrasRowsForTest());
-            title.openExtrasRowForTest(0);
+            assertEquals(List.of(UiMessages.text("credits.title"), UiMessages.text("menu.licences.entry")),
+                    title.extrasRowsForTest());
+            title.openExtrasRowForTest(1);
         }
         var details = title.licencesForTest();
         title.update(pressed(GLFW_KEY_ENTER));

@@ -34656,5 +34656,413 @@
       "sourceHash": "ce86466010ea3cb9e3bdd0294ce31ba3db537b24b826ea2d5c118ddd3b5645d5",
       "reviewed": false
     }
+  },
+  "credits.title": "Créditos",
+  "@credits.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "db3885917f3d149f91107684792ef40f66b5f87a902e7e3adf84397d06424f38",
+      "reviewed": false
+    }
+  },
+  "credits.extras": "Modos extra y créditos",
+  "@credits.extras": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fde6a3538e251b632ac0b90a182a69a5142b2c212d8370bacaa9dde791611673",
+      "reviewed": false
+    }
+  },
+  "credits.read": "LEER CRÉDITOS",
+  "@credits.read": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7422e7e7b96f63ebd7d2d8fc3288f6aed52756f1a8e3fa600f55c48731af9210",
+      "reviewed": false
+    }
+  },
+  "credits.dash": "IMPULSO",
+  "@credits.dash": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b14e3369d9a5227b2382344d15f24897c3209c0d010d6782f6eb73fb9f6e9138",
+      "reviewed": false
+    }
+  },
+  "credits.count": "GUARDADOS {count, number, integer}/{total, number, integer}",
+  "@credits.count": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "54ccd6c39d3cc0e46bb61110011ccb8f25c1062820fd9e8de99f6138131567be",
+      "reviewed": false
+    }
+  },
+  "credits.hint": "Atraviesa cada nombre de punta a punta con un impulso.",
+  "@credits.hint": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "db4fdf260342a2b2b00cc845d574e434f48d628603576041a11eaaadcfe519af",
+      "reviewed": false
+    }
+  },
+  "credits.thanks": "¡Gracias por jugar!",
+  "@credits.thanks": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2e76958b0f0c533004c981dba624d60d6945f4b079b13326999a619af09a899f",
+      "reviewed": false
+    }
+  },
+  "credits.section.project": "Proyecto",
+  "@credits.section.project": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e3d27622b17ae960f3237ec003353066326ff627245e463135690a08d45d3b04",
+      "reviewed": false
+    }
+  },
+  "credits.section.audio": "Audio y sonido",
+  "@credits.section.audio": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "dc34af0519ae10ba77933cf3901b12efdc5c1c06a1bbb830cb5d25f063f996d0",
+      "reviewed": false
+    }
+  },
+  "credits.section.doom": "Doom en Will It Run?",
+  "@credits.section.doom": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5adc02019cc6947ed84dfb33e138edf8070e528acb293c4dddd8eb08efc1fc8e",
+      "reviewed": false
+    }
+  },
+  "credits.section.physics": "Física y colisiones",
+  "@credits.section.physics": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3e37d94c98a39962f13bb8a82ce2085db5b16c0eccae2e1f61022ef05f5fdd56",
+      "reviewed": false
+    }
+  },
+  "credits.section.research": "Desensamblado e investigación",
+  "@credits.section.research": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f9da0c8ace224dce1d90de5a736ad692d2839692dbb158e5a0ed8eb5c81587f7",
+      "reviewed": false
+    }
+  },
+  "credits.section.community": "Comunidades",
+  "@credits.section.community": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "eabca77626c6e6e03b875aa855fc57dcc8243381e15e84c9a2ee05bfb122de04",
+      "reviewed": false
+    }
+  },
+  "credits.section.thanks": "Agradecimientos especiales",
+  "@credits.section.thanks": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c3e375ac63e15885dcf8da6a3374d17f9bbb278534d48e543240ce8f288ec4ac",
+      "reviewed": false
+    }
+  },
+  "credits.role.creator": "Creación de OpenGGF",
+  "@credits.role.creator": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5899140319e22f3d905ba2df85aabf9e698329380ed3d0af9c0685b71ddebafb",
+      "reviewed": false
+    }
+  },
+  "credits.role.smpsplay": "Desarrollo de SMPSPlay",
+  "@credits.role.smpsplay": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "92502d43f38b145f5632c32805d71b513fcbea07f07e34819c1b91ef3f758d31",
+      "reviewed": false
+    }
+  },
+  "credits.role.music_guide": "Guía de modificación de música",
+  "@credits.role.music_guide": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ffea03451637258051267e190c72f0ee9f6a028a77f2799d31517bfc7dc911d2",
+      "reviewed": false
+    }
+  },
+  "credits.role.hacking_cult": "Sitio web de Hacking CulT",
+  "@credits.role.hacking_cult": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0ed6a986bd33ced2fba1c77efa16494864b459869b694ccaa5ea4d5c0bda9d51",
+      "reviewed": false
+    }
+  },
+  "credits.role.fm_reference": "Guía de síntesis del YM2612",
+  "@credits.role.fm_reference": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5f6a0dea30f4c79a33e9de706a465c233e8647b60e7ee4417a5ac841b1f7897b",
+      "reviewed": false
+    }
+  },
+  "credits.role.psg_docs": "Documentación del SN76489",
+  "@credits.role.psg_docs": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "37ad52a3eff212f40320d9b4c47da4daeed3a76d03908d22ee0c6d1b297a160a",
+      "reviewed": false
+    }
+  },
+  "credits.role.gens_port": "Adaptación a Java del YM2612 de Gens",
+  "@credits.role.gens_port": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "829ca52f1ac8b93e815d5008ccee96b2f16b41181bb07598e325834defbb50d3",
+      "reviewed": false
+    }
+  },
+  "credits.role.genesis_plus": "Genesis Plus GX y blip_buf",
+  "@credits.role.genesis_plus": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "077557b86fb792dceb60c3b1ccc5a66631d6f2968a073632968e70f7aa8a2ff2",
+      "reviewed": false
+    }
+  },
+  "credits.role.mame_fm": "Núcleo FM original de MAME",
+  "@credits.role.mame_fm": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e01f6b4f1286395830671d7c705db8629cdf8db1270aa02bdcea78ac48269227",
+      "reviewed": false
+    }
+  },
+  "credits.role.fm_research": "Estudio del YM2612 y desensamblado de Sonic 2",
+  "@credits.role.fm_research": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "eda5de0cf9215411b95c101caecddefa8b4cc2f40d7ed87dbbd9c9bc7306ad60",
+      "reviewed": false
+    }
+  },
+  "credits.role.chip_tests": "Pruebas de hardware del YM2612",
+  "@credits.role.chip_tests": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9ff8b3c95035f248535a88ad46879c0b9d7b79c1d63f106881659476fcee7e01",
+      "reviewed": false
+    }
+  },
+  "credits.role.nuked": "Emulación con Nuked OPN2",
+  "@credits.role.nuked": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "33a5c04b2e6a5023245967c448b26bf30342d287bfb93288d3a2965d1c44c043",
+      "reviewed": false
+    }
+  },
+  "credits.role.die_shot": "Fotografía del chip YM3438",
+  "@credits.role.die_shot": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7321c4536fc971db024664dd70d0663295f5596fed0f530f5f755d2a198bd054",
+      "reviewed": false
+    }
+  },
+  "credits.role.opl2": "Volcados de ROM del OPL2",
+  "@credits.role.opl2": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a7d27a4450b4af096aa0eaf4c20d4dcc2267a8452d3832813e94258a1772f70c",
+      "reviewed": false
+    }
+  },
+  "credits.role.blip": "Remuestreo de audio con blip_buf",
+  "@credits.role.blip": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bd563de89d137f043c12a3387f3f751d05e6867987aa7f692cf308870cc24222",
+      "reviewed": false
+    }
+  },
+  "credits.role.sound_cores": "Núcleos de emulación de sonido",
+  "@credits.role.sound_cores": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "80bac521e48e8d527bee3fdd45ee33e9b35692c3311d567a7319433941ef77cb",
+      "reviewed": false
+    }
+  },
+  "credits.role.audio_library": "Bibliotecas de audio de SMPSPlay",
+  "@credits.role.audio_library": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ce7522cf59766b85dc1a0af4c43b494f2255c10242e5cbfcca694ea30141cc50",
+      "reviewed": false
+    }
+  },
+  "credits.role.driver_docs": "Documentación y herramientas de controladores de sonido",
+  "@credits.role.driver_docs": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5b815611a7ece14fd73760cc16056fcb7a27a92db017e247457dcde46ae072a5",
+      "reviewed": false
+    }
+  },
+  "credits.role.driver_tools": "Desensamblado de drivers y utilidades de compresión",
+  "@credits.role.driver_tools": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a383db22b257675eb5105299070bc9cb7eec4a268de9ee8f13ce5a412b07f69f",
+      "reviewed": false
+    }
+  },
+  "credits.role.s3_driver": "Estudio del controlador de sonido de Sonic 3",
+  "@credits.role.s3_driver": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9e2e6b3cab54ba79c6e1ec39784b717e9474a683898f9ffc4ddacd6c96e5a07a",
+      "reviewed": false
+    }
+  },
+  "credits.role.s2_driver": "Controlador de sonido y desensamblado de Sonic 2",
+  "@credits.role.s2_driver": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f8354296ab58692a982ac5e54c62c43ceaf780b2470041edb4d185afc8dd918e",
+      "reviewed": false
+    }
+  },
+  "credits.role.doom_source": "Doom y su código fuente",
+  "@credits.role.doom_source": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c008d8c8639c36c9fc83d05d546df218e599e8db893edf7ea07840ef58cccc10",
+      "reviewed": false
+    }
+  },
+  "credits.role.chocolate": "Desarrollo de Chocolate Doom",
+  "@credits.role.chocolate": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c31795b5a6f8e3ea08f3e59908b380d952136ca80165e3d24cfbb03dd1cfc606",
+      "reviewed": false
+    }
+  },
+  "credits.role.wads": "Archivos WAD libres para pruebas",
+  "@credits.role.wads": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6c8c513f6d4489c2d7adb04cb8c7232a728de71587fc44e86128d488ff062202",
+      "reviewed": false
+    }
+  },
+  "credits.role.physics_guide": "Sonic Physics Guide y wiki de la comunidad",
+  "@credits.role.physics_guide": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1366260edbe0a6cdd5166ffab2a74e20ca4112fb98e6c27d3fa52d378f578bb3",
+      "reviewed": false
+    }
+  },
+  "credits.role.overlay": "Visualización de colisiones de Sonic 2",
+  "@credits.role.overlay": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2aa5b953a665e44a3f0e12dc324b6ab9e3acf12afe39e6c57162ebf29a883466",
+      "reviewed": false
+    }
+  },
+  "credits.role.sonic1": "Desensamblado de Sonic 1",
+  "@credits.role.sonic1": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "371c63739854cd3ec78cad6c37d0fc08d6d8d69938d030368407e470d19622f9",
+      "reviewed": false
+    }
+  },
+  "credits.role.maintenance": "Mantenimiento de los desensamblados de Sonic",
+  "@credits.role.maintenance": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "055ff545a4d71ce3626c9facf759e52db4d21eaa83ad0c7fe5a2696fafcbf674",
+      "reviewed": false
+    }
+  },
+  "credits.role.sonic_cd": "Desensamblado de Sonic CD",
+  "@credits.role.sonic_cd": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "43556ce3932beb65bf9ac79dcdc945a70a3a1ed68bef934caeba59a883a4471a",
+      "reviewed": false
+    }
+  },
+  "credits.role.sonic2": "Desensamblado de Sonic 2",
+  "@credits.role.sonic2": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e61607e125d09ac24d6a27a5a9f845035319e747433928959de61025c5a8bfd4",
+      "reviewed": false
+    }
+  },
+  "credits.role.sonic3": "Desensamblado de Sonic 3 & Knuckles",
+  "@credits.role.sonic3": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "df775f6dcc0cd1d1df6252c039f2ba08712e7c8f19d470387aac8802ba6cc436",
+      "reviewed": false
+    }
+  },
+  "credits.role.kosinski": "Estudio de la compresión Kosinski",
+  "@credits.role.kosinski": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6eda4caaf26cde74905efda5e03bf70279ca7ada8cf47ff0fe373c92a5fb8713",
+      "reviewed": false
+    }
+  },
+  "credits.role.mega_cd": "Audio y gráficos de Mega-CD en MAME",
+  "@credits.role.mega_cd": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a5a90380a9c3564fd3a2518819e2bdd56471b57fb4db4eab473528a99098e6cf",
+      "reviewed": false
+    }
+  },
+  "credits.role.bram": "Herramientas de RAM de respaldo de Mega-CD",
+  "@credits.role.bram": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5adc0616c843e845c1d220e598542c43fe736797e9f7d2f845d615bfddba22fa",
+      "reviewed": false
+    }
+  },
+  "credits.role.hardware": "Documentación del hardware de Sega",
+  "@credits.role.hardware": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f4b6fa24b5421e841d59179e6a575ae593ad1d1685bb97681a7bc7277ff85f6a",
+      "reviewed": false
+    }
+  },
+  "credits.role.rom_research": "Investigación de las ROM de Sonic",
+  "@credits.role.rom_research": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cf2368019f4ae9ef2221a0ea6272e9efa26b047080e8f90247da19e55d6f2fa8",
+      "reviewed": false
+    }
+  },
+  "credits.role.resets": "Anuncio de reinicios de cuotas de Codex y ChatGPT",
+  "@credits.role.resets": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "013ae94861679605b22e08ced2baaa865658d9ad6a810264162d67551524377c",
+      "reviewed": false
+    }
   }
 }

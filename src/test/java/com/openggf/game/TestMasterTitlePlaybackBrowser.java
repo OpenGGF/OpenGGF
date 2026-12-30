@@ -85,6 +85,8 @@ class TestMasterTitlePlaybackBrowser {
         press(screen, GLFW_KEY_UP);
         press(screen, GLFW_KEY_RIGHT);
         press(screen, GLFW_KEY_RIGHT);
+        press(screen, GLFW_KEY_RIGHT);
+        assertEquals(TitleHubNavigation.Tab.ADVANCED, screen.focusedTabForTest());
         press(screen, GLFW_KEY_ENTER);
         press(screen, GLFW_KEY_ENTER);
         finishLoad(screen);
