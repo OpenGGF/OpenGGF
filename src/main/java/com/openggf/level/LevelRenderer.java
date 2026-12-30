@@ -1137,6 +1137,7 @@ public final class LevelRenderer {
     private boolean motionAdopted;
     private int motionObservedFrame;
     private com.openggf.graphics.SpriteMotionProjection motionSpriteProjection;
+    final ActEndRunOff runOff = new ActEndRunOff();
     final LevelBoundsMaskTransition boundsMask = new LevelBoundsMaskTransition();
     private boolean preparingSpritePresentation;
     private SpritePresentation.Frame liveSpriteFrame;
@@ -1680,6 +1681,7 @@ public final class LevelRenderer {
             cinematicBackgroundGpu.close();
         }
         boundsMask.reset();
+        runOff.reset();
         currentScrollPresentation = null;
         frameCommandPool.cancelOutstanding();
         currentShimmerStyle = 0;
