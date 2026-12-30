@@ -30,6 +30,7 @@ import com.openggf.game.sonic3k.bonusstage.slots.S3kSlotMachinePanelAnimator;
 import com.openggf.game.sonic3k.features.HCZWaterSkimHandler;
 import com.openggf.game.sonic3k.features.HCZWaterTunnelHandler;
 import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
+import com.openggf.game.sonic3k.objects.CutsceneKnucklesAiz1Instance;
 import com.openggf.game.sonic3k.render.IczBigSnowPileBackgroundEffect;
 import com.openggf.game.sonic3k.render.LrzRockSpriteRenderer;
 import com.openggf.game.sonic3k.render.IczBigSnowPilePriorityMaskEffect;
@@ -1143,6 +1144,12 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
     public void appendSpritesAfterPriorityBucket(int bucket) {
         if (bucket == com.openggf.graphics.RenderPriority.MAX && GameServices.hasRuntime()) {
             appendSlotLayoutSprites();
+        }
+        if (bucket == CutsceneKnucklesAiz1Instance.PRIORITY_BUCKET && GameServices.hasRuntime()
+                && getFeatureZoneId() == Sonic3kZoneIds.ZONE_AIZ && getFeatureActId() == 0
+                && GameServices.module().getLevelEventProvider() instanceof Sonic3kLevelEventManager manager
+                && manager.getAizEvents() != null) {
+            manager.getAizEvents().drawKnucklesRunOff(GameServices.graphics());
         }
         if (bucket == 6 && GameServices.hasRuntime() && getFeatureZoneId() == Sonic3kZoneIds.ZONE_SSZ) {
             com.openggf.game.sonic3k.render.SszMasterEmeraldPreview.draw(GameServices.camera().getWidth(),

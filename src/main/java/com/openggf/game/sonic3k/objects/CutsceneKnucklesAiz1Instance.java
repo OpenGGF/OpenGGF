@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.data.Rom;
 import com.openggf.game.PlayableEntity;
@@ -93,7 +95,8 @@ public class CutsceneKnucklesAiz1Instance extends AbstractObjectInstance impleme
     private static final int LANDED_MAPPING_FRAME = 0x16;
 
     /** ObjSlot_CutsceneKnux width_pixels used by Draw_Sprite render-flag culling. */
-    private static final int RENDER_FLAG_WIDTH = 0x1C;
+    public static final int RENDER_FLAG_WIDTH = 0x1C;
+    public static final int PRIORITY_BUCKET = 3; // ROM priority 0x180
 
     /** ObjSlot_CutsceneKnux height_pixels used by Draw_Sprite render-flag culling. */
     private static final int RENDER_FLAG_HEIGHT = 0x18;
@@ -207,7 +210,7 @@ public class CutsceneKnucklesAiz1Instance extends AbstractObjectInstance impleme
 
     @Override
     public int getPriorityBucket() {
-        return 3; // ROM priority 0x180
+        return PRIORITY_BUCKET;
     }
 
     @Override
@@ -649,10 +652,9 @@ public class CutsceneKnucklesAiz1Instance extends AbstractObjectInstance impleme
 
     @Override
     public void onUnload() {
-        // Knuckles is the last intro object to destroy itself (routine 12),
-        // so it owns cleanup of the shared intro art cache.
+        // The native slot retires even if the wide picture still needs the walk sheet.
         try {
-            AizIntroArtLoader.reset();
+            AizIntroArtLoader.finishIntro();
         } catch (Exception e) {
             LOG.fine(() -> "CutsceneKnucklesAiz1Instance.onUnload: " + e.getMessage());
         }
@@ -688,6 +690,15 @@ public class CutsceneKnucklesAiz1Instance extends AbstractObjectInstance impleme
         // ROM deletes the Knuckles sprite this frame (Go_Delete_Sprite,
         // sonic3k.asm:128814); only the slot lives on as Obj_TitleCard.
         visible = false;
+        if (services().camera() != null && CameraPresentationAccess.hasMargin(services().camera())
+                && services().levelEventProvider() instanceof Sonic3kLevelEventManager manager
+                && manager.getAizEvents() != null) {
+            // Continue byte_666A9 (sonic3k.asm:135176-135177) from the live script cursor.
+            int ticksPerPose = animDuration + 1;
+            AizIntroArtLoader.retainWalkArt(currentAnimFrames, ticksPerPose);
+            manager.getAizEvents().startKnucklesRunOff(currentX, currentY,
+                    animIndex * ticksPerPose + animDuration - animTimer);
+        }
 
         if (services().camera() != null) {
             // ROM: Level_started_flag = 0x91 — re-enable camera tracking.

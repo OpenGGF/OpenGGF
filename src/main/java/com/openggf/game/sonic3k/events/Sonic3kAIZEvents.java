@@ -4,6 +4,7 @@ import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomChannel;
@@ -39,9 +40,12 @@ import com.openggf.game.sonic3k.objects.AizShipBombInstance;
 import com.openggf.game.sonic3k.objects.AizBossSmallInstance;
 import com.openggf.game.sonic3k.objects.AizEndBossInstance;
 import com.openggf.game.sonic3k.objects.AizHollowTreeObjectInstance;
+import com.openggf.game.sonic3k.objects.AizIntroArtLoader;
 import com.openggf.game.sonic3k.objects.AizIntroTerrainSwap;
 import com.openggf.game.sonic3k.objects.AizMinibossInstance;
 import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
+import com.openggf.game.sonic3k.objects.CutsceneKnucklesAiz1Instance;
+import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.LevelConstants;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
@@ -244,6 +248,10 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     @RewindTransient(reason = "read-only timing source; production resolves the rewind-captured ObjectManager VBlank counter")
     private final IntSupplier vblankCounterSource;
     private boolean introSpawned;
+    // Picture only. The AIZ rewind sidecar restores these with the intro handoff.
+    private int runOffX;
+    private int runOffY;
+    private int runOffPhase;
     /** One-shot guard: once AIZ intro minX is locked at $1308, stop rewriting minX each frame. */
     private boolean introMinXLocked;
     /** True once the AIZ intro has successfully released dormant CPU Tails. */
@@ -607,6 +615,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     public void init(int act, Sonic3kAIZEvents previous) {
         super.init(act);
         introSpawned = false;
+        runOffX = runOffY = runOffPhase = 0;
         introMinXLocked = false;
         introSidekickMarkerReleased = false;
         introNormalRefreshPending = false;
@@ -833,7 +842,30 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         aiz2ResizeRoutine = routine;
     }
 
+    public void startKnucklesRunOff(int x, int y, int phase) {
+        runOffX = x;
+        runOffY = y;
+        runOffPhase = phase;
+    }
+
+    public void drawKnucklesRunOff(GraphicsManager graphics) {
+        if (runOffX != 0 && CameraPresentationAccess.hasMargin(camera())) {
+            AizIntroArtLoader.drawKnucklesRunOff(graphics, runOffX, runOffY, runOffPhase);
+        }
+    }
+
     private void updateAct1(int frameCounter) {
+        // This pass follows the object pass, including loc_61F22's deletion turn.
+        // Continue MoveSprite2 only in the picture, without giving the actor another slot.
+        if (runOffX != 0) {
+            runOffX += CutsceneKnucklesAiz1Instance.PACE_VELOCITY >> 8;
+            runOffPhase++;
+            int right = CameraPresentationAccess.leftWithShake(camera()) + CameraPresentationAccess.width(camera());
+            if (!CameraPresentationAccess.hasMargin(camera())
+                    || runOffX - CutsceneKnucklesAiz1Instance.RENDER_FLAG_WIDTH >= right) {
+                runOffX = runOffY = runOffPhase = 0;
+            }
+        }
         // Spawn intro object (one-shot)
         if (shouldSpawnIntro(0)
                 && (!introSpawned
