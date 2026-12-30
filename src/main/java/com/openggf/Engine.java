@@ -954,7 +954,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			touchContext = next;
 			touchControls.context(next);
 		}
-		touchControls.mapControls(gameLoop.touchMenus.touchDirections(), gameLoop.touchMenus.touchConfirmUsesFaceButton());
+		touchControls.mapControls(gameLoop.touchMenus.touchDirections());
 		return next;
 	}
 
@@ -1011,7 +1011,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (context == TouchControlContext.SCENE) {
 			touchPointer.touchScene(inputHandler, pointer, action, x, y);
 		} else if (context == TouchControlContext.ENGINE || context == TouchControlContext.TITLE
-				|| context == TouchControlContext.MENU) {
+				|| context.titleControls() || context == TouchControlContext.MENU || context == TouchControlContext.SOUND_TEST) {
 			touchPointer.touch(inputHandler, pointer, action, x, y,
 					size.height() * layout.scale() / windowHeight,
 					() -> tapTouchPicture(context, x, y));
@@ -1020,7 +1020,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private boolean tapTouchPicture(TouchControlContext context, double x, double y) {
-		if (context == TouchControlContext.TITLE) {
+		if (context == TouchControlContext.TITLE || context == TouchControlContext.TITLE_PAD) {
 			touchControls.tapStart();
 			touchPulse();
 			return true;
@@ -1028,8 +1028,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		int width = (int) projectionWidth;
 		int[] point = com.openggf.graphics.LogicalMouse.map(window, graphicsManager, x, y, width, (int) realHeight);
 		if (point == null || point[2] == 0) return false;
-		if (context == TouchControlContext.MENU) {
+		if (context != TouchControlContext.ENGINE) {
 			var result = gameLoop.touchMenus.tapNativeChoice(point[0], point[1]);
+			// A direct row tap still selects first. Elsewhere the picture acts as Start.
+			if (context.titleControls() && result == NativeTouchMenu.Tap.IGNORED) {
+				result = NativeTouchMenu.Tap.CONFIRM_WITH_START;
+			}
 			if (result == NativeTouchMenu.Tap.CONFIRM_WITH_START) touchControls.tapStart();
 			if (result == NativeTouchMenu.Tap.CONFIRMED || result == NativeTouchMenu.Tap.CONFIRM_WITH_START) {
 				touchPulse();

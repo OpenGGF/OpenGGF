@@ -6,6 +6,8 @@ import com.openggf.game.CharacterPresentation.TitlePart;
 
 import com.openggf.audio.GameSound;
 import com.openggf.control.InputHandler;
+import com.openggf.control.TouchControlContext;
+import com.openggf.control.NativeTouchMenu;
 import com.openggf.control.PlayerInputState;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.sonic1.audio.Sonic1Music;
@@ -56,7 +58,13 @@ import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
  *   <li>Ani_PSBTM: duration=$1F, frames 0,1 (visible/blank), loops</li>
  * </ul>
  */
-public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttractDemo.TitleClock {
+public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttractDemo.TitleClock, NativeTouchMenu {
+    @Override public boolean showsChoices() { return false; }
+
+    @Override public TouchControlContext touchContext() {
+        return state == State.ACTIVE ? TouchControlContext.TITLE_PAD : TouchControlContext.TITLE;
+    }
+
     private TitleCharacterPresentation titleLead;
     private TitleCharacterPresentation titleSidekick;
     private boolean titleCharactersResolved;

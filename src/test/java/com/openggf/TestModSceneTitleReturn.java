@@ -1,6 +1,7 @@
 package com.openggf;
 
 import com.openggf.control.NativeTouchMenu;
+import com.openggf.control.TouchControlContext;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.GameMode;
@@ -156,7 +157,7 @@ class TestModSceneTitleReturn {
     }
 
     private static boolean ready(TitleScreenProvider title) {
-        return title instanceof NativeTouchMenu menu ? menu.showsChoices()
+        return title instanceof NativeTouchMenu menu ? menu.touchContext() != TouchControlContext.TITLE
                 : title.getState() == TitleScreenProvider.State.ACTIVE;
     }
 }

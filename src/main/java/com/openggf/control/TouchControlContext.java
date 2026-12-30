@@ -4,6 +4,10 @@ package com.openggf.control;
 public enum TouchControlContext {
     ENGINE(false, Action.NONE, Action.NONE, false),
     TITLE(false, Action.NONE, Action.NONE, false),
+    TITLE_PAD(true, Action.ABC, Action.NONE, false),
+    TITLE_CHOICES(true, Action.ABC, Action.BACK, false),
+    TITLE_SELECT(true, Action.OK, Action.BACK, false),
+    SOUND_TEST(true, Action.ABC, Action.BACK, false),
     TRANSITION(false, Action.NONE, Action.NONE, false),
     CINEMATIC(false, Action.NONE, Action.PAUSE, false),
     MENU(true, Action.OK, Action.BACK, false),
@@ -29,6 +33,14 @@ public enum TouchControlContext {
         this.primary = primary;
         this.secondary = secondary;
         this.rewind = rewind;
+    }
+
+    public boolean titleControls() {
+        return this == TITLE_PAD || this == TITLE_CHOICES || this == TITLE_SELECT;
+    }
+
+    public boolean compactPad() {
+        return titleControls() || this == SOUND_TEST;
     }
 
     public boolean floating() {

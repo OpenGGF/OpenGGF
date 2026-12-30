@@ -1,0 +1,189 @@
+package com.openggf;
+
+import com.openggf.audio.AudioRequestObserver;
+import com.openggf.control.GamepadStateSource;
+import com.openggf.control.InputHandler;
+import com.openggf.control.TouchControlContext;
+import com.openggf.control.TouchControls;
+import com.openggf.game.GameMode;
+import com.openggf.game.GameServices;
+import com.openggf.game.LevelDebugPlacement;
+import com.openggf.game.sonic1.titlescreen.Sonic1TitleScreenManager;
+import com.openggf.game.sonic3k.Sonic3kCheatFlags;
+import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.game.soniccd.title.CdTitleScreen;
+import com.openggf.platform.HostWindow;
+import com.openggf.platform.TouchPreferences;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.GameplayCaptureSession;
+import org.junit.jupiter.api.Test;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import static com.openggf.control.TouchControlContext.*;
+import static com.openggf.platform.HostWindow.TouchAction.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Real virtual pad, input edges and native menus. No logical override or injected unlocks for the codes. */
+class TestTouchTitleCodes {
+    private final GameplayCaptureSession.Settings settings = new GameplayCaptureSession.Settings(
+            320, "sonic", "", "off", null, null, null, null, true, false);
+    private final TouchControls controls = new TouchControls(GamepadStateSource.noop());
+    private GameLoop loop;
+    private TouchControls.Layout layout;
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_1)
+    void rollThroughDiagonalsThenHoldAWhileTappingThePicture() throws Exception {
+        TestEnvironment.resetAll();
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), 0, 0, settings);
+            connect(session, TITLE_PAD);
+            var pad = layout.pad();
+            finger(1, DOWN, pad, 0, -1);
+            finger(1, MOVE, pad, 0, 0);
+            finger(1, MOVE, pad, 0, 1);
+            finger(1, MOVE, pad, -1, 1);
+            finger(1, MOVE, pad, -1, 0);
+            finger(1, MOVE, pad, 0, 0);
+            finger(1, MOVE, pad, 1, 0);
+            finger(1, UP, pad, 1, 0);
+            finger(2, DOWN, layout.jump(), 0, 0);
+            controls.tapStart();
+            step();
+            assertEquals(GameMode.LEVEL_SELECT, loop.getCurrentGameMode());
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_1)
+    void cPressesCountWithoutStarting() throws Exception {
+        TestEnvironment.resetAll();
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), 0, 0, settings);
+            connect(session, TITLE_PAD);
+            tap("CCUDLR");
+            assertTrue(((Sonic1TitleScreenManager) loop.getTitleScreenProvider()).isSlowMotionUnlocked());
+            assertTrue(LevelDebugPlacement.of(GameServices.gameState()).isCheatUnlocked());
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void playOptionsSoundsReturnAndHoldAWithStartOnOnePlayer() throws Exception {
+        TestEnvironment.resetAll();
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            connect(session, TITLE_CHOICES);
+            tap("US"); // Up wraps to Options.
+            await(MENU);
+            for (int i = 0; i < 30; i++) step();
+            tap("U");
+            await(SOUND_TEST);
+            tap("ARRRRRRRRRC"); // 19
+            tap("AAAAALLLLB"); // 65
+            tap("AARRRRRRRRRC"); // overflow to 00, then 09
+            tap("ALLC"); // 17
+            tap("S");
+            await(TITLE_CHOICES);
+            finger(2, DOWN, layout.jump(), 0, 0);
+            tap("S");
+            assertEquals(GameMode.LEVEL_SELECT, loop.getCurrentGameMode());
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void lockedOnTitleOffersLevelSelectAfterTheVineUnlock() throws Exception {
+        TestEnvironment.resetAll();
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 0, 0, settings);
+            connect(session, TITLE_SELECT);
+            GameServices.module().getGameService(Sonic3kCheatFlags.class).enableLevelSelectAndSlowMotion();
+            tap("US");
+            assertEquals(GameMode.LEVEL_SELECT, loop.getCurrentGameMode());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"DDDLRA,7", "UDDLRB,8", "RRUUDC,9"})
+    void cdPressStartCodes(String code, int exit) throws Exception {
+        TestEnvironment.resetAll();
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(disc, new SonicCdGameModule(), 0, 0, settings);
+            connect(session, TITLE_PAD);
+            var title = (CdTitleScreen) loop.getTitleScreenProvider();
+            if (exit == 7) {
+                var rings = new AtomicInteger();
+                GameServices.audio().setRequestObserver((type, id) -> rings.incrementAndGet());
+                try {
+                    finger(2, DOWN, layout.jump(), 0, 0);
+                    tap("UDDDDU");
+                    finger(2, UP, layout.jump(), 0, 0);
+                    assertEquals(1, rings.get(), "cloud control confirmation");
+                } finally {
+                    GameServices.audio().setRequestObserver(AudioRequestObserver.NONE);
+                }
+            }
+            tap(code);
+            assertEquals(exit, title.program().exitFlag());
+        }
+    }
+
+    private void connect(GameplayCaptureSession session, TouchControlContext target) {
+        loop = session.loop();
+        loop.setInputHandler(new InputHandler(InputBindingFactory.supplier(GameServices.configuration()), controls));
+        await(target);
+    }
+
+    private void await(TouchControlContext target) {
+        for (int i = 0; i < 3000 && loop.touchMenus.touchControlContext(false) != target; i++) step();
+        assertEquals(target, loop.touchMenus.touchControlContext(false), loop.getCurrentGameMode().name());
+        controls.context(target);
+        layout = TouchControls.Layout.fit(2400, 1080, 235, 1930, 1080, HostWindow.Insets.NONE,
+                16.5, target, false, TouchPreferences.DEFAULT);
+    }
+
+    private void tap(String sequence) {
+        for (char key : sequence.toCharArray()) {
+            var disc = switch (key) {
+                case 'A' -> layout.jump();
+                case 'B' -> layout.scene().b();
+                case 'C' -> layout.scene().c();
+                case 'S' -> layout.scene() == null ? layout.jump() : layout.scene().start();
+                default -> layout.pad();
+            };
+            int dx = key == 'L' ? -1 : key == 'R' ? 1 : 0;
+            int dy = key == 'U' ? -1 : key == 'D' ? 1 : 0;
+            finger(1, DOWN, disc, dx, dy);
+            finger(1, UP, disc, dx, dy);
+        }
+    }
+
+    private void finger(int id, HostWindow.TouchAction action, TouchControls.Disc disc, int dx, int dy) {
+        int offset = disc.radius() * 3 / 5;
+        int x = disc.x() + dx * offset, y = disc.y() + dy * offset;
+        assertTrue(layout.contains(x, y, false));
+        controls.touch(id, action, layout, x, y, false);
+        step();
+    }
+
+    private void step() {
+        controls.context(loop.touchMenus.touchControlContext(false));
+        loop.step();
+        loop.presentOuterFrame(false, false);
+        controls.acknowledge();
+    }
+}

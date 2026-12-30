@@ -3,6 +3,7 @@ package com.openggf.game.sonic2.scroll;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.runtime.WfzRuntimeState;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.ScrollOutputRebuilder;
 import com.openggf.level.scroll.ScrollProjectionContext;
 import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.ScrollProjectionSource;
@@ -57,7 +58,7 @@ import java.util.Arrays;
  * normal table still covers every reachable visible span, so the guard path below
  * is only a malformed-table guard.
  */
-public class SwScrlWfz extends AbstractZoneScrollHandler implements ScrollProjectionSource {
+public class SwScrlWfz extends AbstractZoneScrollHandler implements ScrollProjectionSource, ScrollOutputRebuilder {
 
     private final ParallaxTables tables;
     private final BackgroundCamera bgCamera;
@@ -73,12 +74,7 @@ public class SwScrlWfz extends AbstractZoneScrollHandler implements ScrollProjec
     // fixed amount to each every frame). They are derived from the frame counter
     // rather than free-accumulated on the update-call count so they rewind
     // correctly — see FrameScrollAccumulator. Offset 1 = increment-then-read.
-    private final FrameScrollAccumulator largeCloudAccum =
-            new FrameScrollAccumulator(0x8000, 1);  // Offset 0x08: +0x8000/frame
-    private final FrameScrollAccumulator mediumCloudAccum =
-            new FrameScrollAccumulator(0x4000, 1);  // Offset 0x0C: +0x4000/frame
-    private final FrameScrollAccumulator smallCloudAccum =
-            new FrameScrollAccumulator(0x2000, 1);  // Offset 0x10: +0x2000/frame
+    private final FrameScrollAccumulator cloudFrames = new FrameScrollAccumulator(1, 1);
 
     // Byte offset to layer index mapping (byteOffset / 4)
     private static final int LAYER_STATIC_BG = 0;    // byte offset 0x00
@@ -107,6 +103,22 @@ public class SwScrlWfz extends AbstractZoneScrollHandler implements ScrollProjec
                        int frameCounter,
                        int actId) {
 
+        cloudFrames.valueAt(frameCounter);
+        rebuildOutput(horizScrollBuf, cameraX, cameraY, frameCounter, actId);
+    }
+
+    @Override
+    public Object captureRewindState() {
+        return cloudFrames.capture();
+    }
+
+    @Override
+    public void restoreRewindState(Object state) {
+        if (state instanceof FrameScrollAccumulator.State saved) cloudFrames.restore(saved);
+    }
+
+    @Override
+    public void rebuildOutput(int[] horizScrollBuf, int cameraX, int cameraY, int frameCounter, int actId) {
         resetScrollTracking();
         composer.reset();
 
@@ -129,9 +141,10 @@ public class SwScrlWfz extends AbstractZoneScrollHandler implements ScrollProjec
 
         // Layer 2-4: Cloud accumulators (bugged: only accumulate, don't subtract camera)
         // addi.l #$8000,(a2)+ / #$4000 / #$2000 — derived from the frame counter.
-        int largeCloud = largeCloudAccum.valueAt(frameCounter);
-        int mediumCloud = mediumCloudAccum.valueAt(frameCounter);
-        int smallCloud = smallCloudAccum.valueAt(frameCounter);
+        int frames = cloudFrames.currentValue();
+        int largeCloud = frames * 0x8000;
+        int mediumCloud = frames * 0x4000;
+        int smallCloud = frames * 0x2000;
 
         // Build the 5 scroll word values (high word of each 32-bit longword)
         // The original reads with: move.w (a2,d3.w),d0 where d3 is the byte offset
