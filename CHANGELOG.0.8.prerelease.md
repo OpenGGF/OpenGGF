@@ -11,6 +11,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 2** reuses the halfpipe track and shadow geometry while the view
+  stays the same, reducing the work needed to draw each picture.
 - In **Sonic 3 & Knuckles**, the mountains now fill the screen on the way to
   the **Lava Reef** boss on widescreen displays. Black strips no longer cut
   into that fight or the **Carnival Night Act 1** miniboss room at 32:9.
