@@ -1,6 +1,5 @@
 package com.openggf.game.sonic1.objects;
 
-import com.openggf.audio.AudioManager;
 import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.solid.ContactKind;
@@ -8,7 +7,6 @@ import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
-import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.BreakableSpikes;
 import com.openggf.level.objects.ObjectArtKeys;
@@ -186,7 +184,8 @@ public class Sonic1SpikeObjectInstance extends AbstractObjectInstance
             return;
         }
         // From disassembly: tst.b (v_invinc).w / bne.s Spik_Display
-        if (player.getInvincibleFrames() > 0) {
+        // A borrowed Super or Hyper form counts as invincible, as it does on S2 and S3K spikes.
+        if (player.getInvincibleFrames() > 0 || player.isSuperSonic()) {
             return;
         }
         // From disassembly: cmpi.b #4,obRoutine(a0) / bhs.s loc_CF20

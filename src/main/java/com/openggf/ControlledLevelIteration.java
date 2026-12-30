@@ -71,7 +71,10 @@ final class ControlledLevelIteration {
             input.update();
             return;
         }
-        if (!overlayOwnsPause) escape.update(GameMode.LEVEL, input);
+        if (!overlayOwnsPause && escape.update(GameMode.LEVEL, input)) {
+            input.update();
+            return;
+        }
         // Returning to the host is presentation work: HOLD and window/user
         // pause must not prevent its fade callback from completing.
         if (escape.transitionStarted()) {

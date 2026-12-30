@@ -37,14 +37,18 @@ For manual tests on Xvfb or a nested desktop, set `OPENGGF_DISCORD_PRESENCE=off`
 
 ### Focused Maven commands (pass-through)
 
-Any non-preset invocation passes straight through to `mvn` with `-Dmse=off`,
+Raw Maven arguments pass through to `mvn` with `-Dmse=off`,
 `-Dopenggf.headless.gl=surfaceless-egl`, and verified ROM/CHD discovery:
 
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off compile
 python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestCollisionLogic" test
-python3 tools/testing/maven_queue.py -Dmse=off package -DskipTests
+python3 tools/testing/maven_queue.py -Dmse=off package -Dmaven.test.skip=true
 ```
+
+For a launcher or distribution build, `-Dmaven.test.skip=true` omits both test
+compilation and execution. Use `-DskipTests` instead when a later command needs
+`target/test-classes` without running the tests yet. Neither is a validation run.
 
 The main suite uses desktop GL. PR CI also runs the following pixel tests on
 Mesa OpenGL ES in a separate JVM. Every named class must run without skips.
@@ -61,14 +65,80 @@ The [Android rendering comparison](../../docs/architecture/validation/performanc
 records the ROM-backed routes, rewind intervals and sampling controls used
 alongside this check.
 
+### Repeat builds
+
+Keep test sources under their declared package with the top-level class name as
+the filename. For each test source root, including the racing and Boss Rush
+sources, Maven expects the same relative path under `target/test-classes`.
+A single mismatch can recompile the whole module on an unchanged run.
+
+To diagnose it, run `python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.compiler.showCompilationChanges=true test-compile`
+twice in the same worktree. The second run should find both sets of classes up
+to date. `TestBuildToolingGuard` checks the source-to-output paths on a clean
+build.
+
+### Reducing compiler memory on a fresh checkout
+
+When memory is keeping jobs in the queue, try `--compact-maven` on 64-bit
+HotSpot 25. The option applies only to this invocation. It adds
+`-XX:+UseParallelGC -XX:+UseCompactObjectHeaders -XX:MaxNewSize=768m`
+to `MAVEN_OPTS`. This limits the young generation where javac allocates
+temporary objects. It leaves the maximum heap, Surefire fork options
+and scheduler reservation unchanged. Extra collections can cost time.
+
+```bash
+python3 tools/testing/maven_queue.py --compact-maven --cores 3 --mem 4G --no-roms \
+  -Dmse=off "-Dtest=TestCollisionLogic,TestSonic3kDecodingUtils,TestMasterTitleScreenAudio,TestSonic3kBootstrapResolver,TestHeadlessAudioOwnership" test
+```
+
+On `f7754ddcf6`, two clean Java 25 builds of these 21 cases peaked at
+3.37 and 3.33 GiB of process-tree RSS with default settings. With the
+three flags they peaked at 2.68 and 2.14 GiB. All case identities matched,
+with no skips. These are samples from a shared machine. Check the peak
+for your own selection, especially when running multiple test forks.
+
+Use `--dry-run` to inspect the additions. If you already select a
+collector, object header layout or young generation size, keep your
+settings and omit this switch. Check the JVM settings in any local
+launcher or argument file too.
+
 ### Resource scheduling (`agent-run`)
 
 `maven_queue.py` wraps Maven commands with `agent-run` using suite-tuned
 `--cores`, `--mem`, `--est`, and `--java-cores` flags (override with
 `--cores`, `--mem`, `--est`, or disable with `--no-agent-run` when already
 inside an owned allocation). Every worktree keeps its own `target/` directory
-and `target/.openggf-worktree.lock`; do not share build trees across worktrees
-or delete lock files while a command is running.
+and a `maven-worktree.lock` in its Git directory. Never share build trees or
+delete lock files.
+
+When `target/test-classes` is absent, the main, guards, trace, trace-torture
+and segment presets run `test-compile` and `surefire:test` in separate Maven
+JVMs under one reservation and lock.
+This releases the compiler heap before the first test fork, at the cost of
+one more Maven startup. Compiler output goes to
+`target/maven-queue-compile.log` and is printed on failure. The test log
+keeps one Maven verdict for release and validation evidence. The all
+preset already separates those phases and keeps its combined output.
+On repeat runs the single-suite presets keep the goals together to save
+startup time. Both paths let Maven check for changed inputs.
+For a cold focused run, use `--suite main -Dtest=TestCollisionLogic`. Raw
+Maven calls keep their original goals. Extra goals, profiles and custom
+options that could have side effects keep the two goals together. This
+includes goals supplied through `MAVEN_ARGS`.
+
+Check `--dry-run` for the queue label. For example,
+`agent-run --suggest --label "OpenGGF main --forks 2"` uses previous jobs
+with that label. Filtered suites have a separate label. A `cold` test
+label means the checkout lacked `target/test-classes` when the command
+was submitted. Even warm runs can recompile after a source change.
+The guards preset ignores `--forks`, and i18n and build-only jobs have
+no test forks to reserve.
+
+If a waiting command is interrupted, retry it from the same directory with
+the same arguments while its detached ticket is still valid. Trace torture
+chooses its sweep ID inside the reservation. Presets also check for compiled
+tests there, so another build warming the tree does not change the ticket.
+Each actual run still has a separate evidence ledger.
 
 The old `--lean` switch is retired. Remove it and run the same queued command.
 A single `-Dtest` still allows Maven to compile every test source. If javac
@@ -78,12 +148,31 @@ Its `surefire.argLine` defaults to `-Xmx3g` in the main build and `-Xmx2g`
 in the trace replay profile. The `--mem` reservation covers the whole process
 tree. It does not change either heap limit.
 
+If the build JVM is competing for memory, try a one-off Maven setting
+on a small CPU allocation. This bounds the Java heap and selects serial
+garbage collection. Compiler memory needs vary across revisions.
+Check existing `MAVEN_OPTS` for conflicting heap or collector settings
+first. Keep enough room for the test fork.
+
+```bash
+MAVEN_OPTS="$MAVEN_OPTS -Xmx2304m -XX:+UseSerialGC" \
+  python3 tools/testing/maven_queue.py --cores 3 --mem 4G --est 4m \
+  -Dmse=off "-Dtest=TestCollisionLogic,TestSonic3kDecodingUtils" test
+```
+
 For a clean focused build, allow room for compilation. For example, on
 Java 25 at `d39dffefeb`, `-Dtest=TestMasterTitleScreenAudio test` ran
 eight cases after compiling 6,045 main and 2,583 test sources. The process
 tree peaked at 3.53 GiB here, above the focused default of 3 GiB.
 `--mem 4160M` reserves extra room for a similar run. Check the observed
 peak before choosing a budget for another checkout.
+
+If a clean build spends most of its samples in javac’s `Type.containsAny` or
+`equalsIgnoreMetadata`, look for large `Map.ofEntries(Map.entry(...), ...)`
+initialisers. Supplying the key and value types on the outer call, as in
+`Map.<FieldKey, RewindFieldPolicy>ofEntries(...)`, lets Java 25 check the
+entries without inferring hundreds of nested calls together. Compare
+`.class` files built with the same JDK and flags before and after the edit.
 
 ### ROM and disc discovery
 
@@ -94,11 +183,20 @@ root (or, from a linked worktree, the main checkout) and passes absolute
 `-Dsoniccd.disc.path=` properties. Passing any ROM property explicitly overrides
 discovery for that invocation.
 
+Sonic CD tests that only read the USA disc can register a static
+`@RegisterExtension CdTestDisc` and call `borrow()` in the cases that need it.
+The first call opens and hashes the disc. Later calls check the descriptor
+and backing tracks, and JUnit closes it after the class. Each test still
+owns its boot and game session. Open a separate disc for tests of media
+identity, lifetime or changes to the input.
+
 ## Release and trace helpers
 
 - `tools/testing/classify_surefire_skips.py` + `tools/testing/release-skip-policy.json`:
   classifies Surefire skips against declared host capabilities and rejects
   unexplained or required skips.
+- `tools/testing/discord_issue_status.py` writes the bugs channel's issue updates for
+  `discord-issues.yml`: new, fixed in the next update, and out now after a release.
 - `tools/testing/release_media.py` checks the six cartridge identities and the
   USA disc header for the [private fixture runner](../../docs/project/release-publishing.md#media-on-the-private-fixture-runner).
   Use the queued launcher for local test runs.
@@ -150,6 +248,82 @@ Run all Python tooling tests:
 python3 -m unittest discover -s tools/testing -p "test_*.py"
 python3 -m unittest discover -s tools/i18n -p "test_*.py"
 ```
+
+## Batching and queue diagnosis
+
+For one revision, profile, media set and JVM configuration, give Surefire the
+related selectors together. This pays for one queue admission, Maven startup
+and compile. For whole classes in the default profile that should all run
+without skips, put wrapper options first and end with `--batch` and the
+class names.
+
+```bash
+python3 tools/testing/maven_queue.py --no-roms --batch TestCollisionLogic TestSonic3kDecodingUtils
+```
+
+Surefire can report success when only one name in a list matched. The
+[batch worker](focused_batch.py) checks a fresh directory under
+`target/focused-reports/` after Maven exits. Trust the wrapper exit status.
+A missing or ambiguous class, a skipped case or a test failure fails the
+batch. A class name may include its package. Exact duplicates run once.
+Check the printed report directory for the individual results.
+
+For methods, patterns, custom profiles or expected skips, use Maven's
+`-Dtest` and check the reported names and skips yourself. For example, this
+runs the same two classes without the extra checks.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off "-Dtest=TestCollisionLogic,TestSonic3kDecodingUtils" test
+```
+
+For independent cartridge segments, put one relative fixture directory per
+line in a list and pass `--suite segment --segment @target/cold.list`. The
+localiser starts a fresh session for each entry. A continuous run still needs
+its own replay. Keep separate runs for different inputs, process isolation
+or when a failure changes what you need to try next.
+
+Use `agent-run --status` to see the blocking resource. A queue draining for an
+older waiter can leave processors idle while it makes room for that job.
+Keep the pending command alive. If the work can yield to other projects,
+prefix the next sweep with `AGENT_RUN_PRIORITY=background`. Reserve exclusive
+access for measurements that require an idle host.
+
+For a longer view, run the report from the checkout root. Add another
+`--root` for linked worktrees outside this directory. Keep raw logs local.
+
+```bash
+python3 tools/testing/report_compute.py --agents-only --root "$PWD" \
+  "${XDG_STATE_HOME:-$HOME/.local/state}"/agent-run/telemetry*.jsonl*
+```
+
+- Use `--since` and `--until` for an inclusive start and exclusive end by
+  completion time, in ISO format with UTC as the default. Use `--label` for
+  an exact match or `--label-prefix 'route '` for a family of jobs with
+  different run numbers. The prefix is literal and case-sensitive. A generic
+  `mvn` label can cover several workloads.
+- Add `--label mvn --memory-by-request` to separate jobs by requested cores,
+  memory and duration. Each group shows the median and 95th percentile of
+  sampled peak RSS, and how often the peak exceeded the reservation. A short
+  rerun and a fresh compile can request the same memory and use very different
+  amounts. Check sample counts before changing a reservation.
+- Compare the same inputs, fork count and cold or warm build state. CPU
+  core-hours use average cores times sampled wall time. The report compares
+  the average core count and peak process-tree RSS with the requested
+  budgets. A brief spike can exceed a reservation. Both measures are sampled.
+- Queued job-hours add across overlapping jobs. The clock estimate counts
+  overlapping waits once. It uses the full waits of jobs completed in the
+  selected interval, including any time spent waiting before `--since`.
+  For jobs waiting over ten minutes and running under 30 seconds, compare
+  queued and admitted hours. Review nonzero exits for startup failures.
+  When many short jobs succeed, look for independent checks that can share
+  one admission. For a set of route searches, try a complete search and
+  verification first so a missing input or bad command only costs one slot.
+- Each recorded interval has one category, with simultaneous CPU and
+  memory pressure counted together.
+  The report scales polling overshoot back to that job's wait and leaves
+  unexplained time unclassified. Percentiles select the observed value at
+  the zero-based index `floor(p × (n − 1))`. Nonzero exits include expected
+  failures such as negative controls.
 
 ## Checking validation inputs
 

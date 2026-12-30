@@ -50,10 +50,15 @@ public enum StockSceneArt {
     public String gameId() { return "s3k"; }
     public String romSha1() { return "cfbf98c36c776677290a872547ac47c53d2761d6"; }
     public String reference() { return reference; }
+
+    /** The stock request also works on other S3&K images with identical source data for this sprite. */
     public RomSpriteRequest request(SceneRomArt rom) {
-        if (!gameId().equals(rom.gameId()) || !romSha1().equalsIgnoreCase(rom.romSha1())) {
-            throw new IllegalArgumentException(name() + " requires the verified S3&K locked-on ROM; got "
-                    + rom.gameId() + " / " + rom.romSha1());
+        if (!gameId().equals(rom.gameId())) {
+            throw new IllegalArgumentException(name() + " requires S3&K, got " + rom.gameId());
+        }
+        if (!romSha1().equalsIgnoreCase(rom.romSha1()) &&
+                !StockSceneArtSource.forRecipe(this).matches(rom, request)) {
+            throw new IllegalArgumentException(name() + " requires unchanged S3&K sprite data for " + reference);
         }
         return request;
     }

@@ -296,19 +296,14 @@ public class InstancedPatternRenderer {
      */
     public boolean addPatternRows(PatternAtlas.Entry entry, int paletteIndex, boolean hFlip, boolean vFlip,
             boolean piecePriority, int x, int y, int rowStart, int rowEnd) {
-        if (!batchActive || instanceCount >= MAX_PATTERNS_PER_BATCH
-                || entry.atlasIndex() != batchAtlasIndex
-                || batchUsePriorityShader != (graphicsManager.isUseSpritePriorityShader() && instancedPriorityShader != null)
-                || batchUseWaterShader != (graphicsManager.getShaderProgram() instanceof WaterShaderProgram)
-                || batchUnderwaterPalette != graphicsManager.isUseUnderwaterPaletteForBackground()
-                || batchGhostEffectActive != graphicsManager.isGhostRenderEffectActive()
-                || batchGhostColour != graphicsManager.isGhostRenderColourPreserved()
-                || batchGhostAlpha != graphicsManager.getGhostRenderAlpha()) {
-            return false;
-        }
-        if (rowStart >= rowEnd) {
-            return true;
-        }
+        return addPatternRegion(entry, paletteIndex, hFlip, vFlip, piecePriority, x, y, 0, 8, rowStart, rowEnd);
+    }
+
+    /** Clip in screen order, after applying both flips to the source coordinates. */
+    boolean addPatternRegion(PatternAtlas.Entry entry, int paletteIndex, boolean hFlip, boolean vFlip,
+            boolean piecePriority, int x, int y, int left, int right, int rowStart, int rowEnd) {
+        if (!admitPattern(entry)) return false;
+        if (rowStart >= rowEnd || left >= right) return true;
         int screenY = batchDisplayHeight - y - rowEnd;
         float u0 = hFlip ? entry.u1() : entry.u0();
         float u1 = hFlip ? entry.u0() : entry.u1();
@@ -321,13 +316,13 @@ public class InstancedPatternRenderer {
                 ? 0.0f : gm.getCurrentSpriteTileOcclusionPaletteMask();
 
         int offset = instanceCount * FLOATS_PER_INSTANCE;
-        instanceData[offset] = x;
+        instanceData[offset] = x + left;
         instanceData[offset + 1] = screenY;
-        instanceData[offset + 2] = 8f;
+        instanceData[offset + 2] = right - left;
         instanceData[offset + 3] = rowEnd - rowStart;
-        instanceData[offset + 4] = u0;
+        instanceData[offset + 4] = left == 0 ? u0 : u0 + (u1 - u0) * (left / 8f);
         instanceData[offset + 5] = vTop + (vBottom - vTop) * (rowEnd / 8.0f);
-        instanceData[offset + 6] = u1;
+        instanceData[offset + 6] = right == 8 ? u1 : u0 + (u1 - u0) * (right / 8f);
         instanceData[offset + 7] = vTop + (vBottom - vTop) * (rowStart / 8.0f);
         instanceData[offset + 8] = paletteIndex;
         instanceData[offset + 9] = highPriority;
@@ -737,8 +732,15 @@ public class InstancedPatternRenderer {
 
             shader.use();
             shader.cacheUniformLocations();
-            glUniform1i(shader.getPaletteLocation(), 0);
-            glUniform1i(shader.getIndexedColorTextureLocation(), 1);
+            // Share tilemap bindings for the atlas and both palettes. Unit 15
+            // is outside both the tilemap and the parallax sampler ranges.
+            boolean shared = driver() instanceof com.openggf.platform.gl.GlesState;
+            int paletteUnit = shared ? 3 : 0;
+            int atlasUnit = shared ? 2 : 1;
+            int waterUnit = shared ? 4 : 2;
+            int priorityUnit = shared ? 15 : 5;
+            glUniform1i(shader.getPaletteLocation(), paletteUnit);
+            glUniform1i(shader.getIndexedColorTextureLocation(), atlasUnit);
             shader.setPaletteLine(-1.0f);
             shader.setTotalPaletteLines((float) RenderContext.getTotalPaletteLines());
             shader.setGhostEffect(capturedGhostEffectActive, capturedGhostColour, capturedGhostAlpha);
@@ -754,10 +756,9 @@ public class InstancedPatternRenderer {
                     // Use cached uniform locations instead of glGetUniformLocation every batch
                     if (cachedTilePriorityTexLoc != -1) {
                         int fboTexId = fbo.getTextureId();
-                        // Use texture unit 5 for TilePriorityFBO to avoid conflicts with TilemapGpuRenderer (0-4)
-                        glActiveTexture(GL_TEXTURE5);
+                        glActiveTexture(GL_TEXTURE0 + priorityUnit);
                         glBindTexture(GL_TEXTURE_2D, fboTexId);
-                        glUniform1i(cachedTilePriorityTexLoc, 5);
+                        glUniform1i(cachedTilePriorityTexLoc, priorityUnit);
 
                         // Use cached viewport dimensions from GraphicsManager
                         if (cachedScreenSizeLoc != -1) {
@@ -774,9 +775,9 @@ public class InstancedPatternRenderer {
                 // Bind underwater palette for per-scanline palette switching
                 Integer underwaterPaletteId = gm.getUnderwaterPaletteTextureId();
                 if (underwaterPaletteId != null && cachedUnderwaterPaletteLoc != -1) {
-                    glActiveTexture(GL_TEXTURE2);
+                    glActiveTexture(GL_TEXTURE0 + waterUnit);
                     glBindTexture(GL_TEXTURE_2D, underwaterPaletteId);
-                    glUniform1i(cachedUnderwaterPaletteLoc, 2);
+                    glUniform1i(cachedUnderwaterPaletteLoc, waterUnit);
                     glActiveTexture(GL_TEXTURE0);
                 }
 
@@ -805,13 +806,13 @@ public class InstancedPatternRenderer {
                 paletteTextureId = gm.getCombinedPaletteTextureId();
             }
             if (paletteTextureId != null) {
-                glActiveTexture(GL_TEXTURE0);
+                glActiveTexture(GL_TEXTURE0 + paletteUnit);
                 glBindTexture(GL_TEXTURE_2D, paletteTextureId);
             }
 
             Integer atlasTextureId = gm.getPatternAtlasTextureId(atlasIndex);
             if (atlasTextureId != null) {
-                glActiveTexture(GL_TEXTURE1);
+                glActiveTexture(GL_TEXTURE0 + atlasUnit);
                 glBindTexture(GL_TEXTURE_2D, atlasTextureId);
             }
 
@@ -819,11 +820,11 @@ public class InstancedPatternRenderer {
                 WaterShaderProgram waterShader = (WaterShaderProgram) shader;
                 Integer underwaterPaletteId = gm.getUnderwaterPaletteTextureId();
                 if (underwaterPaletteId != null) {
-                    glActiveTexture(GL_TEXTURE2);
+                    glActiveTexture(GL_TEXTURE0 + waterUnit);
                     glBindTexture(GL_TEXTURE_2D, underwaterPaletteId);
                     int loc = waterShader.getUnderwaterPaletteLocation();
                     if (loc != -1) {
-                        glUniform1i(loc, 2);
+                        glUniform1i(loc, waterUnit);
                     }
                     glActiveTexture(GL_TEXTURE0);
                 }

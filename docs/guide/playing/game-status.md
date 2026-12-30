@@ -1,6 +1,6 @@
 # Game Status
 
-This page covers **OpenGGF 0.8.20261227**. Game coverage was reviewed
+This page covers **OpenGGF 0.8.20261229.1**. Game coverage was reviewed
 on 29 November 2026 and the Sonic CD startup notes on 24 December.
 The [release notes](../../../CHANGELOG.md) describe each release.
 
@@ -410,6 +410,7 @@ sprites, spindash mechanics, and sound effects while you play a different base g
 | S3K sprites in S1/S2 | Experimental |
 | CD Sonic in S1/S2/S3K | Disc-backed art, timed spin dash, super peel-out and charge sounds |
 | S1/S2/S3K characters in Sonic CD | Cartridge-backed donation with CD peel-out available |
+| Borrowed characters in special stages | Sonic 1 shows their own roll. Sonic 2, S3K and Sonic CD use the stage pictures those games have, so Sonic CD always shows Sonic |
 
 Choose **Borrow from** in the game’s **Game Setup**. For direct launches that
 bypass the hub, use `crossGame.enabled` and `crossGame.source` in `config.yaml`.

@@ -46,7 +46,7 @@ class TestModApiReleasePolicy {
             case "next" -> policy.nextLine();
             default -> throw new AssertionError(policy.targetBranch());
         };
-        String expectedSuffix = policy.targetBranch().equals("master") ? "[0-9]{8}" : "prerelease";
+        String expectedSuffix = policy.targetBranch().equals("master") ? "[0-9]{8}(\\.[0-9]+)?" : "prerelease";
         String version = AppVersion.identity().baseVersion();
         assertTrue(version.matches(java.util.regex.Pattern.quote(engineLine + ".") + expectedSuffix),
                 () -> "Policy for " + policy.targetBranch() + " does not match engine version " + version);

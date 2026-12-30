@@ -25,6 +25,11 @@ public final class PaletteUploadPresentation {
         return graphics == null ? null : graphics.paletteTextures().copyDisplayedPaletteArgb(line);
     }
 
+    /** Publish one held actor's pending row without releasing the stage's other rows or fade. */
+    public static void publishPendingLine(GraphicsManager graphics, int line) {
+        if (graphics != null) graphics.paletteTextures().flushPendingPaletteLine(line);
+    }
+
     /** Uploads everything written since the previous publication and keeps latching. */
     public static void publishAndLatch(GraphicsManager graphics) {
         if (graphics != null) {

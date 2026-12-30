@@ -90,7 +90,4 @@ public final class LbzGateLaserObjectInstance extends AbstractObjectInstance imp
         return HEIGHT_PIXELS;
     }
 
-    public int spawnTimerForTesting() {
-        return spawnTimer;
-    }
 }

@@ -43,6 +43,8 @@ final class Sonic1SpecialStageSnapshot {
     final int ani3Frame;
     final int ani3Timer;
     final int sonicSpriteFrame;
+    final int tailsTick;
+    final com.openggf.sprites.managers.TailsTailPose.Pose tailsPose;
     final boolean exitTriggered;
     final int exitPhase;
     final int exitTimer;
@@ -106,6 +108,8 @@ final class Sonic1SpecialStageSnapshot {
             int ani3Frame,
             int ani3Timer,
             int sonicSpriteFrame,
+            int tailsTick,
+            com.openggf.sprites.managers.TailsTailPose.Pose tailsPose,
             boolean exitTriggered,
             int exitPhase,
             int exitTimer,
@@ -167,6 +171,8 @@ final class Sonic1SpecialStageSnapshot {
         this.ani3Frame = ani3Frame;
         this.ani3Timer = ani3Timer;
         this.sonicSpriteFrame = sonicSpriteFrame;
+        this.tailsTick = tailsTick;
+        this.tailsPose = tailsPose;
         this.exitTriggered = exitTriggered;
         this.exitPhase = exitPhase;
         this.exitTimer = exitTimer;

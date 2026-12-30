@@ -1,6 +1,11 @@
 package com.openggf.game.sonic3k.runtime;
 
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.internal.ScriptedTeamFlight;
+import com.openggf.game.sonic3k.ending.HeroesRescue;
+import com.openggf.sprites.playable.SuperState;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.ObjectControlState;
 
 import java.nio.ByteBuffer;
 import java.util.Objects;
@@ -28,7 +33,8 @@ import java.util.Objects;
  * The camera X fraction is the low word of the ROM's longword {@code Camera_X_pos}; the engine
  * camera holds only the integer word.
  */
-public final class DdzZoneRuntimeState implements S3kZoneRuntimeState, S3kCameraStoredBounds {
+public final class DdzZoneRuntimeState implements S3kZoneRuntimeState, S3kCameraStoredBounds,
+        ScriptedTeamFlight {
     private static final int CAPTURE_BYTES = 4 * Integer.BYTES + 21 * Short.BYTES + 2 + S3kEmeraldPaletteState.SNAPSHOT_BYTES;
 
     private final S3kEmeraldPaletteState emeraldPalette = new S3kEmeraldPaletteState();
@@ -60,6 +66,40 @@ public final class DdzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
     private short foregroundYRounded;
     private short foregroundRoutine;
     private boolean controllerPresent;
+    private boolean teamInFlight;
+
+    // Like playerCharacter, the cast is fixed for the level. Rewinding to
+    // before admission clears teamInFlight and the controller admits afresh.
+    private HeroesRescue rescue;
+    public void setFlightCast(HeroesRescue cast) {
+        rescue = cast;
+        teamInFlight = cast != null;
+    }
+    public HeroesRescue rescue() { return teamInFlight ? rescue : null; }
+    @Override public boolean teamInFlight() { return teamInFlight; }
+
+    @Override
+    public boolean canTransferControl(AbstractPlayableSprite leader, AbstractPlayableSprite next) {
+        // loc_8167C grants steering only after the fade. Never escape a hit,
+        // transfer the falling body, or interrupt the end boss's exit lock.
+        return teamInFlight && leader.isObjectControlAllowsCpu() && !leader.isControlLocked()
+                && leader.getInvulnerableFrames() == 0 && leader.getAngle() == 0
+                && ready(leader) && ready(next);
+    }
+
+    private static boolean ready(AbstractPlayableSprite body) {
+        return !body.getDead() && !body.isHurt() && !body.isDebugMode() && !body.isHidden()
+                && body.getSuperStateController() != null
+                && body.getSuperStateController().getState() == SuperState.SUPER;
+    }
+
+    @Override
+    public void transferControl(AbstractPlayableSprite leader, AbstractPlayableSprite next) {
+        // Both positions are republished from the same 16.16 controller this tick.
+        // Transfer steering before the playable pass. No camera pan or cut.
+        ObjectControlState.nativeBit7FullControl().applyTo(leader);
+        ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(next);
+    }
     private short cameraStoredMinX;
     private short cameraStoredMaxX;
     private short cameraStoredMinY;
@@ -230,7 +270,7 @@ public final class DdzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
         buffer.putShort(cameraStoredMinY);
         buffer.putShort(cameraStoredMaxY);
         buffer.put((byte) (controllerPresent ? 1 : 0));
-        buffer.put((byte) 0);
+        buffer.put((byte) (teamInFlight ? 1 : 0));
         emeraldPalette.captureTo(buffer);
         return buffer.array();
     }
@@ -267,7 +307,7 @@ public final class DdzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
         cameraStoredMinY = buffer.getShort();
         cameraStoredMaxY = buffer.getShort();
         controllerPresent = buffer.get() != 0;
-        buffer.get();
+        teamInFlight = buffer.get() != 0;
         emeraldPalette.restoreFrom(buffer);
     }
 }

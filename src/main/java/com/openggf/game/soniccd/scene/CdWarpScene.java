@@ -33,7 +33,6 @@ public final class CdWarpScene {
     public enum SoundRequest {
         FM_D8;
         public int nativeId() { return 0xD8; }
-        public int driverQueue() { return 2; }
     }
     public enum Boundary { SONIC_ROUTINE, SPARKLE_ROUTINE, TRAIL_SLOT, SPARKLE_BANK_FULL,
         ANIMATION_DIRECTORY, ANIMATION_FRAME, SPRITE_LEAF }

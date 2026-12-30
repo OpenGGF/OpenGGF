@@ -5,10 +5,10 @@ import com.openggf.game.palette.PaletteSurface;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.wwz.ObjBouncePlatform;
 import com.openggf.game.soniccd.player.SonicCdPhysicsProvider;
 import com.openggf.level.LevelManager;
@@ -19,6 +19,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +36,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@link WwzPlayerProfile}'s bouncy floor check, and stage palette cycling.
  */
 class TestWwzFloorCycleRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
 
     private static final int BOUNCE_PLATFORM_ID = 0x23;
     private static final int PAST_OFF_STEP = 0x3C;
@@ -45,8 +49,8 @@ class TestWwzFloorCycleRewind {
 
     @Test
     void r61bRowZeroAndBouncePlatformRestoreIdenticallyAfterDiscardedFrames() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(CdStagePayload.R61B),
                     SonicCdZoneRegistry.actIndex(CdStagePayload.R61B));
             var levels = GameServices.level();
@@ -169,10 +173,9 @@ class TestWwzFloorCycleRewind {
 
     @Test
     void r62bAndR61aBouncyFloorOffStepAndLaunchRestoreAfter120DiscardedFrames() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue())) {
-            verifyFloorBounceRestore(disc, CdStagePayload.R62B, PAST_OFF_STEP);
-            verifyFloorBounceRestore(disc, CdStagePayload.R61A, PRESENT_OFF_STEP);
-        }
+        var disc = DISC.borrow();
+        verifyFloorBounceRestore(disc, CdStagePayload.R62B, PAST_OFF_STEP);
+        verifyFloorBounceRestore(disc, CdStagePayload.R61A, PRESENT_OFF_STEP);
     }
 
     private static void verifyFloorBounceRestore(CdDiscDataSource disc, CdStagePayload stage, int offStep)

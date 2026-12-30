@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.CharacterKey;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -473,7 +474,7 @@ public class HczEndBossInstance extends AbstractBossInstance
             return;
         }
         boolean complete = cameraGate.updateArena(services().camera(), () -> {
-            services().playMusic(Sonic3kMusic.BOSS.id);
+            S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.BOSS.id);
             services().gameState().setCurrentBossId(Sonic3kObjectIds.HCZ_END_BOSS);
         });
         if (complete) {
@@ -845,7 +846,7 @@ public class HczEndBossInstance extends AbstractBossInstance
         if (main != null && main.getInvincibleFrames() > 0) {
             music = services().gameModule().getAudioProfile().getInvincibilityMusicId();
         }
-        if (music >= 0) services().playMusic(com.openggf.game.sonic3k.audio.S3kLevelMusicRestore.resolve(services(), music));
+        if (music >= 0) services().playMusic(S3kLevelMusicRestore.resolve(services(), music));
 
         // AllocateObject writes only the new code owner here. The geyser's
         // existing Init later resolves live player/camera coordinates itself.
@@ -1135,17 +1136,6 @@ public class HczEndBossInstance extends AbstractBossInstance
     public <T extends com.openggf.level.objects.AbstractObjectInstance> T spawnDynamicChild(
             java.util.function.Supplier<T> factory) {
         return spawnChild(factory);
-    }
-
-    // =========================================================================
-    // Position helpers
-    // =========================================================================
-
-    private void setBossPosition(int x, int y) {
-        state.x = x;
-        state.y = y;
-        state.xFixed = x << 16;
-        state.yFixed = y << 16;
     }
 
     // =========================================================================

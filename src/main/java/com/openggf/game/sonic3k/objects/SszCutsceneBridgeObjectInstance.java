@@ -170,7 +170,6 @@ public final class SszCutsceneBridgeObjectInstance extends AbstractObjectInstanc
     }
 
     public int offsetForTest() { return offset; }
-    public boolean extendedForTest() { return extended; }
 
     @Override public int getX() { return (baseX + offset) & 0xFFFF; }
     @Override public int getY() { return y; }

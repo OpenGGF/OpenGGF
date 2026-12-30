@@ -80,6 +80,34 @@ class TestDormantObjectLayer {
         assertEquals(8, emissions(2).size(), "collection rewinds without rebaking");
     }
 
+    @Test void anUnavailablePoseCannotChangeTheLiveWorldOrBlockTheNextPose() {
+        var live = TestEnvironment.objectServices();
+        var state = live.gameState();
+        state.setHostedBossArena(true);
+        var inputs = List.of(spawn(980, 0), spawn(990, 1));
+        var registry = registry(entry -> new Still(entry, 2) {
+            @Override public void update(int tick, PlayableEntity player) {
+                if (entry.layoutIndex() != 0) return;
+                services().camera().setX((short) 123);
+                services().gameState().setHostedBossArena(false);
+                services().requestBonusStageEntry(com.openggf.game.BonusStageType.GUMBALL);
+                // Observe the live state during the callback, before any rewind restore.
+                assertEquals(1024, camera.getX());
+                assertTrue(state.hostedBossArenaActive());
+                assertNull(live.levelManager().consumeBonusStageRequest());
+                services().kosinskiModuleQueue();
+                fail("a margin object obtained the live queue");
+            }
+        });
+        objects = new ObjectManager(inputs, registry, 0, null, null, graphics, camera, live);
+        objects.prepareDormantPresentation(rewind);
+        var poses = objects.dormantLayer.poses();
+        assertEquals(1, poses.size());
+        assertEquals(inputs.getLast(), poses.getFirst().spawn());
+        assertFalse(ObjectConstructionContext.isProbeConstruction());
+        assertNotNull(live.kosinskiModuleQueue());
+    }
+
     @Test void mixedBucketsKeepOriginalSlotsPartOrderMasksAndGreyscaleScope() {
         var first = spawn(980, 0);
         var group = spawn(990, 1);
@@ -126,6 +154,21 @@ class TestDormantObjectLayer {
         assertEquals(List.of(base + 1), slots(5));
         objects.dormantLayer.reset();
         assertTrue(emissions(5).isEmpty());
+    }
+
+    @Test void singleBucketPriorityChangesAloneKeepTheirLoopAndSlot() {
+        var spawn = spawn(980, 0);
+        bake(List.of(spawn), registry(s -> new Still(s, 3) {
+            private boolean high;
+            @Override public void update(int tick, PlayableEntity player) { high = !high; }
+            @Override public boolean isHighPriority() { return high; }
+        }));
+        assertEquals(1, objects.dormantLayer.loopedPoseCount());
+        assertEquals(List.of(DormantObjectLayer.SLOT_BASE), slots(3));
+        assertEquals(15, emissions(3).getFirst().tileOcclusionPaletteMask());
+        objects.prepareDormantPresentation(rewind);
+        assertEquals(List.of(DormantObjectLayer.SLOT_BASE), slots(3));
+        assertEquals(0, emissions(3).getFirst().tileOcclusionPaletteMask());
     }
 
     @Test void nestedBucketDoesNotForgetSurvivingChildrenInTheOuterPass() {

@@ -198,6 +198,13 @@ public final class Art {
         return set;
     }
 
+    /** The player's body and every head pose must rasterise before an expedition can start. */
+    public boolean shipReady() {
+        return frame("ship", SHIP_BODY) != null
+                && frame("ship", SHIP_HEAD_IDLE0) != null && frame("ship", SHIP_HEAD_IDLE1) != null
+                && frame("ship", SHIP_HEAD_LAUGH) != null && frame("ship", SHIP_HEAD_HURT) != null;
+    }
+
     /** Frame {@code frame} of a named set, or null. */
     public SceneSprite frame(String key, int frame) {
         return frame(set(key), "frame:" + key + ":" + frame, frame);

@@ -94,6 +94,7 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
     private final Map<String, RoomRef> verificationRoutes = new ConcurrentHashMap<>();
     private final Map<String, Long> lastSpotCheckByFingerprint = new ConcurrentHashMap<>();
     private final AtomicInteger nextLoop = new AtomicInteger();
+    private RacingStats stats;
     private volatile boolean closed;
     private int tickCounter;
 
@@ -308,6 +309,9 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
         this.verifiers = verifiers;
     }
 
+    /** Installed before the master opens any rooms or accepts connections. */
+    void observeStats(RacingStats stats) { this.stats = stats; }
+
     @Override
     public void noteGuestTier(String fingerprint, boolean isNew) {
         long now = clock.getAsLong();
@@ -465,6 +469,9 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
                 com.openggf.net.protocol.ChatMode.parse(policy.chatModeLimit()));
         RoomHost room = new RoomHost(config, masterIdentity, clock, profiles, hooks);
         RoomRoundAccess.configureIdentity(room, descriptor);
+        if (stats != null) {
+            RoomRoundAccess.observeActivity(room, stats.observe(officialPolicy == null ? null : officialPolicy.config()));
+        }
         // A soft-banned identity may not ready in a master room (see TrustLadder).
         if (ladder != null) {
             RoomRoundAccess.refuseParticipation(room, fingerprint ->

@@ -147,6 +147,8 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
     }
 
     void releaseHeldFmEffects() {
+        // Level and object code write the FM driver's jump flag directly.
+        subCpu.awaitPresentation();
         fmDriver.setJumpCondition(true);
     }
 

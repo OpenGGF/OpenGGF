@@ -303,7 +303,6 @@ public final class SszRotatingPlatformCarrierObjectInstance extends AbstractObje
     @Override public int getOnScreenHalfWidth() { return widthPixels; }
     @Override public int getOnScreenHalfHeight() { return SOLID_HALF_HEIGHT; }
 
-    public int widthPixelsForTest() { return widthPixels; }
     public int stateForTest(int slot) { return state(slot); }
     public int radiusForTest(int slot) { return radius(slot); }
     public int angleForTest(int slot) { return angle(slot); }

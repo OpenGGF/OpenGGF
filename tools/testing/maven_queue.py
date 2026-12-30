@@ -6,6 +6,9 @@ serializes concurrent access to the same worktree's `target/` directory via
 `fcntl.flock`, auto-discovers verified cartridge ROMs and Sonic CD disc images
 through `rom_inputs.py`, and defaults to display-free surfaceless EGL rendering.
 
+On 64-bit HotSpot 25, --compact-maven trades extra collections for a
+smaller compiler footprint. It leaves the test forks and heap limit alone.
+
 Usage:
   python3 tools/testing/maven_queue.py --suite main [--forks 2] [--no-roms]
   python3 tools/testing/maven_queue.py --suite guards
@@ -14,6 +17,7 @@ Usage:
   python3 tools/testing/maven_queue.py --suite segment s3k/runs/.../hcz
   python3 tools/testing/maven_queue.py --suite i18n [--base origin/develop]
   python3 tools/testing/maven_queue.py --suite all [--forks 2]
+  python3 tools/testing/maven_queue.py [--no-roms] --batch TestFoo TestBar
   python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestFoo test
 """
 
@@ -21,6 +25,7 @@ from contextlib import ExitStack, contextmanager
 import fcntl
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import subprocess
@@ -135,18 +140,22 @@ def inherited_slot(fd, extra=()):
 
 
 @contextmanager
-def handle_termination():
-    """Route SIGTERM through KeyboardInterrupt so subprocess cleanup runs."""
-    previous = signal.getsignal(signal.SIGTERM)
-
+def handle_termination(*, scheduler_signals=False):
+    """Route cancellation through KeyboardInterrupt so subprocess cleanup runs."""
     def terminate(signum, frame):
         raise KeyboardInterrupt
 
-    signal.signal(signal.SIGTERM, terminate)
+    previous = {signal.SIGTERM: signal.signal(signal.SIGTERM, terminate)}
     try:
+        if scheduler_signals:
+            # The worker has its own session. Forward group cancellation
+            # through SIGTERM so owned_process can defer it during spawn.
+            for sig in (signal.SIGHUP, signal.SIGQUIT):
+                previous[sig] = signal.signal(sig, lambda *_: signal.raise_signal(signal.SIGTERM))
         yield
     finally:
-        signal.signal(signal.SIGTERM, previous)
+        for sig, handler in reversed(previous.items()):
+            signal.signal(sig, handler)
 
 
 def is_test_invocation(mvn_args):
@@ -214,6 +223,22 @@ def build_headless_env(base_env, *, keep_display=False):
     return env
 
 
+def compact_maven(env, root):
+    """Tune Maven alone. Never set JAVA_TOOL_OPTIONS or cap the compiler heap."""
+    sources = {key: env.get(key, '') for key in
+               ('MAVEN_OPTS', 'JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS')}
+    config = root / '.mvn/jvm.config'
+    if config.is_file():
+        sources['.mvn/jvm.config'] = config.read_text()
+    for source, options in sources.items():
+        if re.search(r'-Xmn|-XX:(?:[+-]Use(?:\w+GC|CompactObjectHeaders)\b|(?:MaxNewSize|NewSize|NewRatio)=)',
+                     options):
+            raise SystemExit(f'Existing JVM tuning in {source}. Rerun without --compact-maven.')
+    extra = '-XX:+UseParallelGC -XX:+UseCompactObjectHeaders -XX:MaxNewSize=768m'
+    env['MAVEN_OPTS'] = (sources['MAVEN_OPTS'] + ' ' + extra).strip()
+    print(f'Additional MAVEN_OPTS: {extra}', flush=True)
+
+
 def _default_agent_run_bin():
     found = shutil.which('agent-run')
     if found:
@@ -225,7 +250,7 @@ def _default_agent_run_bin():
 
 
 def wrap_with_agent_run(command, *, cores, mem, est, java_cores=True,
-                        use_agent_run=True, agent_run_bin=None):
+                        use_agent_run=True, agent_run_bin=None, label=None):
     """Wrap command with `agent-run` when installed and enabled."""
     if not use_agent_run:
         return list(command)
@@ -233,6 +258,8 @@ def wrap_with_agent_run(command, *, cores, mem, est, java_cores=True,
     if not executable:
         return list(command)
     wrapped = [executable, '--cores', str(cores), '--mem', str(mem), '--est', str(est)]
+    if label:
+        wrapped.extend(['--label', label])
     if java_cores:
         wrapped.append('--java-cores')
     wrapped.append('--')
@@ -281,6 +308,19 @@ def parse_wrapper_args(argv):
             opts['segment'] = argv[i + 1]
             i += 2
             continue
+        if arg == '--batch':
+            # The remaining arguments are literal classes under one test
+            # configuration. Leave arbitrary Maven selectors to pass-through.
+            names = list(dict.fromkeys(argv[i + 1:]))
+            if not names or not all(part.isidentifier() for name in names for part in name.split('.')):
+                raise SystemExit('--batch needs test class names as separate arguments after all options')
+            if (opts['suite'] is not None or opts['segment'] is not None or opts['filter'] is not None
+                    or opts['fill_missing'] or any(not arg.startswith('-Dopenggf.test.tmpdir=')
+                                                   and arg != '-Dmse=off' for arg in mvn_args)):
+                raise SystemExit('--batch runs the default profile. Use raw Maven arguments separately.')
+            opts['batch'] = True
+            mvn_args.extend(['-B', '-Dtest=' + ','.join(names), 'test'])
+            break
         if arg == '--fill-missing':
             opts['fill_missing'] = True
             i += 1
@@ -291,6 +331,10 @@ def parse_wrapper_args(argv):
             continue
         if arg == '--no-agent-run':
             opts['no_agent_run'] = True
+            i += 1
+            continue
+        if arg == '--compact-maven':
+            opts['compact_maven'] = True
             i += 1
             continue
         if arg in ('--display', '--keep-display'):
@@ -315,7 +359,7 @@ def parse_wrapper_args(argv):
     return opts, mvn_args
 
 
-def build_suite_steps(opts, extra_mvn_args, rom_flags):
+def build_suite_steps(opts, extra_mvn_args, rom_flags, *, cold=True):
     """Build the ordered list of commands to run for a preset or pass-through call."""
     suite = opts['suite']
     if opts['fill_missing'] and (suite != 'trace-torture' or opts['filter']
@@ -338,6 +382,18 @@ def build_suite_steps(opts, extra_mvn_args, rom_flags):
             cmd.extend(rom_flags)
         return cmd
 
+    def test_steps(*profile, **include):
+        # Retire javac's heap before Surefire on a fresh checkout. Avoid a
+        # second startup on warm builds or repeating a custom option or goal.
+        safe = ('-B', '--batch-mode', '-q', '--quiet', '-ntp', '--no-transfer-progress',
+                '-o', '--offline', '-e', '--errors')
+        # The Maven launcher prepends MAVEN_ARGS on every invocation.
+        inherited = os.environ.get('MAVEN_ARGS', '').split()
+        if not cold or any(not (arg.startswith('-D') or arg in safe)
+                           for arg in (*inherited, *extra_mvn_args)):
+            return [mvn_cmd(*profile, 'test-compile', 'surefire:test', **include)]
+        return [mvn_cmd(*profile, goal, **include) for goal in ('test-compile', 'surefire:test')]
+
     if suite is None:
         if not extra_mvn_args:
             raise SystemExit('Provide --suite <main|guards|trace|trace-torture|segment|i18n|all> or Maven arguments.')
@@ -350,16 +406,19 @@ def build_suite_steps(opts, extra_mvn_args, rom_flags):
         cmd.extend(extra_mvn_args)
         if is_test_invocation(extra_mvn_args):
             cmd.extend(rom_flags)
+        if opts.get('batch'):
+            # Allocate the report directory after admission. Retrying a
+            # detached ticket must send the same command to the scheduler.
+            return [[sys.executable, '-B', str(SCRIPT_DIR / 'focused_batch.py'), *cmd]]
         return [cmd]
 
     if suite == 'main':
-        return [mvn_cmd('test-compile', 'surefire:test')]
+        return test_steps()
     if suite == 'guards':
-        return [mvn_cmd('-Pguards', 'test-compile', 'surefire:test',
-                        '-Dopenggf.surefire.reports=target/guard-reports',
-                        include_roms=False, include_egl=False, include_forks=False)]
+        return test_steps('-Pguards', '-Dopenggf.surefire.reports=target/guard-reports',
+                          include_roms=False, include_egl=False, include_forks=False)
     if suite == 'trace':
-        return [mvn_cmd('-Ptrace-replay', 'test-compile', 'surefire:test')]
+        return test_steps('-Ptrace-replay')
     if suite == 'trace-torture':
         filter_flags = [f'-Dtrace.torture.filter={opts["filter"]}'] if opts['filter'] else []
         sweep = uuid.uuid4().hex
@@ -372,7 +431,7 @@ def build_suite_steps(opts, extra_mvn_args, rom_flags):
         sweep_flag = f'-Dopenggf.trace.sweep={sweep}'
         summary = [sys.executable, 'tools/testing/summarize_trace_torture.py', '--reports', reports,
                    '--traces-root', fixtures, '--sweep', sweep]
-        steps = [mvn_cmd('-Ptrace-torture', *filter_flags, sweep_flag, 'test-compile', 'surefire:test')]
+        steps = test_steps('-Ptrace-torture', *filter_flags, sweep_flag)
         if opts['fill_missing']:
             pending = Path(reports) / 'coverage' / f'{sweep}.txt'
             steps.append([*summary, '--pending', str(pending)])
@@ -383,8 +442,7 @@ def build_suite_steps(opts, extra_mvn_args, rom_flags):
         segment = opts['segment']
         if not segment:
             raise SystemExit('--suite segment requires a segment path, e.g. s3k/runs/.../hcz')
-        return [mvn_cmd('-Ptrace-segment', f'-Dtrace.segment={segment}',
-                        'test-compile', 'surefire:test')]
+        return test_steps('-Ptrace-segment', f'-Dtrace.segment={segment}')
     if suite == 'i18n':
         return [
             [sys.executable, '-m', 'unittest', 'discover', '-s', 'tools/i18n', '-p', 'test_*.py'],
@@ -405,16 +463,35 @@ def build_suite_steps(opts, extra_mvn_args, rom_flags):
     raise SystemExit(f'Unknown --suite: {suite} (expected main, guards, trace, trace-torture, segment, i18n, all)')
 
 
-def choose_resources(opts, extra_mvn_args):
-    suite = opts['suite']
-    if suite in SUITE_DEFAULTS:
-        defaults = dict(SUITE_DEFAULTS[suite])
-    elif is_test_invocation(extra_mvn_args):
-        defaults = dict(SUITE_DEFAULTS['focused'])
-    else:
-        defaults = dict(SUITE_DEFAULTS['build'])
+def resource_kind(opts, extra_mvn_args):
+    if opts['suite'] in SUITE_DEFAULTS:
+        return opts['suite']
+    return 'focused' if is_test_invocation(extra_mvn_args) else 'build'
 
-    forks = int(opts['forks']) if opts['forks'] is not None else 1
+
+def queue_label(opts, extra_mvn_args, *, cold=False):
+    """Report comparable jobs together without exposing selectors, paths or properties."""
+    kind = resource_kind(opts, extra_mvn_args)
+    if kind == 'focused' and not has_flag_prefix(extra_mvn_args, '-Dtest'):
+        kind = 'test'
+    label = 'OpenGGF ' + kind
+    if cold and kind not in ('build', 'i18n'):
+        label += ' cold'
+    if opts['suite'] and (opts['filter'] or has_flag_prefix(extra_mvn_args, '-Dtest')):
+        label += ' filtered'
+    if kind not in ('i18n', 'guards', 'build'):
+        if opts['forks'] is not None:
+            label += f" --forks {int(opts['forks'])}"
+        if opts['no_roms']:
+            label += ' --no-roms'
+    return label
+
+
+def choose_resources(opts, extra_mvn_args):
+    kind = resource_kind(opts, extra_mvn_args)
+    defaults = dict(SUITE_DEFAULTS[kind])
+    # The guards preset has a single fork. i18n and build-only jobs run no tests.
+    forks = 1 if kind in ('i18n', 'guards', 'build') else int(opts['forks'] or 1)
     if forks > 1 and opts['mem'] is None:
         defaults['mem'] = f'{min(8, 2 * forks + 1)}G'
     if forks > 1 and opts['cores'] is None:
@@ -427,10 +504,65 @@ def choose_resources(opts, extra_mvn_args):
     )
 
 
+def batch_command(opts, extra_mvn_args, rom_flags):
+    # agent-run recognises a detached ticket by its command. A new sweep
+    # UUID in that command would put every retry at the back of the queue.
+    # The checkout can warm up between retries. Decide whether to split the
+    # build and allocate a fresh ledger only in the admitted worker.
+    import json
+    script = ('import json, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); '
+              'from maven_queue import build_suite_steps, run_suite_batch; '
+              'opts, extra, roms = json.loads(sys.argv[2]); '
+              'cold = not Path("target/test-classes").is_dir(); '
+              'steps = build_suite_steps(opts, extra, roms, cold=cold); '
+              'sys.exit(run_suite_batch(opts["suite"], steps))')
+    return [sys.executable, '-c', script, str(SCRIPT_DIR),
+            json.dumps([opts, extra_mvn_args, rom_flags])]
+
+
+def run_suite_batch(suite, steps):
+    """Run a preset inside its worktree slot and scheduler reservation."""
+    # Single-suite evidence needs one Maven test verdict in the console log.
+    # Save all compiler diagnostics separately and surface them on failure.
+    if suite != 'all' and 'test-compile' in steps[0] and 'surefire:test' not in steps[0]:
+        log = Path('target/maven-queue-compile.log')
+        log.parent.mkdir(parents=True, exist_ok=True)
+        print(f'Compiling test inputs in a separate Maven JVM. See {log}', flush=True)
+        with log.open('wb') as output:
+            result = subprocess.run(steps[0], stdout=output, stderr=subprocess.STDOUT)
+        if result.returncode:
+            with log.open('rb') as diagnostics:
+                shutil.copyfileobj(diagnostics, sys.stderr.buffer)
+            if suite == 'trace-torture':
+                # Mark the failed sweep as latest. Never run tests or fill
+                # missing segments against output from an earlier build.
+                subprocess.run(steps[-1])
+            return result.returncode
+        steps = steps[1:]
+
+    # After a failed sweep still publish the ledger and run any requested
+    # missing segments. Keep the first nonzero exit status.
+    rc = 0
+    for index, cmd in enumerate(steps):
+        if index and suite == 'trace-torture' and '-Ptrace-segment' in cmd:
+            pending = next(Path(arg.split('@', 1)[1]) for arg in cmd if arg.startswith('-Dtrace.segment=@'))
+            if not pending.is_file() or not pending.stat().st_size:
+                continue
+        status = subprocess.run(cmd).returncode
+        if status and suite != 'trace-torture':
+            return status
+        rc = rc or status
+    return rc
+
+
 def main(argv=None):
     opts, extra_mvn_args = parse_wrapper_args(sys.argv[1:] if argv is None else list(argv))
     root = repo_root()
     env = build_headless_env(os.environ, keep_display=opts['display'])
+    if opts.get('compact_maven'):
+        if opts['suite'] == 'i18n':
+            raise SystemExit('--suite i18n does not run Maven')
+        compact_maven(env, root)
 
     need_roms = (
         opts['suite'] in ('main', 'trace', 'trace-torture', 'segment', 'all')
@@ -443,73 +575,44 @@ def main(argv=None):
     else:
         rom_flags = []
 
-    steps = build_suite_steps(opts, extra_mvn_args, rom_flags)
+    # This hint only affects JVM lifetime. Maven still checks every input.
+    cold = not (root / 'target/test-classes').is_dir()
+    steps = build_suite_steps(opts, extra_mvn_args, rom_flags, cold=cold)
     cores, mem, est = choose_resources(opts, extra_mvn_args)
     use_agent_run = (not opts['no_agent_run']) and (env.get('CI') != 'true')
     java_cores = opts['suite'] != 'i18n'
+    label = queue_label(opts, extra_mvn_args, cold=cold)
 
-    if len(steps) == 1:
-        wrapped = wrap_with_agent_run(
-            steps[0], cores=cores, mem=mem, est=est,
-            java_cores=java_cores, use_agent_run=use_agent_run)
-        run_steps = [wrapped]
-    else:
-        # Run multi-step suites inside a single agent-run reservation so the
-        # reservation stays continuous across compile -> main -> guards -> i18n.
-        # For trace-torture, always emit the frame ledger summary even if some
-        # frontier tests fail, while preserving Maven's exit code.
-        if opts['suite'] == 'trace-torture':
-            script = (
-                'import json, os, subprocess, sys\n'
-                'cmds = json.loads(sys.argv[1])\n'
-                'rc = subprocess.run(cmds[0]).returncode\n'
-                'for post in cmds[1:]:\n'
-                '    if "-Ptrace-segment" in post:\n'
-                '        pending = next(arg.split("@", 1)[1] for arg in post if arg.startswith("-Dtrace.segment=@"))\n'
-                '        if not os.path.isfile(pending) or not os.path.getsize(pending):\n'
-                '            continue\n'
-                '    summary_rc = subprocess.run(post).returncode\n'
-                '    rc = rc or summary_rc\n'
-                'sys.exit(rc)\n'
-            )
-        else:
-            script = (
-                'import json, subprocess, sys\n'
-                'for cmd in json.loads(sys.argv[1]):\n'
-                '    r = subprocess.run(cmd)\n'
-                '    if r.returncode != 0:\n'
-                '        sys.exit(r.returncode)\n'
-            )
-        import json
-        batch = [sys.executable, '-c', script, json.dumps(steps)]
-        wrapped = wrap_with_agent_run(
-            batch, cores=cores, mem=mem, est=est,
-            java_cores=java_cores, use_agent_run=use_agent_run)
-        run_steps = [wrapped]
+    command = steps[0] if opts['suite'] is None else batch_command(opts, extra_mvn_args, rom_flags)
+    wrapped = wrap_with_agent_run(
+        command, cores=cores, mem=mem, est=est,
+        java_cores=java_cores, use_agent_run=use_agent_run, label=label)
 
     if opts['dry_run']:
         for step in steps:
             print('STEP:', ' '.join(step))
-        print(f'AGENT_RUN: cores={cores} mem={mem} est={est} enabled={use_agent_run}')
+        print(f'AGENT_RUN: cores={cores} mem={mem} est={est} enabled={use_agent_run} label={label}')
         return 0
 
-    with handle_termination(), worktree_build_slot(root) as fd:
-        lease_kwargs = inherited_slot(fd)
-        for cmd in run_steps:
-            proc = subprocess.Popen(cmd, cwd=root, env=env, **lease_kwargs)
-            try:
-                rc = proc.wait()
-            except KeyboardInterrupt:
-                proc.terminate()
-                try:
-                    proc.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait()
-                return 130
-            if rc != 0:
-                return rc
-    return 0
+    # Cancelling just the batch interpreter can leave Maven writing to target/
+    # after the worktree slot goes back to the next caller.
+    if __package__:
+        from .diagnostic_process import agent_lease, owned_process, wait_for_owned_process
+    else:
+        from diagnostic_process import agent_lease, owned_process, wait_for_owned_process
+    with handle_termination(scheduler_signals=True), worktree_build_slot(root) as fd:
+        # An already admitted caller may run --no-agent-run. Keep its
+        # execution lease live through the batch worker and Maven.
+        extra = ()
+        if opts.get('batch') and not use_agent_run and 'AGENT_RUN_LEASE_FD' in env:
+            extra = (agent_lease(required=True),)
+        try:
+            # A direct focused worker also starts Maven in a new session.
+            with owned_process(wrapped, cwd=root, env=env, leases=(fd, *extra), grace=15,
+                               track_payload=wrapped != command or bool(opts.get('batch'))) as proc:
+                return wait_for_owned_process(proc)
+        except KeyboardInterrupt:
+            return 130
 
 
 if __name__ == '__main__':

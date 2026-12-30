@@ -226,7 +226,8 @@ public final class MmzSpikes extends MmzObject
     private void standOnSpikes(AbstractPlayableSprite sprite) {
         if (!solidObject(Entry.SOLID)) return;                                         // beq: d0 = 0, no top or bottom contact
         if (!stoodOn(sprite)) return;                                                  // btst #3,oFlags(a0)
-        if (CdTimeTravel.starsActive(services().gameModule()) || sprite.getInvincibleFrames() > 0) return;
+        if (CdTimeTravel.starsActive(services().gameModule()) || sprite.getInvincibleFrames() > 0
+                || sprite.isSuperSonic()) return;
         if (sprite.isHurt() || sprite.getDead() || sprite.getInvulnerableFrames() > 0) return;
         NativePositionOps.addYPos16_16(sprite, -(sprite.getYSpeed() << 8));
         boolean hadRings = sprite.getRingCount() > 0;

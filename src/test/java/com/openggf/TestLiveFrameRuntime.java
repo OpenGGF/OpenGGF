@@ -8,8 +8,12 @@ import com.openggf.level.LevelMotionAccess;
 import com.openggf.level.MotionCapableLevels;
 import com.openggf.level.PictureSelection;
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.AudioManagerTestDiagnostics;
 import com.openggf.audio.NullAudioBackend;
+import com.openggf.audio.output.AudioPresentationSink;
+import com.openggf.audio.presentation.AudioPresentationFrameView;
+import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.configuration.DisplayPacing;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.control.InputHandler;
@@ -30,8 +34,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.lang.reflect.Field;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
@@ -679,6 +687,84 @@ class TestLiveFrameRuntime {
         assertEquals("LOCKED", runtime.statistics().cadence(), "a boundary change resets the window, not the lock");
     }
 
+    @ParameterizedTest @CsvSource({"EXACT", "LOCKED"})
+    void schedulerDrawsBeforeTheForwardAudioWorkerFinishes(String cadence) throws Exception {
+        open(60, 60);
+        config.setConfigValue(SonicConfiguration.FPS, "AUTO");
+        boolean locked = cadence.equals("LOCKED");
+        config.setConfigValue(SonicConfiguration.DISPLAY_PACING, locked ? "AUTO" : "EXACT");
+        var runtime = paced(new FakeVsync(60), picture -> pictures++);
+        var last = runtime.iterate();
+        if (locked) last = runUntilLocked(runtime, last);
+        now = Math.max(now, last.wakeAtNanos());
+
+        var sink = new HeldPacket();
+        audio.setBackend(sink);
+        long frame = audio.commandTimeline().currentFrame();
+        int before = pictures;
+        engine.getGameLoop().setAudioPresentationProbe(mode -> HeldPacket.await(sink.entered));
+        AudioManagerInternalAccess.setPresentationThread(audio, true);
+        try {
+            var next = runtime.iterate();
+            assertEquals(cadence, runtime.statistics().cadence());
+            assertEquals(1, next.services());
+            assertEquals(before + 1, pictures);
+            assertTrue(next.presented());
+            assertNotSame(Thread.currentThread(), sink.worker);
+            assertEquals(PresentationMode.SILENT, engine.getGameLoop().presentationModeForOuterFrame(true, false));
+            assertEquals(PresentationMode.SILENT, engine.getGameLoop().presentationModeForOuterFrame(false, true));
+        } finally {
+            sink.release.countDown();
+            AudioManagerInternalAccess.setPresentationThread(audio, false);
+        }
+        assertEquals(frame + 1, audio.commandTimeline().currentFrame());
+        assertEquals(1, AudioManagerTestDiagnostics.shadowParitySnapshot(audio).forwardFrames());
+    }
+
+    @Test void shutdownStopsTheWorkerEvenWhenItsLastPacketFails() throws Exception {
+        open(60, 60);
+        var sink = new HeldPacket();
+        sink.failure = new IllegalStateException("last packet");
+        audio.setBackend(sink);
+        AudioManagerInternalAccess.setPresentationThread(audio, true);
+        try {
+            engine.advanceFrame();
+            sink.release.countDown();
+            assertSame(sink.failure, assertThrows(IllegalStateException.class,
+                    () -> AudioManagerInternalAccess.setPresentationThread(audio, false)));
+            assertTrue(sink.worker.join(Duration.ofSeconds(5)), "worker still running after shutdown");
+        } finally {
+            sink.release.countDown();
+            AudioManagerInternalAccess.setPresentationThread(audio, false);
+        }
+    }
+
+    private static final class HeldPacket extends NullAudioBackend implements AudioPresentationSink {
+        final CountDownLatch entered = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
+        Thread worker;
+        RuntimeException failure;
+
+        @Override public AudioPresentationSink createPresentationSink(Consumer<Throwable> failure, Consumer<String> warning) {
+            return this;
+        }
+        @Override public int sampleRate() { return 48_000; }
+        @Override public void onReverseBoundary() { }
+        @Override public void close() { }
+        @Override public void accept(AudioPresentationFrameView frame) {
+            worker = Thread.currentThread();
+            entered.countDown();
+            assertEquals(PresentationMode.FORWARD, frame.mode());
+            assertEquals(800, frame.stereoFrames());
+            await(release);
+            if (failure != null) throw failure;
+        }
+
+        static void await(CountDownLatch latch) {
+            assertTrue(assertDoesNotThrow(() -> latch.await(5, TimeUnit.SECONDS)), "audio and draw waited on each other");
+        }
+    }
+
     @Test void deviceOnlyServiceCannotRetireAudioCommandsOrProduceHistory() throws Exception {
         open(60, 144);
         long frame = audio.commandTimeline().currentFrame();
@@ -1190,6 +1276,7 @@ class TestLiveFrameRuntime {
         assertEquals(LiveFrameRuntime.InterpolationStatus.FPS_LIMIT, stats.interpolation());
         assertEquals(0, stats.blendedPerSecond());
         assertEquals(60, stats.servicesPerSecond(), 1.5);
+        assertEquals("blend 0.0", Engine.blendPanelLine(stats.blendedPerSecond(), stats.lastAlpha()));
 
         now = 0;
         var blending = new LiveFrameRuntime(new InterpolatedHost(60, 144), () -> now);
@@ -1200,6 +1287,7 @@ class TestLiveFrameRuntime {
         assertTrue(stats.picturesPerSecond() > 60, () -> "render deadlines add pictures: " + measured);
         assertTrue(stats.blendedPerSecond() > 0, () -> "blended pictures are counted: " + measured);
         assertTrue(stats.lastAlpha() >= 0 && stats.lastAlpha() < 1);
+        assertEquals("blend 60.0 a0.25", Engine.blendPanelLine(60, 0.25));
     }
 
     @Test void screenshotBarrierNeverMovesBackwardWithinAServiceInterval() {

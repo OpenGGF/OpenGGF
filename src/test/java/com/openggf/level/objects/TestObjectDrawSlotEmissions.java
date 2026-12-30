@@ -49,6 +49,35 @@ class TestObjectDrawSlotEmissions {
                 "legacy external anchoring may insert an entry but cannot reorder or deduplicate queued pointers");
     }
 
+    /** BuildSprites (s2.asm:30523-30629) rejects an off-screen object before it takes a table place. */
+    @Test void offscreenSlotsLeaveTheirTablePlacesToVisibleOnes() throws Exception {
+        graphics.cachePatternTexture(new com.openggf.level.Pattern(), 0);
+        com.openggf.graphics.SpriteSatInternalAccess.bindLineLimitSource(graphics, () -> true);
+        com.openggf.graphics.SpriteSatInternalAccess.beginCollection(graphics,
+                com.openggf.graphics.SpriteSatMaskPostProcessor.Raster.h40(0, 0, 224));
+        var external = new ArrayList<SpriteSlotEmission>();
+        for (int slot = 0; slot < 90; slot++) {
+            int y = 224 + slot * 8;
+            external.add(new SpriteSlotEmission(slot, 2, 0, () -> submit(40, y)));
+        }
+        // A partly visible object keeps both of its pieces.
+        external.add(new SpriteSlotEmission(90, 2, 0, () -> { submit(-8, 100); submit(0, 100); }));
+        draw(List.of(), external);
+        assertEquals(2, tableSize(), "only the visible object reached the table");
+        graphics.endSpriteSatCollectionAndReplay();
+    }
+
+    private void submit(int x, int y) {
+        graphics.submitSpriteSatPiece(new com.openggf.level.render.SpritePieceRenderer.PreparedPiece(
+                x, y, 1, 1, 0, 0, 0, false, false, false, false, 0, 1));
+    }
+
+    private int tableSize() throws Exception {
+        var table = GraphicsManager.class.getDeclaredField("spriteSatEntries");
+        table.setAccessible(true);
+        return ((List<?>) table.get(graphics)).size();
+    }
+
     @Test void legacyExternalAnchorsStayInLegacySuffixAndQueuedSlotsAreNotDrawnTwice() throws Exception {
         register(80, 2);
         register(30, 2);

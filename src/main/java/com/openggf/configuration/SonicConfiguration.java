@@ -804,6 +804,9 @@ public enum SonicConfiguration {
 	@EngineOnly LAUNCH_S3K_DONATIONS,
 
 	/** Show the held buttons on player one's logical controller during play. */
-	DISPLAY_INPUT_VISUALISER;
+	DISPLAY_INPUT_VISUALISER,
+
+	/** Let the games shelf show the OpenGGF screensaver after a minute without input. */
+	@EngineOnly DISPLAY_HUB_SCREENSAVER;
 
 }

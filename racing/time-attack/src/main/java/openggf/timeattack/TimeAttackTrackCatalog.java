@@ -2,8 +2,14 @@ package openggf.timeattack;
 
 import com.openggf.mods.run.TrackKind;
 import com.openggf.net.protocol.TrackKey;
+import openggf.timeattack.CompetitionRoomSettings.Mode;
+
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -52,7 +58,7 @@ import java.util.Set;
  *   <li><b>S3K</b>: see {@link #s3kEligible()}.</li>
  * </ul>
  *
- * <p>The mod validator admits no non-literal static state, so the lists are built per call.
+ * <p>Each menu owns one catalog per game it visits. No track lists are held in static state.
  */
 public final class TimeAttackTrackCatalog {
 
@@ -101,10 +107,52 @@ public final class TimeAttackTrackCatalog {
         }
     }
 
-    private TimeAttackTrackCatalog() {
+    private final String gameId;
+    private final List<Track> solo;
+    private final Map<Mode, List<Track>> openers = new EnumMap<>(Mode.class);
+    private final Map<Mode, List<Track>> defaults = new EnumMap<>(Mode.class);
+    private final List<Mode> raceModes;
+
+    /** Build the menu's ordered views once from the same acts and arenas. */
+    TimeAttackTrackCatalog(String gameId) {
+        this.gameId = gameId;
+        solo = withArenas(gameId);
+        List<Mode> modes = new ArrayList<>();
+        for (Mode mode : Mode.values()) {
+            List<Track> pool = forMode(solo, mode);
+            defaults.put(mode, pool);
+            // A room can vote for more acts than it can start on.
+            List<Track> choices = pool.stream().filter(t -> t.kind() == TrackKind.ARENA || curated(t)).toList();
+            openers.put(mode, choices);
+            if (!choices.isEmpty()) modes.add(mode);
+        }
+        raceModes = modes.isEmpty() ? List.of(Mode.TIME_ATTACK) : List.copyOf(modes);
     }
 
-    /** The curated default list (the default vote pool and the menu's tracks). */
+    List<Track> solo() { return solo; }
+    List<Track> openers(Mode mode) { return openers.get(mode); }
+    List<Track> defaultPool(Mode mode) { return defaults.get(mode); }
+    List<Mode> raceModes() { return raceModes; }
+
+    /** Like {@link #forKey}, ignore unknown keys but keep solo-only and wrong-mode tracks for validation. */
+    List<Track> resolvePool(List<String> keys) {
+        Map<String, List<Track>> games = new HashMap<>();
+        games.put(gameId, solo);
+        Set<Track> tracks = new LinkedHashSet<>();
+        for (String key : keys) {
+            TrackKey parsed;
+            try {
+                parsed = TrackKey.parse(key);
+            } catch (IllegalArgumentException malformed) {
+                continue;
+            }
+            find(parsed, games.computeIfAbsent(parsed.gameId(), TimeAttackTrackCatalog::withArenas))
+                    .ifPresent(tracks::add);
+        }
+        return List.copyOf(tracks);
+    }
+
+    /** The curated acts used as room openers and by the legacy vote pool. */
     public static List<Track> tracksFor(String gameId) {
         List<Track> curated = new ArrayList<>();
         for (Track track : eligibleFor(gameId)) {
@@ -127,8 +175,18 @@ public final class TimeAttackTrackCatalog {
 
     /** Mode-aware catalog; the legacy overload remains the solo Time Attack catalog. */
     public static List<Track> eligibleFor(String gameId, CompetitionRoomSettings.Mode mode) {
-        List<Track> tracks = new ArrayList<>(eligibleFor(gameId));
-        if ("s3k".equals(gameId)) tracks.addAll(arenas());
+        return forMode(withArenas(gameId), mode);
+    }
+
+    private static List<Track> withArenas(String gameId) {
+        List<Track> acts = eligibleFor(gameId);
+        if (!"s3k".equals(gameId)) return acts;
+        List<Track> tracks = new ArrayList<>(acts);
+        tracks.addAll(arenas());
+        return List.copyOf(tracks);
+    }
+
+    private static List<Track> forMode(List<Track> tracks, Mode mode) {
         return tracks.stream().filter(t -> t.modes().contains(mode)).toList();
     }
 
@@ -176,13 +234,20 @@ public final class TimeAttackTrackCatalog {
     public static Optional<Track> forKey(String key) {
         try {
             TrackKey parsed = TrackKey.parse(key);
-            if (parsed.kind().equals("ARENA")) {
-                return arenas().stream().filter(t -> t.key().equals(parsed.format())).findFirst();
-            }
-            return eligible(parsed.gameId(), parsed.zone(), parsed.act());
+            return find(parsed, parsed.kind().equals("ARENA") ? arenas() : eligibleFor(parsed.gameId()));
         } catch (IllegalArgumentException ex) {
             return Optional.empty();
         }
+    }
+
+    private static Optional<Track> find(TrackKey key, List<Track> tracks) {
+        for (Track track : tracks) {
+            if (track.zone() == key.zone() && track.act() == key.act()
+                    && track.kind().name().equals(key.kind()) && track.gameId().equals(key.gameId())) {
+                return Optional.of(track);
+            }
+        }
+        return Optional.empty();
     }
 
     /**

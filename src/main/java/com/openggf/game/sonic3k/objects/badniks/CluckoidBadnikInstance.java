@@ -20,8 +20,6 @@ import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
-import com.openggf.sprites.NativePositionOps;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 import java.util.Objects;
@@ -47,8 +45,6 @@ public final class CluckoidBadnikInstance extends AbstractS3kBadnikInstance impl
     private static final int ARROW_CHILD_Y_OFFSET = 0x1C;
     private static final int ACTIVATION_X_RANGE = 0x80;
     private static final int ACTIVATION_Y_RANGE = 0x40;
-    private static final int WIND_X_RANGE = 0x100;
-    private static final int DUCK_ANIMATION_ID = 8;
     private static final int COOLDOWN_FRAMES = 0x60;
     private static final int BREATH_CHILD_X_ACCEL_LEFT = 0x20;
     private static final int BREATH_CHILD_Y_ACCELERATION = 8;

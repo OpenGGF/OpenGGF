@@ -418,9 +418,6 @@ public class IczStalagtiteObjectInstance extends AbstractObjectInstance
         return ART_KEY;
     }
 
-    public String getPhaseNameForTesting() {
-        return phase.name();
-    }
 
     public int getTimerForTesting() {
         return timer;
@@ -430,9 +427,6 @@ public class IczStalagtiteObjectInstance extends AbstractObjectInstance
         return motion.yVel;
     }
 
-    public void forceFallingForTesting() {
-        phase = Phase.FALLING;
-    }
 
     /**
      * First 12 {@code Obj_VelocityIndex} entries selected by CreateChild6

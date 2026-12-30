@@ -171,10 +171,6 @@ public final class Cnz2CutsceneButtonInstance extends AbstractS3kCutsceneButtonI
         }, context);
     }
 
-    /** Test seam: the lights-off flash child spawned on press, or null. */
-    CnzLightsFlashChildInstance getSpawnedFlashForTest() {
-        return spawnedFlash;
-    }
 
     boolean ownsFlash(CnzLightsFlashChildInstance flash) {
         return spawnedFlash == flash;
@@ -186,9 +182,5 @@ public final class Cnz2CutsceneButtonInstance extends AbstractS3kCutsceneButtonI
         }
     }
 
-    /** Test seam for native respawn-entry persistence assertions. */
-    boolean isPressedForTest() {
-        return pressed;
-    }
 
 }

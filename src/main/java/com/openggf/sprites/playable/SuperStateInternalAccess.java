@@ -1,5 +1,6 @@
 package com.openggf.sprites.playable;
 
+import com.openggf.game.internal.NativeSuperStateBeforeAnimation;
 import com.openggf.game.internal.OrdinarySuperControl;
 import com.openggf.level.Palette;
 
@@ -15,6 +16,32 @@ public final class SuperStateInternalAccess {
         controller.updateStatusAfterMovement(true);
     }
 
+    public static void toggleDebugForm(AbstractPlayableSprite playable) {
+        if (playable.isCpuControlled()) return;
+        var form = playable.getSuperStateController();
+        if (form == null) return;
+        if (form.isSuper()) form.debugDeactivate();
+        else form.debugActivate();
+    }
+
+    /** Advance only the body's colours while its movement, status and ring drain are held. */
+    public static void advanceHeldPalette(SuperStateController controller) {
+        if (controller instanceof NativeSuperStateBeforeAnimation nativeOwner) {
+            nativeOwner.updateNativeGlobalPaletteAfterObjects();
+            return;
+        }
+        if (controller.getState() == SuperState.TRANSFORMING) {
+            if (controller instanceof OrdinarySuperControl ordinary) {
+                // The last fade step already wrote this frame's colours.
+                if (ordinary.advanceTransformationPalette()) controller.finishNativeTransformationAfterPalette();
+                return;
+            }
+            if (controller.updateTransformationAnimation()) controller.finishNativeTransformationAfterPalette();
+        }
+        if (controller.isSuper()) controller.updateSuperPalette();
+        controller.updatePostRevertEffects();
+    }
+
     public static void publishTransformationLockBeforeAnimation(SuperStateController controller) {
         if (controller != null) {
             controller.publishTransformationLockBeforeAnimation();
@@ -27,6 +54,10 @@ public final class SuperStateInternalAccess {
 
     public static void finishNativeTransformationAfterPalette(SuperStateController controller) {
         controller.finishNativeTransformationAfterPalette();
+    }
+
+    public static boolean hasTeamForm(SuperStateController controller) {
+        return controller != null && controller.hasTeamForm();
     }
 
     /** Heroes mode: joins the team's Super form under the body's own form rules. */

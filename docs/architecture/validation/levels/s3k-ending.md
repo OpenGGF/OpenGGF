@@ -8,6 +8,18 @@ into the banner request. Check the return flight's vertical motion as
 the plane changes direction. Verify both queued archives through
 completion and carry the ending through the return to the title.
 
+### Heroes rescue (2026-12-28)
+
+`TestHeroesRescue` checks picture regions at 352 pixels as the Tornado
+arrives, Super Tails catches up, and normal Tails takes the seat. It rewinds
+from the seated pose back to the approach and compares the colour and
+position. Without Tails on an all-flying team the original pilot stays in
+place. A teammate with no transformation takes precedence, even if Tails
+was the first companion. The single seat goes to the first grounded member.
+The test loads the rescue after admission and skips the boss fights.
+Local 320 and 352 captures also reached it through both fights.
+The test does not qualify every custom cockpit or the rest of the credits.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

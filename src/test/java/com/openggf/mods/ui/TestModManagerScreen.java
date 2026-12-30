@@ -1181,19 +1181,52 @@ class TestModManagerScreen {
     @Test
     void topologyRepairRetainsUnknownPersistedIdsWithoutTryingToEditThem() {
         ModDescriptor core = descriptor("pack-core", "Core", List.of(), List.of());
-        ModDescriptor addon = descriptor("pack-addon", "Addon",
-                List.of(new ModDependency("pack-core", VersionRange.parse("*"))), List.of());
+        ModDescriptor addon = codeDescriptor("pack-addon", "Addon", "b".repeat(64),
+                List.of(new ModDependency("pack-core", VersionRange.parse("*"))));
         ModState startup = new ModState(ModState.CURRENT_FORMAT_VERSION, List.of(
-                new ModState.Entry("pack-addon", false, 0),
+                new ModState.Entry("pack-addon", true, 0, true, addon.sha256()),
                 new ModState.Entry("temporarily-missing", true, 1),
                 new ModState.Entry("pack-core", false, 2)));
+        var catalog = catalog(List.of(addon, core));
+        var editor = new PendingModStateEditor(startup, catalog.scanned(), new ModStateStore(temp));
+        editor.enable("pack-core");
 
-        ModManagerScreen screen = screen(catalog(List.of(addon, core)), startup,
-                new ModRuntimeFindingStore(), null, temp.resolve("mods"));
+        new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), null);
 
-        List<String> ids = pendingIds(screen);
-        assertTrue(ids.contains("temporarily-missing"));
-        assertTrue(ids.indexOf("pack-core") < ids.indexOf("pack-addon"));
+        // The sort puts the missing id first. Only core and addon can move, in that order.
+        assertEquals(List.of(new ModState.Entry("pack-core", true, 0),
+                new ModState.Entry("temporarily-missing", true, 1),
+                new ModState.Entry("pack-addon", true, 2, true, addon.sha256())), editor.pendingState().entries());
+        assertEquals(startup, editor.startupState());
+        assertTrue(editor.dirty());
+        assertTrue(editor.restartRequired());
+        editor.discardDraft();
+        assertEquals(startup, editor.pendingState());
+        assertFalse(editor.dirty());
+        assertFalse(editor.restartRequired());
+    }
+
+    @Test
+    void openingOrdersDuplicateIdsOnceAndKeepsBlockedCyclesStable() {
+        var needsA = List.of(new ModDependency("cycle-a", VersionRange.parse("*")));
+        var catalog = catalog(List.of(
+                descriptor("cycle-a", "A", List.of(new ModDependency("cycle-b", VersionRange.parse("*"))), List.of()),
+                descriptor("addon", "Addon", List.of(new ModDependency("core", VersionRange.parse("*"))), List.of()),
+                descriptor("duplicate", "First", needsA, List.of()),
+                descriptorAt("duplicate", "Second", temp.resolve("copy.jar"), List.of(), List.of()),
+                descriptor("cycle-b", "B", needsA, List.of()),
+                descriptor("core", "Core", List.of(), List.of())));
+        var editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(), new ModStateStore(temp));
+        var findings = new ModRuntimeFindingStore();
+        var fixed = PendingModStateEditor.readOnly(editor.startupState(), catalog.scanned());
+        new ModManagerScreen(catalog, fixed, findings, null);
+        assertSame(fixed.startupState(), fixed.pendingState());
+
+        var screen = new ModManagerScreen(catalog, editor, findings, null);
+        assertEquals(List.of("duplicate", "core", "addon", "cycle-a", "cycle-b"), pendingIds(screen));
+        ModState repaired = editor.pendingState();
+        new ModManagerScreen(catalog, editor, findings, null);
+        assertSame(repaired, editor.pendingState(), "an ordered draft stays untouched on reopen");
     }
 
     @Test
@@ -1322,6 +1355,106 @@ class TestModManagerScreen {
                 assertTrue(details.contains(expected.getValue()), expected.getKey() + ": " + details);
                 for (var reason : catalog.eligibility().get(expected.getKey()).reasons())
                     assertFalse(details.contains(reason.message()), "no English reason in " + details);
+            }
+        } finally {
+            UiMessages.selectLanguage(previous);
+        }
+    }
+
+    /** With the marketplace: what the page said last must be readable at once, in place, whatever the frame. */
+    @Test
+    void aStatusIsWholeOnTheCardAndUnderMoreInEveryLanguage() {
+        record Drawn(String text, int x, int y) { }
+        var drawn = new ArrayList<Drawn>();
+        var font = new PixelFont() {
+            @Override public int measureWidth(String text, float scale) { return MenuPixelFont.textWidth(text, scale); }
+            @Override public void beginMegaBatch() { }
+            @Override public void endMegaBatch() { }
+            @Override public void drawText(String text, int x, int y, float scale, float r, float g, float b, float a) {
+                drawn.add(new Drawn(text, x, y));
+            }
+        };
+        String longest = "Typing of the Hedgehog"; // The longest name of an official mod.
+        var catalog = catalog(List.of(descriptor("pack-core", longest, List.of(), List.of()),
+                descriptor("pack-addon", "Addon", List.of(new ModDependency("pack-core", VersionRange.parse("*"))), List.of())));
+        String previous = UiMessages.locale().toLanguageTag();
+        try {
+            for (var language : UiMessages.languages()) {
+                UiMessages.selectLanguage(language.tag());
+                var screen = screen(catalog, state(false, false), new ModRuntimeFindingStore(), font, temp.resolve("status-" + language.tag()));
+                screen.connectShelf(org.mockito.Mockito.mock(com.openggf.mods.marketplace.ModShelf.class),
+                        new com.openggf.mods.marketplace.ModShelf.Snapshot(List.of(), false, false), font, () -> null);
+                screen.setCartridgeAvailability(Map.of("s2", true));
+                int pitch = DiscoverShelfView.pitch();
+                // Every line of the message, one below the other between these edges, now and after the old text would have turned.
+                java.util.function.BiConsumer<Integer, int[]> whole = (width, edges) -> {
+                    var lines = com.openggf.game.MenuStyle.wrap(screen.statusMessage(), width, com.openggf.game.MenuStyle.COMPACT);
+                    for (int frame = 0; frame < 3; frame++) {
+                        drawn.clear();
+                        screen.render();
+                        var shown = drawn.stream().filter(line -> line.x() == edges[0] && line.y() >= edges[1]
+                                && line.y() + pitch <= edges[2] && lines.contains(line.text())).map(Drawn::text).toList();
+                        assertEquals(lines, shown, language.tag() + " " + drawn);
+                        for (int tick = 0; tick < 90; tick++) screen.update(ModManagerScreen.MenuInput.NEUTRAL);
+                    }
+                };
+                press(screen, Action.ACCEPT);
+                assertTrue(screen.statusMessage().contains(longest));
+                whole.accept(170, new int[] {135, 41, 105});
+                assertTrue(drawn.stream().anyMatch(line -> line.y() == 10 && line.text().contains("S2")), language.tag() + " keeps the games");
+                press(screen, Action.LEFT);
+                assertEquals(UiMessages.text("menu.mods.catalogue.dirty"), screen.statusMessage());
+                whole.accept(170, new int[] {135, 41, 105});
+                press(screen, Action.RIGHT);
+                screen.update(new ModManagerScreen.MenuInput() {
+                    @Override public boolean menuDetails() { return true; }
+                });
+                screen.update(ModManagerScreen.MenuInput.NEUTRAL);
+                whole.accept(281, new int[] {25, 35, 72});
+                for (String key : List.of("trusted", "enabled", "disabled")) for (String text : List.of(
+                        UiMessages.text("menu.mods.merge." + key + "_single", Map.of("mod", longest)),
+                        UiMessages.text("menu.mods.merge." + key + "_count", Map.of("mod", longest, "count", 12))))
+                    assertTrue(DiscoverShelfView.Notice.of(text).whole(), language.tag() + " " + text);
+                for (String key : List.of("draft_choose_apply_to_save", "saved_reloading_mods", "pending_changes_were_not_saved",
+                        "cascade_cancelled", "trust_confirmation_cancelled", "invalid_jars_cannot_be_enabled",
+                        "move_refused_dependency_order_must_be_preserved"))
+                    assertTrue(DiscoverShelfView.Notice.of(UiMessages.text("menu.mods.ui." + key)).whole(), language.tag() + " " + key);
+            }
+        } finally {
+            UiMessages.selectLanguage(previous);
+        }
+    }
+
+    @Test
+    void aRefusedMoveIsWholeBelowTheOrderInEveryLanguage() {
+        var statuses = new ArrayList<String>();
+        ModManagerScreen.TextSink sink = new ModManagerScreen.TextSink() {
+            @Override public void begin() { }
+            @Override public void draw(String text, int x, int y, float scale, float r, float g, float b, float a) {
+                if (!statuses.isEmpty() && x == 20 && y < 200) statuses.add(text);
+            }
+            @Override public void end() { }
+            @Override public int width(String text, float scale) { return MenuPixelFont.textWidth(text, scale); }
+            @Override public void status(String text, int x, int y, ModManagerScreen.Tone tone) { statuses.add(text); }
+            @Override public void footer(List<ModManagerScreen.Hint> hints, boolean controller, int ticks) { }
+        };
+        var catalog = catalog(List.of(descriptor("pack-core", "Core", List.of(), List.of()),
+                descriptor("pack-addon", "Addon", List.of(new ModDependency("pack-core", VersionRange.parse("*"))), List.of())));
+        String previous = UiMessages.locale().toLanguageTag();
+        try {
+            for (var language : UiMessages.languages()) {
+                UiMessages.selectLanguage(language.tag());
+                var editor = new PendingModStateEditor(state(false, false), catalog.scanned(), new ModStateStore(temp.resolve("order-" + language.tag())));
+                var screen = new ModManagerScreen(catalog, editor, new ModRuntimeFindingStore(), sink);
+                press(screen, Action.RIGHT);
+                press(screen, Action.RIGHT);
+                press(screen, Action.ACCEPT);
+                press(screen, Action.DOWN);
+                assertEquals(UiMessages.text("menu.mods.ui.move_refused_dependency_order_must_be_preserved"), screen.statusMessage());
+                statuses.clear();
+                screen.render();
+                assertEquals(com.openggf.game.MenuStyle.wrap(screen.statusMessage(), 291, com.openggf.game.MenuStyle.COMPACT), statuses, language.tag());
+                for (String line : statuses) assertTrue(MenuPixelFont.textWidth(line, .5f) <= 291, language.tag() + " " + line);
             }
         } finally {
             UiMessages.selectLanguage(previous);

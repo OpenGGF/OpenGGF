@@ -166,39 +166,6 @@ public final class S3kSlotLayoutRenderer {
         return visible;
     }
 
-    public TransformedStagePoint transformStagePoint(int angle, int cameraX, int cameraY, int stageX, int stageY) {
-        int byteAngle = angle & 0xFC;
-        int sin = TrigLookupTable.sinHex(byteAngle);
-        int cos = TrigLookupTable.cosHex(byteAngle);
-
-        int cameraCellX = Math.floorDiv(cameraX, CELL_SIZE);
-        int cameraCellY = Math.floorDiv(cameraY, CELL_SIZE);
-        int stageCellX = Math.floorDiv(stageX, CELL_SIZE);
-        int stageCellY = Math.floorDiv(stageY, CELL_SIZE);
-        int gridCol = stageCellX - cameraCellX;
-        int gridRow = stageCellY - cameraCellY;
-
-        int offsetX = -(cameraX % CELL_SIZE) - GRID_OFFSET + (gridCol * CELL_SIZE);
-        int offsetY = -(cameraY % CELL_SIZE) - GRID_OFFSET + (gridRow * CELL_SIZE);
-
-        long basePointX = (long) cos * offsetX + (long) (-sin) * offsetY;
-        long basePointY = (long) sin * offsetX + (long) cos * offsetY;
-
-        int localX = Math.floorMod(stageX, CELL_SIZE);
-        int localY = Math.floorMod(stageY, CELL_SIZE);
-        int localPointX = (int) ((((long) cos * localX) + ((long) (-sin) * localY)) >> 8);
-        int localPointY = (int) ((((long) sin * localX) + ((long) cos * localY)) >> 8);
-
-        int pointX = (int) (basePointX >> 8) + localPointX;
-        int pointY = (int) (basePointY >> 8) + localPointY;
-        int screenX = pointX + SCREEN_X_OFFSET;
-        int screenY = pointY + SCREEN_Y_OFFSET;
-        return new TransformedStagePoint(
-                cameraX + screenX - 0x80,
-                cameraY + screenY - 0x80,
-                screenX,
-                screenY);
-    }
 
     void render(S3kSlotStageState state, S3kSlotRenderBuffers buffers,
                 Camera camera, ObjectRenderManager renderManager) {

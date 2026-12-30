@@ -20,6 +20,7 @@ import com.openggf.level.objects.HudRenderManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ShieldObjectInstance;
+import com.openggf.game.sonic2.objects.SuperSonicStarsObjectInstance;
 import com.openggf.game.sonic2.objects.bosses.Sonic2CNZBossInstance;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.scene.host.SceneSurface;
@@ -58,6 +59,36 @@ class TestBossRushEncounters extends BossRushSceneFixture {
     private Handoff handoff;
     private Crossing crossing;
     private boolean drawStrip;
+    @Test
+    void oilOceanCockpitShowsEggmanAboveTheHull() throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            try {
+                boot(true);
+                open(new BossRushTestDriver(3, 3, false, false, 6));
+                approach(ARENA_MIN[6], ARENA_MAX[6], 0);
+                advanceUntil(() -> vulnerableBoss() != null, 700, "submarine arrives");
+                var boss = vulnerableBoss();
+                advanceUntil(() -> boss.getState().routineSecondary == 4, 200, "submarine surfaces");
+                var frame = drawGameplay();
+                int x = boss.getX() - GameServices.camera().getX();
+                int y = boss.getY() - GameServices.camera().getY();
+                // Obj55's 24x16 cockpit includes Eggman's red jacket. The hull behind it is black.
+                int red = 0;
+                for (int row = y - 16; row < y; row++) {
+                    for (int column = x - 7; column < x + 7; column++) {
+                        int rgb = frame.argb(column, row);
+                        if ((rgb >> 16 & 255) > 100 && (rgb >> 8 & 255) < 60) red++;
+                    }
+                }
+                assertTrue(red > 5, "visible red jacket pixels: " + red);
+            } finally {
+                close();
+                GraphicsManager.getInstance().cleanup();
+            }
+        }
+    }
+
     @ParameterizedTest(name = "{0}, cold and retry")
     @CsvSource({
             "EHZ, 0, 0x28F0, 0x2940",
@@ -454,7 +485,7 @@ class TestBossRushEncounters extends BossRushSceneFixture {
                     assertGrassAtFeet(route);
                 }
                 if (handoff.lastGameplay != null) {
-                    ScreenshotCapture.savePNG(handoff.lastGameplay, captureDirectory.resolve(route + "-first-wrap.png"));
+                    ScreenshotCapture.saveFramePNG(handoff.lastGameplay, captureDirectory.resolve(route + "-first-wrap.png"));
                 }
                 // Sample the first wrap at speed before jumping on a box.
                 if (collectBoth) {
@@ -704,6 +735,49 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         defeat(elapsed);
     }
 
+    /** Obj7E has no placement to read a position from, and it belongs to the runner, not the arena. */
+    @Test
+    void superSonicKeepsHisSparklesOnTheRunway() throws Exception {
+        boot();
+        GameServices.configuration().setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, true);
+        open(new BossRushTestDriver(3, 3, false, false, 0, 1).withPitStops("OFF"));
+        approach(ARENA_MIN[0], ARENA_MAX[0], 0);
+        int superKey = GameServices.configuration().getInt(SonicConfiguration.SUPER_SONIC_DEBUG_KEY);
+        input.handleKeyEvent(superKey, GLFW_PRESS);
+        tick();
+        input.handleKeyEvent(superKey, GLFW_RELEASE);
+        var stars = superStars();
+        assertEquals(1, stars.size());
+        player().setInvulnerableFrames(2_000);
+        defeat(0);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level()), 850, "the runway starts");
+        assertTrue(player().isSuperSonic());
+        assertEquals(stars, superStars(), "the runner's own sparkles");
+        advanceUntil(() -> player().getGSpeed() >= 0x800, 120, "fast enough to sparkle");
+        tick();
+        int wraps = 0;
+        int previous = player().getCentreX();
+        for (int i = 0; i < 90; i++) {
+            tick();
+            if (player().getCentreX() < previous) wraps++;
+            previous = player().getCentreX();
+            int behind = previous - stars.getFirst().getX();
+            assertTrue(behind >= 0 && behind < 200, "the sparkle trails him, " + behind + " px behind");
+        }
+        assertTrue(wraps > 1, "the ground repeated under him");
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        advanceUntil(() -> GameServices.level().getCurrentZone() == 1, 2_500, "the runway reaches Chemical Plant");
+        assertFalse(player().isSuperSonic(), "each arena starts with the normal form");
+        assertTrue(superStars().isEmpty());
+    }
+
+    private static List<SuperSonicStarsObjectInstance> superStars() {
+        return GameServices.level().getObjectManager().getActiveObjects().stream()
+                .filter(SuperSonicStarsObjectInstance.class::isInstance)
+                .map(SuperSonicStarsObjectInstance.class::cast).toList();
+    }
+
     /**
      * Casino Night's entrance ($2918) lies inside its own arena ($2860-$28E0),
      * so the arrival's stitched ground covers the arena's left side. Once
@@ -927,11 +1001,11 @@ class TestBossRushEncounters extends BossRushSceneFixture {
     }
 
     private void saveRulesCapture(String name, RgbaImage frame) throws Exception {
-        ScreenshotCapture.savePNG(frame, rulesCaptureDirectory.resolve(name + ".png"));
+        ScreenshotCapture.saveFramePNG(frame, rulesCaptureDirectory.resolve(name + ".png"));
     }
 
     private void saveIntegrationCapture(String name, RgbaImage frame) throws Exception {
-        ScreenshotCapture.savePNG(frame, integrationCaptureDirectory.resolve(name + ".png"));
+        ScreenshotCapture.saveFramePNG(frame, integrationCaptureDirectory.resolve(name + ".png"));
     }
 
     private void saveOverlayCapture(String name) throws Exception {

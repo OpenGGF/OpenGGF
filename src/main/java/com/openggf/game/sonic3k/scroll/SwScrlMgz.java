@@ -162,7 +162,8 @@ public class SwScrlMgz extends AbstractZoneScrollHandler
             // loc_23D220 clears Camera_X_pos_BG_copy in both normal state 0
             // and after-move state $C. The foreground/boss cursor still feeds
             // HScroll_table separately through getMgz2ParallaxCameraX().
-            lastBgCameraX = 0;
+            // A fixed window stays at column zero even when presentation adds a left margin.
+            lastBgCameraX = Integer.MIN_VALUE;
             composer.setVscrollFactorBG((short) bgY);
             composeMgz2Table((bossBgScrollOffset == Integer.MIN_VALUE ? cameraX : bossBgScrollOffset), cloud,
                     mgz2HScrollTable, mgz2ScatterSource);
@@ -325,7 +326,7 @@ public class SwScrlMgz extends AbstractZoneScrollHandler
                     bgX = state.risingTerrainX(view.cameraX());
                     bgY = state.risingTerrainY(view.cameraY());
                 } else {
-                    bgX = 0;
+                    bgX = Integer.MIN_VALUE;
                     bgY =
                             scratch.computeMgz2BgY(
                                     rise == BG_RISE_AFTER_MOVE_STATE

@@ -26,6 +26,7 @@ import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.SidekickCpuController;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
@@ -52,6 +53,8 @@ public class S3kSignpostInstance extends AbstractObjectInstance
             if (player.getCpuController() != null) player.getCpuController().setController2SignedLocked(false);
         }
         visualControlOwners.clear();
+        extraPoseOwners.clear();
+        pendingExtraPoses.clear();
     }
 
     private static final Logger LOG = Logger.getLogger(S3kSignpostInstance.class.getName());
@@ -156,6 +159,8 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     private boolean resultsWaitedForPlayerLanding;
     private boolean mainEndingPosePending;
     private boolean sidekickEndingPoseApplied;
+    private final PlayerControlOwners pendingExtraPoses = new PlayerControlOwners();
+    private final PlayerControlOwners extraPoseOwners = new PlayerControlOwners();
     private boolean sidekickEndingPoseCheckArmed;
     private boolean preservesPostObjectResultDispatchBoundary;
     private boolean preservesGroundedResultsDispatchBoundary;
@@ -583,11 +588,8 @@ public class S3kSignpostInstance extends AbstractObjectInstance
             // Ctrl_2_locked=$FF. Tails_Control therefore skips Tails_CPU_Control
             // beginning with the next player slot while retaining the last
             // Ctrl_2_logical word for ordinary movement.
-            for (PlayableEntity candidate : playerQuery(player)
-                    .playersFor(ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)) {
-                if (candidate instanceof AbstractPlayableSprite sprite && sprite != player) {
-                    applySidekickInputLock(visualControlOwners.acquire(sprite));
-                }
+            if (playerQuery(player).nativeP2OrNull() instanceof AbstractPlayableSprite nativeP2) {
+                applySidekickInputLock(visualControlOwners.acquire(nativeP2));
             }
             state = State.RESULTS;
             LOG.fine("S3K Signpost LANDED -> RESULTS");
@@ -640,17 +642,17 @@ public class S3kSignpostInstance extends AbstractObjectInstance
             mainEndingPosePending = true;
         }
 
-        // ROM Obj_EndSignLanded writes only Ctrl_2_locked before this routine;
-        // Obj_EndSignResults calls Set_PlayerEndingPose with a1=Player_1 only
-        // (sonic3k.asm:176289-176309,176320-176329). Tails keeps executing his
-        // CPU movement until Obj_LevelResults' later Check_TailsEndPose path.
-        for (PlayableEntity candidate : playerQuery(player)
-                .playersFor(ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)) {
-            if (candidate instanceof AbstractPlayableSprite sprite) {
-                if (sprite == player) {
-                    continue;
+        // Ctrl_2_locked belongs to native P2. An extra follower may still be
+        // airborne or respawning. Let its CPU run until it can take its own
+        // ending pose instead of latching its last direction through the tally.
+        var sidekicks = playerQuery(player).sidekicks();
+        for (int i = 0; i < sidekicks.size(); i++) {
+            if (sidekicks.get(i) instanceof AbstractPlayableSprite sprite) {
+                if (i == 0) {
+                    applySidekickInputLock(visualControlOwners.acquire(sprite));
+                } else {
+                    pendingExtraPoses.add(sprite);
                 }
-                applySidekickInputLock(visualControlOwners.acquire(sprite));
             }
         }
 
@@ -680,7 +682,7 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         LOG.fine("S3K Signpost RESULTS -> AFTER (results instance spawned)");
         state = State.AFTER;
         if (preservesPostObjectResultDispatchBoundary && sidekickPoseWasAlreadyArmed) {
-            applyNativeSidekickEndingPose(player);
+            applySidekickEndingPoses(player);
         }
     }
 
@@ -782,19 +784,21 @@ public class S3kSignpostInstance extends AbstractObjectInstance
             // Delete_Current_Sprite for the next dispatch. Obj_EndSign still
             // returns through its own DPLC and Draw_Sprite tail this pass
             // (sonic3k.asm:176197-176204,176357-176375,179227-179230,36148-36164).
+            releaseExtraPoses();
             state = State.DELETE;
             return;
         }
         // Check_TailsEndPose tests _unkFAA8 only after the range checks
         // (sonic3k.asm:182015-182035). A cleared latch cannot reacquire P2.
         if (!isResultsScreenActive()) {
+            releaseExtraPoses();
             return;
         }
         if (mainEndingPosePending) {
             mainEndingPosePending = false;
             applyMainPlayerEndingPose(visualControlOwners.acquire(player));
         }
-        applyNativeSidekickEndingPose(player);
+        applySidekickEndingPoses(player);
     }
 
     /**
@@ -809,10 +813,24 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     void completeNativeResultsControlRestore() {
         mainEndingPosePending = false;
         sidekickEndingPoseApplied = true;
+        releaseExtraPoses();
     }
 
-    private void applyNativeSidekickEndingPose(AbstractPlayableSprite player) {
-        if (sidekickEndingPoseApplied) {
+    private void releaseExtraPoses() {
+        pendingExtraPoses.clear();
+        // Collision can change the animation during the tally. Restore the
+        // players this sign actually posed, regardless of the current frame.
+        for (var extra : extraPoseOwners.players()) {
+            if (extra.isObjectControlled()) {
+                S3kBossDefeatSignpostFlow.restoreNativePlayerControl(extra);
+            }
+            visualControlOwners.remove(extra);
+        }
+        extraPoseOwners.clear();
+    }
+
+    private void applySidekickEndingPoses(AbstractPlayableSprite player) {
+        if (sidekickEndingPoseApplied && pendingExtraPoses.isEmpty()) {
             return;
         }
         if (!sidekickEndingPoseCheckArmed) {
@@ -823,8 +841,19 @@ public class S3kSignpostInstance extends AbstractObjectInstance
             sidekickEndingPoseCheckArmed = true;
             return;
         }
-        PlayableEntity candidate = playerQuery(player).nativeP2OrNull();
-        if (candidate instanceof AbstractPlayableSprite sidekick
+        // Extend Check_TailsEndPose independently. P2 landing must neither
+        // delay another follower nor consume its chance to pose later.
+        for (var extra : pendingExtraPoses.players()) {
+            if (!extra.getDead() && !extra.getAir() && !extra.isObjectControlled()
+                    && extra.getCpuController() != null
+                    && extra.getCpuController().getState() == SidekickCpuController.State.NORMAL) {
+                extraPoseOwners.add(extra);
+                applyMainPlayerEndingPose(visualControlOwners.acquire(extra));
+                pendingExtraPoses.remove(extra);
+            }
+        }
+        if (!sidekickEndingPoseApplied
+                && playerQuery(player).nativeP2OrNull() instanceof AbstractPlayableSprite sidekick
                 && !sidekick.getDead()
                 && !sidekick.getAir()) {
             sidekickEndingPoseApplied = true;

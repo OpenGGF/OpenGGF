@@ -1,7 +1,7 @@
 # OpenGGF features
 
 This page lists what OpenGGF can do, with a link to the guide for each feature. It
-covers OpenGGF 0.8.20261227. Items
+covers OpenGGF 0.8.20261229.1. Items
 marked "New in 0.7" aren't in the 0.6 release. Items marked "Experimental" work, but
 have limits listed in their guides and may change.
 
@@ -207,18 +207,16 @@ art and music from the player's ROM, so you can share it without sharing Sega's 
 - **What mods can do.** Mods can replace music, reskin objects, add objects,
   characters, zones and whole campaigns, edit stock levels, or replace the whole
   screen with a different game that still uses the ROM's art and music.
-- **[Discover](../modding/installing-mods.md#mods-bundled-with-openggf).** Browse
-  bundled examples offline. A **SOURCE** badge shows where to find the example
-  in the Creator Kit. Choose [**Online mods**](../modding/installing-mods.md#discover-a-data-pack)
-  to browse signed data packs. Downloads start switched off.
+- **[Discover](playing/getting-started.md#get-mods).** Get our mods inside the game, on
+  desktop and Android. Downloads start switched off. A **SOURCE** badge shows where
+  to find an example in the Creator Kit.
 - **[Settings → Mods](../modding/settings.md).** An enabled mod can provide
   preferences and controller bindings in the hub.
 - **The [`ggfmod` tool](../modding/ggfmod.md).** Preview, convert, check and package mods.
-- **Builds.** Desktop builds load code mods. On Android, choose the
-  [build with examples](../../android/README.md#signed-release-with-the-built-in-mods)
-  and enable them in **Mods**. Two examples need the
-  desktop player. Android has no way to add the Doom WAD for **Will It Run?**
-  or launch the second program that **Stageplay Demo** needs.
+- **Builds.** Every download includes Time Attack, Boss Rush and MICA and TALON. On
+  Android they start switched off. Two examples need the desktop player: Android has no
+  way to add the Doom WAD for **Will It Run?** or launch the second program that
+  **Stageplay Demo** needs.
 
 Start with the [mod creator handbook](../modding/index.md) or
 [installing mods](../modding/installing-mods.md).
@@ -269,8 +267,8 @@ The supported Sonic 2 and Sonic 3 cartridges select their own lock-on games.
 
 ## Time Attack and multiplayer
 
-New in 0.7. Experimental. Time Attack is a bundled example. Open it from
-**Extras > Time Attack**.
+New in 0.7. Experimental. Time Attack is a bundled example with its
+own card on the games shelf. You can also open it from **Extras > Time Attack**.
 
 - **Solo runs.** Time your runs, retry instantly and race ghosts of your best times.
 - **Racing.** Host or join races on your local network, or browse public and private
@@ -307,11 +305,10 @@ Time Attack comes with every desktop build, including the native packages. See
 
 ## Platforms and builds
 
-- **[Android](../../android/README.md).** New in 0.8. The experimental app
+- **[Android](playing/getting-started.md#android).** New in 0.8. The experimental app
   needs Android 10 or later and OpenGL ES 3.0. It supports touch controls
-  and imports copies of your games. Only the Android builds with examples
-  include Time Attack. Enable this example for solo races. LAN and online
-  racing need a desktop build.
+  and imports copies of your games. Switch on Time Attack in **Mods** for solo
+  races. LAN and online racing need a desktop build.
 - **Operating systems.** OpenGGF needs OpenGL 3.3 core or later on
   Windows and Linux, and 4.1 core on macOS.
 - **Native packages.** Windows x64 and Linux x64 packages run without

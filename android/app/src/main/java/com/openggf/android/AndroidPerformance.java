@@ -5,12 +5,14 @@ import android.opengl.GLES30;
 import android.os.Build;
 import android.os.Debug;
 import android.os.PowerManager;
-import com.openggf.platform.FrameDiagnostics;
+import android.os.Process;
+import android.os.SystemClock;
 import com.openggf.platform.PerformanceReport;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.function.LongSupplier;
 
 /** Read on the EGL owner except for current-thread CPU time. No device identifiers. */
@@ -21,7 +23,9 @@ final class AndroidPerformance implements PerformanceReport.Device {
     private final Runnable saved;
     private long gcTime, gcCount, heapStart;
     private int thermalStart;
+    private long processAge;
     private String hardware;
+    private final StringBuilder samples = new StringBuilder();
 
     AndroidPerformance(Application app, AndroidSession session, LongSupplier underruns, Runnable saved) {
         this.saved = saved;
@@ -35,6 +39,7 @@ final class AndroidPerformance implements PerformanceReport.Device {
     @Override public String device() { return hardware; }
 
     @Override public void start() {
+        processAge = SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime();
         var screen = session.current();
         hardware = "OpenGGF " + field(BuildConfig.VERSION_NAME) + " build " + BuildConfig.VERSION_CODE
                 + " on " + field(Build.MANUFACTURER) + " " + field(Build.MODEL)
@@ -67,13 +72,24 @@ final class AndroidPerformance implements PerformanceReport.Device {
         return success;
     }
 
+    @Override public void sampleCore() {
+        if (samples.length() > 0) samples.append(' ');
+        samples.append(CoreSample.read(Paths.get("/proc/thread-self/stat"), Paths.get("/sys/devices/system/cpu")));
+    }
+
     @Override public String finish() {
+        String header = ProfileInstall.codeHeader(new java.io.File(app.getApplicationInfo().sourceDir));
         return "GPU timer unavailable"
+                + "\nGL version " + field(GLES30.glGetString(GLES30.GL_VERSION))
+                + "\nProcess age at start (ms) " + processAge + ", " + (Process.is64Bit() ? 64 : 32) + "-bit"
+                + ", compiler filter " + field(ProfileInstall.setting(header, "compiler-filter"))
+                + ", reason " + field(ProfileInstall.setting(header, "compilation-reason"))
                 + "\nBlocking GC runs " + delta(gcCount, blocking("count"))
                 + ", total blocking GC time (ms) " + delta(gcTime, blocking("time"))
                 + "\nJava heap used (bytes) " + heapStart + " to " + heap() + ", max " + Runtime.getRuntime().maxMemory()
                 + "\nThermal status (0 normal to 6 shutdown) " + thermalStart + " to " + thermal()
-                + "\nCPU frequency limits (kHz) " + clocks();
+                + "\nCPU frequency limits (kHz) " + clocks()
+                + "\nEngine core/kHz about once per second (* driver estimate, ? unavailable) " + samples;
     }
 
     private static String delta(long start, long end) {

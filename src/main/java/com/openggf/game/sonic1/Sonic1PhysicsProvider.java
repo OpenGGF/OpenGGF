@@ -6,14 +6,15 @@ import com.openggf.game.PhysicsProvider;
 
 /**
  * Physics provider for Sonic 1.
- * All characters use the same profile (only Sonic is playable).
- * Spindash is absent.
+ * Borrowed Tails keeps his shorter standing height with the same movement speeds.
  */
 public class Sonic1PhysicsProvider implements PhysicsProvider {
 
     @Override
     public PhysicsProfile getProfile(String characterType) {
-        // Sonic 1 only has Sonic; values are identical to S2 Sonic.
+        if ("tails".equalsIgnoreCase(characterType)) {
+            return PhysicsProfile.SONIC_2_TAILS;
+        }
         return PhysicsProfile.SONIC_2_SONIC;
     }
 

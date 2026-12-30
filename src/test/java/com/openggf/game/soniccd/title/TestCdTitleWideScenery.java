@@ -2,8 +2,7 @@ package com.openggf.game.soniccd.title;
 
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
-import com.openggf.game.soniccd.CdDiscDataSource;
-import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.program.CdProgramData;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
 import com.openggf.graphics.GraphicsManager;
@@ -14,6 +13,7 @@ import com.openggf.level.PatternDesc;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -31,6 +31,9 @@ import static org.mockito.Mockito.when;
 /** The title's scenery beside its 256-pixel picture: from the disc, GL-free, through a recording {@link GraphicsManager}. */
 @Isolated
 class TestCdTitleWideScenery {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private static final int BASE = PatternAtlasRange.RESULTS_SCREENS.base();
 
     private final RecordingGraphics graphics = new RecordingGraphics();
@@ -39,7 +42,7 @@ class TestCdTitleWideScenery {
 
     @BeforeEach
     void open() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue())) { assets = new CdTitleAssets(new CdProgramData(disc)); }
+        assets = new CdTitleAssets(new CdProgramData(DISC.borrow()));
         previous = EngineServices.current();
         EngineContext engine = mock(EngineContext.class);
         when(engine.graphics()).thenReturn(graphics);

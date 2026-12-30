@@ -15,6 +15,7 @@ public final class EndingKnucklesFlightChildObjectInstance extends AbstractObjec
     private int parentSlot, role, subtype, dx, dy, x, y, frame, noseCursor, nativeVInt, nativeMode;
     private int renderFlags, priority, artTile, status, flags38, xFraction, yFraction, animationFrame;
     private boolean initialized, draw, deletePending, powered;
+    private int landingTick;
 
     EndingKnucklesFlightChildObjectInstance(EndingFlightChildHost parent, int role, int subtype, int dx, int dy) {
         this(new ObjectSpawn((parent.getX()+dx)&0xFFFF, (parent.getY()+dy)&0xFFFF, 0, role, 0, false, 0));
@@ -113,6 +114,14 @@ public final class EndingKnucklesFlightChildObjectInstance extends AbstractObjec
             }
             default -> throw new IllegalStateException("Ending flight child "+role);
         }
+        // The first rescue plane starts at $40 and moves two pixels per tick.
+        // Start the approach once the empty seat is visible. The later reunion
+        // plane already has a pilot, even if it crosses the same X coordinate.
+        if (role == PILOT && parent instanceof EndingRescueDirectorObjectInstance.Actor plane
+                && plane.rescuePlane() && x >= 0xA0 && landingTick < HeroesRescue.LANDING_TICKS) {
+            var cast = rescue();
+            if (cast != null && cast.tailsLands()) landingTick++;
+        }
         if(role==TORNADO){noseCursor=(noseCursor+1)%6;animationFrame=6+(nativeVInt&1);}
         // Go_Delete_Sprite installs Delete_Current_Sprite for the following dispatch.
         if(draw&&(role==TORNADO||role==PILOT||role==MASTER)&&(state.status()&0x80)!=0) {
@@ -175,10 +184,21 @@ public final class EndingKnucklesFlightChildObjectInstance extends AbstractObjec
             draw(map,animationFrame,x+sign*(byte)romByte(0x60070),y+(byte)romByte(0x60071));
         }
     }
+    private HeroesRescue rescue() {
+        return services().zoneRuntimeState() instanceof com.openggf.game.sonic3k.runtime.EndingZoneRuntimeState zone
+                ? zone.rescue() : null;
+    }
+
     private void draw(int map,int mapping,int drawX,int drawY) {
         if((renderFlags&4)==0){drawX=EndingScreenProjection.worldX(services().camera(),drawX);
             drawY=EndingScreenProjection.worldY(services().camera(),drawY);}
         drawX+=EndingWideStage.groupShift(services(),this);
+        var cast = role == PILOT ? rescue() : null;
+        if (cast != null) {
+            boolean approach = parent() instanceof EndingRescueDirectorObjectInstance.Actor plane && plane.rescuePlane();
+            if (cast.drawPilot(services(), approach ? landingTick : HeroesRescue.LANDING_TICKS,
+                    drawX, drawY, flightFlipX(), isHighPriority(), getPriorityBucket())) return;
+        }
         EndingSpriteRenderSupport.draw(services(),"ending-flight-child-"+role,map,artTile&0x7FF,
                 (artTile>>>13)&3,mapping,drawX,drawY,(renderFlags&1)!=0,(renderFlags&2)!=0,
                 isHighPriority(),getPriorityBucket());

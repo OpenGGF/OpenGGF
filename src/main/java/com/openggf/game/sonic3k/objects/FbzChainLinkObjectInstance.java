@@ -10,6 +10,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import java.util.List;
 
@@ -80,7 +81,7 @@ public final class FbzChainLinkObjectInstance extends AbstractObjectInstance imp
         // Ctrl_2_logical, not a fresh edge synthesized from held input.
         if(p.isLogicalJumpPressActive()){
             boolean directional=p.isUpPressed()||p.isDownPressed()||p.isLeftPressed()||p.isRightPressed();participants.flag(i,0,false);participants.set(i,1,directional?DIRECTIONAL_JUMP_COOLDOWN:JUMP_COOLDOWN);p.setOnObject(false);p.setAir(true);
-            if(p.isLeftPressed())p.setXSpeed((short)-RELEASE_X_VELOCITY);if(p.isRightPressed())p.setXSpeed((short)RELEASE_X_VELOCITY);p.setYSpeed((short)RELEASE_Y_VELOCITY);p.setJumping(true);int centreX=p.getCentreX(),centreY=p.getCentreY();p.applyRollingRadii(false);p.setRolling(true);NativePositionOps.writeXPosPreserveSubpixel(p,centreX);NativePositionOps.writeYPosPreserveSubpixel(p,centreY);p.setAnimationId(2);p.setRollingJump(false);p.setFlipAngle(0);if(horizontalMode)p.setMappingFrame(0x96);p.setObjectMappingFrameControl(false);p.setLatchedSolidObject(0,null);p.setInteractSlotIndex(0);ObjectControlState.none().applyTo(p);return;
+            if(p.isLeftPressed())p.setXSpeed((short)-RELEASE_X_VELOCITY);if(p.isRightPressed())p.setXSpeed((short)RELEASE_X_VELOCITY);p.setYSpeed((short)RELEASE_Y_VELOCITY);p.setJumping(true);int centreX=p.getCentreX(),centreY=p.getCentreY();p.applyRollingRadii(false);p.setRolling(true);NativePositionOps.writeXPosPreserveSubpixel(p,centreX);NativePositionOps.writeYPosPreserveSubpixel(p,centreY);p.setAnimationId(2);p.setRollingJump(false);p.setFlipAngle(0);if(horizontalMode)p.setMappingFrame(PlayableSpriteInternalAccess.hostPoseFrame(p,0x96));p.setObjectMappingFrameControl(false);p.setLatchedSolidObject(0,null);p.setInteractSlotIndex(0);ObjectControlState.none().applyTo(p);return;
         }
         if(horizontalMode){updateHorizontal(p,i);}
         else {if(p.isLeftPressed())p.setDirection(com.openggf.physics.Direction.LEFT);if(p.isRightPressed())p.setDirection(com.openggf.physics.Direction.RIGHT);NativePositionOps.writeYPosPreserveSubpixel(p,spawn.y()+currentLength+0x9C);}

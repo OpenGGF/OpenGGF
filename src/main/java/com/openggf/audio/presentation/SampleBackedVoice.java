@@ -3,6 +3,7 @@ package com.openggf.audio.presentation;
 import com.openggf.audio.rewind.AudioSourceDescriptor;
 
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 /**
  * A deterministic, decoded PCM presentation voice with a Q32.32 source cursor.
@@ -22,6 +23,11 @@ public final class SampleBackedVoice implements PcmPresentationVoice {
     private final long endPositionQ32;
     private long sourcePositionQ32;
     private boolean stopped;
+    private BooleanSupplier paused;
+
+    String effectSlot() { return pcm.effectSlot(); }
+    boolean looping() { return looping; }
+    void followPause(BooleanSupplier paused) { this.paused = paused; }
 
     public SampleBackedVoice(long voiceId, int priority, DecodedPcm pcm, int outputSampleRate,
                              double pitch, int gainQ16, boolean looping) {
@@ -134,12 +140,13 @@ public final class SampleBackedVoice implements PcmPresentationVoice {
         if (stereoFrames < 0 || accumulation.length < (long) stereoFrames * 2) {
             throw new IllegalArgumentException("accumulation cannot hold requested stereo frames");
         }
+        if (paused != null && paused.getAsBoolean()) return;
         for (int frame = 0; frame < stereoFrames && !isComplete(); frame++) {
             int sourceFrame = (int) (sourcePositionQ32 >>> 32);
             long fraction = sourcePositionQ32 & 0xFFFF_FFFFL;
             int nextFrame = sourceFrame + 1;
             if (nextFrame >= pcm.sourceFrames()) {
-                nextFrame = looping ? 0 : sourceFrame;
+                nextFrame = looping ? pcm.loopStart() : sourceFrame;
             }
             int left = interpolate(sourceFrame, nextFrame, 0, fraction);
             int right = pcm.channels() == 1 ? left : interpolate(sourceFrame, nextFrame, 1, fraction);
@@ -177,9 +184,13 @@ public final class SampleBackedVoice implements PcmPresentationVoice {
             if (endPositionQ32 == 0) {
                 return;
             }
-            long advance = sourceStepQ32 % endPositionQ32;
             long remaining = endPositionQ32 - sourcePositionQ32;
-            sourcePositionQ32 = advance >= remaining ? advance - remaining : sourcePositionQ32 + advance;
+            if (sourceStepQ32 >= remaining) {
+                long start = (long) pcm.loopStart() << 32;
+                sourcePositionQ32 = start + (sourceStepQ32 - remaining) % (endPositionQ32 - start);
+            } else {
+                sourcePositionQ32 += sourceStepQ32;
+            }
             return;
         }
         long remaining = endPositionQ32 - sourcePositionQ32;
@@ -209,7 +220,8 @@ public final class SampleBackedVoice implements PcmPresentationVoice {
         if (sourcePosition < 0 || sourcePosition > endPositionQ32) {
             throw new IllegalArgumentException("sourcePositionQ32 is outside the sample");
         }
-        return loopingSnapshot && endPositionQ32 > 0 && sourcePosition == endPositionQ32 ? 0L : sourcePosition;
+        return loopingSnapshot && endPositionQ32 > 0 && sourcePosition == endPositionQ32
+                ? (long) pcm.loopStart() << 32 : sourcePosition;
     }
 
     private static int toGainQ16(float gain) {

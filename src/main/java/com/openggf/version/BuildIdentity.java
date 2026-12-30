@@ -11,6 +11,14 @@ public record BuildIdentity(String baseVersion, String commit, boolean dirty) {
         return normalized(baseVersion) + "-" + suffix + (dirty ? "-dirty" : "");
     }
 
+    /** Ends the version of a build made to rehearse the mod marketplace. No released build carries it. */
+    public static final String MARKET_TEST = "-market-test";
+
+    /** Whether this build may read another marketplace's address and keys. Its version text says so. */
+    public boolean marketTest() {
+        return normalized(baseVersion).endsWith(MARKET_TEST);
+    }
+
     /** Whether a build script recorded one commit with nothing changed on top of it. */
     public boolean hasExactCommit() {
         return !isBlank(commit) && !dirty;

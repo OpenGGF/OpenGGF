@@ -31,6 +31,7 @@ import com.openggf.camera.Camera;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.MotionPacket;
 import com.openggf.graphics.SpriteMotionInternalAccess;
+import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.SpritePriorityLayerHook;
 import com.openggf.level.LevelControllerPoll;
@@ -120,6 +121,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 	private final List<Sprite> nonPlayableSprites = new ArrayList<>();
 	private boolean bucketsDirty = true;
 	private boolean lastSidekickSuppressed = false;
+	/** Checked once per render host; the collecting bucket pass is its only user. */
+	private SpriteSatInternalAccess.Engine satAccess;
 	// Render-input snapshot from the last bucket rebuild, used by
 	// refreshRenderBucketsIfChanged() to detect priority/membership changes
 	// without rebuilding every frame.
@@ -860,16 +863,18 @@ public class SpriteManager implements PlayableSstDispatcher {
 		engineLevelDebugSelected = engineDebug;
 		boolean debugModePressed = engineDebug && debugShortcutsEnabled
 				&& (allowLiveDebugInput || recordedDebugInput) && handler.isKeyPressed(debugModeKey);
-		boolean superSonicDebugPressed = debugShortcutsEnabled && allowLiveDebugInput
-				&& (isChordPressed(handler, superSonicDebugKey)
-				|| isChordPressed(handler, hyperFormDebugKey));
+		boolean superSonicDebugPressed = superShortcutPressed(handler);
 		boolean giveEmeraldsPressed = debugShortcutsEnabled && allowLiveDebugInput
 				&& isChordPressed(handler, giveEmeraldsKey);
 		boolean giveSuperEmeraldsPressed = debugShortcutsEnabled && allowLiveDebugInput
 				&& isChordPressed(handler, giveSuperEmeraldsKey);
 
-		// Give all chaos emeralds (debug)
-		if (giveEmeraldsPressed) {
+		// Give all chaos emeralds, or the host's own collectibles (debug)
+		var hostedForm = giveEmeraldsPressed
+				? GameServices.module().getGameService(com.openggf.game.internal.HostedSuperForm.class) : null;
+		if (hostedForm != null) {
+			hostedForm.giveAllCollectibles();
+		} else if (giveEmeraldsPressed) {
 			var gsm = currentGameStateManager();
 			if (!gsm.hasAllEmeralds()) {
 				for (int i = 0; i < gsm.getChaosEmeraldCount(); i++) {
@@ -900,6 +905,11 @@ public class SpriteManager implements PlayableSstDispatcher {
 				debugModePressed,
 				superSonicDebugPressed), placementProvider,
 				suppressInput ? PlayerInputState.neutral() : p1, engineDebug);
+	}
+
+	boolean superShortcutPressed(InputHandler handler) {
+		return !liveDebugInputSuppressed && configService.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED)
+				&& (isChordPressed(handler, superSonicDebugKey) || isChordPressed(handler, hyperFormDebugKey));
 	}
 
 	private static boolean isChordPressed(InputHandler handler, KeyChord chord) {
@@ -1078,16 +1088,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 					if (context.debugModePressed()) {
 						playable.toggleDebugMode();
 					}
-					// Super Sonic debug toggle (only for player 1, not CPU sidekicks)
-					if (context.superSonicDebugPressed() && !playable.isCpuControlled()) {
-						var superCtrl = playable.getSuperStateController();
-						if (superCtrl != null) {
-							if (superCtrl.isSuper()) {
-								superCtrl.debugDeactivate();
-							} else {
-								superCtrl.debugActivate();
-							}
-						}
+					if (context.superSonicDebugPressed()) {
+						com.openggf.sprites.playable.SuperStateInternalAccess.toggleDebugForm(playable);
 					}
 
                     boolean primaryDrowning = com.openggf.sprites.playable.PlayableSpriteInternalAccess
@@ -1099,6 +1101,14 @@ public class SpriteManager implements PlayableSstDispatcher {
 						continue;
 					}
 
+                    if (playable.isCpuControlled() && GameServices.hasRuntime()
+                            && GameServices.zoneRuntimeState() instanceof com.openggf.game.internal.ScriptedTeamFlight flight
+                            && flight.teamInFlight()) {
+                        playable.getAnimationManager().update(cadence);
+                        playable.tickStatus();
+                        playable.endOfTick();
+                        continue;
+                    }
                     if (primaryDrowning) {
                         tickPlayablePhysics(playable, false, false, false, false, false, false,
                                 false, false, levelManager, cadence);
@@ -2074,11 +2084,21 @@ public class SpriteManager implements PlayableSstDispatcher {
 					gfx.setCurrentSpriteHighPriority(high);
 					gfx.beginPatternBatch();
 				}
-				if (SpriteMotionInternalAccess.collecting(gfx)
-                        && sprite.getClass().getClassLoader() == SpriteManager.class.getClassLoader()) {
-                    SpriteMotionInternalAccess.withOwner(gfx,
-                            LevelMotionOwners.playerOwner(this, sprite), () -> drawSprite(sprite));
-                } else drawSprite(sprite);
+				int submitted = -1;
+				if (collectingSat) {
+					submitted = satAccess(gfx).beginObject();
+					satAccess.extraPartner(isBeyondNativeRoster(sprite));
+				}
+				try {
+					if (SpriteMotionInternalAccess.collecting(gfx)
+							&& sprite.getClass().getClassLoader() == SpriteManager.class.getClassLoader()) {
+						SpriteMotionInternalAccess.withOwner(gfx,
+								LevelMotionOwners.playerOwner(this, sprite), () -> drawSprite(sprite));
+					} else drawSprite(sprite);
+				} finally {
+					if (collectingSat) satAccess.extraPartner(false);
+				}
+				if (collectingSat) satAccess.endObject(submitted);
 				// SAT order is front to back (earlier entries win), so the same layering puts the
 				// hook's entries straight after that layer's last player sprite.
 				if (collectingSat && hook != null && !(high ? highHookDrawn : lowHookDrawn)
@@ -2107,6 +2127,23 @@ public class SpriteManager implements PlayableSstDispatcher {
 		} finally {
 			if (wrapEnabled) disableVerticalWrap();
 		}
+	}
+
+	private SpriteSatInternalAccess.Engine satAccess(GraphicsManager gfx) {
+		if (satAccess == null || !satAccess.boundTo(gfx)) satAccess = SpriteSatInternalAccess.engine(gfx);
+		return satAccess;
+	}
+
+	/**
+	 * Whether this partner has no counterpart in the original game's object slots: any partner
+	 * where the game had no sidekick, otherwise every partner after the first.
+	 */
+	private boolean isBeyondNativeRoster(AbstractPlayableSprite sprite) {
+		int follower = sidekicks.indexOf(sprite);
+		if (follower < 0) return false;
+		LevelManager level = getLevelManager();
+		var module = level == null ? null : level.getGameModule();
+		return follower > 0 || module != null && !module.supportsSidekick();
 	}
 
     private void drawUnanchoredPriorityLayer(SpritePriorityLayerHook hook, int bucket, boolean high,

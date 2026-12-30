@@ -17,7 +17,6 @@ import com.openggf.level.Pattern;
 import com.openggf.level.SolidTile;
 import org.junit.jupiter.api.Test;
 
-import java.util.BitSet;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

@@ -3,6 +3,7 @@ package com.openggf.platform.android;
 import com.openggf.platform.EngineThreads;
 import com.openggf.platform.HexBytes;
 
+import java.util.Arrays;
 import java.util.Objects;
 
 /** JDK calls in the example projects, backed by the same portable operations as the engine. */
@@ -17,6 +18,10 @@ public final class AndroidModCompat {
         public Hex withUpperCase() { return new Hex(true); }
         public String formatHex(byte[] bytes) {
             return upper ? HexBytes.formatUpper(bytes) : HexBytes.format(bytes);
+        }
+        public String formatHex(byte[] bytes, int from, int to) {
+            Objects.checkFromToIndex(from, to, bytes.length);
+            return formatHex(Arrays.copyOfRange(bytes, from, to));
         }
         public byte[] parseHex(CharSequence text) { return HexBytes.parse(text); }
     }

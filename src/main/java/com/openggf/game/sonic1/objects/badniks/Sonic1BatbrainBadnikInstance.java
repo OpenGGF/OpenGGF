@@ -1,7 +1,6 @@
 package com.openggf.game.sonic1.objects.badniks;
 
 import com.openggf.level.objects.ObjectVisualFacing;
-import com.openggf.audio.AudioManager;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.PlayableEntity;
@@ -95,8 +94,6 @@ public class Sonic1BatbrainBadnikInstance extends AbstractBadnikInstance impleme
     private static final int ANIM_FLY = 2;
 
     // Animation speeds from _anim/Basaran.asm: still=$F, fall=$F, fly=3
-    private static final int ANIM_SPEED_STILL = 0x0F + 1;  // 16 ticks per frame
-    private static final int ANIM_SPEED_FALL = 0x0F + 1;   // 16 ticks per frame
     private static final int ANIM_SPEED_FLY = 3 + 1;       // 4 ticks per frame
 
     // Fly animation frame sequence from Ani_Bas .fly: 1, 2, 3, 2

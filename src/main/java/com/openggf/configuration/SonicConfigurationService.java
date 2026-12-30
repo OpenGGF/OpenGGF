@@ -639,12 +639,22 @@ public class SonicConfigurationService {
 
 	/** Publish a validated settings patch before making it visible to readers. */
 	void applySettings(Map<SonicConfiguration, Object> changes) throws IOException {
+		applySettings(changes, Map.of());
+	}
+
+	Object hubPreference(HubPreference preference) {
+		return config.get(preference.storageKey());
+	}
+
+	void applySettings(Map<SonicConfiguration, Object> changes, Map<HubPreference, String> preferences)
+			throws IOException {
 		if (configReadFailed) {
 			throw new IOException(
 					"Cannot persist settings after startup configuration read failure; original file left in place");
 		}
 		Map<String, Object> candidate = new HashMap<>(config);
 		changes.forEach((key, value) -> candidate.put(key.name(), value));
+		preferences.forEach((key, value) -> candidate.put(key.storageKey(), value));
         // The scope selector replaces the old UI switch. Publish its legacy
         // launch/tool gate atomically without showing a duplicate unsaved row.
         if (changes.containsKey(SonicConfiguration.REWIND_BUDGET_SCOPE))
@@ -742,7 +752,7 @@ public class SonicConfigurationService {
 		throw new IOException("Could not reserve a configuration backup beside " + source);
 	}
 
-	private static void writeStringAtomically(Path target, String content) throws IOException {
+	static void writeStringAtomically(Path target, String content) throws IOException {
 		Path absoluteTarget = target.toAbsolutePath();
 		Path parent = absoluteTarget.getParent();
 		if (parent != null) {
@@ -919,6 +929,7 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.DISPLAY_INPUT_VISUALISER, false);
 		putDefault(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS, false);
 		putDefault(SonicConfiguration.DISPLAY_SPRITE_SCANLINE_LIMIT, false);
+		putDefault(SonicConfiguration.DISPLAY_HUB_SCREENSAVER, true);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE, true);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_MODE, "WINDOWED");
 		putDefault(SonicConfiguration.DISPLAY_SCALING, "INTEGER");

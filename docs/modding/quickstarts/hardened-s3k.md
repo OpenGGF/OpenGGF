@@ -5,8 +5,8 @@ complete example that adds one short fight to Mushroom Hill in Sonic 3 & Knuckle
 change its timing, and then look at how it's put together.
 
 Finish [the object lesson](object.md) first. You need the [creator kit set up](../getting-started.md)
-and your own locked-on Sonic 3 & Knuckles ROM. The example checks for the exact version it was
-designed around and stops with a message if yours is different.
+and your own locked-on Sonic 3 & Knuckles ROM. The example checks for either of the two
+[matching images](../../../examples/hardened-s3k/README.md) and explains what to change if yours differs.
 
 ## 1. Copy the example
 

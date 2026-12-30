@@ -1,6 +1,6 @@
 # OpenGGF 0.9.prerelease — Development changelog
 
-Unreleased. Changes on `next` since [0.8.20261226](CHANGELOG.0.8.md). Fixes made on
+Unreleased. Changes on `next` since [0.8.20261229.1](CHANGELOG.0.8.md). Fixes made on
 `develop` for the next 0.8 update are in [its own changelog](CHANGELOG.0.8.prerelease.md)
 and are part of this branch too. Add entries under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
@@ -77,8 +77,8 @@ and are part of this branch too. Add entries under the matching area heading; se
   - Two desktop players can pair controllers without giving a mod network access.
   - Android 14 and later can import Java mods prepared with the
     [converter](android/README.md#import-a-mod). Android 10 to 13 accept data packs.
-  - The code-mod **Marketplace** has no feed. No build includes one, and the isolated player
-    makes no request for it.
+  - The isolated player has no **Marketplace** feed and makes no request for it.
+    The standard player still offers [signed Marketplace mods](docs/modding/installing-mods.md).
 - Start an OpenGGF project from a Sonic 3 A.I.R. mod you made with
   [`ggfmod import-air`](docs/modding/ggfmod.md#start-from-a-sonic-3-air-mod-you-made).
   It carries over replacement music, redrawn characters and monitors, then lists
@@ -91,5 +91,5 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Maintenance and release preparation
 
-- Brought `next` up to 0.8.20261226 and the fixes on `develop` after it. The entries
+- Brought `next` up to 0.8.20261229.1 and the fixes on `develop` after it. The entries
   previously listed here shipped in 0.8 and are in [its changelog](CHANGELOG.0.8.md).

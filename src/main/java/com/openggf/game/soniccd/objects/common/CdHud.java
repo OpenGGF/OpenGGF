@@ -137,7 +137,10 @@ public final class CdHud extends CdObject implements FixedRuntimeObjectInstance,
         if (sheet == null || provider == null || provider.image() == null) return;
         Pattern[] tiles = sheet.getPatterns();
         int numbers = provider.entry().hudNumbersArt();
-        boolean changed = false;
+        // The clock writes five consecutive two-tile digits. Keep the full
+        // publication for other counter changes and rewind reconstruction.
+        boolean countersChanged = restore || score != lastScore || rings != lastRings || lives != lastLives;
+        boolean clockChanged = restore || time != lastTime;
         if (restore || score != lastScore) {
             // HUD_ResetScore writes six blanks and a 0 (HUD and Points/Main.asm:369-418), then HUD_DrawScore.
             if (restore || lastScore < 0) {
@@ -146,16 +149,14 @@ public final class CdHud extends CdObject implements FixedRuntimeObjectInstance,
             // HUD_DrawScore (Level/_Objects/HUD and Points/Main.asm:516-518) receives the score in tens.
             drawCounter(tiles, numbers, SCORE_DIGITS, score / 10, 6);
             lastScore = score;
-            changed = true;
         }
         if (restore || rings != lastRings) {
             // HUD_ResetRings: blank, blank, 0 (HUD and Points/Main.asm:359-363,417-418); HUD_DrawRings: 3 digits, leading zeros kept blank.
             writeCells(tiles, numbers, RING_DIGITS, new int[] {-1, -1, 0});
             drawCounter(tiles, numbers, RING_DIGITS, rings, 3);
             lastRings = rings;
-            changed = true;
         }
-        if (restore || time != lastTime) {
+        if (clockChanged) {
             long minutes = Math.min(9, time / 3600);
             int seconds = (int) (time / 60 % 60);
             int frames = (int) (time % 60);
@@ -164,16 +165,19 @@ public final class CdHud extends CdObject implements FixedRuntimeObjectInstance,
             drawNumber(tiles, numbers, SECOND_DIGITS, seconds, 2);
             drawNumber(tiles, numbers, CENTISECOND_DIGITS, centiseconds, 2);
             lastTime = time;
-            changed = true;
         }
         if (restore || lives != lastLives) {
             drawNumber(tiles, numbers, LIVES_DIGIT, lives, 1);   // HUD_DrawLives (HUD and Points/Main.asm:639-651)
             lastLives = lives;
-            changed = true;
         }
-        if (changed) {
+        if (countersChanged || clockChanged) {
             PatternSpriteRenderer renderer = art(CdObjectArtProvider.HUD);
-            if (renderer != null) renderer.updatePatternRange(services().graphicsManager(), 0, tiles.length);
+            if (renderer == null) return;
+            if (countersChanged) {
+                renderer.updatePatternRange(services().graphicsManager(), 0, tiles.length);
+            } else {
+                renderer.updatePatternRange(services().graphicsManager(), MINUTE_DIGIT, CENTISECOND_DIGITS + 4 - MINUTE_DIGIT);
+            }
         }
     }
 

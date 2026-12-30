@@ -44,7 +44,6 @@ public class Sonic1SLZBossInstance extends AbstractS1EggmanBossInstance implemen
 
     // Position constants from DynamicLevelEvents.asm / Constants.asm
     private static final int BOSS_SLZ_X = 0x2000;
-    private static final int BOSS_SLZ_Y = 0x210;
     private static final int BOSS_SLZ_END = BOSS_SLZ_X + 0x160; // 0x2160
 
     // Entrance stop: boss_slz_x + $120

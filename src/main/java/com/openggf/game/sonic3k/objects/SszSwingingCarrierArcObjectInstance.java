@@ -157,9 +157,7 @@ public final class SszSwingingCarrierArcObjectInstance extends AbstractObjectIns
 
     public int segmentCount() { return segmentCount; }
 
-    public int segmentXForTest(int index) { return segmentX[index]; }
 
-    public int segmentYForTest(int index) { return segmentY[index]; }
 
     @Override public int getX() { return baseX; }
     @Override public int getY() { return baseY; }

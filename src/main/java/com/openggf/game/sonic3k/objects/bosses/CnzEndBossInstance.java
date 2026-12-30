@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
@@ -253,7 +254,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
                 services().camera(),
                 () -> {
                     services().gameState().setCurrentBossId(Sonic3kObjectIds.CNZ_END_BOSS);
-                    services().playMusic(Sonic3kMusic.BOSS.id);
+                    S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.BOSS.id);
                 });
         if (!cameraReady) {
             return;
@@ -720,9 +721,6 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         capsuleResultsComplete = true;
     }
 
-    public int getPostCapsuleReleaseCountForTest() {
-        return postCapsuleReleaseCountForTest;
-    }
 
     private void spawnEndCannon() {
         cnzArtProvider().queueBadnikExplosionArt();
@@ -804,7 +802,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
      * state machine.
      */
     private void restoreLevelMusic() {
-        services().playMusic(com.openggf.game.sonic3k.audio.S3kLevelMusicRestore.resolve(services(), Sonic3kMusic.CNZ2.id));
+        services().playMusic(S3kLevelMusicRestore.resolve(services(), Sonic3kMusic.CNZ2.id));
     }
 
     private void setStoredMaxX(int value) {
@@ -849,13 +847,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
                         magnetChild.getCentreY() & 0xFFFF));
     }
 
-    public boolean isStartupCompleteForTest() {
-        return startupComplete;
-    }
 
-    public boolean isMagneticFieldActiveForTest() {
-        return magneticFieldActive;
-    }
 
     public int getMappingFrameForTest() {
         return mappingFrame;
@@ -892,13 +884,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         }
     }
 
-    public boolean isBodyVisibleForTest() {
-        return bodyVisibleThisFrame;
-    }
 
-    public boolean isNativeBodyRenderableForTest() {
-        return nativeBodyRenderable();
-    }
 
     private boolean nativeBodyRenderable() {
         return routine.ordinal() > Routine.INIT.ordinal() && !defeatBodyHidden;

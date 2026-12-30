@@ -304,10 +304,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     }
 
     void writeCurrentLevel(Level level) {
-        if (this.level != level && this.level instanceof AbstractLevel previous) {
-            previous.releaseCreationArt();
-            previous.releaseLooks();
-        }
+        LevelCreations.releaseIfReplaced(this.level, level);
         this.level = level;
         worldSession.setCurrentLevel(level);
         // BEGIN HCZ1_DIRECT_FF_TARGET_INSTALL: report the original write, never infer load success.
@@ -1057,7 +1054,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         com.openggf.level.objects.ObjectManagerInternalAccess.retireInitialDispatch(objectManager);
         lostRingSpawnCoordinator.reset();
         touchResponseTable = gameModule.createTouchResponseTable(worldSession.getDataSource());
-        objectManager = new ObjectManager(nativeLoads.prefix ? java.util.List.of() : preparedLoads.approachSpawns(level.getObjects()),
+        objectManager = new ObjectManager(nativeLoads.prefix ? java.util.List.of() : level.getObjects(),
                 gameModule.createObjectRegistry(),
                 gameModule.getPlaneSwitcherObjectId(),
                 gameModule.getPlaneSwitcherConfig(),
@@ -2123,9 +2120,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                     configService.getInt(SonicConfiguration.SCREEN_HEIGHT_PIXELS)));
             return;
         }
-        // Reserve private rows before any pass computes palette texture coordinates.
-        if (level instanceof AbstractLevel base && !base.creations().isEmpty() && graphicsManager.isGlInitialized())
-            base.creationArt().prepare(graphicsManager);
+        LevelCreations.prepareForDraw(level, graphicsManager);
         levelRenderer.drawWithRenderOptions(spriteManager, renderOptions);
     }
 
@@ -2973,18 +2968,23 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     /**
      * Gets the music ID for the current level.
+     * In Angel Island act 2 this is the selected tune, which can be the boss music.
      * Returns -1 if no level is loaded or music ID cannot be determined.
      */
     public int getCurrentLevelMusicId() {
+        var module = activeGameModule();
+        if (game != null && module.getLevelEventProvider() instanceof com.openggf.game.internal.PowerUpMusic music) {
+            int selected = music.selectedLevelMusic(currentZone, currentAct);
+            if (selected >= 0) return selected;
+        }
         return LevelMusicCoordinator.currentMusicId(
-                game, activeGameModule().getZoneRegistry(), levels, currentZone, currentAct, LOGGER);
+                game, module.getZoneRegistry(), levels, currentZone, currentAct, LOGGER);
     }
 
     /**
      * Gets the music selected by the ROM's {@code Apparent_zone_and_act}.
-     * This intentionally differs from {@link #getCurrentLevelMusicId()} during
-     * seamless transitions such as AIZ's fire curtain, where AIZ2 resources
-     * are loaded while the apparent act remains AIZ1.
+     * Restore routines use this playlist entry even when the current song
+     * was selected by an encounter or a checkpoint restart.
      */
     @EngineOnly
     public int getApparentLevelMusicId() {
@@ -3985,6 +3985,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         return runPolicySource.get();
     }
 
+    /** Where the current act's results lead: the one source for the advance and for the save before it. */
+    ZoneProgressionPlan.ProgressionResult nextLevel() {
+        return zoneProgressionPlan.next(activeProgressionTopology(), currentZone, currentAct);
+    }
+
     /**
      * Advance to the next level in progression order.
      * Unlike nextAct() which wraps, this advances to next zone when acts are
@@ -4000,13 +4005,11 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     public void advanceToNextLevel() throws IOException {
         if (transitions.requestHostReturnIf(runPolicySource.get())) return;
-        ZoneProgressionPlan.ZoneTopology topology = activeProgressionTopology();
-        ZoneProgressionPlan.ProgressionResult next = zoneProgressionPlan.next(
-                topology, currentZone, currentAct);
+        ZoneProgressionPlan.ProgressionResult next = nextLevel();
         if (next == ZoneProgressionPlan.Credits.INSTANCE) {
             // Preserve an out-of-range sentinel rather than wrapping to zone
             // zero, including when a terminal stock zone precedes appended mods.
-            writeCurrentZone(topology.zoneCount());
+            writeCurrentZone(activeProgressionTopology().zoneCount());
             writeCurrentAct(0);
             requestCreditsTransition();
             return;
@@ -4032,8 +4035,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     @EngineOnly
     public void advanceZoneActOnly() {
-        ZoneProgressionPlan.ProgressionResult next = zoneProgressionPlan.next(
-                activeProgressionTopology(), currentZone, currentAct);
+        ZoneProgressionPlan.ProgressionResult next = nextLevel();
         if (next == ZoneProgressionPlan.Credits.INSTANCE) {
             writeCurrentAct(0);
             writeCurrentZone(0);

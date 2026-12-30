@@ -25,7 +25,6 @@ import com.openggf.game.timing.LoadTimeProfile;
 import com.openggf.game.timing.LoadTimeSimulationMode;
 import com.openggf.game.timing.RomWorkBudgetScheduler;
 import java.io.IOException;
-import com.openggf.audio.AudioManager;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Palette;
@@ -35,7 +34,6 @@ import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteMappingFrame;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -1559,74 +1557,45 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
      * frame as a full-screen 40x28 nametable.
      */
     private void drawAnimationPhase(GraphicsManager gm) {
-        int[] nametable = dataLoader.getAnimationMapping(displayedAnimFrame);
-        if (nametable == null || nametable.length == 0) {
-            return;
-        }
-
         // TitleSonic_LoadFrame (sonic3k.asm:5896-5901, 5924-5929) clears two
         // words at $3AC for indices 0..6. The loader numbers its frames from 1.
-        boolean hideSegaMark = hideTrademarks && displayedAnimFrame <= 7;
-        resolveTitleCharacters();
-        int animPatternBase = dataLoader.getAnimPatternBase();
-        // xOffset() is 0 at native 320 — byte-identical at native width.
-        int ox = xOffset();
-
-        gm.beginPatternBatch();
-        int mapSize = MAP_WIDTH * MAP_HEIGHT;
-        for (int row = 0; row < MAP_HEIGHT; row++) {
-            for (int col = 0; col < MAP_WIDTH; col++) {
-                int idx = row * MAP_WIDTH + col;
-                if (idx >= nametable.length || idx >= mapSize) {
-                    continue;
-                }
-                if (hideSegaMark && (idx == 0x3AC / 2 || idx == 0x3AC / 2 + 1)) continue;
-                int word = nametable[idx];
-                if (word == 0) {
-                    continue;
-                }
-                // Extract pattern fields from nametable word
-                int tileIndex = word & 0x7FF;
-                reusableDesc.set(word);
-                int masked = titleLead == null ? -1 : titleLead.maskedTile(displayedAnimFrame, idx, word, dataLoader.getAnimationPatterns(displayedAnimFrame));
-                gm.renderPatternWithId(masked < 0 ? animPatternBase + tileIndex : masked, reusableDesc, ox + col * 8, row * 8);
-            }
-        }
-        gm.flushPatternBatch();
-        if (titleLead != null && titleLead.hasPlane(displayedAnimFrame)) drawMascotPlane(displayedAnimFrame, ox, 0);
+        renderForeground(gm, displayedAnimFrame, 0, hideTrademarks && displayedAnimFrame <= 7);
     }
 
-    /**
-     * Draws the white flash transition and the final frame underneath.
-     */
-    private void drawWhiteFlash(GraphicsManager gm) {
-        // Draw the final animation frame underneath
-        int[] nametable = dataLoader.getAnimationMapping(FINAL_FRAME_INDEX);
-        if (nametable != null && nametable.length > 0) {
-            resolveTitleCharacters();
+    /** Draw the native plane, mascot and resting hand in order, in one batch.
+     * Flushing before the mascot would submit one draw per tile of its full-screen image. */
+    private void renderForeground(GraphicsManager gm, int frame, int yOffset, boolean hideSegaMark) {
+        int[] nametable = dataLoader.getAnimationMapping(frame);
+        if (nametable == null || nametable.length == 0) return;
+
+        resolveTitleCharacters();
+        boolean custom = titleLead != null && titleLead.hasPlane(frame);
+        var patterns = custom ? dataLoader.getAnimationPatterns(frame) : null;
         int animPatternBase = dataLoader.getAnimPatternBase();
-            // xOffset() is 0 at native 320 — byte-identical at native width.
-            int ox = xOffset();
-            gm.beginPatternBatch();
-            for (int row = 0; row < MAP_HEIGHT; row++) {
-                for (int col = 0; col < MAP_WIDTH; col++) {
-                    int idx = row * MAP_WIDTH + col;
-                    if (idx >= nametable.length) {
-                        continue;
-                    }
-                    int word = nametable[idx];
-                    if (word == 0) {
-                        continue;
-                    }
-                    int tileIndex = word & 0x7FF;
-                    reusableDesc.set(word);
-                    int masked = titleLead == null ? -1 : titleLead.maskedTile(FINAL_FRAME_INDEX, idx, word, dataLoader.getAnimationPatterns(FINAL_FRAME_INDEX));
-                gm.renderPatternWithId(masked < 0 ? animPatternBase + tileIndex : masked, reusableDesc, ox + col * 8, row * 8);
-                }
+        int ox = xOffset();
+        gm.beginPatternBatch();
+        if (custom) gm.beginPatternAtlasBatch();
+        try {
+            int cells = Math.min(nametable.length, MAP_WIDTH * MAP_HEIGHT);
+            for (int idx = 0; idx < cells; idx++) {
+                if (hideSegaMark && (idx == 0x3AC / 2 || idx == 0x3AC / 2 + 1)) continue;
+                int word = nametable[idx];
+                if (word == 0) continue;
+                reusableDesc.set(word);
+                int masked = custom ? titleLead.maskedTile(frame, idx, word, patterns) : -1;
+                gm.renderPatternWithId(masked < 0 ? animPatternBase + (word & 0x7FF) : masked,
+                        reusableDesc, ox + (idx % MAP_WIDTH) * 8, yOffset + (idx / MAP_WIDTH) * 8);
             }
+            if (custom) drawMascotPlane(frame, ox, yOffset);
+        } finally {
+            if (custom) gm.endPatternAtlasBatch();
             gm.flushPatternBatch();
-        if (titleLead != null && titleLead.hasPlane(FINAL_FRAME_INDEX)) drawMascotPlane(FINAL_FRAME_INDEX, ox, 0);
         }
+    }
+
+    /** Draws the white flash transition and the final frame underneath. */
+    private void drawWhiteFlash(GraphicsManager gm) {
+        renderForeground(gm, FINAL_FRAME_INDEX, 0, false);
 
         // White flash overlay, fading out.
         // Width extended to viewportWidth() so side-bars are also covered;
@@ -1691,7 +1660,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         }
 
         // 3. Render Plane A (final Sonic frame, shifted by vScroll) — centered
-        renderPlaneA(gm);
+        renderForeground(gm, FINAL_FRAME_INDEX, -vScroll, false);
 
         // 4. Render sprites in VDP priority order (back to front in painter's algorithm).
         // On VDP, lower priority values = drawn in front. From the disassembly:
@@ -1870,52 +1839,13 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         return new float[] {r, g, b};
     }
 
-    /**
-     * Renders Plane A (final Sonic foreground) for the interactive phase.
-     * Shifted up by vScroll to match the VDP V_scroll_value behaviour.
-     */
-    /** A split authored resting hand replaces the static plane hand, including during the flash.
-     * The native finger controller still supplies every selector and delay. */
+    /** The native finger controller supplies the selectors and delays, including during the flash. */
     private void drawMascotPlane(int frame, int x, int y) {
         titleLead.drawPlane(frame, x, y);
         if (frame == FINAL_FRAME_INDEX && titleLead.owns(TitlePart.FINGER, 4)) {
             int selector = sonicFingerSprite.active ? sonicFingerSprite.mappingFrame : 4;
             titleLead.draw(TitlePart.FINGER, selector, x + 0x148 - 128, y + 0xDC - 128);
         }
-    }
-
-    private void renderPlaneA(GraphicsManager gm) {
-        int[] fgMap = dataLoader.getAnimationMapping(FINAL_FRAME_INDEX);
-        if (fgMap == null || fgMap.length == 0) {
-            return;
-        }
-
-        resolveTitleCharacters();
-        int animPatternBase = dataLoader.getAnimPatternBase();
-        // Center the foreground plane on the viewport.
-        // xOffset() is 0 at native 320 — byte-identical at native width.
-        int ox = xOffset();
-
-        gm.beginPatternBatch();
-        for (int row = 0; row < MAP_HEIGHT; row++) {
-            int drawY = row * 8 - vScroll;
-            for (int col = 0; col < MAP_WIDTH; col++) {
-                int idx = row * MAP_WIDTH + col;
-                if (idx >= fgMap.length) {
-                    continue;
-                }
-                int word = fgMap[idx];
-                if (word == 0) {
-                    continue;
-                }
-                int tileIndex = word & 0x7FF;
-                reusableDesc.set(word);
-                int masked = titleLead == null ? -1 : titleLead.maskedTile(FINAL_FRAME_INDEX, idx, word, dataLoader.getAnimationPatterns(FINAL_FRAME_INDEX));
-                gm.renderPatternWithId(masked < 0 ? animPatternBase + tileIndex : masked, reusableDesc, ox + col * 8, drawY);
-            }
-        }
-        gm.flushPatternBatch();
-        if (titleLead != null && titleLead.hasPlane(FINAL_FRAME_INDEX)) drawMascotPlane(FINAL_FRAME_INDEX, ox, -vScroll);
     }
 
     // -----------------------------------------------------------------------

@@ -57,7 +57,6 @@ public final class PsgSfxRenderTool {
 
     private static final double DEFAULT_RATE = 44_100.0;
     private static final double DEFAULT_MAX_SECONDS = 5.0;
-    private static final int FM_CHANNELS = 6;
 
     private PsgSfxRenderTool() {
     }

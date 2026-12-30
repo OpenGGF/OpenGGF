@@ -1,7 +1,7 @@
 # Sonic Survivors — a bounce-driven survivors roguelike for Sonic 2
 
-A code mod for OpenGGF. Select **Sonic or Tails** as the main character on the
-engine's launch screen, then start Sonic 2. Runs are **solo**: configured sidekicks are disabled.
+A code mod for OpenGGF. Start the **Sonic Survivors** card on the games shelf. To play
+as Tails, choose Tails as the leader in Sonic 2's **Game Setup** first. Runs are **solo**: configured sidekicks are disabled.
 Every zone on the route becomes a walled **arena** cut from its own act's terrain, and badniks pour in from both sides and from above.
 Your character starts with nothing but their jump: **bounce on badniks to keep going**. Each rebound off an
 enemy chains a **combo** that multiplies stomp damage, chained bounces charge a six-second **Fever** burst, and defeated badniks drop **rings**, which are both

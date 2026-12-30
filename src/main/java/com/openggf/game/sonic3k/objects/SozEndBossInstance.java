@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -69,7 +70,7 @@ public final class SozEndBossInstance extends AbstractObjectInstance
                 // loc_776EA (sonic3k.asm:158899-158908).
                 if (services().gameState() != null) services().gameState().setHostedBossArena(true);
             } }
-            case 4 -> { if(--timer<0) {routine=6;services().playMusic(Sonic3kMusic.BOSS.id);loadWalk(false);} }
+            case 4 -> { if(--timer<0) {routine=6;S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.BOSS.id);loadWalk(false);} }
             case 6 -> {move();bob();if(--timer<0){routine=8;timer=initialWalkTimer;}}
             case 8 -> {charge();move();bob();armAngle=(armAngle+armStep)&0xFFFF;
                 if(--timer<0){routine=10;timer=footPauseTimer;services().playSfx(Sonic3kSfx.THUMP_BOSS.id);runtime().events().screenShakeFlag(0x14);}}
@@ -219,7 +220,7 @@ public final class SozEndBossInstance extends AbstractObjectInstance
             default -> throw new IllegalStateException("SOZ end-boss escape "+escapePhase);
         }
     }
-    private void restoreControl(){int music=services().getCurrentLevelMusicId();if(music>=0)services().playMusic(com.openggf.game.sonic3k.audio.S3kLevelMusicRestore.resolve(services(), music));for(var entity:services().playerQuery().playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS))
+    private void restoreControl(){int music=services().getCurrentLevelMusicId();if(music>=0)services().playMusic(S3kLevelMusicRestore.resolve(services(), music));for(var entity:services().playerQuery().playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS))
         if(entity instanceof AbstractPlayableSprite p){ObjectControlState.none().applyTo(visualControlOwners.relinquish(p));p.setControlLocked(false);p.clearAirForNativeControlRestore();p.setAnimationId(5);p.setForcedAnimationId(-1);}
         if(services().playerQuery().mainPlayerOrNull() instanceof AbstractPlayableSprite p){p.clearLogicalInputState();p.setForcedInputMask(0);visualControlOwners.acquire(p).setControlLocked(true);}}
     private void forcedWalk(PlayableEntity entity){if((services().camera().getMaxYTarget()&65535)>=0x700)services().camera().setMaxY((short)0x800);if(!(entity instanceof AbstractPlayableSprite p))return;
@@ -244,7 +245,6 @@ public final class SozEndBossInstance extends AbstractObjectInstance
         if(--timer<0)nextZone();}
     private void nextZone(){services().requestZoneAndAct(9,0,true);ObjectLifetimeOps.deleteNoRespawn(this);}
     public boolean ownsPostResultsTransition(){return escapePhase!=0&&!isDestroyed();}
-    boolean fallingIntoNextZone(){return escapePhase==8;}
     /** loc_778DA has set _unkFAA8. */
     boolean escapedOffscreen(){return escapePhase>=5;}
     boolean flipped(){return flipped;} int xVelocity(){return xVelocity;}

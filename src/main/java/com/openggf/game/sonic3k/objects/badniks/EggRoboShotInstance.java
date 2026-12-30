@@ -207,8 +207,6 @@ public final class EggRoboShotInstance extends AbstractObjectInstance
     @Override public int getShieldReactionFlags() { return SHIELD_REACTION; }
     @Override public TouchResponseProfile getTouchResponseProfile() { return TOUCH; }
 
-    public boolean armedForTest() { return charge < 0; }
-    public int chargeForTest() { return charge; }
     public int xVelocityForTest() { return xVelocity; }
     public int mappingFrameForTest() { return mappingFrame; }
 

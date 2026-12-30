@@ -300,6 +300,11 @@ public final class CdTimeTravel implements RewindSnapshottable<CdTimeTravel.Snap
         goodFuture = true;
     }
 
+    /** With all seven stones {@code .SpecialStage} sets {@code goodFuture} before the next stage (IPX.asm:593-597). */
+    public void timeStonesCompleted() {
+        goodFuture = true;
+    }
+
     /** {@code st projDestroyed} (Palmtree Panic/Objects/Projector/Main.asm:218). */
     public void destroyProjector() {
         projectorDestroyed = true;

@@ -273,6 +273,44 @@ class TestModAssetRoot {
     }
 
     @Test
+    void validationRequiresSpaceToReadEvenOneByte() throws Exception {
+        try (var root = (AbstractModAssetRoot) ModAssetRoot.forTests("validation")) {
+            // An exhausted stream also terminates if the precondition ever regresses.
+            var empty = new ByteArrayInputStream(new byte[0]);
+            assertThrows(IllegalArgumentException.class, () -> root.validateFullyBounded(empty, 1, new byte[0]));
+        }
+    }
+
+    @Test
+    void jarInflationChargesOnlyActualBytesAcrossShortAndEmptyEntries() throws Exception {
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        entries.put("large.bin", new byte[8193]);
+        entries.put("empty.bin", new byte[0]);
+        entries.put("last.bin", new byte[]{42});
+        Path jar = writeJar(temp.resolve("mixed.jar"), entries);
+        patchAllCentralDirectorySizes(jar, 1);
+        long inflated = entries.values().stream().mapToLong(bytes -> bytes.length).sum();
+        ModInputLimits limits = ModInputLimits.loweringBuilder()
+                .maxAssetBytes(8193)
+                .maxModValidationBytes(inflated + 1)
+                .build();
+
+        try (ModAssetRoot root = ModAssetRoot.jar(temp, jar, limits)) {
+            assertArrayEquals(new byte[]{42}, root.readBounded("last.bin", 1));
+            assertThrows(IOException.class, () -> root.readBounded("last.bin", 1));
+        }
+
+        // The last entry exceeds the remaining budget even though its declared size looks safe.
+        var shortBudget = ModInputLimits.loweringBuilder().maxModValidationBytes(inflated - 1).build();
+        AtomicReference<Path> snapshot = new AtomicReference<>();
+        var failure = assertThrows(IOException.class, () -> new JarModAssetRoot(temp, jar, shortBudget,
+                (source, copy) -> snapshot.set(copy)));
+        assertTrue(failure.getMessage().contains("validation budget"));
+        assertNotNull(snapshot.get());
+        assertTrue(Files.notExists(snapshot.get()));
+    }
+
+    @Test
     void cumulativeActualReadBudgetChargesSuccessesAndRollsBackFailures() throws Exception {
         Path rootDir = Files.createDirectory(temp.resolve("cumulative-budget"));
         Map<String, byte[]> entries = new LinkedHashMap<>();

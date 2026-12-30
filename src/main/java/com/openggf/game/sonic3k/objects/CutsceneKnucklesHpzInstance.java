@@ -8,6 +8,7 @@ import com.openggf.level.objects.StageplayActivationPolicy;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
@@ -123,7 +124,6 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     static final int SET_TIRED = 4;
 
     /** {@code $34(a0)} callback labels. */
-    private static final int CB_NONE = 0;
     private static final int CB_63EBE = 1;
     private static final int CB_6401C = 2;
     private static final int CB_643A4 = 3;
@@ -732,6 +732,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
         anim.mappingFrame = 2;
         flags |= 0x10;
         // move.b #mus_LRZ2,(Current_music+1).w and Obj_Song_Fade_Transition(mus_LRZ2)
+        S3kLevelMusicRestore.select(services(), Sonic3kMusic.LRZ2.id);
         spawnDynamicObjectLowestFreeSlot(SongFadeTransitionInstance.transitionTo(Sonic3kMusic.LRZ2.id));
     }
 

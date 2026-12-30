@@ -116,24 +116,25 @@ public final class MhzEndBossRobotnikHeadChild extends AbstractObjectInstance im
     }
 
     private void updateMappingFrame() {
-        updateRawAnimationFrame();
-        if (parent.getState().defeated) {
-            mappingFrame = HEAD_FRAME_DEFEATED;
+        // Obj_RobotnikHead3End (sonic3k.asm:136290-136295) holds the
+        // animation timer on frame 3 until the ship clears its defeat flag.
+        boolean defeatedPose = parent.showsDefeatedHead();
+        if (mappingFrame == HEAD_FRAME_DEFEATED && defeatedPose) {
             return;
         }
-        if (parent.getState().invulnerable) {
-            mappingFrame = HEAD_FRAME_HURT;
-            return;
-        }
-        mappingFrame = rawMappingFrame;
-    }
-
-    private void updateRawAnimationFrame() {
-        animationTimer++;
-        // AniRaw_EggRoboHead and AniRaw_RobotnikHead (sonic3k.asm:136785-136789).
-        if (animationTimer > (eggRobo ? 0x0F : HEAD_ANIMATION_DELAY)) {
-            animationTimer = 0;
+        // Animate_RawNoSST (sonic3k.asm:177432-177454) advances before
+        // reading the frame and keeps the last mapping until timer underflow.
+        if (--animationTimer < 0) {
+            // The end routine selects AniRaw_RobotnikHead even for Egg Robo
+            // (sonic3k.asm:136290-136295,136785-136789).
+            animationTimer = eggRobo && !parent.isDefeated() ? 0x0F : HEAD_ANIMATION_DELAY;
             rawMappingFrame ^= 1;
+            mappingFrame = rawMappingFrame;
+        }
+        if (defeatedPose) {
+            mappingFrame = HEAD_FRAME_DEFEATED;
+        } else if (parent.getState().invulnerable) {
+            mappingFrame = HEAD_FRAME_HURT;
         }
     }
 

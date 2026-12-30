@@ -1532,13 +1532,22 @@ public final class LevelRenderer {
         if (!CameraPresentationAccess.hasMargin(lm.camera) || nativeCompetitionScroll != null || cinematicDraw) return;
         var base = currentScrollPresentation != null ? currentScrollPresentation
                 : LevelScrollPresentation.capture(lm, currentAdvancedRenderFrameState);
+        currentScrollPresentation = nativePresentation(base);
+        if (currentScrollPresentation.registers().perLineForeground() && !base.registers().perLineForeground()) {
+            currentAdvancedRenderFrameState = currentScrollPresentation.renderMode();
+        }
+    }
+
+    LevelScrollPresentation nativePresentation(LevelScrollPresentation base) {
         // The frozen or interpolated picture can precede the live camera. Framing
         // must use that picture's camera or a held background oscillates each tick.
         int inset = CameraPresentationAccess.inset(lm.camera, base.registers().cameraX());
         var sampled = boundsMask.sample();
-        currentScrollPresentation = base.insetForPresentation(inset, CameraPresentationAccess.centredInset(lm.camera),
+        int linkedLines = lm.zoneFeatureProvider instanceof com.openggf.game.internal.ForegroundDescriptorOverride owner
+                ? owner.foregroundLinesFollowingBackground() : 0;
+        return base.insetForPresentation(inset, CameraPresentationAccess.centredInset(lm.camera),
                 lm.camera.getWidth(), CameraPresentationAccess.width(lm.camera),
-                sampled != null ? sampled : LevelScrollPresentation.captureArenaMask(lm));
+                sampled != null ? sampled : LevelScrollPresentation.captureArenaMask(lm), linkedLines);
     }
 
     private LevelScrollPresentation scrollForDraw() {
@@ -1864,7 +1873,7 @@ public final class LevelRenderer {
      * otherwise silently drop registry-submitted writes such as the shared
      * boss hit-flash. No-op when the registry already resolved this frame.
      */
-    private void resolvePendingPaletteOwnershipWrites() {
+    void resolvePendingPaletteOwnershipWrites() {
         PaletteOwnershipRegistry registry = GameServices.paletteOwnershipRegistryOrNull();
         if (registry == null || lm.level == null) {
             return;
@@ -2053,6 +2062,7 @@ public final class LevelRenderer {
             }
         } else if (lm.runway.approach != null) {
             var view = lm.runway.approach.view(presentationCameraXWithShake(), presentationCameraY());
+            if (view == null) return;
             lm.graphicsManager.registerCommand((x, y, w, h) -> scenePresentationPass.drawRunway(
                     lm.graphicsManager, view.edge(), view.dx(), view.dy(), view.floor(), view.period(),
                     view.width(), view.height(), options.includePlayerSprites() && view.actor() != null
@@ -2524,6 +2534,31 @@ public final class LevelRenderer {
             pendingBgPerLineScroll = perLineScrollActive;
             lm.graphicsManager.registerCommand(frameCommandPool.obtain(this, FrameCommand.Kind.BG_RENDER));
         }
+    }
+
+    // Called only for effects that replay the high background above low foreground.
+    // Test the whole horizontal period so even a one-line scroll band is covered.
+    // For a remapped or wrapped source, keep the draw rather than risk a false miss.
+    boolean mayShowHighBackgroundTiles() {
+        if (cinematicBackground != null || pendingBgColumns != null || pendingBgVScrollData != null
+                || pendingBgVScrollColumnData != null || pendingBgTilePassRingBaseYTiles != 0
+                || currentAdvancedRenderFrameState.reversePlaneAssignment()) return true;
+        var tiles = lm.getTilemapManager();
+        if (tiles == null || tiles.getBackgroundVdpWrapHeightTiles() != 0) return true;
+        byte[] map = tiles.getBackgroundTilemapData();
+        int y = pendingBgTilePassAlignedBgY + pendingBgVOffset;
+        int end = y + lm.cachedScreenHeight;
+        if (map == null || y < 0 || end > tiles.getBackgroundTilemapHeightTiles() * Pattern.PATTERN_HEIGHT) {
+            return true;
+        }
+        int stride = tiles.getBackgroundTilemapWidthTiles() * 4;
+        int first = y / Pattern.PATTERN_HEIGHT;
+        int last = (end - 1) / Pattern.PATTERN_HEIGHT;
+        // LevelTilemapManager packs the priority bit in the green byte.
+        for (int i = first * stride + 1; i < (last + 1) * stride; i += 4) {
+            if (map[i] < 0) return true;
+        }
+        return false;
     }
 
     record BackgroundTilemapSampling(int compositorWorldAnchorX, int tilePassWorldOffsetY) {

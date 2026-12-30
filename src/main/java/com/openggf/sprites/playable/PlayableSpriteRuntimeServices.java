@@ -20,6 +20,8 @@ import com.openggf.physics.CollisionSystem;
 import com.openggf.timer.TimerManager;
 import com.openggf.sprites.managers.SpriteManager;
 
+import java.util.OptionalInt;
+
 final class PlayableSpriteRuntimeServices {
         private PlayableSpriteRuntimeServices() {
         }
@@ -65,6 +67,14 @@ final class PlayableSpriteRuntimeServices {
                 if (com.openggf.level.AuthoredRules.bossFight(levelOrNull(sprite))) return true;
                 return levelEventsOrNull(sprite) instanceof com.openggf.game.AbstractLevelEventManager events
                                 && events.isBossActive();
+        }
+        /** The level's music policy can preserve a fight even when the general boss flag has cleared. */
+        static OptionalInt musicAfterInvincibility(AbstractPlayableSprite sprite, int levelMusic) {
+                boolean bossActive = bossOwnsMusic(sprite);
+                if (levelEventsOrNull(sprite) instanceof com.openggf.game.internal.PowerUpMusic music) {
+                        return music.afterInvincibility(sprite, levelMusic, bossActive);
+                }
+                return bossActive ? OptionalInt.empty() : OptionalInt.of(levelMusic);
         }
         static LevelState levelState(LevelManager levelManager) {
                 return levelManager != null ? levelManager.getLevelGamestate() : null;
@@ -177,6 +187,10 @@ final class PlayableSpriteRuntimeServices {
                 }
                 var pose = hostNativeFramePose(sprite, requestedFrame);
                 if (pose != null) {
+                        int hanging = uprightHangFrame(renderer, pose);
+                        if (hanging > 0) {
+                                return hanging;
+                        }
                         // Horizontal twirl gimmicks (CNZ cylinder, HCZ column, LBZ cup, MGZ loop,
                         // DEZ teleporter) have a 5-frame horizontal float twirl in earlier donors.
                         CanonicalAnimation canonical = pose.key().startsWith("twist/")
@@ -195,6 +209,41 @@ final class PlayableSpriteRuntimeServices {
                 }
                 int first = firstNonEmptyFrame(renderer);
                 return first > 0 ? first : requestedFrame;
+        }
+
+        /** A raw frame a host object writes once: the same pose on the donor's sheet while one dresses this player. */
+        static int hostPoseFrame(AbstractPlayableSprite sprite, int hostFrame) {
+                if (!wearsDonorArt(sprite, sprite.currentCrossGameFeatures())) {
+                        return hostFrame;
+                }
+                var pose = hostNativeFramePose(sprite, hostFrame);
+                if (pose == null) {
+                        return hostFrame;
+                }
+                int frame = pickScriptFrame(sprite, sprite.getSpriteRenderer(), pose.fallback(), parsePoseStep(pose.key()));
+                return frame > 0 ? frame : hostFrame;
+        }
+
+        /** Poses held from above or below. A vertical pole keeps the donor's sideways grip. */
+        private static int uprightHangFrame(com.openggf.sprites.render.PlayerSpriteRenderer renderer,
+                        com.openggf.game.DonorCapabilities.NativeFramePose pose) {
+                if (renderer == null || pose.fallback() != CanonicalAnimation.HANG) {
+                        return -1;
+                }
+                var frames = com.openggf.sprites.render.PlayerResidentBanks.presentationArt(renderer).mappingFrames();
+                int step = parsePoseStep(pose.key());
+                return switch (pose.key().substring(0, pose.key().indexOf('/') + 1)) {
+                        case "swing/" -> com.openggf.sprites.art.UprightHangArt.swinging(frames, step);
+                        // $65-$67 cross the top of the belt or axle, hands down (byte_44572).
+                        case "bar/" -> step >= 2 && step <= 4
+                                        ? com.openggf.sprites.art.UprightHangArt.swinging(frames, 4)
+                                        : com.openggf.sprites.art.UprightHangArt.hanging(frames, step);
+                        case "hang/" -> pose.key().equals("hang/crane") ? -1
+                                        : com.openggf.sprites.art.UprightHangArt.hanging(frames, step);
+                        case "chain/", "bar-end/", "parachute/" ->
+                                        com.openggf.sprites.art.UprightHangArt.hanging(frames, step);
+                        default -> -1;
+                };
         }
 
         private static com.openggf.game.DonorCapabilities.NativeFramePose hostNativeFramePose(

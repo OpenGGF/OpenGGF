@@ -14,7 +14,6 @@ import com.openggf.game.LevelBackdropResultsScreen;
 import com.openggf.game.ResultsScreen;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.graphics.GraphicsManager;
-import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.configuration.WidescreenAspect;
@@ -766,8 +765,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
                 levelDraw.run();
             }
         }
-        if (loop.getCurrentGameMode() == GameMode.LEVEL) GraphicsSceneInternalAccess.flushHostScene(graphics);
-        else graphics.flush();
+        com.openggf.Engine.flushSceneCommands(graphics, loop.getCurrentGameMode());
         if (controller != null && !nativeTitle) {
             graphics.resetForFixedFunction();
             controller.drawOverlay(graphics, GameServices.camera(), level);

@@ -37,7 +37,6 @@ import com.openggf.level.BigRingReturnState;
 import com.openggf.level.LevelManager;
 import com.openggf.level.LevelMotionAccess;
 import com.openggf.level.objects.ObjectSpawn;
-import static org.lwjgl.glfw.GLFW.*;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.timer.TimerManager;
@@ -269,7 +268,7 @@ public class GameLoop {
         this.modSceneActBridge = new ModSceneActBridge(this, engineServices,
                 (root, effective, zone, launch) -> gameplayTeamBootstrapContext.openAndLoad(
                         root, effective, engineServices, engineServices.configuration(), zone, launch.act(),
-                        this::setGameplayMode, launch));
+                        this::publishNativeGameplayMode, launch));
         this.configService = this.engineServices.configuration();
         this.audioManager = this.engineServices.audio();
         this.outerFramePresentation = new OuterFramePresentation(this.audioManager);
@@ -411,7 +410,7 @@ public class GameLoop {
 
     public void resetModuleScopedProviders() {
         com.openggf.control.InputHandlerInternalAccess.discardOrderedGameplayInput(inputHandler);
-        nativeMenus.close();
+        nativeMenuFlow.close();
         continueScreen.reset();
         titleCardLifecycle.clearProviderCache();
     }
@@ -577,7 +576,7 @@ public class GameLoop {
     public void setGameMode(GameMode mode) {
         if (mode == GameMode.MASTER_TITLE_SCREEN) retireModScene();
         if (com.openggf.game.nativemenu.NativeMenuController.handles(currentGameMode)
-                && !com.openggf.game.nativemenu.NativeMenuController.handles(mode)) nativeMenus.close();
+                && !com.openggf.game.nativemenu.NativeMenuController.handles(mode)) nativeMenuFlow.close();
         GameMode oldMode = changeGameModeForBoundary(mode);
         if (gameModeChangeListener != null) {
             gameModeChangeListener.onGameModeChanged(oldMode, mode);
@@ -685,9 +684,9 @@ public class GameLoop {
         return userPaused;
     }
 
-    /** @see OuterFramePresentation#modeFor */
+    /** @see OuterFramePresentation#modeForScheduling */
     public PresentationMode presentationModeForOuterFrame(boolean modalPicker, boolean frameStepRequested) {
-        return outerFramePresentation.modeFor(modalPicker, isPresentationPaused(), frameStepRequested);
+        return outerFramePresentation.modeForScheduling(modalPicker, isPresentationPaused(), frameStepRequested);
     }
 
     /** @see OuterFramePresentation#present */
@@ -1352,11 +1351,7 @@ public class GameLoop {
             return;
         }
 
-        TraceSessionLauncher visualTraceSession = TraceSessionLauncher.active();
-        if (LevelIterationAdmissionController.shouldVisualTraceOwnEscape(
-                currentGameMode, visualTraceSession,
-                inputHandler.isKeyPressed(GLFW_KEY_ESCAPE))) {
-            visualTraceSession.requestEarlyExit();
+        if (EscapeToMasterTitleController.consumeTraceEscape(currentGameMode, inputHandler)) {
             inputHandler.update();
             return;
         }
@@ -1376,7 +1371,11 @@ public class GameLoop {
             inputHandler.update();
             return;
         }
-        if (!overlayOwnsPause && !titleOwnsEscape) escapeToMasterTitleController.update(currentGameMode, inputHandler);
+        if (!overlayOwnsPause && !titleOwnsEscape
+                && escapeToMasterTitleController.update(currentGameMode, inputHandler)) {
+            inputHandler.update();
+            return;
+        }
         if (GameLoopPauseInput.acceptsRecordingControls(currentGameMode, overlayOwnsPause || demoOwnsInput(), gameState)) {
             userRecordingControls.updateLevelControlInput(inputHandler);
         }

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.resources;
 
+import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.data.Rom;
 import com.openggf.game.timing.HardwareServiceBoundary;
 import com.openggf.game.timing.HardwareTimingBoundaryObserver;
@@ -100,6 +101,7 @@ public final class S3kKosModuleQueue {
     public List<HardwareWorkHandle> queueSequentialBatch(
             Rom rom, List<Integer> sources, int destinationPatternAddress)
             throws IOException {
+        ObjectConstructionContext.requireLiveSubmission();
         Objects.requireNonNull(rom, "rom");
         List<Integer> stableSources = List.copyOf(sources);
         if (!hasCapacityFor(stableSources.size())) {
@@ -208,6 +210,7 @@ public final class S3kKosModuleQueue {
             int source,
             int destinationPatternAddress,
             boolean exportableAcrossSegment) throws IOException {
+        ObjectConstructionContext.requireLiveSubmission();
         Objects.requireNonNull(rom, "rom");
         if (physicalQueueSize() >= MAX_QUEUE_DEPTH) {
             throw new IllegalStateException("S3K KosM module FIFO is full; "

@@ -47,7 +47,6 @@ public final class Kinds {
 
     // Status effects (turn counters on Combatant).
     public static final int BURN = 0;
-    public static final int SOAK = 1;
     public static final int STUN = 2;
 
     // Enemy movement for presentation.
@@ -61,11 +60,4 @@ public final class Kinds {
     public static final int WATER = 2;
     public static final int ELEC = 3;
 
-    public static boolean targetsEnemies(int target) {
-        return target == ENEMY || target == ALL_ENEMIES;
-    }
-
-    public static boolean targetsAll(int target) {
-        return target == ALL_ENEMIES || target == ALL_ALLIES;
-    }
 }

@@ -27,9 +27,7 @@ public final class Projectile {
     public static final int K_MISSILE = 3;
     public static final int K_MINE = 4;
     public static final int K_SHOCKWAVE = 5;
-    public static final int K_SPIKEBALL = 6;
     public static final int K_FIREBALL = 7;
-    public static final int K_ENERGY = 8;
     public static final int K_SPRING = 9;
 
     public final Def def;

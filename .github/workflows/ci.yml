@@ -172,16 +172,19 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install --yes libegl1 libegl-mesa0 libgl1 libgles2 libgl1-mesa-dri
+          sudo apt-get install --yes libegl1 libegl-mesa0 libgl1 libgles2 libgl1-mesa-dri python3-cryptography
 
       - name: Verify local test runner and translation catalogs
         if: steps.pr_state.outputs.skip != 'true'
         shell: bash
         run: |
           python3 -m unittest discover -s tools/testing -p 'test_maven_queue.py'
+          python3 -m unittest discover -s tools/testing -p 'test_report_compute.py'
           python3 -m unittest discover -s tools/testing -p 'test_*release*.py'
           python3 -m unittest discover -s tools/testing -p 'test_check_route_obligations.py'
           python3 -m unittest discover -s tools/modding -p 'test_prepare_catalogue.py'
+          python3 -m unittest discover -s tools/modding -p 'test_market.py'
+          python3 -m unittest discover -s tools/modding -p 'test_market_settings.py'
           python3 -m unittest discover -s tools/i18n -p 'test_*.py'
           python3 tools/i18n/catalogs.py check
 

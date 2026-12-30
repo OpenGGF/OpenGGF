@@ -19,7 +19,7 @@ if [[ -z "$java_exe" ]]; then
     exit 1
 fi
 
-mvn -Dmse=off -DskipTests package -q
+mvn -Dmse=off -Dmaven.test.skip=true package -q
 
 shopt -s nullglob
 jars=(target/*-jar-with-dependencies.jar)

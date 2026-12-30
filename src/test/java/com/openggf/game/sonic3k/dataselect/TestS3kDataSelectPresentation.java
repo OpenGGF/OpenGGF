@@ -1218,6 +1218,32 @@ class TestS3kDataSelectPresentation {
     }
 
     @Test
+    void customPortraitUploadsEachTileOnceAcrossPiecesAndFrames() {
+        var graphics = new RecordingGraphics();
+        var assets = new SlotObjectFrameAssets();
+        var renderer = new S3kDataSelectRenderer();
+        var image = new com.openggf.game.CharacterPresentation.Image(16, 16, new byte[256]);
+        var portrait = renderer.registerCharacterImage(
+                new com.openggf.game.PresentationFrameSet.Pose(image, 0, 0), new Palette());
+        var layout = assets.getSaveScreenLayoutObjects();
+        var state = new S3kSaveScreenObjectState(layout, new S3kSaveScreenSelectorState(ignored -> {}),
+                new S3kSaveScreenObjectState.VisualState(4, portrait, 0xF, 0xD, 8, 0,
+                        visualState(layout, 4, 0xD, 0).slotStates()));
+        try {
+            renderer.draw(graphics, assets, state);
+            renderer.draw(graphics, assets, state);
+            for (var piece : portrait.pieces()) {
+                int id = com.openggf.graphics.PatternAtlasRange.MENU_AND_DATA_SELECT.base()
+                        + Sonic3kConstants.ARTTILE_SAVE_MISC + piece.tileIndex();
+                assertEquals(1, java.util.Collections.frequency(graphics.cachedPatternIds, id));
+                assertEquals(2, graphics.renderCalls.stream().filter(call -> call.patternId() == id).count());
+            }
+        } finally {
+            renderer.reset();
+        }
+    }
+
+    @Test
     void draw_customSavedTeam_buildsComposedPortraitFrame() throws Exception {
         SaveManager saveManager = new SaveManager(root);
         saveManager.writeSlot("s3k", 1, java.util.Map.of(

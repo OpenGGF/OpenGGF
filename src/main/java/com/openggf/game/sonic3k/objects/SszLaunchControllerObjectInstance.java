@@ -1,6 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
-import com.openggf.level.objects.PlayerControlOwners;
+import com.openggf.game.CharacterKey;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
@@ -9,6 +9,7 @@ import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -22,6 +23,10 @@ import java.util.List;
 /** Obj_57E96: the forced jump, nine spiral turns and StartNewLevel $B00. */
 public final class SszLaunchControllerObjectInstance extends AbstractObjectInstance
         implements SpawnRewindRecreatable {
+    private static final int RUNNER_SPACING = 8;
+    private static final int STEPS_PER_TURN = 0x70;
+    private static final int TAKEOFF = 0x910;
+
     private int routine;
     private int timer = 30;
     // Native words $30/$32 and $34/$36. During forced jump, $30's two BYTES are P1/P2 timers.
@@ -29,6 +34,7 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
     private int p2Counter;
     private int p1Jump;
     private int p2Jump;
+    private int extraRunnerFrame;
     private boolean transitionRequested;
 
     private final PlayerControlOwners ownedPlayers =
@@ -51,9 +57,18 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
             descendCamera(clock);
             int y = services().camera().getY() & 0xFFFF;
             if (routine == 4 && y < 0x600) return;
-            forcedJump(leader, false);
-            var partner = nativePartner();
-            if (partner != null) forcedJump(partner, true);
+            int leaderDelay = forcedJump(leader, false, p1Counter >>> 8);
+            int partnerDelay = p1Counter & 255;
+            int nextPartnerDelay = partnerDelay;
+            // Each follower reads the same P2 timer. Only the first ticks it.
+            var followers = services().playerQuery().sidekicks();
+            for (int i = 0; i < followers.size(); i++) {
+                if (followers.get(i) instanceof AbstractPlayableSprite runner) {
+                    int next = forcedJump(runner, true, partnerDelay);
+                    if (i == 0) nextPartnerDelay = next;
+                }
+            }
+            p1Counter = (leaderDelay << 8) | nextPartnerDelay;
             if (routine == 4) {
                 if (y < 0x60C) return;
                 for (int i = 0; i < 10; i++) state.launch().setDelay(i, word(0x577C6 + 2 * i));
@@ -63,7 +78,7 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
             }
             if (y < 0x640) return;
             timer = 15;
-            p1Counter = 8;
+            p1Counter = RUNNER_SPACING;
             p2Counter = 0;
             routine = 12;
         }
@@ -77,8 +92,11 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
         int cameraY = services().camera().getY() & 0xFFFF;
         if (cameraY < 0x5C0) {
             spiral(leader, false);
-            var partner = nativePartner();
-            if (partner != null) spiral(partner, true);
+            var followers = services().playerQuery().sidekicks();
+            if (!followers.isEmpty() && followers.getFirst() instanceof AbstractPlayableSprite partner) {
+                spiral(partner, true);
+                if (followers.size() > 1) spiralExtraRunners(followers);
+            }
             if (((clock + 8) & 15) == 0) services().playSfx(Sonic3kSfx.DEATH_EGG_RISE_LOUD.id);
         }
         // The DBF executes high-byte times, including the iteration after SUBQ reaches zero.
@@ -94,13 +112,10 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
         if (y >= 0x618 ? (clock & 1) != 0 : (clock & 3) != 0) camera.setY((short) (y + 1));
     }
 
-    private void forcedJump(AbstractPlayableSprite sprite, boolean partner) {
-        if (sprite.isObjectControlled()) return;
-        int count = partner ? p1Counter & 255 : p1Counter >>> 8;
+    private int forcedJump(AbstractPlayableSprite sprite, boolean partner, int count) {
+        if (sprite.isObjectControlled()) return count;
         if ((byte) count >= 0) {
             count = (count - 1) & 255;
-            if (partner) p1Counter = (p1Counter & 0xFF00) | count;
-            else p1Counter = (p1Counter & 255) | (count << 8);
             if ((byte) count < 0) {
                 // sub_58002 owns Ctrl_*_logical while the hardware pad copy is locked.
                 ownedPlayers.add(sprite);
@@ -114,7 +129,7 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
                 }
                 sprite.setForcedJumpPress(true);
             }
-            return;
+            return count;
         }
         ownedPlayers.add(sprite);
         if (sprite.getYSpeed() >= 0) {
@@ -141,6 +156,7 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
             }
             sprite.suppressNextJumpPress();
         }
+        return count;
     }
 
     private void spiral(AbstractPlayableSprite sprite, boolean partner) {
@@ -149,19 +165,7 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
         int counter = partner ? p2Counter : p1Counter;
         if (jump != 0) {
             if ((short) jump < 0) {
-                NativePositionOps.addXPos16_16(sprite, sprite.getXSpeed() << 8);
-                int oldYVelocity = sprite.getYSpeed();
-                sprite.setYSpeed((short) (oldYVelocity + 0x38));
-                int y = ((sprite.getCentreY() << 16) | sprite.getYSubpixelRaw()) + (oldYVelocity << 8);
-                NativePositionOps.writeYPosPreserveSubpixel(sprite, y >> 16);
-                sprite.setSubpixelRaw(sprite.getXSubpixelRaw(), y & 0xFFFF);
-                if (sprite.getYSpeed() >= 0) {
-                    ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(sprite);
-                    sprite.setObjectMappingFrameControl(true);
-                    sprite.setMappingFrame(0);
-                    sprite.setAnimationId(Sonic3kAnimationIds.WALK);
-                    jump = 180;
-                }
+                if (advanceDeparture(sprite)) jump = 180;
             } else if (!partner && !transitionRequested) {
                 jump = (short) (jump - 1);
                 if (jump == 0) {
@@ -173,35 +177,81 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
             if (partner) p2Jump = jump; else p1Jump = jump;
             return;
         }
-        if (counter == 0x910) {
+        if (counter == TAKEOFF) {
             // ST writes the high byte of the word, leaving its zero low byte.
             if (partner) p2Jump = 0xFF00; else p1Jump = 0xFF00;
-            ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(sprite);
-            sprite.setObjectMappingFrameControl(false);
-            sprite.setAir(true);
-            sprite.setJumping(true);
-            sprite.setAnimationId(Sonic3kAnimationIds.ROLL);
-            sprite.setRolling(true);
-            sprite.applyCustomRadii(7, 14);
-            sprite.setGSpeed((short) 0x800);
-            sprite.setXSpeed((short) 0x400);
-            sprite.setYSpeed((short) -0x680);
-            sprite.setSubpixelRaw(0, 0);
+            startDeparture(sprite);
             services().playSfx(Sonic3kSfx.JUMP.id);
             return;
         }
         int phase = (counter + 1) & 255;
         int turns = counter >>> 8;
-        if (phase >= 0x70) { phase -= 0x70; turns = (turns + 1) & 255; }
+        if (phase >= STEPS_PER_TURN) { phase -= STEPS_PER_TURN; turns = (turns + 1) & 255; }
         counter = (turns << 8) | phase;
         if (partner) p2Counter = counter; else p1Counter = counter;
+        placeOnSpiral(sprite, turns, phase, partner ? CharacterKey.TAILS.equals(sprite.characterKey())
+                : character() == PlayerCharacter.TAILS_ALONE);
+    }
+
+    // Obj_57E96 starts P1 eight steps ahead of P2. Continue the spacing
+    // for additional teammates without advancing either native counter.
+    private void spiralExtraRunners(List<PlayableEntity> followers) {
+        extraRunnerFrame++;
+        int last = (TAKEOFF >>> 8) * STEPS_PER_TURN + (TAKEOFF & 255);
+        for (int i = 1; i < followers.size(); i++) {
+            if (!(followers.get(i) instanceof AbstractPlayableSprite runner)) continue;
+            int step = extraRunnerFrame - RUNNER_SPACING * i;
+            if (step <= 0) continue;
+            if (step <= last) {
+                placeOnSpiral(runner, step / STEPS_PER_TURN, step % STEPS_PER_TURN,
+                        CharacterKey.TAILS.equals(runner.characterKey()));
+            } else if (step == last + 1) {
+                startDeparture(runner);
+            } else if (!runner.isObjectMappingFrameControl()) {
+                advanceDeparture(runner);
+            }
+        }
+    }
+
+    private static boolean advanceDeparture(AbstractPlayableSprite sprite) {
+        NativePositionOps.addXPos16_16(sprite, sprite.getXSpeed() << 8);
+        int oldYVelocity = sprite.getYSpeed();
+        sprite.setYSpeed((short) (oldYVelocity + 0x38));
+        int y = ((sprite.getCentreY() << 16) | sprite.getYSubpixelRaw()) + (oldYVelocity << 8);
+        NativePositionOps.writeYPosPreserveSubpixel(sprite, y >> 16);
+        sprite.setSubpixelRaw(sprite.getXSubpixelRaw(), y & 0xFFFF);
+        if (sprite.getYSpeed() >= 0) {
+            ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(sprite);
+            sprite.setObjectMappingFrameControl(true);
+            sprite.setMappingFrame(0);
+            sprite.setAnimationId(Sonic3kAnimationIds.WALK);
+            return true;
+        }
+        return false;
+    }
+
+    private static void startDeparture(AbstractPlayableSprite sprite) {
+        ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(sprite);
+        sprite.setObjectMappingFrameControl(false);
+        sprite.setAir(true);
+        sprite.setJumping(true);
+        sprite.setAnimationId(Sonic3kAnimationIds.ROLL);
+        sprite.setRolling(true);
+        sprite.applyCustomRadii(7, 14);
+        sprite.setGSpeed((short) 0x800);
+        sprite.setXSpeed((short) 0x400);
+        sprite.setYSpeed((short) -0x680);
+        sprite.setSubpixelRaw(0, 0);
+    }
+
+    private void placeOnSpiral(AbstractPlayableSprite sprite, int turns, int phase, boolean tails) {
         int angle = byteAt(0x587B4 + phase);
         sprite.setHighPriority((byte) (angle + 0x40) >= 0);
         int x = 0x1A40 + ((TrigLookupTable.sinHex(angle) * 0x4C00) >> 16);
         int vertical = (TrigLookupTable.cosHex(angle) * 0x1C00) >> 16;
         if ((byte) angle < 0) vertical = -vertical - 0x38;
         int y = 0x570 + vertical - (byte) byteAt(0x58824 + phase) - 0x70 * turns;
-        if (partner || character() == PlayerCharacter.TAILS_ALONE) {
+        if (tails) {
             y += 4;
             sprite.setPriorityBucket((byte) angle < 0 ? 2 : 1);
         }
@@ -211,7 +261,7 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
         sprite.setMappingFrame(byteAt(0x587A8 + ((((angle + 10) & 255) * 3) >> 6)));
     }
 
-    /** The world setup owns both participants as soon as it locks their controls. */
+    /** The world setup owns all participants as soon as it locks their controls. */
     public void retainLaunchPlayer(AbstractPlayableSprite player) {
         ownedPlayers.add(player);
     }
@@ -238,10 +288,6 @@ public final class SszLaunchControllerObjectInstance extends AbstractObjectInsta
 
     private PlayerCharacter character() {
         return S3kRuntimeStates.resolvePlayerCharacter(services().zoneRuntimeRegistry(), services().configuration());
-    }
-    private AbstractPlayableSprite nativePartner() {
-        return character() == PlayerCharacter.SONIC_AND_TAILS
-                && services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite p ? p : null;
     }
     private int word(int address) {
         try { return services().romReader().readU16BE(address); }

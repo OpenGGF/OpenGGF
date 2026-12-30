@@ -313,12 +313,13 @@ jobs:
           cat target/classes/version.properties
           grep -Eq '^app\.commit=[0-9a-f]{9}' target/classes/version.properties
           grep -Eq '^app\.dirty=false' target/classes/version.properties
+          [[ "$GITHUB_REF" != refs/heads/master ]] || grep -Eq '^app\.marketTest=false' target/classes/version.properties
 
       - name: Build native image
         shell: bash
-        # The free Mac runner took 79 minutes just to finish stage 7 of 8.
-        # Leave time for image creation while bounding the wait for publication.
-        timeout-minutes: ${{ matrix.platform == 'macos' && 150 || 120 }}
+        # The free 7 GiB Mac takes 45 to 60 minutes; tools/native-image/README.md has the measurements.
+        # The limit bounds the wait for publication, which goes ahead without the Mac package.
+        timeout-minutes: ${{ matrix.platform == 'macos' && 90 || 120 }}
         run: python tools/native-image/build.py --stage compile
 
       - name: Audit retention and load bundled code through normal native boot
@@ -336,6 +337,17 @@ jobs:
           "$engine" --check-engine time-attack
           "$engine" "-Dggfmod.dev.modDir=$GITHUB_WORKSPACE/target/native-mods/bootstrap-control-classes" --check-engine native-bootstrap-control
           "$engine" --check-master-discovery multi.openggf.com
+
+      # Gives up by itself after 50 seconds, and tries twice. On a Mac a failure is only
+      # a warning, so it never costs the release its Mac package.
+      - name: Get, run and remove a mod from the marketplace
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          [[ "$(python tools/modding/marketplace/settings.py)" == *'"open": true'* ]] || exit 0
+          engine="target/OpenGGF${{ matrix.platform == 'windows' && '.exe' || '' }}"
+          "$engine" --check-marketplace || { sleep 10; "$engine" --check-marketplace; } ||
+            { [[ "${{ matrix.platform }}" == macos ]] && echo "::warning ::The Mac game could not get, run and remove a mod"; }
 
       - name: Package (Windows)
         if: matrix.platform == 'windows'
@@ -587,9 +599,6 @@ jobs:
   universal-jar:
     needs: test
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        edition: [standard, all-mods]
 
     steps:
       - name: Checkout code
@@ -616,13 +625,11 @@ jobs:
         run: python -m pip install Pillow==13.0.0
 
       - name: Build universal JVM jar
-        if: matrix.edition == 'standard'
         shell: bash
-        run: mvn -Dmse=off verify -Puniversal-jar -DskipTests -B -Dopenggf.multiplayer.channel=master
+        run: mvn -Dmse=off verify -Puniversal-jar -Dmaven.test.skip=true -B -Dopenggf.multiplayer.channel=master
 
       - name: Assemble creator kit for a published API
         id: creator-kit
-        if: matrix.edition == 'standard'
         shell: bash
         run: |
           if grep -Fxq 'currentStatus=published' mod-api-release-policy.properties; then
@@ -638,10 +645,25 @@ jobs:
           path: target/OpenGGF-creator-kit.zip
           if-no-files-found: error
 
-      - name: Build universal JVM jar with all first-party mods
-        if: matrix.edition == 'all-mods'
+      # Empty marketplace settings make no file, and the release check then stops the release.
+      - name: Collect the marketplace's mods for players without a connection
+        id: offline-mods
         shell: bash
-        run: mvn -Dmse=off verify -Puniversal-jar,all-builtin-mods -DskipTests -B -Dopenggf.multiplayer.channel=master
+        run: |
+          settings=$(python tools/modding/marketplace/settings.py)
+          if [[ "$settings" == *'"open": true'* ]]; then
+            python -m pip install cryptography==50.0.2
+            python tools/modding/marketplace/offline.py --output target/OpenGGF-mods.zip
+            echo 'made=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload the marketplace's mods
+        if: steps.offline-mods.outputs.made == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: openggf-offline-mods
+          path: target/OpenGGF-mods.zip
+          if-no-files-found: error
 
       # Official rooms admit only a release that records one unchanged commit.
       - name: Check the recorded build identity
@@ -650,11 +672,11 @@ jobs:
           cat target/classes/version.properties
           grep -Eq '^app\.commit=[0-9a-f]{9}' target/classes/version.properties
           grep -Eq '^app\.dirty=false' target/classes/version.properties
+          [[ "$GITHUB_REF" != refs/heads/master ]] || grep -Eq '^app\.marketTest=false' target/classes/version.properties
 
       - name: Smoke validate universal JVM jar
         shell: bash
         env:
-          EDITION: ${{ matrix.edition }}
           ARTIFACT_ROOT: target
           DISTRIBUTION_ROOT: target
         run: |
@@ -738,17 +760,10 @@ jobs:
           unexpected = sorted(embedded - set(listed))
           if unexpected:
               fail(f"{jar} embeds bundled jars missing from its manifest: {', '.join(unexpected)}")
-          all_mods = os.environ["EDITION"] == "all-mods"
           expected_ids = {"boss-rush", "mica-and-talon", "time-attack"}
-          if all_mods:
-              for descriptor in Path("examples").glob("*/src/main/resources/META-INF/openggf-mod.yaml"):
-                  mod_id = re.search(r"^id: (\S+)$", descriptor.read_text(encoding="utf-8"), re.MULTILINE)
-                  if not mod_id:
-                      fail(f"Could not read mod ID from {descriptor}")
-                  expected_ids.add(mod_id.group(1))
           actual_ids = set(listed.values())
           if actual_ids != expected_ids or len(listed) != len(expected_ids):
-              fail(f"{jar} bundled mod IDs differ from the {os.environ['EDITION']} catalog: "
+              fail(f"{jar} bundled mod IDs differ from the release catalog: "
                    f"missing {sorted(expected_ids - actual_ids)}, unexpected {sorted(actual_ids - expected_ids)}")
           for mod in manifest_data["mods"]:
               if mod["enabledByDefault"] != (mod["id"] in {"boss-rush", "time-attack"}):
@@ -756,8 +771,7 @@ jobs:
           print(f"Universal JVM jar carries {len(listed)} bundled mod(s): {', '.join(sorted(listed.values())) or 'none'}")
 
           distribution_root.mkdir(parents=True, exist_ok=True)
-          stable_name = "OpenGGF-universal-all-mods.jar" if all_mods else "OpenGGF-universal.jar"
-          stable_jar = distribution_root / stable_name
+          stable_jar = distribution_root / "OpenGGF-universal.jar"
           stable_jar.write_bytes(jar.read_bytes())
           # An old VM must reach the instructions before it attempts to load Engine.
           java8 = Path(os.environ["JAVA_HOME_8_X64"]) / "bin/java"
@@ -773,15 +787,17 @@ jobs:
       - name: Upload universal JVM jar
         uses: actions/upload-artifact@v7
         with:
-          name: openggf-universal-jar${{ matrix.edition == 'all-mods' && '-all-mods' || '' }}
-          path: ${{ matrix.edition == 'all-mods' && 'target/OpenGGF-universal-all-mods.jar' || 'target/OpenGGF-universal.jar' }}
+          name: openggf-universal-jar
+          path: target/OpenGGF-universal.jar
           if-no-files-found: error
           retention-days: 30
 
   release:
     needs: [policy, test, build, build-macos, universal-jar]
-    # GitHub can cancel the Mac job before assigning a runner. A workflow cancellation still stops publication.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.event.deleted == false && !cancelled() && needs.policy.result == 'success' && needs.test.result == 'success' && needs.build.result == 'success' && (needs.build-macos.result == 'success' || needs.build-macos.result == 'failure' || needs.build-macos.result == 'cancelled') && needs.universal-jar.result == 'success'
+    # The Mac result is deliberately absent. When GitHub never assigns a Mac runner the result is 'abandoned',
+    # not 'cancelled', and listing the accepted results skipped two releases. Cancelling the whole run still
+    # stops publication.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.event.deleted == false && !cancelled() && needs.policy.result == 'success' && needs.test.result == 'success' && needs.build.result == 'success' && needs.universal-jar.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -842,11 +858,13 @@ jobs:
           name: openggf-universal-jar
           path: artifacts/openggf-universal-jar
 
-      - name: Download universal JVM jar with all first-party mods
+      # The check below stops a release without this file.
+      - name: Download the marketplace's mods
+        continue-on-error: true
         uses: actions/download-artifact@v8
         with:
-          name: openggf-universal-jar-all-mods
-          path: artifacts/openggf-universal-jar-all-mods
+          name: openggf-offline-mods
+          path: artifacts/openggf-offline-mods
 
       - name: Determine whether the release carries a published Mod API
         id: mod-api
@@ -865,6 +883,11 @@ jobs:
 
       - name: Display artifacts
         run: ls -R artifacts
+
+      # From the runner's own distribution: this job can publish, so it takes nothing from PyPI.
+      - name: Install the signature check for the marketplace's mods
+        if: hashFiles('artifacts/openggf-offline-mods/OpenGGF-mods.zip') != ''
+        run: sudo apt-get update && sudo apt-get install --yes python3-cryptography
 
       - name: Validate and select release files
         id: files

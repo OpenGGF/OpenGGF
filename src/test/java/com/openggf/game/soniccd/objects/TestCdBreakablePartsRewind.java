@@ -5,10 +5,10 @@ import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.ccz.CczGlassShatter;
 import com.openggf.game.soniccd.objects.common.CdObject;
 import com.openggf.game.soniccd.objects.ppz.Obj3DPlant;
@@ -25,6 +25,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -45,12 +46,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * collapse_floor.asm), and the glass break's ObjGlassShatter (Collision Chaos Glass Shatter Main.asm).
  */
 class TestCdBreakablePartsRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private static final int FRAMES = 40;
 
     @Test
     void palmtreePanicPlantsAndWallPiecesReturnInTheirSlots() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R11A);
             loadAround(layoutSpawn(0x2C), runner);
             runner.stepIdleFrames(1);
@@ -66,8 +70,8 @@ class TestCdBreakablePartsRewind {
 
     @Test
     void quartzQuadrantWallPiecesAndFloorPiecesReturnInTheirSlots() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R51A);
             loadAround(layoutSpawn(0x2B), runner);
             breakWall(ObjLargeBreakWall.class, runner);
@@ -95,8 +99,8 @@ class TestCdBreakablePartsRewind {
 
     @Test
     void collisionChaosGlassShatterReturnsInItsSlot() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R31A);
             var sonic = runner.getSprite();
             var objects = GameServices.level().getObjectManager();

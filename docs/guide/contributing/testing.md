@@ -37,7 +37,7 @@ python3 tools/testing/maven_queue.py -Dmse=off -Pfull-suite test -B
 `agent-run`, guards the current worktree's `target/` directory with an
 `fcntl.flock`, strips display variables for Mesa `surfaceless-egl`, and
 discovers verified ROMs/CHD automatically. Package without tests via
-`python3 tools/testing/maven_queue.py -Dmse=off package -DskipTests`.
+`python3 tools/testing/maven_queue.py -Dmse=off package -Dmaven.test.skip=true`.
 
 See [testing utilities](../../../tools/testing/README.md#build-only-maven-execution-and-queued-tests).
 

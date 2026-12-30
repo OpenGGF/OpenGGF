@@ -2,7 +2,6 @@ package slaytherobotnik.scene;
 
 import com.openggf.mods.scene.SceneCanvas;
 import com.openggf.mods.scene.SceneDraw;
-import com.openggf.mods.scene.SceneSprite;
 import java.util.List;
 import java.util.Map;
 import slaytherobotnik.core.CardColor;

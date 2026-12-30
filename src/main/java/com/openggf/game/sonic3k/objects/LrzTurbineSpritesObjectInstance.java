@@ -354,15 +354,7 @@ public final class LrzTurbineSpritesObjectInstance extends AbstractObjectInstanc
         }
     }
 
-    /** {@code tst.b subtype(a0)}. */
-    public boolean isThinVariant() {
-        return thinVariant;
-    }
 
-    /** ROM {@code $30(a0)} / {@code $31(a0)}. */
-    public boolean isCaptured(int slot) {
-        return captured[slot];
-    }
 
     /** ROM {@code $32(a0)} / {@code $33(a0)}. */
     public int cooldown(int slot) {

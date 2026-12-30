@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.configuration.ConfigurationInternalAccess;
 import com.openggf.configuration.DisplayWindowPolicy;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -65,6 +66,7 @@ public final class MenuSetupGuide {
 
     private enum Prompt { NONE, LEAVE, CONFLICT, APPLY, FOLDER_LIMIT }
     private static final List<WidescreenAspect> ASPECTS = List.of(WidescreenAspect.values());
+    private static final int MEDIA_RECHECK_UPDATES = 120;
 
     private final SonicConfigurationService config;
     private final java.util.function.Function<SonicConfigurationService, SetupGuideLibrary.Current> libraryReader;
@@ -75,6 +77,14 @@ public final class MenuSetupGuide {
     private final List<SetupGuideLibrary.Game> games = SetupGuideLibrary.games();
     private final Deque<SetupGuideLibrary.Conflict> conflicts = new ArrayDeque<>();
     private SetupGuideLibrary.Current library;
+    private List<SetupGuideLibrary.Game> available;
+    private SetupGuideLibrary.Game playChoice;
+    // Several updates can run between pictures. A drawn null choice means the only button was Hub.
+    private SetupGuideLibrary.Game drawnPlayChoice;
+    private boolean readyDrawn;
+    private long libraryRevision;
+    private int updatesUntilRecheck;
+    private MenuLoadTask<List<SetupGuideLibrary.Game>> recheck;
     private SetupGuideLibrary.Findings findings;
 
     private Step step = Step.LANGUAGE;
@@ -90,7 +100,7 @@ public final class MenuSetupGuide {
     private String notice;
 
     private MenuPathBrowser browser;
-    private boolean choosingHostFiles;
+    private final MenuGamePicker picker = new MenuGamePicker();
     private MenuLoadTask<SetupGuideLibrary.Findings> discovery;
     private boolean scanning;
     private Path reading;
@@ -118,7 +128,6 @@ public final class MenuSetupGuide {
         this.host = Objects.requireNonNull(host, "host");
         this.reentry = reentry;
         this.integerScaling = !"FIT".equals(config.getString(SonicConfiguration.DISPLAY_SCALING));
-        refreshLibrary();
         refreshSurface();
         SetupGuideSession.Progress kept = session.progress();
         if (kept != null) {
@@ -128,6 +137,7 @@ public final class MenuSetupGuide {
             aspect = kept.aspect();
             if (step == Step.ASPECT && surface == null) go(Step.STYLE, styles().indexOf(style));
         }
+        enterPage();
     }
 
     // ------------------------------------------------------------------ state
@@ -164,29 +174,101 @@ public final class MenuSetupGuide {
 
     private WidescreenAspect previewAspect() { return aspect == null ? bestFit : aspect; }
 
-    private void refreshLibrary() { library = libraryReader.apply(config); }
+    private boolean showsLibrary() { return step == Step.GAMES || step == Step.READY; }
 
-    private boolean anyAvailable() { return games.stream().anyMatch(library::available); }
+    private void enterPage() {
+        if (showsLibrary()) refreshLibrary();
+        else if (step == Step.TOGETHER) refreshCartridges();
+    }
+
+    /** Play Together only needs cartridges. Keep their resolved ties while the settings and files still match. */
+    private void refreshCartridges() {
+        long revision = ConfigurationInternalAccess.revision(config);
+        if (library == null || libraryRevision != revision || !library.cartridgesCurrent()) {
+            library = libraryReader.apply(config);
+            libraryRevision = revision;
+        }
+    }
+
+    private void refreshLibrary() {
+        refreshCartridges();
+        refreshAvailability();
+    }
+
+    private void refreshLibrary(SetupGuideLibrary.Current current) {
+        libraryRevision = ConfigurationInternalAccess.revision(config);
+        library = current;
+        refreshAvailability();
+    }
+
+    /** Each full refresh still probes hosted media live, even when the cartridges are unchanged. */
+    private void refreshAvailability() {
+        cancelRecheck();
+        showAvailable(readAvailable(library));
+    }
+
+    private List<SetupGuideLibrary.Game> readAvailable(SetupGuideLibrary.Current current) {
+        return games.stream().filter(current::available).toList();
+    }
+
+    private void showAvailable(List<SetupGuideLibrary.Game> games) {
+        available = games;
+        // Play offers the hub's last game when present, otherwise the first available game.
+        String last = config.getString(SonicConfiguration.HUB_LAST_GAME);
+        playChoice = games.isEmpty() ? null : games.getFirst();
+        for (var game : games) if (game.id().equals(last)) playChoice = game;
+        updatesUntilRecheck = MEDIA_RECHECK_UPDATES;
+        if (step == Step.READY && !readyDrawn && games.isEmpty()) focus = 0;
+    }
+
+    private void cancelRecheck() {
+        if (recheck != null) { recheck.cancel(); recheck = null; }
+    }
+
+    /**
+     * Catch external changes (including nested folders and individual tracks) while this page stays open.
+     * The catalogue already memoises cartridges. Probe hosted media off the menu thread, with at most
+     * one read outstanding. A page change or explicit refresh discards the previous read.
+     */
+    private void updateLibrary() {
+        if (ConfigurationInternalAccess.revision(config) != libraryRevision) {
+            refreshLibrary();
+        } else if (recheck == null) {
+            if (--updatesUntilRecheck == 0) {
+                var current = library;
+                recheck = new MenuLoadTask<>(() -> readAvailable(current));
+            }
+        } else if (recheck.done()) {
+            try {
+                showAvailable(recheck.result());
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(interrupted);
+            } catch (java.util.concurrent.ExecutionException failure) {
+                throw new IllegalStateException("Setup guide media check failed", failure.getCause());
+            }
+            recheck = null;
+        }
+    }
+
+    private List<SetupGuideLibrary.Game> availableGames() {
+        if (available == null) refreshLibrary();
+        return available;
+    }
+
+    private boolean anyAvailable() { return !availableGames().isEmpty(); }
 
     SetupGuideLibrary.Status status(SetupGuideLibrary.Game game) {
-        return SetupGuideLibrary.status(game, library, findings, session.existingInstall() || reentry);
+        return SetupGuideLibrary.status(game, availableGames().contains(game), findings, offersKeep());
     }
 
     /** Games the player can start: a found disc counts, as its row's check mark says; it is verified when it starts. */
-    private int readyCount() {
-        int n = 0;
-        for (SetupGuideLibrary.Game g : games) {
-            var s = status(g);
-            if (s == SetupGuideLibrary.Status.READY || s == SetupGuideLibrary.Status.KEPT
-                    || s == SetupGuideLibrary.Status.FOUND) n++;
-        }
-        return n;
-    }
+    private int readyCount() { return availableGames().size(); }
 
     private SetupGuideLibrary.Finding hostedProblem() {
         if (findings == null) return null;
         for (SetupGuideLibrary.Game g : games) {
-            if (!g.hosted() || library.available(g)) continue;
+            if (!g.hosted() || availableGames().contains(g)) continue;
             var f = findings.best(g.id());
             if (f.isPresent() && !f.get().usable()) return f.get();
         }
@@ -219,11 +301,23 @@ public final class MenuSetupGuide {
         if (input == null || outcome != null) return;
         menuInput = input;
         frame++;
-        if (details != null) { if (details.update(input) || mouse != null && mouse.backClick()) details = null; return; }
-        if (choosingHostFiles) return;
+        if (details != null) {
+            if (details.update(input) || mouse != null && mouse.backClick()) {
+                details = null;
+                if (showsLibrary()) refreshLibrary();
+            }
+            return;
+        }
+        if (picker.active()) return;
         if (browser != null) { updateBrowser(); return; }
         if (discovery != null) {
-            if (MenuInput.textBack(input)) { discovery.cancel(); discovery = null; MenuFeedback.emit(MenuFeedback.Cue.CANCEL); return; }
+            if (MenuInput.textBack(input)) {
+                discovery.cancel();
+                discovery = null;
+                refreshLibrary();
+                MenuFeedback.emit(MenuFeedback.Cue.CANCEL);
+                return;
+            }
             if (discovery.done()) finishDiscovery();
             return;
         }
@@ -237,6 +331,8 @@ public final class MenuSetupGuide {
         boolean next = MenuInput.textDown(input) || MenuInput.textRight(input);
         if (prompt != Prompt.NONE) { updatePrompt(back, accept, previous, next, click || mouse != null && mouse.moved() ? hovered : -1); return; }
         if (step == Step.LANGUAGE) { updateLanguage(input, mouse, back); return; }
+        // A refresh must not change the action under a click or confirm on the same update.
+        if (showsLibrary() && !accept && !back) updateLibrary();
         // A resize remaps the last touch into menu coordinates. The touch-only aspect page needs a new tap.
         if (hovered >= 0 && (step != Step.ASPECT || click)) focus = hovered;
         switch (step) {
@@ -263,7 +359,7 @@ public final class MenuSetupGuide {
             case STYLE -> styles().size();
             case ASPECT -> ASPECTS.size();
             case TOGETHER -> 2;
-            case READY -> anyAvailable() ? 2 : 1;
+            case READY -> readyButton() != null ? 2 : 1;
         };
     }
 
@@ -282,7 +378,8 @@ public final class MenuSetupGuide {
                 : new MenuInput.Pointer(mouse.x(), mouse.y(), true, mouse.click(), false, mouse.wheel());
         if (languagePicker().update(input, listPointer)) {
             languagePicker = null;
-            go(Step.GAMES, gamesFocus());
+            go(Step.GAMES, 0);
+            focus = gamesFocus();
         }
     }
 
@@ -308,15 +405,11 @@ public final class MenuSetupGuide {
                 prompt = Prompt.FOLDER_LIMIT;
                 promptChoice = 0;
             } else openBrowser(true);
-        } else if (anyAvailable() || hasUsableHosted()) {
-            go(Step.STYLE, styles().indexOf(style == null ? recommended() : style));
         } else {
-            openLeave();
+            refreshLibrary();
+            if (anyAvailable()) go(Step.STYLE, styles().indexOf(style == null ? recommended() : style));
+            else openLeave();
         }
-    }
-
-    private boolean hasUsableHosted() {
-        return games.stream().anyMatch(g -> status(g) == SetupGuideLibrary.Status.FOUND);
     }
 
     private void updateStyle(boolean back, boolean accept, boolean previous, boolean next) {
@@ -366,6 +459,10 @@ public final class MenuSetupGuide {
         return games.stream().anyMatch(g -> g.id().equals("s2") && library.available(g));
     }
 
+    private SetupGuideLibrary.Game readyButton() {
+        return readyDrawn ? drawnPlayChoice : playChoice;
+    }
+
     private void updateReady(boolean back, boolean accept, boolean previous, boolean next) {
         move(previous, next);
         if (back) {
@@ -376,24 +473,24 @@ public final class MenuSetupGuide {
         }
         if (!accept) return;
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
-        String play = playGame();
-        if (focus == 0 && play != null) finish(style, new Outcome(Exit.PLAY, play));
+        // Recheck the game the player saw. If it vanished, never silently launch the fallback.
+        var chosen = focus == 0 ? readyButton() : null;
+        if (chosen != null) refreshLibrary();
+        if (chosen != null && available.contains(chosen)) finish(style, new Outcome(Exit.PLAY, chosen.id()));
         else finish(style, new Outcome(Exit.HUB, null));
     }
 
-    /** The game Play starts: the hub's last game when it can start, else the first that can. */
-    String playGame() {
-        String last = config.getString(SonicConfiguration.HUB_LAST_GAME);
-        for (SetupGuideLibrary.Game g : games) if (g.id().equals(last) && library.available(g)) return g.id();
-        for (SetupGuideLibrary.Game g : games) if (library.available(g)) return g.id();
-        return null;
-    }
+    String playGame() { return playChoice == null ? null : playChoice.id(); }
 
     private void go(Step next, int newFocus) {
+        cancelRecheck();
         step = next;
+        targets.clear();
+        readyDrawn = false;
         focus = Math.max(0, newFocus);
         followBestFit = next == Step.ASPECT && aspect == null;
         message = null;
+        enterPage();
     }
 
     private void finish(SetupGuidePreset chosen, Outcome result) {
@@ -405,12 +502,14 @@ public final class MenuSetupGuide {
             return;
         }
         session.clearProgress();
+        cancelRecheck();
         outcome = result;
     }
 
     /** Leaves for the hub without settling (re-entry only); progress is kept for the next visit. */
     public void close() {
-        choosingHostFiles = false;
+        cancelRecheck();
+        picker.cancel();
         if (browser != null) { browser.cancel(); browser = null; }
         if (discovery != null) { discovery.cancel(); discovery = null; }
         if (outcome == null) {
@@ -451,12 +550,8 @@ public final class MenuSetupGuide {
             case FOLDER_LIMIT -> { if (consequential) openBrowser(true); }
             case CONFLICT -> {
                 var conflict = conflicts.poll();
-                if (conflict != null && consequential) {
-                    try { SetupGuideLibrary.replace(config, conflict); refreshLibrary(); host.libraryChanged(); }
-                    catch (IOException failure) {
-                        message = UiMessages.text("menu.onboarding.could_not_save_check_settings_file_access");
-                    }
-                }
+                if (conflict != null && consequential) useReplacement(conflict);
+                refreshLibrary();
                 if (!conflicts.isEmpty()) { prompt = Prompt.CONFLICT; promptChoice = 0; }
             }
             case APPLY -> {
@@ -470,16 +565,28 @@ public final class MenuSetupGuide {
 
     // ------------------------------------------------------------------ files
 
+    private void useReplacement(SetupGuideLibrary.Conflict conflict) {
+        if (conflict.game().hosted()) {
+            findings = SetupGuideLibrary.recheckHosted(findings, List.of(conflict.game()));
+            if (findings.best(conflict.game().id()).filter(SetupGuideLibrary.Finding::usable).isEmpty()) {
+                message = UiMessages.text("menu.onboarding.could_not_read_this_file");
+                return;
+            }
+        }
+        try {
+            SetupGuideLibrary.replace(config, conflict);
+            host.libraryChanged();
+        } catch (IOException failure) {
+            message = UiMessages.text("menu.onboarding.could_not_save_check_settings_file_access");
+        }
+    }
+
     private void openBrowser(boolean folder) {
+        cancelRecheck();
         scanning = folder;
         message = null;
         notice = null;
-        var platform = PlatformRuntime.host();
-        if (platform != null) {
-            choosingHostFiles = true;
-            if (platform.pickGameFiles(folder, this::acceptHostFiles)) return;
-            choosingHostFiles = false;
-        }
+        if (picker.open(folder, this::acceptHostFiles)) return;
         String initial = config.getString(SonicConfiguration.ROMS_DIRECTORY);
         browser = folder
                 ? MenuPathBrowser.folder(initial, UiMessages.text("menu.onboarding.scan_folder_caps"),
@@ -488,11 +595,8 @@ public final class MenuSetupGuide {
                         UiMessages.text("menu.setup.games.locate_note"));
     }
 
-    private void acceptHostFiles(List<Path> files) {
-        if (!choosingHostFiles) return;
-        choosingHostFiles = false;
-        var copies = List.copyOf(files);
-        if (copies.isEmpty()) return;
+    private void acceptHostFiles(List<Path> copies) {
+        if (copies.isEmpty()) { refreshLibrary(); return; }
         reading = copies.getFirst();
         boolean preferComposite = config.getBoolean(SonicConfiguration.ROMS_PREFER_COMPOSITE);
         discovery = new MenuLoadTask<>(() -> SetupGuideLibrary.findCopies(copies, games, preferComposite));
@@ -500,7 +604,7 @@ public final class MenuSetupGuide {
 
     private void updateBrowser() {
         browser.update(menuInput);
-        if (browser.cancelled()) { browser = null; return; }
+        if (browser.cancelled()) { browser = null; refreshLibrary(); return; }
         if (browser.selected() == null) return;
         Path selected = Path.of(browser.selected());
         browser = null;
@@ -511,30 +615,33 @@ public final class MenuSetupGuide {
     }
 
     void showForTest(Step shown, int focused, SetupGuidePreset chosen) {
-        step = shown; focus = focused; style = chosen; prompt = Prompt.NONE;
+        go(shown, focused); style = chosen; prompt = Prompt.NONE;
     }
     void openPromptForTest(String kind) { prompt = Prompt.valueOf(kind); promptChoice = 0; }
 
     /** Runs the same plan the finished scan would, for tests. */
     void acceptFindings(SetupGuideLibrary.Findings found) {
-        findings = found;
+        cancelRecheck();
+        findings = SetupGuideLibrary.recheckHosted(found, games);
         notice = found.notice();
-        var plan = SetupGuideLibrary.plan(found, games, library);
+        var current = libraryReader.apply(config);
+        var plan = SetupGuideLibrary.plan(findings, games, current);
         try { SetupGuideLibrary.apply(config, plan); }
         catch (IOException failure) {
+            refreshLibrary(current);
             message = UiMessages.text("menu.onboarding.could_not_save_check_settings_file_access");
             return;
         }
-        refreshLibrary();
+        refreshLibrary(plan.writes().isEmpty() ? current : libraryReader.apply(config));
         if (!plan.writes().isEmpty()) host.libraryChanged();
         conflicts.clear();
         conflicts.addAll(plan.conflicts());
-        boolean anything = !found.findings().isEmpty();
+        boolean anything = !findings.findings().isEmpty();
         if (!anything) message = scanning ? UiMessages.text("menu.onboarding.no_supported_games_found")
                 : UiMessages.text("menu.onboarding.not_a_supported_rom_image");
         else MenuFeedback.emit(plan.added().isEmpty() ? MenuFeedback.Cue.NAVIGATE : MenuFeedback.Cue.CONFIRM);
         if (!conflicts.isEmpty()) { prompt = Prompt.CONFLICT; promptChoice = 0; }
-        focus = anyAvailable() || hasUsableHosted() ? continueIndex() : (scanning ? scanIndex() : locateIndex());
+        focus = anyAvailable() ? continueIndex() : (scanning ? scanIndex() : locateIndex());
     }
 
     private void finishDiscovery() {
@@ -547,6 +654,7 @@ public final class MenuSetupGuide {
             // An unreadable folder or file is the player's to fix; anything else is an engine fault.
             if (!(failure.getCause() instanceof IOException))
                 throw new IllegalStateException("Setup guide discovery failed", failure.getCause());
+            refreshLibrary();
             message = scanning ? UiMessages.text("menu.onboarding.could_not_read_this_folder")
                     : UiMessages.text("menu.onboarding.could_not_read_this_file");
             notice = UiMessages.text("menu.onboarding.check_access_or_choose_another_location");
@@ -567,13 +675,14 @@ public final class MenuSetupGuide {
             text.addAll(caveats(focused));
             details = new MenuDetailsScreen(UiMessages.text("menu.setup.style.title_caps"), String.join("\n", text));
         } else {
+            refreshLibrary();
             for (SetupGuideLibrary.Game g : games) {
                 var status = status(g);
                 text.add(gameName(g.id()) + ": " + statusLabel(status));
                 if (g.hosted() && status == SetupGuideLibrary.Status.FOUND) {
                     text.add(UiMessages.text("menu.setup.games.cd_check_note"));
                 }
-                library.file(g).ifPresent(p -> text.add(p.toString()));
+                if (available.contains(g)) library.file(g).ifPresent(p -> text.add(p.toString()));
                 if (findings != null) findings.best(g.id()).filter(SetupGuideLibrary.Finding::usable).ifPresent(found -> {
                     if (found.paths().size() > 1) {
                         text.add(UiMessages.text("menu.onboarding.split_s3_and_sk_pair"));
@@ -800,9 +909,9 @@ public final class MenuSetupGuide {
             hints.add(MenuChrome.hint(back, prompt == Prompt.APPLY ? UiMessages.text("hub.ui.stay_caps")
                     : UiMessages.text("hub.ui.back_caps")));
         } else {
-            String verb = step == Step.GAMES && focus == continueIndex() && (anyAvailable() || hasUsableHosted())
+            String verb = step == Step.GAMES && focus == continueIndex() && anyAvailable()
                     ? UiMessages.text("menu.onboarding.continue_caps")
-                    : step == Step.READY && focus == 0 && playGame() != null ? UiMessages.text("hub.ui.start_caps")
+                    : step == Step.READY && focus == 0 && anyAvailable() ? UiMessages.text("hub.ui.start_caps")
                     : step == Step.TOGETHER ? UiMessages.text("hub.ui.open_caps")
                     : UiMessages.text("menu.onboarding.choose_caps");
             hints.add(MenuChrome.hint(confirm, verb));
@@ -886,8 +995,9 @@ public final class MenuSetupGuide {
         String note = null;
         if (problem == null) {
             SetupGuideLibrary.Game cd = games.stream().filter(SetupGuideLibrary.Game::hosted).findFirst().orElse(null);
-            if (cd != null && status(cd) == SetupGuideLibrary.Status.FOUND) note = UiMessages.text("menu.setup.games.cd_check_note");
-            else if (cd != null && status(cd) == SetupGuideLibrary.Status.MISSING) note = UiMessages.text("menu.setup.games.cd_hint");
+            var cdStatus = cd == null ? null : status(cd);
+            if (cdStatus == SetupGuideLibrary.Status.FOUND) note = UiMessages.text("menu.setup.games.cd_check_note");
+            else if (cdStatus == SetupGuideLibrary.Status.MISSING) note = UiMessages.text("menu.setup.games.cd_hint");
         }
         int labelW = MenuChrome.compactWidth(UiMessages.text("crash.field.error")) + 6;
         int diagAll = problem == null ? 0 : tall() ? 1
@@ -985,7 +1095,7 @@ public final class MenuSetupGuide {
             target(i, x, buttonY, buttonW, bh);
         }
         int cy = layout.continueY(), cw = Math.min(width - 120, 220);
-        boolean proceed = anyAvailable() || hasUsableHosted();
+        boolean proceed = anyAvailable();
         String label = proceed ? UiMessages.text("menu.onboarding.continue") : UiMessages.text("menu.setup.later");
         MenuChrome.button(font, (width - cw) / 2, cy, cw, bh, label, focus == 2, proceed, frame);
         target(2, (width - cw) / 2, cy, cw, bh);
@@ -1222,15 +1332,18 @@ public final class MenuSetupGuide {
     }
 
     private void renderReady(PixelFont font) {
+        drawnPlayChoice = playChoice;
+        readyDrawn = true;
+        if (drawnPlayChoice == null) focus = 0;
         int x0 = 24, w = width - 48;
-        boolean games = playGame() != null;
+        String game = playGame();
         int y = MenuChrome.HEADER_H + 8;
         SetupGuidePreset effective = style == null ? SetupGuidePreset.KEEP : style;
         var writes = effective.writes(aspect);
         String ratio = (String) writes.getOrDefault(SonicConfiguration.DISPLAY_ASPECT, config.getString(SonicConfiguration.DISPLAY_ASPECT));
         String draw = (String) writes.getOrDefault(SonicConfiguration.WIDESCREEN_DRAW_MODE, config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
         List<String> first = new ArrayList<>(), second = new ArrayList<>();
-        if (games) first.add(upper(UiMessages.text("menu.setup.games.ready_count", Map.of("count", readyCount()))));
+        if (game != null) first.add(upper(UiMessages.text("menu.setup.games.ready_count", Map.of("count", readyCount()))));
         first.add(upper(styleName(effective)));
         second.add(upper(valueLabel(SonicConfiguration.DISPLAY_ASPECT, ratio)));
         if (!"NATIVE_4_3".equalsIgnoreCase(ratio))
@@ -1239,8 +1352,8 @@ public final class MenuSetupGuide {
         y = chips(font, second, y + 3) + 10;
         int bw = Math.min(width - 80, 200);
         int bh = Math.max(20, line() + 12);
-        if (games) {
-            String play = upper(UiMessages.text("menu.setup.ready.play", Map.of("game", MasterTitleScreen.GameEntry.fromGameId(playGame()).menuLabel)));
+        if (game != null) {
+            String play = upper(UiMessages.text("menu.setup.ready.play", Map.of("game", MasterTitleScreen.GameEntry.fromGameId(game).menuLabel)));
             goldButton(font, (width - bw) / 2, y, bw, bh, play, focus == 0);
             target(0, (width - bw) / 2, y, bw, bh);
             y += bh + 8;

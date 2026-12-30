@@ -34,10 +34,13 @@ public final class AnimationFamilies {
     /** A missing script can borrow an existing script of the same semantic family. */
     public static int resolve(Map<Integer, Binding> bindings, CanonicalAnimation animation) {
         if (animation == null) return -1;
-        for (var entry : new java.util.TreeMap<>(bindings).entrySet())
+        return resolveOrdered(new java.util.TreeMap<>(bindings), animation);
+    }
+
+    static int resolveOrdered(java.util.SortedMap<Integer, Binding> ordered, CanonicalAnimation animation) {
+        for (var entry : ordered.entrySet())
             if (entry.getValue().animation() == animation) return entry.getKey();
         CanonicalAnimation family = familyOf(animation);
-        var ordered = new java.util.TreeMap<>(bindings);
         for (var entry : ordered.entrySet())
             if (entry.getValue().animation() == family) return entry.getKey();
         for (var entry : ordered.entrySet())
@@ -112,13 +115,6 @@ public final class AnimationFamilies {
     /** Family equivalence precedes approximate compatibility fallbacks. */
     public static Map<CanonicalAnimation, CanonicalAnimation> fallbacks(
             Map<Integer, Binding> bindings, Map<CanonicalAnimation, CanonicalAnimation> compatibility) {
-        var result = new java.util.EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
-        result.putAll(compatibility);
-        for (var animation : CanonicalAnimation.values()) {
-            int id = resolve(bindings, animation);
-            if (id >= 0 && bindings.get(id).animation() != null)
-                result.put(animation, bindings.get(id).animation());
-        }
-        return Map.copyOf(result);
+        return new AnimationVocabulary(bindings, compatibility).fallbacks();
     }
 }

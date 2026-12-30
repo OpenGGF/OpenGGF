@@ -1,9 +1,8 @@
 package com.openggf.game.soniccd.objects.ccz;
 
 import com.openggf.game.session.SessionManager;
-import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.player.CdPlayerStage;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
@@ -14,6 +13,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -30,12 +30,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * double-move the player, and preserves released or superseded contacts.
  */
 class TestCczFlipperRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private static final int FLIPPER_OBJECT_ID = 0x1E;
 
     @Test
     void bumperLaunchesClearTheRollJumpBitButSideStopsKeepIt() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var scene = new CczRewindStage(boot, disc, CdStagePayload.R31A);
             var player = scene.sonic;
             var platform = new CczBumperPlatform(scene.level.getObjects().stream()
@@ -69,8 +72,8 @@ class TestCczFlipperRewind {
 
     @Test
     void destructiveRewindOntoFlipperRetainsBindingBiasPositioningAndJumpLaunch() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var scene = new CczRewindStage(boot, disc, CdStagePayload.R31B);
             var camera = scene.camera;
             var sonic = scene.sonic;
@@ -227,8 +230,8 @@ class TestCczFlipperRewind {
 
     @Test
     void releasedContactAndSupersededSolidRideStayReleasedAcrossDestructiveRewind() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var scene = new CczRewindStage(boot, disc, CdStagePayload.R31B);
             var camera = scene.camera;
             var sonic = scene.sonic;

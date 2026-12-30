@@ -229,7 +229,10 @@ current canvas without finding global renderer services.
 ## ROM art without repeated decoding
 
 Get the ROM handle from the scene's art service. Named `StockSceneArt` recipes
-are qualified by game and exact ROM SHA-1. The supplied catalogue currently covers
+check the game and accept the stock ROM immediately. On other S3&K images they
+check the requested sprite's art, mappings and any DPLC table against the stock
+bytes. A changed or missing bank fails before decoding. A successful request
+says nothing about other data in the image. The supplied catalogue covers
 fifteen commonly reused S3&K locked-on banks, including rings, Robotnik's ship,
 the capsule, explosions, monitors, AIZ rocks, several badniks and the players' dash dust
 (`S3K_DASH_DUST`: the spin dash cloud and skid puffs, streamed through the player
@@ -238,9 +241,8 @@ the ROM at `$18DC0`, with `RomAnimationPlayer`). Skid child frames `$11–$14`
 issue no DPLC loads: `Sonic_MoveLeft/Right` first selects cue `$15` on their parent,
 which preloads one shared tile bank. Read that cue from the ROM and use a separate
 `RomSpriteRequest.uncompressed` for its bank and the same mappings when drawing
-those four children. Decoding their empty cues in isolation produces blank puffs. A different ROM or an unknown
-identity fails before using its offsets. User-supplied ROM bytes remain the
-source of every decoded bank.
+those four children. Decoding their empty cues in isolation produces blank puffs.
+User-supplied ROM bytes remain the source of every decoded bank.
 
 `PaletteAssembly` copies authored colors and bounded ROM palette reads into four
 16-color lines. `build()` returns a fresh array. Use the recipe's required palette

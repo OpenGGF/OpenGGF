@@ -2,7 +2,14 @@ package com.openggf;
 
 import com.openggf.control.NativeTouchMenu;
 import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.game.CharacterKey;
 import com.openggf.game.GameMode;
+import com.openggf.game.ZoneKey;
+import com.openggf.game.ZoneRegistry;
+import com.openggf.game.patch.DelegatingGameModule;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.sonic2.Sonic2ZoneRegistry;
+import com.openggf.mods.scene.ActLaunch;
 import com.openggf.game.GameServices;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.patch.PatchContext;
@@ -24,7 +31,10 @@ import org.junit.jupiter.api.parallel.Isolated;
 
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -48,6 +58,58 @@ class TestModSceneTitleReturn {
     @RequiresRom(SonicGame.SONIC_3K)
     void sonic3kRevealsTitleAndAcceptsStart() throws Exception {
         checkTitle("s3k", RomTestUtils.ensureSonic3kRomAvailable().toPath(), GameMode.DATA_SELECT);
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void sceneActPublishesTheLoadedWorldToThePresentationHost() throws Exception {
+        var town = new ZoneKey.Mod("test-town", "town");
+        var plan = ModContextTestAccess.freezeWithStartupScene("test-town", "s2", () -> new ModScene() {
+            @Override public void enter(SceneContext ctx) { }
+            @Override public void update(SceneContext ctx) {
+                if (ctx.buttonPressed(SceneButtons.START)) {
+                    ctx.startAct(new ActLaunch(town, 0, CharacterKey.SONIC, List.of(),
+                            OptionalInt.empty(), OptionalInt.empty(), 7, Map.of()));
+                }
+            }
+            @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
+        });
+        var boundary = new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
+                owners -> new ModStateSaveResult.Saved(), owners -> { });
+        var patch = new ModBackedGamePatch(plan, boundary);
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "none", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            // Use Emerald Hill for the visit so the real scene bootstrap loads a complete act.
+            var zones = new Sonic2ZoneRegistry() {
+                @Override public OptionalInt resolveZoneKey(ZoneKey key) {
+                    return town.equals(key) ? OptionalInt.of(0) : super.resolveZoneKey(key);
+                }
+            };
+            session.decorateModule(base -> new DelegatingGameModule(patch.apply(base,
+                    new PatchContext(source -> { throw new AssertionError(source); }, GameServices.configuration())),
+                    "test:town") {
+                @Override public ZoneRegistry getZoneRegistry() { return zones; }
+            });
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            var loop = session.loop();
+            var scene = loop.resolveGameplayModeContext();
+            var displayed = new AtomicReference<GameplayModeContext>(scene);
+            loop.setNativeGameplayModePublisher(mode -> {
+                displayed.set(mode);
+                loop.setGameplayMode(mode);
+            });
+            assertTrue(ModSceneLauncher.openStartupScene(loop, GameServices.configuration(), null,
+                    GameServices.graphics(), 320, 224));
+            for (int i = 0; i < 90 && loop.resolveFadeManager().isActive(); i++) session.step(null);
+            session.step(START);
+            for (int i = 0; i < 90 && loop.getCurrentGameMode() == GameMode.MOD_SCENE; i++) session.step(null);
+
+            assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
+            assertNotSame(scene, loop.resolveGameplayModeContext());
+            assertSame(loop.resolveGameplayModeContext(), displayed.get());
+            assertNotNull(displayed.get().getLevelManager().getCurrentLevel());
+        }
     }
 
     private static void checkTitle(String game, Path rom, GameMode destination) throws Exception {

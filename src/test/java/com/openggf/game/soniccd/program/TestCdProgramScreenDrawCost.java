@@ -88,7 +88,11 @@ class TestCdProgramScreenDrawCost {
         assertEquals(expected, graphics.events.stream().filter(event -> event.startsWith("clip")).toList());
         assertEquals(expected.size(), count("flush"));
         for (int i = 0; i < graphics.events.size(); i++) {
-            if (graphics.events.get(i).startsWith("clip")) assertEquals("open", graphics.events.get(i + 1));
+            if (graphics.events.get(i).startsWith("clip")) {
+                // Planes inspect the active batch before choosing a clip. Sprites always use the full clip.
+                int open = graphics.events.get(i).equals("clip 0 224") ? i + 1 : i - 1;
+                assertEquals("open", graphics.events.get(open));
+            }
         }
     }
 

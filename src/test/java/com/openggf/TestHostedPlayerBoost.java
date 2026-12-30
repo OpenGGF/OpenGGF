@@ -115,11 +115,37 @@ class TestHostedPlayerBoost extends BossRushSceneFixture {
         boost.endStep();
     }
 
+    @Test @RequiresRom(SonicGame.SONIC_2)
+    void heldBoostLandsAtTheFootOfAWall() throws Exception {
+        start("s2", 3);
+        // Casino Night 1, falling in a ball against the right wall above the platform.
+        var driver = player();
+        driver.setAir(true);
+        driver.setRolling(true);
+        driver.setCentreX((short) 0xAF5);
+        driver.setCentreY((short) 0x3C0);
+        driver.setYSpeed((short) 0x300);
+        GameServices.camera().setX((short) (driver.getCentreX() - WIDTH / 2));
+        GameServices.camera().setY((short) (driver.getCentreY() - HEIGHT / 2));
+        input.handleKeyEvent(right, GLFW_PRESS);
+        fire = true;
+        for (int i = 0; i < 10 && driver.getAir(); i++) {
+            tick();
+            assertTrue(accepted);
+        }
+        assertFalse(driver.getAir());
+        assertEquals(0x3E0, driver.getCentreY() + driver.getYRadius() + 1, "first solid pixel");
+    }
+
     private void start(String code) throws Exception {
+        start(code, 0);
+    }
+
+    private void start(String code, int zone) throws Exception {
         boot(false, List.of(code));
         launch(new ModScene() {
             @Override public void enter(SceneContext ctx) {
-                var spec = new RunSpec(code, 0, 0, "sonic",
+                var spec = new RunSpec(code, zone, 0, "sonic",
                         GameplayRunPolicy.isolatedAct().withFastRestarts().withoutZoneIntros());
                 handle = ctx.gameplay().launchBehind(spec, new RunHost() {
                     @Override public void onLevelReady(RunLevelStart start) { loads++; }

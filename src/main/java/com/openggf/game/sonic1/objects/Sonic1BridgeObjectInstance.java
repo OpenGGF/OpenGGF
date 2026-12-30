@@ -8,7 +8,6 @@ import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
-import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
@@ -46,7 +45,6 @@ public class Sonic1BridgeObjectInstance extends AbstractObjectInstance
 // Bridge logs sag independently; neither the logs nor their reserved child slots have a facing.
 
     private static final int LOG_WIDTH = 16;  // pixels per log segment
-    private static final int LOG_HALF_HEIGHT = 8; // platform surface is 8px above segment center
 
     // From disassembly: depression angle range 0 to $40, changing by 4 per frame
     private static final int MAX_DEPRESSION_ANGLE = 0x40; // 64

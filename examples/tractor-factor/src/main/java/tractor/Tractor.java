@@ -56,7 +56,23 @@ final class Tractor {
         p.turnInto(picture.image(), rotated, wrecked ? 6 : 0, false, false, wrecked ? 13 : 19);
     }
 
+    // In IceCap the snowboard controller moves the player without changing
+    // the floor angle. Face the camera when travelling mostly down the screen.
+    enum Bend {
+        NORMAL, FRONT, LEFT;
+
+        static Bend downhill(int dx, int dy) {
+            if (dy <= 0) return NORMAL;
+            if (Math.abs(dx) * 3 <= dy) return FRONT;
+            return dx < 0 ? LEFT : NORMAL;
+        }
+    }
+
     SceneSprite drive(Garage garage, RunHandle.PlayerMotion m, int tick, int distance, boolean hurt) {
+        return drive(garage, m, tick, distance, Bend.NORMAL, hurt);
+    }
+
+    SceneSprite drive(Garage garage, RunHandle.PlayerMotion m, int tick, int distance, Bend bend, boolean hurt) {
         int angle = m.angle();
         if (m.airborne() && (angle < 24 || angle > 232)) {
             int pitch = Math.clamp(m.ySpeed() / 210, -9, 9);
@@ -65,10 +81,66 @@ final class Tractor {
         boolean glance = garage.time() >= 16 && garage.time() < Garage.LEAVE;
         var rider = hurt ? startled : glance ? looking : driver;
         boolean dust = !m.airborne() && !m.objectDriven() && Math.abs(m.groundSpeed()) >= 0x300;
-        chassis(garage.installed(), garage.guards(), tick, distance, rider.pose(m.powered()), dust, m.inWater());
-        if (garage.nitro.active() && !hurt) nitro(tick, garage.installed() > 0, m.inWater());
-        p.turnInto(picture.image(), rotated, angle, m.facingLeft(), m.reverseGravity(), m.yRadius());
+        boolean left = m.facingLeft();
+        if (bend == Bend.FRONT) {
+            // S3K's thrown pose looks straight at the camera, hands in the air.
+            front(garage, startled.pose(m.powered()), tick, distance);
+            angle = 0;
+            left = false;
+        } else {
+            chassis(garage.installed(), garage.guards(), tick, distance, rider.pose(m.powered()), dust, m.inWater());
+            if (garage.nitro.active() && !hurt) nitro(tick, garage.installed() > 0, m.inWater());
+            if (bend == Bend.LEFT) {
+                left = true;
+                angle = -angle;
+            }
+        }
+        p.turnInto(picture.image(), rotated, angle, left, m.reverseGravity(), m.yRadius());
         return picture;
+    }
+
+    private void front(Garage garage, SceneSprite rider, int tick, int distance) {
+        p.clear();
+        int installed = garage.installed(), guards = garage.guards();
+        if (installed >= 2) {
+            p.line(-20, -10, -13, -3, INK);
+            p.line(-20, -9, -13, -2, STEEL);
+            rocket((guards & 2) != 0, tick);
+        }
+        p.ride(rider, 0, -10);
+        for (int side = -1; side <= 1; side += 2) {
+            int x = 13 * side;
+            p.rect(x - 5, -4, 10, 22, INK);
+            p.rect(x - 4, -2, 8, 17, TYRE);
+            for (int y = (distance & 3); y < 15; y += 4) p.line(x - 3, y, x + 3, y + side, STEEL);
+            p.rect(x - 5, -6, 10, 4, INK);
+            p.rect(x - 4, -5, 8, 2, RED);
+            p.rect(x - 2, -5, 5, 1, GOLD);
+        }
+        p.rect(11, -19, 4, 15, INK);
+        p.rect(12, -18, 2, 14, STEEL);
+        p.rect(10, -20, 6, 3, INK);
+        p.rect(-11, -5, 22, 20, INK);
+        p.rect(-10, -4, 20, 17, RED);
+        p.rect(-9, -4, 18, 2, GOLD);
+        p.rect(-6, 1, 12, 11, INK);
+        for (int j = -5; j < 6; j += 3) p.rect(j, 2, 1, 9, SILVER);
+        for (int x = -9; x <= 9; x += 18) {
+            p.disc(x, 2, 4, INK);
+            p.disc(x, 2, 3, GOLD);
+            p.disc(x - 1, 1, 1, WHITE);
+            p.rect(x - 3, 10, 7, 10, INK);
+            p.rect(x - 1, 11, 3, 7, TYRE);
+        }
+        if (installed >= 1) {
+            p.rect(-2, 9, 4, 9, INK);
+            p.rect(-1, 9, 2, 8, STEEL);
+            blade((guards & 1) != 0, tick, 0, 16);
+        }
+        if (installed >= 3) mascot((guards & 4) != 0, tick);
+        if (installed >= 4) cannon((guards & 8) != 0, tick);
+        if (installed >= 5) rotor((guards & 16) != 0, tick);
+        if (installed >= 6) satellite((guards & 32) != 0, tick);
     }
 
     private void chassis(int installed, int guards, int tick, int distance, SceneSprite rider,
@@ -235,22 +307,26 @@ final class Tractor {
     private void cutter(boolean blender, int tick) {
         p.rect(21, 6, 11, 4, INK);
         p.rect(22, 7, 10, 2, ORANGE);
+        blade(blender, tick, 31, 9);
+    }
+
+    private void blade(boolean blender, int tick, int cx, int cy) {
         if (blender) {
             for (int i = 0; i < 6; i++) {
                 double a = i * Math.PI / 3 + tick * .19;
-                int x = 31 + (int) Math.round(7 * Math.cos(a)), y = 9 + (int) Math.round(7 * Math.sin(a));
+                int x = cx + (int) Math.round(7 * Math.cos(a)), y = cy + (int) Math.round(7 * Math.sin(a));
                 p.disc(x, y, 2, INK);
-                p.line(31, 9, x, y, SILVER);
+                p.line(cx, cy, x, y, SILVER);
                 p.rect(x - 1, y - 1, 3, 2, GOLD);
             }
-            p.disc(31, 9, 4, INK);
-            p.disc(31, 9, 3, RED);
-            p.disc(31, 9, 1, WHITE);
+            p.disc(cx, cy, 4, INK);
+            p.disc(cx, cy, 3, RED);
+            p.disc(cx, cy, 1, WHITE);
         } else {
-            p.stamp(23, 4,
+            p.stamp(cx - 8, cy - 5,
                     "..###########...", ".#gyyyyyyyyyy##.", "#gggyyoyyoyyywy#",
                     "#gggggyyyyyyyyyy#", ".#gggoyyoyyoyyo#", "..#gggooooooo##.", "...##########...");
-            for (int i = 0; i < 3; i++) p.rect(29 + i * 3, 5 + ((tick / 3 + i) & 3), 2, 1, WHITE);
+            for (int i = 0; i < 3; i++) p.rect(cx - 2 + i * 3, cy - 4 + ((tick / 3 + i) & 3), 2, 1, WHITE);
         }
     }
 

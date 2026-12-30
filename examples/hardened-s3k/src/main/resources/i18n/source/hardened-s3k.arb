@@ -213,6 +213,14 @@
   "@result.option.start_fresh": {
     "description": "Result/pause menu option to restart the encounter from the start."
   },
+  "result.abort.rom": "Hold Escape to go back. Choose a Sonic 3 & Knuckles ROM with CRC32 63522553 or 0C06AA82.",
+  "@result.abort.rom": {
+    "description": "The selected ROM does not match the encounter. Keep both CRC32 values unchanged."
+  },
+  "result.abort.settings": "Hold Escape to go back. Choose Sonic alone, turn off cross-game features and select the 320-pixel view.",
+  "@result.abort.settings": {
+    "description": "The encounter needs the original view and team."
+  },
   "result.abort.checkpoint": "The surveyed checkpoint is unavailable",
   "@result.abort.checkpoint": {
     "description": "Abort message if the expected Mushroom Hill checkpoint object is missing."

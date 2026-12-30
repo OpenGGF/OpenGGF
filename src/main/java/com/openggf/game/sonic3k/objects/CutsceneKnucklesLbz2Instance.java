@@ -15,6 +15,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.DormantObjectFormation;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectServices;
@@ -37,7 +38,16 @@ import java.util.List;
  * ({@code Screen_shake_flag}), and is flung off when the swing children
  * finish their six anchor crossings ({@code $38} bit 3).
  */
-public final class CutsceneKnucklesLbz2Instance extends AbstractObjectInstance implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
+public final class CutsceneKnucklesLbz2Instance extends AbstractObjectInstance implements
+        SpawnRewindRecreatable, ObjectVisualFacing.Source, DormantObjectFormation {
+    @Override
+    public List<Part> dormantParts() {
+        // loc_6297A sends the cameo off the pillar permanently (sonic3k.asm:129708-129733).
+        // Only the live actor and swing children can present this sequence. A frozen
+        // layout pose would put him back on the left edge after he falls.
+        return List.of();
+    }
+
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // loc_62932 clears renderXFlip to face right; the current pose does not redefine this direction.
         return renderXFlip ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;

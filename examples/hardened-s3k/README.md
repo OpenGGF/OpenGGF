@@ -26,7 +26,9 @@ checkout's configuration or attach a stock save slot. `--skip-engine` reuses a
 previous engine build; use it only when that build matches the current sources.
 
 Only classes and the manifest are packaged. Supply the locked-on S3&K ROM with
-CRC32 `63522553` / SHA-1 `CFBF98C36C776677290A872547AC47C53D2761D6` at runtime.
+CRC32 `63522553` or `0C06AA82` at runtime. These images differ only at the
+Sonic 3 region byte. The title explains how to return and change the ROM or
+settings if the encounter cannot run.
 No ROM bytes, images, music or disassembly files are included. A missing ROM
 argument fails before launch; an unrecognized or corrupt supplied ROM uses the
 engine's recovery screen. The engine and the code-bearing mod are two artifacts;

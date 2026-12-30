@@ -137,7 +137,12 @@ public interface IdentityStore extends AutoCloseable {
     Optional<ModerationItemRecord> moderationItem(long id);
 
     /** Every moderation item, open and decided, oldest first. */
-    List<ModerationItemRecord> moderationItems();
+    default List<ModerationItemRecord> moderationItems() {
+        return moderationItems(null, null);
+    }
+
+    /** Open and decided items, oldest first. Each non-null filter must match exactly. */
+    List<ModerationItemRecord> moderationItems(String fingerprint, String workerId);
 
     /** Open items of {@code fingerprint} opened at or after {@code sinceMillis}. */
     int openModerationItemsSince(String fingerprint, long sinceMillis);
@@ -153,7 +158,12 @@ public interface IdentityStore extends AutoCloseable {
     boolean liftSoftBan(String fingerprint, String liftedBy, String reason, long nowMillis);
 
     /** Every soft ban, active and lifted, oldest first. */
-    List<SoftBanRecord> softBans();
+    default List<SoftBanRecord> softBans() {
+        return softBans(null);
+    }
+
+    /** Active and lifted bans, oldest first, for this identity or all identities if null. */
+    List<SoftBanRecord> softBans(String fingerprint);
 
     @Override
     void close();

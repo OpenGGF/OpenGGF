@@ -234,9 +234,13 @@ public class HexBumperObjectInstance extends AbstractObjectInstance
         if ((pending & 0x01) != 0 && playerEntity instanceof AbstractPlayableSprite player) {
             applyBounce(player);
         }
-        if ((pending & 0x02) != 0) {
-            if (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite sidekick) {
-                applyBounce(sidekick);
+        if ((pending & ~1) != 0) {
+            var partners = services().playerQuery().sidekicks();
+            for (int bits = pending & ~1; bits != 0; bits &= bits - 1) {
+                int index = Integer.numberOfTrailingZeros(bits) - 1;
+                if (index < partners.size() && partners.get(index) instanceof AbstractPlayableSprite partner) {
+                    applyBounce(partner);
+                }
             }
         }
         collisionProperty = 0;
@@ -376,11 +380,7 @@ public class HexBumperObjectInstance extends AbstractObjectInstance
         // bounce (s2.asm:59365-59382). Applying the bounce immediately during
         // the player slot makes Tails CPU sample Sonic's post-bounce x_vel too
         // early on CNZ ObjD7 frames.
-        if (player.isCpuControlled()) {
-            collisionProperty |= 0x02;
-        } else {
-            collisionProperty |= 0x01;
-        }
+        collisionProperty |= Sonic2PlayerParticipants.contactBit(services().playerQuery(), playerEntity);
     }
 
     /**

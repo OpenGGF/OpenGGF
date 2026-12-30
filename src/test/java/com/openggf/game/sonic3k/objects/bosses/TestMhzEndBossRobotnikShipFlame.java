@@ -60,6 +60,29 @@ class TestMhzEndBossRobotnikShipFlame {
         mocks.close();
     }
 
+    @Test
+    void escapeResumesTheHeadAnimationWithoutRestartingTheBossFight() {
+        objects.addDynamicObjectAtSlot(parent, 0x10);
+        parent.getState().defeated = true;
+        var head = new MhzEndBossRobotnikHeadChild(parent);
+        objects.addDynamicObjectAtSlot(head, 0x12);
+        head.update(0, null);
+        head.update(1, null);
+        head.appendRenderCommands(List.of());
+
+        parent.startRobotnikShipEscape();
+        for (int tick = 2; tick < 19; tick++) {
+            head.update(tick, null);
+            head.appendRenderCommands(List.of());
+        }
+        assertTrue(parent.isDefeated());
+        // Five ticks remain on the frozen timer before the first change of frame.
+        var frames = inOrder(art);
+        frames.verify(art, times(6)).drawFrameIndex(3, head.getX(), head.getY(), true, false);
+        frames.verify(art, times(6)).drawFrameIndex(0, head.getX(), head.getY(), true, false);
+        frames.verify(art, times(6)).drawFrameIndex(1, head.getX(), head.getY(), true, false);
+    }
+
     private void step() {
         objects.update(camera.getX(), null, List.of(), 0, false);
     }

@@ -630,10 +630,6 @@ public final class Field {
         grace = 150;
     }
     public boolean atStart() { return x <= 64 && Math.abs(y - 336) < 44; }
-    public Spot nextAhead() {
-        for (Spot spot : spots) if (!spot.done && (spot.kind == Kind.DISCOVERY || spot.kind == Kind.DUNGEON || spot.kind == Kind.RELIC)) return spot;
-        return boss();
-    }
     /** Debug only. Runtime resumes restore a camp, never infer completed content from position. */
     public void skipTo(double toX) { setPosition(Math.max(48, Math.min(exitX(), toX)), 336); }
     public Spot boss() {

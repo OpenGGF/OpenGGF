@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.internal.HostedEncounterEntry;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.graphics.GLCommand;
@@ -19,7 +20,7 @@ import java.util.List;
 
 /** The fixed Super_stars slot, with the separate Doomsday flight routine. */
 public sealed class SuperStarsObjectInstance extends AbstractObjectInstance
-        implements SpawnRewindRecreatable permits DdzSuperStarsObjectInstance {
+        implements SpawnRewindRecreatable, HostedEncounterEntry.CarriedEffect permits DdzSuperStarsObjectInstance {
     private static final int FRAME_COUNT = 6;
 
     private boolean initialized;
@@ -156,6 +157,8 @@ public sealed class SuperStarsObjectInstance extends AbstractObjectInstance
         var renderer = getRenderer(Sonic3kObjectArtKeys.DDZ_SUPER_STARS);
         if (renderer != null) renderer.drawFrameIndex(frame, x, y, false, false);
     }
+
+    @Override public void rebaseWorldX(int delta) { x += delta; }
 
     int mappingFrame() { return frame; }
     boolean isDrawing() { return drawing; }

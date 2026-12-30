@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Contre-la-montre",
-  "mod.description": "Affrontez votre meilleur fantôme sur n'importe quel acte sélectionné, avec recommencement instantané, temps intermédiaires et fantômes importés, ou défiez d'autres joueurs en LAN ou sur un serveur maître. Inclus avec OpenGGF ; accessible via Extras > Contre-la-montre.",
+  "mod.description": "Affrontez votre meilleur fantôme sur n'importe quel acte sélectionné, avec recommencement instantané, temps intermédiaires et fantômes importés, ou défiez d'autres joueurs en LAN ou sur un serveur maître. Inclus avec OpenGGF.",
   "mod.title_entry": "Contre-la-montre",
   "common.on": "Activé",
   "common.off": "Désactivé",
@@ -639,7 +639,7 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "sourceHash": "961ce6e7711362d2ca8b9d32d0978faea55ca288a237923509dcf9121424e08c",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

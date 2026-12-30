@@ -313,16 +313,28 @@ public final class SpritePresentationRenderer {
         try {
             int primitiveIndex = 0;
             for (int index = first, position = 0; ; index += step, position++) {
+                // Keep each prepared fill independently visible, but switch shaders only once
+                // for adjacent screen rectangles at this tile position.
+                boolean drawingRects = false;
                 while (primitiveIndex < primitives.size() && primitives.get(primitiveIndex).beforeTile() == position) {
                     var primitive = primitives.get(primitiveIndex++);
                     if (visible.test(primitive.layer()) && !primitive.subject().suppressed()) {
+                        previous = -1;
+                        if (presentation.queueScreenRect(primitive.primitive(), !drawingRects)) {
+                            drawingRects = true;
+                            continue;
+                        }
+                        if (drawingRects) {
+                            graphics.enqueueDefaultShaderState();
+                            drawingRects = false;
+                        }
                         graphics.flushPatternBatch();
                         graphics.enqueueDebugLineState();
                         graphics.registerCommand(primitive.primitive().command(graphics, cameraX, cameraY));
                         graphics.enqueueDefaultShaderState();
-                        previous = -1;
                     }
                 }
+                if (drawingRects) graphics.enqueueDefaultShaderState();
                 if (index == end) break;
                 var layer = frame.layer(index);
                 var subject = frame.subject(index);

@@ -98,6 +98,12 @@ class TestMenuFieldLines {
         }
     }
 
+    @Test
+    void punctuationWithACombiningMarkStaysWholeAfterEarlierBreaks() {
+        assertEquals(List.of("A", "X", "/\u0301", "e\u0301", "🇬🇧", "क्ष"),
+                MenuFieldLines.wrap("A\nX/\u0301e\u0301🇬🇧क्ष", 1));
+    }
+
     @Test void longTranslatedLabelsWrapInsideTheBoundedColumnWithoutLosingText() {
         String label = "বাংলা ".repeat(20)+"LABEL_TAIL";
         var fields = List.of(new MenuFieldLines.Field(label, "Complete value"));

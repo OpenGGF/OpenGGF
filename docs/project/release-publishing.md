@@ -1,7 +1,7 @@
 # Publishing a GitHub release
 
 **Pushing `master` automatically publishes a release** after the policy check,
-hosted tests, Windows and Linux builds and both universal JARs pass.
+hosted tests, Windows and Linux builds and the universal JAR pass.
 The release can proceed if the macOS build fails. Complete the
 [local ROM checks](#local-exact-candidate-rom-qualification) on the exact
 commit before pushing. The automatic job does not wait for those checks.
@@ -26,12 +26,13 @@ publish job from running. A manual dispatch is not a way to publish.
 
 Source and universal-JAR builds use JDK 25. Native packaging uses checksum-pinned GraalVM Community
 25.4.4.1.1+1.1 for Windows x64, Linux x64, and macOS Apple Silicon; Intel macOS uses the JVM
-distribution. On the free `macos-15` runner, the compiler uses a 5.5 GiB heap
-and compact object headers to keep the full mod contract. Its compile step
-has a 150-minute limit. If the macOS job fails or GitHub cancels it before a runner
+distribution. On the free `macos-15` runner the compiler uses
+[its own memory settings](../../tools/native-image/README.md#the-free-mac-runner)
+and takes 45 to 60 minutes, with a 90-minute limit. The full mod contract stays.
+If the macOS job fails or GitHub cancels it before a runner
 is available, the other packages can still ship. Check the release for
 `OpenGGF-macos.zip` before announcing it.
-Windows, Linux and both universal JARs remain required. The compiler settings
+Windows, Linux and the universal JAR remain required. The compiler settings
 leave the game's launch options unchanged. A manual dispatch on a candidate
 branch with `validate_roms=false` checks hosted packaging without publishing.
 Complete the required ROM and trace checks separately.
@@ -140,7 +141,7 @@ qualifying another candidate.
    ```
 
 5. Confirm the `release` job succeeded and the release exists at `v<version>`,
-   with Windows, Linux, and both universal-JAR downloads, plus macOS when its
+   with Windows, Linux, and the universal JAR, plus macOS when its
    tolerated leg built. A release carrying a published Mod API also attaches
    `OpenGGF-creator-kit.zip` with the matching engine, SDK, Javadoc and testkit.
 
@@ -283,23 +284,30 @@ executable (inside `Contents/MacOS` on macOS). The
 [shared native recipe](../../tools/native-image/README.md) owns API/service retention,
 runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 
-The release workflow also builds `OpenGGF-universal-all-mods.jar` with
-`-Puniversal-jar,all-builtin-mods`. That profile lists Time Attack, Boss Rush and the top-level
-projects under `examples/`. Add new top-level mods to its project list. Time Attack
-and Boss Rush start enabled in both editions. The Mod Manager can enable the
-other mods. Each distribution must carry the shared first-party MIT text in
+Every release needs filled-in [marketplace settings](../../src/main/resources/META-INF/openggf/marketplace.properties),
+because players get most of our mods from the marketplace. It also carries `OpenGGF-mods.zip`: every mod the
+marketplace offers, in one signed file for players without a connection. The workflow downloads it from the live
+marketplace, and `release_artifacts.py` stops a release without the settings or the file, with a mod missing from
+it, or with one which `mods.json` holds back. On every platform the workflow also runs the packaged game with
+`--check-marketplace`, which gets, runs and removes one mod from the live marketplace. If two tries fail, the
+Windows and Linux builds stop; on a Mac it is only a warning.
+
+The `all-builtin-mods` profile lists Time Attack, Boss Rush and the top-level projects
+under `examples/`. No release package uses it. The Marketplace and the local Android
+example build read their mods from it, so add new top-level mods to its project list.
+Time Attack and Boss Rush start enabled. The Mod Manager can enable MICA and TALON. Each distribution must carry the shared first-party MIT text in
 `LICENSES/OpenGGF-Mods-MIT.txt` (under `META-INF/openggf` in the JARs).
 
 Only list trusted source projects. Maven passes `bundled.python` to the first-party
 packager so each selected project's `generate_resources.py`, if present, runs on
 the copied files before overlays, validation and hashing. Starpost Valley compacts
 its catalogs there and Three Islands builds the High Tide music bank. To check
-these steps locally, run the all-mods profile above. The standard edition includes
+these steps locally, package with that profile. The release packages include
 neither project. Installing a mod or using `ggfmod package` never runs this script.
 
 The `universal-jar` job fails unless the jar contains the manifest and every listed jar
-with its pinned size and hash. It checks the catalog and startup defaults for both editions.
-It also runs each JAR on Java 8 in headless mode to check that the launcher reports
+with its pinned size and hash. It checks the catalog and startup defaults.
+It also runs the JAR on Java 8 in headless mode to check that the launcher reports
 the detected version, the required version and the Java 25 download link.
 The native packaging smoke check
 requires every manifest-listed jar and Community runtime notices on Windows,
@@ -307,7 +315,7 @@ macOS and Linux. Each image also audits retained members and loads bundled Time
 Attack through normal Engine boot before packaging. To check the pipeline locally with a test payload:
 
 ```bash
-python3 tools/testing/maven_queue.py -Dmse=off -DskipTests -Puniversal-jar \
+python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true -Puniversal-jar \
     -Dopenggf.bundled.mods=examples/hello-scene package
 ```
 
@@ -344,6 +352,18 @@ has a daily scheduled refresh as a backstop. Confirm the cache
 refresh run, its Cloudflare Pages check, and the version/download links served
 at [openggf.com](https://openggf.com) before reporting that the website updated.
 
+## Tell the Discord bugs channel
+
+`discord-issues.yml` posts one line when an issue opens or gets the `fixed in next update` label.
+Once the release is public, list everything it delivered before you move those issues to `fixed`:
+
+```bash
+gh workflow run discord-issues.yml --repo OpenGGF/OpenGGF -f version=X.Y.Z
+```
+
+It reads the `fixed in next update` label, so relabelling first leaves nothing to list. Run it once:
+a second run posts the list again.
+
 ## Manual macOS package
 
 If the tolerated `macos-15` leg did not complete, build on Apple Silicon from
@@ -368,15 +388,18 @@ the ZIP for the same version.
 
 Check the event, ref, SHA and dependency results. Publication requires a
 non-deletion push to `master` and successful `policy`, `test`, `build` (Windows
-and Linux) and `universal-jar` (both editions) jobs. The separate
-`build-macos` job may fail or be cancelled. Cancelling the workflow or skipping
-any required job or the Mac job blocks publication. The publisher downloads
+and Linux) and `universal-jar` jobs. The publish job waits for
+`build-macos` to end, but no result from it blocks publication. Cancelling the
+whole run or skipping a required job does. The publisher downloads
 the Mac ZIP only by the artifact ID from a successful Mac build. A skipped or
 failed download leaves the ZIP out of the release.
 A tag lookup must confirm absence with exit code 2. Investigate any transport
 failure and check for a partial release before retrying.
 
 If GitHub cancels `build-macos` before checkout, check the job annotations.
+The page shows "cancelled", but inside the workflow the result is `abandoned`.
+Don't list accepted Mac results in the publish condition: that skipped the
+release job in runs 51751714145 and 52108738875.
 When no runner was assigned and GitHub reports a capacity shortage, increasing
 the compiler timeout cannot fix the queue delay. If the release already exists,
 follow the [manual Mac procedure](#manual-macos-package). For an unpublished

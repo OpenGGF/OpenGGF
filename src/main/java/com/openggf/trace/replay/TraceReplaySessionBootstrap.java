@@ -1137,31 +1137,6 @@ public final class TraceReplaySessionBootstrap {
         }
     }
 
-    /**
-     * Live trace visualisation starts at trace frame 0 and must not consume
-     * visible trace prefix frames before the first rendered frame. Headless
-     * replay may warm through legacy prefixes to align comparison, but doing
-     * that in the live launcher makes full-intro traces appear to skip ahead.
-     */
-    public static BootstrapResult applyLiveBootstrap(TraceData trace,
-                                                     TraceReplayFixture fixture,
-                                                     int preTraceOscOverride) {
-        int preTraceOsc = TraceReplayBootstrap.preTraceOscillationFramesForTraceReplay(
-                trace, preTraceOscOverride);
-        for (int i = 0; i < preTraceOsc; i++) {
-            OscillationManager.update(-(preTraceOsc - i));
-        }
-        // Setup consumes neither a movie row nor Level_frame_counter. Give the
-        // live launcher the same pre-loop owner/order as headless bootstrap.
-        if (GameServices.levelOrNull() != null) {
-            GameServices.levelOrNull().consumePendingInitialProcessSpritesPass();
-        }
-        advanceAnimatedTilePreludeForTraceReplay(trace);
-        TraceReplayBootstrap.SnapshotReport snapshotReport =
-                TraceReplayBootstrap.reportPreTraceObjectSnapshots(trace);
-        return new BootstrapResult(snapshotReport, TraceReplayBootstrap.ReplayStartState.DEFAULT);
-    }
-
     private static void advanceAnimatedTilePreludeForTraceReplay(TraceData trace) {
         int frames = TraceReplayBootstrap.s3kCompleteRunAnimatedTilePreludeFramesForTraceReplay(trace);
         if (frames <= 0 || GameServices.levelOrNull() == null) {
