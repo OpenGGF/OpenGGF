@@ -124,7 +124,7 @@ final class Pages {
         else if (h.journal.inLab) kitchen(c, m, false);
         else room.draw(c, l, edge, false);
         boolean invitation = h.line == House.Line.INVITATION;
-        int top = invitation ? 65 : 11;
+        int top = invitation ? room.touch && c.width() < 384 ? 25 : 65 : 11;
         panel(c, m - 151, top, 302, 86);
         panel(c, m - 144, top + 8, 60, 66);
         int x = m - 114, y = top + 42;
@@ -225,9 +225,17 @@ final class Pages {
         if (h.journal.gear == Journal.WHEEL) a.small(c, 8 + t / 12 % 4, m - 19, 128, a.plain);
         if (!menu) return;
         int side = room.touch ? Math.min(m - 37, 152) : 152;
-        panel(c, m - side, 6, 118, 22);
+        boolean narrow = side < 152;
+        if (narrow) {
+            panel(c, m - side, 6, 2 * side, 22);
+            c.fill(m - side + 115, 10, 1, 14, HEAD);
+            c.fill(m + side - 57, 10, 1, 14, HEAD);
+            cap(c, m + 29, 17, l.key, "ui.choose", 2 * side - 183);
+        } else {
+            panel(c, m - side, 6, 118, 22);
+            panel(c, m + side - 59, 6, 59, 22);
+        }
         centre(c, "ui.lab", m - side + 59, 17, 105, l.gold);
-        panel(c, m + side - 59, 6, 59, 22);
         a.icon(c, 29, m + side - 45, 17);
         l.number(c, h.journal.bolts(), m + side - 27, 17);
         l.words("#/5").centre(c, m + side - 14, 17, 16, l.quiet);
@@ -247,8 +255,11 @@ final class Pages {
             case 2 -> h.fullBook() ? "desk.photo" : "desk.book";
             default -> "desk.title";
         };
-        l.words(prompt, right - text).paragraph(c, text, 153, right - text, 45, l.normal);
-        cap(c, (text + right) / 2, 207, l.key, "ui.choose", right - text);
+        Lettering.Words hint = l.words(prompt, right - text);
+        int box = narrow ? 59 : 45;
+        hint.paragraph(c, text, 153 + Math.max(0, box - hint.image().height()) / 2,
+                right - text, box, l.normal);
+        if (!narrow) cap(c, (text + right) / 2, 207, l.key, "ui.choose", right - text);
         if (h.canBuy() && h.cursor == 1) a.icon(c, 19, m + 3, 122 + wave(t, 15, 3));
     }
 
@@ -464,7 +475,9 @@ final class Pages {
             SceneMenuChrome.focus(c, x - w / 2, y - 8, w, 16);
             a.icon(c, 15, x - w / 2 + 8 + wave(h.tick, 29, 1), y);
         }
-        centre(c, label, x, y, w - 28, selected ? l.gold : l.normal);
+        Lettering.Words words = l.words(label);
+        int shift = Math.clamp((words.image().width() - w + 29) / 2, 0, 4);
+        words.centre(c, x + shift, y, w - 21, selected ? l.gold : l.normal);
     }
 
     private void footer(SceneCanvas c, String id) {

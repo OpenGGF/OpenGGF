@@ -16,9 +16,11 @@ import static com.openggf.mods.ui.MenuTheme.*;
 /** Rasterise once, including the host's shaping and line breaking for joined scripts. */
 final class Lettering {
     private static final int W = 512, H = 224;
+    private static final int MAX_CUE = 112;
     private final Paper paper = new Paper(W, H);
     private final Map<String, Words> cache = new HashMap<>();
     private final ModMessages messages;
+    private final boolean rightToLeft;
     final String language;
     final String key, back;
     final SceneDraw normal = SceneDraw.plain(), gold = normal.withTint(GOLD), blue = normal.withTint(CYAN),
@@ -33,6 +35,7 @@ final class Lettering {
     Lettering(ModMessages messages, String key, String back) {
         this.messages = messages;
         this.language = messages.languageTag();
+        rightToLeft = language.equals("ar") || language.equals("ur");
         this.key = key;
         this.back = back;
         Paper strip = new Paper(W, H * 2);
@@ -71,6 +74,7 @@ final class Lettering {
         Arrays.fill(paper.pixels, 0);
         int h = SceneMenuChrome.paragraph(paper, text, xp, 0, W - xp, ink);
         if (!cap.isEmpty()) SceneMenuChrome.cap(paper, 0, (h - 11) / 2, cap);
+        if (h > 18) h = paper.trimLeading(h);
         // Pack small captions side by side so swapping device labels
         // doesn't upload an almost empty full-height texture.
         int w = paper.inkWidth(0, h);
@@ -92,8 +96,8 @@ final class Lettering {
         c.drawRegion(badges, mark.x, mark.y, mark.width, mark.height, middle - w / 2, cy - h / 2, w, h, normal);
     }
 
-    int width(Prompt.Cue cue) { return Math.min(86, cues[cue.ordinal()].width); }
-    void cue(SceneCanvas c, Prompt.Cue cue, int x, int y) { stamp(c, cues[cue.ordinal()], x, y, 86); }
+    int width(Prompt.Cue cue) { return Math.min(MAX_CUE, cues[cue.ordinal()].width); }
+    void cue(SceneCanvas c, Prompt.Cue cue, int x, int y) { stamp(c, cues[cue.ordinal()], x, y, MAX_CUE); }
     int width(House.Tip tip) { return Math.min(184, tips[tip.ordinal()].width); }
     int width(Room room) { return Math.min(120, rooms[room.ordinal()].width); }
 
@@ -120,17 +124,20 @@ final class Lettering {
         else if (id.startsWith("#")) label = id.substring(1);
         else label = messages.text(id);
         Arrays.fill(paper.pixels, 0);
+        paper.right = rightToLeft && wrap < W - 2 ? wrap : 0;
+        paper.shaped = false;
         int height = SceneMenuChrome.paragraph(paper, label, 1, 0, wrap, 0xffffffff);
         if (height > H) throw new IllegalArgumentException("Text too tall for mansion page " + id);
+        if (paper.shaped && height > 18) height = paper.trimLeading(height);
         int width = paper.inkWidth(0, height);
         int[] crop = new int[width * height];
         for (int i = 0; i < height; i++) System.arraycopy(paper.pixels, i * W, crop, i * width, width);
-        Words result = new Words(new SceneImage(width, height, crop), wrap, first);
+        Words result = new Words(new SceneImage(width, height, crop), wrap, rightToLeft, first);
         cache.put(id, result);
         return result;
     }
 
-    record Words(SceneImage image, int wrap, Words next) {
+    record Words(SceneImage image, int wrap, boolean rightToLeft, Words next) {
         void centre(SceneCanvas c, int middle, int cy, int maxWidth, SceneDraw style) {
             int w = Math.min(image.width(), maxWidth);
             int h = Math.min(image.height(), 18);
@@ -139,6 +146,7 @@ final class Lettering {
         }
 
         void paragraph(SceneCanvas c, int x, int y, int w, int h, SceneDraw style) {
+            if (rightToLeft) x += Math.max(0, w - image.width());
             c.drawRegion(image, 0, 0, image.width(), image.height(),
                     x, y, Math.min(w, image.width()), Math.min(h, image.height()), style);
         }
@@ -147,7 +155,8 @@ final class Lettering {
     private static final class Paper implements PixelCanvas {
         final int w, h;
         final int[] pixels;
-        int column, top, row;
+        int column, top, row, right;
+        boolean shaped;
         Paper(int width, int height) {
             w = width;
             h = height;
@@ -155,6 +164,30 @@ final class Lettering {
         }
         @Override public int width() { return w; }
         @Override public int height() { return h; }
+        @Override public void text(String line, int x, int y, int argb) {
+            shaped = true;
+            if (right > 0) x = Math.max(x, right - textWidth(line));
+            PixelCanvas.super.text(line, x, y, argb);
+        }
+        // The host leaves line space for the tallest possible character.
+        // Only remove entirely empty rows, keeping dots, accents and outlines.
+        int trimLeading(int height) {
+            int used = 0, gap = 0;
+            for (int line = 0; line < height; line++) {
+                int start = line * w;
+                int first = start;
+                while (first < start + w && pixels[first] == 0) first++;
+                if (first == start + w) {
+                    if (used > 0 && gap < 3) gap++;
+                    continue;
+                }
+                Arrays.fill(pixels, used * w, (used + gap) * w, 0);
+                used += gap;
+                gap = 0;
+                System.arraycopy(pixels, start, pixels, used++ * w, w);
+            }
+            return Math.max(1, used);
+        }
         @Override public void fill(int x, int y, int width, int height, int argb) {
             int left = Math.max(0, x), right = Math.min(w, x + width);
             if (right <= left || argb >>> 24 == 0) return;
