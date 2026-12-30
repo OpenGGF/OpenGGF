@@ -102,7 +102,7 @@ public class DebugRenderer {
                 this.overlayManager = Objects.requireNonNull(overlayManager, "overlayManager");
                 this.playbackDebugManager = Objects.requireNonNull(playbackDebugManager, "playbackDebugManager");
                 this.profiler = Objects.requireNonNull(profiler, "profiler");
-                this.performanceTextRenderer = new PixelFontTextRenderer(PixelFontVariant.PIXEL_FONT_NO_SHADOW);
+                this.performanceTextRenderer = PixelFontTextRenderer.menu();
                 this.baseWidth = this.configService.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS);
                 this.baseHeight = this.configService.getInt(SonicConfiguration.SCREEN_HEIGHT_PIXELS);
                 this.viewportWidth = baseWidth;

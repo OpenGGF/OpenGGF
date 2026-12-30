@@ -283,8 +283,13 @@ These toggle visual debug information drawn over the game scene. They require
 | = | **Tile priority** -- Priority visualization |
 | O | **Object debug** -- Object diagnostic overlay |
 
-`P` toggles the performance overlay even when debug tools are disabled. With
-debug tools enabled, left Ctrl+P copies performance statistics to the clipboard.
+`P` toggles the performance overlay even when debug tools are disabled. The
+pie chart shows how the timed work splits between sections. Each colour
+matches a row beside the chart, with the time in milliseconds. A grey
+slice marked `+N` groups the other N sections. The graph below shows the
+last 120 frame times and adjusts its scale as you play.
+
+With debug tools enabled, left Ctrl+P copies performance statistics to the clipboard.
 
 F12 also saves a screenshot as `screenshot_yyyyMMdd_HHmmss.png` in the working
 directory. PNG encoding and disk writing run in the background, with at most
