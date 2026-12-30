@@ -14,6 +14,7 @@ import com.openggf.level.Palette;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.animation.SpriteAnimationProfile;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 
 import java.util.logging.Logger;
 
@@ -137,7 +138,25 @@ public abstract class SuperStateController {
             player.addRings(50);
         }
         startTransformation();
+        lockGroundedDebugPose();
+        if (teamFormMember) {
+            // Start eligible partners on the same shortcut, before their ground movement.
+            // They still use their own form rules and share the leader's ring award.
+            for (var member : SpriteManagerInternalAccess.teamOrder(player.currentSpriteManagerOrNull())) {
+                var form = member.getSuperStateController();
+                if (form != null && form != this && form.startTeamTransformation()) {
+                    form.lockGroundedDebugPose();
+                }
+            }
+        }
         LOGGER.info("Debug: Super Sonic transformation started");
+    }
+
+    private void lockGroundedDebugPose() {
+        // The shortcut runs before movement. Ground movement can clear the forced
+        // pose or write Wait over the native animation byte before the usual lock.
+        // An airborne transformation still finishes its first movement pass.
+        if (!player.getAir()) applyTransformationMovementLock();
     }
 
     /**

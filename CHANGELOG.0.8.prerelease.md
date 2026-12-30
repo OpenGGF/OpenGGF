@@ -26,6 +26,9 @@ under the matching area heading; see the
 
 - In **Sonic 1**, fireballs from right-facing gargoyles in **Labyrinth Act 3**
   and **Scrap Brain Act 3** now face the way they travel. Thanks to MILES!
+- With **Debug tools** on, pressing the Super key while standing or running
+  now plays the full transformation animation in **Sonic 2** and **Sonic 3 &
+  Knuckles**. Thanks to MILES!
 - With **Debug tools** on, pressing **E** or **Shift+E** to get the emeralds
   now plays the checkpoint chime and keeps the music going, including in
   Boss Rush. Thanks to MILES!
