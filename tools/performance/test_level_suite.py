@@ -110,7 +110,10 @@ class Levels(unittest.TestCase):
                 self.assertEqual(["--special-layout", str(n)], selected["extra"][-2:])
                 self.assertEqual("knuckles" if game == "kis2" else "sonic", selected["main"])
         for n in range(1, 9):
-            self.assertEqual(f"super-{n}", special[f"s3k-super{n}-open"]["extra"][-1])
+            board = special[f"s3k-super{n}-open"]
+            self.assertEqual((0x17, 1), (board["zone"], board["act"]))
+            self.assertEqual(["--emeralds", "2222222", "--enter", "SPECIAL_STAGE",
+                              "--special-layout", f"super-{n}"], board["extra"])
         secret = special["scd-secret-open"]
         self.assertEqual("secret", secret["extra"][-1])
         log = "Benchmark frames: 900\nGame module: SonicCdGameModule\n"

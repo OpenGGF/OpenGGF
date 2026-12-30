@@ -73,9 +73,12 @@ def openings(frames):
             if number > 1:
                 extra += ["--special-layout", str(number)]
             yield case(game, name, 0, 0, main, extra)
+    # With no saved Big Ring origin the Super Emerald results rebuild
+    # the sanctuary in place (SpecialStageTransitionSupport). Start in the
+    # sanctuary ($1701), with converted, unlit pedestals, not a regular act.
     for number in range(1, 9):
-        yield case("s3k", f"super{number}", 0, 0,
-                   extra=["--enter", "SPECIAL_STAGE", "--special-layout", f"super-{number}"])
+        yield case("s3k", f"super{number}", 0x17, 1,
+                   extra=["--emeralds", "2222222", "--enter", "SPECIAL_STAGE", "--special-layout", f"super-{number}"])
     yield case("scd", "secret", 0, 0, extra=["--enter", "SPECIAL_STAGE", "--special-layout", "secret"])
     for bonus in ("GUMBALL", "GLOWING_SPHERE", "SLOT_MACHINE"):
         yield case("s3k", bonus.lower().replace("_", "-"), 0, 0, extra=["--enter", bonus])

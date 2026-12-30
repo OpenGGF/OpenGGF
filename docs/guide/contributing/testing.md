@@ -206,7 +206,10 @@ Use a fresh directory for each command that takes `--out`.
   entry. Later boards use the level's special-stage request. S1 has six
   boards, S2 and Knuckles in Sonic 2 have seven each, and S3K has eight in
   each of the Chaos and Super Emerald sets, including the two level-select
-  extras. Sonic CD has seven regular courses and its secret eighth course.
+  extras. Super Emerald visits start in the Hidden Palace sanctuary with
+  seven unlit pedestals. This gives the results screen a valid destination
+  when the benchmark has no saved Big Ring origin. Sonic CD has seven
+  regular courses and its secret eighth course.
   Numbers in case names start at one. The probe checks the provider's stage
   index and the loop's reward set on entry. These cases test the chosen
   layout without playing through the preceding levels. In Sonic CD, direct
