@@ -16,6 +16,9 @@ under the matching area heading; see the
 - With **Debug tools** on, pressing **E** or **Shift+E** to get the emeralds
   now plays the checkpoint chime and keeps the music going, including in
   Boss Rush. Thanks to MILES!
+- **Sonic CD’s Sonic** now curls into a ball when a spinning spring or ramp
+  sends him tumbling in Sonic 2 or Sonic 3 & Knuckles. He used to cycle through
+  unrelated poses, including drowning. Thanks to Q's Stuff!
 
 - Borrow **Tails** from Sonic 2 or Sonic 3 & Knuckles in **Sonic 1** and his feet
   now touch the ground. He used to float four pixels above it. Thanks to Pumpkin Sonic!

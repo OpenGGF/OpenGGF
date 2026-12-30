@@ -53,7 +53,7 @@ final class CdGameDonor implements HostedGameDonor.Source {
         try (var disc = new CdHostedMedia().openForPlayer(config, MediaCheckProgress.NONE)) {
             var image = new CdStageLoader(disc).readStage(ART_SOURCE);
             var entry = CdStageCatalogue.entry(ART_SOURCE);
-            var art = CdPlayerArt.load(image, entry);
+            var art = CdPlayerArt.loadForDonation(image, entry);
             var palette = CdPlayerArt.normalPalette(image, entry);
             var audio = SonicCdAudioProfile.forDonation();
             var effects = CdFmSmpsLoader.forDonation(CdFmSoundAssets.fromPrograms(disc.assets()), audio);
