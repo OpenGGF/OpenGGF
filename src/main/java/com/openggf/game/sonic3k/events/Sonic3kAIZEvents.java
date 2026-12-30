@@ -400,7 +400,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     private int fireRiseSpeed;
     /** _unkEE8E equivalent used by AIZTrans_WavyFlame. */
     private int fireWavePhase;
-    /** Total fake-out fire frame counter across act 1 and the resumed act 2 continuation. */
+    /** Local animation clock for the column offsets, separate from the redraw count. */
     private int fireTransitionFrames;
     /** Per-phase frame counter used for the redraw phases. */
     private int firePhaseFrames;
@@ -2659,6 +2659,11 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     }
 
     private void advanceFireRise(boolean allowInitialLerp) {
+        // AIZ1BGE_FireTransition (sonic3k.asm:104690-104715) gates the approach.
+        // AIZ1_FireRise and AIZTrans_WavyFlame (Lockon S3/Screen Events.asm:683-729)
+        // repeat the test, holding speed, Y, phase and the last column offsets
+        // even after acceleration starts. Callers still draw and test thresholds.
+        if (stockDeathHoldsLevelEvent()) return;
         boolean fireRiseEnabled = true;
         if (allowInitialLerp && fireRiseSpeed == 0) {
             int delta = (FIRE_BG_TARGET - fireBgCopyFixed) >> FIRE_BG_LERP_SHIFT;

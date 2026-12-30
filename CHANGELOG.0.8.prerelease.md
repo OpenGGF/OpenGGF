@@ -11,9 +11,19 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 3 & Knuckles**, dying as the forest catches fire in **Angel
+  Island Act 1** no longer crashes the game when the title card comes back.
+
+- **Sonic 2** reuses the halfpipe track and shadow geometry while the view
+  stays the same. It also skips repeated graphics setup once the terrain
+  is ready.
 - In **Sonic 3 & Knuckles**, the mountains now fill the screen on the way to
   the **Lava Reef** boss on widescreen displays. Black strips no longer cut
   into that fight or the **Carnival Night Act 1** miniboss room at 32:9.
+
+- In **Angel Island Act 1**, the wall of fire now stops rising and rippling
+  when you die during the miniboss cutscene. Races keep their existing
+  restart timing. Thanks to Raiscan for spotting this!
 
 - In **Sonic 2**, all 21 pages of credits and the final logo now appear.
   Eleven pages and the logo used to leave the screen black. In **Heroes mode**,
@@ -115,7 +125,8 @@ under the matching area heading; see the
 ## Mods
 
 - **Putt Putt Paradise 0.1.2** draws its menu and score display in batches.
-  The engine also groups the tiles in the title artwork. On Android the menu
+  The engine groups the title tiles and spends less time drawing the course
+  while you line up a shot and watch it roll. On Android the menu
   now says “Tap to select”. Thanks to Q's Stuff for reporting the slowdown!
 
 - In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), shade the lamp,
