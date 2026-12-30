@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.scroll;
 
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.data.Rom;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
@@ -186,7 +187,9 @@ public final class SwScrlLrz3 extends SwScrlS3kDefault {
         return leavingPool() ? 0 : backgroundX - 1;
     }
     @Override public int getBgPeriodWidth() {
-        int width = GameServices.hasRuntime() ? GameServices.camera().getWidth() : 320;
+        // The tilemap starts at the drawn left edge, including NATIVE margins.
+        // Keep an extra column for alignment and sub_59DDE's heat shimmer.
+        int width = GameServices.hasRuntime() ? CameraPresentationAccess.width(GameServices.camera()) : 320;
         return Math.max(512, (width + 31) & ~15);
     }
 }

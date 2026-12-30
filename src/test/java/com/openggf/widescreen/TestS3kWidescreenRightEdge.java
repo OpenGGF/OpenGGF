@@ -39,6 +39,30 @@ class TestS3kWidescreenRightEdge {
     private static final String OUT_DIR_PROP = "openggf.test.s3k.widescreen.outDir";
 
     @Test
+    void lavaReefBossKeepsTheNativeArenaAcrossTheFullWidth() throws Exception {
+        var nativeView = lavaReefOpening(320);
+        var wideView = lavaReefOpening(800);
+        // The 240px margin must not push the right of the arena past the loaded plane.
+        for (int row = 0; row < nativeView.height(); row++) {
+            int left = row * nativeView.width();
+            int inset = row * wideView.width() + 240;
+            int difference = Arrays.mismatch(nativeView.pixels(), left, left + 320,
+                    wideView.pixels(), inset, inset + 320);
+            assertEquals(-1, difference, "first changed column on native row " + row);
+        }
+    }
+
+    private RgbaImage lavaReefOpening(int width) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(width, "sonic", "", "off", null, null, null,
+                null, false, false, null, null, false, null, false, false, "NATIVE", "NORMAL");
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ, 0, settings);
+            for (int i = 0; i < 100; i++) session.step(null);
+            return session.render(false);
+        }
+    }
+
+    @Test
     void doomsdayKeepsTheBossPlaneWithItsSpritesDuringOrdinaryFlight() throws Exception {
         var rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
         var movie = new Bk2MovieLoader().load(Path.of("src/test/resources/routes/s3k/ddz-super-fresh-320.bk2"));
