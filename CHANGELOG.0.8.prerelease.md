@@ -193,3 +193,8 @@ under the matching area heading; see the
   recordings. It also allocates less memory when counting frames in long traces.
 - **BK2 movies** with Reset or Power columns now create fewer temporary objects when you load them or
   count their frames.
+
+## Routes and Stageplay
+
+- **Long input scripts** use less memory when you open a route or load a frozen input track in Stageplay.
+  Repeats that would take a route past two million rows now report the limit without expanding every frame.
