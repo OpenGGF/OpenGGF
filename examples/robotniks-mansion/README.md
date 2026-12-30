@@ -19,8 +19,9 @@ python3 examples/build_example.py robotniks-mansion --run
 
 To build a JAR for Mod Manager, omit `--run`. The output is
 `target/examples/robotniks-mansion/robotniks-mansion.jar`. On Android, use the
-[example build](../../android/README.md#build-with-example-mods) and enable
-Robotnik's Mansion in Mods.
+[example build](../../android/README.md#build-with-example-mods). In
+**Mods → Discover** choose **Robotnik’s Mansion → Show in Mods**.
+Switch it on, choose **Apply**, then start its card on the games shelf.
 
 | Action | Touch or pad | Default keyboard |
 | --- | --- | --- |
@@ -138,6 +139,10 @@ studies only. No concept pixels are included.
 | `kitchen.png` | Drew a copper stove, crockery and workbench around a chalk drawing of the horn. |
 | `manor.png`, `lettering.png` | Drew the moonlit house, trees and ironwork and lettered the sign from original pixel alphabets. |
 | `album.png` | Drew a stitched album, brass clasps and ribbons, then made miniature versions of the rooms for the cutaway map. |
+
+The [shelf picture](../../tools/modding/marketplace/covers/robotniks-mansion.png)
+uses the same licence. For this 104 × 60 picture we drew the house and
+moon around the bellhop and his key with the same brushes and palette.
 
 Sonic, Tails, Robotnik, the rings, sound effects, FM instruments and drum
 samples come from the player's game at run time. OpenGGF supplies the
