@@ -1298,6 +1298,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
 
         if (!stagePalettesUploaded && entryPhase != Sonic2SpecialStageIntro.Phase.PRE_ROLL) {
             uploadStagePalettes();
+            // The sky was already drawn behind the white screen, in the level's colors.
+            if (renderer != null) renderer.invalidateStaticBackground();
         }
 
         int liveSpeedFactor = trackAnimator != null ? trackAnimator.getSpeedFactor() : 0;
