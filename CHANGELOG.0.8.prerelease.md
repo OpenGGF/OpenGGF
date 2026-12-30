@@ -14,6 +14,8 @@ under the matching area heading; see the
 - In **Sonic 3 & Knuckles**, dying as the forest catches fire in **Angel
   Island Act 1** no longer crashes the game when the title card comes back.
 
+- **Sonic 2** reuses the halfpipe track and shadow geometry while the view
+  stays the same, reducing the work needed to draw each picture.
 - In **Sonic 3 & Knuckles**, the mountains now fill the screen on the way to
   the **Lava Reef** boss on widescreen displays. Black strips no longer cut
   into that fight or the **Carnival Night Act 1** miniboss room at 32:9.
