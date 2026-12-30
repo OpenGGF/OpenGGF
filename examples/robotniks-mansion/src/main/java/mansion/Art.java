@@ -19,9 +19,10 @@ final class Art {
     record Source(byte[][] rooms, byte[] guests, byte[] kit, byte[] manor, byte[] logo, byte[] kitchen, byte[] details, byte[] album, byte[] props, byte[] company, byte[] cards) { }
 
     static final int WALK = 0, RUN = 8, PUSH = 12, SKID = 16, IDLE = 20, LOOK = 25, HURT = 26,
-            SPIN = 27, TAILS = 32, TAIL = 35, RING = 40, DOCTOR = 44, SHIP = 54, DUCK = 55;
-    static final int FOX_WALK = 56, BEND = 64, FIT = 65, RAISE = 69, POINT = 70,
+            SPIN = 27, TAILS = 32, RING = 40, DOCTOR = 44, SHIP = 54, DUCK = 55;
+    static final int FOX_WALK = 56, BEND = 64, FLY = 65, RISE = 66, RAISE = 69, POINT = 70,
             JUMP = 71, RECEIVE = 72, HANDS = 73;
+    private static final int SWISH = 35, ROTOR = 67;
     static final int LID = 8, PARTNER = 9, KEY = 10;
     private static final int WIDTH = 768, ACTORS = 448, DETAILS = ACTORS + 6 * 64, PROPS = DETAILS + 160, HEIGHT = PROPS + 1056;
     final SceneImage[] rooms;
@@ -40,7 +41,7 @@ final class Art {
     final SceneDraw dim = plain.withTint(0xff9292b6);
     final SceneDraw shadow = plain.withFlash(0xff242449);
     final SceneDraw faint = plain.withTint(0x70ffffff);
-    private record Cell(int u, int v, int size) { }
+    private record Cell(int u, int v, int size, int originX) { }
     private final Cell[] actors = new Cell[HANDS + 1];
 
     Art(SceneArt decoder, Source source) {
@@ -99,11 +100,13 @@ final class Art {
         var tails = rom.character("tails");
         var tail = rom.characterAccessory("tails");
         for (int i = 0; i < 3; i++) put(pixels, tails.frame(173 + i), TAILS + i);
-        for (int i = 0; i < 5; i++) put(pixels, tail.frame(0x22 + i), TAIL + i);
-        // The walking frames already include both tails. Standing and
-        // working use the separate tail object, as in the kitchen.
-        int[] fox = {7, 8, 1, 2, 3, 4, 5, 6, 153, 160, 161, 163, 164, 149, 155, 129};
+        for (int i = 0; i < 5; i++) put(pixels, tail.frame(0x22 + i), SWISH + i);
+        for (int i = 0; i < 2; i++) put(pixels, tail.frame(0x27 + i), ROTOR + i);
+        int[] fox = {7, 8, 1, 2, 3, 4, 5, 6, 153, 160, 161};
         for (int i = 0; i < fox.length; i++) put(pixels, tails.frame(fox[i]), FOX_WALK + i);
+        put(pixels, tails.frame(149), RAISE);
+        put(pixels, tails.frame(155), POINT);
+        put(pixels, tails.frame(129), JUMP);
         // Pal_Sonic and the shared stock object lines.
         int[] palette = new PaletteAssembly().rom(rom, 0x0A8A3C, 0, 16).rom(rom, 0x0A8B7C, 16, 48).build();
         try (var cache = new SceneArtCache(rom, 2)) {
@@ -145,13 +148,13 @@ final class Art {
     }
 
     private void put(int[] pixels, SceneSprite sprite, int index) {
-        // Fifty body poses fill the original 512 by 256 Sonic strip.
-        // Leave the larger ship, faces and long tail cells undisturbed.
+        // In the 50 px strip, Tails' walking tips reach 28 px behind his
+        // origin. Keep the extra space on that side even when mirrored.
         int n = index < FOX_WALK ? index : index - FOX_WALK + TAILS;
         Cell cell = actors[index] = index < TAILS || index >= FOX_WALK
-                ? new Cell(n % 10 * 50, ACTORS + n / 10 * 50, 50)
-                : new Cell(index % 8 * 64, ACTORS + index / 8 * 64, 64);
-        int x0 = cell.size / 2 - sprite.originX();
+                ? new Cell(n % 10 * 50, ACTORS + n / 10 * 50, 50, index >= FOX_WALK && index <= JUMP ? 28 : 25)
+                : new Cell(index % 8 * 64, ACTORS + index / 8 * 64, 64, 32);
+        int x0 = cell.originX - sprite.originX();
         int y0 = cell.size / 2 - sprite.originY() + (index == SHIP ? 14 : 0);
         int start = cell.v * WIDTH + cell.u;
         for (int y = 0; y < sprite.height(); y++) {
@@ -175,21 +178,26 @@ final class Art {
     void actor(SceneCanvas c, int id, int x, int y, int scale, SceneDraw style) {
         Cell cell = actors[id];
         int size = cell.size * scale;
+        int origin = style.flipX() ? cell.size - cell.originX : cell.originX;
         c.drawRegion(sheet, cell.u, cell.v, cell.size, cell.size,
-                x - size / 2, y - size / 2, size, size, style);
+                x - origin * scale, y - size / 2, size, size, style);
     }
 
-    /** Profile in the speech ribbon, using the same frame as the actor. */
-    void speaker(SceneCanvas c, int id, int x, int y) {
-        Cell cell = actors[id];
-        int sx = cell.u + cell.size / 2 - (id == IDLE ? 16 : 11);
-        int sy = cell.v + cell.size / 2 - (id == IDLE ? 19 : 16);
-        c.drawRegion(sheet, sx, sy, 25, 19, x - 25, y - 19, 50, 38, plain);
+    /** Same two layers for the stage, wall shadow and speech ribbon.
+     * The walk and the jump already have both tails in the body frame. */
+    void fox(SceneCanvas c, int pose, int x, int y, int time, int scale, SceneDraw style) {
+        if (pose == FLY || pose == RISE) {
+            int phase = pose == RISE ? time : time / 2;
+            actor(c, ROTOR + (phase & 1), x, y, scale, style);
+        } else if (pose == TAILS || pose == BEND || pose == POINT || pose == RAISE) {
+            actor(c, SWISH + time / 8 % 5, x, y, scale, style);
+            if (pose == TAILS && time % 124 < 8) pose += 1 + time / 4 % 2;
+        }
+        actor(c, pose, x, y, scale, style);
     }
 
     void tails(SceneCanvas c, int x, int y, int time, int facing) {
-        actor(c, TAIL + time / 4 % 5, x, y, facing);
-        actor(c, TAILS + (time % 124 < 8 ? time / 4 % 2 + 1 : 0), x, y, facing);
+        fox(c, TAILS, x, y, time, 1, facing < 0 ? flip : plain);
     }
 
     void guest(SceneCanvas c, int row, int frame, int x, int y, int size, SceneDraw style) {

@@ -173,8 +173,9 @@ under the matching area heading; see the
   says “Tap to select”. Thanks to Q's Stuff for reporting the slowdown!
 
 - In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), Sonic and
-  Tails arrive together. Dodge the flying furniture while Tails builds a
-  gadget from whatever he can find. The first guest gives you time to
+  Tails arrive together. Watch his twin tails swish in the shadows and
+  spin as he flies up to the bell. Dodge the flying furniture while he
+  builds a gadget from whatever he can find. The first guest gives you time to
   experiment, with hints if you get stuck. Shade the lamp, wait for a
   pair of eyes and pull the other way. The guests tug you across
   the rug and send the china flying. When a teapot turns red, watch for
