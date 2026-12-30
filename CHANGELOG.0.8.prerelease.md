@@ -11,6 +11,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 2**, the bushes in both acts of **Aquatic Ruin** no longer
+  cut off and pop back into view as you run in 21:9 or 32:9. The same fix
+  keeps the backgrounds scrolling smoothly in **Final Zone** and the original
+  revision of **Sonic 1**, and in **Hydrocity Act 2** and **IceCap Act 1**
+  in **Sonic 3 & Knuckles**.
+
 - Borrow **Tails** from Sonic 2 or Sonic 3 & Knuckles in **Sonic 1** and his feet
   now touch the ground. He used to float four pixels above it. Thanks to Pumpkin Sonic!
 

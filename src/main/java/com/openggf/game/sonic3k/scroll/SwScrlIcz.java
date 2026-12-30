@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.scroll;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.runtime.IczZoneRuntimeState;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.MovingBackgroundWindow;
 import com.openggf.level.scroll.compose.DeformationPlan;
 import com.openggf.level.scroll.compose.ScrollEffectComposer;
 import com.openggf.level.scroll.compose.ScrollValueTable;
@@ -48,6 +49,7 @@ public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.
     private final ScrollValueTable icz2OutTable = ScrollValueTable.ofLength(52);
     private final ScrollValueTable icz2InTable = ScrollValueTable.ofLength(9);
 
+    private boolean movingIndoorWindow;
     private int lastBgCameraX = Integer.MIN_VALUE;
     // Foreground plane-A vertical scroll, published to the renderer with the
     // screen-shake offset folded in so the level tiles shake with the sprites
@@ -73,8 +75,11 @@ public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.
         // is a no-op there.
         foregroundVscroll = (short) (cameraY + resolveShakeOffsetY());
 
+        // Only the first act's cave streams a continuous strip. The snowboard
+        // backdrop and both Act 2 deformations use the native plane period.
+        movingIndoorWindow = actId == 0 && (cameraX & 0xFFFF) >= ICZ1_INDOOR_X_THRESHOLD;
         if (actId == 0) {
-            if (((short) cameraX & 0xFFFF) >= ICZ1_INDOOR_X_THRESHOLD) {
+            if (movingIndoorWindow) {
                 updateAct1Indoor(cameraX, cameraY, fgScroll);
             } else {
                 updateAct1Intro(cameraX, cameraY, fgScroll, frameCounter);
@@ -94,6 +99,11 @@ public class SwScrlIcz extends AbstractZoneScrollHandler implements com.openggf.
     @Override
     public int getBgCameraX() {
         return lastBgCameraX;
+    }
+
+    @Override
+    public int getBgPeriodWidth() {
+        return movingIndoorWindow ? MovingBackgroundWindow.width() : super.getBgPeriodWidth();
     }
 
     @Override
