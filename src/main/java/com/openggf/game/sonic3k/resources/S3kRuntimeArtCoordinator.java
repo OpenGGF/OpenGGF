@@ -504,10 +504,10 @@ public final class S3kRuntimeArtCoordinator implements RuntimeArtCoordinator,
         registry.deregister(S3kKosDecompressionQueue.REWIND_KEY);
     }
 
-    /** Abandon the previous run without disturbing frontend patterns or timing authority. */
-    public void clearForNewGame() {
+    /** Discard pending Kosinski work without disturbing frontend patterns or timing authority. */
+    public void clearForLevelEntry() {
         directQueue.timingOwner().discardPendingKosinskiWork();
-        patternTransfer.clearForNewGame();
+        patternTransfer.clearForLevelEntry();
         resetKosQueues();
     }
 

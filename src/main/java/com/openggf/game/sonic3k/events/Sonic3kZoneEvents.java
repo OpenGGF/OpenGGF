@@ -9,6 +9,7 @@ import com.openggf.game.GameStateManager;
 import com.openggf.game.GameModule;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.session.EngineServices;
+import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
@@ -33,6 +34,7 @@ import com.openggf.level.objects.DefaultObjectServices;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.NativePlayableRoutine;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 
 import java.io.IOException;
@@ -103,6 +105,25 @@ public abstract class Sonic3kZoneEvents {
 
     protected SpriteManager spriteManager() {
         return GameServices.sprites();
+    }
+
+    // Recorded fast restarts (both from start and from checkpoint) must keep
+    // their previous event timing through the death animation.
+    private boolean usesStockDeathRestart() {
+        return levelManager().runPolicy().deathRestart() == GameplayRunPolicy.DeathRestart.STOCK;
+    }
+
+    /** Events which continued unconditionally in recorded fast restarts. */
+    protected boolean stockDeathHoldsLevelEvent() {
+        var primary = spriteManager().getMainPlayable();
+        return primary != null && usesStockDeathRestart()
+                && NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(primary);
+    }
+
+    /** FBZ and SOZ already checked the dead flag on fast restarts. */
+    protected boolean levelEventDying(AbstractPlayableSprite primary) {
+        return usesStockDeathRestart()
+                ? NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(primary) : primary.getDead();
     }
 
     // Offset_SomeObjectsDuringTransition scans the four Invincibility_stars

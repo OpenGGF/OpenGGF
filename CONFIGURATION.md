@@ -1729,6 +1729,13 @@ separate from `config.yaml`. Tests and headless tools always rethrow.
 
 ---
 
+## Strip rendering diagnostics
+
+For a comparison with the original Sonic 2 halfpipe renderer, set
+`-Dopenggf.gl.disableStripGrid=true` before creating the stage. The default
+is `false`. This JVM switch leaves the normal simulation and audio settings
+unchanged and does not write to `config.yaml`.
+
 ## Runtime queue diagnostics
 
 The JVM property `-Dopenggf.debug.kosm=true` adds S3K KosM submission messages

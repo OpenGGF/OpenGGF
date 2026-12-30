@@ -501,6 +501,7 @@ of the 2026-11-29 frame-deadline probe kit.
 
 - `com.openggf.tools.RuntimeEngineVisualControl`: lossless production-presented framebuffer and PCM qualification with compiled controller plans; separate from runtime acceptance timing (2026-10-12 performance series).
 
+- [Halfpipe instance comparison](../src/test/java/com/openggf/graphics/TestGraphicsManagerPatternAtlasPageOrdering.java) checks the cached and ordinary paths over 400 deterministic grids, including atlas changes. [Commands and timing controls](../docs/architecture/validation/performance/2026-12-30-s2-strip-grid.md#recheck) (30 December 2026 Android study).
 - [Live frame pacing probe](performance/LiveFramePacingProbe.java) runs the real scheduler against
   controlled display returns, update costs and drawing delays. Its CSV separates updates, pictures,
   gaps and discarded time. No ROM or device required.
