@@ -78,9 +78,14 @@ under the matching area heading; see the
   identity when the halfpipe fills with rings, bombs and shadows.
 - In **Sonic 2 special stages**, neighbouring shadow tiles now draw together.
   This cuts the number of small buffer uploads when several rings appear at once.
+- In **Sonic CD**, rocks, springs and other objects could pop into view late
+  on the right in 32:9 Edge mode. Thanks to ★Nitr0 the p0rcupine★ for the
+  report that led us to this fix!
 - With the original title screen off, **Sonic CD** could get stuck during
   time travel, on the results screen or at Game Over. Skipping the title now
-  starts a no-save game. Thanks to Flowery for reporting similar freezes!
+  starts a no-save game. Time travel also finishes if you turn back towards
+  the first 3D ramp in **Palmtree Panic Act 1** just as the trip begins.
+  Thanks to Flowery for reporting similar freezes!
 - **Sonic CD** draws the scrolling scenery in special stages and the water on the
   title screen in batches when each scanline fills a whole number of pixels.
 - The **Sonic 2 title screen** draws the rippling water and curved edge of the logo
