@@ -4,13 +4,17 @@ import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.sonic2.Sonic2LevelEventManager;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
+import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
@@ -253,7 +257,7 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
     private void spawnChildObjects() {
         ledWindow = spawnTrackedFreeChild(() -> new MechaSonicLEDWindow(this));
         targetingSensor = spawnTrackedFreeChild(() -> new MechaSonicTargetingSensor(this));
-        dezWindow = spawnTrackedFreeChild(() -> new MechaSonicDEZWindow(this));
+        dezWindow = spawnFreeChild(() -> new MechaSonicDEZWindow(this));
     }
 
     private <T extends AbstractBossChild> T spawnTrackedFreeChild(Supplier<T> factory) {
@@ -909,7 +913,7 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
             camera.setMaxX((short) 0x1000);
             Sonic2LevelEventManager eventManager = (Sonic2LevelEventManager) services().levelEventProvider();
             eventManager.setEventRoutine(eventManager.getEventRoutine() + 2);
-            // ROM Silver Sonic (ObjAF) sets Current_Boss_ID=9 (s2.asm:77528) and
+            // ROM loc_397BA (s2.asm:77671-77680) sets Current_Boss_ID=9 and
             // NEVER clears it — no S2 boss writes move.b #0,(Current_Boss_ID).w.
             // It stays 9 through the Death Egg Robot fight that follows in the
             // SAME act, so Sonic_LevelBound keeps the boss-strict right boundary
@@ -919,10 +923,13 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
             // DEZ arena edge during the Death Egg Robot fight (DEZ1 f4933:
             // ROM clamps x at 0x868, engine kept x_speed). Leave it set; the
             // ending walk (Camera_Max_X=0x1000) is well within 0x1000+$128.
-            services().playMusic(Sonic2Music.DEATH_EGG.id);
-            // ROM loc_39BA4 only unlocks the camera, advances the dynamic-resize
-            // event, resumes music, and deletes ObjAF; the ObjC6 transition
-            // object is already present from the DEZ layout.
+            // loc_39BA4 (s2.asm:78063-78076), fixBugs = 0 reads the zero high byte of
+            // Level_Music. Sound 0 leaves the boss track playing. The fixed branch
+            // reads the word and resumes Death Egg, as published solo races still do.
+            if (GameplayRunRouting.usesPublishedRacingBehaviour(services())) {
+                services().playMusic(Sonic2Music.DEATH_EGG.id);
+                if (dezWindow != null) ObjectLifetimeOps.expireDynamic(dezWindow);
+            }
             setDestroyed(true);
             return;
         }
@@ -973,7 +980,7 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
      * ObjAF selects defeat by overwriting the <strong>primary {@code routine}</strong>
      * ({@code loc_39CF0}: {@code move.b #$C,routine(a0)}, docs/s2disasm/s2.asm:78210-78211)
      * and dispatches on {@code routine(a0)} read once at the top of {@code ObjAF}
-     * (docs/s2disasm/s2.asm:77412-77415). Routine $C's defeat countdown
+     * (docs/s2disasm/s2.asm:77618-77622). Routine $C's defeat countdown
      * ({@code loc_39B92}: {@code subq.w #1,objoff_32}, docs/s2disasm/s2.asm:78055-78060)
      * therefore first runs the frame after the hit. Because the engine runs touch
      * responses before this object's own update, this boss needs the one-frame defeat
@@ -996,7 +1003,7 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         currentFrame = FRAME_STAND;
         if (targetingSensor != null) targetingSensor.setDestroyed(true);
         if (ledWindow != null) ledWindow.setDestroyed(true);
-        if (dezWindow != null) dezWindow.setAnimId(1);
+        if (dezWindow != null) dezWindow.closeShutters();
     }
 
     @Override
@@ -1069,7 +1076,7 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
     // Child Objects
     // ========================================================================
 
-    static class MechaSonicDEZWindow extends AbstractBossChild implements RewindRecreatable {
+    static class MechaSonicDEZWindow extends AbstractObjectInstance implements SpawnRewindRecreatable {
         private static final int WINDOW_X = 0x2C0;
         private static final int WINDOW_Y = 0x139;
         private static final int[][] WINDOW_ANIMS = {
@@ -1080,6 +1087,7 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
                 {3, 7, 7},
         };
 
+        private Sonic2MechaSonicInstance parent;
         private int animId;
         private int animFrame;
         private int animTimer;
@@ -1104,27 +1112,32 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         private boolean closingComplete = false;
 
         MechaSonicDEZWindow(Sonic2MechaSonicInstance parent) {
-            super(parent, "DEZ Window", 6, Sonic2ObjectIds.MECHA_SONIC);
-            this.currentX = WINDOW_X;
-            this.currentY = WINDOW_Y;
-            this.animId = 0;
-            this.animFrame = 0;
-            this.animTimer = 0;
-            this.mappingFrame = 4;
+            this(new ObjectSpawn(WINDOW_X, WINDOW_Y, Sonic2ObjectIds.MECHA_SONIC, 0, 0, false, 0));
+            this.parent = parent;
+        }
+
+        // Rewind adopts the boss's constructor child during the fight. After ObjAF
+        // is gone the same slot can be restored from its own spawn and animation.
+        private MechaSonicDEZWindow(ObjectSpawn spawn) {
+            super(spawn, "DEZ Window");
+            mappingFrame = 4;
         }
 
         @Override
-        public MechaSonicDEZWindow recreateForRewind(RewindRecreateContext ctx) {
-            Sonic2MechaSonicInstance boss = nearestLiveBossForRewind(ctx);
-            if (boss == null) {
-                return null;
-            }
-            MechaSonicDEZWindow window = new MechaSonicDEZWindow(boss);
-            boss.dezWindow = window;
-            if (!boss.childComponents.contains(window)) {
-                boss.childComponents.add(window);
-            }
-            return window;
+        public int getPriorityBucket() { return 6; }
+
+        @Override
+        public boolean isPersistent() {
+            // loc_39C92 / loc_39CA0 (s2.asm:78166-78175) switch from DisplaySprite
+            // to the object manager's ordinary MarkObjGone range check.
+            return animId != 1;
+        }
+
+        void closeShutters() {
+            waitingForLanding = false;
+            openingAnimPlaying = false;
+            setAnimId(1);
+            parent = null;
         }
 
         /**
@@ -1157,12 +1170,7 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         @Override
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
             AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
-            if (!beginUpdate(vIntRunCount)) return;
-            // ROM: routine $1C — wait for parent's y_flip flag before animating
-            if (waitingForLanding) {
-                updateDynamicSpawn();
-                return;
-            }
+            if (waitingForLanding || closingComplete) return;
 
             // ROM: routine $1E — play blind-opening animation before per-frame selection
             if (openingAnimPlaying) {
@@ -1182,52 +1190,32 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
                         mappingFrame = openAnim[animFrame + 1];
                     }
                 }
-                updateDynamicSpawn();
                 return;
             }
 
-            // ROM: routine $20 / loc_39C50 — per-frame animation selection based on game state
-            Sonic2MechaSonicInstance mechParent = (Sonic2MechaSonicInstance) parent;
-            if (mechParent.state.defeated) {
-                // ROM: status.npc.misc set (boss defeated) → closing blinds animation
-                setAnimId(1);
-            } else if (player != null && player.isHurt()) {
-                // ROM: player routine >= 4 (player is hurt/dying) → scared face
-                setAnimId(3);
-            } else if (mechParent.state.invulnerable) {
-                // ROM: collision_flags == 0 (boss invulnerable/flashing) → laughing
-                setAnimId(4);
-            } else {
-                // ROM: default → normal watching
-                setAnimId(2);
+            // Only loc_39C50 still consults the boss. Routine $22 runs on its own.
+            if (animId != 1) {
+                if (player != null && player.isHurt()) {
+                    setAnimId(3);
+                } else {
+                    setAnimId(parent.state.invulnerable ? 4 : 2);
+                }
             }
 
             int[] anim = WINDOW_ANIMS[animId];
             int speed = anim[0];
             int frameCount = anim.length - 1;
 
-            // ROM: Closing animation (animId==1) uses $FA terminator — stall, don't loop
-            if (closingComplete) {
-                updateDynamicSpawn();
-                return;
-            }
-
             animTimer++;
             if (animTimer > speed) {
                 animTimer = 0;
                 animFrame++;
                 if (animFrame >= frameCount) {
-                    if (animId == 0) {
-                        // Opening animation complete -> transition to watching
-                        animFrame = frameCount - 1;
-                        setAnimId(2);
-                        return;
-                    } else if (animId == 1) {
+                    if (animId == 1) {
                         // ROM: $FA terminator — stall on last frame, do not loop
                         animFrame = frameCount - 1;
                         mappingFrame = anim[animFrame + 1];
                         closingComplete = true;
-                        updateDynamicSpawn();
                         return;
                     } else {
                         animFrame = 0;
@@ -1235,23 +1223,15 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
                 }
                 mappingFrame = anim[animFrame + 1];
             }
-            updateDynamicSpawn();
-        }
-
-        @Override
-        public void syncPositionWithParent() {
-            this.currentX = WINDOW_X;
-            this.currentY = WINDOW_Y;
         }
 
         @Override
         public void appendRenderCommands(List<GLCommand> commands) {
-            if (parent.isDestroyed()) return;
             ObjectRenderManager renderManager = services().renderManager();
             if (renderManager == null) return;
             PatternSpriteRenderer renderer = renderManager.getRenderer(Sonic2ObjectArtKeys.DEZ_WINDOW);
             if (renderer == null || !renderer.isReady()) return;
-            renderer.drawFrameIndex(mappingFrame, currentX, currentY, false, false);
+            renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false);
         }
     }
 

@@ -19,7 +19,10 @@ public interface NativeTouchMenu {
 
     default boolean showsChoices() { return true; }
 
-    default boolean touchConfirmUsesFaceButton() { return false; }
+    /** Opt in only while the native screen is listening for controller input. */
+    default TouchControlContext touchContext() {
+        return showsChoices() ? TouchControlContext.MENU : TouchControlContext.TITLE;
+    }
 
     default Tap tapChoice(int x, int y) { return Tap.IGNORED; }
 

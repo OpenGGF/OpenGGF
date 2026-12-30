@@ -1,6 +1,9 @@
 package com.openggf.game.sonic2.options;
 
+import com.openggf.control.NativeTouchMenu;
+import com.openggf.control.TouchControlContext;
 import com.openggf.game.GameServices;
+import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.nativemenu.NativeTitleModeProvider;
 import com.openggf.game.sonic2.Sonic2TailsName;
 
@@ -43,7 +46,9 @@ public final class Sonic2NativeModeProvider implements NativeTitleModeProvider {
         this.overseas = overseas;
         this.qualified = java.util.Objects.requireNonNull(qualified);
         optionsScreen = new Sonic2OptionsScreen(optionsState, overseas);
-        optionsVisit = new com.openggf.game.nativemenu.NativeMenuScreen() {
+        class OptionsVisit implements NativeMenuScreen, NativeTouchMenu {
+            @Override public Tap tapChoice(int x, int y) { return optionsScreen.tapChoice(x, y); }
+            @Override public TouchControlContext touchContext() { return optionsScreen.touchContext(); }
             public void initialize() { competitionFromOptions = false; optionsScreen.initialize(); }
             public void update(com.openggf.control.InputHandler input) { optionsScreen.update(input); }
             public void draw() { optionsScreen.draw(); }
@@ -55,7 +60,8 @@ public final class Sonic2NativeModeProvider implements NativeTitleModeProvider {
                     competitionFromOptions = exit.destination() == Destination.COMPETITION;
                 return exit;
             }
-        };
+        }
+        optionsVisit = new OptionsVisit();
     }
 
     @Override
