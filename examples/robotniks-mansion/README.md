@@ -91,9 +91,9 @@ studies only. No concept pixels are included.
 | File in `src/main/resources/art` | Process |
 | --- | --- |
 | `hall.png`, `cloak.png`, `parlour.png`, `banquet.png` | Built up furniture, curtains, architecture and patterned tiles. Painted moonlight and shadow with separate palette ramps for each light state. |
-| `guests.png` | Drew the guests, poses, facial expressions and the lid in 64-pixel cells. |
+| `guests.png` | Drew the bellhop, scarf attendant, cook and lid in 64-pixel cells. Used enlarged local poses as a guide to proportions, then drew the outfits, tails, whiskers and expressions from scratch. |
 | `kit.png`, `details.png` | Drew the horn, wheels, coupling, invitation, sparkles, beam stipple, trinkets and catch effects. Aligned the horn to enlarged native hand positions in a local preview. |
-| `props.png` | Drew the letters, cups, hats, clock parts, paintings, curtain hems, control symbols and wind strokes. Drew and inspected the rotations on the same grid. |
+| `props.png` | Drew the letters, cups, hats, clock parts, paintings, curtain hems, control symbols, three sizes of a temple mark and wind strokes. Drew and inspected the rotations on the same grid. |
 | `kitchen.png` | Drew a copper stove, crockery and workbench around a chalk drawing of the horn. |
 | `manor.png`, `lettering.png` | Drew the moonlit house, trees and ironwork and lettered the sign from original pixel alphabets. |
 | `album.png` | Drew a stitched album, brass clasps and ribbons, then made miniature versions of the rooms for the cutaway map. |

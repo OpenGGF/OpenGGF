@@ -187,10 +187,12 @@ final class RoomView {
         int age = t.age;
         int frame = switch (t.phase) {
             case PEEK -> age < 16 ? 2 : age > Tug.CLOSE ? 3 : time / 10 % 2;
-            case FLASH, HEAVE -> 4;
+            case FLASH -> t.temper > 0 ? 5 : 4;
+            case HEAVE -> 4;
             case SIP -> 6;
             case SLIP -> 7;
-            case PULL -> t.tow.aboutToKick() ? 6 : t.tow.speed() > 22 ? 7 : t.braced() ? 5 : time / 7 % 2;
+            case PULL -> t.temper > 0 ? 5
+                    : t.canHeave() ? 4 : t.braced() ? 5 : time / 7 % 2;
             default -> time / 7 % 2;
         };
         int size = t.phase == SIP ? 64 - 56 * age / Tug.SIP : t.phase == PEEK ? Math.min(64, 26 + age * 2) : 64;
@@ -201,6 +203,12 @@ final class RoomView {
         SceneDraw style = t.side > 0 ? hit ? a.flash : a.plain : hit ? a.flashFlip : a.flip;
         a.guest(c, row, frame, x, y, size, style);
         if (t.phase == FLASH && age < 15) a.icon(c, 13, x, y - 32);
+        if (t.temper > 0 && !t.lid) {
+            int n = t.temper <= 2 ? 0 : t.temper < 9 || t.temper / 6 % 2 == 1 ? 2 : 1;
+            int tx = x + t.side * (t.guest.browX * size / 64);
+            int ty = y + t.guest.browY * size / 64;
+            a.prop(c, 480, 640 + n * 32, 32, tx, ty, style);
+        }
         if (t.phase == PEEK && age >= Tug.CLOSE) {
             a.icon(c, 19, x - 25, y - 17 + wave(age, 18, 5));
             a.icon(c, 19, x + 26, y + 2 - wave(age, 18, 4));

@@ -6,7 +6,17 @@ package mansion;
  * A guest can tow Sonic across the room. He has to win that ground back.
  */
 final class Tug {
-    enum Guest { PORTER, SCARF, SERVICE }
+    enum Guest {
+        PORTER(10, -11), SCARF(10, -10), SERVICE(12, -9);
+
+        // Temple in the unflipped 64px pose, relative to the centre.
+        final int browX, browY;
+
+        Guest(int x, int y) {
+            browX = x;
+            browY = y;
+        }
+    }
     enum Phase { HIDDEN, PEEK, FLASH, PULL, CROSS, HEAVE, SLIP, SIP, POP, CAUGHT, ESCAPED }
 
     static final int SHORT_REACH = 116;
@@ -26,7 +36,7 @@ final class Tug {
     Phase phase = Phase.HIDDEN;
     int age, home, side, sonic, x, y, startX, startY, reach;
     final Tow tow = new Tow();
-    int hits, needed, misses, strain, stun, goldAge, focus;
+    int hits, needed, misses, strain, stun, goldAge, focus, temper;
     boolean lesson, close, gold, lid;
     private int crossFrom;
 
@@ -37,7 +47,7 @@ final class Tug {
         lesson = gentle;
         reach = longHose ? LONG_REACH : SHORT_REACH;
         lid = covered;
-        hits = misses = strain = stun = goldAge = 0;
+        hits = misses = strain = stun = goldAge = temper = 0;
         close = gold = false;
         needed = lid ? 1 : switch (guest) {
             case PORTER -> 2;
@@ -185,6 +195,10 @@ final class Tug {
             }
             default -> { }
         }
+        // A comic flare anticipates the launch and the second dash.
+        boolean angry = phase == Phase.FLASH && age >= 15
+                || phase == Phase.PULL && (age < 8 || tow.aboutToKick() || tow.kicking() || tow.sliding());
+        temper = angry ? Math.min(30, temper + 1) : 0;
         // Stay with the rug during the struggle. Pan only when an actor
         // approaches the edge of the narrowest supported view.
         if (phase == Phase.POP) focus += Math.clamp(sonic - focus, -4, 4);

@@ -55,7 +55,7 @@ final class WindView {
         if (t.guest == Tug.Guest.SERVICE) r += 5;
         boolean gold = t.canHeave() || t.phase == PEEK && age >= Tug.CLOSE || t.phase == HEAVE;
         if (surge || t.phase == CROSS || t.phase == FLASH) {
-            int frame = t.phase == FLASH ? 4 : 7;
+            int frame = t.temper > 0 ? 5 : t.phase == FLASH ? 4 : 7;
             int dx = t.phase == CROSS && age < Tug.TURN && age > Tug.SWING ? t.side : -t.side;
             a.guest(c, t.lid ? 3 : t.guest.ordinal(), frame, x + dx * 14, y + 3,
                     t.guest == Tug.Guest.SERVICE ? 76 : 64, t.side > 0 ? echo : echoFlip);
