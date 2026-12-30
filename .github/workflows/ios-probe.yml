@@ -1,0 +1,37 @@
+name: iOS Community probe
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ios-probe.yml'
+      - 'tools/ios/**'
+      - 'tools/native-image/toolchain.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-probe:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install pinned GraalVM Community
+        run: python tools/native-image/toolchain.py --output "$RUNNER_TEMP/openggf-graalvm"
+      - name: Build the ROM-free ARM64 image and generate JVM checksums
+        run: |
+          xcodebuild -version
+          native-image --version
+          python tools/ios/probe.py ios
+      - name: Link the unsigned phone app and run in Simulator
+        run: bash tools/ios/check-apple.sh

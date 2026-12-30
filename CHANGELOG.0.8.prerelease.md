@@ -170,6 +170,13 @@ under the matching area heading; see the
 - **Time Attack** no longer opens your imported ghost files when you browse, host or join a room.
   Solo still picks up to seven matching ghosts to race alongside you.
 
+## Developer tools
+
+- There's a [small iPhone test](docs/architecture/validation/2026-12-29-ios-community-probe.md) for
+  maintainers working on [#1333](https://github.com/OpenGGF/OpenGGF/issues/1333).
+  It checks whether a native app can run OpenGGF's rewind and image code
+  with GraalVM Community. It needs no ROM.
+
 ## Playback
 
 - **Recording playback** uses less memory to check for desyncs. Opening a long recording could run out of
