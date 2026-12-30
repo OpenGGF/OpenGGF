@@ -334,34 +334,38 @@ final class RoomView {
         }
     }
 
+    static int pullingPose(Tug t, int time) {
+        // Reverse the native push cycle. The hands stay on the horn while
+        // the planted foot travels forward relative to Sonic's retreat.
+        return t.dragged ? Art.SKID + time / 6 % 3 : Art.PUSH + 3 - t.tread / Tug.STRIDE;
+    }
+
     private void hero(SceneCanvas c, int x) {
         int time = h.clock;
         int pose;
-        boolean skid = t.phase == SLIP || t.phase == PULL && (!t.braced() || t.tow.sliding());
         if (h.missTime > 0) pose = Art.HURT;
         else if (t.phase == STEAM && t.steady > 0) pose = Art.DUCK;
         else if (t.phase == SHUSH) pose = Art.IDLE;
-        else if (t.phase == CHORUS) pose = Art.SKID;
-        else if (skid) pose = Art.SKID + time / 6 % 3;
         else if (t.phase == HEAVE && t.age > 4 && t.age < 15) pose = Art.SPIN + t.age % 5;
         else if (t.phase == POP || t.phase == PEEK) pose = Art.LOOK;
-        else if (t.phase != HIDDEN) pose = Art.PUSH + time / 4 % 4;
+        else if (t.phase != HIDDEN) pose = pullingPose(t, time);
         else if (Math.abs(h.speed) > 42) pose = Art.RUN + h.foot / 80 % 4;
         else if (h.speed != 0) pose = Art.WALK + h.foot / 72 % 8;
         else pose = Art.IDLE + (time % 236 < 163 ? 0 : 1 + time / 8 % 4);
         int jump = h.missTime > 0 ? h.missTime * (36 - h.missTime) / 15 : 0;
-        if (skid || t.phase == PULL || t.phase == HEAVE || Math.abs(h.speed) > 48) {
+        if (t.dragged || t.phase == PULL && t.tow.speed() < -8 || t.phase == HEAVE || Math.abs(h.speed) > 48) {
             int frame = time / 3 % 4;
             int behind = t.phase == PULL && t.tow.speed() < -8 || t.phase == HEAVE ? h.face : -h.face;
             a.icon(c, 24 + frame, x + behind * (16 + frame * 3), 178 - frame, behind < 0 ? a.flip : a.plain);
-            if (skid && t.phase == PULL && t.tow.sliding()) {
+            if (t.phase == PULL && t.tow.sliding()) {
                 for (int i = 0; i < 3; i++) {
                     int k = (time + i * 5) % 13;
                     a.icon(c, 21, x - h.face * (8 + k * 3), 183 - k * (13 - k) / 8);
                 }
             }
         }
-        a.actor(c, pose, x, (pose >= Art.SPIN && pose < Art.TAILS ? 171 : 166) - jump, h.face);
+        int centre = pose == Art.DUCK ? x - h.face * 5 : x;
+        a.actor(c, pose, centre, (pose >= Art.SPIN && pose < Art.TAILS ? 171 : 166) - jump, h.face);
         if (h.missTime == 0 && !h.lit()) {
             int wheel = t.canHeave() || t.phase == HEAVE ? 4 : time / (t.phase == HIDDEN ? 13 : 2) % 4;
             if (h.journal.hose()) a.coupling(c, x + h.face * 15, Light.height(h), h.face);

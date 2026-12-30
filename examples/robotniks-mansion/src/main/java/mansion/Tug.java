@@ -38,6 +38,7 @@ final class Tug {
     static final int TURN = SWING + (CROSS - SWING) / 2;
     static final int SIP = 25;
     static final int POP = 66;
+    static final int STRIDE = 6 * 16;
 
     Guest guest;
     Phase phase = Phase.HIDDEN;
@@ -46,6 +47,8 @@ final class Tug {
     int hits, needed, misses, strain, stun, goldAge, focus, temper;
     boolean lesson, close, gold, lid, key;
     int steady, charge;
+    int tread;
+    boolean dragged;
     private int equipment;
     private boolean passed;
     private int crossFrom;
@@ -62,7 +65,8 @@ final class Tug {
         key = covered && guest == Guest.CLOCK;
         hits = misses = strain = stun = goldAge = temper = 0;
         close = gold = false;
-        steady = 0;
+        steady = tread = 0;
+        dragged = false;
         passed = false;
         needed = lid ? 1 : key ? 2 : guest.pulls;
         enter(Phase.HIDDEN);
@@ -142,6 +146,7 @@ final class Tug {
     }
 
     void step(int horizontal, boolean held, boolean pressed, boolean down) {
+        int previous = sonic;
         age++;
         if (stun > 0) stun--;
         switch (phase) {
@@ -247,6 +252,20 @@ final class Tug {
                 if (age >= (guest.pulls == 4 && !obstacle() ? POP + 42 : POP)) enter(Phase.CAUGHT);
             }
             default -> { }
+        }
+        // Read motion along the line, even on the first tick of a reversal.
+        // Grip can still be building as Sonic starts to win ground, and a
+        // second lunge can drag him despite a firm grip.
+        int loss = (sonic - previous) * side;
+        dragged = switch (phase) {
+            case PULL -> tow.speed() > 0 || loss > 0;
+            case SLIP, CROSS, CHORUS -> loss > 0;
+            default -> false;
+        };
+        if (!dragged) {
+            // Six pixels per footfall. Keep straining in place on a taut line.
+            int speed = phase == Phase.PULL ? -tow.speed() : -loss * 16;
+            tread = (tread + Math.clamp(speed, 12, 36)) % (4 * STRIDE);
         }
         // A comic flare anticipates the launch and the second dash.
         boolean angry = phase == Phase.FLASH && age >= 15

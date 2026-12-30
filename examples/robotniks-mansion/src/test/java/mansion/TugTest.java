@@ -66,6 +66,38 @@ class TugTest {
         assertEquals(1, tug.hits);
     }
 
+    @Test void theFeetPushBackwardsUntilTheGuestWinsGroundOnEitherSide() {
+        start(SCARF, false, 60);
+        for (int side : new int[]{1, -1}) {
+            until(PULL);
+            assertEquals(side, tug.side);
+            int previous = -1, cycle = 0;
+            boolean lost = false, recovered = false, held = false;
+            for (int i = 0; i < 150; i++) {
+                int old = tug.sonic;
+                tug.step(-side, false, false, false);
+                int pose = RoomView.pullingPose(tug, i);
+                int loss = side * (tug.sonic - old);
+                if (loss > 0) {
+                    assertTrue(pose >= Art.SKID && pose < Art.SKID + 3);
+                    lost = true;
+                } else if (loss < 0 || tug.tow.speed() == 0) {
+                    assertTrue(pose >= Art.PUSH && pose < Art.PUSH + 4);
+                    if (loss < 0 && lost) recovered = true;
+                    if (loss == 0 && tug.canHeave()) held = true;
+                    if (previous >= 0 && previous != pose)
+                        assertEquals(Art.PUSH + (previous - Art.PUSH + 3) % 4, pose);
+                    cycle |= 1 << (pose - Art.PUSH);
+                    previous = pose;
+                }
+                if (held && cycle == 15) break;
+            }
+            assertTrue(lost && recovered && held);
+            assertEquals(15, cycle);
+            heave(-side);
+        }
+    }
+
     @Test void scarfCrossesTwiceAndRewardsACloseFlash() {
         start(SCARF, false, 60);
         heave(-1);
