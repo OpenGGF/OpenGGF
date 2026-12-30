@@ -1,8 +1,9 @@
 package com.openggf.configuration;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
+import com.openggf.DisplayViewport;
 import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class TestDisplayWindowPolicy {
 
@@ -25,7 +26,7 @@ class TestDisplayWindowPolicy {
         var fill = WidescreenAspect.FILL_SCREEN;
         assertEquals(new DisplayWindowPolicy.Resolved(496, 1600, 720),
                 DisplayWindowPolicy.resolve(fill, true, 1600, 720));
-        assertEquals(new com.openggf.DisplayViewport.Bounds(3, 0, 1594, 720),
+        assertEquals(new DisplayViewport.Bounds(3, 0, 1594, 720),
                 DisplayWindowPolicy.gameplayBounds(1600, 720, fill, false));
         assertEquals(496, DisplayWindowPolicy.fillWidth(2400, 1080, false));
         assertEquals(368, DisplayWindowPolicy.fillWidth(1300, 800, false));
@@ -35,6 +36,19 @@ class TestDisplayWindowPolicy {
         assertEquals(320, DisplayWindowPolicy.fillWidth(1920, 0, false));
         assertEquals(528, DisplayWindowPolicy.fillWidth(1600, 720, true));
         assertEquals(400, DisplayWindowPolicy.fillWidth(1200, 900, true));
+    }
+
+    @Test
+    void integerKeepsWholePixelsWheneverTheNativePictureFits() {
+        var fill = WidescreenAspect.FILL_SCREEN;
+        assertEquals(new DisplayViewport.Bounds(7, 37, 480, 224),
+                DisplayWindowPolicy.gameplayBounds(495, 298, fill, true));
+        assertEquals(fill, DisplayWindowPolicy.bestFit(399, 224, true),
+                "the guide must not recommend shrinking 400 pixels to 399");
+        assertEquals(384, DisplayWindowPolicy.fillWidth(399, 224, true));
+        assertEquals(400, DisplayWindowPolicy.fillWidth(399, 224, false));
+        assertEquals(new DisplayViewport.Bounds(0, 0, 248, 112),
+                DisplayWindowPolicy.gameplayBounds(248, 112, fill, true), "sub-native windows still scale down");
     }
 
     @Test

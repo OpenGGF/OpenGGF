@@ -5,10 +5,10 @@ import com.openggf.platform.HostWindow;
 
 /**
  * Pure window-sizing policy for display aspect presets.
- * When autosize is on AND a widescreen preset is selected, the window is derived
+ * When autosize is on and a fixed widescreen preset is selected, the window is derived
  * at the 2x baseline (width = pixelWidth*2, height = native height * 2). For NATIVE_4_3, or
  * when autosize is off, the caller's current window size is preserved so a
- * user's custom window is never stomped.
+ * user's custom window is never stomped. Fill always keeps the existing window.
  */
 public final class DisplayWindowPolicy {
 
@@ -21,6 +21,16 @@ public final class DisplayWindowPolicy {
     }
 
     public record Resolved(int pixelWidth, int windowWidth, int windowHeight) {
+    }
+
+    private static int maxFittingWidth(int width, int height, boolean integer) {
+        int maximum = WidescreenAspect.SUPER_32_9.pixelWidth();
+        // fit() downscales an oversized picture to avoid cropping. Don't recommend
+        // that fallback over a whole-pixel view when at least 1x native fits.
+        if (integer && width >= WidescreenAspect.NATIVE_4_3.pixelWidth() && height >= PIXEL_HEIGHT) {
+            return Math.min(width, maximum);
+        }
+        return maximum;
     }
 
     /** Gameplay covers the whole surface on edge-to-edge devices. Menus and controls use their own safe area. */
@@ -44,7 +54,8 @@ public final class DisplayWindowPolicy {
         int best = WidescreenAspect.NATIVE_4_3.pixelWidth();
         if (width <= 0 || height <= 0) return best;
         long coverage = 0;
-        for (int candidate = best; candidate <= WidescreenAspect.SUPER_32_9.pixelWidth(); candidate += 16) {
+        int maximum = maxFittingWidth(width, height, integer);
+        for (int candidate = best; candidate <= maximum; candidate += 16) {
             var bounds = DisplayViewport.fitEdgeToEdge(width, height, candidate, PIXEL_HEIGHT, integer);
             long pixels = (long) bounds.width() * bounds.height();
             if (pixels > coverage) {
@@ -66,7 +77,9 @@ public final class DisplayWindowPolicy {
         if (width <= 0 || height <= 0) throw new IllegalArgumentException("Empty display surface");
         WidescreenAspect best = WidescreenAspect.NATIVE_4_3;
         long coverage = 0;
+        int maximum = maxFittingWidth(width, height, integer);
         for (WidescreenAspect aspect : WidescreenAspect.values()) {
+            if (aspect.pixelWidth() > maximum) continue;
             var bounds = gameplayBounds(width, height, aspect, integer);
             long area = (long) bounds.width() * bounds.height();
             if (area > coverage) {

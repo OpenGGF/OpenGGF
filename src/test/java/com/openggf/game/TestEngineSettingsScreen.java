@@ -111,6 +111,24 @@ class TestEngineSettingsScreen {
     }
 
     @Test
+    void choosingFillOnDisplayPreservesTheGameSetupOverride() {
+        var f = new Fixture(EngineSettingsScreen.Scope.MAIN,
+                config -> config.setConfigValue(LAUNCH_S2_ASPECT, "WIDE_16_9"));
+        f.focus(DISPLAY_ASPECT);
+        f.press(GLFW_KEY_ENTER);
+        f.assertTextBounds(320);
+        int y = f.line("Fill the screen").y() + 3;
+        f.screen.update(f.input, new MenuInput.Pointer(25, y, true, true, false, 0));
+        assertEquals("NATIVE_4_3", f.config.getString(DISPLAY_ASPECT), "the choice is still a draft");
+        f.press(GLFW_KEY_ESCAPE);
+        f.press(GLFW_KEY_ENTER);
+        assertTrue(f.screen.consumeApplied());
+        var saved = SonicConfigurationService.createStandalone(directory);
+        assertEquals("FILL_SCREEN", saved.getString(DISPLAY_ASPECT));
+        assertEquals("WIDE_16_9", saved.getString(LAUNCH_S2_ASPECT));
+    }
+
+    @Test
     void spriteScanlineLimitIsEditableAndPersistsOnTheDisplayPage() {
         var key = ConfigCatalog.byPath("display.spriteScanlineLimit");
         assertNotNull(key, "sprite scanline limit must be a persisted setting");

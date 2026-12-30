@@ -4,9 +4,9 @@ package com.openggf.configuration;
  * Resolves the viewport width the game simulation sees, as opposed to the display
  * width ({@link SonicConfiguration#SCREEN_WIDTH_PIXELS}) the renderer draws.
  *
- * <p>In {@link WidescreenDrawMode#EDGE} the two are equal. In
- * {@link WidescreenDrawMode#NATIVE} the simulation is the native 320-pixel window and
- * the renderer draws an equal presentation-only inset on each side of it.
+ * <p>With a fixed aspect and {@link WidescreenDrawMode#EDGE} the two are equal.
+ * {@link WidescreenDrawMode#NATIVE} and {@link WidescreenAspect#FILL_SCREEN}
+ * keep the 320-pixel simulation window and draw an equal margin on each side.
  */
 public final class SimulationViewport {
     public static final int NATIVE_WIDTH = 320;

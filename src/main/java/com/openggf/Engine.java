@@ -1703,6 +1703,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		applyResolvedDisplayDimensions();
 	}
 
+	private boolean fillsScreen() {
+		return WidescreenAspect.FILL_SCREEN.name().equalsIgnoreCase(configService.getString(SonicConfiguration.DISPLAY_ASPECT));
+	}
+
 	void applyResolvedDisplayDimensions() {
 		ResolvedDisplayDimensions resolved = readResolvedDisplayDimensionsForLaunch();
 		realWidth = resolved.pixelWidth();
@@ -1718,7 +1722,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (window != null && surfaceAvailable && !contextLost) {
 			DisplayWindowFit.apply(window, window.windowed()
 					&& configService.getBoolean(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE)
-					&& !WidescreenAspect.FILL_SCREEN.name().equalsIgnoreCase(configService.getString(SonicConfiguration.DISPLAY_ASPECT)),
+					&& !fillsScreen(),
 					(int) realWidth, (int) realHeight);
 			FramebufferDimensions framebuffer = readCurrentFramebufferDimensions();
 			windowWidth = framebuffer.width();
@@ -2351,6 +2355,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 		} else {
 			developmentGame.ifPresent(game -> configService.setSessionOverride(SonicConfiguration.DEFAULT_ROM, game));
+			// Direct launches skip the hub's prepareExit. The window (including
+			// fullscreen mode) now exists and can differ from its saved size.
+			if (window != null && fillsScreen()) {
+				configService.resolveDisplayAspect();
+				applyResolvedDisplayDimensions();
+			}
 			initializeGame();
 		}
 

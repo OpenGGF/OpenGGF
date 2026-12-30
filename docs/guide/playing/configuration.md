@@ -530,14 +530,17 @@ Available presets:
 Choose **Fill the screen** for a wider view without stretching or cropping.
 With **Fit** on a 1600 × 720 phone, the game shows 496 × 224 pixels with just
 three screen pixels left on each side. A 1340 × 800 tablet shows 368 × 224.
-The width changes in steps of 16. **Integer** can pick a different width to
-keep each game pixel a whole number of screen pixels across.
+The width changes in steps of 16. **Integer** picks a width that keeps each
+game pixel a whole number of screen pixels across whenever 320 × 224 fits.
+On the same phone that gives you 528 × 224 at 3×. Smaller windows can still
+scale down to show the whole picture.
 
 If you resize the window, change display mode or fold the device, the current
-picture scales to fit. To pick a new width, launch a game or return to the hub
-and resume an ordinary level. A suspended special stage keeps its original
-width. Fill keeps the gameplay area at 320 pixels wide, even if you chose Edge
-for fixed presets. A mod can still require a particular width.
+picture scales to fit. Fill chooses a new width when you start a game, even
+if you skip the hub, or when you resume an ordinary level from the hub.
+A suspended special stage keeps its original width. Fill keeps the gameplay
+area at 320 pixels wide, even if you chose Edge for fixed presets. A mod can
+still require a particular width.
 
 ### Same game at every width
 

@@ -14,7 +14,7 @@ public enum WidescreenAspect {
     WIDE_16_9(400),
     ULTRA_21_9(528),
     SUPER_32_9(800),
-    /** Use the available surface at launch. A caller without a surface gets the native width. */
+    /** Resolved from the drawable area at launch, or the saved window size before the window opens. */
     FILL_SCREEN(320);
 
     private static final Logger LOGGER = Logger.getLogger(WidescreenAspect.class.getName());

@@ -25,9 +25,10 @@ and are part of this branch too. Add entries under the matching area heading; se
   Angel Island Act 2 battleship or the fire curtain is on screen, so the ship,
   its propellers and its bombs stay together.
 - Choose **Fill the screen** in **Settings > Display > Aspect ratio** or in
-  **Game Setup**. The view fits your screen when you start a game or resume
-  a level from the hub. Gameplay keeps its original width. This experimental
-  option was suggested by Ralsei peluche ([#1352](https://github.com/OpenGGF/OpenGGF/issues/1352)).
+  **Game Setup**. The view fits your screen at launch, even if you skip the hub.
+  Resume a level from the hub to fit a new screen size. Gameplay keeps its
+  original width. Ralsei peluche suggested this experimental option
+  ([#1352](https://github.com/OpenGGF/OpenGGF/issues/1352)).
 
 ## Modding and tools
 
