@@ -170,8 +170,9 @@ under the matching area heading; see the
 
 - **Putt Putt Paradise 0.1.2** draws its menu and score display in batches.
   The engine groups the title tiles and spends less time drawing the course
-  while you line up a shot and watch it roll. On Android the menu
-  now says “Tap to select”. Thanks to Q's Stuff for reporting the slowdown!
+  while you line up a shot and watch it roll. The hills and water on the
+  title screen now move one pixel at a time. On Android the menu now
+  says “Tap to select”. Thanks to Q's Stuff for reporting the slowdown!
 
 - In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), Sonic and
   Tails arrive together. Dodge the flying furniture while Tails builds a
