@@ -203,6 +203,15 @@ public final class RouteFrameBudgetProbe {
                     || GameServices.level().getCurrentAct() != levelToBoot.act())) {
                 throw new IllegalStateException("The requested game, zone and act did not boot");
             }
+            if (target == GameMode.SPECIAL_STAGE && "scd".equals(game)) {
+                var cd = (CdSpecialStageProvider) GameServices.module().getSpecialStageProvider();
+                // Direct entry has no IPX campaign waiting for the result. The loop still runs
+                // the stage and tally. Only the callback to the absent caller is disconnected.
+                cd.onEnded(ignored -> { });
+                if ("secret".equals(layout)) {
+                    cd.prepare(CdSpecialStageEntry.secret());
+                }
+            }
             if (setupStep) {
                 session.step(null);
                 if (audio) {
@@ -236,11 +245,6 @@ public final class RouteFrameBudgetProbe {
                         } else if (request == null) {
                             session.loop().enterSpecialStage();
                         } else {
-                            // The secret course uses temporary play and its own input flags.
-                            if ("secret".equals(layout)) {
-                                var provider = (CdSpecialStageProvider) GameServices.module().getSpecialStageProvider();
-                                provider.prepare(CdSpecialStageEntry.secret());
-                            }
                             GameServices.level().requestSpecialStageEntry(request);
                         }
                     }

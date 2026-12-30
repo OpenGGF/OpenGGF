@@ -209,7 +209,9 @@ Use a fresh directory for each command that takes `--out`.
   extras. Sonic CD has seven regular courses and its secret eighth course.
   Numbers in case names start at one. The probe checks the provider's stage
   index and the loop's reward set on entry. These cases test the chosen
-  layout without playing through the preceding levels or earning a reward.
+  layout without playing through the preceding levels. In Sonic CD, direct
+  entry has no campaign caller to resume. The stage and results can run,
+  but this probe cannot test the return to a campaign.
 - For a wall or a ledge, try `--group openings --jump --only '^s1-ghz2-jump$'`.
   This adds the repeating jump from the Android gameplay profile. It doesn't
   use player position. The case has a separate name and state control.
