@@ -70,6 +70,10 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
 
     // Velocity constants (8.8 fixed-point)
     private static final int VELOCITY_LEFT = -0x200;
+    // The optional challenge adds two hits and a pixel per step to each pass.
+    // Leave the telegraph, vulnerable windows, drill release and escape alone.
+    private static final int HARD_HITS = 10;
+    private static final int HARD_VELOCITY_LEFT = -0x300;
     private static final int VELOCITY_UP_FLEE = -1;
     private static final int VELOCITY_RIGHT_FLEE = 6;
 
@@ -107,11 +111,11 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
      * advances {@code routine(a0)} from 0 to 2, allocates the vehicle top, ground
      * vehicle, wheels and spike children, sets the main object to
      * {@code x_pos=$2AF0 / y_pos=$2F8}, and then {@code rts}
-     * (docs/s2disasm/s2.asm:63256-63325). The routine-2 dispatch to
+     * (docs/s2disasm/s2.asm:63372-63441). The routine-2 dispatch to
      * {@code loc_2F262} therefore does not run until the following
      * {@code RunObjects} pass.
      *
-     * <p>The engine performs the whole init in the constructor, so without this
+     * <p>The constructor sets up the stock vehicle. Without this
      * flag the boss's first {@code update()} already executes the routine-2
      * diagonal step and the entire boss — vehicle, wheels and spike — runs one
      * frame ahead of ROM for the rest of the fight. Measured against
@@ -176,9 +180,10 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         currentVIntRunCount = vIntRunCount;
         if (!initRoutineFrameConsumed) {
-            // ROM: Obj56_Init ends in rts (docs/s2disasm/s2.asm:63373) after
-            // addq.b #2,routine(a0) (:63278), so the first executed frame runs the
-            // init only. The children it allocates sit in higher SST slots and do
+            // Obj56_Init (s2.asm:63372-63441) sets the stock eight hits and returns.
+            // Services are bound by this first update, never during construction.
+            if (services().runPolicy().hardBosses()) state.hitCount = HARD_HITS;
+            // The first executed frame runs init only. The children in higher SST slots
             // still run in that same pass, which is why only the main object's
             // routine dispatch is withheld here.
             initRoutineFrameConsumed = true;
@@ -195,59 +200,56 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
         }
     }
 
-    // ROM: s2.asm:62922-62934 (loc_2F27C - SUB0: Approaching diagonally)
+    // ROM: s2.asm:63551-63563 (loc_2F27C - SUB0: Approaching diagonally)
     private void updateSub0ApproachDiagonal() {
         // ROM loc_2F27C tests the arrival BEFORE it moves, and the arrival frame
         // is spent entirely on the snap-and-advance branch (loc_2F29A) with no
-        // diagonal step (docs/s2disasm/s2.asm:63434-63447). Moving first and
+        // diagonal step (docs/s2disasm/s2.asm:63551-63563). Moving first and
         // testing afterwards folds that frame away and starts the descent one
         // frame early, which carries all the way to the spike's contact frame.
-        // ROM: s2.asm:63437 - cmpi.w #$29D0,x_pos(a0) / ble.s loc_2F29A
+        // ROM: s2.asm:63553 - cmpi.w #$29D0,x_pos(a0) / ble.s loc_2F29A
         if (state.x <= INITIAL_X) {
-            // ROM: s2.asm:63444-63445 - move.w #$29D0,x_pos(a0) / addq.b #2,routine_secondary(a0)
+            // ROM: s2.asm:63561-63562 - move.w #$29D0,x_pos(a0) / addq.b #2,routine_secondary(a0)
             state.x = INITIAL_X;
             syncFixedFromPosition();
             state.routineSecondary = SUB2_DESCEND_VERTICAL;
             state.routineTertiary = 0;
             return;
         }
-        // ROM: s2.asm:63439 - subi_.w #1,x_pos(a0)
+        // ROM: s2.asm:63555 - subi_.w #1,x_pos(a0)
         state.x--;
-        // ROM: s2.asm:63440 - addi_.w #1,y_pos(a0)
+        // ROM: s2.asm:63556 - addi_.w #1,y_pos(a0)
         state.y++;
         syncFixedFromPosition();
     }
 
-    // ROM: s2.asm:62937-62969 (loc_2F2A8 - SUB2: Descending vertically/waiting)
+    // ROM: s2.asm:63566-63598 (loc_2F2A8 - SUB2: Descending vertically/waiting)
     private void updateSub2DescendVertical() {
         switch (state.routineTertiary) {
             case 0 -> {
                 // ROM loc_2F2BA tests the target height BEFORE it descends, and the
                 // frame that reaches it is spent on loc_2F2CC alone, with no further
-                // step down and no clamp of y_pos (docs/s2disasm/s2.asm:63465-63478).
-                // ROM: s2.asm:63466 - cmpi.w #$41E,y_pos(a0) / bge.s loc_2F2CC
+                // step down and no clamp of y_pos (docs/s2disasm/s2.asm:63577-63588).
+                // ROM: s2.asm:63578 - cmpi.w #$41E,y_pos(a0) / bge.s loc_2F2CC
                 if (state.y >= TARGET_Y) {
-                    // ROM: s2.asm:63473 - addq.b #2,objoff_2C(a0)
+                    // ROM: s2.asm:63585 - addq.b #2,objoff_2C(a0)
                     state.routineTertiary = 2;
-                    // ROM: s2.asm:63475 - move.w #60,objoff_2A(a0)
+                    // ROM: s2.asm:63587 - move.w #60,objoff_2A(a0)
                     waitTimer = DESCEND_WAIT_FRAMES;
-                    // ROM: s2.asm:63474 - bset #0,objoff_2D(a0)
+                    // ROM: s2.asm:63586 - bset #0,objoff_2D(a0)
                     setCustomFlag(OBJOFF_FLAGS, getCustomFlag(OBJOFF_FLAGS) | FLAG_GROUNDED);
                     return;
                 }
-                // ROM: s2.asm:63468 - addi_.w #1,y_pos(a0)
+                // ROM: s2.asm:63580 - addi_.w #1,y_pos(a0)
                 state.y++;
                 syncFixedFromPosition();
             }
             case 2 -> {
-                // ROM: s2.asm:62962-62969 (loc_2F2E0 - Sub2_2: waiting)
-                // ROM: s2.asm:62963 - subi_.w #1,objoff_2A(a0)
+                // loc_2F2E0 (s2.asm:63591-63600) counts through zero, then sets -$200.
                 waitTimer--;
                 if (waitTimer < 0) {
-                    // ROM: s2.asm:62965 - move.w #-$200,x_vel(a0)
                     state.routineSecondary = SUB4_ACTIVE_BATTLE;
-                    state.xVel = VELOCITY_LEFT;
-                    // ROM: s2.asm:62968 - bset #1,objoff_2D(a0)
+                    state.xVel = services().runPolicy().hardBosses() ? HARD_VELOCITY_LEFT : VELOCITY_LEFT;
                     setCustomFlag(OBJOFF_FLAGS, getCustomFlag(OBJOFF_FLAGS) | FLAG_ACTIVE);
                 }
             }
@@ -264,25 +266,25 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
         return super.attackCycle() | (state.renderFlags & 1);
     }
 
-    // ROM: s2.asm:62972-62986 (loc_2F304 - SUB4: Moving back and forth)
+    // ROM: s2.asm:63601-63615 (loc_2F304 - SUB4: Moving back and forth)
     private void updateSub4ActiveBattle() {
-        // ROM: s2.asm:62974 - bsr.w loc_2F484 (boundary check)
+        // ROM: s2.asm:63603 - bsr.w loc_2F484 (boundary check)
         if (state.x <= BOUNDARY_LEFT || state.x >= BOUNDARY_RIGHT) {
             state.renderFlags ^= 1;
             state.xVel = -state.xVel;
         }
 
-        // ROM: s2.asm:62975-62978 - Calculate Y position from wheel support
+        // ROM: s2.asm:63604-63608 - Calculate Y position from wheel support
         state.y = (wheelYAccumulator >> 1) - 0x14;
         state.yFixed = state.y << 16;
         wheelYAccumulator = 0;
 
-        // ROM: s2.asm:62980-62985 - Apply velocity (16.16 fixed-point)
+        // ROM: s2.asm:63609-63614 - Apply velocity (16.16 fixed-point)
         state.xFixed += (state.xVel << 8);
         state.updatePositionFromFixed();
     }
 
-    // ROM: s2.asm:62989-63007 (loc_2F336 - SUB6: Boss defeated, falling/lying on ground)
+    // ROM: s2.asm:63618-63636 (loc_2F336 - SUB6: Boss defeated, falling/lying on ground)
     private void updateSub6DefeatedFalling() {
         defeatTimer--;
         if (defeatTimer < 0) {
@@ -306,30 +308,30 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
         }
     }
 
-    // ROM: s2.asm:63010-63015 (loc_2F374 - SUB8: Boss idle for $C frames)
+    // ROM: s2.asm:63639-63644 (loc_2F374 - SUB8: Boss idle for $C frames)
     private void updateSub8IdlePostFall() {
-        // ROM: s2.asm:63011 - subq.w #1,objoff_2A(a0)
+        // ROM: s2.asm:63640 - subq.w #1,objoff_2A(a0)
         waitTimer--;
         if (waitTimer < 0) {
-            // ROM: s2.asm:63013 - addq.b #2,routine_secondary(a0)
+            // ROM: s2.asm:63642 - addq.b #2,routine_secondary(a0)
             state.routineSecondary = SUBA_FLYING_OFF;
-            // ROM: s2.asm:63014 - move.b #0,objoff_2C(a0)
+            // ROM: s2.asm:63643 - move.b #0,objoff_2C(a0)
             state.routineTertiary = 0;
         }
     }
 
-    // ROM: s2.asm:63018-63100 (loc_2F38A - SUBA: Flying off, moving camera)
+    // ROM: s2.asm:63647-63729 (loc_2F38A - SUBA: Flying off, moving camera)
     private void updateSubAFlyingOff() {
         switch (state.routineTertiary) {
             case 0 -> {
-                // ROM: s2.asm:63031-63057 (loc_2F3A2 - SubA_0: Initialize propeller)
-                // ROM: s2.asm:63032 - bclr #0,objoff_2D(a0)
+                // ROM: s2.asm:63660-63686 (loc_2F3A2 - SubA_0: Initialize propeller)
+                // ROM: s2.asm:63661 - bclr #0,objoff_2D(a0)
                 // Clear grounded flag
                 setCustomFlag(OBJOFF_FLAGS, getCustomFlag(OBJOFF_FLAGS) & ~FLAG_GROUNDED);
                 reloadPropeller();
 
                 state.routineTertiary = 2;
-                // ROM: s2.asm:63052 - move.w #$32,objoff_2A(a0)
+                // ROM: s2.asm:63681 - move.w #$32,objoff_2A(a0)
                 waitTimer = 0x32;
                 // ROM: Current_Boss_ID is NEVER cleared in Sonic 2. It is written only by
                 // the boss-arena setup routines (`move.b #N,(Current_Boss_ID).w`, ids 1-9)
@@ -347,21 +349,21 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
                 services().gameState().setBossDefeatedFlag(true);
             }
             case 2 -> {
-                // ROM: s2.asm:63060-63068 (loc_2F424 - SubA_2: Waiting)
-                // ROM: s2.asm:63061 - subi_.w #1,objoff_2A(a0)
+                // ROM: s2.asm:63689-63697 (loc_2F424 - SubA_2: Waiting)
+                // ROM: s2.asm:63690 - subi_.w #1,objoff_2A(a0)
                 waitTimer--;
                 if (waitTimer < 0) {
                     if (!Sonic2PlcRequests.append(services(), Sonic2Constants.PLC_ANIMALS_EHZ,
                             Sonic2Constants.PLC_EXPLOSION)) return;
                     state.routineTertiary = 4;
-                    // ROM: s2.asm:63063 - bset #2,objoff_2D(a0)
+                    // ROM: s2.asm:63692 - bset #2,objoff_2D(a0)
                     setCustomFlag(OBJOFF_FLAGS, getCustomFlag(OBJOFF_FLAGS) | FLAG_FLYING_OFF);
-                    // ROM: s2.asm:63064 - move.w #$60,objoff_2A(a0)
+                    // ROM: s2.asm:63693 - move.w #$60,objoff_2A(a0)
                     waitTimer = FLEE_UP_DURATION;
                 }
             }
             case 4 -> {
-                // ROM: s2.asm:63071-63087 (loc_2F442 - SubA_4: Flying off)
+                // ROM: s2.asm:63700-63728 (loc_2F442 - SubA_4: Flying off)
                 waitTimer--;
                 if (waitTimer < 0) {
                     state.renderFlags |= 1;
@@ -446,8 +448,8 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
 
     @Override
     protected int getCollisionSizeIndex() {
-        // ROM: s2.asm:62753 - move.b #$F,collision_flags(a0)
-        // Touch_Sizes table index $0F (s2.asm:84590): 24x24 pixels
+        // ROM: s2.asm:63382 - move.b #$F,collision_flags(a0)
+        // Touch_Sizes table index $0F (s2.asm:85271-85287): 24x24 pixels
         return 0x0F;
     }
 
@@ -459,19 +461,19 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
     /**
      * Obj56 is a read-once-at-head dispatcher, so its defeat routine first runs next frame.
      *
-     * <p>{@code loc_2F262} (docs/s2disasm/s2.asm:63535-63539) reads
+     * <p>{@code loc_2F262} (docs/s2disasm/s2.asm:63536-63540) reads
      * {@code routine_secondary(a0)} exactly once into d0 and {@code jmp}s through
      * {@code off_2F270}; the selected handler never re-reads the field. The defeat write
-     * {@code move.b #6,routine_secondary(a0)} (docs/s2disasm/s2.asm:63665, in
-     * {@code loc_2F4EE}) is reached from {@code loc_2F4A6} (:63747-63751), which
-     * {@code loc_2F304} / Sub4 calls at :63601 - i.e. strictly downstream of that head
+     * {@code move.b #6,routine_secondary(a0)} (docs/s2disasm/s2.asm:63781, in
+     * {@code loc_2F4EE}) is reached from {@code loc_2F4A6} (:63748-63751), which
+     * {@code loc_2F304} / Sub4 calls at :63602 - i.e. strictly downstream of that head
      * read. So the ROM finishes the frame in Sub4 and only dispatches Sub6 on the
      * following frame.
      *
      * <p>The engine runs touch responses before this object's own {@code update()}, so
      * without the deferral the defeat sub-routine ran on the defeat frame itself. That
      * pulled the whole defeat chain - and with it the {@code LoadPLC_AnimalExplosion}
-     * submission at {@code loc_2F424} (docs/s2disasm/s2.asm:63579 ->
+     * submission at {@code loc_2F424} (docs/s2disasm/s2.asm:63695 ->
      * :21893-21901) - one frame early relative to the ROM.
      */
     @Override
@@ -482,12 +484,12 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
     @Override
     protected void onDefeatStarted() {
         if (!isDefeatEntryPrepared() && !Sonic2PlcRequests.append(services(), Sonic2Constants.PLC_CAPSULE)) return;
-        // ROM: s2.asm:63149-63162 (loc_2F4EE - boss defeated)
-        // ROM: s2.asm:63152 - move.b #6,routine_secondary(a0)
+        // ROM: s2.asm:63778-63791 (loc_2F4EE - boss defeated)
+        // ROM: s2.asm:63781 - move.b #6,routine_secondary(a0)
         state.routineSecondary = SUB6_DEFEATED_FALLING;
-        // ROM: s2.asm:63154 - move.w #-$180,y_vel(a0)
+        // ROM: s2.asm:63783 - move.w #-$180,y_vel(a0)
         state.yVel = -0x180;
-        // ROM: s2.asm:63153 - move.w #0,x_vel(a0)
+        // ROM: s2.asm:63782 - move.w #0,x_vel(a0)
         state.xVel = 0;
         defeatTimer = DEFEAT_TIMER_START;
 
@@ -523,9 +525,9 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
 
     @Override
     public int getCollisionFlags() {
-        // ROM: SUB0 sets collision_flags to 0 every frame (s2.asm:62922)
+        // ROM: SUB0 sets collision_flags to 0 every frame (s2.asm:63552)
         // ROM: SUB2 doesn't change collision_flags (stays 0)
-        // ROM: SUB2→SUB4 transition sets collision_flags to $F (s2.asm:62992)
+        // ROM: SUB2→SUB4 transition sets collision_flags to $F (s2.asm:63596)
         // ROM: SUB4 keeps collision_flags at $F unless hit
 
         // Explicitly check state - no collision during defeat sequence

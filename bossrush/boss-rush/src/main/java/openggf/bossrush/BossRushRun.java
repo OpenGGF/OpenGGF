@@ -78,7 +78,7 @@ final class BossRushRun implements RunHost {
     BossRushEncounter currentEncounter() { return route.get(encounterIndex); }
 
     void launch(SceneGameplay gameplay) {
-        handle = gameplay.launch(currentEncounter().spec(settings.character()), this);
+        handle = gameplay.launch(currentEncounter().spec(settings.character(), settings.hardTrial()), this);
     }
 
     /** Called by the resumed scene while the launcher is still holding black. */

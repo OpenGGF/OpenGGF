@@ -156,8 +156,13 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
     }
 
     RunSpec spec(BossRushSettings.Character character) {
+        return spec(character, false);
+    }
+
+    RunSpec spec(BossRushSettings.Character character, boolean hardBosses) {
         requireEntrance();
         var policy = GameplayRunPolicy.isolatedAct().withFastRestarts().withoutZoneIntros();
+        if (hardBosses) policy = policy.withHardBosses();
         var entry = RunArea.entryAt(arrival.x(), arrival.y(), apparentAct);
         return new RunSpec(gameId, zone, act, character.code, policy, entry);
     }

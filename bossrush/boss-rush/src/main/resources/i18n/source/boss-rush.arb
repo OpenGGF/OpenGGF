@@ -65,6 +65,14 @@
   "@menu.row.start_run": {
     "description": "Action row label to begin the Boss Rush run."
   },
+  "menu.value.ehz_hard": "Emerald Hill Hard",
+  "@menu.value.ehz_hard": {
+    "description": "A single harder Emerald Hill fight. Short Games choice."
+  },
+  "menu.value.hard_rules": "10 hits · 1.5×",
+  "@menu.value.hard_rules": {
+    "description": "Summary of the trial. The drill car takes ten hits and charges 1.5 times as fast."
+  },
   "menu.value.custom": "Custom",
   "@menu.value.custom": {
     "description": "Value when custom boss route is selected."

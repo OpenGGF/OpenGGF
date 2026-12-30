@@ -17,6 +17,19 @@ class TestBossRushRecords {
     private final BossRushSettings defaults = BossRushSettings.defaults();
 
     @Test
+    void oneFightCustomRouteAndHardTrialKeepSeparateTimesEvenWithIdenticalLoadouts() {
+        var hard = BossRushSettings.emeraldHillHard();
+        var normal = hard.withCustomRoute(List.of(first));
+        assertEquals(normal.route(), hard.route());
+        assertTrue(records().save(hard, result(true, 300, 300)));
+        assertEquals(-1, records().load(normal, normal.route()).total());
+        assertEquals(-1, records().load(normal, normal.route()).split(first));
+        assertTrue(records().save(normal, result(true, 150, 150)));
+        assertEquals(300, records().load(hard, hard.route()).total());
+        assertEquals(300, records().load(hard, hard.route()).split(first));
+    }
+
+    @Test
     void freshStoreKeepsIndependentBestsAndOnlyAcceptsImprovements() {
         assertTrue(records().save(defaults, result(true, 200, 30)));
         var reloaded = records().load(defaults, route);

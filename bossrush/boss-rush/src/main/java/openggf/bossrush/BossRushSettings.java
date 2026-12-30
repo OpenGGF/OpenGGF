@@ -7,7 +7,13 @@ import java.util.Objects;
 
 record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character,
                         RestStopSupplies restStopSupplies, Carry finalCarry, BossRushGames games,
-                        PitStops pitStops, List<BossRushEncounter> customRoute) {
+                        PitStops pitStops, List<BossRushEncounter> customRoute, boolean hardTrial) {
+    BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character,
+                     RestStopSupplies supplies, Carry carry, BossRushGames games, PitStops pitStops,
+                     List<BossRushEncounter> customRoute) {
+        this(rings, lives, lifeLoss, character, supplies, carry, games, pitStops, customRoute, false);
+    }
+
     BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character character,
                      RestStopSupplies supplies, Carry carry, BossRushGames games, PitStops pitStops) {
         this(rings, lives, lifeLoss, character, supplies, carry, games, pitStops, null);
@@ -33,6 +39,11 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
 
     static BossRushSettings defaults() {
         return new BossRushSettings(3, 3, LifeLoss.RETRY_BOSS, Character.SONIC);
+    }
+
+    static BossRushSettings emeraldHillHard() {
+        return new BossRushSettings(0, 3, LifeLoss.RETRY_BOSS, Character.SONIC, RestStopSupplies.RESTOCK,
+                Carry.NONE, BossRushGames.SONIC_2, PitStops.OFF, null, true);
     }
 
     BossRushSettings {
@@ -68,10 +79,13 @@ record BossRushSettings(int rings, int lives, LifeLoss lifeLoss, Character chara
     }
 
     List<BossRushEncounter> route() {
+        if (hardTrial) return List.of(BossRushEncounter.sonic2().getFirst());
         return customRoute != null ? customRoute : games.route(character);
     }
 
     String fingerprint() {
+        // This fixed trial has its own rules and times even beside a one-fight custom route.
+        if (hardTrial) return "trial-ehz-hard-v1";
         if (customRoute != null) {
             // Key custom routes by their exact ordered encounter list so they never mix with full-game records.
             // Keep the prefix compact so best-<fingerprint>-<encounter>.txt stays within storage's 64-char limit.

@@ -20,6 +20,8 @@
   "menu.row.rest_stop_supplies": "보급 방식",
   "menu.row.carry_final": "최종 보스 유지",
   "menu.row.start_run": "도전 시작",
+  "menu.value.ehz_hard": "에메랄드 힐 어려움",
+  "menu.value.hard_rules": "10회 공격 · 1.5배속",
   "menu.value.custom": "사용자 지정",
   "menu.value.custom_save_failed": "사용자 지정 (저장 실패)",
   "menu.value.none": "없음",
@@ -185,6 +187,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "00f6c5f71c549c246bac7a68421cc096c25e632544faa848c435c590def55ca6",
+      "reviewed": false
+    }
+  },
+  "@menu.value.ehz_hard": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "88ca50d28f12db9573da29eea61c1e5b06a9d95040a50d2ca881dec30df8124a",
+      "reviewed": false
+    }
+  },
+  "@menu.value.hard_rules": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "88e7a4d57a8fb8d9ee41ee0d75010dbc4844e3c253c41479ffb54b93f883c556",
       "reviewed": false
     }
   },

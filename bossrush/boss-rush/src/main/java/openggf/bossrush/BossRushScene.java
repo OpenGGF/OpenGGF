@@ -22,6 +22,7 @@ final class BossRushScene implements ModScene {
     private static final int ROW_HEIGHT = 18;
     private static final int START_ROW = 8;
     private BossRushSettings settings = BossRushSettings.defaults();
+    private BossRushSettings beforeTrial;
     private List<String> installed = List.of();
     private List<BossRushGames> choices = List.of();
     private List<BossRushEncounter> route = List.of();
@@ -42,6 +43,10 @@ final class BossRushScene implements ModScene {
 
     @Override
     public void enter(SceneContext ctx) {
+        if (beforeTrial != null) {
+            settings = beforeTrial;
+            beforeTrial = null;
+        }
         installed = List.copyOf(ctx.gameplay().availableGames());
         choices = BossRushGames.available(installed);
         savedCustomRoutes = BossRushCustomRoute.loadAll(ctx.storage());
@@ -124,7 +129,9 @@ final class BossRushScene implements ModScene {
     }
 
     private void move(int direction) {
-        selected = Math.floorMod(selected + direction, START_ROW + 1);
+        do {
+            selected = Math.floorMod(selected + direction, START_ROW + 1);
+        } while (settings.hardTrial() && selected != 0 && selected != START_ROW);
     }
 
     private void openPicker() {
@@ -171,7 +178,37 @@ final class BossRushScene implements ModScene {
                 .isPresent();
     }
 
+    private void changeGames(int delta) {
+        int custom = choices.size();
+        int current = settings.isCustomRoute() ? custom : choices.indexOf(settings.games());
+        int next = Math.floorMod(current + delta, custom + 1);
+        // Insert the trial immediately after Sonic 2, in either direction.
+        // Custom and Sonic 3 & Knuckles stay neighbours when both are present.
+        int sonic2 = choices.indexOf(BossRushGames.SONIC_2);
+        if (!settings.hardTrial() && sonic2 >= 0 && (delta > 0 ? current : next) == sonic2) {
+            beforeTrial = settings;
+            settings = BossRushSettings.emeraldHillHard();
+        } else {
+            if (settings.hardTrial()) {
+                // The trial shares Sonic 2's index. Left returns to that cartridge.
+                if (delta < 0) next = sonic2;
+                settings = beforeTrial;
+                beforeTrial = null;
+            }
+            settings = next == custom
+                    ? settings.withCustomRoute(resolvedCustomEncounters(settings.character()))
+                    : settings.withGames(choices.get(next));
+        }
+        route = settings.route();
+        loadFailed = false;
+    }
+
     private void adjust(int delta) {
+        if (selected == 0) {
+            changeGames(delta);
+            return;
+        }
+        if (settings.hardTrial()) return;
         var rings = settings.rings();
         var lives = settings.lives();
         var lifeLoss = settings.lifeLoss();
@@ -182,17 +219,6 @@ final class BossRushScene implements ModScene {
         var games = settings.games();
         boolean custom = settings.isCustomRoute();
         switch (selected) {
-            case 0 -> {
-                int total = choices.size() + 1;
-                int currentIndex = custom ? choices.size() : choices.indexOf(games);
-                int nextIndex = Math.floorMod(currentIndex + delta, total);
-                if (nextIndex == choices.size()) {
-                    custom = true;
-                } else {
-                    custom = false;
-                    games = choices.get(nextIndex);
-                }
-            }
             case 1 -> rings = Math.clamp(rings + delta, 0, 50);
             case 2 -> lives = Math.clamp(lives + delta, 0, 99);
             case 3 -> lifeLoss = next(lifeLoss, List.of(BossRushSettings.LifeLoss.values()), delta);
@@ -202,16 +228,12 @@ final class BossRushScene implements ModScene {
             case 7 -> carry = next(carry, List.of(BossRushSettings.Carry.values()), delta);
             default -> { return; }
         }
-        boolean scopeChanged = custom != settings.isCustomRoute() || (!custom && games != settings.games());
         boolean runnerChanged = character != settings.character();
         if (custom) {
-            var customEncounters = scopeChanged || runnerChanged
+            var customEncounters = runnerChanged
                     ? resolvedCustomEncounters(character) : settings.route();
             settings = new BossRushSettings(rings, lives, lifeLoss, character, supplies, carry, games, pitStops,
                     customEncounters);
-            route = settings.route();
-        } else if (scopeChanged) {
-            settings = settings.withGames(games);
             route = settings.route();
         } else {
             settings = new BossRushSettings(rings, lives, lifeLoss, character, supplies, carry, games, pitStops);
@@ -270,7 +292,9 @@ final class BossRushScene implements ModScene {
             BossRushText.footer(canvas, List.of(SceneMenuChrome.hint(back, BossRushText.msg(messages, "hint.back", "Back"))));
             return;
         }
-        String gamesValue = settings.isCustomRoute()
+        String gamesValue = settings.hardTrial()
+                ? BossRushText.msg(messages, "menu.value.ehz_hard", "Emerald Hill Hard")
+                : settings.isCustomRoute()
                 ? (routeSaveFailed
                 ? BossRushText.msg(messages, "menu.value.custom_save_failed", "Custom (save failed)")
                 : BossRushText.msg(messages, "menu.value.custom", "Custom"))
@@ -285,10 +309,11 @@ final class BossRushScene implements ModScene {
         row(canvas, 4, BossRushText.msg(messages, "menu.row.character", "Character"), settings.character().label);
         row(canvas, 5, BossRushText.msg(messages, "menu.row.pit_stops", "Pit stops"), settings.pitStops().label(messages));
         row(canvas, 6, BossRushText.msg(messages, "menu.row.rest_stop_supplies", "Rest stop supplies"),
-                settings.restStopSupplies().label(messages));
+                settings.hardTrial() ? "-" : settings.restStopSupplies().label(messages));
         row(canvas, 7, BossRushText.msg(messages, "menu.row.carry_final", "Carry into Final Boss"),
-                settings.finalCarry().label(messages));
+                settings.hardTrial() ? "-" : settings.finalCarry().label(messages));
         String startValue = loadFailed ? BossRushText.msg(messages, "menu.value.load_failed", "Load failed")
+                : settings.hardTrial() ? BossRushText.msg(messages, "menu.value.hard_rules", "10 hits · 1.5×")
                 : settings.isCustomRoute() && route.isEmpty()
                 ? BossRushText.msg(messages, "menu.value.choose_bosses", "Choose bosses")
                 : BossRushText.msg(messages, "common.fights_count", Map.of("count", route.size()),
@@ -315,6 +340,7 @@ final class BossRushScene implements ModScene {
     }
 
     private boolean adjustable(int index) {
+        if (settings.hardTrial()) return index == 0;
         return switch (index) {
             case 0 -> !choices.isEmpty();
             case 4 -> availableCharacters().size() > 1;

@@ -119,7 +119,9 @@ remaining rewind and rendering checks retain their existing scope.
 
 The [Boss Rush encounter matrix](../architecture/designs/2026-12-12-boss-rush-cartridges.md#sonic-1-and-sonic-2-encounter-matrix)
 tracks seven Sonic 1 and eleven Sonic 2 approaches, including the shared
-Death Egg retry. The [continuous track checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#continuous-track-results-13-december)
+Death Egg retry. The [Emerald Hill Hard trial](../architecture/designs/2026-12-12-boss-rush-cartridges.md#emerald-hill-hard-trial)
+adds a zero-ring clear, a missed jump and retry, and the ordinary car as
+a control. The [continuous track checks](../architecture/designs/2026-12-12-boss-rush-cartridges.md#continuous-track-results-13-december)
 also cover the change of cartridge. The [Angel Island and Flying Battery
 matrix](../architecture/designs/2026-12-12-boss-rush-cartridges.md#angel-island-to-launch-base-and-flying-battery)
 covers both reloaded maps, Knuckles' route and the linked Launch Base
