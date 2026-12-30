@@ -13,6 +13,7 @@ final class MansionScene implements ModScene {
     private Lettering text;
     private RoomView room;
     private Pages menus;
+    private MenuLayout layout;
     private Soundtrack music;
 
     MansionScene(Art.Source source) { this.source = source; }
@@ -31,7 +32,10 @@ final class MansionScene implements ModScene {
     @Override public void update(SceneContext ctx) {
         if (controls.sample(ctx, !house.playing()) || !text.language.equals(ctx.messages().languageTag()))
             text = new Lettering(ctx.messages(), controls.action, controls.back);
-        house.step(controls.held, controls.pressed, controls.repeated);
+        var mouse = ctx.mouse();
+        if (!house.playing() && controls.pressed == 0 && mouse.inside() && mouse.leftPressed())
+            house.tap(layout(ctx.width()), mouse.x(), mouse.y());
+        else house.step(controls.held, controls.pressed, controls.repeated);
         if (house.page == House.Page.LEAVE) {
             ctx.exitToMasterTitle();
             return;
@@ -43,7 +47,13 @@ final class MansionScene implements ModScene {
     @Override public void draw(SceneContext ctx, SceneCanvas canvas) {
         room.touch = controls.touch;
         if (house.playing()) room.draw(canvas, text, ctx.hudEdgeAnchored(), true);
-        else menus.draw(canvas, text, ctx.hudEdgeAnchored());
+        else menus.draw(canvas, text, ctx.hudEdgeAnchored(), layout(canvas.width()));
+    }
+
+    private MenuLayout layout(int width) {
+        if (layout == null || layout.width != width || layout.touch != controls.touch)
+            layout = new MenuLayout(width, controls.touch);
+        return layout;
     }
 
     @Override public void focusLost(SceneContext ctx) {

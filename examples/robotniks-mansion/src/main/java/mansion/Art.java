@@ -150,9 +150,9 @@ final class Art {
         actor(c, SHIP, x, y - 14, 1);
     }
 
-    void treasure(SceneCanvas c, int id, int x, int y) {
-        if (id < 4) object(c, id, x, y);
-        else panel(c, 896, id - 4, x, y, 55, plain);
+    void treasure(SceneCanvas c, int id, int x, int y, int size) {
+        if (id < 4) object(c, id, x, y, size);
+        else panel(c, 896, id - 4, x, y, size * 55 / 64, plain);
     }
 
     /** Four columns of 64 pixel poses in the right panel of the actor sheet. */
@@ -218,13 +218,14 @@ final class Art {
         prop(c, frame * 32, 896, 32, x, y, facing > 0 ? flip : plain);
     }
 
-    void miniature(SceneCanvas c, int n, int x, int y, boolean lit, boolean open) {
+    void miniature(SceneCanvas c, int n, int x, int y, int w, boolean lit, boolean open) {
         int tile = n < 4 ? n : n == 10 ? 4 : n + 1;
-        c.drawRegion(album, tile * 72, lit ? 208 : 144, 72, 64, x - 36, y, 72, 64, open ? lit ? plain : dim : shadow);
+        c.drawRegion(album, tile * 72 + 36 - w / 2, lit ? 208 : 144, w, 64,
+                x - w / 2, y, w, 64, open ? lit ? plain : dim : shadow);
     }
 
-    void badge(SceneCanvas c, int n, int x, int y) {
-        c.drawRegion(sheet, 256 + n * 64, DETAILS, 64, 64, x - 32, y - 32, 64, 64, plain);
+    void badge(SceneCanvas c, int n, int x, int y, int size) {
+        c.drawRegion(sheet, 256 + n * 64, DETAILS, 64, 64, x - size / 2, y - size / 2, size, size, plain);
     }
 
     void solid(SceneCanvas c, int x, int y, int w, int h, SceneDraw colour) {
@@ -264,7 +265,12 @@ final class Art {
     }
 
     void object(SceneCanvas c, int id, int x, int y) {
-        c.drawRegion(sheet, id % 8 * 64, 320 + id / 8 * 64, 64, 64, x - 32, y - 32, 64, 64, plain);
+        object(c, id, x, y, 64);
+    }
+
+    void object(SceneCanvas c, int id, int x, int y, int size) {
+        c.drawRegion(sheet, id % 8 * 64, 320 + id / 8 * 64, 64, 64,
+                x - size / 2, y - size / 2, size, size, plain);
     }
 
     /** A square of the rope, sampling a complete bead, with no intervening fill batch. */

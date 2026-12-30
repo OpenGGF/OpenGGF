@@ -136,7 +136,10 @@ final class NightWalk {
             low = Math.min(low, s.target - Volley.RADIUS);
             high = Math.max(high, s.target + Volley.RADIUS);
         }
-        if (t.sonic < low - 6 || t.sonic > high + 6) return 0;
+        // Get the entire horn out of the way of a single falling prop.
+        // Leave space to double back when a second throw is coming.
+        int clearance = v.count == 1 ? 28 : 6;
+        if (t.sonic < low - clearance || t.sonic > high + clearance) return 0;
         return high > 345 || low >= 130 && t.sonic - low < high - t.sonic ? -1 : 1;
     }
 

@@ -10,7 +10,7 @@ final class Volley {
     static final int RADIUS = 20, HURT = 25, BOUNCE = 104;
 
     static final class Shot {
-        int age, target, x, y, angle;
+        int age, target, x, y, angle, windup;
         private int offset, lean, delay;
 
         private void set(int lean, int offset, int delay) {
@@ -28,7 +28,10 @@ final class Volley {
             if (!active()) return;
             if (age <= LIFT) target = Math.clamp(player + offset, 32, 448);
             int side = Integer.signum(lean);
-            int launch = Math.clamp(target + lean, 32, 448);
+            int launch = Math.clamp(target + lean, 48, 432);
+            // Frame the furthest point of the backswing. Following each
+            // shake with the camera would make the whole room vibrate.
+            windup = launch + side * 16;
             if (!flying()) {
                 // Wind up, rock about the handle, then recoil and rattle
                 // much faster in the final fifth of a second.
@@ -99,7 +102,7 @@ final class Volley {
     int perch(Tug t, int length) {
         // The guest hangs back as the player runs. Take up the slack only
         // after the last object lands, without letting the line cross Sonic.
-        int wanted = origin + t.side * (length + 24);
+        int wanted = origin + t.side * Math.min(108, length + 24);
         int landing = t.sonic + t.side * length;
         int follow = Tug.ease(wanted, landing, t.age - last, 21);
         return Math.clamp(t.sonic + t.side * Math.clamp((follow - t.sonic) * t.side, 57, 150), 34, 446);

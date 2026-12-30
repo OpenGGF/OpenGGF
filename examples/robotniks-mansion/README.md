@@ -32,6 +32,11 @@ Switch it on, choose **Apply**, then start its card on the games shelf.
 | Pause | Start or B | Enter or Escape |
 | Go back | B | Escape |
 
+You can also tap a menu choice or click it with the mouse. On the map,
+use the arrows to change floors and tap a door to go there. In the sticker
+book, tap a guest to read the entry and tap the selected guest again for
+a rematch. The arrows beside the page number turn the pages.
+
 Walk towards the eyes. Hold the lamp button to shade the light, then let go
 when the guest peeks out. Wait for the gold glint for extra time. Wait too
 long and the guest gets to say boo first.
@@ -99,6 +104,10 @@ stickers and gold ribbons, even if you already finished that wing.
   keeps a fixed pool of loose objects. A faint draught gives away a hiding
   guest. The fight lifts the china and pulls the curtains. Each room settles
   again as the lights come on.
+- [MenuLayout](src/main/java/mansion/MenuLayout.java) keeps the menu art
+  and the tap targets together. With the touch controls on a narrow display,
+  the map and album sit above the pad. The boss portrait hangs below the
+  nameplate, clear of the buttons on either side.
 - The budget at 60 Hz is 16.67 ms per frame. The target for the mod itself
   is 2.5 ms to update and record a catch, six draws or fewer, no allocations
   in steady play and no texture uploads during a fight. The host owns its

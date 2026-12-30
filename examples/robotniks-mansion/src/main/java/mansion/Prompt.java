@@ -63,7 +63,7 @@ final class Prompt {
     }
 
     /** Draw on the actor sheet, then print alongside the other HUD captions. */
-    void draw(SceneCanvas c, int left, Lettering letters) {
+    void draw(SceneCanvas c, int left, Lettering letters, boolean touch) {
         Tug t = h.tug;
         int dir = direction(t);
         label = cue(h, dir);
@@ -82,7 +82,8 @@ final class Prompt {
         // speech bubble and a peeking face. Lift it clear of the eyes.
         boolean close = t.phase == STEAM || (t.phase == PEEK || t.phase == HIDDEN && !h.lit())
                 && Math.abs(middle - t.x + left) < w / 2 + 21;
-        int y = (close ? 47 : 110) - (ready ? 2 * pulse : 0);
+        boolean byPad = touch && (x < 120 || x + w > c.width() - 120);
+        int y = (close ? 47 : byPad ? 77 : 110) - (ready ? 2 * pulse : 0);
         int tip = Math.clamp(player, x + 7, x + w - 8);
         SceneDraw border = ready ? gold : good ? green : cyan;
         frame(c, x, y, w, tip, border);

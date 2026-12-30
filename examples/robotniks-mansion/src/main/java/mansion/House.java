@@ -246,7 +246,53 @@ final class House {
         };
     }
 
-    /** The only input to a tick. The host supplies rising edges and menu repeats. */
+    /** One press is one tick, even if choosing a row opens another menu
+     * directly under the same finger. Use the ordinary confirm path for
+     * saves, locked doors, purchases and rematches. */
+    void tap(MenuLayout menu, int x, int y) {
+        int previous = cursor;
+        int row = switch (page) {
+            case TITLE -> menu.title.hit(x, y, hasSave ? 4 : 3);
+            case PAUSE -> menu.pause.hit(x, y, 6);
+            case LAB -> menu.lab.hit(x, y, 4);
+            case RESULTS -> menu.results.hit(x, y, 3);
+            case REPLACE, SAVE_ERROR -> menu.confirm.hit(x, y, 2);
+            case MAP -> {
+                int floor = MenuLayout.floor(this);
+                int tile = menu.tile(this, x, y);
+                if (tile == rooms.length && cursor < rooms.length) lastRoom = cursor;
+                if (Math.abs(y - 18) < 17 && Math.abs(Math.abs(x - menu.middle) - menu.arrow) < 18) {
+                    int next = (floor + (x < menu.middle ? 2 : 1)) % 3;
+                    cursor = lastRoom = MenuLayout.first(next);
+                }
+                yield tile;
+            }
+            case BOOK -> {
+                // First tap reads the sticker. A second tap plays it.
+                int choice = -1;
+                for (int i = 0; i < 6; i++) {
+                    if (Math.abs(x - menu.stickerX(i)) > menu.bookSize(29)
+                            || Math.abs(y - menu.stickerY(i)) > menu.bookSize(25)) continue;
+                    int next = cursor / 6 * 6 + i;
+                    if (cursor == next && (canPractise() || fullBook())) choice = cursor;
+                    cursor = book = next;
+                    break;
+                }
+                if (Math.abs(y - menu.pageY()) < 15 && Math.abs(x - menu.pageX()) < menu.bookSize(28)) {
+                    int jump = x < menu.pageX() ? -6 : 6;
+                    cursor = book = Math.floorMod(cursor + jump, Journal.STICKERS);
+                }
+                yield choice;
+            }
+            case STORY, HOW, PHOTO -> cursor;
+            default -> -1;
+        };
+        if (row >= 0) cursor = row;
+        step(0, row >= 0 ? A : 0, 0);
+        if (row < 0 && cursor != previous && sound == 0) sound = CLICK;
+    }
+
+    /** The host supplies rising edges and menu repeats. */
     void step(int held, int pressed, int repeated) {
         sound = 0;
         tick++;

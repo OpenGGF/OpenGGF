@@ -51,27 +51,52 @@ final class RoomView {
         }
     }
 
+    /** The plate has 160 pixels of spare scenery beyond each door. A touch
+     * pad can be on either side, and is still visible at rest. */
+    static int camera(House h, int width, boolean touch) {
+        Tug t = h.tug;
+        int focus = t.phase == HIDDEN ? h.x : t.focus;
+        int left = width >= 480 ? (480 - width) / 2 : Math.clamp(focus - width / 2, 0, 480 - width);
+        if (touch) {
+            int inset = Math.min(144, width * 3 / 8);
+            left = Math.clamp(left, h.x - width + inset, h.x - inset);
+        }
+        if (t.phase == DODGE) {
+            // Include the grounded targets in the pan, even after Sonic
+            // has run away. The player can also turn back for a loose ring.
+            Volley v = t.volley;
+            int near = h.x, far = h.x;
+            if (v.loose()) {
+                near = Math.min(near, v.ringX);
+                far = Math.max(far, v.ringX);
+            }
+            for (int i = 0; i < v.count; i++) {
+                Volley.Shot shot = v.shots[i];
+                if (!shot.active()) continue;
+                near = Math.min(near, shot.target);
+                far = Math.max(far, shot.target);
+            }
+            int inset = Math.min(touch ? 121 : 28, (width - (far - near)) / 2);
+            left = Math.clamp(left, far - width + inset, near - inset);
+            if (touch) left = Math.clamp(left, h.x - width + 106, h.x - 106);
+        }
+        if (touch && t.phase != HIDDEN) left = Math.clamp(left, t.x - width + 42, t.x - 42);
+        int jolt = t.phase == HEAVE && t.age < 5 ? 2 - t.age
+                : t.phase == PULL && t.tow.kickStarted() ? t.side * 2 : 0;
+        return Math.clamp(left + jolt, -160, 640 - width);
+    }
+
     void draw(SceneCanvas c, Lettering letters, boolean edge, boolean hud) {
         t = h.tug;
         int width = c.width();
-        int focus = t.phase == HIDDEN ? h.x : t.focus;
-        int left = width >= 480 ? (480 - width) / 2 : Math.clamp(focus - width / 2, 0, 480 - width);
-        if (touch && width < 640) {
-            // The plate extends beyond both doors. Use that space to keep
-            // Sonic's shoes clear of the player's thumbs, including at 4:3.
-            left = Math.clamp(left, h.x - width + 80, h.x - 91);
-            if (t.phase != HIDDEN) left = Math.clamp(left, t.x - width + 42, t.x - 42);
-        }
-        int jolt = t.phase == HEAVE && t.age < 5 ? 2 - t.age
-                : t.phase == PULL && t.tow.kickStarted() ? t.side * 2 : 0;
-        left = Math.clamp(left + jolt, -160, 640 - width);
+        int left = camera(h, width, touch);
         if (h.card > 0 && hud) {
             // Pan from the room's centre to the door. Sonic steps onto
             // the rug only after the watch has cleared his end of the room.
             int pan = Tug.ease((480 - width) / 2, left, 48 - h.card, 48);
             SceneImage room = a.rooms[h.place().ordinal()];
             c.drawRegion(room, 160 + pan, 0, width, 224, 0, 0, width, 224, shade[Math.min(4, h.card / 4)]);
-            CallingCard.draw(c, a, letters, h.place(), h.card);
+            CallingCard.draw(c, a, letters, h.place(), h.card, touch && width < 480);
             return;
         }
         light(c, left);
@@ -86,7 +111,7 @@ final class RoomView {
         if (t.phase != HIDDEN) action(c, left);
         if (t.phase == DODGE) volley.draw(c, h, left);
         if (hud) {
-            prompt.draw(c, left, letters);
+            prompt.draw(c, left, letters, touch);
             hud(c, letters, edge);
         }
     }
@@ -158,7 +183,7 @@ final class RoomView {
             int elapsed = 88 - h.shine;
             int y = 111 - Math.min(28, elapsed) + wave(elapsed, 18, 3);
             a.object(c, 6, sx, y);
-            a.treasure(c, h.found, sx, y);
+            a.treasure(c, h.found, sx, y, 64);
             if (elapsed < 24) a.object(c, 8 + elapsed / 3, sx, y);
         }
         if (h.glow > 0) {
@@ -433,7 +458,7 @@ final class RoomView {
                 if (add) {
                     a.object(c, 6, cx, y);
                     a.portrait(c, id, 7, cx, y, 54);
-                    if (t.gold) a.badge(c, 1, cx + 20, y - 15);
+                    if (t.gold) a.badge(c, 1, cx + 20, y - 15, 64);
                 } else a.icon(c, 29, cx, y);
                 if (age % 25 < 15) a.icon(c, 19, cx + (add ? 21 : 10), y - 17);
             }

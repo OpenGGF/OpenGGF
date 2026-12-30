@@ -62,6 +62,21 @@ final class VolleyView {
             }
             object(c, p.kind, p.angle, x, p.y, s.age);
         }
+        for (int i = 0; i < v.count; i++) {
+            Volley.Shot shot = v.shots[i];
+            int landed = shot.age - Volley.THROW - Volley.FLIGHT;
+            if (landed >= 0 && landed < 14) {
+                int mark = shot.target - left;
+                // A low, outward puff marks the spot after the cross goes
+                // out, even when the horn is in front of the fallen object.
+                for (int side = -1; side <= 1; side += 2) {
+                    a.icon(c, landed < 6 ? 19 : 20, mark + side * (5 + landed * 2),
+                            183 - landed * (17 - landed) / 6);
+                    a.solid(c, mark + side * (8 + landed * 3) - 2, 184 - landed / 2,
+                            5 - landed / 3, 2, white);
+                }
+            }
+        }
     }
 
     private void cross(SceneCanvas c, int x, int y, int age) {
@@ -80,17 +95,20 @@ final class VolleyView {
     }
 
     /** The same warning in miniature in the illustrated controls. */
-    void lesson(SceneCanvas c, int m, int tick) {
+    void lesson(SceneCanvas c, int m, int tick, boolean compact) {
         int age = tick % 112;
-        int x = m - 12, slide = Tug.ease(0, 64, age - 34, 24);
-        a.actor(c, slide > 0 && slide < 64 ? Art.RUN + age / 4 % 4 : Art.LOOK, x - slide, 75, 1);
-        a.horn(c, x - slide + 15, 79, 1, age / 3 % 4);
+        int x = compact ? m + 3 : m - 12, drop = compact ? 86 : 0;
+        int stride = compact ? 38 : 64;
+        int slide = Tug.ease(0, stride, age - 34, 24);
+        a.actor(c, slide > 0 && slide < stride ? Art.RUN + age / 4 % 4 : Art.LOOK, x - slide, drop + 75, 1);
+        a.horn(c, x - slide + 15, drop + 79, 1, age / 3 % 4);
         int impact = Volley.THROW + Volley.FLIGHT;
         if (age < impact) {
             int n = Math.max(0, age - Volley.THROW);
-            if (age >= Volley.LIFT) cross(c, x, 93, age);
+            if (age >= Volley.LIFT) cross(c, x, drop + 93, age);
+            int distance = compact ? 27 : 65;
             object(c, RoomProps.Kind.POT, RoomView.wave(age, 16, 2) & 15,
-                    x + 65 - n * 5, 58 + 2 * n, age);
-        } else if (age < impact + 16) a.object(c, 8 + (age - impact) / 2, x, 80);
+                    x + distance - n * distance / (Volley.FLIGHT - 2), drop + 58 + 2 * n, age);
+        } else if (age < impact + 16) a.object(c, 8 + (age - impact) / 2, x, drop + 80);
     }
 }

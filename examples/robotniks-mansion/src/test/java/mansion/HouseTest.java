@@ -121,7 +121,21 @@ class HouseTest {
     }
 
     @Test void aNightFromTheTitleToTheLastStickerWithOneThumbButton() {
-        listen();
+        p.record = ignored -> {
+            score.update(p.h, audio);
+            if (p.h.tug.phase != Tug.Phase.DODGE) return;
+            // The player must see the backswing at 4:3. On touch the
+            // D-pad can be on either side of the marked landing strip.
+            int left = RoomView.camera(p.h, 320, false);
+            int glass = RoomView.camera(p.h, 320, true);
+            Volley v = p.h.tug.volley;
+            for (int i = 0; i < v.count; i++) {
+                Volley.Shot shot = v.shots[i];
+                if (!shot.active() || !shot.locked()) continue;
+                assertTrue(shot.x - left >= 24 && shot.x - left <= 296);
+                assertTrue(shot.target - glass >= 90 && shot.target - glass <= 230);
+            }
+        };
         p.finishNight();
         // One chase per wing and one song per boss, including multi-stage catches.
         // Each return to the hall, chase or kitchen enters on a different phrase.
@@ -346,6 +360,52 @@ class HouseTest {
         p.press(DOWN);
         p.press(A);
         assertFalse(p.h.journal.hose());
+    }
+
+    @Test void tapsAndTheStartShortcutBothTakeTheFirstGuestToTheWorkshopAndBack() {
+        var phone = new MenuLayout(528, true);
+        House h = p.h;
+        h.tap(phone, 183, 136);
+        assertEquals(HOW, h.page);
+        p.press(B);
+        h.tap(phone, 190, 118);
+        p.press(START);
+        p.catchOne();
+        p.press(START);
+        h.tap(phone, 259, 126);
+        assertEquals(LAB, h.page);
+        p.hold(START, 5);
+        p.waitFor(91);
+        assertEquals(MAP, h.page);
+        p.press(A);
+        assertEquals(ROOM, h.page);
+        assertEquals(Room.CLOAK, h.place());
+        assertTrue(h.x - RoomView.camera(h, 528, true) >= 135);
+        assertEquals(91, h.x - RoomView.camera(h, 528, false));
+        p.press(START);
+        h.tap(phone, 260, 126);
+        var small = new MenuLayout(320, true);
+        h.tap(small, 160, 191);
+        assertEquals(BOOK, h.page);
+        h.tap(small, 144, 101);
+        assertEquals(6, h.cursor);
+        h.tap(small, 116, 101);
+        h.tap(small, 238, 90);
+        assertEquals(5, h.cursor);
+        p.press(B);
+        assertEquals(LAB, h.page);
+        h.tap(phone, 171, 157);
+        assertEquals(MAP, h.page);
+        h.tap(phone, 389, 18);
+        h.tap(phone, 192, 62);
+        assertEquals(Room.GALLERY.ordinal(), h.cursor);
+        assertEquals(MAP, h.page);
+        assertEquals(House.CLUNK, h.sound);
+        h.tap(phone, 139, 18);
+        h.tap(phone, 228, 63);
+        assertEquals(ROOM, h.page);
+        assertEquals(Room.CLOAK, h.place());
+        assertEquals(1, h.journal.step);
     }
 
     @Test void theCardCanPauseOrSkipWithoutStartingACatchOrReplayingAfterTheLid() {

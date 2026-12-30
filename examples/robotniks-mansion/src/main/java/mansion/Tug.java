@@ -288,6 +288,12 @@ final class Tug {
         // approaches the edge of the narrowest supported view.
         if (phase == Phase.POP) focus += Math.clamp(sonic - focus, -4, 4);
         else focus = Math.clamp(focus, Math.max(sonic, x) - 121, Math.min(sonic, x) + 121);
+        if (phase == Phase.DODGE) {
+            for (int i = 0; i < volley.count; i++) {
+                Volley.Shot shot = volley.shots[i];
+                if (shot.active()) focus = Math.clamp(focus, shot.windup - 128, shot.windup + 128);
+            }
+        }
     }
 
     private static int arc(int t, int duration, int height) {

@@ -123,9 +123,10 @@ under the matching area heading; see the
   the rug and send the china flying. When a teapot turns red, watch for
   the cross on the rug and run. If you get hit, you can still catch your
   bouncing ring. Each boss gets a turn in the spotlight on a golden
-  pocket watch. Follow the buttons above Sonic, take
-  brass nuts back to Tails for three upgrades and look for a hidden
-  sticker in each of ten rooms. The original score uses instruments
+  pocket watch. Follow the buttons above Sonic, take brass nuts back
+  to Tails for three upgrades and look for a hidden sticker in each of
+  ten rooms. You can tap the menus, doors on the map and guests in
+  the sticker book. The original score uses instruments
   from your Sonic 3 & Knuckles game. The chase music follows you through
   doors and slows as you search. Each boss takes a different turn at the
   same brass call, with the hall clock ticking away underneath.

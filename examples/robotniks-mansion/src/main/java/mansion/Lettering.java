@@ -181,7 +181,8 @@ final class Lettering {
         paper.shaped = false;
         int height = SceneMenuChrome.paragraph(paper, label, 1, 0, wrap, 0xffffffff);
         if (height > H) throw new IllegalArgumentException("Text too tall for mansion page " + id);
-        if (paper.shaped && height > 18) height = paper.trimLeading(height);
+        if (height > 18 && (paper.shaped || wrap < 160 || height > 77))
+            height = paper.trimLeading(height, height > 77 ? 1 : 3);
         int width = paper.inkWidth(0, height);
         int[] crop = new int[width * height];
         for (int i = 0; i < height; i++) System.arraycopy(paper.pixels, i * W, crop, i * width, width);
@@ -224,14 +225,16 @@ final class Lettering {
         }
         // The host leaves line space for the tallest possible character.
         // Only remove entirely empty rows, keeping dots, accents and outlines.
-        int trimLeading(int height) {
+        int trimLeading(int height) { return trimLeading(height, 3); }
+
+        int trimLeading(int height, int maximumGap) {
             int used = 0, gap = 0;
             for (int line = 0; line < height; line++) {
                 int start = line * w;
                 int first = start;
                 while (first < start + w && pixels[first] == 0) first++;
                 if (first == start + w) {
-                    if (used > 0 && gap < 3) gap++;
+                    if (used > 0 && gap < maximumGap) gap++;
                     continue;
                 }
                 Arrays.fill(pixels, used * w, (used + gap) * w, 0);
