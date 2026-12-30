@@ -37,7 +37,8 @@ public interface HostWindow extends AutoCloseable {
         default void character(int codepoint) { }
         default void composition(Composition composition) { }
         default void malformedComposition() { }
-        default void touch(int pointerId, TouchAction action, double x, double y) { }
+        /** True when the contact belongs to an on-screen game control. */
+        default boolean touch(int pointerId, TouchAction action, double x, double y) { return false; }
         default void lifecycle(Lifecycle event) { }
     }
 

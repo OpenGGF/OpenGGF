@@ -37,6 +37,7 @@ final class GameView extends SurfaceView {
         int key = event.getKeyCode();
         if ((AndroidGamepads.button(key) >= 0 || key == KeyEvent.KEYCODE_BUTTON_L2 || key == KeyEvent.KEYCODE_BUTTON_R2)
                 && AndroidGamepads.isController(event.getDevice())) {
+            if (down && event.getRepeatCount() == 0) session.host.audioFocus.controlPressed();
             Runnable sample = session.gamepads.key(event.getDeviceId(), key, down);
             session.postEvent(events -> sample.run());
             return true;
@@ -45,6 +46,7 @@ final class GameView extends SurfaceView {
         if (translated < 0) return false;
         int modifiers = AndroidKeys.modifiers(event);
         int keyAction = down ? event.getRepeatCount() == 0 ? 1 : 2 : 0;
+        if (keyAction == 1 && !editing && !KeyEvent.isModifierKey(key)) session.host.audioFocus.controlPressed();
         int unicode = event.getUnicodeChar();
         boolean text = editing && down && !event.isCtrlPressed() && !event.isMetaPressed()
                 && Character.isValidCodePoint(unicode) && unicode >= 32 && unicode != 127;
@@ -81,7 +83,11 @@ final class GameView extends SurfaceView {
     private void queueTouch(MotionEvent event, int index, HostWindow.TouchAction action) {
         int id = event.getPointerId(index);
         float x = event.getX(index), y = event.getY(index);
-        session.postEvent(events -> events.touch(id, action, x, y));
+        // A control press queued before the unplug must not authorise speaker playback.
+        var recover = action == HostWindow.TouchAction.DOWN ? session.host.audioFocus.recovery() : null;
+        session.postEvent(events -> {
+            if (events.touch(id, action, x, y) && recover != null) recover.run();
+        });
     }
 
     boolean editing() { return editing; }

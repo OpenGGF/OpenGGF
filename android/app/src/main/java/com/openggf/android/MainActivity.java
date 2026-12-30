@@ -149,7 +149,12 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         session.gamepads.refresh();
         session.host.speedSetup().permissionReturned();
         publish();
-        session.postEvent(events -> events.lifecycle(HostWindow.Lifecycle.RESUME));
+        var focus = session.host.audioFocus;
+        var pending = focus.recovery();
+        session.postEvent(events -> {
+            focus.resume(pending);
+            events.lifecycle(HostWindow.Lifecycle.RESUME);
+        });
         if (decodeSpinner != null) decodeSpinner.post(decodeWatch);
     }
 

@@ -929,8 +929,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			public void malformedComposition() {
 				if (textInputWindow != null) textInputWindow.malformedPreedit();
 			}
-			public void touch(int pointerId, HostWindow.TouchAction action, double x, double y) {
-				handleTouch(pointerId, action, x, y);
+			public boolean touch(int pointerId, HostWindow.TouchAction action, double x, double y) {
+				return handleTouch(pointerId, action, x, y);
 			}
 			public void backRequested() {
 				if (hostSuspended() || inputHandler == null) return;
@@ -973,16 +973,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (host != null && host.touchPreferences().vibration()) host.touchPulse();
 	}
 
-	private void handleTouch(int pointer, HostWindow.TouchAction action, double x, double y) {
-		if (touchControls == null || hostSuspended()) return;
+	private boolean handleTouch(int pointer, HostWindow.TouchAction action, double x, double y) {
+		if (touchControls == null || hostSuspended()) return false;
 		if (action == HostWindow.TouchAction.CANCEL) {
 			cancelTouch();
-			return;
+			return false;
 		}
 		var context = syncTouchContext();
 		var layout = touchLayout(context);
 		var size = window.size();
-		if (layout == null || size.width() <= 0 || size.height() <= 0) return;
+		if (layout == null || size.width() <= 0 || size.height() <= 0) return false;
 		double lx = x * windowWidth / (size.width() * layout.scale());
 		double ly = y * windowHeight / (size.height() * layout.scale());
 		if (action == HostWindow.TouchAction.DOWN) {
@@ -1001,12 +1001,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				touchSecondaryContact = null;
 				if (inside) dispatchTouchCommand(context);
 			}
-			return;
+			return true;
 		}
 		if (touchPadContacts.contains(pointer)) {
 			if (touchControls.touch(pointer, action, layout, lx, ly, context.floating())) touchPulse();
 			if (action == HostWindow.TouchAction.UP) touchPadContacts.remove(pointer);
-			return;
+			return true;
 		}
 		if (context == TouchControlContext.SCENE) {
 			touchPointer.touchScene(inputHandler, pointer, action, x, y);
@@ -1016,6 +1016,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					size.height() * layout.scale() / windowHeight,
 					() -> tapTouchPicture(context, x, y));
 		}
+		return false;
 	}
 
 	private boolean tapTouchPicture(TouchControlContext context, double x, double y) {

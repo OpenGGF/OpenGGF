@@ -21,6 +21,8 @@ final class AndroidAudioFocus {
     private volatile boolean granted;
     private boolean suspended;
     private boolean requested;
+    private volatile Runnable recovery;
+    private int routeChange;
     private int generation;
 
     AndroidAudioFocus(AudioManager manager, Handler handler, AudioAttributes attributes) {
@@ -50,9 +52,39 @@ final class AndroidAudioFocus {
     boolean canPlay() { return granted; }
 
     synchronized void start(Runnable interrupt) {
-        // Unplugging leaves the streams registered but abandons the request.
-        // A new preview may request again. A transient loss still has a request.
-        if (streams.add(interrupt) && !requested && !suspended) request();
+        // A preview may finish opening after a disconnect. Only a new user gesture,
+        // a private output or app resume can allow the streams to play again.
+        if (streams.add(interrupt) && !requested && !suspended && recovery == null) request();
+    }
+
+    void noisyRoute() {
+        Runnable[] active;
+        synchronized (this) {
+            int change = ++routeChange;
+            recovery = () -> recover(change);
+            abandon();
+            active = streams.toArray(new Runnable[0]);
+        }
+        for (var interrupt : active) interrupt.run();
+    }
+
+    Runnable recovery() { return recovery; }
+
+    void controlPressed() {
+        var pending = recovery;
+        if (pending != null) pending.run();
+    }
+
+    private synchronized void recover(int change) {
+        if (recovery == null || change != routeChange || suspended) return;
+        if (!streams.isEmpty()) {
+            request();
+            if (!granted) {
+                abandon();
+                return;
+            }
+        }
+        recovery = null;
     }
 
     synchronized void stop(Runnable interrupt) {
@@ -70,10 +102,11 @@ final class AndroidAudioFocus {
         for (var interrupt : remaining) interrupt.run();
     }
 
-    synchronized void resume() {
+    synchronized void resume(Runnable atResume) {
         if (!suspended) return;
         suspended = false;
-        if (!streams.isEmpty()) request();
+        if (atResume != null) atResume.run();
+        else if (recovery == null && !streams.isEmpty()) request();
     }
 
     private void request() {
@@ -82,7 +115,7 @@ final class AndroidAudioFocus {
         granted = system.request(change -> changed(current, change));
     }
 
-    synchronized void abandon() {
+    private void abandon() {
         if (!requested) return;
         generation++;
         granted = requested = false;
