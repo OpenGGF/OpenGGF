@@ -1091,7 +1091,7 @@ public class PatternAtlas {
      * End batch mode and upload the dirty region of every dirty atlas page to the
      * GPU. Through {@value #DIRTY_SLOT_TRACK_LIMIT} distinct submissions, desktop
      * uses horizontal runs and GLES may bridge gaps or use the changed rectangle.
-     * Larger batches use one changed rectangle or up to three row spans.
+     * Larger batches use one changed rectangle or up to three disjoint horizontal bands.
      */
     public void endBatch() {
         if (!batchMode || --batchDepth > 0) {
@@ -1146,11 +1146,13 @@ public class PatternAtlas {
         clearDirtyState(atlasIndex);
     }
 
-    // A large animation publication often touches the source plus one or two
-    // distant copies. Spend at most two extra calls, and only if the average saving is
-    // at least a full 2048-pixel atlas row of eight-pixel tiles (R8).
+    // Replacing a sprite sheet can change a few tiles on widely separated
+    // rows. Keep the rows ordered so an upload can cover any adjacent group
+    // without overlapping the next one, even when we bridge an unchanged gap.
     private static final class ChangedRows {
-        private static final int LIMIT = 3;
+        // Six rows give at most 15 ways to cut the list into two or three
+        // bands. Bound both the work per dirty tile and the calls per page.
+        private static final int LIMIT = 6;
         private final int[] y = new int[LIMIT];
         private final int[] left = new int[LIMIT];
         private final int[] right = new int[LIMIT];
@@ -1173,19 +1175,76 @@ public class PatternAtlas {
                 requireRectangle();
                 return;
             }
-            y[count] = row;
-            left[count] = right[count] = x;
-            count++;
+            int at = count++;
+            while (at > 0 && y[at - 1] > row) {
+                y[at] = y[at - 1];
+                left[at] = left[at - 1];
+                right[at] = right[at - 1];
+                at--;
+            }
+            y[at] = row;
+            left[at] = right[at] = x;
         }
 
-        int width(int i) {
-            return (right[i] - left[i] + 1) * TILE_SIZE;
+        // All ranges use an exclusive end. One R8 texel occupies one byte.
+        private int startX(int first, int end) {
+            int min = left[first];
+            for (int i = first + 1; i < end; i++) min = Math.min(min, left[i]);
+            return min * TILE_SIZE;
         }
 
-        boolean worthSplitting(int bytes, int bytesPerCall) {
+        private int endX(int first, int end) {
+            int max = right[first];
+            for (int i = first + 1; i < end; i++) max = Math.max(max, right[i]);
+            return (max + 1) * TILE_SIZE;
+        }
+
+        private int height(int first, int end) {
+            return (y[end - 1] - y[first] + 1) * TILE_SIZE;
+        }
+
+        private int bytes(int first, int end) {
+            return (endX(first, end) - startX(first, end)) * height(first, end);
+        }
+
+        boolean uploadBands(AtlasUploadSink sink, byte[] page, int stride, int rectangleBytes, int extraCallBytes) {
             if (count < 2 || count > LIMIT) return false;
-            for (int i = 0; i < count; i++) bytes -= width(i) * TILE_SIZE;
-            return bytes >= (count - 1) * bytesPerCall;
+            // Keep the existing one-span-per-row plan for small row sets.
+            // Bridging a gap here can increase the payload on frequent updates.
+            if (count <= 3) {
+                int saved = rectangleBytes;
+                for (int i = 0; i < count; i++) saved -= bytes(i, i + 1);
+                if (saved < extraCallBytes * (count - 1)) return false;
+                for (int i = 0; i < count; i++) upload(sink, page, stride, i, i + 1);
+                return true;
+            }
+            int first = count;
+            int second = count;
+            int best = rectangleBytes;
+            for (int a = 1; a < count; a++) {
+                int prefix = bytes(0, a) + extraCallBytes;
+                for (int b = count; b > a; b--) {
+                    int cost = prefix + bytes(a, b);
+                    if (b < count) cost += extraCallBytes + bytes(b, count);
+                    if (cost < best) {
+                        best = cost;
+                        first = a;
+                        second = b;
+                    }
+                }
+            }
+            if (first == count) return false;
+            // Retain the original dirty bounds until every upload succeeds.
+            upload(sink, page, stride, 0, first);
+            upload(sink, page, stride, first, second);
+            if (second < count) upload(sink, page, stride, second, count);
+            return true;
+        }
+
+        private void upload(AtlasUploadSink sink, byte[] page, int stride, int first, int end) {
+            int x = startX(first, end);
+            int top = y[first] * TILE_SIZE;
+            sink.upload(page, top * stride + x, stride, x, top, endX(first, end) - x, height(first, end));
         }
     }
 
@@ -1238,14 +1297,8 @@ public class PatternAtlas {
                     return;
                 }
             } else {
-                ChangedRows rows = changedRows[atlasIndex];
-                if (rows.worthSplitting(width * height, embedded ? GLES_CALL_BYTES : 16 * 1024)) {
-                    for (int i = 0; i < rows.count; i++) {
-                        int x = rows.left[i] * TILE_SIZE;
-                        int y = rows.y[i] * TILE_SIZE;
-                        uploadSink.upload(page, y * atlasWidth + x, atlasWidth,
-                                x, y, rows.width(i), TILE_SIZE);
-                    }
+                if (changedRows[atlasIndex].uploadBands(uploadSink, page, atlasWidth,
+                        width * height, embedded ? GLES_CALL_BYTES : 16 * 1024)) {
                     return;
                 }
             }
@@ -1449,7 +1502,7 @@ public class PatternAtlas {
         public void upload(byte[] src, int srcOffset, int srcStride, int x, int y,
                 int width, int height) {
             // A session holds either the exact runs (at most DIRTY_SLOT_TRACK_LIMIT
-            // tiles) or disjoint rows or one rectangle, so a page-sized buffer fits it.
+            // tiles) or disjoint bands or one rectangle, so a page-sized buffer fits it.
             ByteBuffer staging = ensureFullPageUploadBuffer();
             int stagingOffset = staging.position();
             if (srcStride == width) {

@@ -12,6 +12,10 @@ under the matching area heading; see the
   The conveyor belts in **Scrap Brain Act 2** carry them as well.
   Thanks to Wafi for reporting the fans!
 
+- In **Sonic 3 & Knuckles**, the engine sends less sprite data to the graphics
+  chip when a few tiles change on widely separated rows. This helps in
+  Angel Island and Sandopolis.
+
 ## Mods
 
 - The hills and water on **Putt Putt Paradise**'s title screen now move
