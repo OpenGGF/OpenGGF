@@ -107,6 +107,13 @@ under the matching area heading; see the
 
 ## Mods
 
+- In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), shade the lamp,
+  wait for a pair of eyes and pull the other way. The guests tug you across
+  the rug and send the china flying. Follow the buttons above Sonic, take
+  brass nuts back to Tails for three upgrades and look for a hidden
+  sticker in each of ten rooms. The original score uses instruments
+  from your Sonic 3 & Knuckles game.
+
 - **Example mod captures** now use the loaded ROM for SMPS tracks that borrow
   instruments from the game. If a track fails to prepare, the capture stops
   before it can record the stock music by mistake.

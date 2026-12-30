@@ -1,0 +1,221 @@
+package mansion;
+
+import com.openggf.mods.ModMessages;
+import com.openggf.mods.scene.SceneCanvas;
+import com.openggf.mods.scene.SceneDraw;
+import com.openggf.mods.scene.SceneImage;
+import com.openggf.mods.ui.PixelCanvas;
+import com.openggf.mods.ui.SceneMenuChrome;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+import static com.openggf.mods.ui.MenuTheme.*;
+
+/** Rasterise once, including the host's shaping and line breaking for joined scripts. */
+final class Lettering {
+    private static final int W = 512, H = 224;
+    private static final int MAX_CUE = 112;
+    private final Paper paper = new Paper(W, H);
+    private final Map<String, Words> cache = new HashMap<>();
+    private final ModMessages messages;
+    private final boolean rightToLeft;
+    final String language;
+    final String key, back;
+    final SceneDraw normal = SceneDraw.plain(), gold = normal.withTint(GOLD), blue = normal.withTint(CYAN),
+            quiet = normal.withTint(MUTED), red = normal.withTint(RED), green = normal.withTint(GREEN);
+    private final SceneImage badges;
+    private final Badge[] tips = new Badge[House.Tip.values().length];
+    private final Badge[] cues = new Badge[Prompt.Cue.values().length];
+    private final Badge[] rooms = new Badge[Room.values().length];
+    private final Badge saved, unsaved, practice;
+    private final Badge[] numbers = new Badge[10];
+
+    Lettering(ModMessages messages, String key, String back) {
+        this.messages = messages;
+        this.language = messages.languageTag();
+        rightToLeft = language.equals("ar") || language.equals("ur");
+        this.key = key;
+        this.back = back;
+        Strip strip = new Strip();
+        for (House.Tip tip : House.Tip.values()) {
+            if (tip == House.Tip.NONE) continue;
+            int ink = switch (tip) {
+                case GOLD, TAP, SECRET, FOIL -> GOLD;
+                case FLEE, AGAIN, LOCKED -> RED;
+                case CAUGHT -> GREEN;
+                default -> TEXT;
+            };
+            tips[tip.ordinal()] = badge(strip, messages.text("tip." + tip.name().toLowerCase(Locale.ROOT)), "", ink);
+        }
+        for (Prompt.Cue cue : Prompt.Cue.values()) {
+            String cap = switch (cue) {
+                case PULL, BRACE, SWITCH, DUCK, STILL -> "";
+                default -> key;
+            };
+            int ink = cue == Prompt.Cue.RELEASE || cue == Prompt.Cue.TAP ? GOLD : TEXT;
+            cues[cue.ordinal()] = badge(strip, messages.text("cue." + cue.name().toLowerCase(Locale.ROOT)), cap, ink);
+        }
+        for (Room room : Room.values()) {
+            rooms[room.ordinal()] = badge(strip, messages.text("place." + room.id), "", TEXT);
+        }
+        practice = badge(strip, messages.text("ui.practice"), "", GOLD);
+        saved = badge(strip, messages.text("save.saved"), "", GREEN);
+        unsaved = badge(strip, messages.text("save.warning"), "", RED);
+        for (int i = 0; i < numbers.length; i++) numbers[i] = badge(strip, Integer.toString(i), "", GOLD);
+        badges = strip.image();
+    }
+
+    private record Badge(int x, int y, int width, int height) { }
+
+    private Badge badge(Strip strip, String text, String cap, int ink) {
+        int xp = cap.isEmpty() ? 0 : SceneMenuChrome.capWidth(cap) + 5;
+        Arrays.fill(paper.pixels, 0);
+        int h = SceneMenuChrome.paragraph(paper, text, xp, 0, W - xp, ink);
+        if (!cap.isEmpty()) SceneMenuChrome.cap(paper, 0, (h - 11) / 2, cap);
+        if (h > 18) h = paper.trimLeading(h);
+        return strip.add(paper.pixels, paper.inkWidth(0, h), h);
+    }
+
+    // Pack captions side by side. Long device labels may need another
+    // row, but only the occupied portion becomes a texture.
+    private static final class Strip {
+        int[] pixels = new int[W * H];
+        int column, top, row;
+
+        Badge add(int[] source, int w, int h) {
+            if (column + w > W) {
+                column = 0;
+                top = row;
+            }
+            int x = column;
+            column += w + 1;
+            row = Math.max(row, top + h + 1);
+            if (row * W > pixels.length) pixels = Arrays.copyOf(pixels, Math.max(row * W, pixels.length * 2));
+            for (int i = 0; i < h; i++)
+                System.arraycopy(source, i * W, pixels, (top + i) * W + x, w);
+            return new Badge(x, top, w, h);
+        }
+
+        SceneImage image() { return new SceneImage(W, row, Arrays.copyOf(pixels, row * W)); }
+    }
+
+    private void stamp(SceneCanvas c, Badge mark, int middle, int cy, int maxWidth) {
+        int w = Math.min(maxWidth, mark.width);
+        int h = Math.min(18, mark.height);
+        c.drawRegion(badges, mark.x, mark.y, mark.width, mark.height, middle - w / 2, cy - h / 2, w, h, normal);
+    }
+
+    int width(Prompt.Cue cue) { return Math.min(MAX_CUE, cues[cue.ordinal()].width); }
+    void cue(SceneCanvas c, Prompt.Cue cue, int x, int y) { stamp(c, cues[cue.ordinal()], x, y, MAX_CUE); }
+    int width(House.Tip tip) { return Math.min(184, tips[tip.ordinal()].width); }
+    int width(Room room) { return Math.min(120, rooms[room.ordinal()].width); }
+
+    void tip(SceneCanvas c, House.Tip tip, int x, int y) { stamp(c, tips[tip.ordinal()], x, y, 184); }
+    void room(SceneCanvas c, Room room, int x, int y) { stamp(c, rooms[room.ordinal()], x, y, 120); }
+    void practice(SceneCanvas c, int x, int y) { stamp(c, practice, x, y, 60); }
+    void number(SceneCanvas c, int n, int x, int y) {
+        if (n >= 10) stamp(c, numbers[n / 10], x - 4, y, 9);
+        stamp(c, numbers[n % 10], n >= 10 ? x + 4 : x, y, 9);
+    }
+    void save(SceneCanvas c, boolean pending, int x, int y) { stamp(c, pending ? unsaved : saved, x, y, 86); }
+
+    String label(String id) { return messages.text(id); }
+
+    Words words(String id) { return words(id, W - 2); }
+
+    /** Room clues can be narrow on the map and full width in the book. */
+    Words words(String id, int wrap) {
+        Words first = cache.get(id);
+        for (Words entry = first; entry != null; entry = entry.next)
+            if (entry.wrap == wrap) return entry;
+        String label;
+        if (id.startsWith("help.") && id.endsWith("_body")) label = messages.text(id, Map.of("key", key));
+        else if (id.startsWith("#")) label = id.substring(1);
+        else label = messages.text(id);
+        Arrays.fill(paper.pixels, 0);
+        paper.right = rightToLeft && wrap < W - 2 ? wrap : 0;
+        paper.shaped = false;
+        int height = SceneMenuChrome.paragraph(paper, label, 1, 0, wrap, 0xffffffff);
+        if (height > H) throw new IllegalArgumentException("Text too tall for mansion page " + id);
+        if (paper.shaped && height > 18) height = paper.trimLeading(height);
+        int width = paper.inkWidth(0, height);
+        int[] crop = new int[width * height];
+        for (int i = 0; i < height; i++) System.arraycopy(paper.pixels, i * W, crop, i * width, width);
+        Words result = new Words(new SceneImage(width, height, crop), wrap, rightToLeft, first);
+        cache.put(id, result);
+        return result;
+    }
+
+    record Words(SceneImage image, int wrap, boolean rightToLeft, Words next) {
+        void centre(SceneCanvas c, int middle, int cy, int maxWidth, SceneDraw style) {
+            int w = Math.min(image.width(), maxWidth);
+            int h = Math.min(image.height(), 18);
+            c.drawRegion(image, 0, 0, image.width(), image.height(),
+                    middle - w / 2, cy - h / 2, w, h, style);
+        }
+
+        void paragraph(SceneCanvas c, int x, int y, int w, int h, SceneDraw style) {
+            if (rightToLeft) x += Math.max(0, w - image.width());
+            c.drawRegion(image, 0, 0, image.width(), image.height(),
+                    x, y, Math.min(w, image.width()), Math.min(h, image.height()), style);
+        }
+    }
+
+    private static final class Paper implements PixelCanvas {
+        final int w, h;
+        final int[] pixels;
+        int right;
+        boolean shaped;
+        Paper(int width, int height) {
+            w = width;
+            h = height;
+            pixels = new int[w * h];
+        }
+        @Override public int width() { return w; }
+        @Override public int height() { return h; }
+        @Override public void text(String line, int x, int y, int argb) {
+            shaped = true;
+            if (right > 0) x = Math.max(x, right - textWidth(line));
+            PixelCanvas.super.text(line, x, y, argb);
+        }
+        // The host leaves line space for the tallest possible character.
+        // Only remove entirely empty rows, keeping dots, accents and outlines.
+        int trimLeading(int height) {
+            int used = 0, gap = 0;
+            for (int line = 0; line < height; line++) {
+                int start = line * w;
+                int first = start;
+                while (first < start + w && pixels[first] == 0) first++;
+                if (first == start + w) {
+                    if (used > 0 && gap < 3) gap++;
+                    continue;
+                }
+                Arrays.fill(pixels, used * w, (used + gap) * w, 0);
+                used += gap;
+                gap = 0;
+                System.arraycopy(pixels, start, pixels, used++ * w, w);
+            }
+            return Math.max(1, used);
+        }
+        @Override public void fill(int x, int y, int width, int height, int argb) {
+            int left = Math.max(0, x), right = Math.min(w, x + width);
+            if (right <= left || argb >>> 24 == 0) return;
+            for (int i = Math.max(0, y); i < Math.min(h, y + height); i++)
+                Arrays.fill(pixels, w * i + left, w * i + right, argb);
+        }
+        int inkWidth(int y, int height) {
+            int width = 1;
+            for (int j = y; j < y + height; j++) {
+                for (int i = w - 1; i >= width; i--) {
+                    if (pixels[j * w + i] != 0) {
+                        width = i + 1;
+                        break;
+                    }
+                }
+            }
+            return width;
+        }
+    }
+}

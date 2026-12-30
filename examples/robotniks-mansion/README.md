@@ -1,0 +1,175 @@
+# Robotnik's Mansion
+
+Sonic has an invitation to supper at Robotnik’s family mansion. It says
+to bring a torch. Something in the cloakroom has tried on every hat in
+the house.
+
+Ten rooms lead from the front door to the clock tower. Eight kinds of
+guest are waiting, including three bosses. Each room hides a souvenir.
+This example runs on the published Mod API 0.8.0 with the player's
+locked-on Sonic 3 & Knuckles game.
+
+## Play
+
+With Java 25 and the game set up in OpenGGF, run this at the repository root.
+
+```sh
+python3 examples/build_example.py robotniks-mansion --run
+```
+
+To build a JAR for Mod Manager, omit `--run`. The output is
+`target/examples/robotniks-mansion/robotniks-mansion.jar`. On Android, use the
+[example build](../../android/README.md#build-with-example-mods). In
+**Mods → Discover** choose **Robotnik’s Mansion → Show in Mods**.
+Switch it on, choose **Apply**, then start its card on the games shelf.
+
+| Action | Touch or pad | Default keyboard |
+| --- | --- | --- |
+| Move or lean | Left and Right | Left and Right |
+| Shade lamp, heave, search or confirm | A or C | Space |
+| Use a door | Up | Up |
+| Duck under steam or open the map between catches | Down | Down |
+| Pause | Start or B | Enter or Escape |
+| Go back | B | Escape |
+
+Walk towards the eyes. Hold the lamp button to shade the light, then let go
+when the guest peeks out. Wait for the gold glint for extra time. Wait too
+long and the guest gets to say boo first.
+
+Once the horn catches hold, lean away from the guest. The little pad above
+Sonic shows which way to pull. It turns green when you have it right.
+Watch the carpet. You can lose ground if you let go. Keep leaning and tap
+the lamp button each time the line fills with gold. A flying scarf can
+take the line right over your head. Follow the arrow to change sides.
+
+The first guest waits while you get the hang of it. You can practise
+with the same buttons on a keyboard, a pad or the touch overlay.
+A palm means to let go of the controls. A down arrow during a fight
+means to duck. Watch the little gold bar to see how long to hold still.
+
+Every five brass nuts buys an upgrade at the kitchen workbench. The
+long hose reaches further. The twin reel catches a pair in one flash.
+The flywheel takes a little longer to wind up. Use the same lamp button
+for all three. Tails will let you know when each one is ready.
+
+A gold ribbon takes a close startle and quick pulls. Select a guest in the
+book for a free rematch, even in the middle of another catch. Once a room lights
+up, check the furniture for a sparkle. Each secret has a hint in the book.
+The map takes you back to any room you have opened. If you lose all three
+rings, Tails puts the kettle on and you can try again. After supper you can
+still explore, practise and hunt for the last of the 18 stickers.
+
+## Saves
+
+The mod uses its own storage under `mods/robotniks-mansion/`. It writes
+`night.sav` after a catch, secret, purchase or change of room. The previous
+valid entry goes into `night.bak`. Continue returns to the last safe point
+in the room. If you left during supper, it starts the conversation again.
+Use Back to reread a line. A broken entry can recover from the spare copy.
+A newer save stays untouched until you explicitly choose to start over.
+The second save format reads the first wing's checkpoints. You keep your hose,
+stickers and gold ribbons, even if you already finished that wing.
+
+## How it works
+
+- [Tug](src/main/java/mansion/Tug.java) handles a single catch in 60 Hz ticks.
+  [Tow](src/main/java/mansion/Tow.java) models a loose line under tension,
+  shoe grip and two independent velocities. The reel measures the distance
+  won back from the guest. [House](src/main/java/mansion/House.java) owns
+  the controls, rooms and pages. [Prompt](src/main/java/mansion/Prompt.java)
+  reads the same state to show the next input and acknowledge a held direction.
+- [Journal](src/main/java/mansion/Journal.java) stores stable room names and a
+  versioned checkpoint. Doors and brass nuts follow the guests already found.
+- [Art](src/main/java/mansion/Art.java) assembles one sheet on scene entry.
+  [RoomView](src/main/java/mansion/RoomView.java) cuts the torch beam from
+  the lit half of each plate. [RoomProps](src/main/java/mansion/RoomProps.java)
+  keeps a fixed pool of loose objects. A faint draught gives away a hiding
+  guest. The fight lifts the china and pulls the curtains. Each room settles
+  again as the lights come on.
+- The budget at 60 Hz is 16.67 ms per frame. The target for the mod itself
+  is 2.5 ms to update and record a catch, six draws or fewer, no allocations
+  in steady play and no texture uploads during a fight. The host owns its
+  draw command list. Room changes load a new static plate.
+- [NightWalk](src/test/java/mansion/NightWalk.java) plays through with button
+  inputs. [HouseTest](src/test/java/mansion/HouseTest.java) also interrupts a
+  catch and exercises damaged, newer and unwritable saves.
+
+### Replay a complete game
+
+To check a change to the controls or drawing code, record the test's button
+presses and play them back through the [scene capture tool](../../docs/modding/guides/mod-scenes.md).
+The capture needs your own S3&K game. Use a fresh output directory for each
+run so the title screen starts with an empty save. These commands are for
+Bash at the root of the engine checkout.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off test-compile dependency:build-classpath \
+  -Dmdep.outputFile=target/examples-classpath.txt
+mod=examples/robotniks-mansion
+cp="target/test-classes:target/classes:$(cat target/examples-classpath.txt)"
+out=$(mktemp -d target/mansion-run-XXXXXX)
+mkdir "$out/tests"
+javac --release 25 -cp "$cp" -d "$out/tests" "$mod"/src/{main,test}/java/mansion/*.java
+java -cp "$out/tests:$cp:$mod/src/main/resources" mansion.NightWalk > "$out/night.csv"
+java --enable-native-access=ALL-UNNAMED -Dopenggf.headless.gl=surfaceless-egl -cp "$cp" \
+  com.openggf.mods.code.ExampleModCapture --rom s3k.gen --mod "$mod" --out "$out" \
+  --input-csv "$out/night.csv" --ticks "$(tail -1 "$out/night.csv" | cut -d, -f1)" --every 3000 --width 400
+```
+
+This saves a frame every 50 seconds and one at the end. Change `--width`
+to 320, 352, 528 or 800 to check another display size with the same inputs.
+
+## Art and sound
+
+The following original pixel art is by the OpenGGF contributors under
+the [MIT licence](LICENSE). Each plate and sprite was drawn on an integer
+pixel grid with a custom brush script, using eight levels per colour channel.
+Concept pictures were made with OpenAI ImageGen for composition and colour
+studies only. No concept pixels are included.
+
+| File in `src/main/resources/art` | Process |
+| --- | --- |
+| `hall.png`, `cloak.png`, `parlour.png`, `banquet.png` | Built up furniture, curtains, architecture and patterned tiles. Painted moonlight and shadow with separate palette ramps for each light state. |
+| `gallery.png`, `library.png`, `music.png` | Built carved frames, bookcases and an organ on the same grid, then painted the window light into both states. |
+| `laundry.png`, `boiler.png`, `tower.png` | Plotted mirrors, pipes and a clock face in the two room palettes. Left space for moving hands and steam. |
+| `company.png` | Drew the upper floors’ guests, their expressions, outfits, key, new souvenirs, clockwork, steam, family portraits, flying objects, motion cues and fittings by hand on the grid. Matched proportions against enlarged local poses. |
+| `guests.png` | Drew the bellhop, scarf attendant, cook and lid in 64-pixel cells. Used enlarged local poses as a guide to proportions, then drew the outfits, tails, whiskers and expressions from scratch. |
+| `kit.png`, `details.png` | Drew the horn, wheels, coupling, invitation, sparkles, beam stipple, trinkets and catch effects. Aligned the horn to enlarged native hand positions in a local preview. |
+| `props.png` | Drew the letters, cups, hats, clock parts, paintings, curtain hems, control symbols, three sizes of a temple mark and wind strokes. Drew and inspected the rotations on the same grid. |
+| `kitchen.png` | Drew a copper stove, crockery and workbench around a chalk drawing of the horn. |
+| `manor.png`, `lettering.png` | Drew the moonlit house, trees and ironwork and lettered the sign from original pixel alphabets. |
+| `album.png` | Drew a stitched album, brass clasps and ribbons, then made miniature versions of the rooms for the cutaway map. |
+
+The [shelf picture](../../tools/modding/marketplace/covers/robotniks-mansion.png)
+uses the same licence. For this 104 × 60 picture we drew the house and
+moon around the bellhop and his key with the same brushes and palette.
+
+Sonic, Tails, Robotnik, the rings, sound effects, FM instruments and drum
+samples come from the player's game at run time. OpenGGF supplies the
+fonts and menu helpers. The licence covers the original contributions
+only. No cartridge art, audio, song data or recordings are distributed here.
+
+### Original score
+
+The OpenGGF contributors composed the music for this example with OpenSMPS
+Deck under the same MIT licence. **Thirteen O’Clock** opens with a four-note
+question on the clock in three beats. In **Everything Comes Loose** the
+same phrase slips into four beats and the bass answers it.
+
+In the kitchen, **Two Lumps for the Ghost** lets the answer go first.
+Listen for the clock replying between clinks of the cups. The brass
+passes the question back and forth at double speed in **Hands off
+the Clock!** At supper the two voices come together in E major for
+**A Seat for Everyone**.
+
+[The editable projects](tools/music) contain the original note events and
+references to the player's S3K instruments. Each portable export includes a
+manifest and an encoded sequence in hex with empty instrument slots.
+[The resource builder](generate_resources.py) checks the hashes, stock
+references and empty slots and restores the sequence when building the JAR.
+After editing a score, export a redacted portable S3K package with its
+existing ID and run the importer from this directory.
+
+```sh
+python3 generate_resources.py --import-songs /path/to/thirteen.smps.zip
+```
