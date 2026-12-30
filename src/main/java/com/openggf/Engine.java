@@ -3006,7 +3006,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			var start = com.openggf.mods.DevelopmentAct.configured(GameServices.module());
 			if (start.isPresent()) {
 				var act = start.orElseThrow();
-				gameLoop.startLevelFromTitleScreenImmediate(act.zoneIndex(), act.actIndex());
+				gameLoop.startLevelDirectly(act.zoneIndex(), act.actIndex());
 				return;
 			}
 		}
@@ -3017,6 +3017,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		} else if (levelSelectOnStartup
 				&& (GameServices.module() == null || !GameServices.module().suppressesLevelSelect())) {
 			gameLoop.initializeLevelSelectMode();
+		} else if (com.openggf.game.internal.HostedGameMedia.of(GameServices.module()) != null) {
+			// The session already opened its media. There may be no cartridge at all.
+			gameLoop.startLevelDirectly(0, 0);
 		} else {
 			loadDefaultStartingLevel(true);
 		}
@@ -3149,8 +3152,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// The run policy is fixed before the level loads so every object sees it.
 		gameplay.beginGameplayRun(spec.policy(), spec.zone(), spec.act());
 		gameLoop.hostedRuns.armAreaSpawn(levelManager);
-		loadLevelFromDataSelect(spec.zone(), spec.act());
-		gameLoop.setGameMode(GameMode.LEVEL);
+		if (hosted.isPresent() && !spec.policy().returnsToHostOnActCompletion()) {
+			gameLoop.startLevelDirectly(spec.zone(), spec.act());
+		} else {
+			loadLevelFromDataSelect(spec.zone(), spec.act());
+			gameLoop.setGameMode(GameMode.LEVEL);
+		}
 
 		// loadLevelFromDataSelect -> levelManager.loadZoneAndAct(...) bypasses
 		// GameLoop.doZoneAct (the mid-game zone-transition path that announces the

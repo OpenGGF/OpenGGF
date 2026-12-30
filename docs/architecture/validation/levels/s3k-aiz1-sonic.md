@@ -11,6 +11,16 @@ for already broken walls, rocks and corks before the first object pass.
 
 ## Miniboss fire curtain
 
+[`TestS3kFormTransitions`](../../../../src/test/java/com/openggf/tools/TestS3kFormTransitions.java)
+also starts solo Tails in the arena at `($2FB8,$036B)` with a 320-pixel view.
+It grants the Super Emeralds and triggers the monitor transformation.
+`AIZ1BGE_Finish` (sonic3k.asm:104798-104804) shifts the players and calls
+`Offset_SomeObjectsDuringTransition` (sonic3k.asm:104200-104228). All four
+Flickies must move by the normal flight step and `(-$2F00,-$80)`, keeping
+their fractions. Live rewind must restore the new Act 2 boundary and replay
+30 frames with the same flock positions. The old act has a separate history.
+This covers the positioned reload, leaving the approach and other widths open.
+
 The Act 1 miniboss covers the change from layout 0 to layout 1 with fire.
 `AIZ1_AIZ2_Transition` (sonic3k.asm:104678-104683) sets six colours on
 palette line 4. During the reload, `loc_4FD62` (sonic3k.asm:104776-104797)

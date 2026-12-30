@@ -188,6 +188,14 @@ public class Sonic3kInvincibilityStarsObjectInstance extends AbstractObjectInsta
     }
 
     @Override
+    public boolean participatesInRomWorldTransitionOffset() {
+        // loc_18868 deletes these stars during Super Tails (sonic3k.asm:33820-33831).
+        // A Heroes teammate can retain them alongside the flock. All four centres
+        // come directly from that player's position/history, with no words to move.
+        return false;
+    }
+
+    @Override
     public boolean isInvincibilityStars() {
         return true;
     }

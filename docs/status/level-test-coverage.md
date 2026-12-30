@@ -732,6 +732,12 @@ The S2 Death Egg Robot ($C7) has an
 and complete-emerald campaign replay coverage for the ordinary fight route
 (stock and KiS2). Mid-fight rewind and other teams remain open.
 
+After Death Egg, `TestSonic2HeroesPresentation` checks the ending choice
+when Tails takes over from Sonic and finishes with all seven emeralds.
+`TestS2CreditsRendering` checks that each of the 21 pages and the final logo
+draw on black. These checks leave the full switched boss route and pixel
+parity with the cartridge open.
+
 The [Sky Chase object order checks](../architecture/validation/levels/s2-sky-chase-object-order.md)
 cover the jet, rider and both projectile lifetimes in Sonic 2 and
 lock-on. See the matrix for the remaining reverse-travel and visibility

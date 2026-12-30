@@ -2717,12 +2717,12 @@ public class GameLoop {
         GameLoopPlcLifecycle.startFromBlack(resolveGameplayModeContext(), fadeManager, null);
     }
 
-    private int titleStartAct(int zone) {
-        return nativeMenuFlow.titleStartAct(zone);
-    }
-
-    private int titleStartZone() {
-        return nativeMenuFlow.titleStartZone();
+    /** Fresh player launch without a native menu to establish the campaign first. */
+    void startLevelDirectly(int zone, int act) {
+        var module = GameServices.module();
+        var media = com.openggf.game.internal.HostedGameMedia.of(module);
+        if (media != null) media.prepareDirectCampaign(module, zone, act);
+        startLevelFromTitleScreenImmediate(zone, act);
     }
 
     private void handleTitleScreenExitFromProvider() {

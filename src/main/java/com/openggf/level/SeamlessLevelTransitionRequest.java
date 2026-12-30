@@ -66,6 +66,8 @@ public final class SeamlessLevelTransitionRequest {
     private final ObjectOffsetPolicy objectOffsetPolicy;
     private final int objectOffsetStartSlot;
     private final int objectOffsetEndSlotExclusive;
+    private final int additionalOffsetStartSlot;
+    private final int additionalOffsetEndSlotExclusive;
     private final boolean preserveCheckpointUntilResults;
     private final boolean omitSecondaryLevelPlc;
     private final boolean suppressLevelLoadRewindBoundary;
@@ -115,6 +117,8 @@ public final class SeamlessLevelTransitionRequest {
         this.objectOffsetPolicy = builder.objectOffsetPolicy;
         this.objectOffsetStartSlot = builder.objectOffsetStartSlot;
         this.objectOffsetEndSlotExclusive = builder.objectOffsetEndSlotExclusive;
+        this.additionalOffsetStartSlot = builder.additionalOffsetStartSlot;
+        this.additionalOffsetEndSlotExclusive = builder.additionalOffsetEndSlotExclusive;
         this.preserveCheckpointUntilResults = builder.preserveCheckpointUntilResults;
         this.omitSecondaryLevelPlc = builder.omitSecondaryLevelPlc;
         this.suppressLevelLoadRewindBoundary = builder.suppressLevelLoadRewindBoundary;
@@ -278,8 +282,8 @@ public final class SeamlessLevelTransitionRequest {
         return objectOffsetPolicy == ObjectOffsetPolicy.ROM_WORLD_OFFSET_RANGE
                 && objectCodeNonZero
                 && renderFlagsBit2
-                && slot >= objectOffsetStartSlot
-                && slot < objectOffsetEndSlotExclusive;
+                && ((slot >= objectOffsetStartSlot && slot < objectOffsetEndSlotExclusive)
+                    || (slot >= additionalOffsetStartSlot && slot < additionalOffsetEndSlotExclusive));
     }
 
     /**
@@ -326,6 +330,8 @@ public final class SeamlessLevelTransitionRequest {
         this.objectOffsetPolicy = source.objectOffsetPolicy;
         this.objectOffsetStartSlot = source.objectOffsetStartSlot;
         this.objectOffsetEndSlotExclusive = source.objectOffsetEndSlotExclusive;
+        this.additionalOffsetStartSlot = source.additionalOffsetStartSlot;
+        this.additionalOffsetEndSlotExclusive = source.additionalOffsetEndSlotExclusive;
         this.preserveCheckpointUntilResults = source.preserveCheckpointUntilResults;
         this.omitSecondaryLevelPlc = source.omitSecondaryLevelPlc;
         this.suppressLevelLoadRewindBoundary = source.suppressLevelLoadRewindBoundary;
@@ -381,6 +387,8 @@ public final class SeamlessLevelTransitionRequest {
         private ObjectOffsetPolicy objectOffsetPolicy = ObjectOffsetPolicy.CARRIED_OBJECTS;
         private int objectOffsetStartSlot;
         private int objectOffsetEndSlotExclusive;
+        private int additionalOffsetStartSlot;
+        private int additionalOffsetEndSlotExclusive;
         private boolean preserveCheckpointUntilResults;
         private boolean omitSecondaryLevelPlc;
         private boolean suppressLevelLoadRewindBoundary;
@@ -599,6 +607,16 @@ public final class SeamlessLevelTransitionRequest {
             this.objectOffsetPolicy = ObjectOffsetPolicy.ROM_WORLD_OFFSET_RANGE;
             this.objectOffsetStartSlot = startSlot;
             this.objectOffsetEndSlotExclusive = endSlotExclusive;
+            return this;
+        }
+
+        /** A second native scan, without admitting the fixed objects between the two ranges. */
+        Builder additionalRomWorldObjectOffsetRange(int startSlot, int endSlotExclusive) {
+            if (startSlot < 0 || endSlotExclusive < startSlot) {
+                throw new IllegalArgumentException("Invalid additional ROM object-offset range");
+            }
+            this.additionalOffsetStartSlot = startSlot;
+            this.additionalOffsetEndSlotExclusive = endSlotExclusive;
             return this;
         }
 

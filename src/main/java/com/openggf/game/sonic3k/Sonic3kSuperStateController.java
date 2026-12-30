@@ -964,7 +964,14 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         }
         HyperSonicStarsObjectInstance stars = new HyperSonicStarsObjectInstance(player);
         // The host reserves its own invincibility slot. Borrowed stars can belong to any teammate.
-        if (CrossGameFeatureInternalAccess.movesFor(player) == null && player.getPowerUpSpawner() != null) {
+        boolean nativeEffects = CrossGameFeatureInternalAccess.movesFor(player) == null;
+        if (nativeEffects && SuperStateInternalAccess.isTeamFormMember(this)) {
+            int slot = freeTeamEffectSlot(objectManager);
+            if (slot >= 0) {
+                ObjectLifetimeOps.addDynamicAtReservedSlot(objectManager, stars, slot);
+                return stars.isDestroyed() ? null : stars;
+            }
+        } else if (nativeEffects && player.getPowerUpSpawner() != null) {
             player.getPowerUpSpawner().registerObject(stars);
             return stars.isDestroyed() ? null : stars;
         }
@@ -1191,9 +1198,23 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             // Tails_Transform starts the four birds at Invincibility_stars.
             // sonic3k.asm:28713-28719; sonic3k.constants.asm:310-330.
             // A foreign host uses this slot for ordinary objects.
-            if (CrossGameFeatureInternalAccess.movesFor(player) == null) flock.setSlotIndex(102);
+            if (CrossGameFeatureInternalAccess.movesFor(player) == null) {
+                int slot = SuperStateInternalAccess.isTeamFormMember(this) ? freeTeamEffectSlot(objectManager) : 102;
+                if (slot >= 0) flock.setSlotIndex(slot);
+            }
             return flock;
         });
+    }
+
+    // Sonic_Transform and Tails_Transform write the same four slots on
+    // cartridge (sonic3k.asm:23532,28719). Heroes can have both effects at
+    // once. Give each aggregate a separate dispatch in that block so neither
+    // overwrites the other. Extra team members use normal dynamic admission.
+    private static int freeTeamEffectSlot(ObjectManager objects) {
+        for (int slot = 102; slot < 106; slot++) {
+            if (objects.objectIdInSlot(slot) < 0) return slot;
+        }
+        return -1;
     }
 
     private boolean isMainPlayerTails() {
