@@ -9,6 +9,28 @@ Returning through a checkpoint must suppress the intro. The first enemy
 art requests then leave room for the fire sequence. Check the kept layout
 for already broken walls, rocks and corks before the first object pass.
 
+## Knuckles sky
+
+`TestSonic3kBootstrapResolver.knucklesGetsSkyOnEntryAndAfterStarPostRestart`
+checks the horizon on entry and after a death at the star post. The restart
+also checks a flipped foreground edge. `Adjust_AIZ1Chunks` (sonic3k.asm:104493-104496)
+uses the session's player mode. A borrowed Knuckles main and the Knuckles
+Boss Rush entry qualify. Passing control in Heroes mode leaves the table alone.
+The intro swap only replaces 16×16 definitions and art.
+
+For #1762, the locked-on ROM comparison covered all 97×13 foreground blocks
+and 66×11 background blocks. The 88 changed words affect 40 foreground cells
+(in blocks `$68`, `$7F`, `$B0`) and 64 background cells. All have clear solidity
+bits on both paths. Eight foreground cells now reference shape `$FF` instead
+of zero, but the solidity check rejects them before any height lookup.
+All 80,704 foreground cells kept the same effective heights, widths and angles.
+
+The solo star-post pictures at 320 and 800 show sky down to the trees.
+A 30-frame rewind and replay at 320 reproduced the terrain pixels.
+Loads with bonus and big-ring return state restored the same 128×128 table.
+Sonic and Tails in Act 1 and Knuckles in Act 2 kept their original tables.
+These checks leave full donor and Heroes runs and native pixel comparison open.
+
 ## Fire Breath contact
 
 [`TestFireBreathTouch`](../../../../src/test/java/com/openggf/level/objects/TestFireBreathTouch.java)

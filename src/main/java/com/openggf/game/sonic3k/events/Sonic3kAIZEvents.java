@@ -13,6 +13,8 @@ import com.openggf.game.CheckpointState;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.RespawnState;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.mutation.LayoutMutationContext;
+import com.openggf.game.mutation.LevelMutationSurface;
 import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import com.openggf.game.sonic3k.runtime.S3kScreenShake;
@@ -97,7 +99,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     private static final int PAL_AIZ_INDEX = 0x2A;
 
     /**
-     * word_4FAE4/word_4FAEA (sonic3k.asm:104608-104611): Knuckles' four colours for
+     * word_4FAE4/word_4FAEA (sonic3k.asm:104567-104570): Knuckles' four colours for
      * Normal_palette_line_4+$10, written by Adjust_AIZ1Chunks2 at AIZ1_ScreenInit and by
      * AIZ1_Resize's $1308 palette reload when Player_mode is 3.
      */
@@ -718,11 +720,18 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             if (!paletteSwapped) {
                 loadPaletteFromPalPointers(PAL_AIZ_INDEX);
             }
-            // AIZ1_ScreenInit -> Adjust_AIZ1Chunks (sonic3k.asm:104495-104496): for
-            // Player_mode 3, Adjust_AIZ1Chunks2 writes word_4FAE4 to
-            // Target_palette_line_4+$10 (104498-104502), which the level fade reaches.
-            // The chunk edits in the same routine are a separate owner.
-            applyKnucklesAiz1Line4TargetPatch();
+            // AIZ1_ScreenInit (sonic3k.asm:104342-104345) runs on every load, before
+            // drawing the planes. Adjust_AIZ1Chunks (sonic3k.asm:104493-104507)
+            // checks Player_mode, so changing the controlled leader has no effect.
+            if (playerCharacter() == PlayerCharacter.KNUCKLES) {
+                applyKnucklesAiz1Line4TargetPatch();
+                if (hasRuntime() && levelManager().getCurrentLevel() instanceof Sonic3kLevel level
+                        && level.hasStockRomZoneIdentity()) {
+                    var context = new LayoutMutationContext(LevelMutationSurface.forLevel(level),
+                            levelManager()::applyMutationEffects);
+                    zoneLayoutMutationPipeline().applyImmediately(ctx -> Aiz1Sky.apply(level, ctx.surface()), context);
+                }
+            }
             mainLevelPhaseActive = true;
         }
     }
@@ -998,7 +1007,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     /** Adjust_AIZ1Chunks2: word_4FAE4 to Target_palette_line_4+$10, which the level fade reaches. */
     private void applyKnucklesAiz1Line4TargetPatch() {
         var registry = paletteRegistryOrNull();
-        if (playerCharacter() != PlayerCharacter.KNUCKLES || registry == null) {
+        if (registry == null) {
             return;
         }
         try {
