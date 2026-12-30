@@ -1,0 +1,8 @@
+[
+  {
+    "name": "com.openggf.game.rewind.snapshot.GameRngSnapshot",
+    "allRecordComponents": true,
+    "allDeclaredConstructors": true,
+    "allDeclaredMethods": true
+  }
+]
