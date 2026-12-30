@@ -84,6 +84,8 @@ and [Hydrocity bars](../architecture/validation/levels/s3k-hcz1-sonic.md#broken-
 share a check that broken objects stay out of both margins until a new
 instance loads, including after rewind.
 
+[Knuckles’ Act 1 sky](../architecture/validation/levels/s3k-aiz1-sonic.md#knuckles-sky)
+covers the star-post restart and collision on both paths across the act.
 At [Knuckles’ solo start](../architecture/validation/levels/s3k-aiz1-sonic.md#hud-during-the-first-camera-move-with-knuckles),
 the first camera move checks both HUD anchors in interpolated and exact
 16:9 pictures. It leaves later camera locks and rewind open.

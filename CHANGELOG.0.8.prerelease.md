@@ -13,6 +13,8 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- When you play as Knuckles in **Angel Island Act 1**, the sky now reaches
+  the treetops. You used to see the sea behind them. Thanks to Wafi!
 - **Sonic 2's special stages** now look like the original, picture for picture.
   Every turn bends the right way; two to six in each stage used to go left
   instead of right, or right instead of left. The track no longer runs ahead of
