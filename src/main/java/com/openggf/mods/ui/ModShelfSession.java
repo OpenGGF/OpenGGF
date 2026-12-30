@@ -27,7 +27,6 @@ final class ModShelfSession implements AutoCloseable {
     private final Supplier<CompletableFuture<PickedModPackage>> choose;
     private ModShelf.Snapshot snapshot;
     private ModShelfBrowser page;
-    private boolean checked;
     private final ShelfCover installedCover = new ShelfCover();
     private ModShelf.Snapshot local;
     private FutureTask<ModShelf.Snapshot> reading;
@@ -113,10 +112,7 @@ final class ModShelfSession implements AutoCloseable {
         }
         var result = page.update(input, input.touch(), dx, dy, accept, options, back);
         if (result == ModShelfBrowser.Result.CACHED) {
-            if (!checked) {
-                checked = true;
-                page.checkOnOpen();
-            }
+            page.checkOnOpen();
             return ModShelfBrowser.Result.NONE;
         }
         if (snapshot != null) snapshot = page.snapshot(); // Live hosts read current storage on each visit.

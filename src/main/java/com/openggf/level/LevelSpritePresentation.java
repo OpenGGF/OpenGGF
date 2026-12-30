@@ -7,7 +7,9 @@ import com.openggf.game.rewind.RewindPresentationProbeAccess;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.graphics.PaletteUploadPresentation;
+import com.openggf.graphics.SpriteMotionProjection.Offset;
 import com.openggf.graphics.SpritePresentation;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.managers.SpriteManager;
 
 /** Internal lifecycle/rewind bridge; the level renderer owns both CPU and published tables. */
@@ -221,8 +223,15 @@ public final class LevelSpritePresentation {
         return collectsOnService(level) && !level.authoringView && !level.runway.onStrip();
     }
 
+    /** Applied to the displayed body and its attachments after native sprite admission. */
+    public static Offset runOffOffset(LevelManager level, AbstractPlayableSprite player) {
+        var renderer = level == null ? null : level.spritePresentationRenderer();
+        return renderer == null ? Offset.ZERO : renderer.runOff.offset(player, level.getFrameCounter());
+    }
+
     public static void prepare(LevelManager level, SpriteManager sprites) {
         if (level != null && level.camera != null) {
+            level.spritePresentationRenderer().runOff.prepare(level, sprites);
             LevelScrollPresentation.advanceArenaMask(level, level.spritePresentationRenderer().boundsMask);
         }
         if (enabled(level)) {
@@ -316,6 +325,7 @@ public final class LevelSpritePresentation {
         else com.openggf.game.LevelRingDisplay.unregister(registry);
         registry.deregister("level-sprite-presentation");
         registry.deregisterPostRestoreCallback("level-motion-presentation");
+        registry.deregister(ActEndRunOff.KEY);
         registry.deregister("level-bounds-mask");
         registry.deregister("camera-boundary-presentation");
         var renderer = level == null ? null : level.spritePresentationRenderer();
@@ -329,6 +339,7 @@ public final class LevelSpritePresentation {
             renderer.invalidateMotion();
         });
         registry.register(renderer.boundsMask);
+        registry.register(renderer.runOff);
         if (level.camera != null) {
             registry.register(com.openggf.camera.CameraBoundaryPresentation.rewindAdapter(level.camera));
         }

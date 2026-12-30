@@ -8,8 +8,31 @@ under the matching area heading; see the
 
 - **Route paths** take less memory to draw on long replays. The editor skips stretches outside
   the level view and draws the rest in small batches, even when the whole route fits on screen.
+- In the **route tape editor**, you still need to replay after changing native anchors.
+  Scanning for objects after redoing an anchor change could let you export a BK2 using an earlier replay.
 
 ## Gameplay and presentation
+
+- When you play as Knuckles in **Angel Island Act 1**, the sky now reaches
+  the treetops. You used to see the sea behind them. Thanks to Wafi!
+- **Sonic 2's special stages** now look like the original, picture for picture.
+  Every turn bends the right way; two to six in each stage used to go left
+  instead of right, or right instead of left. The track no longer runs ahead of
+  Sonic and Tails, and rings and bombs sit where they should on turns and hills.
+  The sky is back to full brightness, moves in step with the track and has its
+  own colours from the first picture. The orange studs lost their small gaps.
+  **Sonic 1's** special stage background was one pixel off, and that is fixed too.
+- In **widescreen**, Sonic and his teammates now run all the way off the
+  screen at the end of an act. They used to run on the spot while the
+  results came up. Thanks to EnGamer113 and SYM for reporting this!
+- In **Angel Island Act 1**, Knuckles now runs all the way off screen at the
+  end of the intro in widescreen. Thanks to Raiscan and Amar Aliji!
+- In **Sonic 1**, the shortcut raft in **Labyrinth Act 1** stays hidden
+  until you press the switch. In **Sonic 1 and Sonic 2**, you no longer
+  stop to take a breath from a bubble after drowning. Thanks to Jayden!
+- In **Angel Island Act 1** and **Boss Rush**, you and Fire Breath can
+  only hit each other once it starts to drop. Thanks to MILES!
+  Time Attack and online races keep the previous behaviour for all three fixes.
 
 - In **Sonic 3 & Knuckles**, dying as the forest catches fire in **Angel
   Island Act 1** no longer crashes the game when the title card comes back.
@@ -24,6 +47,11 @@ under the matching area heading; see the
 - In **Angel Island Act 1**, the wall of fire now stops rising and rippling
   when you die during the miniboss cutscene. Races keep their existing
   restart timing. Thanks to Raiscan for spotting this!
+
+- In **Sonic 3 & Knuckles**, the camera now stops when you die during the
+  **Angel Island** bombing run, the **Mushroom Hill** chase or the **Lava Reef**
+  boss approach. On widescreen, the battleship no longer drops out of the
+  sequence as it arrives.
 
 - In **Sonic 2**, all 21 pages of credits and the final logo now appear.
   Eleven pages and the logo used to leave the screen black. In **Heroes mode**,
@@ -78,9 +106,14 @@ under the matching area heading; see the
   identity when the halfpipe fills with rings, bombs and shadows.
 - In **Sonic 2 special stages**, neighbouring shadow tiles now draw together.
   This cuts the number of small buffer uploads when several rings appear at once.
+- In **Sonic CD**, rocks, springs and other objects could pop into view late
+  on the right in 32:9 Edge mode. Thanks to ★Nitr0 the p0rcupine★ for the
+  report that led us to this fix!
 - With the original title screen off, **Sonic CD** could get stuck during
   time travel, on the results screen or at Game Over. Skipping the title now
-  starts a no-save game. Thanks to Flowery for reporting similar freezes!
+  starts a no-save game. Time travel also finishes if you turn back towards
+  the first 3D ramp in **Palmtree Panic Act 1** just as the trip begins.
+  Thanks to Flowery for reporting similar freezes!
 - **Sonic CD** draws the scrolling scenery in special stages and the water on the
   title screen in batches when each scanline fills a whole number of pixels.
 - The **Sonic 2 title screen** draws the rippling water and curved edge of the logo
@@ -102,6 +135,9 @@ under the matching area heading; see the
 - On **Android**, Sonic CD now sends level art to the graphics chip in batches.
   Sonic 2 does the same for competition, special stage results and Hill Top's
   scrolling scenery. This cuts hundreds of small uploads when a level starts.
+- With the frame limit on **Auto**, a screen switching between 60 and 120 Hz
+  could briefly starve the audio queue. The game now keeps its update clock
+  running while it checks the new refresh rate.
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound. This now includes **Sonic CD** disc music
   and sound effects. Videos still play their sound on the game thread.
@@ -121,20 +157,37 @@ under the matching area heading; see the
 - **Returning Sonic partners** now land on top of the block at the Marble Zone boss
   and jump across the lava to catch up. They also jump over the open capsule
   instead of running against it until the results appear. Thanks to MILES for both reports!
+- **Water surfaces** in Labyrinth, Chemical Plant, Aquatic Ruin and Hydrocity take fewer draw calls.
+  The renderer draws neighbouring tiles together when they share the same settings.
 
 ## Mods
+
+- **Discover** checks the Marketplace each time you open it. If a check
+  fails, you can see what went wrong and choose **Refresh** to try again.
+  Thanks to Amar Aliji for reporting this on Windows!
+- **Flappy Tails 1.0.2** now shows the whole Egg Robo in Sky Sanctuary
+  instead of just a flashing gun. Thanks to Amar Aliji for spotting it!
 
 - **Putt Putt Paradise 0.1.2** draws its menu and score display in batches.
   The engine groups the title tiles and spends less time drawing the course
   while you line up a shot and watch it roll. On Android the menu
   now says “Tap to select”. Thanks to Q's Stuff for reporting the slowdown!
 
-- In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), shade the lamp,
-  wait for a pair of eyes and pull the other way. The guests tug you across
-  the rug and send the china flying. Follow the buttons above Sonic, take
-  brass nuts back to Tails for three upgrades and look for a hidden
-  sticker in each of ten rooms. The original score uses instruments
-  from your Sonic 3 & Knuckles game.
+- In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), Sonic and
+  Tails arrive together. Dodge the flying furniture while Tails builds a
+  gadget from whatever he can find. The first guest gives you time to
+  experiment, with hints if you get stuck. Shade the lamp, wait for a
+  pair of eyes and pull the other way. The guests tug you across
+  the rug and send the china flying. When a teapot turns red, watch for
+  the cross on the rug and run. If you get hit, you can still catch your
+  bouncing ring. Each boss gets a turn in the spotlight on a golden
+  pocket watch. Follow the buttons above Sonic, take brass nuts back
+  to Tails for three upgrades and look for a hidden sticker in each of
+  ten rooms. You can tap the menus, doors on the map and guests in
+  the sticker book. The original score uses instruments
+  from your Sonic 3 & Knuckles game. The chase music follows you through
+  doors and slows as you search. Each boss takes a different turn at the
+  same brass call, with the hall clock ticking away underneath.
 
 - **Example mod captures** now use the loaded ROM for SMPS tracks that borrow
   instruments from the game. If a track fails to prepare, the capture stops
@@ -160,9 +213,14 @@ under the matching area heading; see the
 
 ## Android
 
+- Unplugging headphones still mutes the game. Sound returns when you
+  reconnect them, press a game control or come back to the game.
+  Thanks to MILES for reporting this!
+
 - Android can now prepare more of the code for title screens, level starts,
   Sonic 2's halfpipe and Sonic 3 & Knuckles bonus stages during installation.
 
+- **Extras → Open-source licences** now wraps the notices to fit your screen in one pass.
 - Opening **Sonic 1** and starting Green Hill takes fewer graphics calls. The engine
   sends groups of tiles together, including the scenery behind the title screen.
 - **Sonic 2** and **Sonic 3 & Knuckles** upload menu artwork in groups to reduce
@@ -176,10 +234,18 @@ under the matching area heading; see the
   it explains that only Marketplace mods can be added. On a computer it tells you how to add your own.
   A damaged Marketplace download still says it could not be verified.
 
+- Thanks to Jayden for reporting a **Sonic 2** crash in two-player Emerald Hill
+  and a white screen in **Sonic 3** Competition. Both reports are still open.
+
 ## Multiplayer
 
 - **Time Attack** no longer opens your imported ghost files when you browse, host or join a room.
   Solo still picks up to seven matching ghosts to race alongside you.
+- In **Time Attack**, players in an online room now show the correct ready status when you join.
+  A ready update could arrive ahead of the player list and get lost.
+- When you host a **Time Attack** room yourself, the game now groups ready updates for each new player.
+  With everyone ready and using custom colours, those updates could disconnect somebody joining
+  a large room. Online rooms get this part when the race server is next updated.
 
 ## Playback
 
@@ -187,5 +253,11 @@ under the matching area heading; see the
   memory before playback started, especially when both players changed inputs often.
 - When you go back while **Playback** is loading, it stops scanning traces and skips the remaining
   recordings. It also allocates less memory when counting frames in long traces.
+- **BK2 playback** needs less memory to load long recordings where the same buttons stay held across many frames.
 - **BK2 movies** with Reset or Power columns now create fewer temporary objects when you load them or
   count their frames.
+
+## Routes and Stageplay
+
+- **Long input scripts** use less memory when you open a route or load a frozen input track in Stageplay.
+  Repeats that would take a route past two million rows now report the limit without expanding every frame.

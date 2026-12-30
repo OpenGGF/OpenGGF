@@ -22,7 +22,7 @@ final class Tug {
         }
     }
     enum Phase {
-        HIDDEN, PEEK, FLASH, SHUSH, STEAM, CHORUS, PULL, CROSS, HEAVE, SLIP, SIP, POP, CAUGHT, ESCAPED
+        HIDDEN, PEEK, FLASH, SHUSH, STEAM, CHORUS, DODGE, PULL, CROSS, HEAVE, SLIP, SIP, POP, CAUGHT, ESCAPED
     }
 
     static final int SHORT_REACH = 116;
@@ -39,12 +39,14 @@ final class Tug {
     static final int TURN = SWING + (CROSS - SWING) / 2;
     static final int SIP = 25;
     static final int POP = 66;
+    static final int FIRST_BOLT = 84;
     static final int STRIDE = 6 * 16;
 
     Guest guest;
     Phase phase = Phase.HIDDEN;
     int age, home, side, sonic, x, y, startX, startY, reach;
     final Tow tow = new Tow();
+    final Volley volley = new Volley();
     int hits, needed, misses, strain, stun, goldAge, focus, temper;
     boolean lesson, close, gold, lid, key;
     int steady, charge;
@@ -59,6 +61,7 @@ final class Tug {
         home = x = hidingPlace;
         y = 123;
         lesson = gentle;
+        volley.count = 0;
         equipment = gear;
         reach = gear >= Journal.HOSE ? LONG_REACH : SHORT_REACH;
         charge = guest == Guest.CLOCK ? CLOSE + 12 : CLOSE;
@@ -201,6 +204,15 @@ final class Tug {
                     startPull();
                 }
             }
+            case DODGE -> {
+                boolean done = volley.step(this, horizontal);
+                x += Math.clamp(volley.perch(this, length()) - x, -6, 6);
+                y = ease(startY, 94 + Math.abs(age % 42 - 21) / 2, age, 17);
+                if (done) {
+                    passed = true;
+                    startPull();
+                }
+            }
             case PULL -> pull(horizontal, pressed);
             case CROSS -> {
                 // A run-up in the old direction gives the guest enough
@@ -250,7 +262,7 @@ final class Tug {
                 if (age >= SIP) enter(Phase.POP);
             }
             case POP -> {
-                if (age >= (guest.pulls == 4 && !obstacle() ? POP + 42 : POP)) enter(Phase.CAUGHT);
+                if (age >= (lesson || guest.pulls == 4 && !obstacle() ? POP + 42 : POP)) enter(Phase.CAUGHT);
             }
             default -> { }
         }
@@ -271,12 +283,19 @@ final class Tug {
         // A comic flare anticipates the launch and the second dash.
         boolean angry = phase == Phase.FLASH && age >= 15
                 || phase == Phase.CHORUS || phase == Phase.STEAM && age > 23
+                || phase == Phase.DODGE && volley.hurt == 0
                 || phase == Phase.PULL && (age < 8 || tow.aboutToKick() || tow.kicking() || tow.sliding());
         temper = angry ? Math.min(30, temper + 1) : 0;
         // Stay with the rug during the struggle. Pan only when an actor
         // approaches the edge of the narrowest supported view.
         if (phase == Phase.POP) focus += Math.clamp(sonic - focus, -4, 4);
         else focus = Math.clamp(focus, Math.max(sonic, x) - 121, Math.min(sonic, x) + 121);
+        if (phase == Phase.DODGE) {
+            for (int i = 0; i < volley.count; i++) {
+                Volley.Shot shot = volley.shots[i];
+                if (shot.active()) focus = Math.clamp(focus, shot.windup - 128, shot.windup + 128);
+            }
+        }
     }
 
     private static int arc(int t, int duration, int height) {
@@ -286,6 +305,7 @@ final class Tug {
     private void prepare() {
         steady = 0;
         if (passed) startPull();
+        else if (volley.start(this, length())) enter(Phase.DODGE);
         else if (chorus()) enter(Phase.CHORUS);
         else if (guest == Guest.FOLIO && hits != 1 || guest == Guest.CLOCK && !key && hits == 1)
             enter(Phase.SHUSH);

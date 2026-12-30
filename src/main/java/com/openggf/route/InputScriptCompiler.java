@@ -11,6 +11,9 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.IntSupplier;
+import java.util.regex.Pattern;
 
 /**
  * Compiles a compact, human-writable input script into BizHawk input-log frames.
@@ -42,61 +45,85 @@ import java.util.Objects;
  */
 public final class InputScriptCompiler {
 
-    private static final String P1_P2_SEPARATOR = "/";
+    private static final Pattern NEWLINE = Pattern.compile("\\r?\\n");
+    // The same ASCII separators as \s in the script grammar.
+    private static final String WHITESPACE = " \t\n\u000B\f\r";
+    private static final String BUTTON_SEPARATORS = "+" + WHITESPACE;
 
     private InputScriptCompiler() {
     }
 
     /** Compiles script text into per-frame held states, frame indices starting at zero. */
     public static List<RecordedFrameInput> compile(String script) {
-        Objects.requireNonNull(script, "script");
         List<Instruction> instructions = new ArrayList<>();
-        Deque<List<Instruction>> blocks = new ArrayDeque<>();
-        Deque<Integer> counts = new ArrayDeque<>();
-        List<Instruction> current = instructions;
+        parse(script, instructions::size, instructions::add, (from, count) -> {
+            var body = instructions.subList(from, instructions.size());
+            var repeat = new Repeat(count, List.copyOf(body));
+            body.clear();
+            instructions.add(repeat);
+        });
+        List<RecordedFrameInput> frames = new ArrayList<>();
+        expand(instructions, frames);
+        return frames;
+    }
+
+    /** Accept the same holds directly into a bounded tape, without an instruction tree or frame list. */
+    static InputTape compileTape(String script) {
+        var rows = new InputTape.Runs();
+        parse(script, rows::size, hold -> rows.hold(hold.frames(), hold.row()), rows::repeat);
+        return rows.finish();
+    }
+
+    /** A repeat covers the output since its opening, measured in instructions or packed rows. */
+    private static void parse(String script, IntSupplier position, Consumer<Hold> hold, Repeater repeat) {
+        Objects.requireNonNull(script, "script");
+        record Block(int from, int count) {}
+        Deque<Block> blocks = new ArrayDeque<>();
         int lineNumber = 0;
-        for (String rawLine : script.split("\\r?\\n", -1)) {
+        var lines = NEWLINE.splitAsStream(script).iterator();
+        while (lines.hasNext()) {
             lineNumber++;
-            for (String statement : splitStatements(stripComment(rawLine))) {
-                String trimmed = statement.trim();
+            String line = stripComment(lines.next());
+            for (int start = 0; start < line.length();) {
+                int end = statementEnd(line, start);
+                String trimmed = line.substring(start, end).trim();
+                start = end + 1;
                 if (trimmed.isEmpty()) {
                     continue;
                 }
-                String lower = trimmed.toLowerCase(Locale.ROOT);
-                if (lower.startsWith("repeat")) {
+                // Validate every statement, but never emit rows or instructions inside repeat 0.
+                boolean discarded = !blocks.isEmpty() && blocks.peek().count() == 0;
+                if (trimmed.regionMatches(true, 0, "repeat", 0, "repeat".length())) {
                     String rest = trimmed.substring("repeat".length()).trim();
                     boolean inline = rest.endsWith("}");
                     String countText = inline ? rest.substring(0, rest.indexOf('{')).trim() : rest;
                     int count = parseCount(countText, lineNumber, "repeat count");
+                    if (discarded) count = 0;
                     if (inline) {
                         String body = rest.substring(rest.indexOf('{') + 1, rest.length() - 1);
-                        List<Instruction> inner = compileBody(body, lineNumber);
-                        current.add(new Repeat(count, inner));
+                        int from = position.getAsInt();
+                        compileBody(body, lineNumber, count == 0 ? ignored -> {} : hold);
+                        if (count > 0) repeat.apply(from, count);
                     } else {
-                        blocks.push(current);
-                        counts.push(count);
-                        current = new ArrayList<>();
+                        blocks.push(new Block(position.getAsInt(), count));
                     }
                     continue;
                 }
-                if (lower.equals("end")) {
+                if (trimmed.equalsIgnoreCase("end")) {
                     if (blocks.isEmpty()) {
                         throw new IllegalArgumentException("Line " + lineNumber + ": 'end' without 'repeat'");
                     }
-                    List<Instruction> body = current;
-                    current = blocks.pop();
-                    current.add(new Repeat(counts.pop(), body));
+                    Block block = blocks.pop();
+                    if (block.count() > 0) repeat.apply(block.from(), block.count());
                     continue;
                 }
-                current.add(parseHold(trimmed, lineNumber));
+                Hold parsed = parseHold(trimmed, lineNumber);
+                if (!discarded) hold.accept(parsed);
             }
         }
         if (!blocks.isEmpty()) {
             throw new IllegalArgumentException("Unterminated 'repeat' block (missing 'end')");
         }
-        List<RecordedFrameInput> frames = new ArrayList<>();
-        expand(instructions, frames);
-        return frames;
     }
 
     /** Compiles and formats as a BizHawk {@code Input Log.txt} body. */
@@ -123,59 +150,76 @@ public final class InputScriptCompiler {
         return out.toString();
     }
 
-    private static List<Instruction> compileBody(String body, int lineNumber) {
-        List<Instruction> inner = new ArrayList<>();
-        for (String statement : splitStatements(body)) {
-            String trimmed = statement.trim();
+    private static void compileBody(String body, int lineNumber, Consumer<Hold> hold) {
+        for (int start = 0; start < body.length();) {
+            int end = statementEnd(body, start);
+            String trimmed = body.substring(start, end).trim();
+            start = end + 1;
             if (!trimmed.isEmpty()) {
-                inner.add(parseHold(trimmed, lineNumber));
+                hold.accept(parseHold(trimmed, lineNumber));
             }
         }
-        return inner;
     }
 
     private static Hold parseHold(String statement, int lineNumber) {
-        String[] parts = statement.trim().split("\\s+", 2);
-        int count = parseCount(parts[0], lineNumber, "frame count");
-        String buttons = parts.length > 1 ? parts[1].trim() : "-";
-        String p1Text = buttons;
-        String p2Text = "-";
-        int lane = buttons.indexOf(P1_P2_SEPARATOR);
-        if (lane >= 0) {
-            p1Text = buttons.substring(0, lane).trim();
-            p2Text = buttons.substring(lane + 1).trim();
-        }
-        Lane p1 = parseLane(p1Text.isEmpty() ? "-" : p1Text, lineNumber);
-        Lane p2 = parseLane(p2Text.isEmpty() ? "-" : p2Text, lineNumber);
+        int end = tokenEnd(statement, 0, statement.length(), WHITESPACE);
+        int count = parseCount(statement.substring(0, end), lineNumber, "frame count");
+        int slash = statement.indexOf('/', end);
+        Lane p1 = parseLane(statement, end, slash < 0 ? statement.length() : slash, lineNumber);
+        Lane p2 = slash < 0 ? Lane.NEUTRAL : parseLane(statement, slash + 1, statement.length(), lineNumber);
         return new Hold(count, p1, p2);
     }
 
-    private static Lane parseLane(String text, int lineNumber) {
+    private static int tokenEnd(String text, int start, int limit, String separators) {
+        int end = start;
+        while (end < limit && separators.indexOf(text.charAt(end)) < 0) end++;
+        return end;
+    }
+
+    private static Lane parseLane(String text, int from, int to, int lineNumber) {
+        while (from < to && text.charAt(from) <= ' ') from++;
+        while (to > from && text.charAt(to - 1) <= ' ') to--;
         int input = 0;
         int action = 0;
         boolean start = false;
-        for (String token : text.split("[+\\s]+")) {
-            String t = token.trim().toLowerCase(Locale.ROOT);
-            if (t.isEmpty() || t.equals("-") || t.equals(".") || t.equals("neutral") || t.equals("none")) {
-                continue;
-            }
-            switch (t) {
-                case "u", "up" -> input |= AbstractPlayableSprite.INPUT_UP;
-                case "d", "down" -> input |= AbstractPlayableSprite.INPUT_DOWN;
-                case "l", "left" -> input |= AbstractPlayableSprite.INPUT_LEFT;
-                case "r", "right" -> input |= AbstractPlayableSprite.INPUT_RIGHT;
-                case "a", "jump" -> action |= InputActionMasks.ACTION_A;
-                case "b" -> action |= InputActionMasks.ACTION_B;
-                case "c" -> action |= InputActionMasks.ACTION_C;
-                case "s", "start" -> start = true;
+        for (int pos = from, end; pos < to; pos = end + 1) {
+            end = tokenEnd(text, pos, to, BUTTON_SEPARATORS);
+            if (end == pos) continue;
+            switch (button(text, pos, end)) {
+                case '-', '.' -> { }
+                case 'u' -> input |= AbstractPlayableSprite.INPUT_UP;
+                case 'd' -> input |= AbstractPlayableSprite.INPUT_DOWN;
+                case 'l' -> input |= AbstractPlayableSprite.INPUT_LEFT;
+                case 'r' -> input |= AbstractPlayableSprite.INPUT_RIGHT;
+                case 'a' -> action |= InputActionMasks.ACTION_A;
+                case 'b' -> action |= InputActionMasks.ACTION_B;
+                case 'c' -> action |= InputActionMasks.ACTION_C;
+                case 's' -> start = true;
                 default -> throw new IllegalArgumentException(
-                        "Line " + lineNumber + ": unknown button token '" + token + "'");
+                        "Line " + lineNumber + ": unknown button token '" + text.substring(pos, end) + "'");
             }
         }
         if (action != 0) {
             input |= AbstractPlayableSprite.INPUT_JUMP;
         }
         return new Lane(input, action, start);
+    }
+
+    private static char button(String text, int from, int to) {
+        // The route writer emits one letter per button. Only word aliases need a string.
+        while (from < to && text.charAt(from) <= ' ') from++;
+        while (to > from && text.charAt(to - 1) <= ' ') to--;
+        if (to - from == 1) return Character.toLowerCase(text.charAt(from));
+        return switch (text.substring(from, to).toLowerCase(Locale.ROOT)) {
+            case "", "neutral", "none" -> '-';
+            case "up" -> 'u';
+            case "down" -> 'd';
+            case "left" -> 'l';
+            case "right" -> 'r';
+            case "jump" -> 'a';
+            case "start" -> 's';
+            default -> '?';
+        };
     }
 
     private static int parseCount(String text, int lineNumber, String what) {
@@ -211,26 +255,21 @@ public final class InputScriptCompiler {
         return hash >= 0 ? line.substring(0, hash) : line;
     }
 
-    private static List<String> splitStatements(String text) {
-        List<String> statements = new ArrayList<>();
-        // Keep inline "repeat n { ... }" intact: split on ';' outside braces.
+    /** Keep inline "repeat n { ... }" intact. Only a semicolon outside braces ends a statement. */
+    private static int statementEnd(String text, int start) {
         int depth = 0;
-        StringBuilder current = new StringBuilder();
-        for (char c : text.toCharArray()) {
+        for (int i = start; i < text.length(); i++) {
+            char c = text.charAt(i);
             if (c == '{') {
                 depth++;
             } else if (c == '}') {
                 depth--;
             }
             if (c == ';' && depth == 0) {
-                statements.add(current.toString());
-                current.setLength(0);
-            } else {
-                current.append(c);
+                return i;
             }
         }
-        statements.add(current.toString());
-        return statements;
+        return text.length();
     }
 
     private static boolean sameState(RecordedFrameInput a, RecordedFrameInput b) {
@@ -265,10 +304,23 @@ public final class InputScriptCompiler {
     private sealed interface Instruction permits Hold, Repeat {
     }
 
+    @FunctionalInterface
+    private interface Repeater {
+        void apply(int from, int count);
+    }
+
     private record Lane(int input, int action, boolean start) {
+        private static final Lane NEUTRAL = new Lane(0, 0, false);
+
+        int physical() {
+            return PadRow.physical(input, action, start);
+        }
     }
 
     private record Hold(int frames, Lane p1, Lane p2) implements Instruction {
+        PadRow row() {
+            return new PadRow(p1.physical(), p2.physical());
+        }
     }
 
     private record Repeat(int count, List<Instruction> body) implements Instruction {

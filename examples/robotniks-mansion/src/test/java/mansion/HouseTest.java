@@ -1,5 +1,8 @@
 package mansion;
 
+import com.openggf.mods.scene.SceneAudio;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import static com.openggf.mods.scene.SceneButtons.*;
 import static com.openggf.mods.state.ModSaveLoadResult.Status.*;
@@ -9,15 +12,50 @@ import static org.junit.jupiter.api.Assertions.*;
 class HouseTest {
     private final NightWalk p = new NightWalk();
 
+    private static final class Speakers implements SceneAudio {
+        final List<Integer> starts = new ArrayList<>();
+        int tempo = 100, volume = 100;
+
+        @Override public void playMusic(int id) { starts.add(id); }
+        @Override public void setMusicTempoPercent(int percent) { tempo = percent; }
+        @Override public void setMusicVolumePercent(int percent) { volume = percent; }
+        @Override public void stopMusic() { }
+        @Override public void fadeOutMusic() { }
+        @Override public void playSfx(int id) { }
+    }
+
+    private final Soundtrack score = new Soundtrack();
+    private final Speakers audio = new Speakers();
+
+    private void listen() {
+        p.record = ignored -> score.update(p.h, audio);
+    }
+
     @Test void steadyTugAndWalkingDoNotAllocatePerTick() {
         var threads = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
         org.junit.jupiter.api.Assumptions.assumeTrue(threads.isThreadAllocatedMemorySupported());
         if (!threads.isThreadAllocatedMemoryEnabled()) threads.setThreadAllocatedMemoryEnabled(true);
-        p.enter();
         long thread = Thread.currentThread().threadId();
+        long arrivalBytes = Long.MAX_VALUE;
+        for (int visit = 0; visit < 5; visit++) {
+            var walk = new NightWalk();
+            walk.press(START);
+            walk.waitFor(24);
+            walk.press(A);
+            long start = threads.getThreadAllocatedBytes(thread);
+            for (int tick = 0; tick < 1400 && walk.h.arrival.staged(); tick++) {
+                walk.h.step(0, 0, 0);
+                walk.h.tip();
+                score.update(walk.h, audio);
+            }
+            arrivalBytes = Math.min(arrivalBytes, threads.getThreadAllocatedBytes(thread) - start);
+            assertEquals(Arrival.Beat.FIRST_CATCH, walk.h.arrival.beat);
+        }
+        assertEquals(0, arrivalBytes, "bytes allocated between the invitation and first catch");
+        p.enter();
         for (int stage = 0; stage < 2; stage++) {
             if (stage == 1) {
-                p.walkTo(114);
+                p.walkTo(p.h.tug.home - 94);
                 p.hold(A, 58);
                 p.waitFor(35);
                 assertEquals(Tug.Phase.PULL, p.h.tug.phase);
@@ -30,6 +68,7 @@ class HouseTest {
                     int held = (i & 63) < 32 ? LEFT : RIGHT;
                     p.h.step(held, 0, 0);
                     p.h.tip();
+                    score.update(p.h, audio);
                 }
                 least = Math.min(least, threads.getThreadAllocatedBytes(thread) - start);
             }
@@ -38,27 +77,51 @@ class HouseTest {
         assertEquals(Tug.Phase.PULL, p.h.tug.phase);
     }
 
-    @Test void theLivePromptsAloneCanGuideTheFirstCatch() {
-        p.enter();
-        House h = p.h;
-        for (int i = 0; i < 85 && h.journal.step == 0; i++) {
-            int dir = Prompt.direction(h.tug);
-            int lean = dir < 0 ? LEFT : dir > 0 ? RIGHT : 0;
-            var cue = Prompt.cue(h, dir);
-            int input = cue == null ? 0 : switch (cue) {
-                case HOLD -> A;
-                case PULL, BRACE, SWITCH -> lean;
-                case TAP -> lean | A;
-                case RELEASE, LIFT -> 0;
-                default -> fail("Unexpected first lesson prompt " + cue);
-            };
-            // Deliberately read each instruction for a moment before reacting.
-            p.waitFor(cue == Prompt.Cue.RELEASE ? 3 : 0);
-            p.hold(input, 12);
-        }
-        assertEquals(1, h.journal.step);
-        assertEquals(3, h.journal.courage);
+    @Test void hintsWaitForTheMissingActionAndClearWhenItWorks() {
+        var hints = new ArrayList<Prompt.Cue>();
+        p.record = unused -> {
+            Tug t = p.h.tug;
+            if (p.h.arrival.beat != Arrival.Beat.FIRST_CATCH || p.h.page != ROOM) return;
+            assertNotEquals(Tug.Phase.DODGE, t.phase);
+            for (int i = 0; i < p.h.props.count; i++) {
+                var piece = p.h.props.pieces[i];
+                assertTrue(piece.shot == null && !piece.loose);
+            }
+            var cue = Prompt.cue(p.h, Prompt.direction(t));
+            if (cue != null && (hints.isEmpty() || hints.getLast() != cue)) hints.add(cue);
+            if (t.braced()) assertNotEquals(Prompt.Cue.PULL, cue);
+            if (t.phase == Tug.Phase.HEAVE || t.phase == Tug.Phase.FLASH) assertNull(cue);
+        };
+        p.enter(true);
+        p.fumble();
+        assertEquals(List.of(Prompt.Cue.HOLD, Prompt.Cue.RELEASE, Prompt.Cue.PULL, Prompt.Cue.TAP), hints);
+        assertEquals(3, p.h.journal.courage);
+        assertEquals(Arrival.Beat.OFF, p.h.arrival.beat);
+    }
+
+    @Test void takingAllThreeHitsAndRepeatedlyTappingTooSoonCannotCostTheCatch() {
         p.press(START);
+        p.waitFor(30);
+        p.press(C);
+        p.waitFor(Arrival.WAKE + Volley.FIRST + Volley.LIFT);
+        House h = p.h;
+        assertEquals(Arrival.Beat.BUILD, h.arrival.beat);
+        int age = h.tug.age;
+        p.press(START);
+        p.waitFor(100);
+        assertEquals(age, h.tug.age);
+        p.press(B);
+        for (int i = 0; h.arrival.beat == Arrival.Beat.BUILD && i < 450; i++) p.hold(DOWN | A, 1);
+        assertEquals(Arrival.Beat.TOSS, h.arrival.beat);
+        assertEquals(3, h.arrival.knocks);
+        assertEquals(3, h.journal.courage);
+        p.waitFor(102);
+        p.press(A);
+        assertNull(Prompt.cue(h, 0));
+        p.press(C);
+        assertEquals(Prompt.Cue.HOLD, Prompt.cue(h, 0));
+        p.catchOne();
+        assertEquals(1, h.journal.step);
         assertTrue(h.lit());
         p.waitFor(230);
         assertEquals(0, h.props.wind.breath);
@@ -69,8 +132,30 @@ class HouseTest {
         }
     }
 
+    @Test void skippingMidThrowAndContinuingTheSameSaveBothStartEquippedWithAClearCarpet() {
+        p.press(START);
+        p.waitFor(30);
+        p.press(A);
+        p.waitFor(Arrival.WAKE + Volley.FIRST + Volley.THROW);
+        assertTrue(p.h.tug.volley.shots[0].flying());
+        p.press(START);
+        p.press(DOWN);
+        p.press(C);
+        assertEquals(Arrival.Beat.FIRST_CATCH, p.h.arrival.beat);
+        assertEquals(0, p.h.tug.volley.count);
+        for (int i = 0; i < p.h.props.count; i++) assertNull(p.h.props.pieces[i].shot);
+        p.hold(A, 40);
+        assertEquals(Tug.Phase.PEEK, p.h.tug.phase);
+        p.h = new House(p.shelf);
+        p.press(START);
+        assertEquals(Arrival.Beat.FIRST_CATCH, p.h.arrival.beat);
+        p.catchOne();
+        assertEquals(1, p.h.journal.step);
+    }
+
     @Test void clockMailAndDustReactToPlayAndFreezeWithTheRoom() {
-        p.enter();
+        p.press(START);
+        p.press(START); // direct to the equipped hall, under the clock
         var props = p.h.props;
         var letter = props.pieces[0];
         int shelf = letter.y;
@@ -98,7 +183,32 @@ class HouseTest {
     }
 
     @Test void aNightFromTheTitleToTheLastStickerWithOneThumbButton() {
+        p.record = ignored -> {
+            score.update(p.h, audio);
+            if (p.h.page == ROOM && p.h.journal.step == 0) {
+                assertNull(Prompt.cue(p.h, Prompt.direction(p.h.tug)));
+                if (p.h.tug.phase != Tug.Phase.POP && p.h.tug.phase != Tug.Phase.SIP)
+                    assertEquals(House.Tip.NONE, p.h.tip());
+            }
+            if (p.h.tug.phase != Tug.Phase.DODGE) return;
+            // The player must see the backswing at 4:3. On touch the
+            // D-pad can be on either side of the marked landing strip.
+            int left = RoomView.camera(p.h, 320, false);
+            int glass = RoomView.camera(p.h, 320, true);
+            Volley v = p.h.tug.volley;
+            for (int i = 0; i < v.count; i++) {
+                Volley.Shot shot = v.shots[i];
+                if (!shot.active() || !shot.locked()) continue;
+                assertTrue(shot.x - left >= 24 && shot.x - left <= 296);
+                assertTrue(shot.target - glass >= 90 && shot.target - glass <= 230);
+            }
+        };
         p.finishNight();
+        // One chase per wing and one song per boss, including multi-stage catches.
+        // Each return to the hall, chase or kitchen enters on a different phrase.
+        assertEquals(List.of(18, 24, 47, 25,
+                             19, 22, 34, 26,
+                             20, 23, 35, 48, 50), audio.starts);
         assertEquals(ROOM, p.h.page);
         assertEquals(3, p.h.journal.courage);
         p.press(START);
@@ -126,6 +236,30 @@ class HouseTest {
         assertEquals(RESULTS, p.h.page);
         p.press(A);
         assertEquals(PHOTO, p.h.page);
+    }
+
+    @Test void searchingSoftensTheSameTuneUntilSonicTakesALongBreak() {
+        listen();
+        p.enter();
+        p.catchOne();
+        p.next();
+        p.hold(A, 104); // Miss the flash, then have another go.
+        p.waitFor(50);
+        assertEquals(2, p.h.journal.courage);
+        assertTrue(audio.tempo < 100);
+        int soft = audio.volume;
+        p.press(START);
+        p.waitFor(60 * 30);
+        p.press(B);
+        p.hold(A, 63);
+        p.waitFor(50);
+        assertEquals(Tug.Phase.PULL, p.h.tug.phase);
+        assertEquals(100, audio.tempo);
+        assertTrue(audio.volume > soft);
+        assertEquals(List.of(18, 24), audio.starts);
+        p.waitFor(60 * 40);
+        assertEquals(List.of(18, 24, 19), audio.starts);
+        assertEquals(100, audio.tempo);
     }
 
     @Test void aMissedHushAndALateHeaveTeachDifferentRetries() {
@@ -293,6 +427,134 @@ class HouseTest {
         p.press(DOWN);
         p.press(A);
         assertFalse(p.h.journal.hose());
+    }
+
+    @Test void tapsAndTheStartShortcutBothTakeTheFirstGuestToTheWorkshopAndBack() {
+        var phone = new MenuLayout(528, true);
+        House h = p.h;
+        h.tap(phone, 183, 136);
+        assertEquals(HOW, h.page);
+        p.press(B);
+        h.tap(phone, 190, 118);
+        p.press(START);
+        p.catchOne();
+        p.press(START);
+        h.tap(phone, 259, 126);
+        assertEquals(LAB, h.page);
+        p.hold(START, 5);
+        p.waitFor(91);
+        assertEquals(MAP, h.page);
+        p.press(A);
+        assertEquals(ROOM, h.page);
+        assertEquals(Room.CLOAK, h.place());
+        assertTrue(h.x - RoomView.camera(h, 528, true) >= 135);
+        assertEquals(91, h.x - RoomView.camera(h, 528, false));
+        p.press(START);
+        h.tap(phone, 260, 126);
+        var small = new MenuLayout(320, true);
+        h.tap(small, 160, 191);
+        assertEquals(BOOK, h.page);
+        h.tap(small, 144, 101);
+        assertEquals(6, h.cursor);
+        h.tap(small, 116, 101);
+        h.tap(small, 238, 90);
+        assertEquals(5, h.cursor);
+        p.press(B);
+        assertEquals(LAB, h.page);
+        h.tap(phone, 171, 157);
+        assertEquals(MAP, h.page);
+        h.tap(phone, 389, 18);
+        h.tap(phone, 192, 62);
+        assertEquals(Room.GALLERY.ordinal(), h.cursor);
+        assertEquals(MAP, h.page);
+        assertEquals(House.CLUNK, h.sound);
+        h.tap(phone, 139, 18);
+        h.tap(phone, 228, 63);
+        assertEquals(ROOM, h.page);
+        assertEquals(Room.CLOAK, h.place());
+        assertEquals(1, h.journal.step);
+    }
+
+    @Test void theCardCanPauseOrSkipWithoutStartingACatchOrReplayingAfterTheLid() {
+        p.shelf.files.put("night.sav", "Mansion/2|banquet|5|0|0|3|1|0");
+        p.h = new House(p.shelf);
+        p.press(A);
+        House h = p.h;
+        assertTrue(h.card > 0);
+        int left = h.card;
+        p.press(START);
+        p.waitFor(80);
+        assertEquals(left, h.card);
+        p.press(B);
+        p.hold(C | RIGHT, 65);
+        assertEquals(0, h.card);
+        assertTrue(h.inReach());
+        assertEquals(Tug.Phase.HIDDEN, h.tug.phase);
+        p.waitFor(20);
+        p.catchOne();
+        assertFalse(h.tug.lid);
+        assertEquals(0, h.card);
+        assertEquals(6, h.journal.step);
+    }
+
+    private void letTheHatFly(int rings) {
+        p.shelf.files.put("night.sav", "Mansion/2|cloak|1|0|0|" + rings + "|0|0");
+        p.h = new House(p.shelf);
+        p.press(A);
+        p.hold(A, 66);
+        for (int i = 0; i < 200 && !p.h.tug.canHeave(); i++) p.hold(LEFT, 1);
+        p.press(LEFT | A);
+        for (int i = 0; i < 100 && p.h.tug.phase != Tug.Phase.DODGE; i++) p.waitFor(1);
+        assertEquals(Tug.Phase.DODGE, p.h.tug.phase);
+    }
+
+    @Test void aMarkedHatLocksOntoTheRugAndAMovingPlayerCanSaveTheLastRing() {
+        letTheHatFly(1);
+        House h = p.h;
+        var shot = h.tug.volley.shots[0];
+        p.waitFor(Volley.LIFT);
+        int mark = h.x;
+        assertEquals(mark, shot.target);
+        assertTrue(shot.locked());
+        assertTrue(java.util.Arrays.stream(h.props.pieces).anyMatch(piece ->
+                piece.kind == RoomProps.Kind.RED_HAT && piece.shot == shot));
+        p.press(START);
+        p.waitFor(120);
+        assertEquals(Volley.LIFT, shot.age);
+        p.press(B);
+        p.hold(RIGHT, 13);
+        assertTrue(h.x > mark + Volley.RADIUS);
+        assertEquals(mark, shot.target);
+        // Reverse into the marked strip after the red hat has committed.
+        for (int i = 0; i < 24 && h.x > mark + 5; i++) p.hold(LEFT, 1);
+        assertTrue(Math.abs(h.x - mark) < Volley.RADIUS);
+        for (int i = 0; i < Volley.FLIGHT + 6 && !h.tug.volley.loose(); i++) p.waitFor(1);
+        assertEquals(House.RING_LOSS, h.sound);
+        assertTrue(h.tug.volley.loose());
+        assertEquals(House.Tip.RING, h.tip());
+        p.waitFor(15);
+        for (int i = 0; i < 92 && h.tug.phase == Tug.Phase.DODGE; i++)
+            p.hold(h.x < h.tug.volley.ringX ? RIGHT : LEFT, 1);
+        assertTrue(h.tug.volley.reclaimed > 0);
+        assertEquals(Tug.Phase.PULL, h.tug.phase);
+        assertEquals(1, h.tug.hits);
+        assertEquals(1, h.journal.courage);
+        assertFalse(h.tug.gold);
+    }
+
+    @Test void missingAThrownRingCostsOneAndTheLastOneTakesYouToTea() {
+        letTheHatFly(3);
+        p.waitFor(180);
+        assertEquals(Tug.Phase.PULL, p.h.tug.phase);
+        assertEquals(2, p.h.journal.courage);
+        assertEquals(2, new House(p.shelf).journal.courage);
+        letTheHatFly(1);
+        p.waitFor(210);
+        assertEquals(House.Line.TEA, p.h.line);
+        p.press(A);
+        assertEquals(LAB, p.h.page);
+        assertEquals(3, p.h.journal.courage);
+        assertEquals(1, p.h.journal.step);
     }
 
     @Test void thePreviewSaveKeepsItsFoilAndContinuesThroughTheGallery() {

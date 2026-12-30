@@ -9,11 +9,17 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -70,6 +76,70 @@ class TestRouteTapeCodec {
     }
 
     @Test
+    void nestedScriptRepeatsPreserveBothPadsAndTheirHash() {
+        String script = "1 S / C ; RePeAt ３ # 両方\r\n"
+                + "repeat 2 { ٢ up+DOWN B / left+right+jump+C+start ; 0 A ; 1 / B }\r\n"
+                + "1 none ; end ; 1 A / -";
+        var mixed = new PadRow(0x43, 0xBC); // U+D+B / L+R+A+C+Start
+        var expected = new InputTape.Builder().add(new PadRow(0x10, 0x80));
+        for (int block = 0; block < 3; block++) {
+            for (int pair = 0; pair < 2; pair++) {
+                expected.add(mixed).add(mixed).add(new PadRow(0, 0x40));
+            }
+            expected.add(PadRow.NEUTRAL);
+        }
+        InputTape tape = expected.add(new PadRow(0x20, 0)).build();
+        InputTape actual = RouteFiles.tapeFromScript(script);
+        assertEquals(tape, actual);
+        assertEquals(tape.hash(), actual.hash());
+        assertEquals(InputScriptCompiler.compile(RouteFiles.scriptText(tape)), InputScriptCompiler.compile(script));
+    }
+
+    @Test
+    void scriptLimitAppliesToTheExpandedTapeAndIgnoresDiscardedBlocks() {
+        String exact = "repeat " + InputTape.MAX_ROWS / 2 + " { 1 R / B ; 1 L / C }";
+        InputTape tape = RouteFiles.tapeFromScript(exact);
+        assertEquals(InputTape.MAX_ROWS, tape.size());
+        assertEquals(new PadRow(0x04, 0x80), tape.row(tape.size() - 1));
+        for (String script : List.of(exact + "; 1 -", "2147483647 A",
+                "repeat 2147483647\nrepeat 2147483647 { 2 B }\nend")) {
+            assertEquals("tape exceeds " + InputTape.MAX_ROWS + " rows",
+                    assertThrows(IllegalArgumentException.class, () -> RouteFiles.tapeFromScript(script)).getMessage());
+        }
+        assertEquals(RouteFiles.tapeFromScript("1 C ; 1 B"), RouteFiles.tapeFromScript(
+                "1 C ; repeat 0 ; 2147483647 A ; end ; repeat 2147483647 { 0 R } ; 1 B"));
+    }
+
+    @Test
+    void zeroRepeatsValidateWithoutAllocatingTheirRows() {
+        String script = "repeat 0 { 2000000 A }; 1 S / C; repeat 0; repeat 999999 { 1 B; 1 C }; end; 1 R";
+        InputTape expected = RouteFiles.tapeFromScript("1 S / C; 1 R");
+        assertEquals(expected, RouteFiles.tapeFromScript(script));
+        if (ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean threads
+                && threads.isThreadAllocatedMemorySupported() && threads.isThreadAllocatedMemoryEnabled()) {
+            long before = threads.getCurrentThreadAllocatedBytes();
+            InputTape tape = RouteFiles.tapeFromScript(script);
+            long allocated = threads.getCurrentThreadAllocatedBytes() - before;
+            assertEquals(expected, tape);
+            assertTrue(allocated < InputTape.MAX_ROWS * Short.BYTES / 2,
+                    "discarded repeats allocated a tape-sized buffer (" + allocated + " bytes)");
+        }
+        String invalid = "repeat 0\nrepeat 2 { 1 R; 1 / xyz }\nend";
+        assertEquals("Line 2: unknown button token 'xyz'",
+                assertThrows(IllegalArgumentException.class, () -> RouteFiles.tapeFromScript(invalid)).getMessage());
+    }
+
+    @Test
+    void scriptSyntaxErrorsTakePrecedenceEvenInDiscardedOrOversizedBlocks() {
+        for (String script : List.of("repeat 0 { 1 R ; 1 ✗ }", "2147483647 L\r\n1 U / wrong",
+                "1 R\nend", "repeat 2\n1 S", "1 R\n-1 S", "1 R\r1 L")) {
+            var error = assertThrows(IllegalArgumentException.class, () -> InputScriptCompiler.compile(script));
+            assertEquals(error.getMessage(),
+                    assertThrows(IllegalArgumentException.class, () -> RouteFiles.tapeFromScript(script)).getMessage());
+        }
+    }
+
+    @Test
     void exportedMovieUsesTheBizHawkKeyHeaderAndSyncSettings(@TempDir Path dir) throws Exception {
         var tape = InputTape.of(List.of(PadRow.of(PlayerSlot.P1, PhysicalButton.A, PhysicalButton.START),
                 PadRow.NEUTRAL, PadRow.of(PlayerSlot.P2, PhysicalButton.B)));
@@ -91,6 +161,44 @@ class TestRouteTapeCodec {
         byte[] first = Files.readAllBytes(movie);
         RouteFiles.exportBk2(route, dir.resolve("again.bk2"));
         assertArrayEquals(first, Files.readAllBytes(dir.resolve("again.bk2")), "byte-deterministic export");
+    }
+
+    @Test
+    void exportMatchesASingleWriteEvenWhenRowsAndTheFooterSpanBlocks(@TempDir Path dir) throws Exception {
+        var rom = new RomIdentity("練習 – Málaga", 0, "12".repeat(20));
+        var tape = new InputTape.Builder();
+        // With 8,542 rows, the first byte of [/Input] ends the third 64 KiB block.
+        for (int i = 0; i < 2847; i++) {
+            tape.add(new PadRow(0xFF, 0)).add(new PadRow(0, 0xFF)).add(PadRow.NEUTRAL);
+        }
+        tape.add(new PadRow(PhysicalButton.START.bit(), PhysicalButton.A.bit()));
+        String log = "[Input]\nLogKey:" + RouteBk2.LOG_KEY + "\n"
+                + "|..|UDLRABCS|........|\n|..|........|UDLRABCS|\n|..|........|........|\n".repeat(2847)
+                + "|..|.......S|....A...|\n[/Input]\n";
+        Path movie = dir.resolve("blocks.bk2");
+        RouteBk2.write(movie, rom, tape.build());
+        // Recompress on this JDK and in this time zone. Equal decoded rows alone can hide ZIP drift.
+        var expected = new ByteArrayOutputStream();
+        try (var zip = new ZipFile(movie.toFile()); var reference = new ZipOutputStream(expected)) {
+            for (String name : List.of("Header.txt", "Comments.txt", "Subtitles.txt", "SyncSettings.json", "Input Log.txt")) {
+                var entry = new ZipEntry(name);
+                entry.setTime(315532800000L);
+                reference.putNextEntry(entry);
+                reference.write(name.equals("Input Log.txt") ? log.getBytes(StandardCharsets.US_ASCII)
+                        : zip.getInputStream(zip.getEntry(name)).readAllBytes());
+                reference.closeEntry();
+            }
+        }
+        assertArrayEquals(expected.toByteArray(), Files.readAllBytes(movie));
+        assertEquals(rom.game(), new Bk2MovieLoader().load(movie).getHeaderMetadata().get("GameName"));
+    }
+
+    @Test
+    void exportStillRequiresTheLoaderToAcceptTheWrittenMovie(@TempDir Path dir) {
+        Path movie = dir.resolve("empty.bk2");
+        IOException error = assertThrows(IOException.class,
+                () -> RouteBk2.write(movie, launch().rom(), InputTape.empty()));
+        assertEquals("BK2 Input Log contains no frame lines", error.getMessage());
     }
 
     @Test
@@ -117,7 +225,7 @@ class TestRouteTapeCodec {
         Path movie = RouteFiles.exportBk2(RouteArtifact.of(launch(), tape, new Provenance("t", "", "", List.of())),
                 dir.resolve("two.bk2"));
         assertEquals(2, RouteFiles.tapeFromMovie(movie, 2).size());
-        assertThrows(java.io.IOException.class, () -> RouteFiles.tapeFromMovie(movie, 3), "no clamping past the end");
+        assertThrows(IOException.class, () -> RouteFiles.tapeFromMovie(movie, 3), "no clamping past the end");
     }
 
     static LaunchContract launch() {

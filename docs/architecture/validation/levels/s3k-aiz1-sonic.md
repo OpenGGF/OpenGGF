@@ -9,6 +9,39 @@ Returning through a checkpoint must suppress the intro. The first enemy
 art requests then leave room for the fire sequence. Check the kept layout
 for already broken walls, rocks and corks before the first object pass.
 
+## Knuckles sky
+
+`TestSonic3kBootstrapResolver.knucklesGetsSkyOnEntryAndAfterStarPostRestart`
+checks the horizon on entry and after a death at the star post. The restart
+also checks a flipped foreground edge. `Adjust_AIZ1Chunks` (sonic3k.asm:104493-104496)
+uses the session's player mode. A borrowed Knuckles main and the Knuckles
+Boss Rush entry qualify. Passing control in Heroes mode leaves the table alone.
+The intro swap only replaces 16×16 definitions and art.
+
+For #1762, the locked-on ROM comparison covered all 97×13 foreground blocks
+and 66×11 background blocks. The 88 changed words affect 40 foreground cells
+(in blocks `$68`, `$7F`, `$B0`) and 64 background cells. All have clear solidity
+bits on both paths. Eight foreground cells now reference shape `$FF` instead
+of zero, but the solidity check rejects them before any height lookup.
+All 80,704 foreground cells kept the same effective heights, widths and angles.
+
+The solo star-post pictures at 320 and 800 show sky down to the trees.
+A 30-frame rewind and replay at 320 reproduced the terrain pixels.
+Loads with bonus and big-ring return state restored the same 128×128 table.
+Sonic and Tails in Act 1 and Knuckles in Act 2 kept their original tables.
+These checks leave full donor and Heroes runs and native pixel comparison open.
+
+## Fire Breath contact
+
+[`TestFireBreathTouch`](../../../../src/test/java/com/openggf/level/objects/TestFireBreathTouch.java)
+flies solo Tails through Fire Breath on the approach after the fire.
+`AIZMiniboss_StartDrop` (sonic3k.asm:137339-137346) creates the body
+child. The parent joins the collision list on the next dispatch,
+`AIZMiniboss_DropMoveWaitTouch` (sonic3k.asm:137349-137352).
+Published races still register a hit during the wait with the same inputs.
+The earlier cutscene, Knuckles' approach and rewind across the drop
+remain outside this check.
+
 ## Miniboss fire curtain
 
 [`TestS3kTitleCardEndsWithItsLevel`](../../../../src/test/java/com/openggf/TestS3kTitleCardEndsWithItsLevel.java)
@@ -98,6 +131,15 @@ tractor. Another used controller input to complete both loops, fit five
 upgrades and land all six airship hits without dying. After the signpost
 and inspection, Act 2 began at level one. Other teams, wider views,
 ordinary checkpoint resets and later transitions remain separate.
+
+## Knuckles leaving the intro in NATIVE widescreen
+
+[`TestS3kAiz1IntroArtRewind.knucklesRunsThroughTheNativeMarginAfterHisSlotIsFreed`](../../../../src/test/java/com/openggf/tools/TestS3kAiz1IntroArtRewind.java)
+starts Sonic and Tails with an 800-pixel picture. It checks control returns
+at the 320-pixel camera boundary, the slot retires on the next dispatch,
+and sprite pixels follow the run into the right margin. The title card is
+hidden for the pixel comparison. Title card overlap and the other widths
+remain visual checks.
 
 ## Rewinding the intro terrain swap
 
@@ -328,7 +370,7 @@ is classified unsupported merely because this matrix has not exercised it.
 | ROUTE breadth | Every width and donor, supported main routes and team shapes | `TestS3kAiz1CompatibilityRoutes#axisRouteCompletes`, explicit `openggf.aiz1.routes=true` | All seven axis routes reach the AIZ2 reload alive; see the green-route continuation below. Full width × donor route cross-product and other teams/main routes remain missing. |
 | OBJECT / REWIND opposing spring chain | Live two-spring approach, RIGHT-only rejection, spring-aware crossing, two whole-state replays | `TestS3kAiz1SpringRecovery`, explicit `openggf.aiz1.recovery=true` | 640/off, 800/off and 320/S1; see spring-chain continuation below. Full routes now complete; the independent negative-control/rewind obligation remains. |
 | OBJECT / EVENT / CAMERA local boundaries | Per-mechanic before/at/after, negative activation, authority, culling and release checks | Existing `TestS3kAiz1SkipHeadless` is a source reference, not new execution evidence | Full obligation audit pending; route completion alone does not discharge local checks. |
-| BOSS | Every relevant phase, damage, child graph, defeat and exit | Pending audit | Route is composition evidence only. |
+| BOSS | Every relevant phase, damage, child graph, defeat and exit | [Fire Breath contact](#fire-breath-contact) | First drop covered. Later phases, defeat and exit remain open. |
 | PRESENT / ORACLE | Native pixels/audio and independent ROM timing comparison | Separate trace/native lanes | Unrun by this delivery; snapshot equality is not rendering certification. |
 
 ## Commands and accounting

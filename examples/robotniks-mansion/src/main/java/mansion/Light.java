@@ -20,7 +20,7 @@ final class Light {
     }
 
     static boolean beam(House h, int x, int y) {
-        if (h.tug.phase != HIDDEN && h.tug.phase != FLASH || h.missTime > 0 || h.lit()) return false;
+        if (h.arrival.bare() || h.tug.phase != HIDDEN && h.tug.phase != FLASH || h.missTime > 0 || h.lit()) return false;
         int d = (x - h.x) * h.face - offset(h) + 1;
         int length = h.journal.hose() ? 165 : 114;
         if (d < 0 || d >= length) return false;

@@ -527,14 +527,18 @@ class TestEngineConfiguredHeadlessStartup {
         var time = CdTimeTravel.of(GameServices.module());
         time.touchTimePost(past);
         var player = GameServices.sprites().getMainPlayable();
+        // Commit the first warp just past the ramp, then cross back below $900
+        // during the 20 ticks before restart. Later trips start clear of it.
+        boolean crossRamp = destination == CdStagePayload.R11B;
+        short speed = (short) (crossRamp ? -0x600 : 0x600);
         // Sustain speed in open air until the warp takes control.
         for (int n = 0; n < 240 && time.warpTimer() < 210; n++) {
-            NativePositionOps.writeXPosResetSubpixel(player, 0x1200);
+            NativePositionOps.writeXPosResetSubpixel(player, crossRamp ? 0x908 : 0x1200);
             NativePositionOps.writeYPosResetSubpixel(player, 0xB0);
             player.setAir(true);
             player.setYSpeed((short) 0);
-            player.setXSpeed((short) 0x600);
-            player.setGSpeed((short) 0x600);
+            player.setXSpeed(speed);
+            player.setGSpeed(speed);
             loop.step();
         }
         assertTrue(time.warpTimer() >= 210);

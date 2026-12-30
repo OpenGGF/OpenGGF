@@ -1,5 +1,13 @@
 # Level test coverage backlog
 
+`TestS1MovingBlockHandoff` checks the Labyrinth Act 1 shortcut raft before,
+during and after the switch press. `TestAirBubbleObjectControl` checks a
+large bubble against a drowning player and a living partner in Labyrinth
+and Aquatic Ruin. The [Fire Breath check](../architecture/validation/levels/s3k-aiz1-sonic.md#fire-breath-contact)
+flies Tails through the waiting miniboss. Each check also exercises the
+published race behaviour. The raft artwork, other player routes and rewind
+across these interactions remain open.
+
 `TestSonic1Gargoyle` checks both directions of fireball travel and the
 sprite flip before and after rewind reconstruction. It covers the object
 shared by Labyrinth and Scrap Brain Act 3. Full routes, donor characters
@@ -15,6 +23,13 @@ follows a hosted player picture from Sonic to the board and back.
 
 The [Doomsday flight check](../architecture/validation/levels/s3k-ddz.md#hosted-player-in-flight)
 covers changing player pictures, powered colours and scripted spins.
+
+[`TestS3kSpecialEventsDeath`](../../src/test/java/com/openggf/tools/TestS3kSpecialEventsDeath.java)
+checks campaign deaths during the [Angel Island ship loop](../architecture/validation/levels/s3k-aiz2.md),
+the [Mushroom Hill miniboss wrap](../architecture/validation/levels/s3k-mhz-act1.md),
+the [Act 2 chase](../architecture/validation/levels/s3k-mhz-act2.md) and the
+[Lava Reef boss scroll](../architecture/validation/levels/s3k-lrz-boss.md).
+These positioned deaths leave full routes and naturally timed hits to separate checks.
 
 The [Angel Island fire check](../architecture/validation/levels/s3k-aiz1-sonic.md#death-during-the-fire)
 covers stock deaths before and after the curtain starts accelerating.
@@ -69,6 +84,8 @@ and [Hydrocity bars](../architecture/validation/levels/s3k-hcz1-sonic.md#broken-
 share a check that broken objects stay out of both margins until a new
 instance loads, including after rewind.
 
+[Knuckles’ Act 1 sky](../architecture/validation/levels/s3k-aiz1-sonic.md#knuckles-sky)
+covers the star-post restart and collision on both paths across the act.
 At [Knuckles’ solo start](../architecture/validation/levels/s3k-aiz1-sonic.md#hud-during-the-first-camera-move-with-knuckles),
 the first camera move checks both HUD anchors in interpolated and exact
 16:9 pictures. It leaves later camera locks and rewind open.

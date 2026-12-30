@@ -71,7 +71,7 @@ void main()
     // PER-SCANLINE HORIZONTAL SCROLL
     // ========================================
     // Sample the H-scroll value for this scanline
-    float scanline = clamp(gameY, 0.0, SCREEN_GAME_HEIGHT - 1.0);
+    float scanline = clamp(floor(gameY), 0.0, SCREEN_GAME_HEIGHT - 1.0);
     float scanlineTexCoord = (scanline + 0.5) / SCREEN_GAME_HEIGHT;
 
     // H-scroll texture contains signed 16-bit values encoded as normalized floats
@@ -80,7 +80,8 @@ void main()
 
     // Apply horizontal scroll to get the source X position in the background
     // Negative scroll = background moves right (content scrolls left into view)
-    float bgX = localX - hScrollValue;
+    // The console scrolls whole pixels, so every fragment of a game pixel shows one texel.
+    float bgX = floor(localX) - floor(hScrollValue + 0.5);
 
     // Wrap horizontally within the background texture.
     bgX = mod(bgX, BGTextureWidth);
@@ -90,7 +91,7 @@ void main()
     // VERTICAL SCROLL
     // ========================================
     // Apply vertical scroll offset for rise/drop parallax
-    float bgY = gameY + VScrollBG;
+    float bgY = floor(gameY) + floor(VScrollBG + 0.5);
 
     // Wrap vertically within the background texture
     bgY = mod(bgY, BGTextureHeight);
@@ -99,16 +100,12 @@ void main()
     // ========================================
     // TEXTURE SAMPLING
     // ========================================
-    // Sample at texel centers to avoid edge-wrap artifacts (GL_REPEAT + exact 0/1 coords).
+    // bgX/bgY are whole texels; sample their centers.
     // Note: The FBO is rendered with OpenGL's Y-up convention, so row 0 of the
     // background (top in Genesis coords) ends up at high FBO Y (high V).
     // We need to flip V so that bgY=0 (top) samples from high V.
-    float sampleX = bgX + 0.5;
-    if (sampleX >= BGTextureWidth) sampleX -= BGTextureWidth;
-    float sampleY = bgY + 0.5;
-    if (sampleY >= BGTextureHeight) sampleY -= BGTextureHeight;
-    float texU = sampleX / BGTextureWidth;
-    float texV = 1.0 - (sampleY / BGTextureHeight);
+    float texU = (bgX + 0.5) / BGTextureWidth;
+    float texV = 1.0 - ((bgY + 0.5) / BGTextureHeight);
 
     // Sample the background texture
     vec4 color = texture(BackgroundTexture, vec2(texU, texV));

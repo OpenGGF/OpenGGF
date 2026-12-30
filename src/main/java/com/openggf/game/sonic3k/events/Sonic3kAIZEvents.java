@@ -4,6 +4,7 @@ import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomChannel;
@@ -12,6 +13,8 @@ import com.openggf.game.CheckpointState;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.RespawnState;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.mutation.LayoutMutationContext;
+import com.openggf.game.mutation.LevelMutationSurface;
 import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import com.openggf.game.sonic3k.runtime.S3kScreenShake;
@@ -39,9 +42,12 @@ import com.openggf.game.sonic3k.objects.AizShipBombInstance;
 import com.openggf.game.sonic3k.objects.AizBossSmallInstance;
 import com.openggf.game.sonic3k.objects.AizEndBossInstance;
 import com.openggf.game.sonic3k.objects.AizHollowTreeObjectInstance;
+import com.openggf.game.sonic3k.objects.AizIntroArtLoader;
 import com.openggf.game.sonic3k.objects.AizIntroTerrainSwap;
 import com.openggf.game.sonic3k.objects.AizMinibossInstance;
 import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
+import com.openggf.game.sonic3k.objects.CutsceneKnucklesAiz1Instance;
+import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.LevelConstants;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
@@ -93,7 +99,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     private static final int PAL_AIZ_INDEX = 0x2A;
 
     /**
-     * word_4FAE4/word_4FAEA (sonic3k.asm:104608-104611): Knuckles' four colours for
+     * word_4FAE4/word_4FAEA (sonic3k.asm:104567-104570): Knuckles' four colours for
      * Normal_palette_line_4+$10, written by Adjust_AIZ1Chunks2 at AIZ1_ScreenInit and by
      * AIZ1_Resize's $1308 palette reload when Player_mode is 3.
      */
@@ -244,6 +250,12 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     @RewindTransient(reason = "read-only timing source; production resolves the rewind-captured ObjectManager VBlank counter")
     private final IntSupplier vblankCounterSource;
     private boolean introSpawned;
+    // Picture only. The AIZ rewind sidecar restores these with the intro handoff.
+    private int runOffX;
+    private int runOffY;
+    private int runOffPhase;
+    @RewindTransient(reason = "uploaded walk poses for the picture; drawing checks them against the live atlas")
+    private AizIntroArtLoader.WalkArt runOffArt;
     /** One-shot guard: once AIZ intro minX is locked at $1308, stop rewriting minX each frame. */
     private boolean introMinXLocked;
     /** True once the AIZ intro has successfully released dormant CPU Tails. */
@@ -287,7 +299,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     // --- Battleship bombing sequence state ---
     /** True while the battleship auto-scroll loop is active. */
     private boolean battleshipAutoScrollActive;
-    /** True once AIZ2_DoShipLoop has run in this frame's pre-physics phase. */
+    /** True once pre-physics has dispatched or held AIZ2_DoShipLoop this frame. */
     private boolean battleshipAutoScrollRanPrePhysics;
     /** True when this event temporarily froze camera following for Scroll_lock. */
     private boolean battleshipCameraFrozenForScrollLock;
@@ -607,6 +619,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     public void init(int act, Sonic3kAIZEvents previous) {
         super.init(act);
         introSpawned = false;
+        runOffX = runOffY = runOffPhase = 0;
         introMinXLocked = false;
         introSidekickMarkerReleased = false;
         introNormalRefreshPending = false;
@@ -707,11 +720,18 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             if (!paletteSwapped) {
                 loadPaletteFromPalPointers(PAL_AIZ_INDEX);
             }
-            // AIZ1_ScreenInit -> Adjust_AIZ1Chunks (sonic3k.asm:104495-104496): for
-            // Player_mode 3, Adjust_AIZ1Chunks2 writes word_4FAE4 to
-            // Target_palette_line_4+$10 (104498-104502), which the level fade reaches.
-            // The chunk edits in the same routine are a separate owner.
-            applyKnucklesAiz1Line4TargetPatch();
+            // AIZ1_ScreenInit (sonic3k.asm:104342-104345) runs on every load, before
+            // drawing the planes. Adjust_AIZ1Chunks (sonic3k.asm:104493-104507)
+            // checks Player_mode, so changing the controlled leader has no effect.
+            if (playerCharacter() == PlayerCharacter.KNUCKLES) {
+                applyKnucklesAiz1Line4TargetPatch();
+                if (hasRuntime() && levelManager().getCurrentLevel() instanceof Sonic3kLevel level
+                        && level.hasStockRomZoneIdentity()) {
+                    var context = new LayoutMutationContext(LevelMutationSurface.forLevel(level),
+                            levelManager()::applyMutationEffects);
+                    zoneLayoutMutationPipeline().applyImmediately(ctx -> Aiz1Sky.apply(level, ctx.surface()), context);
+                }
+            }
             mainLevelPhaseActive = true;
         }
     }
@@ -779,15 +799,22 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
      * {@code MoveSprite2} applies velocity
      * (docs/skdisasm/sonic3k.asm:104128-104137, 105246-105299).
      */
-    public void updatePrePhysics(int act) {
+    public void updatePrePhysics(int act, boolean dead) {
         if (act == 0) {
-            releaseAizIntroSidekickMarkerPrePhysics();
+            if (!dead) releaseAizIntroSidekickMarkerPrePhysics();
             return;
         }
         if (act != 1 || !battleshipAutoScrollActive) {
             battleshipAutoScrollRanPrePhysics = false;
             return;
         }
+        // Consume the dispatch even when held. Otherwise the post-camera
+        // fallback would advance the loop after the player slots ran.
+        if (stockDeathHoldsSpecialEvents()) {
+            battleshipAutoScrollRanPrePhysics = true;
+            return;
+        }
+        if (dead && hostedRun()) return; // Hosted deaths retain the post-camera fallback.
         updateBattleshipAutoScroll(true);
         Camera cam = camera();
         if (!battleshipCameraFrozenForScrollLock) {
@@ -826,7 +853,31 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         aiz2ResizeRoutine = routine;
     }
 
+    public void startKnucklesRunOff(AizIntroArtLoader.WalkArt art, int x, int y, int phase) {
+        runOffArt = art;
+        runOffX = x;
+        runOffY = y;
+        runOffPhase = phase;
+    }
+
+    public void drawKnucklesRunOff(GraphicsManager graphics) {
+        if (runOffX != 0 && runOffArt != null && CameraPresentationAccess.hasMargin(camera())) {
+            runOffArt.draw(graphics, runOffX, runOffY, runOffPhase);
+        }
+    }
+
     private void updateAct1(int frameCounter) {
+        // This pass follows the object pass, including loc_61F22's deletion turn.
+        // Continue MoveSprite2 only in the picture, without giving the actor another slot.
+        if (runOffX != 0) {
+            runOffX += CutsceneKnucklesAiz1Instance.PACE_VELOCITY >> 8;
+            runOffPhase++;
+            int right = CameraPresentationAccess.leftWithShake(camera()) + CameraPresentationAccess.width(camera());
+            if (!CameraPresentationAccess.hasMargin(camera())
+                    || runOffX - CutsceneKnucklesAiz1Instance.RENDER_FLAG_WIDTH >= right) {
+                runOffX = runOffY = runOffPhase = 0;
+            }
+        }
         // Spawn intro object (one-shot)
         if (shouldSpawnIntro(0)
                 && (!introSpawned
@@ -956,7 +1007,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     /** Adjust_AIZ1Chunks2: word_4FAE4 to Target_palette_line_4+$10, which the level fade reaches. */
     private void applyKnucklesAiz1Line4TargetPatch() {
         var registry = paletteRegistryOrNull();
-        if (playerCharacter() != PlayerCharacter.KNUCKLES || registry == null) {
+        if (registry == null) {
             return;
         }
         try {
@@ -2277,7 +2328,11 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         // Battleship auto-scroll loop: ended only by the battleship (pre-bombing) or the
         // small boss craft (post-bombing). If that driver is gone, the loop can never end,
         // so release it the same way onBossSmallComplete() does (unlock camera bounds).
-        if (battleshipAutoScrollActive) {
+        // AIZ2SE_ShipRefresh (sonic3k.asm:104957-104980) has a pending
+        // spawn for one pass. A widescreen presentation restore or a rewind
+        // here must leave the lock in place until the ship gets its slot.
+        boolean awaitingShip = battleshipSpawnRefreshPasses > 0 && !hostedRun();
+        if (battleshipAutoScrollActive && !awaitingShip) {
             // The ship's SST becomes the small craft before AIZ2SE_EndRefresh moves
             // the wrap to $46C0, so either occupant is a live loop driver.
             boolean driverLive = anyLiveObject(o -> o instanceof AizBossSmallInstance b && !b.isDestroyed())

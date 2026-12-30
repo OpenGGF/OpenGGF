@@ -35,6 +35,78 @@ class TestPresentationPatternBatching {
 
     @AfterEach void cleanup() { graphics.setHeadlessMode(true); graphics.cleanup(); }
 
+    @Test void waterGroupsOnlyAdjacentPlainTilesWithinOneSurface() throws Exception {
+        var atlas = (PatternAtlas) field("patternAtlas").get(graphics);
+        atlas.cachePatternHeadless(new Pattern(), 0);
+        assertNotEquals(atlas.getEntry(patternId).atlasIndex(), atlas.getEntry(0).atlasIndex());
+        Runnable pair = () -> { tile(patternId, 0); tile(patternId, 0x1800); };
+        pair.run();
+        GraphicsSceneInternalAccess.drawWaterSurface(graphics, pair);
+        GraphicsSceneInternalAccess.drawWaterSurface(graphics, pair);
+        assertEquals(4, graphics.commands.size(), "ordinary tiles and separate surfaces stay separate");
+        graphics.discardQueuedCommands();
+
+        assertSurfaceCommands(3, () -> { pair.run(); tile(0, 0); pair.run(); });
+        assertSurfaceCommands(3, () -> { pair.run(); tile(patternId, 0x2000); pair.run(); });
+        assertSurfaceCommands(3, () -> { pair.run(); tile(patternId, 0x8000); pair.run(); });
+        assertSurfaceCommands(3, () -> { pair.run(); graphics.registerCommand((x, y, w, h) -> { }); pair.run(); });
+        assertSurfaceCommands(2, () -> { pair.run(); graphics.setCurrentSpriteTileOcclusionPaletteMask(3); pair.run(); });
+        assertSurfaceCommands(2, () -> { pair.run(); graphics.setUseUnderwaterPaletteForBackground(true); pair.run(); });
+        Runnable scaled = () -> {
+            for (int i = 0; i < 2; i++) graphics.renderPatternWithIdScaled(patternId, new PatternDesc(0), i * 8, 0, 8, 8);
+        };
+        GraphicsSceneInternalAccess.drawWaterSurface(graphics, () -> { scaled.run(); pair.run(); });
+        assertEquals(2, graphics.commands.size(), "tiles already in a scaled batch must not join a water run");
+        assertEquals(2, ((PatternRenderCommand) graphics.commands.getFirst()).presentationPatternCount());
+        graphics.discardQueuedCommands();
+        graphics.beginGhostRenderEffect(.5f, true);
+        assertSurfaceCommands(2, pair);
+        graphics.endGhostRenderEffect();
+        var replay = new SpritePresentation.Subject("deferred", SpritePresentation.Part.BODY,
+                false, 100, null, null, (host, palette) -> palette);
+        assertSurfaceCommands(2, () -> SpritePresentation.withSubject(graphics, replay, pair));
+        graphics.setBatchingEnabled(false);
+        assertSurfaceCommands(2, pair);
+    }
+
+    @Test void waterSurfaceDiscardAndFailedCaptureReturnEveryLease() {
+        PatternRenderCommand.cleanupHeadless();
+        GraphicsSceneInternalAccess.drawWaterSurface(graphics, () -> {
+            for (int i = 0; i < 513; i++) tile(patternId, 0);
+        });
+        assertEquals(2, graphics.commands.size(), "bounded by 512 tiles of native scratch");
+        graphics.discardQueuedCommands();
+        assertEquals(512, PatternRenderCommand.pooledCommandCount());
+
+        Runnable pair = () -> { tile(patternId, 0); tile(patternId, 0); };
+        GraphicsSceneInternalAccess.drawWaterSurface(graphics, pair);
+        var outer = graphics.commands.getFirst();
+        var failure = new IllegalStateException("cancel captured frame");
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> graphics.executeCapturedCommands(() -> {
+            GraphicsSceneInternalAccess.drawWaterSurface(graphics, pair);
+            assertEquals(1, graphics.activeCommandQueue().size());
+            assertNotSame(outer, graphics.activeCommandQueue().getFirst());
+            throw failure;
+        }, 0, 0, 320, 224)));
+        assertEquals(List.of(outer), graphics.commands);
+        assertEquals(510, PatternRenderCommand.pooledCommandCount());
+        graphics.discardQueuedCommands();
+        outer.discard();
+        assertEquals(512, PatternRenderCommand.pooledCommandCount());
+        pair.run();
+        assertEquals(2, graphics.commands.size(), "a later ordinary draw must not inherit a link");
+    }
+
+    private void tile(int id, int attributes) {
+        graphics.renderPatternWithId(id, new PatternDesc(attributes), 0, 0);
+    }
+
+    private void assertSurfaceCommands(int expected, Runnable draw) {
+        GraphicsSceneInternalAccess.drawWaterSurface(graphics, draw);
+        assertEquals(expected, graphics.commands.size());
+        graphics.discardQueuedCommands();
+    }
+
     @Test void deferredPaletteResolversAndAtlasPagesRemainIndependentCommands() throws Exception {
         var replay = (SpritePresentation.PaletteReplay) (host, palette) -> palette;
         var subject = new SpritePresentation.Subject("scoped", SpritePresentation.Part.BODY, false, 100, null, null, replay);

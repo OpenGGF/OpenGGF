@@ -788,9 +788,7 @@ public final class MasterClient implements AutoCloseable {
                 long deadline = System.nanoTime()
                         + TimeUnit.MILLISECONDS.toNanos(RaceClient.JOIN_TIMEOUT_MILLIS);
                 while (!joined.isDone() && System.nanoTime() < deadline) {
-                    List<RaceClient.InboundEvent> events = raw.drainInbound();
-                    for (int index = 0; index < events.size(); index++) {
-                        RaceClient.InboundEvent event = events.get(index);
+                    for (RaceClient.InboundEvent event : raw.drainInbound()) {
                         switch (event) {
                             case RaceClient.Control control -> {
                                 switch (control.message()) {
@@ -810,7 +808,6 @@ public final class MasterClient implements AutoCloseable {
                                         gate.requireAdmission(accepted);
                                         if (raw instanceof RelayRaceConnection relay) {
                                             relay.acceptJoin(accepted);
-                                            relay.restore(events.subList(index + 1, events.size()));
                                         }
                                         joined.complete(raw);
                                     }
@@ -1383,14 +1380,19 @@ public final class MasterClient implements AutoCloseable {
             joined = accepted;
         }
 
-        void restore(List<RaceClient.InboundEvent> events) {
-            for (RaceClient.InboundEvent event : events) {
-                enqueue(event);
-            }
-        }
-
         @Override public List<RaceClient.InboundEvent> drainInbound() {
-            return inbound.drain();
+            if (joined != null) return inbound.drain();
+            // Leave room events in wire order for the game thread. Re-enqueuing a drained
+            // roster after admission lets a concurrent ReadyReset overtake it.
+            synchronized (inbound) {
+                List<RaceClient.InboundEvent> handshake = new ArrayList<>();
+                RaceClient.InboundEvent event;
+                while ((event = inbound.poll()) != null) {
+                    handshake.add(event);
+                    if (event instanceof RaceClient.Control(ControlMessage.JoinAccepted ignored)) break;
+                }
+                return handshake;
+            }
         }
 
         @Override public void sendControl(ControlMessage message) {

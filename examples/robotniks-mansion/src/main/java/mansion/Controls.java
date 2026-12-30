@@ -31,17 +31,13 @@ final class Controls {
         // API 0.8 presents the Android overlay as a virtual pad. Its artwork
         // names the Genesis buttons, independent of the generic pad family.
         var pads = physical.gamepads();
-        if (pads.size() == 1 && "Touch controls".equals(pads.get(0).name()) && !pad && ctx.ticks() <= 1)
-            touch = true;
+        // It remains present when a hardware key is pressed alongside a
+        // thumb. Only a physical pad taking over removes the overlay.
+        touch = pads.size() == 1 && "Touch controls".equals(pads.get(0).name());
         for (int i = 0; i < events.size(); i++) {
             var event = events.get(i);
             if (!event.pressed()) continue;
             pad = event.kind() == PhysicalInputEvent.Kind.BUTTON;
-            touch = false;
-            if (pad) {
-                var device = physical.gamepad(event.deviceId());
-                touch = device != null && "Touch controls".equals(device.name());
-            }
         }
         boolean changed = !live || previous != pad || wasTouch != touch || menu && !events.isEmpty();
         if (changed) {

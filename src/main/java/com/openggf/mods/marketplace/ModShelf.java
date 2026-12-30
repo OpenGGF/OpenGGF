@@ -184,9 +184,16 @@ public interface ModShelf {
         public Feed feed(Source source) { return feeds.getOrDefault(source, new Feed(true, false)); }
     }
 
-    /** @param expired whether its list has run out, so that nothing new can come from it */
-    record Feed(boolean offline, boolean expired) {
-        public boolean usable() { return !offline && !expired; }
+    /** A local read alone says nothing about connectivity. Keep the last check separate from cache expiry. */
+    enum Check { UNCHECKED, ONLINE, CONNECTION, TIMEOUT, TLS, REFUSED, EXPIRED, STORAGE, BUSY }
+
+    record Feed(Check check, boolean expired) {
+        public Feed(boolean offline, boolean expired) {
+            this(offline ? Check.UNCHECKED : Check.ONLINE, expired);
+        }
+
+        public boolean offline() { return check != Check.ONLINE; }
+        public boolean usable() { return !offline() && !expired; }
     }
 
     /**
@@ -269,7 +276,7 @@ public interface ModShelf {
         NOT_SUPPORTED,
         /** {@link ShelfException#needs()} is the required mod which is neither installed nor on offer. */
         NEEDS_MOD,
-        STORAGE
+        STORAGE, UNKNOWN
     }
 
     /** The message is for the log. The screen supplies translated text for the {@link Failure}. */

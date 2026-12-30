@@ -25,6 +25,7 @@ final class Draught {
             case SHUSH -> 8;
             case STEAM -> 35;
             case CHORUS -> 44;
+            case DODGE -> t.volley.launch ? 46 : t.volley.hurt > 0 ? 9 : 17;
             case CROSS, SLIP -> 38;
             case HEAVE, SIP -> 48;
             default -> 0;
@@ -36,11 +37,11 @@ final class Draught {
             return;
         }
         beat++;
-        if (t.phase == PEEK) eye = t.x;
+        if (t.phase == PEEK || t.phase == DODGE && t.lesson) eye = t.x;
         else if (t.phase != POP) eye = t.nozzle();
         if (t.phase == FLASH && t.age == 1 || t.phase == HEAVE && t.age == 5 || t.phase == POP && t.age == 1)
             blast = 20;
-        else if (t.phase == PULL && t.tow.kickStarted()) blast = 14;
+        else if (t.phase == PULL && t.tow.kickStarted() || t.phase == DODGE && t.volley.launch) blast = 14;
         else blast = Math.max(0, blast - 1);
         speed = Math.clamp(eye - previousX, -5, 5);
         previousX = eye;
