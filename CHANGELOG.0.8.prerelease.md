@@ -160,6 +160,52 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Discover** checks the Marketplace each time you open it. If a check
+  fails, you can see what went wrong and choose **Refresh** to try again.
+  Thanks to Amar Aliji for reporting this on Windows!
+- **Flappy Tails 1.0.2** now shows the whole Egg Robo in Sky Sanctuary
+  instead of just a flashing gun. Thanks to Amar Aliji for spotting it!
+
+- **Putt Putt Paradise 0.1.2** draws its menu and score display in batches.
+  The engine groups the title tiles and spends less time drawing the course
+  while you line up a shot and watch it roll. The hills and water on the
+  title screen now move one pixel at a time. On Android the menu now
+  says “Tap to select”. Thanks to Q's Stuff for reporting the slowdown!
+
+- In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), Sonic and
+  Tails arrive together. Dodge the flying furniture while Tails builds a
+  gadget from whatever he can find. The first guest gives you time to
+  experiment, with hints if you get stuck. Shade the lamp, wait for a
+  pair of eyes and pull the other way. The guests tug you across
+  the rug and send the china flying. When a teapot turns red, watch for
+  the cross on the rug and run. If you get hit, you can still catch your
+  bouncing ring. Each boss gets a turn in the spotlight on a golden
+  pocket watch. Follow the buttons above Sonic, take brass nuts back
+  to Tails for three upgrades and look for a hidden sticker in each of
+  ten rooms. You can tap the menus, doors on the map and guests in
+  the sticker book. The original score uses instruments
+  from your Sonic 3 & Knuckles game. The chase music follows you through
+  doors and slows as you search. Each boss takes a different turn at the
+  same brass call, with the hall clock ticking away underneath.
+
+- **Example mod captures** now use the loaded ROM for SMPS tracks that borrow
+  instruments from the game. If a track fails to prepare, the capture stops
+  before it can record the stock music by mistake.
+
+- In **Tractor Factor**, holding nitro against a wall in mid-air no longer sends
+  you through the floor or ceiling. Thanks to MILES for reporting it!
+
+- In **Boss Rush**, Super and Hyper colours keep cycling through pit stops between
+  bosses in the same act. Super Sonic keeps his raised quills in Sonic 2. If you
+  transform during the stop, your colours and poses change there too. Thanks to MILES!
+
+- In **Boss Rush**, you can keep jumping on the way out of Hydrocity and still reach
+  the next boss. A Bubble Shield could make the same stretch last forever in Marble
+  Garden too. Thanks to MILES for reporting the endless floor in Hydrocity!
+- **Mod Manager** reuses the layout of long reports while you read or scroll through Notices.
+  The page still updates as new findings come in.
+- **Mod Manager** opens faster when it needs to put a large collection of mods in dependency order.
+
 ## Setup
 
 ## Android
