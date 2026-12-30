@@ -1,8 +1,7 @@
-package com.openggf.tools;
+package com.openggf.desktop;
 
-import com.openggf.desktop.LwjglGlDriver;
 import com.openggf.platform.gl.GL;
-import com.openggf.platform.gl.GlDriver;
+import com.openggf.platform.gl.GlFrameProfile;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
@@ -19,25 +18,34 @@ import static com.openggf.platform.gl.GL.*;
  * buffer write. Keep it separate from client traffic. Storage specifications
  * with no data are not uploads. These are API costs, not PCIe or GPU timings.
  */
-final class BenchmarkGlDriver extends LwjglGlDriver implements AutoCloseable {
-    private final GlDriver previous;
-    long finishNs, uploadNs, longestUploadNs;
-    long textureBytes, bufferBytes, unpackBytes;
-    int uploads, draws;
+final class BenchmarkGlDriver extends LwjglGlDriver implements GlFrameProfile {
+    private final LwjglGlDriver previous;
+    private long finishNs, uploadNs, longestUploadNs;
+    private long textureBytes, bufferBytes, unpackBytes;
+    private int uploads, draws;
 
-    BenchmarkGlDriver() {
-        previous = GL.driver();
-        if (previous.getClass() != LwjglGlDriver.class) {
-            throw new IllegalStateException("Frame details require the desktop LWJGL driver");
+    BenchmarkGlDriver(LwjglGlDriver previous) {
+        if (GL.driver() != previous || previous instanceof GlFrameProfile) {
+            throw new IllegalStateException("Frame measurements need the active, unprofiled context");
         }
+        this.previous = previous;
         GL.install(this);
     }
 
     @Override public void close() {
-        GL.install(previous);
+        if (GL.driver() == this) GL.install(previous);
     }
 
-    void reset() {
+    @Override public long finishNs() { return finishNs; }
+    @Override public long uploadNs() { return uploadNs; }
+    @Override public long longestUploadNs() { return longestUploadNs; }
+    @Override public long textureBytes() { return textureBytes; }
+    @Override public long bufferBytes() { return bufferBytes; }
+    @Override public long unpackBytes() { return unpackBytes; }
+    @Override public int uploads() { return uploads; }
+    @Override public int draws() { return draws; }
+
+    @Override public void reset() {
         finishNs = uploadNs = longestUploadNs = textureBytes = bufferBytes = unpackBytes = 0;
         uploads = draws = 0;
     }

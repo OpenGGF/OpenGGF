@@ -1,6 +1,9 @@
-package com.openggf.tools;
+package com.openggf.desktop;
 
 import com.openggf.platform.gl.GL;
+import com.openggf.platform.gl.GlFrameProfile;
+import com.openggf.tools.PresentationOffscreenTestContext;
+import com.openggf.tools.RgbaTextureTestReadback;
 import com.openggf.platform.memory.BufferUtils;
 import org.junit.jupiter.api.Test;
 
@@ -16,11 +19,13 @@ class TestBenchmarkGlDriver {
         try (var context = PresentationOffscreenTestContext.openConfigured(32, 32, ENGINE_CORE)) {
             var original = GL.driver();
             if (GL.isEmbedded()) {
-                assertThrows(IllegalStateException.class, BenchmarkGlDriver::new);
+                assertThrows(IllegalStateException.class, GlFrameProfile::open);
                 assertSame(original, GL.driver());
                 return;
             }
-            try (var meter = new BenchmarkGlDriver()) {
+            try (var meter = GlFrameProfile.open()) {
+                assertThrows(IllegalStateException.class, GlFrameProfile::open);
+                assertSame(meter, GL.driver());
                 int texture = glGenTextures();
                 int pbo = glGenBuffers();
                 try {
@@ -28,7 +33,7 @@ class TestBenchmarkGlDriver {
                     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 2, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
                     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, pbo);
                     glBufferData(GL_PIXEL_UNPACK_BUFFER, 32L, GL_STREAM_DRAW);
-                    assertEquals(0, meter.uploads);
+                    assertEquals(0, meter.uploads());
 
                     byte[] pixels = {1, 2, 3, 4, 5, 6, 7, 8};
                     ByteBuffer data = BufferUtils.createByteBuffer(16);
@@ -41,14 +46,14 @@ class TestBenchmarkGlDriver {
                     glFinish();
                     assertArrayEquals(pixels, RgbaTextureTestReadback.read(texture, 2, 1));
                     assertEquals(GL_NO_ERROR, glGetError());
-                    assertEquals(4, meter.bufferBytes);
-                    assertEquals(4, meter.textureBytes);
-                    assertEquals(4, meter.unpackBytes);
-                    assertEquals(3, meter.uploads);
-                    assertTrue(meter.uploadNs >= meter.longestUploadNs);
+                    assertEquals(4, meter.bufferBytes());
+                    assertEquals(4, meter.textureBytes());
+                    assertEquals(4, meter.unpackBytes());
+                    assertEquals(3, meter.uploads());
+                    assertTrue(meter.uploadNs() >= meter.longestUploadNs());
                     meter.reset();
-                    assertEquals(0, meter.textureBytes + meter.bufferBytes + meter.unpackBytes);
-                    assertEquals(0, meter.finishNs + meter.uploadNs + meter.longestUploadNs + meter.uploads);
+                    assertEquals(0, meter.textureBytes() + meter.bufferBytes() + meter.unpackBytes());
+                    assertEquals(0, meter.finishNs() + meter.uploadNs() + meter.longestUploadNs() + meter.uploads());
                 } finally {
                     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
                     glDeleteBuffers(pbo);

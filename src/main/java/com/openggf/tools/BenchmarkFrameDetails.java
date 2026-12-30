@@ -3,6 +3,7 @@ package com.openggf.tools;
 import com.openggf.GameLoop;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
+import com.openggf.platform.gl.GlFrameProfile;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -25,7 +26,7 @@ final class BenchmarkFrameDetails implements AutoCloseable {
             + "mode,level_tick,main_x,main_y,x_speed,y_speed,ground_speed,rng,rings,score,has_player";
 
     private final ThreadMXBean threads = ManagementFactory.getThreadMXBean();
-    private final BenchmarkGlDriver gl;
+    private final GlFrameProfile gl;
     private final Sample[] frames;
     private long first, start, cpu, stepCpu, stepped, rendered;
 
@@ -57,7 +58,7 @@ final class BenchmarkFrameDetails implements AutoCloseable {
         }
         frames = new Sample[capacity];
         for (int i = 0; i < capacity; i++) frames[i] = new Sample();
-        gl = new BenchmarkGlDriver();
+        gl = GlFrameProfile.open();
     }
 
     void begin(long now) {
@@ -85,14 +86,14 @@ final class BenchmarkFrameDetails implements AutoCloseable {
         s.step = stepped - start;
         s.stepCpu = stepCpu;
         s.paint = rendered - stepped;
-        s.finish = gl.finishNs;
-        s.upload = gl.uploadNs;
-        s.max = gl.longestUploadNs;
-        s.calls = gl.uploads;
-        s.textures = gl.textureBytes;
-        s.buffers = gl.bufferBytes;
-        s.unpack = gl.unpackBytes;
-        s.draws = gl.draws;
+        s.finish = gl.finishNs();
+        s.upload = gl.uploadNs();
+        s.max = gl.longestUploadNs();
+        s.calls = gl.uploads();
+        s.textures = gl.textureBytes();
+        s.buffers = gl.bufferBytes();
+        s.unpack = gl.unpackBytes();
+        s.draws = gl.draws();
         s.mode = loop.getCurrentGameMode();
         var level = GameServices.levelOrNull();
         s.tick = level == null ? -1 : level.getFrameCounter();
