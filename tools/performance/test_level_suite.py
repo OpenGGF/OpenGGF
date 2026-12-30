@@ -99,6 +99,26 @@ class Levels(unittest.TestCase):
         with self.assertRaises(ValueError):
             suite.cases("routes", "no-such-case", 10)
 
+    def test_special_stage_sets_and_real_entry_are_distinct(self):
+        cases = suite.cases("openings", ".", 900)
+        special = {c["id"]: c for c in cases if "SPECIAL_STAGE" in c["extra"]}
+        self.assertEqual(44, len(special))
+        for game, last in {"s1": 6, "s2": 7, "kis2": 7, "s3k": 8, "scd": 7}.items():
+            self.assertEqual(["--enter", "SPECIAL_STAGE"], special[f"{game}-special-open"]["extra"])
+            for n in range(2, last + 1):
+                selected = special[f"{game}-special{n}-open"]
+                self.assertEqual(["--special-layout", str(n)], selected["extra"][-2:])
+                self.assertEqual("knuckles" if game == "kis2" else "sonic", selected["main"])
+        for n in range(1, 9):
+            self.assertEqual(f"super-{n}", special[f"s3k-super{n}-open"]["extra"][-1])
+        secret = special["scd-secret-open"]
+        self.assertEqual("secret", secret["extra"][-1])
+        log = "Benchmark frames: 900\nGame module: SonicCdGameModule\n"
+        with self.assertRaisesRegex(ValueError, "Verified special layout"):
+            suite.result(secret, None, log)
+        with self.assertRaisesRegex(ValueError, "unexpected special layout"):
+            suite.result(secret, None, log + "Verified special layout: 1\n")
+
     def test_compares_all_art_cells_and_reports_first_one_based_difference(self):
         rows = [frame(0), frame(1)]
         expected = (suite.ART_HEADER + "\nLEVEL,0,0,0,100,0,0,0,0,0,0,0,0,0\n"

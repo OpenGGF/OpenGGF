@@ -197,10 +197,19 @@ Use a fresh directory for each command that takes `--out`.
 
 - `--group openings` covers the cartridge acts, all stage codes from the
   [Sonic CD catalogue](../../../src/main/resources/soniccd/stage-catalogue.tsv),
-  plus first special stages and the three S3K bonus types. Ordinary openings
+  plus 44 special-stage cases and the three S3K bonus types. Ordinary openings
   hold Right for 3,600 steps with a solo player. `--frames` changes this length.
   The stage tests start with one second of neutral input and exercise the
   game's own entry code. A missing target mode fails the run.
+- Use `--group openings --only '.*-(special[2-8]?|super[1-8]|secret)-open$'`
+  to exercise the special stages. The first board in each game uses ordinary
+  entry. Later boards use the level's special-stage request. S1 has six
+  boards, S2 and Knuckles in Sonic 2 have seven each, and S3K has eight in
+  each of the Chaos and Super Emerald sets, including the two level-select
+  extras. Sonic CD has seven regular courses and its secret eighth course.
+  Numbers in case names start at one. The probe checks the provider's stage
+  index and the loop's reward set on entry. These cases test the chosen
+  layout without playing through the preceding levels or earning a reward.
 - For a wall or a ledge, try `--group openings --jump --only '^s1-ghz2-jump$'`.
   This adds the repeating jump from the Android gameplay profile. It doesn't
   use player position. The case has a separate name and state control.
