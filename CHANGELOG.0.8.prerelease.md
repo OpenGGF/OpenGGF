@@ -123,6 +123,8 @@ under the matching area heading; see the
 - **Returning Sonic partners** now land on top of the block at the Marble Zone boss
   and jump across the lava to catch up. They also jump over the open capsule
   instead of running against it until the results appear. Thanks to MILES for both reports!
+- **Water surfaces** in Labyrinth, Chemical Plant, Aquatic Ruin and Hydrocity take fewer draw calls.
+  The renderer draws neighbouring tiles together when they share the same settings.
 
 ## Mods
 

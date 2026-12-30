@@ -41,6 +41,7 @@ import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.game.sonic3k.events.Sonic3kCNZEvents;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.WaterSystem;
@@ -1401,7 +1402,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         // the level's waterline and published underwater palette.
         if (waterSurfaceManager != null && waterSurfaceManager.isInitialized()
                 && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())) {
-            waterSurfaceManager.render(camera, frameCounter);
+            GraphicsSceneInternalAccess.drawWaterSurface(GameServices.graphics(),
+                    () -> waterSurfaceManager.render(camera, frameCounter));
         }
         // Render water skim splash sprites (at water level, following player)
         HCZWaterSkimHandler.render(camera);
