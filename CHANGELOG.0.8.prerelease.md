@@ -8,6 +8,156 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 1**, the fans in **Star Light** now blow your partners along too.
+  The conveyor belts in **Scrap Brain Act 2** carry them as well.
+  Thanks to Wafi for reporting the fans!
+- When you play as Knuckles in **Angel Island Act 1**, the sky now reaches
+  the treetops. You used to see the sea behind them. Thanks to Wafi!
+- **Sonic 2's special stages** now look like the original, picture for picture.
+  Every turn bends the right way; two to six in each stage used to go left
+  instead of right, or right instead of left. The track no longer runs ahead of
+  Sonic and Tails, and rings and bombs sit where they should on turns and hills.
+  The sky is back to full brightness, moves in step with the track and has its
+  own colours from the first picture. The orange studs lost their small gaps.
+  **Sonic 1's** special stage background was one pixel off, and that is fixed too.
+- In **widescreen**, Sonic and his teammates now run all the way off the
+  screen at the end of an act. They used to run on the spot while the
+  results came up. Thanks to EnGamer113 and SYM for reporting this!
+- In **Angel Island Act 1**, Knuckles now runs all the way off screen at the
+  end of the intro in widescreen. Thanks to Raiscan and Amar Aliji!
+- In **Sonic 1**, the shortcut raft in **Labyrinth Act 1** stays hidden
+  until you press the switch. In **Sonic 1 and Sonic 2**, you no longer
+  stop to take a breath from a bubble after drowning. Thanks to Jayden!
+- In **Angel Island Act 1** and **Boss Rush**, you and Fire Breath can
+  only hit each other once it starts to drop. Thanks to MILES!
+  Time Attack and online races keep the previous behaviour for all three fixes.
+
+- In **Sonic 3 & Knuckles**, dying as the forest catches fire in **Angel
+  Island Act 1** no longer crashes the game when the title card comes back.
+
+- **Sonic 2** reuses the halfpipe track and shadow geometry while the view
+  stays the same. It also skips repeated graphics setup once the terrain
+  is ready.
+- In **Sonic 3 & Knuckles**, the mountains now fill the screen on the way to
+  the **Lava Reef** boss on widescreen displays. Black strips no longer cut
+  into that fight or the **Carnival Night Act 1** miniboss room at 32:9.
+
+- In **Angel Island Act 1**, the wall of fire now stops rising and rippling
+  when you die during the miniboss cutscene. Races keep their existing
+  restart timing. Thanks to Raiscan for spotting this!
+
+- In **Sonic 3 & Knuckles**, the camera now stops when you die during the
+  **Angel Island** bombing run, the **Mushroom Hill** chase or the **Lava Reef**
+  boss approach. On widescreen, the battleship no longer drops out of the
+  sequence as it arrives.
+
+- In **Sonic 2**, all 21 pages of credits and the final logo now appear.
+  Eleven pages and the logo used to leave the screen black. In **Heroes mode**,
+  switching to Tails and finishing as him now gives you his ending, even with
+  all seven emeralds. Thanks to sonic52471 for reporting both problems!
+- **Super Tails** can now get through the fire on **Angel Island** without
+  crashing. His Flickies stay with him there and at the change to **IceCap
+  Act 2**, including when he’s following Hyper Sonic in Heroes mode.
+  Thanks to sonic52471!
+
+- In **Sonic 1**, fireballs from right-facing gargoyles in **Labyrinth Act 3**
+  and **Scrap Brain Act 3** now face the way they travel. Thanks to MILES!
+- With **Debug tools** on, pressing the Super key while standing or running
+  now plays the full transformation animation in **Sonic 2** and **Sonic 3 &
+  Knuckles**. Thanks to MILES!
+- With **Debug tools** on, pressing **E** or **Shift+E** to get the emeralds
+  now plays the checkpoint chime and keeps the music going, including in
+  Boss Rush. Thanks to MILES!
+- **Sonic CD’s Sonic** now curls into a ball when a spinning spring or ramp
+  sends him tumbling in Sonic 2 or Sonic 3 & Knuckles. He used to cycle through
+  unrelated poses, including drowning. Thanks to Q's Stuff!
+- In **Sonic 2**, the bushes in both acts of **Aquatic Ruin** no longer
+  cut off and pop back into view as you run in 21:9 or 32:9. The same fix
+  keeps the backgrounds scrolling smoothly in **Final Zone** and the original
+  revision of **Sonic 1**, and in **Hydrocity Act 2** and **IceCap Act 1**
+  in **Sonic 3 & Knuckles**.
+
+- Borrow **Tails** from Sonic 2 or Sonic 3 & Knuckles in **Sonic 1** and his feet
+  now touch the ground. He used to float four pixels above it. Thanks to Pumpkin Sonic!
+
+- In **Sonic 3 & Knuckles**, Sonic could stay grey or white if you went Super
+  or Hyper again while he was fading back to blue. He now gets his colours back.
+  Thanks to MILES!
+- The treetops line up with the trunks in **Mushroom Hill Act 2** during the
+  boss chase in Native widescreen. Thanks to TBirdMcG for spotting it! The dark
+  static at the edges of the screen also stays out of the chase in both
+  widescreen modes, including when the forest loops. The same fix applies
+  to the scrolling section before the Lava Reef boss.
+- Playing as **Sonic CD’s Sonic** in Sonic 1, Sonic 2 or Sonic 3 & Knuckles
+  no longer cuts parts out of the music when you stand still, spin dash or
+  use the Super Peel-Out. Thanks to HunterG-g7u for reporting it!
+
+- In **Sonic 3 & Knuckles**, you can now end a game while Angel Island is on fire
+  and start Act 2 from Level Select without a crash. Thanks to Ralsei peluche!
+
+- Starting a level in **native widescreen** uses less temporary memory. The engine
+  prepares the objects at the edges of the screen without building a full set of
+  drawing lists for each pose.
+- In **Sonic 1 special stages**, the engine draws the player's tiles together.
+  This cuts 15 draw calls from a typical picture of Sonic rolling through the maze.
+- **Sonic 2 special stages** spend less CPU time checking the renderer's
+  identity when the halfpipe fills with rings, bombs and shadows.
+- In **Sonic 2 special stages**, neighbouring shadow tiles now draw together.
+  This cuts the number of small buffer uploads when several rings appear at once.
+- In **Sonic CD**, rocks, springs and other objects could pop into view late
+  on the right in 32:9 Edge mode. Thanks to ★Nitr0 the p0rcupine★ for the
+  report that led us to this fix!
+- With the original title screen off, **Sonic CD** could get stuck during
+  time travel, on the results screen or at Game Over. Skipping the title now
+  starts a no-save game. Time travel also finishes if you turn back towards
+  the first 3D ramp in **Palmtree Panic Act 1** just as the trip begins.
+  Thanks to Flowery for reporting similar freezes!
+- **Sonic CD** draws the scrolling scenery in special stages and the water on the
+  title screen in batches when each scanline fills a whole number of pixels.
+- The **Sonic 2 title screen** draws the rippling water and curved edge of the logo
+  in batches at whole-number scales, cutting dozens of draw calls per frame.
+
+- With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
+  keep their grey shading. His birds have white faces and flash yellow again. Thanks to MILES!
+- **Sonic CD** now looks up each stage’s object numbers once. This cuts the work
+  of checking monitors and time posts as you move through the level.
+- In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
+  now draw groups of tiles together. This cuts hundreds of draw calls from busy pictures.
+
+- In **Sonic 3 & Knuckles**, animated scenery in Angel Island, Flying Battery and
+  Sandopolis takes less CPU time, including with mods like MICA and TALON enabled.
+  The engine recognises unchanged sprite tiles without comparing every pixel again.
+
+- **Sonic CD** spends less time drawing groups of rings on Android. Rings
+  in a group share access to their renderer while the manager stays the same.
+- On **Android**, Sonic CD now sends level art to the graphics chip in batches.
+  Sonic 2 does the same for competition, special stage results and Hill Top's
+  scrolling scenery. This cuts hundreds of small uploads when a level starts.
+- With the frame limit on **Auto**, a screen switching between 60 and 120 Hz
+  could briefly starve the audio queue. The game now keeps its update clock
+  running while it checks the new refresh rate.
+- **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
+  a frame while the thread finishes its sound. This now includes **Sonic CD** disc music
+  and sound effects. Videos still play their sound on the game thread.
+- With **Sonic 3 & Knuckles moves** in Sonic 2, Sonic, Tails and Knuckles stand properly on the Tornado
+  at the end of Wing Fortress. They were showing pieces of a running pose. Borrowed characters also no longer flash
+  a wrong pose when leaving Death Egg launchers, Flying Battery chains or Mushroom Hill swing bars,
+  or as they stop in Sonic 1's ending.
+- In **Sonic CD**, when only the timer changes, the game now refreshes just
+  the clock digits. The other HUD tiles stay in place.
+- In **Sky Sanctuary**, your partners now roll up out of the arrival beam where you can see them.
+  They stayed invisible until they landed.
+- The **window and Mac app icon** is now the current OpenGGF mark. The old round badge is gone.
+- **Heroes mode** teams now finish the act even if a partner is still jumping back on screen
+  when the leader passes the sign. In 0.8.20261229.1 a team member could also keep their
+  Super colours. Thanks to MILES for reporting the partner who stayed yellow!
+
+- **Returning Sonic partners** now land on top of the block at the Marble Zone boss
+  and jump across the lava to catch up. They also jump over the open capsule
+  instead of running against it until the results appear. Thanks to MILES for both reports!
+- **Water surfaces** in Labyrinth, Chemical Plant, Aquatic Ruin and Hydrocity take fewer draw calls.
+  The renderer draws neighbouring tiles together when they share the same settings.
+
 ## Mods
 
 ## Setup
