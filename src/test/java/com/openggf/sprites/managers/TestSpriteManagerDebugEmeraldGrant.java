@@ -3,6 +3,7 @@ package com.openggf.sprites.managers;
 import static com.openggf.audio.AudioTestSupport.installAudio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -26,7 +27,7 @@ import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.solid.DefaultSolidExecutionRegistry;
 import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
-import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.zone.ZoneRuntimeRegistry;
 import com.openggf.graphics.FadeManager;
 import com.openggf.level.LevelManager;
@@ -61,7 +62,9 @@ class TestSpriteManagerDebugEmeraldGrant {
         openedRom = new com.openggf.data.Rom();
         assertTrue(openedRom.open(romFile.getAbsolutePath()));
         AudioManager.getInstance().setRom(openedRom);
-        installAudio(AudioManager.getInstance(), new Sonic2AudioProfile());
+        var profile = new Sonic2AudioProfile();
+        installAudio(AudioManager.getInstance(), profile);
+        AudioManager.getInstance().setSoundMap(profile.getSoundMap());
 
         GameplayModeContext mode = TestEnvironment.activeGameplayMode();
         SpriteManager spriteManager = new SpriteManager();
@@ -108,7 +111,7 @@ class TestSpriteManagerDebugEmeraldGrant {
     }
 
     @Test
-    void giveEmeraldsDebugKeyPlaysEmeraldChimeWhenEmeraldsAreGranted() {
+    void giveEmeraldsDebugKeyConfirmsGrantWithoutReplacingMusic() {
         EngineServices.current().configuration().setConfigValue(SonicConfiguration.DEBUG_VIEW_ENABLED, true);
         InputHandler input = new InputHandler();
         int giveEmeraldsKey = EngineServices.current().configuration().getInt(SonicConfiguration.GIVE_EMERALDS_KEY);
@@ -117,13 +120,7 @@ class TestSpriteManagerDebugEmeraldGrant {
         GameServices.sprites().update(input);
 
         assertEquals(7, GameServices.gameState().getEmeraldCount());
-        // S2 requests become commands at the frame's forward presentation
-        // boundary, the way the game loop drives them.
-        AudioManager.getInstance().presentFrame(
-                com.openggf.audio.presentation.PresentationMode.FORWARD);
-        var commands = musicCommands();
-        assertEquals(1, commands.size());
-        assertEquals(Sonic2Music.GOT_EMERALD.id, commands.getFirst().musicId());
+        assertGrantPlaysOnlyCheckpointSound();
     }
 
     @Test
@@ -136,7 +133,7 @@ class TestSpriteManagerDebugEmeraldGrant {
         GameServices.sprites().update(input);
 
         assertEquals(0, GameServices.gameState().getEmeraldCount());
-        assertEquals(0, musicCommands().size());
+        assertTrue(presentAudioCommands().isEmpty());
     }
 
     @Test
@@ -163,9 +160,7 @@ class TestSpriteManagerDebugEmeraldGrant {
         assertTrue(GameServices.gameState().hasAllSuperEmeralds());
         assertTrue(GameServices.gameState().isEmeraldsConverted());
         assertEquals(7, GameServices.gameState().getEmeraldCount());
-        AudioManager.getInstance().presentFrame(
-                com.openggf.audio.presentation.PresentationMode.FORWARD);
-        assertEquals(1, musicCommands().size());
+        assertGrantPlaysOnlyCheckpointSound();
     }
 
     @Test
@@ -204,11 +199,17 @@ class TestSpriteManagerDebugEmeraldGrant {
         assertTrue(GameServices.gameState().hasAllSuperEmeralds());
     }
 
-    private static java.util.List<AudioCommand.PlayMusic> musicCommands() {
-        return AudioManager.getInstance().commandTimeline().entries().stream()
-                .map(entry -> entry.command())
-                .filter(AudioCommand.PlayMusic.class::isInstance)
-                .map(AudioCommand.PlayMusic.class::cast)
-                .toList();
+    private static void assertGrantPlaysOnlyCheckpointSound() {
+        var commands = presentAudioCommands();
+        assertEquals(1, commands.size());
+        var sound = assertInstanceOf(AudioCommand.PlaySfx.class, commands.getFirst());
+        assertEquals(Sonic2Sfx.CHECKPOINT.id, sound.sfxId());
+    }
+
+    private static java.util.List<AudioCommand> presentAudioCommands() {
+        // S2 publishes requests at the forward presentation boundary.
+        var audio = AudioManager.getInstance();
+        audio.presentFrame(com.openggf.audio.presentation.PresentationMode.FORWARD);
+        return audio.commandTimeline().entries().stream().map(entry -> entry.command()).toList();
     }
 }

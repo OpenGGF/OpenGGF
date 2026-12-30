@@ -11,6 +11,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- With **Debug tools** on, pressing **E** or **Shift+E** to get the emeralds
+  now plays the checkpoint chime and keeps the music going, including in
+  Boss Rush. Thanks to MILES!
+
 - Borrow **Tails** from Sonic 2 or Sonic 3 & Knuckles in **Sonic 1** and his feet
   now touch the ground. He used to float four pixels above it. Thanks to Pumpkin Sonic!
 
