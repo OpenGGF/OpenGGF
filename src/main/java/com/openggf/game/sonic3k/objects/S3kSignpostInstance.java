@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
@@ -729,6 +730,7 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         // freezes movement; Sonic_RecordPos then stores that live input for
         // Tails' delayed follow history (docs/skdisasm/sonic3k.asm:21577-21581,
         // 22119-22136).
+        CutsceneControl.takingMovement(sprite);
         ObjectControlState.nativeBit7FullControl().applyTo(sprite);
         sprite.setSpindash(false);
         sprite.setPushing(false);

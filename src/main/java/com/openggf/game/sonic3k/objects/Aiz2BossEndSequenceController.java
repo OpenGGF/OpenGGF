@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.rewind.identity.PlayerRefId;
@@ -245,7 +246,7 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
             if (player.getCentreX() < stopX) {
                 // ROM: loc_69526 — force right until x_pos >= threshold
                 inputLockOwners.add(player);
-                player.setControlLocked(true);
+                CutsceneControl.lockInput(player);
                 forceRightLogicalInput(player);
                 setSidekickControlLocked(player, true);
                 return;
@@ -254,7 +255,7 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
             // AIZEndBoss_StopPlayer (sonic3k.asm:138361-138378) zeroes speed
             // before branching on Player_1's character.
             inputLockOwners.add(player);
-            player.setControlLocked(true);
+            CutsceneControl.lockInput(player);
             player.setXSpeed((short) 0);
             player.setYSpeed((short) 0);
             player.setGSpeed((short) 0);
@@ -365,7 +366,7 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
     private void holdEndingPose(AbstractPlayableSprite player) {
         objectControlOwners.add(player);
         inputLockOwners.add(player);
-        player.setControlLocked(true);
+        CutsceneControl.lockInput(player);
         player.clearForcedInputMask();
         player.setForceInputRight(false);
         player.setXSpeed((short) 0);
@@ -411,7 +412,7 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
         // Restore_PlayerControl does not clear Ctrl_1_locked; loc_694D4
         // explicitly leaves the main input latch asserted for loc_69526.
         inputLockOwners.add(player);
-        player.setControlLocked(true);
+        CutsceneControl.lockInput(player);
         spawnChild(() -> new PostResultsGradualMaxX(
                 arenaMaxX + MAX_X_TARGET_OFFSET));
     }
@@ -421,7 +422,7 @@ public class Aiz2BossEndSequenceController extends AbstractObjectInstance
         ObjectControlState.none().applyTo(player);
         objectControlOwners.remove(player);
         inputLockOwners.add(player);
-        player.setControlLocked(true);
+        CutsceneControl.lockInput(player);
         forceRightLogicalInput(player);
         restoreSidekickPostResultsControl(player);
         setSidekickControlLocked(player, true);

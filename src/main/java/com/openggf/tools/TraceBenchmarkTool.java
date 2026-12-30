@@ -214,6 +214,7 @@ public final class TraceBenchmarkTool {
             BenchmarkFrameDetails.identifyMovie(entry.bk2Path());
         }
         HeadlessGameBoot boot = new HeadlessGameBoot(SCREEN_WIDTH, SCREEN_HEIGHT);
+        boot.useOriginalRecordingForNextBoot();
         boot.setEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace));
         HardwareReadinessAdmissionPolicy admissionPolicy =
                 admissionPolicyFor(trace);
@@ -229,6 +230,7 @@ public final class TraceBenchmarkTool {
                 // workload, and would make later iterations quietly cheaper.
                 TraceReplaySessionBootstrap.prepareConfiguration(trace, meta);
                 applyFmCoreSelection(args);
+                boot.useOriginalRecordingForNextBoot();
                 loop = boot.reboot(romPath, entry.zone(), entry.act(), admissionPolicy);
                 swallowTitleCardRequests();
             }

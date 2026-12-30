@@ -6,6 +6,12 @@ import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.SuperStateInternalAccess;
+import com.openggf.game.sonic2.objects.CPZSpinTubeObjectInstance;
+import com.openggf.level.objects.ObjectConstructionContext;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import org.junit.jupiter.api.Test;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -21,8 +27,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 @RequiresRom(SonicGame.SONIC_2)
 class TestWfzScriptedJump {
     @ParameterizedTest
-    @CsvSource({"sonic,off", "sonic,s3k", "tails,s3k"})
-    void superLeaderLandsOnTheTornadoAndReachesDeathEgg(String leader, String donor) throws Exception {
+    @CsvSource({"sonic,off,true", "sonic,off,false", "sonic,s3k,true", "tails,s3k,true"})
+    void normalFormThroughBothJumpsAndRide(String leader, String donor, boolean startSuper) throws Exception {
         var art = donor.equals("off") ? null : RomTestUtils.ensureSonic3kRomAvailable();
         assumeTrue(donor.equals("off") || art != null);
         var settings = new GameplayCaptureSession.Settings(320, leader, "", donor,
@@ -33,15 +39,56 @@ class TestWfzScriptedJump {
             var player = session.player();
             player.addRings(120);
             for (int i = 0; i < 7; i++) GameServices.gameState().markEmeraldCollected(i);
-            player.getSuperStateController().debugActivate();
+            var form = player.getSuperStateController();
+            if (startSuper) {
+                SuperStateInternalAccess.toggleDebugForm(player);
+                assertTrue(form.isSuper());
+            }
+            boolean triedEdge = false;
+            boolean triedRide = false;
             boolean jumped = false;
             for (int i = 0; i < 3400 && GameServices.level().getCurrentZone() == Sonic2ZoneConstants.ZONE_WFZ; i++) {
                 session.step(null);
-                if (player.isJumping() && player.isSuperSonic()) jumped = true;
-                assertFalse(player.getDead(), "Super leader missed the Tornado");
+                if (player.isControlLocked()) {
+                    assertFalse(form.isSuper());
+                    if (!jumped && !triedEdge && player.getCentreX() >= 0x2E30 && !player.getAir()) {
+                        triedEdge = true;
+                        SuperStateInternalAccess.toggleDebugForm(player);
+                        assertFalse(form.isSuper());
+                    }
+                    if (jumped && !triedRide && !player.getAir()) {
+                        triedRide = true;
+                        SuperStateInternalAccess.toggleDebugForm(player);
+                        assertFalse(form.isSuper());
+                        assertFalse(form.activateFromMonitor());
+                        assertFalse(PlayableSpriteInternalAccess.activateScriptedSuperForm(form));
+                    }
+                }
+                jumped |= player.isJumping();
+                assertFalse(player.getDead(), "Leader missed the Tornado");
             }
-            assertTrue(jumped);
+            assertTrue(triedEdge && jumped && triedRide);
             assertEquals(Sonic2ZoneConstants.ZONE_DEZ, GameServices.level().getCurrentZone());
+        }
+    }
+
+    @Test
+    void chemicalPlantSpinTubeKeepsSuper() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_CPZ, 0, settings);
+            var player = session.player();
+            player.getSuperStateController().debugActivate();
+            for (int i = 0; i < 90; i++) session.step(null);
+            assertTrue(player.isSuperSonic());
+            assertFalse(player.isObjectControlled());
+            var services = GameServices.level().getObjectManager().getObjectServices();
+            var spawn = new ObjectSpawn(player.getCentreX(), player.getCentreY(), 0x1E, 0, 0, false, 0);
+            var tube = ObjectConstructionContext.construct(services, () -> new CPZSpinTubeObjectInstance(spawn, "Tube"));
+            tube.setServices(services);
+            tube.update(1, player);
+            assertTrue(player.isObjectControlled());
+            assertTrue(player.isSuperSonic());
         }
     }
 

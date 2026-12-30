@@ -25,6 +25,11 @@ under the matching area heading; see the
   the red frame in widescreen and stay visible when you pause.
   In two-player mode, you no longer see a second set of reels below the machine.
   Thanks to Ralsei peluche for reporting this!
+- You and your partners now change back from **Super** or **Hyper** when a
+  cutscene takes over. You can't transform or use special moves until you get
+  control back. This fixes Sonic missing the Tornado or falling off it at the
+  end of **Wing Fortress**. It also stops Sonic staying yellow after the
+  **Angel Island** intro. Thanks to MILES and jesseeneh9-cell for the reports!
 
 ## Mods
 

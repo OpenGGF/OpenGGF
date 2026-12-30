@@ -16,6 +16,27 @@ Each entry has a kind in the [table of contents](#table-of-contents). Some
 entries also record related limits or historical evidence. See also [S3K known bugs](status/s3k-known-bugs.md), [cross-game known bugs](status/known-bugs.md),
 and [cross-game known discrepancies](status/known-discrepancies.md).
 
+## Cutscene control
+
+**Kind:** Engine feature
+
+The [shared cutscene rule](status/known-discrepancies.md#cutscene-control-and-powered-forms)
+deliberately returns players and partners to normal when a scene takes
+control, even before the timer stops. Replays of original recordings keep
+Super and Hyper forms in scenes as the original game did.
+`SonicKnux_SuperHyper` normally checks the timer. In particular,
+`Set_PlayerEndingPose` can own movement while the pad is still live.
+
+The declarations cover the Angel Island plane and Knuckles scenes,
+scripted entrances and exits, the Hydrocity descent and geyser, victory
+poses, giant ring entry, the Launch Base ship, Lava Reef boulder,
+Hidden Palace theft and altar walk, Sky Sanctuary arrival and launch,
+and the Death Egg boss walk-in. They apply during the parts that take
+control. Ordinary rides and playable boss phases remain interactive.
+
+The plane intro's own Super picture still plays. Doomsday and the ending
+retain their scripted forms, including the Heroes team rules.
+
 ## Hosted solo arena presentation (2026-11-07)
 
 **Kind:** Engine feature
@@ -309,6 +330,7 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 33. [Locked-on level-select presentation](#locked-on-level-select-presentation) — Engine feature
 34. [Moving rings during an interrupted object pass](#moving-rings-during-an-interrupted-object-pass) — Hardware limit
 35. [Detached poses and boss art](#detached-poses-and-boss-art) — Engine feature
+36. [Cutscene control](#cutscene-control) — Engine feature
 
 ---
 

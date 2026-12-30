@@ -37,6 +37,39 @@ import static org.junit.jupiter.api.Assertions.*;
 @Isolated
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kAiz1IntroArtRewind {
+    @Test
+    void planeIntroOwnsTheTransformationUntilKnucklesReturnsControl() throws Exception {
+        AizIntroArtLoader.reset();
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.S3K_SKIP_INTROS, false);
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 0, 0, settings);
+            var player = session.player();
+            for (int i = 0; i < 120; i++) session.step(null);
+            assertTrue(player.isControlLocked());
+            var saved = player.captureRewindState();
+            player.setControlLocked(false);
+            player.restoreRewindState(saved);
+            var form = player.getSuperStateController();
+            form.debugActivate();
+            assertFalse(form.isSuper());
+            assertFalse(form.activateFromMonitor());
+            assertTrue(player.isObjectControlled());
+            // After the punch the pad stays locked even though normal movement has resumed.
+            for (int i = 0; i < 1000 && player.isObjectControlled(); i++) session.step(null);
+            assertTrue(player.isControlLocked());
+            assertFalse(player.isObjectControlled());
+            form.debugActivate();
+            assertFalse(form.isSuper());
+            for (int i = 0; i < 1500 && player.isControlLocked(); i++) session.step(null);
+            assertFalse(player.isControlLocked());
+            form.debugActivate();
+            assertTrue(form.isSuper());
+        } finally {
+            AizIntroArtLoader.reset();
+        }
+    }
+
     private static final Bk2FrameInput RIGHT =
             new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "");
 
