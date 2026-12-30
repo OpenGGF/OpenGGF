@@ -58,7 +58,7 @@ catalogue, reads YAML, round-trips a checksummed save and checks record
 reflection and byte buffers.
 
 The C caller then runs the three original comparisons in the same isolate.
-Only `engine 0` from the fresh simulator passes the full check. The small
+Only `engine 0` from the fresh simulator passes startup. The small
 control's `0` cannot pass it. A startup failure reports `engine 4` and
 isolate teardown failure reports `engine 3`.
 
@@ -75,9 +75,19 @@ With rewind off and on, all six 3,600-frame runs reproduced the
 [previous state checksums](2026-12-29-ios-headless-benchmark.md). The
 120-frame Green Hill control restored row 116. No media went to the Mac job.
 
-The Simulator check stops before gameplay. The app never calls the
-ROM-backed entry, draws a frame or synthesises sound. Keep game media local.
-The workflow has no ROM input, signing credentials or artifact upload.
+On the [hosted Mac](https://github.com/OpenGGF/OpenGGF/actions/runs/52647815339/job/162925400078)
+at `0163ddcfb8`, Community built the ARM64 object in 8m 30s. Xcode 16.4
+warned that the object had no platform load command. On the final executables
+`vtool` showed `IOS` and `IOSSIMULATOR` respectively. Both contained the two
+entry points. The iOS 26.2 Simulator returned `engine 0` after teardown.
+That run stopped before gameplay.
+
+The [private runner](../../../tools/ios/headless/private_benchmark.py) adds
+a second check to the ROM-free workflow. A fresh process opens a synthetic
+1 MiB file outside the app through the same benchmark entry point. It has
+to read it and return `plain 5` for a wrong revision. A missing file,
+denied access or an accepted image fails the check. The workflow has
+no ROM input, signing credentials or artifact upload.
 
 ## Try it
 
@@ -129,6 +139,52 @@ can sign a local test. Regenerating the project resets the signing settings.
 Record the commit, phone model, iOS and Xcode versions, the result on screen
 and any console errors. No key or provisioning profile belongs in the repository.
 
+## Private Emerald Hill comparison
+
+After the JDK and Maven steps above, set `ROM` to the existing Sonic 2
+World REV01 file on the machine doing the test. Choose one of these commands.
+The Mac command builds both apps and runs the shell check for you.
+
+```bash
+# Apple Silicon Mac with Xcode and a local cartridge
+python3 tools/ios/probe.py ios --engine --benchmark "$ROM"
+
+# Linux control with the same quick build, C launcher and 192 MiB cap
+agent-run --exclusive --cores 6 --mem 5440M --est 4m --label 'OpenGGF private EH1' -- \
+  python3 tools/ios/probe.py host --engine --benchmark "$ROM"
+```
+
+Pass a file explicitly. The runner checks its identity before building
+and refuses private input in CI. On the Mac, `simctl` gives the app the
+local path through its launch environment. The benchmark opens the original
+read-only. It writes settings, saves, state rows and a completion report
+under private temporary storage. The phone build ignores the Simulator
+launch settings. This path tests neither a phone file picker nor signing.
+
+Each case uses a fresh JVM and a new app process. The runner uses the
+compiler's own classpath for both JVM references. The workload holds Right
+for 3,600 ticks, first with rewind off, then with ten seconds of history.
+The runner compares all 14 fields on each row and requires both rewind
+outcomes to agree. The app reports completion only after isolate teardown.
+A stale marker, a partial file or a difference in any field fails the run.
+The [comparison tests](2026-12-29-ios-headless-benchmark.md#reproduce-on-linux)
+need no game media.
+
+On 30 December 2026 the Linux x86-64 host matched the fresh JVM on all
+7,200 paired rows. Both modes reproduced the [Emerald Hill checksum](2026-12-29-ios-headless-benchmark.md#which-checks-passed).
+With rewind on, both retained 600 frames and restored row 3,596. The
+private Simulator run still needs a Mac with the local cartridge.
+
+There is a limit to this input. At frame 1,289 the player reaches a
+monitor at X 4,906 and stays there for the rest of the minute. Use this run
+to check state, persistence and rewind. Use a moving route to judge
+sustained rendering costs.
+
+Boot time starts after input verification. Step times exclude rendering
+and sound. The runner reports the peak sampled Java heap, with no estimate
+of app RSS from the `simctl` client. Keep the [optimised desktop measurements](2026-12-29-ios-headless-benchmark.md#linux-timings-and-memory)
+separate from this quick build.
+
 ## Do we need Oracle GraalVM?
 
 Use Community for this test. The [upstream example](https://github.com/HebiRobotics/staticfx/tree/main/jfx-static-examples/example-jfx-library#ios)
@@ -168,10 +224,9 @@ The workflow uploads no app or library.
 
 ## What next?
 
-Use a Mac with privately supplied media to compare the 3,600-frame Emerald
-Hill opening with a fresh JVM reference. Exercise the file import boundary
-before adding further games. Use a signed physical device to measure launch,
-memory pressure and sustained frame times.
+Run the private comparison on a trusted Mac before adding further games.
+Use a signed physical device to test import and measure launch, memory
+pressure and sustained frame times.
 
 Keep one Java simulation. Let the Apple host own file import, application
 lifecycle and native devices. Before starting the renderer, check whether one

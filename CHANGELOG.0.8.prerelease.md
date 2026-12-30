@@ -130,8 +130,10 @@ under the matching area heading; see the
 ## Developer tools
 
 - The [iOS Simulator test](docs/architecture/validation/2026-12-29-ios-community-probe.md#headless-engine-startup)
-  now builds the headless engine with GraalVM Community. It checks startup,
-  settings, saves and shutdown without a ROM. See [#1333](https://github.com/OpenGGF/OpenGGF/issues/1333).
+  builds the headless engine with GraalVM Community and checks startup,
+  settings, saves and shutdown without a ROM. With your own Sonic 2 REV01
+  cartridge you can also [compare 3,600 frames of Emerald Hill](docs/architecture/validation/2026-12-29-ios-community-probe.md#private-emerald-hill-comparison)
+  against the JVM. See [#1333](https://github.com/OpenGGF/OpenGGF/issues/1333).
 
 ## Playback
 

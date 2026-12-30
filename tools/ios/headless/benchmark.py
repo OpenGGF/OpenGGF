@@ -60,7 +60,7 @@ def check_rewind(sample, label):
         raise ValueError(f"{label} failed to restore: {result}")
 
 
-def measure(home, folder, kind, game, rom, rewind, frames, heap_mib):
+def measure(home, folder, kind, game, rom, rewind, frames, heap_mib, *, prepared=OUT):
     folder.mkdir(parents=True)
     env = dict(os.environ, HOME=str(folder), OPENGGF_DISCORD_PRESENCE="off")
     for key in ("DISPLAY", "WAYLAND_DISPLAY", "JDK_JAVA_OPTIONS", "_JAVA_OPTIONS", "JAVA_TOOL_OPTIONS"):
@@ -70,14 +70,14 @@ def measure(home, folder, kind, game, rom, rewind, frames, heap_mib):
     heap = f"-Xmx{heap_mib}m"
     if kind == "native":
         # Native config.yaml lives beside the executable. Only copy the small C launcher.
-        command = [shutil.copy2(OUT / "host", folder / "host")]
+        command = [shutil.copy2(prepared / "host", folder / "host")]
         if heap_mib != 512:  # Leave the default isolate's compiled setting intact.
             args.append(heap)
     else:
         command = [home / "bin/java", heap, "-XX:+UseSerialGC", "-XX:ActiveProcessorCount=3",
                    f"-Duser.home={folder}", f"-Djava.io.tmpdir={env.get('TMPDIR', folder)}",
                    "--enable-native-access=ALL-UNNAMED",
-                   "--add-modules", "org.graalvm.nativeimage", "-cp", (OUT / "classpath.txt").read_text(),
+                   "--add-modules", "org.graalvm.nativeimage", "-cp", (prepared / "classpath.txt").read_text(),
                    "com.openggf.tools.HeadlessBenchmark"]
     name = f"{game}-off-{switch}"
     log = folder / "process.log"
@@ -96,23 +96,32 @@ def measure(home, folder, kind, game, rom, rewind, frames, heap_mib):
             # Reap this process separately. RUSAGE_CHILDREN would keep the peak of earlier trials.
             _, status, usage = os.wait4(proc.pid, 0)
             proc.returncode = os.waitstatus_to_exitcode(status)
-    if proc.returncode or not ready or len(reports) != 1 or reports[0][2:3] != [name]:
+    if proc.returncode or not ready or len(reports) != 1:
         raise RuntimeError(f"{kind} {name} failed (exit {proc.returncode}), see {log}")
-    values = dict(item.split("=", 1) for item in reports[0][1:] if "=" in item)
+    rows, stats = read_result(folder, kind, game, rewind, frames, heap_mib, reports[0])
+    stats.update(readyMs=ready, rssMiB=usage.ru_maxrss / (2**20 if sys.platform == "darwin" else 1024))
+    return rows, stats
+
+
+def read_result(folder, kind, game, rewind, frames, heap_mib, report):
+    """Check the same completion record for subprocess stdout and app-container results."""
+    name = f"{game}-off-{str(rewind).lower()}"
+    if report[:1] != ["HEADLESS"] or report[2:3] != [name]:
+        raise ValueError(f"Expected a HEADLESS result for {name}")
+    values = dict(item.split("=", 1) for item in report[1:] if "=" in item)
     if (int(values["frames"]) != frames or values["persistence"] != "pass"
             or int(values["pcmPackets"]) or int(values["nonzeroSamples"])):
-        raise RuntimeError(f"{kind} {name} failed the completion or persistence checks, see {log}")
+        raise RuntimeError(f"{kind} {name} failed the completion or persistence checks in {folder}")
     limit = int(values["limitBytes"]) / 2**20
     # Serial HotSpot excludes its spare survivor space from Runtime.maxMemory().
-    if limit > heap_mib or (kind == "native" and limit != heap_mib):
+    if limit > heap_mib or (kind != "jvm" and limit != heap_mib):
         raise RuntimeError(f"{kind} {name} reported a {limit} MiB limit, requested {heap_mib} MiB")
     csv_path = folder / f"{name}.csv"
     state = read_rows(csv_path, frames)
     stats = dict(runtime=kind, game=game, frames=frames, rewind=rewind,
                  bootMs=int(values["bootNs"]) / 1e6, medianMs=float(values["medianMs"]),
-                 p99Ms=float(values["p99Ms"]), readyMs=ready,
+                 p99Ms=float(values["p99Ms"]),
                  limitMiB=limit, heapMiB=int(values["peakBytes"]) / 2**20,
-                 rssMiB=usage.ru_maxrss / (2**20 if sys.platform == "darwin" else 1024),
                  restore=values["rewind"], history=int(values["mostHistory"]),
                  sha256=hashlib.sha256(csv_path.read_bytes()).hexdigest())
     return state, stats

@@ -9,8 +9,8 @@ would take to run on iOS. The [first experiment](https://github.com/OpenGGF/Open
 linked a small ROM-free image for both Apple targets and ran it in Simulator.
 This test covers a larger engine image on Linux. The [ROM-free iOS startup
 check](2026-12-29-ios-community-probe.md#headless-engine-startup) builds the
-same benchmark entry point. Testing the game loop on iOS still needs
-privately supplied media.
+same benchmark entry point. The [private Simulator comparison](2026-12-29-ios-community-probe.md#private-emerald-hill-comparison)
+uses an existing local REV01 file to run Emerald Hill with rewind off and on.
 
 ## What ran
 
@@ -63,6 +63,17 @@ The state match says nothing about original loading delays.
 A negative control requested S2 with the S1 input. The native host exited 1
 before emitting a state CSV. [ROM-free tests](../../../tools/ios/headless/test_benchmark.py)
 also check the first changed field, truncated data and incorrect restores.
+
+### Private storage follow-up, 30 December
+
+The [Simulator experiment](2026-12-29-ios-community-probe.md#private-emerald-hill-comparison)
+now installs the same private storage host for startup and gameplay.
+The S2 entry checks the retail revision before starting the boot timer
+and reports a wrong image separately from an I/O failure. We rebuilt
+the optimised Linux library and reran one round at 192 MiB. All 21,720
+paired rows matched. Each long run reproduced its checksum above, and
+the short Green Hill run restored row 116. The timings below are still
+from the original four rounds.
 
 ## Linux timings and memory
 

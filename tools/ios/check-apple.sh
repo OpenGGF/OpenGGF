@@ -3,10 +3,13 @@
 set -euo pipefail
 case "$#:${1-}" in
   0:) variant=ios-probe; expected=0 ;;
-  1:--engine) variant=ios-engine; expected='engine 0' ;;
+  1:--engine|4:--engine) variant=ios-engine; expected='engine 0'; shift ;;
   *) echo "Usage: $0 [--engine]" >&2; exit 2 ;;
 esac
-cd "$(dirname "$0")/../../target/$variant"
+if [[ $# -gt 0 && ${1-} != --benchmark ]]; then exit 2; fi
+tools=$(cd "$(dirname "$0")" && pwd)
+cd "$tools/../../target/$variant"
+unset SIMCTL_CHILD_OPENGGF_EHZ_IMAGE SIMCTL_CHILD_OPENGGF_EHZ_REWIND
 project=OpenGGFProbe.xcodeproj
 bundle=org.openggf.ios.probe
 build() {
@@ -49,8 +52,11 @@ for ((i=0; i<90; ++i)); do
     logs
     result=$(cat "$container/tmp/probe-result")
     echo "OpenGGF Simulator result $result"
-    [[ "$result" == "$expected" ]] && exit 0
-    exit 1
+    [[ "$result" == "$expected" ]] || exit 1
+    if [[ "$variant" == ios-engine ]]; then
+      python3 "$tools/headless/private_benchmark.py" "$device" "$bundle" "$container/tmp" "$@"
+    fi
+    exit 0
   fi
   sleep 1
 done

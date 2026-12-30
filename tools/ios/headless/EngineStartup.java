@@ -5,12 +5,7 @@ import com.openggf.data.RomManager;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.i18n.UiMessages;
-import com.openggf.platform.HostCapabilities;
-import com.openggf.platform.HostWindow;
-import com.openggf.platform.PcmDevice;
-import com.openggf.platform.PlatformHost;
 import com.openggf.platform.PlatformRuntime;
-import com.openggf.platform.StorageLocations;
 import org.graalvm.nativeimage.IsolateThread;
 import org.graalvm.nativeimage.c.function.CEntryPoint;
 import org.graalvm.nativeimage.c.type.CCharPointer;
@@ -42,7 +37,7 @@ public final class EngineStartup {
 
     private static void check(Path directory) throws Exception {
         Path root = Files.createTempDirectory(directory, "engine-");
-        PlatformRuntime.install(new ProbeHost(StorageLocations.rootedAt(root)));
+        HeadlessBenchmark.installHost(root);
         try {
             EngineContext services = EngineContext.fromLegacySingletonsForBootstrap();
             var config = services.configuration();
@@ -74,18 +69,6 @@ public final class EngineStartup {
             throw new IllegalStateException("Unexpected cartridge");
         } catch (IOException missing) {
             if (!RomManager.isConfiguredRomMissing(missing) || roms.isRomAvailable()) throw missing;
-        }
-    }
-
-    private record ProbeHost(StorageLocations storage) implements PlatformHost {
-        @Override public HostCapabilities capabilities() { return HostCapabilities.BASIC; }
-
-        @Override public HostWindow openWindow(String title, int width, int height, HostWindow.Events events) {
-            throw new IllegalStateException("Unexpected window");
-        }
-
-        @Override public PcmDevice openPcmDevice(boolean isolated) {
-            throw new IllegalStateException("Unexpected audio device");
         }
     }
 }

@@ -3,7 +3,8 @@
 
 The small control uses selected sources. --engine adds Maven's prepared
 engine, the headless benchmark and a no-media startup check to the same image.
-Only the iOS target needs the pinned mobile JDK archives.
+Only the iOS target needs the pinned mobile JDK archives. --benchmark
+uses an explicitly supplied local cartridge after the ROM-free check.
 """
 import argparse
 import hashlib
@@ -21,6 +22,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "target/ios-probe"
 sys.path.insert(0, str(ROOT / "tools/native-image"))
+sys.path.insert(0, str(HERE / "headless"))
 from build import check_toolchain
 from toolchain import VERSION
 
@@ -49,7 +51,7 @@ def reference(java_home, work, engine):
     reflect = HERE / "reflect-config.json"
     classpath = "classes"
     if engine:
-        from headless.build_probe import prepare
+        from build_probe import prepare
         classpath, metadata = prepare(java_home, work)
         # Let Native Image combine the two sets of reflection registrations.
         reflect = f"{metadata},{reflect}"
@@ -98,10 +100,16 @@ def prepare_project(work, mobile, output):
     print(f"Prepared {project} (local signing settings reset)")
 
 
-def build(java_home, ios, engine):
+def build(java_home, ios, engine, image=None):
     check_toolchain(java_home)
     if ios and (platform.system(), platform.machine()) != ("Darwin", "arm64"):
         raise SystemExit("The iOS target needs Apple Silicon, macOS and Xcode. Use host here.")
+    if engine:
+        import private_benchmark
+    if image is not None:
+        if not engine:
+            raise SystemExit("--benchmark requires --engine")
+        image = private_benchmark.private_image(image)
     java = java_home / "bin"
     output = ROOT / "target/ios-engine" if engine else OUT
     output.mkdir(exist_ok=True, parents=True)
@@ -126,6 +134,10 @@ def build(java_home, ios, engine):
                         "-cp", classpath, "-o", "libengineprobe"], cwd=work, check=True)
         if ios:
             prepare_project(work, mobile, output)
+            if image is not None:
+                # Keep this build's exact JVM classpath alive for both local references.
+                subprocess.run(["bash", HERE / "check-apple.sh", "--engine",
+                                "--benchmark", image, work], check=True)
         else:
             if engine:
                 # Linux Native Image strips the ordinary symbol table. Inspect the exports.
@@ -146,13 +158,16 @@ def build(java_home, ios, engine):
                 if bad.returncode != 4:
                     raise RuntimeError(f"Invalid storage returned {bad.returncode}: {bad.stdout}")
                 print("PASS invalid engine storage rejected")
+                private_benchmark.host(work, java_home, image)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=["host", "ios"])
     parser.add_argument("--engine", action="store_true", help="include the full headless engine and verify startup")
+    parser.add_argument("--benchmark", type=Path, metavar="ROM",
+                        help="run Emerald Hill twice with a local Sonic 2 World REV01 image")
     args = parser.parse_args()
     if not os.environ.get("JAVA_HOME"):
         parser.error(f"Set JAVA_HOME to GraalVM Community {VERSION}")
-    build(Path(os.environ["JAVA_HOME"]).resolve(), args.target == "ios", args.engine)
+    build(Path(os.environ["JAVA_HOME"]).resolve(), args.target == "ios", args.engine, args.benchmark)

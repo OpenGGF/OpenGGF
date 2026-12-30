@@ -1,13 +1,55 @@
 """ROM-free controls for the local headless comparison in #1333."""
 import csv
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import benchmark
+import private_benchmark
 
 
 class BenchmarkChecks(unittest.TestCase):
+    def test_private_image_requires_local_opt_in_and_exact_revision(self):
+        with tempfile.TemporaryDirectory() as folder:
+            image = Path(folder) / "input.bin"
+            with patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}):
+                with self.assertRaisesRegex(ValueError, "outside CI"):
+                    private_benchmark.private_image(image)  # Must stop before opening the path.
+            with image.open("wb") as stream:
+                stream.truncate(0x100000)
+            with patch.dict(os.environ, {"GITHUB_ACTIONS": "", "CI": ""}):
+                with self.assertRaisesRegex(ValueError, "REV01"):
+                    private_benchmark.private_image(image)
+
+    def test_synthetic_control_fails_on_accepted_or_inaccessible_media(self):
+        for status in (0, 1, 3, 4, 6):
+            with self.subTest(status=status), self.assertRaisesRegex(RuntimeError, "wrong-revision"):
+                private_benchmark.reject_synthetic(lambda path, rewind: (None, status))
+
+    def test_container_report_must_match_case_heap_and_completion(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            row = ["LEVEL", *["0"] * (len(benchmark.FIELDS) - 1)]
+            with (folder / "s2-off-false.csv").open("w", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerows([benchmark.FIELDS, row])
+            report = ("HEADLESS bootNs=10 s2-off-false frames=1 persistence=pass pcmPackets=0 "
+                      "nonzeroSamples=0 limitBytes=201326592 medianMs=1 p99Ms=1 peakBytes=1024 "
+                      "rewind=off mostHistory=0")
+
+            def read(result):
+                return benchmark.read_result(folder, "simulator", "s2", False, 1, 192, result.split())
+
+            rows, sample = read(report)
+            self.assertEqual([row], rows)
+            self.assertNotIn("rssMiB", sample)  # simctl is a separate process.
+            for old, new in (("s2-off-false", "s2-off-true"), ("frames=1", "frames=0"),
+                             ("pass", "failed"), ("201326592", "536870912"), ("pcmPackets=0", "pcmPackets=1")):
+                with self.subTest(change=new), self.assertRaises((ValueError, RuntimeError)):
+                    read(report.replace(old, new))
+
     def test_first_different_field_uses_one_based_frame(self):
         row = ["LEVEL", *["0"] * (len(benchmark.FIELDS) - 1)]
         changed = list(row)
