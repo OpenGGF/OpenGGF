@@ -1231,14 +1231,15 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
     @Override
     public void updatePrePhysics(AbstractPlayableSprite player, int cameraX, int zoneIndex) {
         var levelManager = GameServices.levelOrNull();
-        if (zoneIndex == Sonic3kZoneIds.ZONE_AIZ && player != null && !player.getDead()) {
+        if (zoneIndex == Sonic3kZoneIds.ZONE_AIZ && player != null) {
             int act = levelManager != null ? levelManager.getFeatureActId() : 0;
             if (GameServices.module().getLevelEventProvider()
                     instanceof Sonic3kLevelEventManager mgr) {
-                mgr.ensureZoneRuntimeStateInstalled();
+                boolean dead = player.getDead();
+                if (!dead) mgr.ensureZoneRuntimeStateInstalled();
                 var events = mgr.getAizEvents();
                 if (events != null) {
-                    events.updatePrePhysics(act);
+                    events.updatePrePhysics(act, dead);
                 }
             }
         }

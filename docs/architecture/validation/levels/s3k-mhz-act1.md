@@ -1,5 +1,11 @@
 # S3K Mushroom Hill Act 1 coverage matrix
 
+[Campaign death check](../../../../src/test/java/com/openggf/tools/TestS3kSpecialEventsDeath.java)
+
+At the miniboss arena the test puts the camera at $4400 and kills Sonic
+before the next dispatch. `loc_54CB0` (sonic3k.asm:112402-112421) must
+leave the camera and players on this side of the $200 wrap.
+
 [Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
 Check the sloped mushroom platform while the parachute still controls the
 player. An act return with a retained respawn table must preserve confirmed
