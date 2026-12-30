@@ -206,7 +206,7 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     }
 
     private void initializeZoneFeatures(Rom rom, int zoneIndex, int actIndex, int cameraX,
-            boolean initializeOrdinaryBumpers) throws IOException {
+            boolean singlePlayer) throws IOException {
         // Only reinitialize if zone/act changed
         if (zoneIndex == currentZone && actIndex == currentAct) {
             return;
@@ -218,8 +218,13 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
 
         // Initialize CNZ features (ROM zone ID 0x0C)
         if (zoneIndex == Sonic2ZoneConstants.ROM_ZONE_CNZ) {
-            if (initializeOrdinaryBumpers) initCNZBumpers(rom, actIndex, cameraX);
-            initCNZSlotMachine(rom);
+            cnzSlotMachineManager = slotMachineFactory.get();
+            // Competition publishes the reels directly into both foregrounds via
+            // Sonic2CompetitionSlotPictures (SlotMachine_DrawSlot, s2.asm:59768-59774).
+            if (singlePlayer) {
+                initCNZBumpers(rom, actIndex, cameraX);
+                initCNZSlotOverlay(rom);
+            }
         }
 
         // Initialize CPZ pylon (ROM zone ID 0x0D)
@@ -254,21 +259,10 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         }
     }
 
-    /**
-     * Initializes the CNZ slot machine manager and renderer.
-     * The slot machine is a zone-level singleton that handles the slot machine state
-     * when linked PointPokey cages (subtype 0x01) are triggered.
-     */
-    private void initCNZSlotMachine(Rom rom) {
-        cnzSlotMachineManager = slotMachineFactory.get();
-
-        // Initialize the visual renderer (owned by this provider, not GraphicsManager)
-        if (cnzSlotMachineRenderer == null) {
-            cnzSlotMachineRenderer = new CNZSlotMachineRenderer(slotArtPresentation);
-        }
-        // Detached level assembly runs without a GL context. PointPokey owns
-        // display requests and the arena has no cage, so a prepared level only
-        // needs these private resources if a display actually comes into view.
+    private void initCNZSlotOverlay(Rom rom) {
+        cnzSlotMachineRenderer = new CNZSlotMachineRenderer(slotArtPresentation);
+        // Detached level assembly runs without a GL context. Defer the GPU
+        // resources until a display comes into view in the active level.
         pendingSlotArt = rom;
         if (!PreparedLevelGraphics.assembling()) initializeSlotDisplay();
         LOGGER.info("Initialized CNZ slot machine system");
@@ -428,7 +422,7 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
 
     @Override
     public void registerSpecialRenderEffects(SpecialRenderEffectRegistry registry, int zoneIndex, int actIndex) {
-        if (zoneIndex == Sonic2ZoneConstants.ROM_ZONE_CNZ) {
+        if (zoneIndex == Sonic2ZoneConstants.ROM_ZONE_CNZ && cnzSlotMachineRenderer != null) {
             registry.register(cnzSlotOverlayEffect);
         }
         if (zoneIndex == Sonic2ZoneConstants.ROM_ZONE_HTZ) {

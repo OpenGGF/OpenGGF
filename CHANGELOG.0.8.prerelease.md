@@ -23,6 +23,7 @@ under the matching area heading; see the
   Thanks to MILES for spotting this!
 - In **Sonic 2**, the slot machine reels in **Casino Night** now fit inside
   the red frame in widescreen and stay visible when you pause.
+  In two-player mode, you no longer see a second set of reels below the machine.
   Thanks to Ralsei peluche for reporting this!
 
 ## Mods
