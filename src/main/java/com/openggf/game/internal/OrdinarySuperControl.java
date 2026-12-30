@@ -9,5 +9,8 @@ public interface OrdinarySuperControl {
         return false;
     }
 
+    /** One fade step when the normal level palette phase is held. */
+    boolean advanceTransformationPalette();
+
     void updateAfterControl();
 }

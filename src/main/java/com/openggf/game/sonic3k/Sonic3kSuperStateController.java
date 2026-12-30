@@ -964,7 +964,14 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         }
         HyperSonicStarsObjectInstance stars = new HyperSonicStarsObjectInstance(player);
         // The host reserves its own invincibility slot. Borrowed stars can belong to any teammate.
-        if (CrossGameFeatureInternalAccess.movesFor(player) == null && player.getPowerUpSpawner() != null) {
+        boolean nativeEffects = CrossGameFeatureInternalAccess.movesFor(player) == null;
+        if (nativeEffects && SuperStateInternalAccess.isTeamFormMember(this)) {
+            int slot = freeTeamEffectSlot(objectManager);
+            if (slot >= 0) {
+                ObjectLifetimeOps.addDynamicAtReservedSlot(objectManager, stars, slot);
+                return stars.isDestroyed() ? null : stars;
+            }
+        } else if (nativeEffects && player.getPowerUpSpawner() != null) {
             player.getPowerUpSpawner().registerObject(stars);
             return stars.isDestroyed() ? null : stars;
         }
@@ -1114,6 +1121,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             ensureHyperSonicStars(levelManager != null ? levelManager.getObjectManager() : null);
         }
         if (activeFormTier == S3kFormTier.SUPER_TAILS && player instanceof Tails) {
+            if (BorrowedSuperTails.usesEarlierSheet(player)) resetFlickyPalette();
             LevelManager levelManager = player.currentLevelManagerIfAvailable();
             ObjectManager objectManager =
                     levelManager != null ? levelManager.getObjectManager() : null;
@@ -1124,7 +1132,11 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                         new SuperTailsFlickyFlockObjectInstance(player));
             }
         }
-        captureNormalPalette();
+        // A new transformation can interrupt the previous fade back to normal.
+        // Only a finished fade leaves the surface and underwater colours safe to save.
+        if (paletteState == 0) {
+            captureNormalPalette();
+        }
         // Sonic_Transform leaves Palette_frame intact, including the residue
         // from a previous fade-out (sonic3k.asm:23521-23539).
         int initialPaletteFrame = usesSonicFormPresentation() && !doomsdayForm ? paletteFrame : 0;
@@ -1186,9 +1198,23 @@ public class Sonic3kSuperStateController extends SuperStateController implements
             // Tails_Transform starts the four birds at Invincibility_stars.
             // sonic3k.asm:28713-28719; sonic3k.constants.asm:310-330.
             // A foreign host uses this slot for ordinary objects.
-            if (CrossGameFeatureInternalAccess.movesFor(player) == null) flock.setSlotIndex(102);
+            if (CrossGameFeatureInternalAccess.movesFor(player) == null) {
+                int slot = SuperStateInternalAccess.isTeamFormMember(this) ? freeTeamEffectSlot(objectManager) : 102;
+                if (slot >= 0) flock.setSlotIndex(slot);
+            }
             return flock;
         });
+    }
+
+    // Sonic_Transform and Tails_Transform write the same four slots on
+    // cartridge (sonic3k.asm:23532,28719). Heroes can have both effects at
+    // once. Give each aggregate a separate dispatch in that block so neither
+    // overwrites the other. Extra team members use normal dynamic admission.
+    private static int freeTeamEffectSlot(ObjectManager objects) {
+        for (int slot = 102; slot < 106; slot++) {
+            if (objects.objectIdInSlot(slot) < 0) return slot;
+        }
+        return -1;
     }
 
     private boolean isMainPlayerTails() {
@@ -1221,7 +1247,8 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         return advanceTransformationPalette();
     }
 
-    private boolean advanceTransformationPalette() {
+    @Override
+    public boolean advanceTransformationPalette() {
         if (!usesSonicFormPresentation()) {
             paletteTimer--;
             if (paletteTimer >= 0) {
@@ -1290,13 +1317,27 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         advanceActivePaletteFrame();
     }
 
+    private void resetFlickyPalette() {
+        applyFlickyPalette(0);
+        if (BorrowedSuperTails.usesEarlierSheet(player)) {
+            BorrowedSuperTails.applyFurFrame(player, superTailsPaletteData, 0);
+        }
+    }
+
+    private void applyFlickyPalette(int offset) {
+        if (BorrowedSuperTails.usesEarlierSheet(player)) {
+            BorrowedSuperTails.applyFlickyFrame(player, romReader, paletteData, offset, this::sonicUnderwaterPaletteTable);
+        } else {
+            applyPaletteFrameData(paletteData, offset, new int[] {2, 3, 4}, true);
+        }
+    }
+
     private void updateSuperTailsCompanionPaletteCycle() {
         superTailsCompanionPaletteTimer--;
         if (superTailsCompanionPaletteTimer >= 0) {
             return;
         }
-        applyPaletteFrameData(paletteData, superTailsCompanionPaletteFrame,
-                new int[] {2, 3, 4}, true);
+        applyFlickyPalette(superTailsCompanionPaletteFrame);
         superTailsCompanionPaletteTimer = 6;
         superTailsCompanionPaletteFrame += BYTES_PER_FRAME;
         if (superTailsCompanionPaletteFrame >= CYCLE_WRAP_OFFSET) {
@@ -1381,10 +1422,8 @@ public class Sonic3kSuperStateController extends SuperStateController implements
 
     private void applyNonSonicRevertPalette() {
         if (player instanceof Tails) {
-            applyPaletteFrameData(superTailsPaletteData, 0,
-                    new int[] {8, 9, 11}, false);
-            applyPaletteFrameData(paletteData, 0,
-                    new int[] {2, 3, 4}, true);
+            applyPaletteFrameData(superTailsPaletteData, 0, activePaletteColorIndices(), false);
+            resetFlickyPalette();
         } else if (player instanceof Knuckles) {
             applyPaletteFrameData(superKnucklesRevertPaletteData, 0,
                     new int[] {2, 3, 4}, false);
@@ -1633,6 +1672,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         }
         applyPaletteFrameData(source, frameOffset, activePaletteColorIndices(),
                 useSonicUnderwaterTable, romBase);
+        if (source == superTailsPaletteData && BorrowedSuperTails.usesEarlierSheet(player)) {
+            BorrowedSuperTails.applyFurFrame(player, superTailsPaletteData, frameOffset);
+        }
     }
 
     private void applyPaletteFrameData(byte[] source, int frameOffset, int[] indices,
@@ -1786,6 +1828,8 @@ public class Sonic3kSuperStateController extends SuperStateController implements
 
     private int[] activePaletteColorIndices() {
         if (borrowedSonic != null) return new int[] {2, 3, 4, 5};
+        // Both Tails sheets share the brown shade. S2 uses 8 and 9 for greys.
+        if (BorrowedSuperTails.usesEarlierSheet(player)) return new int[] {14, 15, 11};
         return player instanceof Tails ? new int[] {8, 9, 11} : new int[] {2, 3, 4};
     }
 
@@ -1870,16 +1914,28 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                     target.palette(), target.gpuLine(), S3kPaletteOwners.SUPER_PALETTE,
                     S3kPaletteOwners.PRIORITY_OBJECT_OVERRIDE, indices[i], word);
         }
+        // A native body can revert between frames. Publish the final level-row
+        // writes before the next beginFrame clears them, even without a draw.
+        if (target.gpuLine() == SONIC_PALETTE_INDEX && BorrowedSuperTails.usesEarlierSheet(player)) {
+            S3kPaletteWriteSupport.resolvePendingWritesNow(
+                    GameServices.paletteOwnershipRegistryOrNull(), level, GameServices.graphics());
+        }
         var own = SuperStateInternalAccess.teamWater(this);
         if (own != null) {
             for (int index : indices) own.restore(index);
-            return;
+        } else if (target.gpuLine() == SONIC_PALETTE_INDEX) {
+            if (usesSonicFormPresentation()) {
+                restoreNormalUnderwaterSonicPalette(levelManager, level);
+            } else {
+                restoreSavedNormalUnderwaterPalette(levelManager, level, indices);
+            }
         }
-        if (target.gpuLine() != SONIC_PALETTE_INDEX) return;
-        if (usesSonicFormPresentation()) {
-            restoreNormalUnderwaterSonicPalette(levelManager, level);
-        } else {
-            restoreSavedNormalUnderwaterPalette(levelManager, level, indices);
+        // Private rows are written directly. A host without a palette cycler
+        // resolves level rows only on draw, so skipping this last fade frame
+        // would lose the team's restore at the next beginFrame().
+        if (target.gpuLine() == SONIC_PALETTE_INDEX && SuperStateInternalAccess.isTeamFormMember(this)) {
+            S3kPaletteWriteSupport.resolvePendingWritesNow(
+                    GameServices.paletteOwnershipRegistryOrNull(), level, GameServices.graphics());
         }
     }
 
@@ -1956,7 +2012,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         }
         player.setShieldVisible(true);
         if (player instanceof Tails) {
-            applyPaletteFrameData(paletteData, 0, new int[] {2, 3, 4}, true);
+            resetFlickyPalette();
         }
         restoreNormalPalette();
         // No music here: this is a presentation-only lifecycle reset (death,

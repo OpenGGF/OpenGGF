@@ -1,6 +1,7 @@
 package com.openggf.audio.presentation;
 
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioManagerInternalAccess;
 
 import java.util.Objects;
 
@@ -41,8 +42,22 @@ public final class OuterFramePresentation {
     /** Resolves the mode this outer frame presents in, without presenting it. */
     public PresentationMode modeFor(boolean modalPicker, boolean paused,
                                     boolean frameStepRequested) {
+        return resolveMode(modalPicker, paused, frameStepRequested, false);
+    }
+
+    /** A scheduling decision can use the mode of a running packet without taking it back. */
+    public PresentationMode modeForScheduling(boolean modalPicker, boolean paused,
+                                              boolean frameStepRequested) {
+        return resolveMode(modalPicker, paused, frameStepRequested, true);
+    }
+
+    private PresentationMode resolveMode(boolean modalPicker, boolean paused,
+                                         boolean frameStepRequested, boolean scheduling) {
         if (modalPicker || paused || frameStepRequested) {
             return PresentationMode.SILENT;
+        }
+        if (scheduling && AudioManagerInternalAccess.forwardPresentationInProgress(audioManager)) {
+            return PresentationMode.FORWARD;
         }
         return audioManager.isReverseAudioOutputActive()
                 ? PresentationMode.REVERSE

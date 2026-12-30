@@ -33,6 +33,7 @@ import com.openggf.graphics.PatternRenderCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.graphics.TilePriorityFBO;
 import com.openggf.graphics.TilemapGpuRenderer;
+import com.openggf.graphics.TilemapGpuRendererInternalAccess;
 import com.openggf.graphics.WaterShaderProgram;
 import com.openggf.level.objects.HudProfileAccess;
 import com.openggf.level.objects.HudRenderManager;
@@ -60,6 +61,9 @@ import java.util.Objects;
 import java.util.Set;
 
 import static com.openggf.platform.gl.GL.GL_BLEND;
+import static com.openggf.platform.gl.GL.GL_DEPTH_TEST;
+import static com.openggf.platform.gl.GL.GL_SCISSOR_TEST;
+import static com.openggf.platform.gl.GL.GL_STENCIL_TEST;
 import static com.openggf.platform.gl.GL.GL_ONE;
 import static com.openggf.platform.gl.GL.GL_ZERO;
 import static com.openggf.platform.gl.GL.glBlendEquationSeparate;
@@ -363,6 +367,34 @@ public final class LevelRenderer {
                 pendingFgWaterlineScreenY_low);
     }
 
+    private boolean hasForegroundWindowOrSplit() {
+        if (lm.zoneFeatureProvider != null && lm.zoneFeatureProvider.foregroundWindow() != null) return true;
+        return lm.zoneFeatureProvider instanceof com.openggf.game.internal.ForegroundVerticalScrollSplit split
+                && split.foregroundVerticalScrollSplit() != null;
+    }
+
+    /** pairTerrain already matched both colours to an adjacent, independent mask with no overlay. */
+    private boolean canCombineDesktopForeground(FrameCommand low, FrameCommand high) {
+        var graphics = lm.graphicsManager;
+        int[] viewport = GraphicsSceneInternalAccess.ownedSceneViewport(graphics);
+        if (viewport == null || com.openggf.platform.gl.GL.isEmbedded()
+                || low.advancedState.reversePlaneAssignment() || lm.runway.onStrip() || drawingLinkedStop()) return false;
+        var mask = graphics.getTilePriorityFBO();
+        if (mask == null || !mask.isInitialized() || !low.matchesTarget(viewport, mask.getWidth(), mask.getHeight())
+                || !Arrays.equals(high.viewport, viewport)) return false;
+        var tiles = graphics.getTilemapGpuRenderer();
+        if (tiles == null || !isBackgroundCompositeCurrent(tiles)
+                || !TilemapGpuRendererInternalAccess.canCombineForeground(tiles)) return false;
+
+        // Mask effects run at execution time. They can observe the low pass or
+        // change what the high pass samples without a visible queued command.
+        var effects = GameServices.specialRenderEffectRegistryOrNull();
+        if (effects != null && (effects.size(SpecialRenderEffectStage.AFTER_FOREGROUND) != 0
+                || effects.size(SpecialRenderEffectStage.SPRITE_PRIORITY_MASK) != 0)) return false;
+        return !hasForegroundWindowOrSplit() && !glIsEnabled(GL_BLEND)
+                && !glIsEnabled(GL_SCISSOR_TEST) && !glIsEnabled(GL_DEPTH_TEST) && !glIsEnabled(GL_STENCIL_TEST);
+    }
+
     /**
      * Both planes snap to the same logical pixel. When the queued sprite mask
      * has the same inputs, keep its priority in the colour target's spare alpha.
@@ -387,9 +419,7 @@ public final class LevelRenderer {
                 || pendingBgHScrollView == null || pendingBgHScrollView.size() != height
                 || !BackgroundRendererInternalAccess.canComposeTerrain(background, width, height)) return false;
         // Physical scissor edges can cut through a logical pixel at fractional scales.
-        if (lm.zoneFeatureProvider != null && lm.zoneFeatureProvider.foregroundWindow() != null) return false;
-        if (lm.zoneFeatureProvider instanceof com.openggf.game.internal.ForegroundVerticalScrollSplit split
-                && split.foregroundVerticalScrollSplit() != null) return false;
+        if (hasForegroundWindowOrSplit()) return false;
 
         // Foreground water shimmer displaces the colour sample but the sprite
         // mask deliberately reads the undistorted tile. Keep its own pass.
@@ -702,7 +732,7 @@ public final class LevelRenderer {
     }
 
     static final class FrameCommand implements GLCommandable {
-        enum Kind { WATER, BG_ENSURE, BG_RENDER, FG_LOW, FG_HIGH, REVERSED_REAR_HIGH, REVERSED_REAR_ALL, HIGH_FBO, BG_TILE, CONSUMED, TEST }
+        enum Kind { WATER, BG_ENSURE, BG_RENDER, FG_LOW, FG_HIGH, FG_BOTH, REVERSED_REAR_HIGH, REVERSED_REAR_ALL, HIGH_FBO, BG_TILE, CONSUMED, TEST }
 
         private final FrameCommandPool pool;
         private final int[] viewport = new int[4];
@@ -864,7 +894,7 @@ public final class LevelRenderer {
                         setShort1(r.pendingBgVScrollColumnData);
                     }
                 }
-                case FG_LOW, FG_HIGH, REVERSED_REAR_HIGH, REVERSED_REAR_ALL, HIGH_FBO -> {
+                case FG_LOW, FG_HIGH, FG_BOTH, REVERSED_REAR_HIGH, REVERSED_REAR_ALL, HIGH_FBO -> {
                     setScroll0(r.presentationHScroll());
                     setShort0(r.presentationForegroundColumns());
                 }
@@ -949,7 +979,7 @@ public final class LevelRenderer {
                     r.pendingBgVScrollView = short0Present ? short0View : null;
                     r.pendingBgVScrollColumnView = short1Present ? short1View : null;
                 }
-                case FG_LOW, FG_HIGH, REVERSED_REAR_HIGH, REVERSED_REAR_ALL, HIGH_FBO -> {
+                case FG_LOW, FG_HIGH, FG_BOTH, REVERSED_REAR_HIGH, REVERSED_REAR_ALL, HIGH_FBO -> {
                     r.pendingFgHScrollView = scroll0Present ? scroll0View : null;
                     r.pendingFgDefaultVScrollView = short0Present ? short0View : null;
                 }
@@ -975,9 +1005,16 @@ public final class LevelRenderer {
                             pairedLow.kind = pairedHigh.kind = Kind.CONSUMED;
                         } else {
                             owner.renderBackgroundWithScroll(false, false);
+                            if (pairedMask != null && owner.canCombineDesktopForeground(pairedLow, pairedHigh)) {
+                                // Each descriptor has one priority. Draw both after the mask
+                                // so the last tile draw still binds the visible palette and viewport.
+                                pairedLow.kind = Kind.CONSUMED;
+                                pairedHigh.kind = Kind.FG_BOTH;
+                            }
                         }
                     }
                     case FG_LOW -> owner.renderForeground(false, owner.pendingFgPriorityPass_low);
+                    case FG_BOTH -> owner.renderForeground(false, -1);
                     case FG_HIGH -> owner.fgTilemapPassHighCommand.execute(cameraX, cameraY, cameraWidth, cameraHeight);
                     case REVERSED_REAR_HIGH -> owner.reversedRearHighCommand.execute(cameraX, cameraY, cameraWidth, cameraHeight);
                     case REVERSED_REAR_ALL -> owner.renderReversedRearTiles(false, -1);
@@ -1137,6 +1174,7 @@ public final class LevelRenderer {
     private boolean motionAdopted;
     private int motionObservedFrame;
     private com.openggf.graphics.SpriteMotionProjection motionSpriteProjection;
+    final ActEndRunOff runOff = new ActEndRunOff();
     final LevelBoundsMaskTransition boundsMask = new LevelBoundsMaskTransition();
     private boolean preparingSpritePresentation;
     private SpritePresentation.Frame liveSpriteFrame;
@@ -1495,13 +1533,22 @@ public final class LevelRenderer {
         if (!CameraPresentationAccess.hasMargin(lm.camera) || nativeCompetitionScroll != null || cinematicDraw) return;
         var base = currentScrollPresentation != null ? currentScrollPresentation
                 : LevelScrollPresentation.capture(lm, currentAdvancedRenderFrameState);
+        currentScrollPresentation = nativePresentation(base);
+        if (currentScrollPresentation.registers().perLineForeground() && !base.registers().perLineForeground()) {
+            currentAdvancedRenderFrameState = currentScrollPresentation.renderMode();
+        }
+    }
+
+    LevelScrollPresentation nativePresentation(LevelScrollPresentation base) {
         // The frozen or interpolated picture can precede the live camera. Framing
         // must use that picture's camera or a held background oscillates each tick.
         int inset = CameraPresentationAccess.inset(lm.camera, base.registers().cameraX());
         var sampled = boundsMask.sample();
-        currentScrollPresentation = base.insetForPresentation(inset, CameraPresentationAccess.centredInset(lm.camera),
+        int linkedLines = lm.zoneFeatureProvider instanceof com.openggf.game.internal.ForegroundDescriptorOverride owner
+                ? owner.foregroundLinesFollowingBackground() : 0;
+        return base.insetForPresentation(inset, CameraPresentationAccess.centredInset(lm.camera),
                 lm.camera.getWidth(), CameraPresentationAccess.width(lm.camera),
-                sampled != null ? sampled : LevelScrollPresentation.captureArenaMask(lm));
+                sampled != null ? sampled : LevelScrollPresentation.captureArenaMask(lm), linkedLines);
     }
 
     private LevelScrollPresentation scrollForDraw() {
@@ -1671,6 +1718,7 @@ public final class LevelRenderer {
             cinematicBackgroundGpu.close();
         }
         boundsMask.reset();
+        runOff.reset();
         currentScrollPresentation = null;
         frameCommandPool.cancelOutstanding();
         currentShimmerStyle = 0;
@@ -1825,7 +1873,7 @@ public final class LevelRenderer {
      * otherwise silently drop registry-submitted writes such as the shared
      * boss hit-flash. No-op when the registry already resolved this frame.
      */
-    private void resolvePendingPaletteOwnershipWrites() {
+    void resolvePendingPaletteOwnershipWrites() {
         PaletteOwnershipRegistry registry = GameServices.paletteOwnershipRegistryOrNull();
         if (registry == null || lm.level == null) {
             return;

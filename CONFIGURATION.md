@@ -1,6 +1,6 @@
 # Configuration Reference
 
-This reference follows **0.8.20261229.1**. Published 0.7 packages may
+This reference follows **0.8.20261230**. Published 0.7 packages may
 have fewer settings and different menus.
 
 The native build keeps `config.yaml` beside the executable. On macOS
@@ -370,7 +370,7 @@ set, and classifies skips with
 |-----|-----------|------|---------|-------------|
 | `SHOW_LEGAL_DISCLAIMER_ON_STARTUP` | `startup.legalDisclaimer` | bool | `true` | Show the legal disclaimer screen on engine startup before the master title screen. The five-second wait applies once per local calendar day. Continuing records the date in `machine-state/startup-notice.date`. After the first visit, **Don't show again** (Tab, View or a tap) sets this to `false` when you continue. Re-enable it in Settings. Set `false` for headless tests, trace replay sessions, or CI runs that should not have to drive past this screen. |
 | `MASTER_TITLE_SCREEN_ON_STARTUP` | `startup.masterTitleScreen` | bool | `true` | Show the master title / game-selection screen on launch. When `false`, boots directly into the game set by `DEFAULT_ROM`. |
-| `TITLE_SCREEN_ON_STARTUP` | `startup.titleScreen` | bool | `true` | Show the game-specific title screen (e.g. Sonic 2 title screen) before gameplay. Ignored when `MASTER_TITLE_SCREEN_ON_STARTUP` is true and game selection is pending. |
+| `TITLE_SCREEN_ON_STARTUP` | `startup.titleScreen` | bool | `true` | Show the game-specific title screen (e.g. Sonic 2 title screen) before gameplay. Ignored when `MASTER_TITLE_SCREEN_ON_STARTUP` is true and game selection is pending. With both the title screen and level select off, Sonic CD starts a no-save game in Palmtree Panic Act 1 and leaves your saved game intact. |
 | `SKIP_MOD_ZONE_TITLE_CARDS` | `mods.skipModZoneTitleCards` | bool | `true` | Skip Sonic 2 title cards for additive mod zones until mod-supplied title-card art is supported. Stock cards still use the active zone registry name. |
 | `LEVEL_SELECT_ON_STARTUP` | `debug.startup.levelSelectOnStartup` | bool | `false` | Open level select when `startup.titleScreen` is false. Also set `startup.masterTitleScreen` to false to skip the game picker. Ignored (with the level-select key) when the active game module hides the level select. |
 | `S3K_SKIP_INTROS` | `debug.startup.s3kSkipIntros` | bool | `false` | Skip Sonic 3 & Knuckles zone introductions such as the Angel Island biplane sequence. The hub and title screen have separate settings. |
@@ -1728,6 +1728,13 @@ process as before, for debugging with an attached IDE. It defaults to false and 
 separate from `config.yaml`. Tests and headless tools always rethrow.
 
 ---
+
+## Strip rendering diagnostics
+
+For a comparison with the original Sonic 2 halfpipe renderer, set
+`-Dopenggf.gl.disableStripGrid=true` before creating the stage. The default
+is `false`. This JVM switch leaves the normal simulation and audio settings
+unchanged and does not write to `config.yaml`.
 
 ## Runtime queue diagnostics
 

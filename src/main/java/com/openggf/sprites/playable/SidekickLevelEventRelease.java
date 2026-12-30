@@ -28,4 +28,17 @@ public final class SidekickLevelEventRelease {
         controller.releaseDormantMarkerToNormalFollow();
         return true;
     }
+
+    /**
+     * Shows a sidekick the level start kept hidden while a level event still scripts its movement.
+     * ROM {@code Obj_57DCC} (sonic3k.asm:116935-116946) replaces {@code object_control = $83} with
+     * 1 on the frame it places Player 2, so she is drawn rolling for the whole rise and fall and
+     * not only once {@link #toNormalFollow} hands her back to the CPU.
+     */
+    public static void showDuringLevelEvent(AbstractPlayableSprite sidekick) {
+        SidekickCpuController controller = sidekick == null ? null : sidekick.getCpuController();
+        if (controller != null) {
+            controller.restoreInitialLevelEventPresentation();
+        }
+    }
 }

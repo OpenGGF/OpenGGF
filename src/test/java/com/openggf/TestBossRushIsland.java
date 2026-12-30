@@ -44,6 +44,7 @@ import com.openggf.level.render.SpriteMappingRasterizer;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.game.mutators.MonitorContent;
+import com.openggf.sprites.playable.SuperState;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;
@@ -109,6 +110,36 @@ class TestBossRushIsland extends BossRushClassicRoute {
             }
             // Green Hill's join reaches into the playable picture, beyond the mask.
             assertNull(driver.handle.runwayJoin(), "the arena has taken over the whole picture");
+        });
+    }
+
+    @Test
+    void repeatedUnderwaterJumpsWithABubbleShieldLeaveTheRunway() throws Exception {
+        withGame(false, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "HCZ1", "HCZ2").withPitStops("OFF"));
+            approachIsland("HCZ1");
+            resolve("HCZ1", 1);
+            driver.handle.setPlayerLoadout(20, ShieldType.BUBBLE);
+            var source = GameServices.level();
+            var outgoing = player();
+            buttons(INPUT_RIGHT);
+            advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(source), 1000, "open the runway");
+            for (int i = 0; i < 4; i++) stepProtected();
+            PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            assertTrue(player().isInWater());
+            for (int i = 0; i < 300 && GameServices.level() == source; i++) {
+                buttons(INPUT_RIGHT | (i % 120 < 20 ? INPUT_JUMP : 0));
+                stepProtected();
+            }
+            assertNotSame(source, GameServices.level());
+            assertTrue(outgoing.getAir() && outgoing.isInWater(), "leave in mid-jump");
+            assertTrue(player().getAir() && player().isInWater());
+            assertEquals(outgoing.getXSpeed(), player().getXSpeed());
+            assertEquals(outgoing.getYSpeed(), player().getYSpeed());
+            assertEquals(ShieldType.BUBBLE, player().getShieldType());
+            assertEquals("HCZ2", driver.currentEncounterId());
+            buttons(INPUT_RIGHT);
+            advanceUntil(driver::inFight, 600, "the next arena starts");
         });
     }
 
@@ -593,6 +624,74 @@ class TestBossRushIsland extends BossRushClassicRoute {
         }
         buttons(INPUT_RIGHT);
         advanceUntil(driver::restStopVisible, 1000, "start of the supply track");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"s2,EHZ", "s3k,AIZ1"})
+    void superKeyKeepsTheTransformationPoseOnTheGround(String game, String fight) throws Exception {
+        installed = List.of(game);
+        withGame(false, () -> {
+            open(BossRushTestDriver.cartridges("sonic", fight));
+            if (game.equals("s2")) approach(fight);
+            else approachIsland(fight);
+            buttons(0);
+            advanceUntil(() -> !player().getAir() && player().getGSpeed() == 0, 180, "stand still");
+            var config = GameServices.configuration();
+            config.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, true);
+            int key = config.getInt(SonicConfiguration.SUPER_SONIC_DEBUG_KEY);
+            input.handleKeyEvent(key, GLFW_PRESS);
+            tick();
+            input.handleKeyEvent(key, GLFW_RELEASE);
+            var form = player().getSuperStateController();
+            assertEquals(SuperState.TRANSFORMING, form.getState());
+            for (int i = 0; i < 60 && form.getState() == SuperState.TRANSFORMING; i++) {
+                assertEquals(0x1F, player().getAnimationId(), "transformation frame " + i);
+                tick();
+            }
+            assertEquals(SuperState.SUPER, form.getState());
+        });
+    }
+
+    @Test
+    void linkedStopKeepsSuperColoursMoving() throws Exception {
+        withGame(true, () -> {
+            enterHeldRoom("FBZ2", "HANG", "sonic");
+            var level = GameServices.level();
+            int frame = level.getFrameCounter();
+            var graphics = GameServices.graphics();
+            int[] scenery = PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 2);
+            int blue = PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 0)[3];
+            var form = player().getSuperStateController();
+            var config = GameServices.configuration();
+            config.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, true);
+            int key = config.getInt(SonicConfiguration.SUPER_SONIC_DEBUG_KEY);
+            input.handleKeyEvent(key, GLFW_PRESS);
+            tick();
+            input.handleKeyEvent(key, GLFW_RELEASE);
+            assertEquals(SuperState.TRANSFORMING, form.getState());
+            int rings = player().getRingCount();
+            int drain = form.captureRewindState().ringDrainCounter();
+            for (int i = 1; i < 26; i++) tick();
+            assertEquals(SuperState.SUPER, form.getState());
+            int gold = PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 0)[3];
+            assertNotEquals(blue, gold, "the runner must show the completed transformation");
+
+            buttons(INPUT_RIGHT);
+            boolean cycled = false;
+            // Hyper Sonic reloads 4 on expiry. Include the input that closes the room.
+            for (int i = 0; driver.restStopVisible() && i < 500; i++) {
+                int timer = form.captureRewindState().paletteTimer();
+                tick();
+                cycled |= gold != PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 0)[3];
+                assertEquals(timer == 0 ? 4 : timer - 1, form.captureRewindState().paletteTimer());
+            }
+            assertFalse(driver.restStopVisible());
+            assertTrue(cycled, "the displayed colours keep changing");
+            assertArrayEquals(scenery, PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 2));
+            assertEquals(frame, level.getFrameCounter());
+            assertEquals(rings, player().getRingCount());
+            assertEquals(drain, form.captureRewindState().ringDrainCounter());
+        });
     }
 
     private void enterHeldRoom(String first, String second, String runner) throws Exception {

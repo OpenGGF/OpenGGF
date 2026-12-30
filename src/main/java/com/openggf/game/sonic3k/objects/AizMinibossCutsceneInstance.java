@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.objects;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -81,6 +82,7 @@ public class AizMinibossCutsceneInstance extends AbstractBossInstance
 
     private final AizMinibossSwingMotion swingMotion = new AizMinibossSwingMotion();
 
+    private boolean dropStarted;
     private int waitTimer = -1;
     private WaitCallback waitCallback = WaitCallback.NONE;
     private int savedCameraMaxX;
@@ -154,6 +156,16 @@ public class AizMinibossCutsceneInstance extends AbstractBossInstance
     // Go_Delete_Sprite_2 keeps the physical owner until the next code dispatch.
     private boolean retirementPending;
 
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return dropStarted || GameplayRunRouting.usesPublishedRacingBehaviour(services());
+    }
+
+    @Override
+    public int getCollisionFlags() {
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
+    }
+
     /**
      * The cutscene miniboss publishes its touch entry AFTER its own movement,
      * exactly like {@link AizMinibossInstance}: both of its moving routines end
@@ -190,7 +202,13 @@ public class AizMinibossCutsceneInstance extends AbstractBossInstance
             case ROUTINE_INIT -> updateInit();
             case ROUTINE_WAIT_TRIGGER -> updateWaitTrigger();
             case ROUTINE_WAIT -> updateWaitOnly();
-            case ROUTINE_DESCEND -> updateMoveAndWait(false);
+            case ROUTINE_DESCEND -> {
+                // AIZMiniboss_Wait (sonic3k.asm:136856-136857) installs the drop without
+                // publishing the parent. AIZMiniboss_MoveWaitTouch (sonic3k.asm:136882-136883)
+                // first adds it on the next dispatch.
+                dropStarted = true;
+                updateMoveAndWait(false);
+            }
             case ROUTINE_SWING -> updateMoveAndWait(true);
             case ROUTINE_EXIT -> updateExit();
             default -> {

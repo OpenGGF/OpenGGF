@@ -1,5 +1,18 @@
 # Level test coverage backlog
 
+`TestS1MovingBlockHandoff` checks the Labyrinth Act 1 shortcut raft before,
+during and after the switch press. `TestAirBubbleObjectControl` checks a
+large bubble against a drowning player and a living partner in Labyrinth
+and Aquatic Ruin. The [Fire Breath check](../architecture/validation/levels/s3k-aiz1-sonic.md#fire-breath-contact)
+flies Tails through the waiting miniboss. Each check also exercises the
+published race behaviour. The raft artwork, other player routes and rewind
+across these interactions remain open.
+
+`TestSonic1Gargoyle` checks both directions of fireball travel and the
+sprite flip before and after rewind reconstruction. It covers the object
+shared by Labyrinth and Scrap Brain Act 3. Full routes, donor characters
+and widescreen captures remain outside this check.
+
 The [Chemical Plant openings](../architecture/validation/levels/s2-cpz.md)
 check the displayed slope, steelwork and skyline in both Sonic 2 acts. Act 1
 also checks the ripple through Emerald Hill, the title screen and Level Select,
@@ -10,6 +23,16 @@ follows a hosted player picture from Sonic to the board and back.
 
 The [Doomsday flight check](../architecture/validation/levels/s3k-ddz.md#hosted-player-in-flight)
 covers changing player pictures, powered colours and scripted spins.
+
+[`TestS3kSpecialEventsDeath`](../../src/test/java/com/openggf/tools/TestS3kSpecialEventsDeath.java)
+checks campaign deaths during the [Angel Island ship loop](../architecture/validation/levels/s3k-aiz2.md),
+the [Mushroom Hill miniboss wrap](../architecture/validation/levels/s3k-mhz-act1.md),
+the [Act 2 chase](../architecture/validation/levels/s3k-mhz-act2.md) and the
+[Lava Reef boss scroll](../architecture/validation/levels/s3k-lrz-boss.md).
+These positioned deaths leave full routes and naturally timed hits to separate checks.
+
+The [Angel Island fire check](../architecture/validation/levels/s3k-aiz1-sonic.md#death-during-the-fire)
+covers stock deaths before and after the curtain starts accelerating.
 
 A [fast restart after the forest catches fire](../architecture/validation/levels/s3k-aiz1-sonic.md#hosted-restart-after-the-fire)
 must return a hosted run to the Angel Island Act 1 entrance.
@@ -61,11 +84,15 @@ and [Hydrocity bars](../architecture/validation/levels/s3k-hcz1-sonic.md#broken-
 share a check that broken objects stay out of both margins until a new
 instance loads, including after rewind.
 
+[Knuckles’ Act 1 sky](../architecture/validation/levels/s3k-aiz1-sonic.md#knuckles-sky)
+covers the star-post restart and collision on both paths across the act.
 At [Knuckles’ solo start](../architecture/validation/levels/s3k-aiz1-sonic.md#hud-during-the-first-camera-move-with-knuckles),
 the first camera move checks both HUD anchors in interpolated and exact
 16:9 pictures. It leaves later camera locks and rewind open.
 The [miniboss fire curtain check](../architecture/validation/levels/s3k-aiz1-sonic.md#miniboss-fire-curtain)
 follows Knuckles through the Act 2 reload with and without a prepared level.
+It also ends a game during the redraw and checks that Sonic and Tails
+start Act 2 without the previous game's flames.
 
 In Sonic 1, `TestFixedSlotShieldReplacementRestore` collects two shields
 during the object loop. Each restore mode must return one live shield in
@@ -151,6 +178,9 @@ The [Launch Base laser and tunnel checks](../architecture/validation/levels/s3k-
 cover contact and spray lifetime after rewind in Act 2 and compare
 the [Act 1 smoke](../architecture/validation/levels/s3k-lbz-act1.md#tunnel-exhaust-after-rewind)
 with uninterrupted play.
+The Launch Base [Act 1](../architecture/validation/levels/s3k-lbz-act1.md#releasing-live-rewind)
+and [Act 2](../architecture/validation/levels/s3k-lbz-act2.md#releasing-live-rewind)
+checks compare the whole rewind registry on release and after replaying the same input.
 
 The [combined routes](../architecture/designs/2026-12-12-boss-rush-cartridges.md#selecting-games-and-finishing-a-combined-run)
 run all 49 Sonic fights and 41 Tails fights from setup through the
@@ -721,6 +751,12 @@ The S2 Death Egg Robot ($C7) has an
 [initial head contact check](../../src/test/java/com/openggf/tests/TestDEZDeathEggRobot.java),
 and complete-emerald campaign replay coverage for the ordinary fight route
 (stock and KiS2). Mid-fight rewind and other teams remain open.
+
+After Death Egg, `TestSonic2HeroesPresentation` checks the ending choice
+when Tails takes over from Sonic and finishes with all seven emeralds.
+`TestS2CreditsRendering` checks that each of the 21 pages and the final logo
+draw on black. These checks leave the full switched boss route and pixel
+parity with the cartridge open.
 
 The [Sky Chase object order checks](../architecture/validation/levels/s2-sky-chase-object-order.md)
 cover the jet, rider and both projectile lifetimes in Sonic 2 and

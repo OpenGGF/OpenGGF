@@ -18,6 +18,16 @@ public final class GraphicsSceneInternalAccess {
         graphics.nativeSpriteScratch().withOwnedStencil(target, draw);
     }
 
+    public interface PatternRun extends AutoCloseable {
+        @Override void close();
+    }
+
+    /** One ordered run of tiles with fixed render state. Keep shader, clip and mask
+     * commands outside the run. Existing batches stay owned by their caller. */
+    public static PatternRun orderedPatterns(GraphicsManager graphics) {
+        return graphics.beginEffectPatterns() ? graphics::flushPatternBatch : () -> { };
+    }
+
     public static void flushHostScene(GraphicsManager graphics) {
         graphics.flushHostScene();
     }
@@ -28,6 +38,21 @@ public final class GraphicsSceneInternalAccess {
 
     public static int[] ownedSceneViewport(GraphicsManager graphics) {
         return graphics.ownedSceneViewport();
+    }
+
+    /** Only the surface producer's own immediate tiles can share a draw, even inside a capture. */
+    public static void drawWaterSurface(GraphicsManager graphics, Runnable draw) {
+        if (graphics.getClass() != GraphicsManager.class || !graphics.isBatchingEnabled()
+                || graphics.isUseSpritePriorityShader() || graphics.isSpriteSatCollectionActive()
+                || graphics.spritePresentationBuilder != null || graphics.spritePresentationSubject != SpritePresentation.Subject.WORLD
+                || graphics.currentSpritePixelOperation != SpriteSatEntry.PixelOperation.NORMAL) {
+            draw.run();
+            return;
+        }
+        var queue = graphics.activeCommandQueue();
+        int start = queue.size();
+        draw.run();
+        PatternRenderCommand.groupWaterSurface(graphics, queue, start);
     }
 
     /**

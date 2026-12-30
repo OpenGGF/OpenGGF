@@ -1,10 +1,13 @@
 package com.openggf.trace;
 
+import com.openggf.game.playback.PlaybackEntry;
+import com.openggf.game.playback.PlaybackLibrary;
 import com.openggf.game.sonic1.specialstage.Sonic1SpecialStageTraceData;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageTraceData;
 import com.openggf.trace.replay.runs.TraceRunReplayWalker;
 import com.openggf.trace.replay.runs.TraceRunSegmentDescriptor;
 import com.openggf.tests.trace.TraceV5RunFixture;
+import com.openggf.version.BuildIdentity;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -16,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import java.util.zip.GZIPOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -25,6 +29,38 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestTraceReaderLifecycle {
     private static final int CYCLES = 100;
+
+    @Test
+    void cancelledPlaybackScanClosesFirstGzipAndCanRetryInOrder(@TempDir Path root)
+            throws Exception {
+        Path traces = root.resolve("traces");
+        Path first = traces.resolve("s1/a");
+        Path second = traces.resolve("s1/b");
+        for (Path dir : List.of(second, first)) {
+            Path csv = writeS1SpecialStage(dir).resolve("physics.csv");
+            gzip(csv);
+            Files.delete(csv);
+            Files.writeString(dir.resolve("movie.bk2"), "stub");
+        }
+        var identity = new BuildIdentity("test", "test", false);
+        List<ReaderEvent> events = new ArrayList<>();
+        try (var observer = TraceFiles.observeReadersForTest((event, path) -> {
+            events.add(new ReaderEvent(event, path));
+            if (event == TraceFiles.ReaderLifecycleEvent.OPENED) {
+                Thread.currentThread().interrupt();
+            }
+        })) {
+            assertThrows(CancellationException.class, () -> PlaybackLibrary.scan(root, traces, null, identity));
+            assertTrue(Thread.currentThread().isInterrupted());
+        } finally {
+            Thread.interrupted();
+        }
+        assertEquals(2, events.size(), "no later trace may be opened");
+        assertPathBalanced(events, events.getFirst().path(), 1);
+        PlaybackLibrary retry = PlaybackLibrary.scan(root, traces, null, identity);
+        assertEquals(List.of(first, second), retry.entries().stream().map(PlaybackEntry::path).toList());
+        assertTrue(retry.issues().isEmpty());
+    }
 
     @Test
     void balancesEveryReaderFamilyForOneHundredDeterministicCycles(

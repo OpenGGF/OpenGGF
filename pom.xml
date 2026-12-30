@@ -6,7 +6,7 @@
 
     <groupId>com.openggf</groupId>
     <artifactId>OpenGGF</artifactId>
-    <version>0.8.20261229.1</version>
+    <version>0.8.20261230</version>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -915,6 +915,7 @@
                     examples/mica-and-talon,
                     examples/putt-putt-paradise,
                     examples/robotnik-tower-defense,
+                    examples/robotniks-mansion,
                     examples/second-strike,
                     examples/sitar-hero,
                     examples/slay-the-robotnik,

@@ -2,8 +2,10 @@ package com.openggf.level;
 
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.camera.NativeViewportFraming;
+import com.openggf.game.GameServices;
 import com.openggf.game.internal.NativeArenaCameraFraming;
 import com.openggf.game.mutators.MonitorContent;
+import com.openggf.graphics.PaletteUploadPresentation;
 import com.openggf.level.objects.MutatorPlacementClassifier.SignPiece;
 import com.openggf.level.objects.AbstractMonitorObjectInstance;
 import com.openggf.level.objects.ObjectManager;
@@ -12,6 +14,7 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.SuperStateInternalAccess;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -228,7 +231,7 @@ public final class RunwayStop {
     }
 
     /** Once per hosted input step, including when the linked world is held. */
-    public void tick(int heldMask) {
+    public void tick(int heldMask, boolean toggleSuper) {
         hit = null;
         if (player.getDead()) {
             level.runway.closeStop();
@@ -236,7 +239,8 @@ public final class RunwayStop {
         }
         if (!boxes.isEmpty() && rendering()) requireMonitorArt(boxes);
         if (linked()) {
-            runner.tick(heldMask);
+            runner.tick(heldMask, player.getSpriteRenderer());
+            advanceHeldPlayerPalettes(toggleSuper);
         } else {
             // Bound acceleration only once per step, in unwrapped pixels.
             // releaseBounds also runs during rebases in the same step.
@@ -254,6 +258,32 @@ public final class RunwayStop {
                 if (rendering()) runner.followShield(player.getShieldObject());
             }
         }
+    }
+
+    private void advanceHeldPlayerPalettes(boolean toggleSuper) {
+        // The held act has no palette phase. Resolve just the players' writes once
+        // per runner input, including the opening and closing inputs, even without a draw.
+        var registry = GameServices.paletteOwnershipRegistryOrNull();
+        if (registry != null) registry.beginFrame();
+        if (toggleSuper) SuperStateInternalAccess.toggleDebugForm(player);
+        advanceHeldPalette(player);
+        for (var partner : level.spriteManager.getRegisteredSidekicks()) {
+            if (partner != player) advanceHeldPalette(partner);
+        }
+        level.spritePresentationRenderer().resolvePendingPaletteOwnershipWrites();
+    }
+
+    private void advanceHeldPalette(AbstractPlayableSprite body) {
+        var form = body.getSuperStateController();
+        if (form == null) return;
+        // As on a running frame, publish the previous step before writing the next one.
+        var renderer = body.getSpriteRenderer();
+        if (renderer != null) {
+            var context = renderer.getRenderContext();
+            PaletteUploadPresentation.publishPendingLine(level.graphicsManager,
+                    context == null ? 0 : context.getEffectivePaletteLine(0));
+        }
+        SuperStateInternalAccess.advanceHeldPalette(form);
     }
 
     private void tickSupplies() {

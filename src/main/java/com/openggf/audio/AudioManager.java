@@ -99,9 +99,18 @@ public class AudioManager implements MusicRestoreSink {
 
     /** Whether forward frames may be presented on a second thread. Only the live loop asks for it. */
     void setPresentationThread(boolean enabled) {
-        awaitPresentation();
-        presentationLoan.enabled = enabled;
-        if (!enabled) presentationLoan.handover.stop();
+        try {
+            awaitPresentation();
+        } finally {
+            // Shutdown can be the first handoff after a failed final frame.
+            presentationLoan.enabled = enabled;
+            if (!enabled) presentationLoan.handover.stop();
+        }
+    }
+
+    /** Only forward frames can be lent. Leave finished work for the usual take-back. */
+    boolean forwardPresentationInProgress() {
+        return presentationLoan.handover.working();
     }
 
     void takePresentationBack() {
@@ -4132,7 +4141,8 @@ public class AudioManager implements MusicRestoreSink {
                     shadowRequestService == null ? null : shadowParity);
             if (shadowRequestService instanceof com.openggf.audio.presentation.GamePcmContributor contributor) {
                 contributor.bindOutputRate(sampleRate);
-                shadowProducer.addPcmOverlay(contributor::render);
+                contributor.bindPresentationBarrier(AudioManager.this::awaitPresentation);
+                shadowProducer.addPcmOverlay(contributor);
             }
             shadowSmpsSession = smpsSession;
             shadowFrameRate = frameRate;

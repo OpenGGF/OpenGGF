@@ -84,9 +84,14 @@ public final class LoadedLevelScene {
                 || (long) (width + 2 * marginX) * (height + 2 * marginY) > 1_612_800) {
             throw new IllegalArgumentException("Terrain survey envelope exceeds limits");
         }
-        var tiles = new ArrayList<ScenePresentationFrame.Tile>();
-        projectTerrain(tiles, ScenePresentationFrame.Layer.BACKGROUND, width, height, horizontal, backgroundY, marginX, marginY);
-        projectTerrain(tiles, ScenePresentationFrame.Layer.FOREGROUND, width, height, horizontal, foregroundY, marginX, marginY);
+        // Keep references local to this capture. Animated patterns can change between pictures.
+        var references = new ScenePresentationFrame.ArtReference[Math.min(level.getCurrentLevel().getPatternCount(), 2048)];
+        int columns = (width + 2 * marginX + 7) / 8 + 1;
+        int rows = (height + 2 * marginY + 7) / 8 + 1;
+        var tiles = new ArrayList<ScenePresentationFrame.Tile>(Math.min(ScenePresentationFrame.MAX_TILES,
+                2 * columns * rows + sprites.tiles().size()));
+        projectTerrain(tiles, ScenePresentationFrame.Layer.BACKGROUND, width, height, horizontal, backgroundY, marginX, marginY, references);
+        projectTerrain(tiles, ScenePresentationFrame.Layer.FOREGROUND, width, height, horizontal, foregroundY, marginX, marginY, references);
         int terrainCount = tiles.size();
         var primitives = new ArrayList<ScenePresentationFrame.Primitive>();
         int[] mappedIndices = new int[sprites.tiles().size() + 1];
@@ -159,48 +164,64 @@ public final class LoadedLevelScene {
     }
 
     private void projectTerrain(List<ScenePresentationFrame.Tile> tiles, ScenePresentationFrame.Layer layer,
-                                int width, int height, int[] scroll, int vertical, int marginX, int marginY) {
-        // Per-line samples preserve EHZ's ripple and shipped last-two-line scroll bug.
-        // Adjacent rows with identical tile geometry are merged below to bound ordinary views.
-        var pending = new HashMap<RowKey, Integer>();
-        var references = new HashMap<Integer, ScenePresentationFrame.ArtReference>();
-        // Survey reads decoded terrain beyond the native viewport. Its animation and
-        // deformation remain at the captured native phase: outside its scanline
-        // table, repeat the nearest captured band instead of advancing parallax.
-        for (int y = -marginY; y < height + marginY; y++) {
-            int packed = scroll.length == 0 ? 0 : scroll[Math.clamp(y, 0, scroll.length - 1)];
-            int h = layer == ScenePresentationFrame.Layer.FOREGROUND ? (short) (packed >>> 16) : (short) packed;
+                                int width, int height, int[] scroll, int vertical, int marginX, int marginY,
+                                ScenePresentationFrame.ArtReference[] references) {
+        // A descriptor covers eight world rows. Split at tile boundaries and every
+        // change in this plane's scroll, including the last two lines of EHZ.
+        int[] previous = new int[(width + 2 * marginX + 7) / 8 + 1];
+        int previousLeft = Integer.MIN_VALUE;
+        var desc = new PatternDesc();
+        for (int y = -marginY; y < height + marginY; ) {
+            int h = horizontal(scroll, layer, y);
             int worldY = y + vertical, row = Math.floorMod(worldY, 8), top = y - row;
-            for (int x = -marginX - Math.floorMod(-marginX - h, 8); x < width + marginX; x += 8) {
+            int limit = Math.min(top + 8, height + marginY);
+            int end = y + 1;
+            while (end < limit && horizontal(scroll, layer, end) == h) end++;
+
+            int left = -marginX - Math.floorMod(-marginX - h, 8);
+            int column = 0;
+            for (int x = left; x < width + marginX; x += 8, column++) {
                 int worldX = x - h;
-                int descriptor = layer == ScenePresentationFrame.Layer.FOREGROUND
+                desc.set(layer == ScenePresentationFrame.Layer.FOREGROUND
                         ? level.getForegroundTileDescriptorAtWorld(worldX, worldY)
-                        : level.getBackgroundTileDescriptorAtWorld(worldX, worldY);
-                PatternDesc desc = new PatternDesc(descriptor);
+                        : level.getBackgroundTileDescriptorAtWorld(worldX, worldY));
                 int id = desc.getPatternIndex();
-                if (id >= level.getCurrentLevel().getPatternCount()) throw new IllegalStateException("Terrain pattern out of range");
-                var reference = references.computeIfAbsent(id, index ->
-                        art.reference(RomSceneArtCatalog.version(level.getCurrentLevel().getPattern(index))));
-                var key = new RowKey(layer, reference, desc.getPaletteIndex(), desc.getHFlip(), desc.getVFlip(), desc.getPriority(), x, top);
-                Integer previous = pending.get(key);
-                if (previous != null && tiles.get(previous).rowEnd() == row) {
-                    var old = tiles.get(previous);
-                    tiles.set(previous, new ScenePresentationFrame.Tile(layer, reference, old.palette(), old.hFlip(), old.vFlip(),
-                            old.priority(), x, top, 8, 8, old.rowStart(), row + 1, 0, 255));
-                } else {
-                    if (tiles.size() == ScenePresentationFrame.MAX_TILES) {
-                        throw new IllegalArgumentException("Terrain survey exceeds scene tile limit");
-                    }
-                    pending.put(key, tiles.size());
-                    tiles.add(new ScenePresentationFrame.Tile(layer, reference, desc.getPaletteIndex(), desc.getHFlip(), desc.getVFlip(),
-                            desc.getPriority(), x, top, 8, 8, row, row + 1, 0, 255));
+                if (id >= references.length) throw new IllegalStateException("Terrain pattern out of range");
+                var reference = references[id];
+                if (reference == null) {
+                    reference = art.reference(RomSceneArtCatalog.version(level.getCurrentLevel().getPattern(id)));
+                    references[id] = reference;
                 }
+                // A whole-tile scroll can still show identical art. Extend the same
+                // entry in painter order so replay and network bytes stay identical.
+                if (row != 0 && left == previousLeft) {
+                    int index = previous[column];
+                    var old = tiles.get(index);
+                    if (old.art().equals(reference) && old.palette() == desc.getPaletteIndex()
+                            && old.hFlip() == desc.getHFlip() && old.vFlip() == desc.getVFlip()
+                            && old.priority() == desc.getPriority()) {
+                        tiles.set(index, new ScenePresentationFrame.Tile(layer, reference, old.palette(), old.hFlip(),
+                                old.vFlip(), old.priority(), x, top, 8, 8, old.rowStart(), end - top, 0, 255));
+                        continue;
+                    }
+                }
+                if (tiles.size() == ScenePresentationFrame.MAX_TILES) {
+                    throw new IllegalArgumentException("Terrain survey exceeds scene tile limit");
+                }
+                previous[column] = tiles.size();
+                tiles.add(new ScenePresentationFrame.Tile(layer, reference, desc.getPaletteIndex(), desc.getHFlip(),
+                        desc.getVFlip(), desc.getPriority(), x, top, 8, 8, row, end - top, 0, 255));
             }
+            previousLeft = left;
+            y = end;
         }
     }
 
-    private record RowKey(ScenePresentationFrame.Layer layer, ScenePresentationFrame.ArtReference art, int palette,
-                          boolean hFlip, boolean vFlip, boolean priority, int x, int y) { }
+    private static int horizontal(int[] scroll, ScenePresentationFrame.Layer layer, int y) {
+        // Survey margins repeat the nearest captured band without advancing parallax.
+        int packed = scroll.length == 0 ? 0 : scroll[Math.clamp(y, 0, scroll.length - 1)];
+        return layer == ScenePresentationFrame.Layer.FOREGROUND ? (short) (packed >>> 16) : (short) packed;
+    }
 
     private void projectPose(List<ScenePresentationFrame.Tile> tiles, AbstractPlayableSprite player,
                              PlayerPresentationPose pose, int cameraX, int cameraY) {

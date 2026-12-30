@@ -745,12 +745,12 @@ public final class RaceSession implements AutoCloseable {
             return;
         }
         coordinator.pump();
-        MultiplayerHudState hud = coordinator.hudState();
-        if (hud.connectionLost() || hud.kickReason() != null) {
-            LocalizedText.Message reason = hud.kickReason() != null
-                    ? LocalizedText.Message.of("session.notice.kicked", java.util.Map.of("reason", hud.kickReason()),
-                            "Kicked from the room: " + hud.kickReason())
-                    : RoomCloseNotice.noticeMessage(hud.closeReason());
+        String kickReason = coordinator.session().kickReason();
+        if (coordinator.connectionLost() || kickReason != null) {
+            LocalizedText.Message reason = kickReason != null
+                    ? LocalizedText.Message.of("session.notice.kicked", java.util.Map.of("reason", kickReason),
+                            "Kicked from the room: " + kickReason)
+                    : RoomCloseNotice.noticeMessage(coordinator.closeReason());
             leave();
             notice = reason;
             return;

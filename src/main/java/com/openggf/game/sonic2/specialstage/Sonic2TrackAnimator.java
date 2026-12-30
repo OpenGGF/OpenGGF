@@ -42,6 +42,17 @@ public class Sonic2TrackAnimator {
     /** Mapping saved by SSTrack_Draw for the checkpoint marker's next turn. */
     private int previousNativeMappingFrame;
     private boolean nativeOrientationFlipped;
+    /** SSTrack_anim and SSTrack_last_anim_frame: the segment and step that {@link #nativeMappingFrame} came from. */
+    private int nativeSegmentType;
+    private int nativeFrameInSegment;
+    /**
+     * The picture on the screen, or -1 before the first. SSTrack_Draw builds the picture in
+     * SSTrack_mapping_frame on the hidden plane, so the player sees the finished one before it.
+     */
+    private int shownMappingFrame = -1;
+    private boolean shownOrientationFlipped;
+    /** The picture that SS_CurrentPerspective places rings, bombs and the emerald on. */
+    private int perspectiveMappingFrame;
     private int currentSegmentType;
     private boolean currentSegmentFlipped;
 
@@ -61,13 +72,6 @@ public class Sonic2TrackAnimator {
 
     private boolean stageComplete = false;
 
-    /**
-     * Persistent orientation state, matching SSTrack_Orientation in the original game.
-     * Only updated at specific trigger frames (Straight2, Rise14, Drop6).
-     */
-    private boolean orientationFlipped = false;
-    private int lastOrientationFrame = -1;  // Track which frame last set orientation
-
     public Sonic2TrackAnimator(Sonic2SpecialStageDataLoader dataLoader) {
         this.dataLoader = dataLoader;
     }
@@ -86,15 +90,12 @@ public class Sonic2TrackAnimator {
         currentFrameInSegment = 0;
         frameDelayCounter = 0;
         playerAnimFrameTimer = 0;
-        nativeMappingFrame = 0;
-        previousNativeMappingFrame = 0;
-        nativeOrientationFlipped = false;
+        resetDrawnTrack();
         stageComplete = false;
         // SS_Cur_Speed_Factor remains zero until Vint_S2SS promotes the new
         // factor written by SpecialStage (s2.asm:6640, 960-975).
         speedFactor = 0;
         speedChangePending = false;
-        resetOrientation();
 
         if (layoutLength > 0) {
             parseCurrentSegment();
@@ -127,17 +128,25 @@ public class Sonic2TrackAnimator {
         currentFrameInSegment = 0;
         frameDelayCounter = 0;
         playerAnimFrameTimer = 0;
-        nativeMappingFrame = 0;
-        previousNativeMappingFrame = 0;
-        nativeOrientationFlipped = false;
+        resetDrawnTrack();
         speedFactor = 0;
         speedChangePending = false;
         stageComplete = false;
-        resetOrientation();
 
         parseCurrentSegment();
 
         LOGGER.info("Track animator initialized with mock layout, " + layoutLength + " segments");
+    }
+
+    private void resetDrawnTrack() {
+        nativeMappingFrame = 0;
+        previousNativeMappingFrame = 0;
+        nativeOrientationFlipped = false;
+        nativeSegmentType = 0;
+        nativeFrameInSegment = 0;
+        shownMappingFrame = -1;
+        shownOrientationFlipped = false;
+        perspectiveMappingFrame = 0;
     }
 
     /**
@@ -175,6 +184,8 @@ public class Sonic2TrackAnimator {
             // selecting the new one and advancing the cursor (s2.asm:7085-7091).
             previousNativeMappingFrame = nativeMappingFrame;
             nativeMappingFrame = getCurrentTrackFrameIndex();
+            nativeSegmentType = currentSegmentType;
+            nativeFrameInSegment = currentFrameInSegment;
             advanced = advanceFrame();
         }
         // SSTrackSetOrientation also runs for non-drawing slices >=4. It reads
@@ -184,7 +195,41 @@ public class Sonic2TrackAnimator {
                 || nativeMappingFrame == TRIGGER_DROP6) {
             nativeOrientationFlipped = currentSegmentFlipped;
         }
+        if (drawingIndex == 4) {
+            // SSLoadCurrentPerspective (s2.asm:6918-6927)
+            perspectiveMappingFrame = nativeMappingFrame;
+        }
+        if (drawingIndex >= playerAnimFrameTimer) {
+            // The last pass on this picture. The next Vint_S2SS restarts the drawing
+            // index and swaps the planes, together with this pass's sprites and
+            // scrolling (s2.asm:871-905).
+            shownMappingFrame = nativeMappingFrame;
+            shownOrientationFlipped = nativeOrientationFlipped;
+        }
         return advanced;
+    }
+
+    /** The mapping frame of the finished picture on the screen, or -1 before the first. */
+    int getShownMappingFrame() {
+        return shownMappingFrame;
+    }
+
+    /** Whether {@link #getShownMappingFrame()} is mirrored. */
+    boolean isShownOrientationFlipped() {
+        return shownOrientationFlipped;
+    }
+
+    /** The mapping frame whose perspective table places the objects. */
+    int getPerspectiveMappingFrame() {
+        return perspectiveMappingFrame;
+    }
+
+    int getNativeSegmentType() {
+        return nativeSegmentType;
+    }
+
+    int getNativeFrameInSegment() {
+        return nativeFrameInSegment;
     }
 
     int getNativeMappingFrame() {
@@ -297,53 +342,8 @@ public class Sonic2TrackAnimator {
 
     // Trigger frames where orientation is updated (from SSTrackSetOrientation in disassembly)
     private static final int TRIGGER_STRAIGHT2 = 0x12;  // MapSpec_Straight2
-    private static final int TRIGGER_RISE14 = 0x0E;     // MapSpec_Rise14
+    private static final int TRIGGER_RISE14 = 0x0D;     // MapSpec_Rise14 in Map_SpecialStageTrack (s2.asm:8741)
     private static final int TRIGGER_DROP6 = 0x1A;      // MapSpec_Drop6
-
-    /**
-     * Gets the effective flip state for rendering, matching the original game's
-     * SSTrack_Orientation behavior.
-     *
-     * The original game maintains a persistent orientation state that only updates
-     * at specific trigger frames:
-     * - Straight frame 2 (0x12): set orientation = current segment's flip
-     * - Rise frame 14 (0x0E): set orientation = current segment's flip
-     * - Drop frame 6 (0x1A): set orientation = current segment's flip
-     *
-     * Between trigger frames, the orientation persists unchanged.
-     *
-     * @return The effective flip state for the current frame
-     */
-    public boolean getEffectiveFlipState() {
-        int trackFrame = getCurrentTrackFrameIndex();
-
-        // Check if we're at a trigger frame and need to update orientation
-        boolean isTriggerFrame = (trackFrame == TRIGGER_STRAIGHT2) ||
-                                 (trackFrame == TRIGGER_RISE14) ||
-                                 (trackFrame == TRIGGER_DROP6);
-
-        if (isTriggerFrame && trackFrame != lastOrientationFrame) {
-            // Update orientation based on current segment's flip bit
-            boolean newOrientation = currentSegmentFlipped;
-            if (newOrientation != orientationFlipped) {
-                LOGGER.fine(String.format("ORIENTATION TRIGGER at frame 0x%02X: %b -> %b (segment %d: %s)",
-                        trackFrame, orientationFlipped, newOrientation,
-                        currentSegmentIndex, getSegmentTypeName(currentSegmentType)));
-            }
-            orientationFlipped = newOrientation;
-            lastOrientationFrame = trackFrame;
-        }
-
-        return orientationFlipped;
-    }
-
-    /**
-     * Resets the orientation state (called when initializing a new stage).
-     */
-    private void resetOrientation() {
-        orientationFlipped = false;
-        lastOrientationFrame = -1;
-    }
 
     /**
      * Gets the flip state of the next segment in the layout.
@@ -431,13 +431,16 @@ public class Sonic2TrackAnimator {
                 nativeMappingFrame,
                 previousNativeMappingFrame,
                 nativeOrientationFlipped,
+                nativeSegmentType,
+                nativeFrameInSegment,
+                shownMappingFrame,
+                shownOrientationFlipped,
+                perspectiveMappingFrame,
                 currentSegmentType,
                 currentSegmentFlipped,
                 speedFactor,
                 speedChangePending,
-                stageComplete,
-                orientationFlipped,
-                lastOrientationFrame);
+                stageComplete);
     }
 
     void restoreRewindSnapshot(Sonic2SpecialStageSnapshot.TrackAnimatorSnapshot snapshot) {
@@ -450,13 +453,16 @@ public class Sonic2TrackAnimator {
         nativeMappingFrame = snapshot.nativeMappingFrame();
         previousNativeMappingFrame = snapshot.previousNativeMappingFrame();
         nativeOrientationFlipped = snapshot.nativeOrientationFlipped();
+        nativeSegmentType = snapshot.nativeSegmentType();
+        nativeFrameInSegment = snapshot.nativeFrameInSegment();
+        shownMappingFrame = snapshot.shownMappingFrame();
+        shownOrientationFlipped = snapshot.shownOrientationFlipped();
+        perspectiveMappingFrame = snapshot.perspectiveMappingFrame();
         currentSegmentType = snapshot.currentSegmentType();
         currentSegmentFlipped = snapshot.currentSegmentFlipped();
         speedFactor = snapshot.speedFactor();
         speedChangePending = snapshot.speedChangePending();
         stageComplete = snapshot.stageComplete();
-        orientationFlipped = snapshot.orientationFlipped();
-        lastOrientationFrame = snapshot.lastOrientationFrame();
     }
 
     public int getCurrentSegmentIndex() {

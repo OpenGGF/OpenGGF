@@ -20,6 +20,8 @@ public class VirtualSynthesizer implements SmpsLogicalWriteTarget {
 
     // Output headroom: reduce overall level so 6 FM channels + PSG don't clip 16-bit output.
     private static final int MASTER_GAIN_SHIFT = 1; // -6 dB
+    /** Resting level of the accurate YM2612 when mixing an isolated effect over another chip. */
+    public static final int YM2612_REST_LEVEL = Ym2612Chip.SILENT_OUTPUT >> MASTER_GAIN_SHIFT;
 
     /**
      * PSG output-stage preamp, in percent, applied through

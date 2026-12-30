@@ -32903,6 +32903,46 @@
       "reviewed": false
     }
   },
+  "menu.mods.catalogue.timeout": "Waktu koneksi habis.",
+  "@menu.mods.catalogue.timeout": {
+    "x-openggf": {
+      "sourceHash": "49aa43d53840ed9d50c979ab0c9ed73afea009aa2534a9a9c26ed6a789ed51b5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.secure": "Koneksi aman gagal.",
+  "@menu.mods.catalogue.secure": {
+    "x-openggf": {
+      "sourceHash": "a98bea18cab7d78ddd04129651c775633c6b7f2c9ea3cad137332bab5de2e8ee",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.refused": "Daftar mod gagal diverifikasi.",
+  "@menu.mods.catalogue.refused": {
+    "x-openggf": {
+      "sourceHash": "b660aff5095d07ce3151a8ff6db2a045f86b1356b78ccf7a6881412cf23e93ce",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.inaccessible": "Penyimpanan mod tidak dapat diakses.",
+  "@menu.mods.catalogue.inaccessible": {
+    "x-openggf": {
+      "sourceHash": "9d1e4fcc4e1a52133e774ee34c1d5b6fc080cdfd63c89c7432a49411c0bfe0ce",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.checkClock": "Daftar mod kedaluwarsa. Periksa tanggal dan waktu.",
+  "@menu.mods.catalogue.checkClock": {
+    "x-openggf": {
+      "sourceHash": "31d04df1ef4ce51f86b6ceeabc9de10b851d5c254f36f6ac3e71fcab4f3c081e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.catalogue.offline": "Luring",
   "@menu.mods.catalogue.offline": {
     "x-openggf": {
@@ -33359,6 +33399,9 @@
       "reviewed": false
     }
   },
+  "menu.mods.discover.not_marketplace": "Berkas ini bukan dari Marketplace.",
+  "menu.mods.discover.marketplace_only": "Di Android, Anda hanya dapat menambahkan mod dari Marketplace. Pilih salah satu di Jelajahi.",
+  "menu.mods.discover.own_mod": "Untuk menambahkan mod Anda sendiri, seret ke layar judul, atau cari \"{entry}\" di menu layar itu.",
   "menu.mods.discover.keep": "Data simpanan tetap tersimpan.",
   "@menu.mods.discover.keep": {
     "x-openggf": {
@@ -34590,6 +34633,27 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "57f0e175970db48028c559011a0244ea5c5c8100338c185865c11433c916bd44",
+      "reviewed": false
+    }
+  },
+  "@menu.mods.discover.not_marketplace": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "1fbb3ee7cfd1ae9a478199e0173ca748e992803cf41de50468f9ed7d4f71c7ed",
+      "reviewed": false
+    }
+  },
+  "@menu.mods.discover.marketplace_only": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "70f8fab47439ce18115a4a573552e4ff0efffa088d3ebc722d5208bce72f3ce2",
+      "reviewed": false
+    }
+  },
+  "@menu.mods.discover.own_mod": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "ce86466010ea3cb9e3bdd0294ce31ba3db537b24b826ea2d5c118ddd3b5645d5",
       "reviewed": false
     }
   }

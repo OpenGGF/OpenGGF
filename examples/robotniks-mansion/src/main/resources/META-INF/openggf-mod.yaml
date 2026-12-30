@@ -1,0 +1,27 @@
+formatVersion: 1
+id: robotniks-mansion
+name: Robotnik's Mansion
+version: 0.2.2
+authors:
+  - OpenGGF contributors
+description: Creep through the house with Sonic. Catch the guests, fit new kit in Tails' workshop and find out who sent the invitation.
+engineApiRange: ">=0.8.0 <0.9.0"
+type: patch
+baseGame: s3k
+entrypoint: mansion.MansionMod
+dependencies: []
+audioOverrides:
+  18: thirteen
+  19: thirteen-9
+  20: thirteen-21
+  22: loose-9
+  23: loose-13
+  24: loose
+  25: mainspring
+  26: mainspring-9
+  34: kettle-9
+  35: kettle-13
+  47: kettle
+  48: mainspring-17
+  50: supper
+artOverrides: {}

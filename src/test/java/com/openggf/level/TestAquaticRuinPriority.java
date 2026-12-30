@@ -50,6 +50,21 @@ class TestAquaticRuinPriority {
         }
     }
 
+    @Test
+    void ultrawideShowsTheBushesBeyondTheFirstPlaneWidth() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(800, "sonic", "", "off", null, 0x7fe, 0x3d0,
+                null, false, false, null, null, false, null, false, false, "NATIVE", "NORMAL");
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 2, 0, settings);
+            for (int i = 0; i < 10; i++) session.step(null);
+            var tiles = session.render(false);
+            // In front of this wall the two clumps have different silhouettes.
+            int left = greenPixels(tiles, 176, 80, 272, 144);
+            int right = greenPixels(tiles, 688, 80, 784, 144);
+            assertTrue(Math.abs(left - right) > 100, "repeated foliage: " + left + ", " + right);
+        }
+    }
+
     private static int greenPixels(RgbaImage image, int left, int top, int right, int bottom) {
         int count = 0;
         for (int y = top; y < bottom; y++) {

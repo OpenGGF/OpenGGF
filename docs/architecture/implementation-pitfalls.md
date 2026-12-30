@@ -21,6 +21,12 @@ delay. The [live clock comparison](validation/performance/2026-12-20-android-fra
 also checks that catch-up cannot manufacture a display lock on immediate
 swaps or compound a bottleneck in gameplay itself.
 
+**Measure repeated and changing geometry separately.** Both halfpipe
+survey checkpoints rebuild the track. Sampling only those two pictures
+misses all reuse between changes. Count the ordinary and shadow passes,
+compare the emitted instances and measure upload traffic separately from
+draw CPU. See the [strip grid comparison](validation/performance/2026-12-30-s2-strip-grid.md).
+
 **Check the complete Android window when batching clipped draws.** Joining
 strips across tile columns passed the Linux GLES comparison but changed
 the Sonic 2 emblem on Android at fractional scale. Keep the column edges
@@ -937,6 +943,13 @@ by one diagnostic row even when world coordinates agreed. Retain input/pacing
 before host input updates, capture after successful publication, and revalidate
 installation/controller/level/provider identity before mutation. Failed ticks and
 stale completions must not record. Pre-tick assembly remains a separate boundary.
+
+**Check the oldest retained checkpoint when comparing rewind captures.**
+`RewindController.restoreRetainedSnapshot` retires hardware claims against
+the current history floor. In both Launch Base acts an earlier capture still
+listed six or eight jobs already claimed at that floor. Check each missing
+job by snapshot identity against the oldest retained checkpoint, then repeat
+with enough history to retain the entire run. Keep every comparison enabled.
 
 **Binding an owner does not admit a closed object world.** The Tails DEZ route
 exposed eager floor construction while the source level was inactive for

@@ -7349,6 +7349,10 @@ native's bank on all 300 compared Level_frame_counter values. Covered by `TestS3
 `TestS3kAiz1AnPalGateWrites`; evidence is in the
 [AIZ2 matrix](../architecture/validation/levels/s3k-aiz2.md).
 
+Knuckles' [Act 1 sky](../architecture/validation/levels/s3k-aiz1-sonic.md#knuckles-sky)
+now uses both halves of `Adjust_AIZ1Chunks2` (sonic3k.asm:104503-104543).
+The palette alone left Sonic and Tails' sea visible behind the trees (#1762).
+
 Still open:
 - The other zones' cycles keep private copies of the bank, so their seamless reloads
   still restart those counters, and their `counters+$00` writers are not modelled
@@ -7359,8 +7363,6 @@ Still open:
 - AIZ1_Resize routine 4 writes `Normal_palette_line_3+$1E` from word_4FAEA for Knuckles
   once camera X reaches `$2D80` (sonic3k.asm:39041-39050). The engine uses one colour for
   every character there. This is from the source; no native witness yet.
-- `Adjust_AIZ1Chunks2`'s chunk edits for Knuckles (sonic3k.asm:104549-104584) are not
-  checked here; only its palette half is modelled.
 - The `GameplayCaptureSession` harness starts Knuckles AIZ1 with camera X `$1308`, where
   native and the headless fixture start at `$1300`. Its Knuckles AIZ1 pictures are
   therefore not a matched trajectory.

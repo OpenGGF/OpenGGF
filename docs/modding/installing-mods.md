@@ -67,6 +67,9 @@ packages, receipts, rollback copies and preview cache. Moving a JAR out into
 
 ## Install a local JAR
 
+These steps are for a computer. On Android, you can only add mods from the
+Marketplace, under **Mods → Discover**.
+
 1. Start OpenGGF from its own folder. If you're using the Java version, open a
    terminal there and run `java -jar engine.jar`, substituting the name of your
    JAR. This folder is where OpenGGF looks for `mods/`.

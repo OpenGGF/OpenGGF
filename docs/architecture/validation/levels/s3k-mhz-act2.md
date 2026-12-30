@@ -1,5 +1,11 @@
 # S3K Mushroom Hill Act 2 coverage matrix
 
+[Campaign death check](../../../../src/test/java/com/openggf/tools/TestS3kSpecialEventsDeath.java)
+
+The test runs Sonic and Tails into the chase and kills Sonic after it
+starts moving. `loc_5560C` (sonic3k.asm:113327-113386) must stop
+advancing the camera and pushing Sonic along with it.
+
 [Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
 EggRobo's head and the ship issue distinct art requests. Releasing the
 rolling bit leaves the current radii and animation alone until the next
@@ -53,6 +59,20 @@ historically; current campaign act certification pending.
 | PRESENT | Normal/boss `SwScrlMhz` paths, season palette selection, ROM animation and custom arena visual helpers. | Current native references and rendered width-sensitive gameplay; tests of fields alone do not establish pixels. |
 | ROUTE | Headless final grab-wait completion requests FBZ1 with immediate level deactivation. | Direct and incoming representative production routes through all mandatory interactions. |
 | ORACLE | Original audit cites debris/child allocation, directional velocity, flicker and deferred deletion routines; source review identified no further Sonic/Tails feature gap. | Re-run applicable regressions with current evidence and honor trace exclusion. |
+
+## Widescreen boss chase (30 December 2026)
+
+`TestMushroomHillChasePresentation` runs from a positioned Sonic start through
+a forest wrap and requests the escape. At 800 Native it compares all 48
+foreground canopy lines with the first uncovered forest line and checks the
+ordinary foreground below. At 800 Edge it checks the live mask. The bounds
+still move while the background is being restored, until the lock at `$4420`.
+
+The local rendering check covered 352, 400, 528 and 800 Native, 528 and 800
+Edge and both 320 modes. A separate restore just before the wrap repeated
+eight pictures' scroll words at all four wide Native sizes, also with Sonic
+from Sonic 1 at 400 and Sonic 2 at 528. This leaves full-route, character and
+native pixel comparisons open.
 
 ## Scope and evidence limits
 

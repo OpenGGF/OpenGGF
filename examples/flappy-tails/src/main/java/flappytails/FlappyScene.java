@@ -498,7 +498,15 @@ public final class FlappyScene implements ModScene, DebuggableScene {
                             SceneDraw.plain());
                 }
             }
-            default -> canvas.draw(art.frame((t / 2) % 2 == 0 ? 2 : 0), x, y, SceneDraw.plain().withFlipX(true));
+            case 4 -> {
+                // loc_916CC chooses the legs from vertical speed (in 1/256 pixel per tick).
+                double vy = (badnik.bob(t) - badnik.bob(t - 1)) * 256;
+                int legs = vy < 0 ? 6 : vy < 0x20 ? 5 : 4;
+                // ChildObjDat_919D0: arm and legs behind the left-facing Map_EggRobo body.
+                canvas.draw(art.frame(2), x - 0x1C, y - 4, SceneDraw.plain());
+                canvas.draw(art.frame(legs), x - 0xC, y + 0x1C, SceneDraw.plain());
+                canvas.draw(art.frame(t % 2 == 0 ? 1 : 3), x, y, SceneDraw.plain()); // sub_91988
+            }
         }
     }
 

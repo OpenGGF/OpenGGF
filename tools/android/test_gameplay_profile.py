@@ -69,6 +69,59 @@ class GameplayProfileTest(unittest.TestCase):
             "HSPLcom/openggf/rings/*;->**(**)**",
             "HSPLorg/other/Thing;->**(**)**"])
 
+    def test_refresh_includes_initializers_and_preserves_unrelated_package_members(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "hot"
+            log.write_text("[2.4s][info][class,init] 402 Initializing 'com/openggf/menu/Art'(no method) (0x1)\n"
+                           "  412  42  1  com.openggf.menu.Draw::run (23 bytes)\n")
+            sampled = busy_classes([log])
+            self.assertEqual({"com/openggf/menu/Art", "com/openggf/menu/Draw"}, sampled)
+            classes = sampled | {"com/openggf/menu/Old", "com/openggf/menu/Unused"}
+            saved = gameplay_profile.covered_classes(["HSPLcom/openggf/menu/Old;->**(**)**"], classes)
+            refreshed = list(rules(sampled | saved, classes, package_share=1.0))
+            self.assertEqual(sampled | saved, gameplay_profile.covered_classes(refreshed, classes))
+
+    def test_samples_require_the_dex_class_in_its_own_package_or_an_exact_rule(self):
+        package = "com/openggf/level/"
+        outer = package + "Layer"
+        inner = outer + "$ProbeCopy"
+        child = package + "objects/Layer"
+        gone = package + "OldName"
+        synthetic = outer + "$$ExternalSyntheticLambda2"
+        dex = {outer, inner, child, synthetic}
+        sampled = {outer, inner, child, gone}
+        exact = list(rules({outer}, dex))
+        self.assertEqual([inner, child], gameplay_profile.missing_classes(sampled, dex, exact))
+        self.assertEqual({outer, synthetic}, gameplay_profile.covered_classes(exact, dex))
+        self.assertEqual([synthetic], gameplay_profile.missing_classes({outer}, dex, exact[:1]))
+        wildcard = ["HSPLcom/openggf/level/*;->**(**)**"]
+        self.assertEqual([child], gameplay_profile.missing_classes(sampled, dex, wildcard))
+        self.assertEqual([], gameplay_profile.missing_classes(sampled, dex, list(rules(sampled, dex))))
+
+    def test_check_with_samples_rejects_missing_hot_code_even_with_matching_dex_checksums(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            apk = root / "game.apk"
+            log = root / "compilations"
+            log.write_text("  123  42  1  com.openggf.level.Pose::bake (23 bytes)\n")
+            with ZipFile(apk, "w") as archive:
+                for index, data in enumerate(CODE):
+                    archive.writestr("classes.dex" if not index else "classes2.dex", data)
+                for name, magic in gameplay_profile.PROFILES.items():
+                    archive.writestr(name, profile(magic[4:], CODE))
+            source = root / "rules"
+            source.write_text("HSPLcom/openggf/level/Other;->**(**)**\n")
+            with (patch.object(gameplay_profile, "RULES", source),
+                  patch.object(gameplay_profile, "dex_classes", return_value=["com.openggf.level.Pose"]),
+                  patch("sys.argv", ["gameplay_profile.py", "check", str(apk), "--samples", str(log)]),
+                  patch("sys.stderr") as errors):
+                self.assertEqual(1, gameplay_profile.main())
+                self.assertIn("level/Pose", str(errors.write.call_args_list))
+                source.write_text("HSPLcom/openggf/level/Pose;->other()V\n")
+                self.assertEqual(1, gameplay_profile.main())
+                source.write_text("HSPLcom/openggf/level/*;->**(**)**\n")
+                self.assertEqual(0, gameplay_profile.main())
+
     def test_the_build_stops_when_the_apk_has_no_profile(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -171,6 +171,19 @@ the darker island colours before the flame colours reached the screen.
 Both writes now reach the same display update. The [Knuckles pixel check](architecture/validation/levels/s3k-aiz1-sonic.md#miniboss-fire-curtain)
 covers the prepared and synchronous reloads.
 
+**Level events during death** — In stock play, the [Angel Island fire](architecture/validation/levels/s3k-aiz1-sonic.md#death-during-the-fire)
+holds its height and wave. Marble Garden Act 2 also stops requesting the
+continuous rumble. Flying Battery's normal foreground and background events
+and Sandopolis Act 2's wall and sand now read the stored player routine.
+Fast restarts retain their previous behaviour for recorded runs.
+
+In the campaign, `SpecialEvents` (sonic3k.asm:104133-104146) holds the
+Angel Island ship loop, both Mushroom Hill arenas and the Lava Reef boss
+scroll. `LevelLoop` (sonic3k.asm:7916-7927) reads the lead player's routine
+before the player and object slots. A kill during those slots leaves the
+current scroll step intact and holds the next one. Hosted runs keep their
+existing behaviour, including those that request stock deaths.
+
 **AIZ handoff prerequisite (2026-10-12, candidate):** the runtime performance
 qualification repairs shipped-ROM boss/results/button/bridge ownership without
 adding an intentional deviation. The complete original AIZ → HCZ control passes;
@@ -534,6 +547,14 @@ until the queue admits readiness. Replay may hold an already-prepared matching
 job until its independently recorded completion edge, but it cannot supply
 payload or decoder progress. AIZ publishes its terrain overlays and changes
 phase only after claiming that prepared queue output.
+
+On a stock restart, `LevelLoop` (sonic3k.asm:7925-7928) branches to
+`Level`. The ROM clears the direct queue and all four module slots at
+`loc_5FC4` (sonic3k.asm:7543-7547) before fading out. OpenGGF can still
+run the outgoing level during that fade. It discards pending Kosinski
+work when the reload takes over, before `Obj_TitleCardInit`
+(sonic3k.asm:62148-62201) queues the new card. A seamless layout change
+keeps its work. Hosted fast retries skip the stock title loop.
 
 ### Rationale
 

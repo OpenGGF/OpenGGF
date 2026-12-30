@@ -79,7 +79,7 @@ class TestModManagerScreenHost {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
-    void discoverReadsLocalShelfOnEachVisitAndRefreshesOnceOffTheUiThread(boolean deferred) throws Exception {
+    void discoverReadsLocalShelfAndRefreshesOnEachVisitOffTheUiThread(boolean deferred) throws Exception {
         var font = new RecordingFont();
         var catalog = new ModCatalog(List.of(), EffectiveModCatalog.EMPTY, Map.of());
         var editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(),
@@ -116,7 +116,7 @@ class TestModManagerScreenHost {
             });
             awaitOfflinePage(screen, host, font);
             verify(shelf, org.mockito.Mockito.timeout(5000).times(3)).current();
-            verify(shelf).refresh(any());
+            verify(shelf, org.mockito.Mockito.timeout(5000).times(2)).refresh(any());
             verifyNoMoreInteractions(shelf);
             assertFalse(screen.consumeActivationRequested());
         } finally {

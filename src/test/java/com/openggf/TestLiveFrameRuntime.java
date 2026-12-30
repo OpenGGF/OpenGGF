@@ -8,8 +8,12 @@ import com.openggf.level.LevelMotionAccess;
 import com.openggf.level.MotionCapableLevels;
 import com.openggf.level.PictureSelection;
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.AudioManagerTestDiagnostics;
 import com.openggf.audio.NullAudioBackend;
+import com.openggf.audio.output.AudioPresentationSink;
+import com.openggf.audio.presentation.AudioPresentationFrameView;
+import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.configuration.DisplayPacing;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.control.InputHandler;
@@ -30,8 +34,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.lang.reflect.Field;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
@@ -504,6 +512,52 @@ class TestLiveFrameRuntime {
         assertEquals(120, screen.samples.size(), "the refused probe neither added nor dropped services");
     }
 
+    @ParameterizedTest @CsvSource({"50,false", "60,false", "60,true"})
+    void automaticRefreshChangesKeepOneSecondOfServicesAndPcm(int hz, boolean probe) throws Exception {
+        open(hz, hz);
+        config.setConfigValue(SonicConfiguration.FPS, "AUTO");
+        config.setConfigValue(SonicConfiguration.DISPLAY_PACING, "AUTO");
+        config.setConfigValue(SonicConfiguration.DISPLAY_INTERPOLATION, false);
+        regulated = probe;
+        output = new DisplayOutput(1, hz);
+        // Nonblocking driver with real work before every swap, including refused probes.
+        var runtime = runtime(picture -> now += 3_000_000L, () -> now += 500_000L);
+        try (var tap = audio.beginLiveCaptureAudio(hz)) {
+            var next = runtime.iterate();
+            for (int epoch = 2; epoch <= 5; epoch++) {
+                next = runUntil(runtime, next, (epoch - 1) * SECOND / 5).getLast();
+                output = new DisplayOutput(epoch, epoch % 2 == 0 ? 2 * hz : hz);
+            }
+            runUntil(runtime, next, SECOND);
+            assertEquals(hz, screen.samples.size(), "the display must not restart the region clock");
+            assertEquals("EXACT", runtime.statistics().cadence());
+            if (probe) assertEquals("NOT_BLOCKING", runtime.statistics().reason());
+            short[] packet = new short[2 * tap.maxStereoFramesPerPacket()];
+            for (int i = 0; i < hz; i++) tap.drainPresentationFrame(packet);
+            assertEquals(48_000, tap.totalStereoFrames());
+        }
+    }
+
+    @Test void changingOnlyThePanelPreservesPartialTimeButRegionChangesRebase() throws Exception {
+        var runtime = open(60, 60);
+        config.setConfigValue(SonicConfiguration.FPS, "AUTO");
+        output = new DisplayOutput(1, 60);
+        runtime.iterate();
+        iterate(runtime, 10_000_000);
+        output = new DisplayOutput(2, 120);
+        var retimed = iterate(runtime, 5_000_000);
+        assertEquals(0, retimed.services());
+        assertEquals(16_666_667, retimed.wakeAtNanos());
+        assertEquals(120, runtime.statistics().pictureCap());
+        assertEquals(1, iterate(runtime, 1_666_667).services());
+
+        config.setConfigValue(SonicConfiguration.REGION, "PAL");
+        output = new DisplayOutput(3, 100);
+        var changed = iterate(runtime, 30_000_000);
+        assertEquals(0, changed.services());
+        assertEquals(now + 20_000_000, changed.wakeAtNanos());
+    }
+
     @ParameterizedTest @CsvSource({"false", "true"})
     void fullRatePresentsEachServiceBeforeTheNextEvenBetweenRenderDeadlines(boolean interpolate) throws Exception {
         open(60, 75);
@@ -677,6 +731,84 @@ class TestLiveFrameRuntime {
         now = Math.max(now, last.wakeAtNanos());
         assertEquals(1, runtime.iterate().services(), "the next paced swap carries one service");
         assertEquals("LOCKED", runtime.statistics().cadence(), "a boundary change resets the window, not the lock");
+    }
+
+    @ParameterizedTest @CsvSource({"EXACT", "LOCKED"})
+    void schedulerDrawsBeforeTheForwardAudioWorkerFinishes(String cadence) throws Exception {
+        open(60, 60);
+        config.setConfigValue(SonicConfiguration.FPS, "AUTO");
+        boolean locked = cadence.equals("LOCKED");
+        config.setConfigValue(SonicConfiguration.DISPLAY_PACING, locked ? "AUTO" : "EXACT");
+        var runtime = paced(new FakeVsync(60), picture -> pictures++);
+        var last = runtime.iterate();
+        if (locked) last = runUntilLocked(runtime, last);
+        now = Math.max(now, last.wakeAtNanos());
+
+        var sink = new HeldPacket();
+        audio.setBackend(sink);
+        long frame = audio.commandTimeline().currentFrame();
+        int before = pictures;
+        engine.getGameLoop().setAudioPresentationProbe(mode -> HeldPacket.await(sink.entered));
+        AudioManagerInternalAccess.setPresentationThread(audio, true);
+        try {
+            var next = runtime.iterate();
+            assertEquals(cadence, runtime.statistics().cadence());
+            assertEquals(1, next.services());
+            assertEquals(before + 1, pictures);
+            assertTrue(next.presented());
+            assertNotSame(Thread.currentThread(), sink.worker);
+            assertEquals(PresentationMode.SILENT, engine.getGameLoop().presentationModeForOuterFrame(true, false));
+            assertEquals(PresentationMode.SILENT, engine.getGameLoop().presentationModeForOuterFrame(false, true));
+        } finally {
+            sink.release.countDown();
+            AudioManagerInternalAccess.setPresentationThread(audio, false);
+        }
+        assertEquals(frame + 1, audio.commandTimeline().currentFrame());
+        assertEquals(1, AudioManagerTestDiagnostics.shadowParitySnapshot(audio).forwardFrames());
+    }
+
+    @Test void shutdownStopsTheWorkerEvenWhenItsLastPacketFails() throws Exception {
+        open(60, 60);
+        var sink = new HeldPacket();
+        sink.failure = new IllegalStateException("last packet");
+        audio.setBackend(sink);
+        AudioManagerInternalAccess.setPresentationThread(audio, true);
+        try {
+            engine.advanceFrame();
+            sink.release.countDown();
+            assertSame(sink.failure, assertThrows(IllegalStateException.class,
+                    () -> AudioManagerInternalAccess.setPresentationThread(audio, false)));
+            assertTrue(sink.worker.join(Duration.ofSeconds(5)), "worker still running after shutdown");
+        } finally {
+            sink.release.countDown();
+            AudioManagerInternalAccess.setPresentationThread(audio, false);
+        }
+    }
+
+    private static final class HeldPacket extends NullAudioBackend implements AudioPresentationSink {
+        final CountDownLatch entered = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
+        Thread worker;
+        RuntimeException failure;
+
+        @Override public AudioPresentationSink createPresentationSink(Consumer<Throwable> failure, Consumer<String> warning) {
+            return this;
+        }
+        @Override public int sampleRate() { return 48_000; }
+        @Override public void onReverseBoundary() { }
+        @Override public void close() { }
+        @Override public void accept(AudioPresentationFrameView frame) {
+            worker = Thread.currentThread();
+            entered.countDown();
+            assertEquals(PresentationMode.FORWARD, frame.mode());
+            assertEquals(800, frame.stereoFrames());
+            await(release);
+            if (failure != null) throw failure;
+        }
+
+        static void await(CountDownLatch latch) {
+            assertTrue(assertDoesNotThrow(() -> latch.await(5, TimeUnit.SECONDS)), "audio and draw waited on each other");
+        }
     }
 
     @Test void deviceOnlyServiceCannotRetireAudioCommandsOrProduceHistory() throws Exception {

@@ -19,6 +19,7 @@ import com.openggf.game.render.SpecialRenderEffect;
 import com.openggf.game.render.SpecialRenderEffectRegistry;
 import com.openggf.game.sonic3k.features.AizBattleshipRenderFeature;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.scroll.SwScrlMhz;
 import com.openggf.game.sonic3k.scroll.SwScrlSsz;
 import com.openggf.game.sonic3k.features.AizTransitionRenderFeature;
 import com.openggf.game.sonic3k.render.HczBgHighPriorityForegroundOverlayEffect;
@@ -29,6 +30,7 @@ import com.openggf.game.sonic3k.bonusstage.slots.S3kSlotMachinePanelAnimator;
 import com.openggf.game.sonic3k.features.HCZWaterSkimHandler;
 import com.openggf.game.sonic3k.features.HCZWaterTunnelHandler;
 import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
+import com.openggf.game.sonic3k.objects.CutsceneKnucklesAiz1Instance;
 import com.openggf.game.sonic3k.render.IczBigSnowPileBackgroundEffect;
 import com.openggf.game.sonic3k.render.LrzRockSpriteRenderer;
 import com.openggf.game.sonic3k.render.IczBigSnowPilePriorityMaskEffect;
@@ -36,9 +38,11 @@ import com.openggf.game.sonic3k.runtime.AizZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.CnzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.HczZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
+import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.game.sonic3k.events.Sonic3kCNZEvents;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.WaterSystem;
@@ -245,16 +249,25 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                 com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState;
     }
 
-    /**
-     * AIZ2_DoShipLoop (sonic3k.asm:105251-105272) writes Camera_X_pos + 4 to both
-     * Camera_min_X_pos and Camera_max_X_pos every frame of the battleship loop, and
-     * subtracts the $200 loop distance once it reaches Events_bg+$02. Those bounds are the
-     * moving screen, so a wide picture's margins show the scenery about to scroll in.
-     */
+    /** Only the events that carry both bounds along with the scrolling scene. */
     @Override public boolean nativeBoundsFollowAutoScroll() {
-        if (getFeatureZoneId() != Sonic3kZoneIds.ZONE_AIZ || !GameServices.hasRuntime()) return false;
-        AizZoneRuntimeState aizState = getAizState();
-        return aizState != null && aizState.isBattleshipAutoScrollActive();
+        if (!GameServices.hasRuntime()) return false;
+        return switch (getFeatureZoneId()) {
+            // AIZ2_DoShipLoop (sonic3k.asm:105251-105272) advances both limits
+            // by four pixels and wraps them with the camera every $200 pixels.
+            case Sonic3kZoneIds.ZONE_AIZ -> {
+                AizZoneRuntimeState aiz = getAizState();
+                yield aiz != null && aiz.isBattleshipAutoScrollActive();
+            }
+            case Sonic3kZoneIds.ZONE_MHZ -> GameServices.zoneRuntimeState() instanceof MhzZoneRuntimeState mhz
+                    && mhz.isEndBossAutoScrollActive();
+            // loc_59F3C advances both limits with the camera. Keep the checkpoint
+            // delay and the final room's restored bounds outside this exception.
+            case Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ -> getFeatureActId() == 0
+                    && GameServices.zoneRuntimeState() instanceof LrzZoneRuntimeState lrz
+                    && lrz.bossAct().autoscrollRoutine() >= 0 && GameServices.camera().getFrozen();
+            default -> false;
+        };
     }
 
     /**
@@ -573,6 +586,15 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                 && state.isEndBossArenaBackgroundActive() ? state : null;
     }
 
+    @Override public int foregroundLinesFollowingBackground() {
+        var mhz = mhzChasePlaneState();
+        // sub_5550C puts the forest scroll on Plane A. Plane B's own top
+        // lines can already contain the independent pillar ramp.
+        return mhz != null && !mhz.isShipSequenceActive()
+                && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())
+                ? SwScrlMhz.CANOPY_LINES : 0;
+    }
+
     @Override public long foregroundDescriptorRevision() {
         if(!GameServices.hasRuntime())return 0;
         var mhz = mhzChasePlaneState();
@@ -625,7 +647,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             // loc_55380 streams the $180..$1AF canopy at layout X=$4000
             // into Plane A's $80..$AF ring rows. Camera Y=$280 exposes it
             // above the chase; sub_5550C scrolls that band with the forest.
-            boolean canopy = sourceY >= 0x280 && sourceY < 0x2B0;
+            boolean canopy = sourceY >= 0x280 && sourceY < 0x280 + SwScrlMhz.CANOPY_LINES;
             return GameServices.level().getForegroundTileDescriptorAtWorld(
                     canopy ? 0x4000 + (sourceX & 0x1FF) : sourceX,
                     canopy ? sourceY - 0x100 : sourceY);
@@ -684,6 +706,9 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             if (revision == Long.MIN_VALUE || runtime instanceof com.openggf.game.sonic3k.runtime.EndingZoneRuntimeState) {
                 var grid = captureDescriptorGrid(512, 256, this::backgroundDescriptorAt);
                 descriptors = grid::at;
+            } else if (extendedLrzMountains()) {
+                var grid = captureBackgroundGrid(level);
+                descriptors = (x, y) -> grid.at(lrzMountainX(x, y), y);
             } else if (extendedDezInterior()) {
                 var grid = captureBackgroundGrid(level);
                 int width = GameServices.camera().getWidth();
@@ -789,6 +814,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             return S3kRuntimeStates.currentDez(GameServices.zoneRuntimeRegistry())
                     .map(state -> (long) state.transitionPlane().revision()).orElse(0L);
         }
+        if (extendedLrzMountains()) return -1L;
         if (extendedDezInterior()) return -0x100000000L - GameServices.camera().getWidth();
         if (!GameServices.hasRuntime() || GameServices.level().getFeatureZoneId() != Sonic3kZoneIds.ZONE_SOZ) return 0;
         return S3kRuntimeStates.currentSoz(GameServices.zoneRuntimeRegistry())
@@ -856,6 +882,9 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             var state = S3kRuntimeStates.currentDez(GameServices.zoneRuntimeRegistry()).orElseThrow();
             if (state.transitionPlane().revision() != 0) return state.transitionPlane().descriptor(sourceX, sourceY);
         }
+        if (extendedLrzMountains()) {
+            return GameServices.level().getBackgroundTileDescriptorAtWorld(lrzMountainX(sourceX, sourceY), sourceY);
+        }
         if (extendedDezInterior()) {
             // Presentation extension only: retain the native 320px centre and
             // reflect 32px strips of the ROM wall art across the extra width.
@@ -904,6 +933,35 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                 && (ssz.endingPlane().revision() != 0 || ssz.act2EndingActive());
     }
 
+    private boolean extendedLrzMountains() {
+        // sub_59D82 (sonic3k.asm:119649-119659) scrolls the distant view
+        // at 1/16 speed. sub_59DA2 selects the separate lava pool and exit.
+        // During the refill the displayed camera can still be the pool's.
+        return GameServices.zoneRuntimeState() instanceof LrzZoneRuntimeState lrz
+                && lrz.zoneIndex() == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ && lrz.actIndex() == 0
+                && CameraPresentationAccess.width(GameServices.camera()) > 320
+                && (lrz.backgroundCameraX() < 512
+                    || com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull()));
+    }
+
+    private static int lrzMountainX(int x, int y) {
+        if (x >= 0 && x < 512) return x;
+        // LRZ3's first four layout columns hold a single Death Egg. Continue
+        // just the clouds across the join and the complete rightmost peak
+        // below it. The next layout columns are empty until the lava pool.
+        int edge = x < 0 ? x : x - 512;
+        if (y >= 160) return 352 + Math.floorMod(edge, 160);
+        if (y >= 96) {
+            // The lower clouds span 48px on each side of the plane seam.
+            int cloud = Math.floorMod(edge, 96);
+            return cloud < 48 ? cloud : 512 - 96 + cloud;
+        }
+        // Above the clouds the hull reaches both edges of that band.
+        // Repeat the isolated 48px wisp and clear sky over each peak.
+        int sky = Math.floorMod(edge, 160);
+        return sky < 48 ? sky : 504;
+    }
+
     private boolean extendedDezInterior() {
         return GameServices.hasRuntime()
                 && GameServices.level().getFeatureZoneId() == Sonic3kZoneIds.ZONE_DEZ
@@ -920,7 +978,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
      * LRZ3 sub_59DA2 selects layout X = camera X - $700; DrawBGAsYouMove
      * and DrawTilesVDeform2 read that source directly. The boss pool is beyond
      * the initial 512px Death Egg strip, separated by empty layout columns.
-     * Keep the 512px display window, but never wrap its source at that strip.
+     * Never wrap the pool source at the end of the mountain strip.
      */
     private boolean isLrzBossBackgroundWindowActive(int zoneId) {
         return zoneId == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ
@@ -1087,6 +1145,12 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         if (bucket == com.openggf.graphics.RenderPriority.MAX && GameServices.hasRuntime()) {
             appendSlotLayoutSprites();
         }
+        if (bucket == CutsceneKnucklesAiz1Instance.PRIORITY_BUCKET && GameServices.hasRuntime()
+                && getFeatureZoneId() == Sonic3kZoneIds.ZONE_AIZ && getFeatureActId() == 0
+                && GameServices.module().getLevelEventProvider() instanceof Sonic3kLevelEventManager manager
+                && manager.getAizEvents() != null) {
+            manager.getAizEvents().drawKnucklesRunOff(GameServices.graphics());
+        }
         if (bucket == 6 && GameServices.hasRuntime() && getFeatureZoneId() == Sonic3kZoneIds.ZONE_SSZ) {
             com.openggf.game.sonic3k.render.SszMasterEmeraldPreview.draw(GameServices.camera().getWidth(),
                     S3kRuntimeStates.currentSsz(GameServices.zoneRuntimeRegistry()).orElse(null),
@@ -1132,7 +1196,11 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         if (zoneIndex == Sonic3kZoneIds.ZONE_HCZ && player != null && !player.getDead()) {
             var levelManager = GameServices.levelOrNull();
             int act = levelManager != null ? levelManager.getFeatureActId() : 0;
-            HCZWaterTunnelHandler.update(act);
+            // The approach replaces the tunnel with a walkable extension.
+            // Its current must not seize a runner still on the outgoing bank.
+            if (!com.openggf.level.LevelFrameRuntimeAccess.beforeRunwayEntrance(levelManager, player.getCentreX())) {
+                HCZWaterTunnelHandler.update(act);
+            }
         }
         for (PlayableEntity participant :
                 playerQuery.playersFor(ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
@@ -1171,14 +1239,15 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
     @Override
     public void updatePrePhysics(AbstractPlayableSprite player, int cameraX, int zoneIndex) {
         var levelManager = GameServices.levelOrNull();
-        if (zoneIndex == Sonic3kZoneIds.ZONE_AIZ && player != null && !player.getDead()) {
+        if (zoneIndex == Sonic3kZoneIds.ZONE_AIZ && player != null) {
             int act = levelManager != null ? levelManager.getFeatureActId() : 0;
             if (GameServices.module().getLevelEventProvider()
                     instanceof Sonic3kLevelEventManager mgr) {
-                mgr.ensureZoneRuntimeStateInstalled();
+                boolean dead = player.getDead();
+                if (!dead) mgr.ensureZoneRuntimeStateInstalled();
                 var events = mgr.getAizEvents();
                 if (events != null) {
-                    events.updatePrePhysics(act);
+                    events.updatePrePhysics(act, dead);
                 }
             }
         }
@@ -1341,7 +1410,8 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         // the level's waterline and published underwater palette.
         if (waterSurfaceManager != null && waterSurfaceManager.isInitialized()
                 && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())) {
-            waterSurfaceManager.render(camera, frameCounter);
+            GraphicsSceneInternalAccess.drawWaterSurface(GameServices.graphics(),
+                    () -> waterSurfaceManager.render(camera, frameCounter));
         }
         // Render water skim splash sprites (at water level, following player)
         HCZWaterSkimHandler.render(camera);

@@ -2,6 +2,10 @@ package com.openggf.game.internal;
 
 /** Internal render-only retained descriptor owner. Zero revision uses the ordinary level layout. */
 public interface ForegroundDescriptorOverride {
+    /** Leading foreground lines that continue the background immediately below them.
+     * The live descriptor can change before the next scroll table is published. */
+    default int foregroundLinesFollowingBackground() { return 0; }
+
     long foregroundDescriptorRevision();
     int foregroundDescriptorAt(int sourceX, int sourceY);
 

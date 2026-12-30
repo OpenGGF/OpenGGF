@@ -41,6 +41,10 @@
     "robotnik-tower-defense": {
       "kind": "GAME"
     },
+    "robotniks-mansion": {
+      "heldBack": "Awaiting approval to publish after playtesting.",
+      "kind": "GAME"
+    },
     "second-strike": {
       "heldBack": "It isn't finished: its README still calls it a prototype. Delete this line to list it.",
       "kind": "CHALLENGE"

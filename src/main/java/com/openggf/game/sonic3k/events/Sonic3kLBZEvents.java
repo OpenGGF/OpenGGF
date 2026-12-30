@@ -2030,8 +2030,10 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     }
 
     public boolean hasCompatibleLbzState(byte[] bytes) {
-        return hasValidLbzState(bytes) && (runtimePublication == null
-                || hasRuntimeIdentity(bytes, runtimePublication.actIndex(), runtimePublication.playerCharacter()));
+        // hasRuntimeIdentity validates the whole payload before checking the act and player.
+        return runtimePublication == null
+                ? hasValidLbzState(bytes)
+                : hasRuntimeIdentity(bytes, runtimePublication.actIndex(), runtimePublication.playerCharacter());
     }
 
     public void restoreLbzState(byte[] bytes) {

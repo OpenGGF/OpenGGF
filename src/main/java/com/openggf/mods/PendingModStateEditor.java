@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 
@@ -188,11 +189,47 @@ public final class PendingModStateEditor {
         if (targetIndex < 0 || targetIndex >= entries.size()) {
             throw new IllegalArgumentException("Target order is outside pending state: " + targetIndex);
         }
-        ModState.Entry moved = entries.stream().filter(entry -> entry.id().equals(id))
-                .findFirst().orElseThrow();
-        entries.remove(moved);
-        entries.add(targetIndex, moved);
+        moveEntry(entries, id, targetIndex);
         pending = withContiguousOrder(entries);
+    }
+
+    /**
+     * The order must contain every pending id exactly once. A vanished id still counts
+     * towards target indices, but can only shift when a scanned mod moves past it.
+     */
+    public synchronized void applyDependencyOrder(List<String> orderedIds, Set<String> scannedIds) {
+        requireWritable();
+        Objects.requireNonNull(orderedIds, "orderedIds");
+        Objects.requireNonNull(scannedIds, "scannedIds");
+        List<ModState.Entry> current = pending.entries();
+        if (orderedIds.size() != current.size()) {
+            throw new IllegalArgumentException("Dependency order must cover the entire pending state");
+        }
+        Set<String> remaining = new HashSet<>();
+        for (ModState.Entry entry : current) remaining.add(entry.id());
+        List<ModState.Entry> draft = current;
+        for (int target = 0; target < orderedIds.size(); target++) {
+            String id = Objects.requireNonNull(orderedIds.get(target), "id");
+            if (!remaining.remove(id)) {
+                throw new IllegalArgumentException("Unknown or repeated mod in dependency order: " + id);
+            }
+            if (!scannedIds.contains(id) || draft.get(target).id().equals(id)) continue;
+            requireEditable(id);
+            if (draft == current) draft = new ArrayList<>(current);
+            moveEntry(draft, id, target);
+        }
+        if (draft != current) pending = withContiguousOrder(draft);
+    }
+
+    private static void moveEntry(List<ModState.Entry> entries, String id, int targetIndex) {
+        for (int from = 0; from < entries.size(); from++) {
+            if (entries.get(from).id().equals(id)) {
+                ModState.Entry moved = entries.remove(from);
+                entries.add(targetIndex, moved);
+                return;
+            }
+        }
+        throw new NoSuchElementException(id);
     }
 
     public synchronized void resetToStartup() {

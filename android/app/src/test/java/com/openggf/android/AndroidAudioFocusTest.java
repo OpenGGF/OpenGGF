@@ -42,7 +42,7 @@ class AndroidAudioFocusTest {
         assertFalse(focus.canPlay());
         assertEquals(1, system.releases);
         assertEquals(2, previewLosses.get());
-        focus.resume();
+        focus.resume(focus.recovery());
         focus.start(game);
         first.accept(AudioManager.AUDIOFOCUS_LOSS);
         assertTrue(focus.canPlay());
@@ -53,7 +53,35 @@ class AndroidAudioFocusTest {
         assertEquals(2, system.releases);
     }
 
-    @Test void switchingPreviewsAfterUnplugRequestsFocusWithTheGameStillOpen() {
+    @Test void aLatePreviewCannotUnmuteTheSpeakerAfterUnplug() {
+        var system = new FakeSystem();
+        var focus = new AndroidAudioFocus(system);
+        focus.start(() -> {});
+        var oldListener = system.listener;
+        focus.noisyRoute();
+        focus.start(() -> {});
+        oldListener.accept(AudioManager.AUDIOFOCUS_GAIN);
+        assertFalse(focus.canPlay());
+        var stale = focus.recovery();
+        focus.suspend();
+        focus.noisyRoute();
+        focus.resume(stale);
+        stale.run();
+        assertFalse(focus.canPlay());
+        var connected = focus.recovery();
+        connected.run();
+        connected.run();
+        assertTrue(focus.canPlay());
+        assertEquals(2, system.requests);
+        focus.noisyRoute();
+        focus.suspend();
+        focus.controlPressed();
+        assertFalse(focus.canPlay());
+        focus.resume(focus.recovery());
+        assertTrue(focus.canPlay());
+    }
+
+    @Test void pressingAControlAfterUnplugRequestsFocusWithTheGameStillOpen() {
         var system = new FakeSystem();
         var focus = new AndroidAudioFocus(system);
         Runnable game = () -> {};
@@ -62,14 +90,14 @@ class AndroidAudioFocusTest {
         focus.start(preview);
         var oldListener = system.listener;
 
-        focus.abandon();
+        focus.noisyRoute();
         oldListener.accept(AudioManager.AUDIOFOCUS_GAIN);
         focus.start(game); // The same stream is still registered.
         focus.stop(preview);
         assertFalse(focus.canPlay());
         assertEquals(1, system.requests);
 
-        focus.start(() -> {});
+        focus.controlPressed();
         assertEquals(2, system.requests);
         assertTrue(focus.canPlay());
     }
@@ -82,7 +110,7 @@ class AndroidAudioFocusTest {
         focus.start(preview);
         assertFalse(focus.canPlay());
         assertEquals(0, system.requests);
-        focus.resume();
+        focus.resume(focus.recovery());
         assertTrue(focus.canPlay());
         focus.stop(preview);
         system.listener.accept(AudioManager.AUDIOFOCUS_GAIN);

@@ -159,7 +159,13 @@ Flickies. The original requires Tails alone and seven Super Emeralds
 Heroes mode spends one ring every 60 level frames across the whole team,
 including when the leader changes. The original takes 61 frames because
 `SonicKnux_SuperHyper` (`sonic3k.asm:23615-23629`) counts zero too.
-Everyone reverts together. When switching becomes unavailable mid-Super
+When the level timer stops, everyone reverts together, including a partner
+whose scripted return skips normal movement. Heroes mode blocks a fresh
+transformation while the timer is stopped and releases any interrupted
+transformation's movement lock. Outside the team, Sonic 2 retains its
+native jump check and reversion behaviour.
+
+When switching becomes unavailable mid-Super
 (a recording, demo, playback or bonus stage starts), the team grants end.
 Members without a form lose the
 invincibility, followers leave the forms the team gave them, and the leader
@@ -505,7 +511,15 @@ name uses donor ROM lettering fitted to CD's native 72-pixel cell. This is
 creator-selected cross-game behavior, not a correction to shipped CD physics.
 
 **CD as a donor.** Sonic CD contributes its timed spin dash, super peel-out,
-and their FM sounds to cartridge hosts. Marble Garden's dash trigger arms on a
+and their FM sounds to cartridge hosts. The disc driver can use FM1 and FM2
+freely because the music plays elsewhere. On a cartridge, the engine prepares
+the charge and release from the disc bank at load time and plays them as
+samples. The held note loops after its pitch sweep. Cancelling stops that
+loop, and standing still no longer sends repeated stops to the host driver.
+Other donated player effects share FM3–5, leaving FM6 for cartridge drums.
+Sonic CD itself still uses the original channel assignments and stop requests.
+
+Marble Garden's dash trigger arms on a
 timed spin dash with CD art. The stock S3K arming condition still reads animation
 $09 in `loc_25D9C` (sonic3k.asm:51533-51568). The existing Flying Battery aids for
 players without a spin dash stay inactive when the timed dash is available.
@@ -747,7 +761,16 @@ character keys still go through the registry.
 **Per-character respawn strategies.** The ROM's Tails CPU respawn is a single fly-in-from-above behavior. The engine generalizes this via `SidekickRespawnStrategy`:
 - **Tails**: flies in from above (ROM-accurate)
 - **Knuckles**: glides in from the screen edge opposite to the leader's movement direction
-- **Sonic**: walks or spindashes in from the nearest floor at the screen edge
+- **Sonic** walks or spindashes in from a clear floor near the screen edge.
+  The search stays inside the movement bounds, even when a boss lock leaves
+  part of the screen outside the arena. The partner uses normal jump input
+  at drops and when pushing against a solid obstacle.
+
+**Open capsules.** Sonic 1 skips body collision once the animals are released
+(Pri_BodyMain, 3E Prison Capsule.asm:64-84). The engine still treats the open
+body as solid. Sonic 2 and Sonic 3 & Knuckles keep the solid body in the
+originals too (loc_3F278, s2.asm:84994-85006 and Obj_EggCapsule,
+sonic3k.asm:181592-181603). The returning partner can jump over it in all three.
 
 **Jump-in when there is no floor to walk in on.** The walk-in (Sonic, and any character without its own strategy, such as a walking mod character) needs terrain floor at the screen edge. Some places have none: the floor of the Sonic 3 & Knuckles final boss arena is made of objects, and a leader can stand over a pit. After three failed walk-in attempts in a row (the spawn wait retries every 64 frames, so at least 128 frames after the first) the sidekick jumps in instead. The jump sound plays; it rises from below the screen, 96 pixels behind the leader, in its rolling animation, on an arc that peaks 48 pixels above the leader; from the peak it falls under normal physics and takes up following when it lands on terrain or on a solid object. The rise is scripted and passes through terrain and objects. The sidekick takes no damage from the jump sound until it lands. If it falls back out of the screen it returns to the spawn wait and the count of failed attempts starts over, so the next jump is again at least 128 frames away. The original games have no walking CPU partner, so there is no ROM routine to compare with; recorded-run teams (Tails fly-in) never reach this code. The rise and fall phase is not part of rewind snapshots, like the Knuckles glide-in phase.
 
@@ -1283,7 +1306,7 @@ Remove this entry once each listed test has been diagnosed (root-cause identifie
 The player's right level-boundary clamp is the level's design edge: `Camera_max_X_pos` plus a fixed offset relative to the **native** 320px screen width — NOT the render viewport.
 
 - **Strict path** (S3K `Player_Boundary_Sides`, boss fight, end-of-level): `Camera_max_X_pos + $128` (= `maxX + 320 - 24`)
-- **Normal path** (S1/S2/S3K non-strict ground/air): `Camera_max_X_pos + $128 + $40` (= `maxX + 320 - 24 + 64`)
+- **Normal path** (S1/S2 non-strict ground/air): `Camera_max_X_pos + $128 + $40` (= `maxX + 320 - 24 + 64`)
 
 `camera.getMaxX()` holds the native ROM `Camera_Max_X_pos` (the level's right scroll limit, e.g. EHZ `0x2940`), so `maxX + 320` is the level's right wall. `RightBoundary.compute` is called with the fixed `LEVEL_DESIGN_WIDTH = 320`, so the clamp lands at the wall at **every** `DISPLAY_ASPECT` — fully reproducing the ROM `+$128` / `+$128 + $40` values. This is NOT a divergence: native and widescreen produce identical boundaries.
 
@@ -1295,7 +1318,16 @@ Sonic CD uses the same native-width calculation with its own inset and extension
 
 An earlier widescreen pass computed the boundary with `camera.getWidth()` instead of the native width, so at a wider viewport the clamp moved right with the screen (e.g. ULTRA_21_9 → `maxX + 528 - 24` = level edge + 184). Because the level geometry only exists up to `maxX + 320`, this let the player **walk past the level's right wall into the void beyond a camera lock and fall to their death** where no level exists. The boundary tracks the level's wall, not the screen, so it stays native regardless of viewport.
 
-A known cosmetic consequence at widescreen: when the camera is locked at `maxX`, the wider screen renders past the level edge (`maxX + 320 .. maxX + viewportWidth`) as empty space, and the player stops before reaching the visible right edge. That is the safe trade-off.
+In a wide campaign picture the native stop can still be visible. Once the act
+is complete and the lead runs right into that stop, `ActEndRunOff` continues
+drawing the team at the lead’s running speed. Each runner keeps their height
+and spacing from that frame. This requires no floor or collision queries
+beyond the level. The same displacement applies to tails and attached effects.
+The camera, player positions, results and next act keep their original timing.
+
+This is a presentation difference for a running exit only. Scripted victory
+poses stay in place. Native-width pictures, hosted runs (including Time Attack
+and races), ghosts and trace replays keep their original positions.
 
 **Do not "fix" this by clamping the camera's reachable X.** Capping the camera's right edge at the level edge (effective top-left max `maxX − (viewportWidth − 320)`) was tried and reverted: level events trigger on `camera.getX() >= threshold` where the threshold sits near `maxX` (e.g. `Sonic2EHZEvents` spawns the boss at `camera.getX() >= 0x28F0` with `maxX = 0x2940`). Reducing the camera's reachable X by the widescreen inset (208px at ULTRA) stops the camera short of those thresholds, so bosses never spawn and arena locks never engage. A real fix would have to make the event thresholds themselves viewport-aware, which is a larger, ROM-state-sensitive change deferred for now.
 

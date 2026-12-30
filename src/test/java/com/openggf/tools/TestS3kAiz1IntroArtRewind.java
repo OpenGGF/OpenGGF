@@ -15,6 +15,8 @@ import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.objects.AizIntroArtLoader;
+import com.openggf.game.sonic3k.objects.CutsceneKnucklesAiz1Instance;
 import com.openggf.level.Pattern;
 import com.openggf.level.resources.PlcParser;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -37,6 +39,47 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestS3kAiz1IntroArtRewind {
     private static final Bk2FrameInput RIGHT =
             new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "");
+
+    @Test
+    void knucklesRunsThroughTheNativeMarginAfterHisSlotIsFreed() throws Exception {
+        // A previous headless intro may still own renderers from a different atlas.
+        AizIntroArtLoader.reset();
+        var settings = new GameplayCaptureSession.Settings(800, "sonic", "tails", "off", null, null, null,
+                null, false, false, null, null, false, null, false, false, "NATIVE", "NORMAL");
+        try (var session = new GameplayCaptureSession(settings)) {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.S3K_SKIP_INTROS, false);
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 0, 0, settings);
+            var camera = GameServices.camera();
+            for (int i = 0; i < 3000 && !camera.isLevelStarted(); i++) session.step(null);
+            var objects = GameServices.level().getObjectManager();
+            var knuckles = objects.getActiveObjects().stream()
+                    .filter(CutsceneKnucklesAiz1Instance.class::isInstance).findFirst().orElseThrow();
+            int x = knuckles.getX() - CameraPresentationAccess.leftWithShake(camera);
+            int y = knuckles.getY() - camera.getYWithShake();
+            assertTrue(x >= 320 && x < 360, "control must return at the native edge");
+            // The first picture after slot retirement, then two points along the run.
+            int elapsed = 0;
+            for (int tick : new int[] {1, 8, 72}) {
+                while (elapsed < tick) {
+                    session.step(null);
+                    elapsed++;
+                }
+                assertFalse(objects.getActiveObjects().contains(knuckles));
+                var picture = session.render();
+                var terrain = session.render(false);
+                int centre = x + tick * (CutsceneKnucklesAiz1Instance.PACE_VELOCITY >> 8);
+                int pixels = 0;
+                for (int py = y - 16; py < y + 16; py++) {
+                    for (int px = centre - 16; px < centre + 8; px++) {
+                        if (picture.argb(px, py) != terrain.argb(px, py)) pixels++;
+                    }
+                }
+                assertTrue(pixels > 0, "missing running sprite at x=" + centre);
+            }
+        } finally {
+            AizIntroArtLoader.reset();
+        }
+    }
 
     @Test
     void runningRightAfterRewindReloadsMainTerrain() throws Exception {

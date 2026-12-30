@@ -6,6 +6,7 @@ import static com.openggf.level.scroll.M68KMath.negWord;
 import com.openggf.game.internal.ExplicitForegroundVerticalScroll;
 import com.openggf.game.sonic3k.events.Sonic3kHCZEvents.ScreenPublication;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.MovingBackgroundWindow;
 import com.openggf.level.scroll.ScrollOutputRebuilder;
 import com.openggf.level.scroll.compose.DeformationPlan;
 import com.openggf.level.scroll.compose.ScrollEffectComposer;
@@ -122,6 +123,12 @@ public class SwScrlHcz extends AbstractZoneScrollHandler
     @Override
     public int getBgCameraX() {
         return lastBgCameraX;
+    }
+
+    @Override
+    public int getBgPeriodWidth() {
+        // The moving wall publishes its own layout X. Normal play uses a fixed plane.
+        return lastBgCameraX == Integer.MIN_VALUE ? super.getBgPeriodWidth() : MovingBackgroundWindow.width();
     }
 
     @Override

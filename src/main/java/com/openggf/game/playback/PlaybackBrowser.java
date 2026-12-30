@@ -79,6 +79,7 @@ public final class PlaybackBrowser {
     private InputHandler input;
     private String gameId;
     private Filter filter;
+    private List<PlaybackEntry> entries;
     private Focus focus = Focus.LIST;
     private int cursor;
     private int ticks;
@@ -91,8 +92,8 @@ public final class PlaybackBrowser {
         this.traceOnly = traceOnly;
         this.font = font;
         this.launcher = Objects.requireNonNull(launcher, "launcher");
-        gameId = Objects.requireNonNull(initialGameId, "initialGameId");
-        filter = traceOnly ? Filter.TRACES : Objects.requireNonNull(initialFilter, "initialFilter");
+        setFilters(Objects.requireNonNull(initialGameId, "initialGameId"),
+                traceOnly ? Filter.TRACES : Objects.requireNonNull(initialFilter, "initialFilter"));
         List<String> gameIds = new ArrayList<>();
         gameIds.add("");
         library.entries().stream().map(PlaybackEntry::gameId).filter(id -> !id.isBlank())
@@ -132,7 +133,6 @@ public final class PlaybackBrowser {
             openDetails(selectedEntry());
             return;
         }
-        List<PlaybackEntry> entries = visibleEntries();
         if (pointer != null) {
             int before = cursor;
             Focus previous = focus;
@@ -206,7 +206,7 @@ public final class PlaybackBrowser {
         } else {
             if (focus == Focus.GAME) focus = Focus.KIND;
             else if (focus == Focus.KIND) focus = Focus.LIST;
-            else cursor = Math.min(Math.max(0, visibleEntries().size() - 1), cursor + 1);
+            else cursor = Math.min(Math.max(0, entries.size() - 1), cursor + 1);
         }
     }
 
@@ -245,10 +245,11 @@ public final class PlaybackBrowser {
         mouseListFocus = false;
         PlaybackEntry previous = selectedEntry();
         if (focus == Focus.GAME) {
-            gameId = games.get(Math.floorMod(games.indexOf(gameId) + direction, games.size()));
+            setFilters(games.get(Math.floorMod(games.indexOf(gameId) + direction, games.size())), filter);
         } else {
             if (traceOnly) { MenuFeedback.emit(ERROR); return; }
-            filter = Filter.values()[Math.floorMod(filter.ordinal() + direction, Filter.values().length)];
+            Filter[] filters = Filter.values();
+            setFilters(gameId, filters[Math.floorMod(filter.ordinal() + direction, filters.length)]);
         }
         cursor = 0;
         if (previous != null) selectEntry(previous);
@@ -359,7 +360,6 @@ public final class PlaybackBrowser {
         MenuChrome.page(font, W, UiMessages.text("menu.playbackbrowser.playback_browser"), traceOnly ? UiMessages.text("menu.playbackbrowser.rom_parity") : library.issues().isEmpty() ? null : UiMessages.text("menu.playbackbrowser.partial"), null);
         filterRow(UiMessages.text("editor.stageplay_menu_presentation.game_1beoi"), gameId.isEmpty() ? UiMessages.text("menu.playbackbrowser.all_games") : gameName(gameId), 35, focus == Focus.GAME, false);
         filterRow(UiMessages.text("menu.playbackbrowser.show"), filterName(), 35 + filterPitch(), focus == Focus.KIND, traceOnly);
-        List<PlaybackEntry> entries = visibleEntries();
         if (entries.isEmpty()) {
             renderEmpty();
         } else {
@@ -582,8 +582,16 @@ public final class PlaybackBrowser {
         footer(hints, actions);
     }
 
-    private List<PlaybackEntry> visibleEntries() {
-        return library.entries().stream()
+    /** The library is immutable. Keep only the current view for navigation, selection and drawing. */
+    private void setFilters(String gameId, Filter filter) {
+        if (gameId.equals(this.gameId) && filter == this.filter) return;
+        this.gameId = gameId;
+        this.filter = filter;
+        if (gameId.isEmpty() && filter == Filter.ALL) {
+            entries = library.entries();
+            return;
+        }
+        entries = library.entries().stream()
                 .filter(entry -> gameId.isEmpty() || gameId.equals(entry.gameId()))
                 .filter(entry -> switch (filter) {
                     case ALL -> true;
@@ -617,13 +625,11 @@ public final class PlaybackBrowser {
     }
 
     public PlaybackEntry selectedEntry() {
-        List<PlaybackEntry> entries = visibleEntries();
         return cursor < entries.size() ? entries.get(cursor) : null;
     }
 
     public void selectEntry(PlaybackEntry previous) {
         if (previous == null) return;
-        List<PlaybackEntry> entries = visibleEntries();
         for (int i = 0; i < entries.size(); i++) {
             PlaybackEntry entry = entries.get(i);
             if (entry.kind() == previous.kind() && entry.path().toAbsolutePath().normalize()

@@ -22,7 +22,7 @@ You can also [change one playable pose](quickstarts/playable-skin.md) or
    Java files into code the game can run. A player installation of OpenGGF alone
    doesn't include the tools to build a mod.
 2. Get **one creator kit**. Download `OpenGGF-creator-kit.zip` from the
-   [0.8 release](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261229.1)
+   [0.8 release](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261230)
    for the first published API, `0.8.0`.
    For a development build, sign in to GitHub, open [Candidate creator kit](https://github.com/OpenGGF/OpenGGF/actions/workflows/creator-kit.yml)
    and choose a successful build of a revision you trust. Under **Artifacts** download
@@ -146,8 +146,10 @@ Or in PowerShell with
 package. Try the installed JAR in a separate game folder too. Check appearance,
 controls, rewind and saving. See [testing](testing.md) for repeatable checks.
 
-Send the validated JAR with its engine build and commit, required games and
-dependencies, credits, licence, changes and [installation instructions](installing-mods.md).
+**Ready for players?** [Share your mod on the Marketplace](guides/share-your-mod.md).
+
+To give someone the JAR yourself, send it with its engine build and commit, required
+games and dependencies, credits, licence, changes and [installation instructions](installing-mods.md).
 Keep your own ROMs, extracted stock assets, paths, settings, trust records and saves out.
 
 ### Choosing a licence

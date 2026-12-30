@@ -14,6 +14,7 @@ import com.openggf.level.Palette;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.animation.SpriteAnimationProfile;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 
 import java.util.logging.Logger;
 
@@ -137,7 +138,25 @@ public abstract class SuperStateController {
             player.addRings(50);
         }
         startTransformation();
+        lockGroundedDebugPose();
+        if (teamFormMember) {
+            // Start eligible partners on the same shortcut, before their ground movement.
+            // They still use their own form rules and share the leader's ring award.
+            for (var member : SpriteManagerInternalAccess.teamOrder(player.currentSpriteManagerOrNull())) {
+                var form = member.getSuperStateController();
+                if (form != null && form != this && form.startTeamTransformation()) {
+                    form.lockGroundedDebugPose();
+                }
+            }
+        }
         LOGGER.info("Debug: Super Sonic transformation started");
+    }
+
+    private void lockGroundedDebugPose() {
+        // The shortcut runs before movement. Ground movement can clear the forced
+        // pose or write Wait over the native animation byte before the usual lock.
+        // An airborne transformation still finishes its first movement pass.
+        if (!player.getAir()) applyTransformationMovementLock();
     }
 
     /**
@@ -423,9 +442,10 @@ public abstract class SuperStateController {
         if (player.getDead() || player.isHurt() || player.isDebugMode()) return false;
         if (player.isObjectControlled()) return false;
         LevelState levelState = player.currentLevelState();
-        if (levelState != null && levelState.isTimerPaused()
-                && !(this instanceof NativeSuperStateBeforeAnimation nativeSuper
-                && nativeSuper.allowsTransformationWhileHudTimerStopped())) return false;
+        if (levelState != null && levelState.isTimerPaused()) {
+            if (teamFormMember || !(this instanceof NativeSuperStateBeforeAnimation nativeSuper)
+                    || !nativeSuper.allowsTransformationWhileHudTimerStopped()) return false;
+        }
         if (!passesGameSpecificTransformGates()) return false;
         return true;
     }
@@ -495,7 +515,9 @@ public abstract class SuperStateController {
             ObjectControlState.nativeBit7FullControl().applyTo(player);
         }
         if (state == SuperState.TRANSFORMING || state == SuperState.SUPER) {
-            runSuperFrameWork(false, state == SuperState.TRANSFORMING);
+            // A team transformation can be cancelled before the native animation
+            // releases its freeze. Keep the ROM's pose on revert outside Heroes.
+            runSuperFrameWork(false, !teamFormMember && state == SuperState.TRANSFORMING);
         }
     }
 

@@ -1,7 +1,11 @@
 package com.openggf.level;
 
 import com.openggf.Engine;
+import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
+import com.openggf.game.render.SpecialRenderEffect;
+import com.openggf.game.render.SpecialRenderEffectContext;
+import com.openggf.game.render.SpecialRenderEffectStage;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.OrthoMatrix;
@@ -19,7 +23,9 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 
 import static com.openggf.platform.gl.GL.*;
 import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
@@ -276,6 +282,8 @@ class TestLevelPriorityPass {
                     } finally {
                         terrain.end();
                     }
+                } else {
+                    checkDesktopForeground(level, viewport, driver, expected);
                 }
                 var calls = mock(GlDriver.class, delegatesTo(driver));
                 GL.install(calls);
@@ -307,6 +315,13 @@ class TestLevelPriorityPass {
                 clearInvocations(calls);
                 assertArrayEquals(blended, terrainPixels(level, viewport, true));
                 verify(calls).glClearBufferfv(eq(GL_COLOR), eq(0), any(FloatBuffer.class));
+
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                clearInvocations(calls);
+                assertArrayEquals(blended, terrainPixels(level, viewport, GameMode.BONUS_STAGE));
+                verify(calls, times(driver.isEmbedded() ? 1 : 0)).glBlendEquationSeparate(GL_FUNC_ADD, GL_MAX);
+                assertTarget(0, 0, viewport);
 
                 // Keep the original mask semantics on overlapping high tiles. The
                 // rear plane can hide sprites even behind a low foreground pixel.
@@ -382,6 +397,18 @@ class TestLevelPriorityPass {
                             graphics.getBackgroundRenderer(), width, height);
                     assertNotNull(terrain);
                     checkTerrainRows(terrain);
+                } else {
+                    // A replacement shader need not support the stock -1 selector.
+                    GL.install(driver);
+                    level.zoneFeatureProvider = null;
+                    tilemap.cleanup();
+                    tilemap.init("shaders/test_separate_priorities.frag");
+                    installAlternatingTerrain(level, width, height);
+                    byte[] custom = terrainPixels(level, viewport, false);
+                    assertEquals(255, custom[1] & 255, "High priority paints odd columns green");
+                    assertEquals(255, custom[4] & 255, "Low priority paints even columns red");
+                    assertArrayEquals(custom, terrainPixels(level, viewport, true));
+                    assertEquals(GL_NO_ERROR, glGetError());
                 }
             } finally {
                 level.level = previousLevel;
@@ -392,6 +419,53 @@ class TestLevelPriorityPass {
                 graphics.cleanup();
                 graphics.initHeadless();
             }
+        }
+    }
+
+    private static void checkDesktopForeground(LevelManager level, int[] viewport, GlDriver driver, byte[] expected) {
+        var calls = mock(GlDriver.class, delegatesTo(driver));
+        var order = new ArrayList<String>();
+        doAnswer(invocation -> {
+            int program = driver.glGetInteger(GL_CURRENT_PROGRAM);
+            int priority = driver.glGetUniformLocation(program, "PriorityPass");
+            if (priority >= 0) {
+                if (driver.glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING) == 0) {
+                    order.add("colour " + driver.glGetUniformi(program, priority));
+                } else if (driver.glGetUniformi(program, driver.glGetUniformLocation(program, "MaskOutput")) != 0) {
+                    order.add("mask");
+                }
+            }
+            driver.glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            return null;
+        }).when(calls).glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        var effects = GameServices.specialRenderEffectRegistry();
+        var saved = effects.capture();
+        try {
+            GL.install(calls);
+            assertArrayEquals(expected, terrainPixels(level, viewport, true));
+            assertEquals(List.of("mask", "colour -1"), order);
+
+            order.clear();
+            effects.register(new SpecialRenderEffect() {
+                @Override public SpecialRenderEffectStage stage() { return SpecialRenderEffectStage.SPRITE_PRIORITY_MASK; }
+                @Override public void render(SpecialRenderEffectContext context) { order.add("effect"); }
+            });
+            assertArrayEquals(expected, terrainPixels(level, viewport, true));
+            assertEquals(List.of("colour 0", "mask", "effect", "colour 1"), order);
+            effects.restore(saved);
+
+            // Fail between the consumed low draw and its queued replacement.
+            // The next caller-owned frame must recover both separate commands.
+            var failure = new IllegalStateException("mask clear failed");
+            doThrow(failure).when(calls).glClearBufferfv(eq(GL_COLOR), eq(0), any(FloatBuffer.class));
+            assertSame(failure, assertThrows(IllegalStateException.class, () -> terrainPixels(level, viewport, true)));
+            assertTarget(0, 0, viewport);
+            order.clear();
+            assertArrayEquals(expected, terrainPixels(level, viewport, false));
+            assertEquals(List.of("colour 0", "mask", "colour 1"), order);
+        } finally {
+            effects.restore(saved);
+            GL.install(driver);
         }
     }
 
@@ -493,12 +567,16 @@ class TestLevelPriorityPass {
     }
 
     private static byte[] terrainPixels(LevelManager level, int[] viewport, boolean host) {
+        return terrainPixels(level, viewport, host ? GameMode.LEVEL : null);
+    }
+
+    private static byte[] terrainPixels(LevelManager level, int[] viewport, GameMode mode) {
         var graphics = GameServices.graphics();
         glClearColor(0, 0, 0, 1);
         glClear(GL_COLOR_BUFFER_BIT);
         level.drawWithRenderOptions(GameServices.sprites(), LevelManager.LevelRenderOptions.tilesOnly());
-        if (host) GraphicsSceneInternalAccess.flushHostScene(graphics);
-        else graphics.flush();
+        if (mode == null) graphics.flush();
+        else Engine.flushSceneCommands(graphics, mode);
         byte[] pixels = new byte[viewport[2] * viewport[3] * 4];
         var buffer = java.nio.ByteBuffer.allocateDirect(pixels.length);
         glReadPixels(viewport[0], viewport[1], viewport[2], viewport[3], GL_RGBA, GL_UNSIGNED_BYTE, buffer);

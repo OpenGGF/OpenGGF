@@ -14,7 +14,6 @@ import com.openggf.game.LevelBackdropResultsScreen;
 import com.openggf.game.ResultsScreen;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.graphics.GraphicsManager;
-import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.configuration.WidescreenAspect;
@@ -38,7 +37,7 @@ import java.util.Objects;
 import static org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.glClear;
-import static org.lwjgl.opengl.GL11.glFinish;
+import static com.openggf.platform.gl.GL.glFinish;
 
 /**
  * A booted, steppable, renderable gameplay session for arbitrary captures.
@@ -291,7 +290,12 @@ public final class GameplayCaptureSession implements AutoCloseable {
 
     /** Boots the level, consumes the title card, and optionally teleports the leader. */
     public void boot(Path romPath, int zone, int act, Settings settings) throws IOException {
-        boot(() -> boot.boot(romPath, zone, act), settings);
+        boot(romPath, zone, act, settings, null);
+    }
+
+    /** Keep the seed at the normal pre-level boot boundary for repeatable opening benchmarks. */
+    void boot(Path romPath, int zone, int act, Settings settings, Long seed) throws IOException {
+        boot(() -> boot.boot(romPath, zone, act, seed), settings);
     }
 
     /**
@@ -766,8 +770,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
                 levelDraw.run();
             }
         }
-        if (loop.getCurrentGameMode() == GameMode.LEVEL) GraphicsSceneInternalAccess.flushHostScene(graphics);
-        else graphics.flush();
+        com.openggf.Engine.flushSceneCommands(graphics, loop.getCurrentGameMode());
         if (controller != null && !nativeTitle) {
             graphics.resetForFixedFunction();
             controller.drawOverlay(graphics, GameServices.camera(), level);
