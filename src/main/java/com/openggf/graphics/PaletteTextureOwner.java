@@ -475,13 +475,15 @@ final class PaletteTextureOwner {
 			}
 		}
 		for (int id = 0; id < pendingPaletteUploads.length; id++) {
-			if (!pendingPaletteUploads[id]) {
-				continue;
-			}
-			pendingPaletteUploads[id] = false;
-			if (id < lastCachedPaletteLines.length && lastCachedPaletteLines[id] != null) {
-				uploadPaletteLine(lastCachedPaletteLines[id], id);
-			}
+			flushPendingPaletteLine(id);
+		}
+	}
+
+	void flushPendingPaletteLine(int id) {
+		if (id < 0 || id >= pendingPaletteUploads.length || !pendingPaletteUploads[id]) return;
+		pendingPaletteUploads[id] = false;
+		if (id < lastCachedPaletteLines.length && lastCachedPaletteLines[id] != null) {
+			uploadPaletteLine(lastCachedPaletteLines[id], id);
 		}
 	}
 

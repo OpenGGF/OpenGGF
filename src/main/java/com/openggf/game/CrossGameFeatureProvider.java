@@ -635,6 +635,11 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         return true;
     }
 
+    boolean chargeIncludesRollSound() {
+        return hostedDonor != null && sourceSounds.get(GameSound.ROLLING) != null
+                && sourceSounds.get(GameSound.ROLLING).equals(sourceSounds.get(GameSound.SPINDASH_CHARGE));
+    }
+
     /** A timed charge uses its donor's own FM cues, even when the host maps the same sound. */
     boolean playDonatedChargeSound(AbstractPlayableSprite player, AudioManager audio, GameSound sound) {
         if (!active || hostedDonor == null || player.getGameRules() != hybridPolicies.rules()) return false;

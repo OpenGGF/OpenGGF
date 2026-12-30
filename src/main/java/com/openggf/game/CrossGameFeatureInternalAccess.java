@@ -167,6 +167,12 @@ public final class CrossGameFeatureInternalAccess {
     }
 
     public static boolean playDonatedAbilitySound(AbstractPlayableSprite player, AudioManager audio, GameSound sound) {
+        // A timed spin dash already started its own rolling sound. Do not layer a
+        // second host roll over it. The movement observer still sees both events.
+        if (sound == GameSound.ROLLING && com.openggf.sprites.managers.SpinDashState.timedChargeFrames(player) != 0) {
+            var charge = chargeFor(GameServices.crossGameFeatures(), player);
+            if (charge != null && charge.chargeIncludesRollSound()) return true;
+        }
         var team = GameServices.crossGameFeatures().team();
         if (team != null) return team.playSound(player, audio, sound);
         return player.currentCrossGameFeatures().playDonatedChargeSound(player, audio, sound);

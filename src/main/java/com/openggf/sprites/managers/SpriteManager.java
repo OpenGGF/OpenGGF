@@ -862,9 +862,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		engineLevelDebugSelected = engineDebug;
 		boolean debugModePressed = engineDebug && debugShortcutsEnabled
 				&& (allowLiveDebugInput || recordedDebugInput) && handler.isKeyPressed(debugModeKey);
-		boolean superSonicDebugPressed = debugShortcutsEnabled && allowLiveDebugInput
-				&& (isChordPressed(handler, superSonicDebugKey)
-				|| isChordPressed(handler, hyperFormDebugKey));
+		boolean superSonicDebugPressed = superShortcutPressed(handler);
 		boolean giveEmeraldsPressed = debugShortcutsEnabled && allowLiveDebugInput
 				&& isChordPressed(handler, giveEmeraldsKey);
 		boolean giveSuperEmeraldsPressed = debugShortcutsEnabled && allowLiveDebugInput
@@ -906,6 +904,11 @@ public class SpriteManager implements PlayableSstDispatcher {
 				debugModePressed,
 				superSonicDebugPressed), placementProvider,
 				suppressInput ? PlayerInputState.neutral() : p1, engineDebug);
+	}
+
+	boolean superShortcutPressed(InputHandler handler) {
+		return !liveDebugInputSuppressed && configService.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED)
+				&& (isChordPressed(handler, superSonicDebugKey) || isChordPressed(handler, hyperFormDebugKey));
 	}
 
 	private static boolean isChordPressed(InputHandler handler, KeyChord chord) {
@@ -1084,16 +1087,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 					if (context.debugModePressed()) {
 						playable.toggleDebugMode();
 					}
-					// Super Sonic debug toggle (only for player 1, not CPU sidekicks)
-					if (context.superSonicDebugPressed() && !playable.isCpuControlled()) {
-						var superCtrl = playable.getSuperStateController();
-						if (superCtrl != null) {
-							if (superCtrl.isSuper()) {
-								superCtrl.debugDeactivate();
-							} else {
-								superCtrl.debugActivate();
-							}
-						}
+					if (context.superSonicDebugPressed()) {
+						com.openggf.sprites.playable.SuperStateInternalAccess.toggleDebugForm(playable);
 					}
 
                     boolean primaryDrowning = com.openggf.sprites.playable.PlayableSpriteInternalAccess

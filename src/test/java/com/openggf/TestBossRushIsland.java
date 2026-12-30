@@ -44,6 +44,7 @@ import com.openggf.level.render.SpriteMappingRasterizer;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.game.mutators.MonitorContent;
+import com.openggf.sprites.playable.SuperState;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;
@@ -623,6 +624,48 @@ class TestBossRushIsland extends BossRushClassicRoute {
         }
         buttons(INPUT_RIGHT);
         advanceUntil(driver::restStopVisible, 1000, "start of the supply track");
+    }
+
+    @Test
+    void linkedStopKeepsSuperColoursMoving() throws Exception {
+        withGame(true, () -> {
+            enterHeldRoom("FBZ2", "HANG", "sonic");
+            var level = GameServices.level();
+            int frame = level.getFrameCounter();
+            var graphics = GameServices.graphics();
+            int[] scenery = PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 2);
+            int blue = PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 0)[3];
+            var form = player().getSuperStateController();
+            var config = GameServices.configuration();
+            config.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, true);
+            int key = config.getInt(SonicConfiguration.SUPER_SONIC_DEBUG_KEY);
+            input.handleKeyEvent(key, GLFW_PRESS);
+            tick();
+            input.handleKeyEvent(key, GLFW_RELEASE);
+            assertEquals(SuperState.TRANSFORMING, form.getState());
+            int rings = player().getRingCount();
+            int drain = form.captureRewindState().ringDrainCounter();
+            for (int i = 1; i < 26; i++) tick();
+            assertEquals(SuperState.SUPER, form.getState());
+            int gold = PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 0)[3];
+            assertNotEquals(blue, gold, "the runner must show the completed transformation");
+
+            buttons(INPUT_RIGHT);
+            boolean cycled = false;
+            // Hyper Sonic reloads 4 on expiry. Include the input that closes the room.
+            for (int i = 0; driver.restStopVisible() && i < 500; i++) {
+                int timer = form.captureRewindState().paletteTimer();
+                tick();
+                cycled |= gold != PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 0)[3];
+                assertEquals(timer == 0 ? 4 : timer - 1, form.captureRewindState().paletteTimer());
+            }
+            assertFalse(driver.restStopVisible());
+            assertTrue(cycled, "the displayed colours keep changing");
+            assertArrayEquals(scenery, PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 2));
+            assertEquals(frame, level.getFrameCounter());
+            assertEquals(rings, player().getRingCount());
+            assertEquals(drain, form.captureRewindState().ringDrainCounter());
+        });
     }
 
     private void enterHeldRoom(String first, String second, String runner) throws Exception {

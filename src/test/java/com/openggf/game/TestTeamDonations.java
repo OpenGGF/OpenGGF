@@ -344,6 +344,36 @@ class TestTeamDonations {
     }
 
     @Test
+    void borrowedPeelOutStopsOnceOnCancellationAndLeavesIdleMusicAlone() throws Exception {
+        CdTestMedia.usaCue();
+        var fixture = boot(List.of("sonic"), "s1+charge=scd");
+        var audio = GameServices.audio();
+        var module = GameServices.module();
+        AudioManagerInternalAccess.installMatchedSource(audio, GameServices.rom().getRom(),
+                module.getAudioProfile(), module.getPolicies().audio());
+        fixture.stepIdleFrames(60);
+        var timeline = audio.commandTimeline();
+        int start = timeline.entryCount();
+        fixture.stepIdleFrames(3);
+        fixture.stepFrame(true, false, false, false, false);
+        fixture.stepFrame(true, false, false, false, true);
+        fixture.stepFrame(true, false, false, false, false);
+        audio.presentFrame(PresentationMode.FORWARD);
+        var held = audio.captureLogicalSnapshot().presentation();
+        fixture.stepIdleFrames(4);
+        audio.presentFrame(PresentationMode.FORWARD);
+        assertEquals(List.of(0x9C, 0xAB), timeline.entries().stream().skip(start)
+                .map(entry -> entry.command()).filter(AudioCommand.PlaySfx.class::isInstance)
+                .map(AudioCommand.PlaySfx.class::cast).filter(effect -> "scd".equals(effect.donorGameId()))
+                .map(AudioCommand.PlaySfx::sfxId).toList());
+        assertTrue(held.voices().stream().anyMatch(voice -> voice instanceof
+                com.openggf.audio.presentation.PresentationVoiceSnapshot.Sample sample && sample.looping()));
+        assertTrue(held.smpsLogical().sequencers().stream().noneMatch(entry -> entry.sfx()),
+                "The charge must leave cartridge music channels alone");
+        assertTrue(audio.captureLogicalSnapshot().presentation().voices().isEmpty());
+    }
+
+    @Test
     void nativeSonicCanChargeAndReleaseACdPeelOutWithoutBorrowingCdArt() throws Exception {
         CdTestMedia.usaCue();
         var fixture = boot(List.of("sonic"), "s1+charge=scd");
@@ -469,6 +499,27 @@ class TestTeamDonations {
             assertEquals(com.openggf.sprites.playable.SuperState.SUPER, controller.getState());
             assertEquals(scripts.getScriptCount(), player.getAnimationSet().getScriptCount());
         }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void soloSonicKeepsHisBluesWhenTransformingAgainMidFade() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic"),
+                "s3k", Sonic3kZoneIds.ZONE_CNZ, 1);
+        fixture.stepIdleFrames(120);
+        var normal = sonicBlues();
+        var form = fixture.sprite().getSuperStateController();
+        form.debugActivate();
+        fixture.stepIdleFrames(60);
+        form.debugDeactivate();
+        fixture.stepIdleFrames(16);
+        assertNotEquals(normal, sonicBlues());
+
+        form.debugActivate();
+        fixture.stepIdleFrames(60);
+        form.debugDeactivate();
+        fixture.stepIdleFrames(40);
+        assertEquals(normal, sonicBlues());
     }
 
     @Test

@@ -68,7 +68,9 @@ public final class DecodedPcmCache {
             decoded.put(key, pcm);
             return pcm;
         }
-        if (existing.channels() != pcm.channels()
+        if (existing == pcm) return existing;
+        if (existing.loopStart() != pcm.loopStart() || !Objects.equals(existing.effectSlot(), pcm.effectSlot())
+                || existing.channels() != pcm.channels()
                 || existing.sampleRate() != pcm.sampleRate()
                 || !hasSamples(existing, pcm.copySamples())) {
             throw new IllegalArgumentException(
