@@ -58,7 +58,7 @@ public final class HostedPlayerBoost {
         player.setDirection(direction < 0 ? Direction.LEFT : Direction.RIGHT);
         if (player.getAir()) {
             // Carry a jump through a badnik without cancelling its vertical arc.
-            player.setXSpeed(speed);
+            if (!againstWall(player, direction)) player.setXSpeed(speed);
         } else {
             if (!player.getRolling()) enterRoll(player);
             player.setGSpeed(speed);
@@ -66,6 +66,15 @@ public final class HostedPlayerBoost {
         rolling = player;
         firing = true;
         player.hostedBoost = this;
+    }
+
+    // A sideways air collision can return on a wall hit before testing the floor or ceiling.
+    // Leave the wall's speed correction alone while in contact. The attack is still live,
+    // and thrust resumes as soon as the player clears the wall or turns away.
+    private static boolean againstWall(AbstractPlayableSprite player, int direction) {
+        if (player.currentLevelManagerIfAvailable() == null) return false;
+        var wall = player.getPushSensors()[direction < 0 ? 0 : 1].scan();
+        return wall != null && wall.distance() <= 0;
     }
 
     private static int direction(AbstractPlayableSprite player, int velocity, int buttons) {

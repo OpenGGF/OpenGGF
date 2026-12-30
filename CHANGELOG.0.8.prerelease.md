@@ -66,6 +66,8 @@ under the matching area heading; see the
 
 ## Mods
 
+- In **Tractor Factor**, holding nitro against a wall in mid-air no longer sends
+  you through the floor or ceiling. Thanks to MILES for reporting it!
 - In **Boss Rush**, you can keep jumping on the way out of Hydrocity and still reach
   the next boss. A Bubble Shield could make the same stretch last forever in Marble
   Garden too. Thanks to MILES for reporting the endless floor in Hydrocity!
