@@ -457,11 +457,13 @@ HSPLcom/ibm/icu/impl/UCharacterProperty$MathCompatBinaryProperty;->**(**)**
 HSPLcom/ibm/icu/impl/UCharacterProperty$NormInertBinaryProperty;->**(**)**
 HSPLcom/ibm/icu/impl/UCharacterProperty$NormQuickCheckIntProperty;->**(**)**
 HSPLcom/ibm/icu/impl/UPropertyAliases;->**(**)**
+HSPLcom/ibm/icu/impl/UPropertyAliases$$ExternalSynthetic*;->**(**)**
 HSPLcom/ibm/icu/impl/UPropertyAliases$IsAcceptable;->**(**)**
 HSPLcom/ibm/icu/impl/UResource$Key;->**(**)**
 HSPLcom/ibm/icu/impl/UResource$Sink;->**(**)**
 HSPLcom/ibm/icu/impl/UResource$Value;->**(**)**
 HSPLcom/ibm/icu/impl/Utility;->**(**)**
+HSPLcom/ibm/icu/impl/Utility$$ExternalSynthetic*;->**(**)**
 HSPLcom/ibm/icu/impl/locale/AsciiUtil;->**(**)**
 HSPLcom/ibm/icu/impl/locale/AsciiUtil$CaseInsensitiveKey;->**(**)**
 HSPLcom/ibm/icu/impl/locale/BaseLocale;->**(**)**
@@ -471,6 +473,7 @@ HSPLcom/ibm/icu/impl/locale/Extension;->**(**)**
 HSPLcom/ibm/icu/impl/locale/InternalLocaleBuilder;->**(**)**
 HSPLcom/ibm/icu/impl/locale/InternalLocaleBuilder$CaseInsensitiveChar;->**(**)**
 HSPLcom/ibm/icu/impl/locale/LSR;->**(**)**
+HSPLcom/ibm/icu/impl/locale/LSR$$ExternalSynthetic*;->**(**)**
 HSPLcom/ibm/icu/impl/locale/LSR$CachedDecoder;->**(**)**
 HSPLcom/ibm/icu/impl/locale/LSR$CachedDecoder$$ExternalSynthetic*;->**(**)**
 HSPLcom/ibm/icu/impl/locale/LanguageTag;->**(**)**
@@ -515,6 +518,7 @@ HSPLcom/ibm/icu/impl/number/range/StandardPluralRanges;->**(**)**
 HSPLcom/ibm/icu/impl/number/range/StandardPluralRanges$PluralRangeSetsDataSink;->**(**)**
 HSPLcom/ibm/icu/impl/number/range/StandardPluralRanges$PluralRangesDataSink;->**(**)**
 HSPLcom/ibm/icu/lang/UCharacter;->**(**)**
+HSPLcom/ibm/icu/lang/UCharacter$$ExternalSynthetic*;->**(**)**
 HSPLcom/ibm/icu/lang/UScript;->**(**)**
 HSPLcom/ibm/icu/lang/UScript$ScriptMetadata;->**(**)**
 HSPLcom/ibm/icu/lang/UScript$ScriptUsage;->**(**)**
@@ -552,6 +556,7 @@ HSPLcom/ibm/icu/text/CurrencyMetaInfo;->**(**)**
 HSPLcom/ibm/icu/text/CurrencyMetaInfo$CurrencyDigits;->**(**)**
 HSPLcom/ibm/icu/text/CurrencyMetaInfo$CurrencyFilter;->**(**)**
 HSPLcom/ibm/icu/text/DecimalFormat;->**(**)**
+HSPLcom/ibm/icu/text/DecimalFormat$$ExternalSynthetic*;->**(**)**
 HSPLcom/ibm/icu/text/DecimalFormatSymbols;->**(**)**
 HSPLcom/ibm/icu/text/DecimalFormatSymbols$1;->**(**)**
 HSPLcom/ibm/icu/text/DecimalFormatSymbols$CacheData;->**(**)**
@@ -562,17 +567,20 @@ HSPLcom/ibm/icu/text/MessageFormat;->**(**)**
 HSPLcom/ibm/icu/text/MessageFormat$AppendableWrapper;->**(**)**
 HSPLcom/ibm/icu/text/MessageFormat$Field;->**(**)**
 HSPLcom/ibm/icu/text/MessagePattern;->**(**)**
+HSPLcom/ibm/icu/text/MessagePattern$$ExternalSynthetic*;->**(**)**
 HSPLcom/ibm/icu/text/MessagePattern$ApostropheMode;->**(**)**
 HSPLcom/ibm/icu/text/MessagePattern$ArgType;->**(**)**
 HSPLcom/ibm/icu/text/MessagePattern$Part;->**(**)**
 HSPLcom/ibm/icu/text/MessagePattern$Part$Type;->**(**)**
 HSPLcom/ibm/icu/text/NumberFormat;->**(**)**
+HSPLcom/ibm/icu/text/NumberFormat$$ExternalSynthetic*;->**(**)**
 HSPLcom/ibm/icu/text/NumberFormat$Field;->**(**)**
 HSPLcom/ibm/icu/text/NumberingSystem;->**(**)**
 HSPLcom/ibm/icu/text/NumberingSystem$1;->**(**)**
 HSPLcom/ibm/icu/text/NumberingSystem$2;->**(**)**
 HSPLcom/ibm/icu/text/NumberingSystem$LocaleLookupData;->**(**)**
 HSPLcom/ibm/icu/text/PluralRules;->**(**)**
+HSPLcom/ibm/icu/text/PluralRules$$ExternalSynthetic*;->**(**)**
 HSPLcom/ibm/icu/text/PluralRules$1;->**(**)**
 HSPLcom/ibm/icu/text/PluralRules$AndConstraint;->**(**)**
 HSPLcom/ibm/icu/text/PluralRules$BinaryConstraint;->**(**)**
@@ -589,6 +597,7 @@ HSPLcom/ibm/icu/text/PluralRules$SampleType;->**(**)**
 HSPLcom/ibm/icu/text/PluralRules$SimpleTokenizer;->**(**)**
 HSPLcom/ibm/icu/text/UFormat;->**(**)**
 HSPLcom/ibm/icu/text/UTF16;->**(**)**
+HSPLcom/ibm/icu/text/UTF16$$ExternalSynthetic*;->**(**)**
 HSPLcom/ibm/icu/text/UnicodeFilter;->**(**)**
 HSPLcom/ibm/icu/text/UnicodeSet;->**(**)**
 HSPLcom/ibm/icu/text/UnicodeSet$GeneralCategoryMaskFilter;->**(**)**
@@ -612,6 +621,7 @@ HSPLcom/ibm/icu/util/MeasureUnit$2;->**(**)**
 HSPLcom/ibm/icu/util/MeasureUnit$3;->**(**)**
 HSPLcom/ibm/icu/util/TimeUnit;->**(**)**
 HSPLcom/ibm/icu/util/ULocale;->**(**)**
+HSPLcom/ibm/icu/util/ULocale$$ExternalSynthetic*;->**(**)**
 HSPLcom/ibm/icu/util/ULocale$1;->**(**)**
 HSPLcom/ibm/icu/util/ULocale$2;->**(**)**
 HSPLcom/ibm/icu/util/ULocale$3;->**(**)**
@@ -797,6 +807,7 @@ HSPLcom/openggf/ModSceneActBridge$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/ModSceneLauncher;->**(**)**
 HSPLcom/openggf/ModSceneLauncher$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/ModSceneNavigation;->**(**)**
+HSPLcom/openggf/ModSceneNavigation$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/ModSubsystem;->**(**)**
 HSPLcom/openggf/ModSubsystem$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/ModSubsystem$DirectSessionAudioBoundary;->**(**)**
@@ -842,7 +853,6 @@ HSPLcom/openggf/android/AndroidWindow$2;->**(**)**
 HSPLcom/openggf/android/AndroidWindow$2$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/android/AudioTrackDevice;->**(**)**
 HSPLcom/openggf/android/AudioTrackDevice$$ExternalSynthetic*;->**(**)**
-HSPLcom/openggf/android/AudioTrackDevice$1;->**(**)**
 HSPLcom/openggf/android/ControllerSlots;->**(**)**
 HSPLcom/openggf/android/DecodeActivity;->**(**)**
 HSPLcom/openggf/android/DownloadedCode;->**(**)**
@@ -987,6 +997,7 @@ HSPLcom/openggf/audio/presentation/DecodedPcm;->**(**)**
 HSPLcom/openggf/audio/presentation/DecodedPcmCache;->**(**)**
 HSPLcom/openggf/audio/presentation/GamePcmContributor;->**(**)**
 HSPLcom/openggf/audio/presentation/HostUiSfx;->**(**)**
+HSPLcom/openggf/audio/presentation/HostUiSfx$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/audio/presentation/HostUiSfx$Note;->**(**)**
 HSPLcom/openggf/audio/presentation/OuterFramePresentation;->**(**)**
 HSPLcom/openggf/audio/presentation/OuterFramePresentation$$ExternalSynthetic*;->**(**)**
@@ -1214,6 +1225,7 @@ HSPLcom/openggf/data/cd/CueDiscImage$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/data/cd/DiscImage;->**(**)**
 HSPLcom/openggf/data/cd/DiscImage$SourceFile;->**(**)**
 HSPLcom/openggf/data/cd/DiscTrack;->**(**)**
+HSPLcom/openggf/data/cd/DiscTrack$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/data/cd/DiscTrack$Mode;->**(**)**
 HSPLcom/openggf/data/cd/Iso9660FileSystem;->**(**)**
 HSPLcom/openggf/data/cd/Iso9660FileSystem$$ExternalSynthetic*;->**(**)**
@@ -1404,6 +1416,7 @@ HSPLcom/openggf/game/DonorCapabilities$NativeFramePose;->**(**)**
 HSPLcom/openggf/game/DynamicWaterHandler;->**(**)**
 HSPLcom/openggf/game/EmeraldRewardKind;->**(**)**
 HSPLcom/openggf/game/EngineSettingLabels;->**(**)**
+HSPLcom/openggf/game/EngineSettingLabels$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/EngineSettingsScreen;->**(**)**
 HSPLcom/openggf/game/EngineSettingsScreen$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/Game;->**(**)**
@@ -1546,6 +1559,7 @@ HSPLcom/openggf/game/RuntimeArtCoordinator;->**(**)**
 HSPLcom/openggf/game/RuntimeArtCoordinator$1;->**(**)**
 HSPLcom/openggf/game/ScrollHandlerProvider;->**(**)**
 HSPLcom/openggf/game/SetupGuidePreset;->**(**)**
+HSPLcom/openggf/game/SetupGuidePreset$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/SetupGuideSession;->**(**)**
 HSPLcom/openggf/game/ShieldType;->**(**)**
 HSPLcom/openggf/game/SidekickSpawnOffset;->**(**)**
@@ -1590,6 +1604,7 @@ HSPLcom/openggf/game/TouchMenuFooter$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/TouchMenuFooter$Picture;->**(**)**
 HSPLcom/openggf/game/TouchPauseMenu$Action;->**(**)**
 HSPLcom/openggf/game/UiLanguageSettings;->**(**)**
+HSPLcom/openggf/game/UiLanguageSettings$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/WaterDataProvider;->**(**)**
 HSPLcom/openggf/game/ZoneArtProvider$ObjectArtConfig;->**(**)**
 HSPLcom/openggf/game/ZoneFeatureProvider;->**(**)**
@@ -1640,6 +1655,7 @@ HSPLcom/openggf/game/crash/ModFaultReports;->**(**)**
 HSPLcom/openggf/game/crash/ModFaultReports$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/dataselect/AbstractDataSelectProvider;->**(**)**
 HSPLcom/openggf/game/dataselect/CrossGameDataSelectPresentations;->**(**)**
+HSPLcom/openggf/game/dataselect/CrossGameDataSelectPresentations$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/dataselect/DataSelectAction;->**(**)**
 HSPLcom/openggf/game/dataselect/DataSelectActionType;->**(**)**
 HSPLcom/openggf/game/dataselect/DataSelectDestination;->**(**)**
@@ -1760,8 +1776,10 @@ HSPLcom/openggf/game/internal/WorldTitleCardUpdate;->**(**)**
 HSPLcom/openggf/game/launch/GameSupportNotices;->**(**)**
 HSPLcom/openggf/game/launch/GameSupportNotices$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/launch/GameSupportNotices$Stage;->**(**)**
+HSPLcom/openggf/game/launch/GameSupportNotices$Stage$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/launch/HostedMediaLaunch;->**(**)**
 HSPLcom/openggf/game/launch/HubProgressStore;->**(**)**
+HSPLcom/openggf/game/launch/HubProgressStore$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/launch/LaunchProfile;->**(**)**
 HSPLcom/openggf/game/launch/LaunchProfile$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/launch/LaunchProfile$Row;->**(**)**
@@ -1776,7 +1794,6 @@ HSPLcom/openggf/game/launch/MasterTitleExitCoordinator$$ExternalSynthetic*;->**(
 HSPLcom/openggf/game/launch/MasterTitleLaunchCoordinator;->**(**)**
 HSPLcom/openggf/game/launch/MasterTitleLaunchCoordinator$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/menu/MenuBackgroundAnimator;->**(**)**
-HSPLcom/openggf/game/menu/MenuPatternArt;->**(**)**
 HSPLcom/openggf/game/mode/BootScreenModeController;->**(**)**
 HSPLcom/openggf/game/mode/ControlledFrameRuntime;->**(**)**
 HSPLcom/openggf/game/mode/ControlledFrameRuntime$$ExternalSynthetic*;->**(**)**
@@ -1946,6 +1963,7 @@ HSPLcom/openggf/game/rewind/schema/CompactFieldCapturer;->**(**)**
 HSPLcom/openggf/game/rewind/schema/CompactFieldCapturer$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/rewind/schema/CompactFieldCapturer$Scratch;->**(**)**
 HSPLcom/openggf/game/rewind/schema/DefaultObjectRewindPolicies;->**(**)**
+HSPLcom/openggf/game/rewind/schema/DefaultObjectRewindPolicies$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/rewind/schema/PaletteCycleStateCodec;->**(**)**
 HSPLcom/openggf/game/rewind/schema/PaletteCycleStateCodec$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/rewind/schema/RewindCaptureContext;->**(**)**
@@ -1978,6 +1996,7 @@ HSPLcom/openggf/game/rewind/schema/RewindFieldPlan$1;->**(**)**
 HSPLcom/openggf/game/rewind/schema/RewindFieldPolicy;->**(**)**
 HSPLcom/openggf/game/rewind/schema/RewindObjectStateBlob;->**(**)**
 HSPLcom/openggf/game/rewind/schema/RewindPolicyRegistry;->**(**)**
+HSPLcom/openggf/game/rewind/schema/RewindPolicyRegistry$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/rewind/schema/RewindScalarTag;->**(**)**
 HSPLcom/openggf/game/rewind/schema/RewindSchemaRegistry;->**(**)**
 HSPLcom/openggf/game/rewind/schema/RewindSchemaRegistry$$ExternalSynthetic*;->**(**)**
@@ -2075,6 +2094,7 @@ HSPLcom/openggf/game/session/GameplayRunPolicy;->**(**)**
 HSPLcom/openggf/game/session/GameplayRunPolicy$ActCompletion;->**(**)**
 HSPLcom/openggf/game/session/GameplayRunPolicy$DeathRestart;->**(**)**
 HSPLcom/openggf/game/session/GameplayRunRouting;->**(**)**
+HSPLcom/openggf/game/session/GameplayRunRouting$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/session/GameplaySessionFactory;->**(**)**
 HSPLcom/openggf/game/session/GameplaySessionFactory$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/session/GameplayTeamBootstrap;->**(**)**
@@ -2110,6 +2130,7 @@ HSPLcom/openggf/game/sonic1/constants/Sonic1Constants;->**(**)**
 HSPLcom/openggf/game/sonic1/dataselect/S1DataSelectProfile;->**(**)**
 HSPLcom/openggf/game/sonic1/dataselect/S1DataSelectProfile$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/sonic1/dataselect/S1SaveSnapshotProvider;->**(**)**
+HSPLcom/openggf/game/sonic1/dataselect/S1SaveSnapshotProvider$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/sonic1/debug/Sonic1LevelDebugPlacement;->**(**)**
 HSPLcom/openggf/game/sonic1/debug/Sonic1LevelDebugPlacement$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/sonic1/events/*;->**(**)**
@@ -2280,6 +2301,7 @@ HSPLcom/openggf/game/sonic2/Sonic2ZoneFeatureProvider$1;->**(**)**
 HSPLcom/openggf/game/sonic2/Sonic2ZoneFeatureProvider$2;->**(**)**
 HSPLcom/openggf/game/sonic2/Sonic2ZoneFeatureProvider$3;->**(**)**
 HSPLcom/openggf/game/sonic2/Sonic2ZoneFeatureProvider$4;->**(**)**
+HSPLcom/openggf/game/sonic2/Sonic2ZoneFeatureProvider$4$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/sonic2/Sonic2ZoneRegistry;->**(**)**
 HSPLcom/openggf/game/sonic2/WaterSurfaceManager;->**(**)**
 HSPLcom/openggf/game/sonic2/ZoneAct;->**(**)**
@@ -2345,6 +2367,7 @@ HSPLcom/openggf/game/sonic2/constants/Sonic2AnimationIds;->**(**)**
 HSPLcom/openggf/game/sonic2/dataselect/S2DataSelectProfile;->**(**)**
 HSPLcom/openggf/game/sonic2/dataselect/S2DataSelectProfile$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/sonic2/dataselect/S2SaveSnapshotProvider;->**(**)**
+HSPLcom/openggf/game/sonic2/dataselect/S2SaveSnapshotProvider$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/sonic2/debug/*;->**(**)**
 HSPLcom/openggf/game/sonic2/events/*;->**(**)**
 HSPLcom/openggf/game/sonic2/kis2/Kis2GameModule;->**(**)**
@@ -2494,6 +2517,7 @@ HSPLcom/openggf/game/sonic2/specialstage/Sonic2SpecialStageIntro$NativeCounterDi
 HSPLcom/openggf/game/sonic2/specialstage/Sonic2SpecialStageIntro$NativeCounterPayload;->**(**)**
 HSPLcom/openggf/game/sonic2/specialstage/Sonic2SpecialStageIntro$Phase;->**(**)**
 HSPLcom/openggf/game/sonic2/specialstage/Sonic2SpecialStageLagModel;->**(**)**
+HSPLcom/openggf/game/sonic2/specialstage/Sonic2SpecialStageLagModel$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/sonic2/specialstage/Sonic2SpecialStageLagModel$Bucket;->**(**)**
 HSPLcom/openggf/game/sonic2/specialstage/Sonic2SpecialStageLagModel$BucketRatio;->**(**)**
 HSPLcom/openggf/game/sonic2/specialstage/Sonic2SpecialStageManager;->**(**)**
@@ -2857,6 +2881,7 @@ HSPLcom/openggf/game/sonic3k/constants/Sonic3kAnimationIds$$ExternalSynthetic*;-
 HSPLcom/openggf/game/sonic3k/constants/Sonic3kConstants;->**(**)**
 HSPLcom/openggf/game/sonic3k/constants/Sonic3kZoneIds;->**(**)**
 HSPLcom/openggf/game/sonic3k/dataselect/HostEmeraldLayoutProfile;->**(**)**
+HSPLcom/openggf/game/sonic3k/dataselect/HostEmeraldLayoutProfile$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/sonic3k/dataselect/HostEmeraldLayoutProfile$Point;->**(**)**
 HSPLcom/openggf/game/sonic3k/dataselect/HostEmeraldPresentation;->**(**)**
 HSPLcom/openggf/game/sonic3k/dataselect/HostEmeraldPresentation$Result;->**(**)**
@@ -4040,6 +4065,7 @@ HSPLcom/openggf/game/soniccd/audio/CdFmCoordFlagHandler$$ExternalSynthetic*;->**
 HSPLcom/openggf/game/soniccd/audio/CdFmDriverState;->**(**)**
 HSPLcom/openggf/game/soniccd/audio/CdFmSequencerConfig;->**(**)**
 HSPLcom/openggf/game/soniccd/audio/CdFmSmpsLoader;->**(**)**
+HSPLcom/openggf/game/soniccd/audio/CdFmSmpsLoader$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/soniccd/audio/CdFmSoundAssets;->**(**)**
 HSPLcom/openggf/game/soniccd/audio/CdFmSoundAssets$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/soniccd/audio/CdFmSoundAssets$Source;->**(**)**
@@ -4074,6 +4100,7 @@ HSPLcom/openggf/game/soniccd/backupram/CdBackupRamHost$1;->**(**)**
 HSPLcom/openggf/game/soniccd/backupram/CdBackupRamHost$Images;->**(**)**
 HSPLcom/openggf/game/soniccd/backupram/CdBackupRamHost$LoadResult$Empty;->**(**)**
 HSPLcom/openggf/game/soniccd/backupram/CdBackupRamVolume;->**(**)**
+HSPLcom/openggf/game/soniccd/backupram/CdBackupRamVolume$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/soniccd/backupram/CdBramEcc;->**(**)**
 HSPLcom/openggf/game/soniccd/backupram/CdBramEcc$Code;->**(**)**
 HSPLcom/openggf/game/soniccd/backupram/CdSaveRecord;->**(**)**
@@ -4083,6 +4110,7 @@ HSPLcom/openggf/game/soniccd/device/pcm/CdPcmDevice;->**(**)**
 HSPLcom/openggf/game/soniccd/device/pcm/CdPcmState;->**(**)**
 HSPLcom/openggf/game/soniccd/device/pcm/CdPcmState$Channel;->**(**)**
 HSPLcom/openggf/game/soniccd/device/pcm/CdPcmState$ChipImage;->**(**)**
+HSPLcom/openggf/game/soniccd/device/pcm/CdPcmState$ChipImage$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/soniccd/level/CdAssetBytes;->**(**)**
 HSPLcom/openggf/game/soniccd/level/CdCczDataLayout;->**(**)**
 HSPLcom/openggf/game/soniccd/level/CdCczDataLayout$1;->**(**)**
@@ -4726,6 +4754,7 @@ HSPLcom/openggf/game/timing/ProfiledLoadTimeManifest$ParsedManifest;->**(**)**
 HSPLcom/openggf/game/timing/ProfiledLoadTimeManifest$Resources;->**(**)**
 HSPLcom/openggf/game/timing/RecordedCompletionAuthority;->**(**)**
 HSPLcom/openggf/game/timing/RomWorkBudgetScheduler;->**(**)**
+HSPLcom/openggf/game/timing/RomWorkBudgetScheduler$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/game/timing/VIntRunCounter;->**(**)**
 HSPLcom/openggf/game/timing/VIntRunCounter$ObjectClockBinding;->**(**)**
 HSPLcom/openggf/game/timing/VIntRunCounterSnapshot;->**(**)**
@@ -4823,6 +4852,7 @@ HSPLcom/openggf/graphics/PatternAtlas$Transfers;->**(**)**
 HSPLcom/openggf/graphics/PatternAtlasInternalAccess;->**(**)**
 HSPLcom/openggf/graphics/PatternAtlasRange;->**(**)**
 HSPLcom/openggf/graphics/PatternLookupBuffer;->**(**)**
+HSPLcom/openggf/graphics/PatternLookupBuffer$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/graphics/PatternRenderCommand;->**(**)**
 HSPLcom/openggf/graphics/PatternRenderCommand$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/graphics/PatternSampleTable;->**(**)**
@@ -4862,6 +4892,7 @@ HSPLcom/openggf/graphics/SpriteCaptureControl;->**(**)**
 HSPLcom/openggf/graphics/SpriteFrameScratch;->**(**)**
 HSPLcom/openggf/graphics/SpriteFrameScratch$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/graphics/SpriteFrameScratch$IntColumns;->**(**)**
+HSPLcom/openggf/graphics/SpriteFrameScratch$IntColumns$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/graphics/SpriteMaskReplayRole;->**(**)**
 HSPLcom/openggf/graphics/SpriteMotionInternalAccess;->**(**)**
 HSPLcom/openggf/graphics/SpriteMotionInternalAccess$$ExternalSynthetic*;->**(**)**
@@ -4894,6 +4925,7 @@ HSPLcom/openggf/graphics/SpriteSatMaskPostProcessor$$ExternalSynthetic*;->**(**)
 HSPLcom/openggf/graphics/SpriteSatMaskPostProcessor$LogicalViewport;->**(**)**
 HSPLcom/openggf/graphics/SpriteSatMaskPostProcessor$Raster;->**(**)**
 HSPLcom/openggf/graphics/SpriteSatMaskPostProcessor$Scratch;->**(**)**
+HSPLcom/openggf/graphics/StripGrid;->**(**)**
 HSPLcom/openggf/graphics/TexturedQuadRenderer;->**(**)**
 HSPLcom/openggf/graphics/TilePriorityFBO;->**(**)**
 HSPLcom/openggf/graphics/TilemapGpuRenderer;->**(**)**
@@ -4915,6 +4947,7 @@ HSPLcom/openggf/i18n/*;->**(**)**
 HSPLcom/openggf/integration/presence/DesktopPresence;->**(**)**
 HSPLcom/openggf/integration/presence/DesktopPresence$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/integration/presence/PresenceFormatter;->**(**)**
+HSPLcom/openggf/integration/presence/PresenceFormatter$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/integration/presence/PresenceManager;->**(**)**
 HSPLcom/openggf/integration/presence/PresenceManager$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/integration/presence/RuntimePresenceSnapshotProvider;->**(**)**
@@ -4924,6 +4957,8 @@ HSPLcom/openggf/integration/presence/discord/DiscordIpcTransports$$ExternalSynth
 HSPLcom/openggf/io/ModInputLimits;->**(**)**
 HSPLcom/openggf/io/ModInputLimits$Builder;->**(**)**
 HSPLcom/openggf/level/AbstractLevel;->**(**)**
+HSPLcom/openggf/level/ActEndRunOff;->**(**)**
+HSPLcom/openggf/level/ActEndRunOff$State;->**(**)**
 HSPLcom/openggf/level/Block;->**(**)**
 HSPLcom/openggf/level/Block$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/level/BlockGridIndexer;->**(**)**
@@ -5434,6 +5469,7 @@ HSPLcom/openggf/level/render/ObjectHeadPiecePresentation;->**(**)**
 HSPLcom/openggf/level/render/ObjectHeadPiecePresentation$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/level/render/ObjectSpriteCapture;->**(**)**
 HSPLcom/openggf/level/render/ObjectSpriteCapture$$ExternalSynthetic*;->**(**)**
+HSPLcom/openggf/level/render/PatternArt;->**(**)**
 HSPLcom/openggf/level/render/PatternSpriteRenderer;->**(**)**
 HSPLcom/openggf/level/render/PatternSpriteRenderer$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/level/render/PlayerHeadPresentation;->**(**)**
@@ -5478,6 +5514,7 @@ HSPLcom/openggf/level/resources/PlcParser$PlcEntry;->**(**)**
 HSPLcom/openggf/level/resources/PreparableLevelLoader;->**(**)**
 HSPLcom/openggf/level/resources/PreparedLevelBuild;->**(**)**
 HSPLcom/openggf/level/resources/ResourceLoader;->**(**)**
+HSPLcom/openggf/level/resources/ResourceLoader$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/level/resources/ResourceLoader$1;->**(**)**
 HSPLcom/openggf/level/rewind/LevelRewindSnapshotAdapter;->**(**)**
 HSPLcom/openggf/level/rewind/LevelTilemapRewindAdapter;->**(**)**
@@ -5537,6 +5574,7 @@ HSPLcom/openggf/mods/ModState;->**(**)**
 HSPLcom/openggf/mods/ModState$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/mods/ModState$Entry;->**(**)**
 HSPLcom/openggf/mods/ModStateStore;->**(**)**
+HSPLcom/openggf/mods/ModStateStore$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/mods/ModStateStore$RootIdentity;->**(**)**
 HSPLcom/openggf/mods/ModStateStore$StagingDirectory;->**(**)**
 HSPLcom/openggf/mods/PendingModStateEditor;->**(**)**
@@ -5589,6 +5627,7 @@ HSPLcom/openggf/mods/ui/ModDiscoverScreen;->**(**)**
 HSPLcom/openggf/mods/ui/ModDiscoverScreen$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/mods/ui/ModDiscoverScreen$Category;->**(**)**
 HSPLcom/openggf/mods/ui/ModDiscoverScreen$Listing;->**(**)**
+HSPLcom/openggf/mods/ui/ModDiscoverScreen$Listing$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/mods/ui/ModManagerScreen;->**(**)**
 HSPLcom/openggf/mods/ui/ModManagerScreen$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/mods/ui/ModManagerScreen$Action;->**(**)**
@@ -5605,6 +5644,7 @@ HSPLcom/openggf/mods/ui/ModShelfBrowser$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/mods/ui/ModShelfScreen;->**(**)**
 HSPLcom/openggf/mods/ui/ModShelfScreen$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/mods/ui/ModShelfScreen$Item;->**(**)**
+HSPLcom/openggf/mods/ui/ModShelfScreen$Item$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/mods/ui/ModShelfSession;->**(**)**
 HSPLcom/openggf/mods/ui/ModShelfSession$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/mods/ui/PixelCanvas;->**(**)**
@@ -5679,6 +5719,7 @@ HSPLcom/openggf/platform/StorageLocations;->**(**)**
 HSPLcom/openggf/platform/StorageLocations$1;->**(**)**
 HSPLcom/openggf/platform/StorageLocations$2;->**(**)**
 HSPLcom/openggf/platform/TouchPreferences;->**(**)**
+HSPLcom/openggf/platform/TouchPreferences$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/platform/TouchPreferences$Control;->**(**)**
 HSPLcom/openggf/platform/android/AndroidCompat;->**(**)**
 HSPLcom/openggf/platform/android/AndroidCompat$$ExternalSynthetic*;->**(**)**
@@ -5757,6 +5798,7 @@ HSPLcom/openggf/sprites/playable/AbstractPlayableSprite$1;->**(**)**
 HSPLcom/openggf/sprites/playable/CharacterRuntimeHooks;->**(**)**
 HSPLcom/openggf/sprites/playable/ChargePose;->**(**)**
 HSPLcom/openggf/sprites/playable/DrowningController;->**(**)**
+HSPLcom/openggf/sprites/playable/DrowningController$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/sprites/playable/DrowningController$FixedCountdownAirEvent;->**(**)**
 HSPLcom/openggf/sprites/playable/DrowningController$RewindState;->**(**)**
 HSPLcom/openggf/sprites/playable/GroundWallResponseState;->**(**)**
@@ -5905,6 +5947,7 @@ HSPLcom/openggf/trace/TraceEvent$ZoneActState;->**(**)**
 HSPLcom/openggf/trace/TraceExecutionModel;->**(**)**
 HSPLcom/openggf/trace/TraceExecutionModel$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/trace/TraceFrame;->**(**)**
+HSPLcom/openggf/trace/TraceFrame$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/trace/TraceMetadata;->**(**)**
 HSPLcom/openggf/trace/TraceMetadata$$ExternalSynthetic*;->**(**)**
 HSPLcom/openggf/trace/TraceReplayBootstrap;->**(**)**
@@ -5974,6 +6017,7 @@ HSPLorg/yaml/snakeyaml/external/com/google/gdata/util/common/base/UnicodeEscaper
 HSPLorg/yaml/snakeyaml/inspector/UnTrustedTagInspector;->**(**)**
 HSPLorg/yaml/snakeyaml/nodes/NodeId;->**(**)**
 HSPLorg/yaml/snakeyaml/nodes/Tag;->**(**)**
+HSPLorg/yaml/snakeyaml/nodes/Tag$$ExternalSynthetic*;->**(**)**
 HSPLorg/yaml/snakeyaml/parser/ParserImpl;->**(**)**
 HSPLorg/yaml/snakeyaml/parser/ParserImpl$ParseBlockMappingFirstKey;->**(**)**
 HSPLorg/yaml/snakeyaml/parser/ParserImpl$ParseBlockMappingKey;->**(**)**
