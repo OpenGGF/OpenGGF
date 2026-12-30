@@ -33,12 +33,14 @@ public final class CdFmSfxData extends AbstractSmpsData implements SmpsSfxData {
     private static final int VOICE_BYTES = 0x19;
 
     private final int headerAddress;
+    private final boolean donated;
     private final List<TrackEntry> tracks = new ArrayList<>();
     private int tickMultiplier = 1;
 
-    CdFmSfxData(byte[] bank, int soundId, int headerAddress) {
+    CdFmSfxData(byte[] bank, int soundId, int headerAddress, boolean donated) {
         super(bank, 0, true);
         this.headerAddress = headerAddress;
+        this.donated = donated;
         setId(soundId);
         parseHeader();
     }
@@ -63,6 +65,15 @@ public final class CdFmSfxData extends AbstractSmpsData implements SmpsSfxData {
         for (int i = 0; i < count && pos + 6 <= data.length; i++, pos += 6) {
             int flags = data[pos] & 0xFF;
             int channel = data[pos + 1] & 0xFF;
+            // Disc music leaves all six FM channels free. Cartridge effects share FM3–5
+            // with music and FM6 carries drums. Keep both voices of the skid distinct.
+            if (donated) {
+                channel = switch (channel) {
+                    case 0, 6 -> 5; // FM1 (also jump) and FM6 (spring)
+                    case 1 -> 4;    // FM2
+                    default -> channel;
+                };
+            }
             int pointer = read16(pos + 2);
             boolean overlapsTrackData = pos + 6 > trackDataStart;
             // FixBugs=0 uses the declared count. SonicCD_D6_Header (Sound Drivers/FM/SFX/D6.asm:1-11)

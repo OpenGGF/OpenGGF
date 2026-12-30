@@ -11,6 +11,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Playing as **Sonic CD’s Sonic** in Sonic 1, Sonic 2 or Sonic 3 & Knuckles
+  no longer cuts parts out of the music when you stand still, spin dash or
+  use the Super Peel-Out. Thanks to HunterG-g7u for reporting it!
+
 - In **Sonic 3 & Knuckles**, you can now end a game while Angel Island is on fire
   and start Act 2 from Level Select without a crash. Thanks to Ralsei peluche!
 

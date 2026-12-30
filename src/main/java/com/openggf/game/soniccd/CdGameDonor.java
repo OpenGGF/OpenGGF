@@ -55,14 +55,15 @@ final class CdGameDonor implements HostedGameDonor.Source {
             var entry = CdStageCatalogue.entry(ART_SOURCE);
             var art = CdPlayerArt.load(image, entry);
             var palette = CdPlayerArt.normalPalette(image, entry);
-            var effects = new CdFmSmpsLoader(CdFmSoundAssets.fromPrograms(disc.assets()));
+            var audio = SonicCdAudioProfile.forDonation();
+            var effects = CdFmSmpsLoader.forDonation(CdFmSoundAssets.fromPrograms(disc.assets()), audio);
             PlayerSpriteArtProvider playerArt = character ->
                     character != null && "sonic".equalsIgnoreCase(character.trim()) ? art : null;
             // InitStageLoadWaterPalette (r4/main.asm:297-301) loads entry 0.
             var underwater = new Palette();
             underwater.fromSegaFormat(image.paletteEntryFirstLine(entry.paletteTable(), 0));
             return new HostedGameDonor(CAPABILITIES, playerArt, palette, underwater,
-                    SonicCdAudioProfile.forDonation(), effects);
+                    audio, effects);
         }
     }
 
