@@ -40,9 +40,11 @@ public final class PlayableMutatorPresentation {
             return;
         }
         var policy = PlayableSpriteInternalAccess.mutatorPolicy(sprite);
-        var runtime=runtime(sprite);
-        var role=runtime==null?SpritePresentation.Role.NONE:runtime.playerRole(sprite);
-        boolean body=runtime!=null&&runtime.tags(role);
+        var level = sprite.currentLevelManagerIfAvailable();
+        var offset = com.openggf.level.LevelSpritePresentation.runOffOffset(level, sprite);
+        var runtime = level == null ? null : com.openggf.game.mutators.LivePresentationRuntime.from(level.getWorldSession());
+        var role = runtime == null ? SpritePresentation.Role.NONE : runtime.playerRole(sprite);
+        boolean body = (runtime != null && runtime.tags(role)) || offset.x() != 0 || offset.y() != 0;
         int headScale = part == SpritePresentation.Part.BODY
                 ? policy.headScalePercent() : 100;
         if (!policy.suppressBody() && !policy.suppressAppendage() && !policy.suppressAttachedEffects()
@@ -58,7 +60,7 @@ public final class PlayableMutatorPresentation {
         };
         var graphics = SpriteGraphicsAccess.graphics(sprite);
         var subject = new SpritePresentation.Subject(sprite.getCode(), part, suppressed, headScale,null,
-                body?new SpritePresentation.Body(role,sprite.getCentreX(),sprite.getCentreY()):null);
+                body ? new SpritePresentation.Body(role, sprite.getCentreX(), sprite.getCentreY(), offset) : null);
         if (SpritePresentation.isPreparing(graphics) || graphics.isSpriteSatCollectionActive()) {
             SpritePresentation.withSubject(graphics, subject, producer);
         } else if (suppressed || headScale != 100) {

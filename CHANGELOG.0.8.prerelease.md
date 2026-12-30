@@ -20,6 +20,9 @@ under the matching area heading; see the
   The sky is back to full brightness and moves in step with the track. The orange
   studs lost their small gaps. **Sonic 1's** special stage background was one
   pixel off, and that is fixed too.
+- In **widescreen**, Sonic and his teammates now run all the way off the
+  screen at the end of an act. They used to run on the spot while the
+  results came up. Thanks to EnGamer113 and SYM for reporting this!
 
 - In **Sonic 3 & Knuckles**, dying as the forest catches fire in **Angel
   Island Act 1** no longer crashes the game when the title card comes back.

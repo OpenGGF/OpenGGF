@@ -86,8 +86,14 @@ public final class SpritePresentation {
     }
     public enum Role { NONE, LEADER, TEAM, BADNIK, PICKUP }
     /** Whole-picture anchor independent of reviewed anatomy masks. Coordinates belong to the producer. */
-    public record Body(Role role, int anchorX, int anchorY) {
-        public Body { java.util.Objects.requireNonNull(role, "role"); }
+    public record Body(Role role, int anchorX, int anchorY, SpriteMotionProjection.Offset offset) {
+        public Body(Role role, int anchorX, int anchorY) {
+            this(role, anchorX, anchorY, SpriteMotionProjection.Offset.ZERO);
+        }
+        public Body {
+            java.util.Objects.requireNonNull(role, "role");
+            java.util.Objects.requireNonNull(offset, "offset");
+        }
     }
     /** Trusted source identity resolves its derived GPU row only when the deferred command executes. */
     @FunctionalInterface public interface PaletteReplay {
