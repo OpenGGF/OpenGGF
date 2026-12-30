@@ -29,7 +29,8 @@ final class Tug {
     static final int LONG_REACH = 172;
     static final int FIRST_PEEK = 16;
     static final int CLOSE = 54;
-    static final int LATE = 94;
+    static final int RELEASE_WINDOW = 40;
+    private static final int APPROACH = CLOSE + RELEASE_WINDOW;
     static final int SILENCE = 13, CROUCH = 10, ARRIVAL = 78;
     static final int FREEWHEEL = 9;
     static final int HEAVE = 27;
@@ -152,8 +153,8 @@ final class Tug {
         switch (phase) {
             case PEEK -> {
                 // First the eyes, then the whole guest. It gets right up to the lens.
-                int approach = Math.min(age, LATE);
-                x = ease(home, sonic + side * 38, approach, LATE);
+                int approach = Math.min(age, APPROACH);
+                x = ease(home, sonic + side * 38, approach, APPROACH);
                 y = 126 - Math.min(22, age) + Math.abs((approach % 36) - 18) / 3;
                 if (!held) {
                     // The second dancer has to reach the other funnel. The
@@ -167,7 +168,7 @@ final class Tug {
                     close = age >= charge;
                     gold = close;
                     enter(Phase.FLASH);
-                } else if (!lesson && age > LATE) {
+                } else if (!lesson && age > charge + RELEASE_WINDOW) {
                     enter(Phase.ESCAPED);
                 }
             }

@@ -201,7 +201,9 @@ final class RoomView {
         if (t.phase == POP) return;
         if (t.guest == Tug.Guest.MIRROR) reflection(c, left);
         if (t.phase == STEAM) steam(c, left);
-        if (t.phase == CHORUS || t.chorus() && t.phase == PULL) helpers(c, left);
+        if (t.guest == Tug.Guest.CLOCK && !t.key && (t.phase == CHORUS
+                || t.chorus() && (t.phase == PULL || t.phase == SLIP)
+                || t.hits == t.needed && (t.phase == HEAVE || t.phase == SIP))) helpers(c, left);
         wind.guest(c, left);
         wind.line(c, left);
         if (t.phase != PEEK && t.phase != SIP) line(c, left);
@@ -308,15 +310,19 @@ final class RoomView {
     }
 
     private void helpers(SceneCanvas c, int left) {
-        int player = t.sonic - left;
-        int cx = Math.clamp(player - t.side * 65, 72, c.width() - 72);
+        // Two groups leave a gap for Robotnik's reaction in the dial.
+        int dial = Math.clamp(240 - left, 102, c.width() - 102);
         for (int i = 0; i < 8; i++) {
             int time = t.phase == CHORUS ? t.age - i * 9 : 30;
             if (time < 0) continue;
-            int x = cx + (2 * (i % 4) - 3) * 16;
-            int y = 52 + 28 * (i / 4) + wave(h.clock + i * 11, 33, 3);
+            int x = dial + (i % 2 == 0 ? -1 : 1) * (48 + (i / 2 % 2) * 35);
+            int y = 49 + 30 * (i / 4) + wave(h.clock + i * 11, 33, 3);
+            boolean cheering = t.phase == HEAVE || t.phase == SIP;
+            if (t.phase == HEAVE) y += wave(t.age, Tug.HEAVE, 6);
+            if (t.phase == SIP) y = Tug.ease(y, -20, t.age - i, Tug.SIP - 7);
             int guest = i == 5 ? Art.PARTNER : i > 5 ? i - 1 : i;
-            a.guest(c, guest, time < 17 ? 7 : 5, x, Tug.ease(3, y, time, 16), 39, t.side > 0 ? a.flip : a.plain);
+            a.guest(c, guest, time < 17 || cheering ? 7 : 5, x, Tug.ease(3, y, time, 16), 39,
+                    x < dial ? a.flip : a.plain);
         }
     }
 
@@ -428,14 +434,15 @@ final class RoomView {
         int gauge = touch && c.width() < 338 ? centre + 7 : centre;
         boolean name = !pulling || right - rw > gauge + 42;
         House.Tip tip = h.tip();
-        if (!t.lesson && (t.phase == FLASH || t.phase == PULL || t.phase == HEAVE)) tip = House.Tip.NONE;
         if (tip == House.Tip.SEARCH || tip == House.Tip.UP) tip = House.Tip.NONE;
         // Room, actors with instruments and HUD, then the translated labels.
         band(c, x, 6, 86, 21, amberPaint);
         if (name) band(c, right - rw, 6, rw, 21, cyanPaint);
+        int tipX = centre;
         if (tip != House.Tip.NONE) {
-            int w = letters.width(tip) + 20;
-            band(c, centre - w / 2, 198, w, 23, tip == House.Tip.TAP || tip == House.Tip.GOLD ? goldPaint : cyanPaint);
+            int w = letters.width(tip) + (touch ? 16 : 20);
+            if (touch) tipX = Math.clamp(centre, 74 + w / 2, c.width() - 46 - (w + 1) / 2);
+            band(c, tipX - w / 2, 198, w, 23, tip == House.Tip.TAP || tip == House.Tip.GOLD ? goldPaint : cyanPaint);
         }
         if (pulling) {
             int w = 80, from = gauge - w / 2;
@@ -463,7 +470,7 @@ final class RoomView {
         if (h.page == House.Page.ENCORE) letters.practice(c, x + 50, 16);
         else letters.number(c, h.journal.bolts(), x + 75, 16);
         if (name) letters.room(c, h.place(), right - rw / 2, 16);
-        if (tip != House.Tip.NONE) letters.tip(c, tip, centre, 209);
+        if (tip != House.Tip.NONE) letters.tip(c, tip, tipX, 209);
         if (h.slot.pending() || h.saveTime > 0) letters.save(c, h.slot.pending(), x + 43, 36);
     }
 

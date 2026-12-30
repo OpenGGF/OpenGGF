@@ -74,6 +74,15 @@ final class NightWalk {
     void catchOne() { catchOne(66); }
 
     void catchOne(int shade) {
+        reelIn(shade);
+        for (int i = 0; i < 5 && h.page == STORY; i++) {
+            press(A);
+            if (h.page == STORY) waitFor(118);
+        }
+        waitFor(35);
+    }
+
+    void reelIn(int shade) {
         boolean rematch = h.page == ENCORE;
         if (!rematch) assertEquals(ROOM, h.page);
         int before = h.journal.step;
@@ -94,11 +103,6 @@ final class NightWalk {
         assertEquals(rematch ? before : before + 1, h.journal.step,
                 () -> h.page + " " + h.journal.room + " " + h.tug.phase + " at " + h.tug.hits);
         waitFor(95);
-        for (int i = 0; i < 5 && h.page == STORY; i++) {
-            press(A);
-            if (h.page == STORY) waitFor(118);
-        }
-        waitFor(35);
     }
 
     void search() {

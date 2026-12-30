@@ -84,7 +84,11 @@ final class Pages {
         if (h.status == com.openggf.mods.state.ModSaveLoadResult.Status.RECOVERED)
             centre(c, "save.recover", menu, 194, 132, l.green);
         else if (h.slot.pending()) centre(c, "save.warning", menu, 194, 132, l.red);
-        else if (h.hasSave) centre(c, h.journal.inLab ? "ui.lab" : places[h.journal.room.ordinal()], menu, 194, 132, l.blue);
+        else if (h.hasSave) centre(c, switch (h.journal.stop) {
+            case ROOM -> places[h.journal.room.ordinal()];
+            case LAB -> "ui.lab";
+            case SUPPER -> "ui.again";
+        }, menu, 194, 132, l.blue);
         else if (!l.language.startsWith("en")) centre(c, "mod.name", menu, 183, 132, l.gold);
         cap(c, menu, 208, l.key, "ui.choose", 132);
     }
@@ -121,10 +125,10 @@ final class Pages {
 
     private void story(SceneCanvas c, int m, boolean edge) {
         if (h.journal.finished()) supper(c, m);
-        else if (h.journal.inLab) kitchen(c, m, false);
+        else if (h.journal.inLab()) kitchen(c, m, false);
         else room.draw(c, l, edge, false);
         boolean invitation = h.line == House.Line.INVITATION;
-        int top = invitation ? room.touch && c.width() < 384 ? 25 : 65 : 11;
+        int top = invitation && !(room.touch && c.width() < 384) ? 65 : 11;
         panel(c, m - 151, top, 302, 86);
         panel(c, m - 144, top + 8, 60, 66);
         int x = m - 114, y = top + 42;
@@ -165,7 +169,8 @@ final class Pages {
         l.words(story[h.line.ordinal()], 209).paragraph(c, m - 74, top + 25, 209, invitation ? 37 : 53, l.normal);
         if (invitation) centre(c, "story.aunt", m + 47, top + 70, 171, l.blue);
         a.icon(c, 15, m + 136 + wave(h.tick, 32, 2), top + 13);
-        cap(c, m, 208, l.key, "ui.more", 178);
+        if (h.journal.finished() && h.line != House.Line.DOCTOR) footer(c, "ui.more");
+        else cap(c, m, 208, l.key, "ui.more", 178);
     }
 
     private void supper(SceneCanvas c, int m) {
@@ -239,14 +244,14 @@ final class Pages {
         a.icon(c, 29, m + side - 45, 17);
         l.number(c, h.journal.bolts(), m + side - 27, 17);
         l.words("#/5").centre(c, m + side - 14, 17, 16, l.quiet);
-        panel(c, m - 154, 146, 308, 74);
+        panel(c, m - 154, 144, 308, 76);
         int left = padLeft(m - 146);
         int right = padRight(c, m + 143);
         int menuWidth = Math.min(111, (right - left) * 46 / 100);
         int text = left + menuWidth + 16;
         for (int i = 0; i < lab.length; i++) {
             String name = i == 1 ? fitting() : lab[i];
-            choice(c, name, i, left + menuWidth / 2, 159 + i * 16, menuWidth);
+            choice(c, name, i, left + menuWidth / 2, 157 + i * 17, menuWidth);
         }
         c.fill(text - 8, 154, 1, 56, HEAD);
         String prompt = switch (h.cursor) {
@@ -281,7 +286,7 @@ final class Pages {
             a.miniature(c, i, x, 39, h.journal.clear(r), open);
             if (!open) a.badge(c, 0, x, 72);
             else if (!h.journal.clear(r)) a.icon(c, 11, x, 76 + wave(h.tick, 41, 2));
-            if (!h.journal.inLab && r == h.journal.room)
+            if (!h.journal.inLab() && r == h.journal.room)
                 a.actor(c, Art.RING, x - 22, 61, 1);
             if (h.journal.found(r)) a.icon(c, 19, x + 21, 58);
             if (i == h.cursor) selectRoom(c, x, 39);
@@ -290,7 +295,7 @@ final class Pages {
         a.miniature(c, h.rooms.length, m - 108, 114, true, true);
         a.small(c, 0, m - 69, 156, a.plain);
         if (kitchen) selectRoom(c, m - 108, 114);
-        if (h.journal.inLab) a.actor(c, Art.RING, m - 130, 141, 1);
+        if (h.journal.inLab()) a.actor(c, Art.RING, m - 130, 141, 1);
         a.tails(c, m - 103, 158, h.tick, 1);
         String name = kitchen ? "ui.lab" : places[h.cursor];
         centre(c, name, m + 40, 122, 185, l.gold);
@@ -354,6 +359,7 @@ final class Pages {
         }
         int medal = h.fullBook() ? 6 : Integer.bitCount(h.journal.foil) == Journal.GUESTS ? 5 : 4;
         a.panel(c, 1920, medal, m - 40, 108, 58, a.plain);
+        c.fill(m - 60, 119, 40, 16, INK);
         a.icon(c, 15, m - 54, 128, a.flip);
         a.icon(c, 15, m - 26, 128);
         l.number(c, spread + 1, m - 40, 127);

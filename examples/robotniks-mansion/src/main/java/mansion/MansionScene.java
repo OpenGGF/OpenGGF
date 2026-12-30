@@ -23,7 +23,7 @@ final class MansionScene implements ModScene {
 
     @Override public void enter(SceneContext ctx) {
         house = new House(ctx.storage());
-        controls.labels(ctx);
+        controls.sample(ctx, true);
         Art art = new Art(ctx.art(), source);
         room = new RoomView(art, house);
         menus = new Pages(art, house, room);
@@ -69,7 +69,7 @@ final class MansionScene implements ModScene {
                     yield house.place() == Room.TOWER ? SUPPER : LAB;
                 yield EXPLORE;
             }
-            case STORY -> house.journal.finished() ? SUPPER : house.journal.inLab ? LAB : track;
+            case STORY -> house.journal.finished() ? SUPPER : house.journal.inLab() ? LAB : track;
             default -> track;
         };
         int level = switch (house.page) {

@@ -106,6 +106,9 @@ class HouseTest {
         p.press(DOWN);
         p.press(A);
         assertEquals(BOOK, p.h.page);
+        assertEquals(17, p.h.spreads[p.h.cursor]);
+        p.press(UP);
+        assertEquals(16, p.h.spreads[p.h.cursor]);
         assertEquals(Journal.STICKERS, p.h.journal.collected());
         assertEquals(255, p.h.journal.foil);
         var saved = new House(p.shelf);
@@ -123,6 +126,52 @@ class HouseTest {
         assertEquals(RESULTS, p.h.page);
         p.press(A);
         assertEquals(PHOTO, p.h.page);
+    }
+
+    @Test void aMissedHushAndALateHeaveTeachDifferentRetries() {
+        p.shelf.files.put("night.sav", "Mansion/2|gallery|7|0|0|3|1|0");
+        p.h = new House(p.shelf);
+        p.press(A);
+        p.walkTo(164);
+        p.hold(A, 66);
+        p.hold(LEFT, 170);
+        var t = p.h.tug;
+        assertEquals(Tug.Phase.SLIP, t.phase);
+        assertEquals(House.Tip.STILL, p.h.tip());
+        assertNull(Prompt.cue(p.h, Prompt.direction(t)));
+        p.waitFor(67);
+        assertEquals(Tug.Phase.PULL, t.phase);
+        assertNotEquals(House.Tip.STILL, p.h.tip());
+        for (int i = 0; t.phase == Tug.Phase.PULL && i < 210; i++) p.hold(LEFT, 1);
+        assertEquals(Tug.Phase.SLIP, t.phase);
+        p.hold(LEFT, 29);
+        assertEquals(Tug.Phase.PULL, t.phase);
+        assertEquals(House.Tip.AGAIN, p.h.tip());
+    }
+
+    @Test void continueReplaysAnInterruptedEndingAndBackLetsYouReadItAgain() {
+        p.shelf.files.put("night.sav", "Mansion/2|tower|17|511|127|2|3|0");
+        p.h = new House(p.shelf);
+        p.press(START);
+        p.reelIn(102);
+        assertEquals(STORY, p.h.page);
+        p.press(A);
+        assertEquals(House.Line.BOAST, p.h.line);
+        p.h = new House(p.shelf);
+        p.press(A);
+        assertEquals(STORY, p.h.page);
+        assertEquals(House.Line.DOCTOR, p.h.line);
+        p.waitFor(20);
+        p.press(A);
+        p.waitFor(20);
+        p.press(B);
+        assertEquals(House.Line.DOCTOR, p.h.line);
+        p.press(START);
+        assertEquals(RESULTS, p.h.page);
+        p.h = new House(p.shelf);
+        p.press(A);
+        assertEquals(LAB, p.h.page);
+        assertEquals(17, p.h.journal.collected());
     }
 
     @Test void crashDuringPullPreservesTheLastGuestAndRecoverySkipsTheBrokenGeneration() {
@@ -157,7 +206,8 @@ class HouseTest {
     }
 
     @Test void olderReadersNeverEraseNewerProgressAndFailedWritesCanBeRetried() {
-        String future = "Mansion/3|some day";
+        String future = "Mansion/3|" + "some day".repeat(40);
+        p.shelf.files.put("night.bak", "Mansion/1|hall|0|0|0|3|0|0");
         p.shelf.files.put("night.sav", future);
         p.h = new House(p.shelf);
         assertEquals(INCOMPATIBLE, p.h.status);

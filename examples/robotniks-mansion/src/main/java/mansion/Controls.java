@@ -15,7 +15,7 @@ final class Controls {
     private boolean live;
     int held, pressed, repeated;
 
-    void labels(SceneContext ctx) {
+    private void labels(SceneContext ctx) {
         var button = ctx.buttonLabel(Button.A, pad).or(() -> ctx.buttonLabel(Button.C, pad));
         action = touch ? "A" : button.orElse("A");
         var esc = ButtonPrompts.keyName(SceneKeys.ESCAPE);

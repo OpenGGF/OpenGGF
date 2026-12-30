@@ -38,7 +38,7 @@ final class Lettering {
         rightToLeft = language.equals("ar") || language.equals("ur");
         this.key = key;
         this.back = back;
-        Paper strip = new Paper(W, H * 2);
+        Strip strip = new Strip();
         for (House.Tip tip : House.Tip.values()) {
             if (tip == House.Tip.NONE) continue;
             int ink = switch (tip) {
@@ -69,25 +69,36 @@ final class Lettering {
 
     private record Badge(int x, int y, int width, int height) { }
 
-    private Badge badge(Paper strip, String text, String cap, int ink) {
+    private Badge badge(Strip strip, String text, String cap, int ink) {
         int xp = cap.isEmpty() ? 0 : SceneMenuChrome.capWidth(cap) + 5;
         Arrays.fill(paper.pixels, 0);
         int h = SceneMenuChrome.paragraph(paper, text, xp, 0, W - xp, ink);
         if (!cap.isEmpty()) SceneMenuChrome.cap(paper, 0, (h - 11) / 2, cap);
         if (h > 18) h = paper.trimLeading(h);
-        // Pack small captions side by side so swapping device labels
-        // doesn't upload an almost empty full-height texture.
-        int w = paper.inkWidth(0, h);
-        if (strip.column + w > W) {
-            strip.column = 0;
-            strip.top = strip.row;
+        return strip.add(paper.pixels, paper.inkWidth(0, h), h);
+    }
+
+    // Pack captions side by side. Long device labels may need another
+    // row, but only the occupied portion becomes a texture.
+    private static final class Strip {
+        int[] pixels = new int[W * H];
+        int column, top, row;
+
+        Badge add(int[] source, int w, int h) {
+            if (column + w > W) {
+                column = 0;
+                top = row;
+            }
+            int x = column;
+            column += w + 1;
+            row = Math.max(row, top + h + 1);
+            if (row * W > pixels.length) pixels = Arrays.copyOf(pixels, Math.max(row * W, pixels.length * 2));
+            for (int i = 0; i < h; i++)
+                System.arraycopy(source, i * W, pixels, (top + i) * W + x, w);
+            return new Badge(x, top, w, h);
         }
-        int x = strip.column, y = strip.top;
-        for (int i = 0; i < h; i++)
-            System.arraycopy(paper.pixels, i * W, strip.pixels, (y + i) * W + x, w);
-        strip.column += w + 1;
-        strip.row = Math.max(strip.row, y + h + 1);
-        return new Badge(x, y, w, h);
+
+        SceneImage image() { return new SceneImage(W, row, Arrays.copyOf(pixels, row * W)); }
     }
 
     private void stamp(SceneCanvas c, Badge mark, int middle, int cy, int maxWidth) {
@@ -155,7 +166,7 @@ final class Lettering {
     private static final class Paper implements PixelCanvas {
         final int w, h;
         final int[] pixels;
-        int column, top, row, right;
+        int right;
         boolean shaped;
         Paper(int width, int height) {
             w = width;
@@ -206,6 +217,5 @@ final class Lettering {
             }
             return width;
         }
-        SceneImage image() { return new SceneImage(w, row, Arrays.copyOf(pixels, row * w)); }
     }
 }

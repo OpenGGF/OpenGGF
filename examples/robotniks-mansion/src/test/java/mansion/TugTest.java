@@ -159,7 +159,8 @@ class TugTest {
             tug.step(0, false, false, false);
             assertEquals(HIDDEN, tug.phase);
             assertTrue(tug.begin(110, 1));
-            for (int i = 0; i < tug.charge; i++) tug.step(0, true, false, false);
+            // Both wind-ups leave two thirds of a second after the glint.
+            for (int i = 0; i < tug.charge + 40; i++) tug.step(0, true, false, false);
             tug.step(0, false, false, false);
             assertEquals(FLASH, tug.phase);
         }

@@ -16,11 +16,13 @@ final class Journal {
     private final Tug.Guest[] album = Tug.Guest.values();
     static final int GUESTS = 8;
     static final int STICKERS = GUESTS + 10;
+    enum Stop { ROOM, LAB, SUPPER }
     Room room = Room.HALL;
     int step, secrets, foil, gear;
     int courage = 3;
-    boolean inLab;
+    Stop stop = Stop.ROOM;
 
+    boolean inLab() { return stop == Stop.LAB; }
     boolean clear(Room place) { return step >= place.end; }
     boolean open(Room place) { return step >= place.first && gear >= place.gear; }
     boolean finished() { return clear(Room.TOWER); }
@@ -64,15 +66,24 @@ final class Journal {
         @Override public String encode(Journal j) { return encode(j, "Mansion/2"); }
 
         private String encode(Journal j, String version) {
+            String landing = switch (j.stop) {
+                case ROOM -> "0";
+                case LAB -> "1";
+                case SUPPER -> "supper";
+            };
             return version + "|" + j.room.id + "|" + j.step + "|" + j.secrets + "|" + j.foil
-                    + "|" + j.courage + "|" + j.gear + "|" + (j.inLab ? 1 : 0);
+                    + "|" + j.courage + "|" + j.gear + "|" + landing;
         }
 
         @Override public ModSaveLoadResult<Journal> decode(String text) {
-            if (!text.startsWith("Mansion/") || text.length() > 256) return ModSaveLoadResult.rejected(CORRUPT);
+            if (!text.startsWith("Mansion/")) return ModSaveLoadResult.rejected(CORRUPT);
+            // A future format may be larger. Never roll it back to an older backup.
+            int end = text.indexOf('|');
+            String version = end < 0 ? text : text.substring(0, end);
+            boolean legacy = version.equals("Mansion/1");
+            if (!legacy && !version.equals("Mansion/2")) return ModSaveLoadResult.rejected(INCOMPATIBLE);
+            if (text.length() > 256) return ModSaveLoadResult.rejected(CORRUPT);
             String[] s = text.split("[|]", -1);
-            boolean legacy = s[0].equals("Mansion/1");
-            if (!legacy && !s[0].equals("Mansion/2")) return ModSaveLoadResult.rejected(INCOMPATIBLE);
             if (s.length != 8) return ModSaveLoadResult.rejected(CORRUPT);
             Journal j = new Journal();
             for (Room r : j.rooms) if (s[1].equals(r.id)) j.room = r;
@@ -82,13 +93,18 @@ final class Journal {
                 j.foil = Integer.parseInt(s[4]);
                 j.courage = Integer.parseInt(s[5]);
                 j.gear = Integer.parseInt(s[6]);
-                j.inLab = s[7].equals("1");
+                j.stop = switch (s[7]) {
+                    case "1" -> Stop.LAB;
+                    case "supper" -> Stop.SUPPER;
+                    default -> Stop.ROOM;
+                };
             } catch (NumberFormatException badNumber) {
                 return ModSaveLoadResult.rejected(CORRUPT);
             }
             if (!encode(j, s[0]).equals(text) || j.step < 0 || j.step > Room.TOWER.end
                     || j.gear < 0 || j.gear > WHEEL || j.bolts() < 0
                     || !j.open(j.room) || j.courage < 1 || j.courage > 3
+                    || j.stop == Stop.SUPPER && (!j.finished() || j.room != Room.TOWER)
                     || (j.secrets >>> j.rooms.length) != 0 || (j.foil >>> GUESTS) != 0
                     || legacy && (j.step > Room.DINING.end || j.gear > HOSE || j.room.ordinal() > 3
                     || (j.secrets >>> 4) != 0 || (j.foil >>> 3) != 0))

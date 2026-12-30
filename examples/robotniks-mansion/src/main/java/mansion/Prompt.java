@@ -51,6 +51,9 @@ final class Prompt {
             case STEAM -> Cue.DUCK;
             case CROSS -> h.lean == direction ? Cue.BRACE : Cue.SWITCH;
             case SLIP, PULL, FLASH -> {
+                // A failed hush or duck retries that same action. A pull arrow
+                // during the recoil would teach the opposite of the next move.
+                if (t.phase == SLIP && (h.toast == House.Tip.STILL || h.toast == House.Tip.DUCK)) yield null;
                 if (h.lean != direction) yield Cue.PULL;
                 if (h.actionHeld) yield Cue.LIFT;
                 yield t.canHeave() ? Cue.TAP : Cue.BRACE;
