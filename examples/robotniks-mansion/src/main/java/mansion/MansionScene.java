@@ -14,7 +14,10 @@ final class MansionScene implements ModScene {
     private Lettering text;
     private RoomView room;
     private Pages menus;
-    private int track = -1, tempo = -1, volume = -1;
+    // Use the cartridge’s stage and battle slots. The audio manifest
+    // binds them to redacted portable scores in the current mod session.
+    private static final int EXPLORE = 18, TUG = 24;
+    private int track = -1, volume = -1;
 
     MansionScene(Art.Source source) { this.source = source; }
 
@@ -36,8 +39,8 @@ final class MansionScene implements ModScene {
             ctx.exitToMasterTitle();
             return;
         }
-        if (house.sound != 0) ctx.audio().playSfx(house.sound);
         mix(ctx.audio());
+        if (house.sound != 0) ctx.audio().playSfx(house.sound);
     }
 
     @Override public void draw(SceneContext ctx, SceneCanvas canvas) {
@@ -47,27 +50,29 @@ final class MansionScene implements ModScene {
     }
 
     private void mix(SceneAudio audio) {
-        // Driver requests only. The player's current cartridge provides every sound.
+        Tug t = house.tug;
+        boolean fighting = switch (t.phase) {
+            case HIDDEN, PEEK, CAUGHT, ESCAPED -> false;
+            case POP -> t.age < 34;
+            default -> true;
+        };
         int next = switch (house.page) {
-            case TITLE, REPLACE, LEAVE -> 0x24;
-            case RESULTS -> 0x29;
-            case ENCORE -> 0x12;
-            case ROOM, STORY, LAB -> house.journal.inLab ? 0x2f
-                    : house.journal.room == Room.DINING && !house.lit() ? 0x18 : 0x12;
+            case TITLE, REPLACE, LEAVE, LAB, RESULTS -> EXPLORE;
+            case ENCORE, ROOM -> fighting ? TUG : EXPLORE;
+            case STORY -> EXPLORE;
             default -> track;
         };
-        int rate = next == 0x12 ? house.lit() ? 100 : 86 : 100;
         int level = switch (house.page) {
-            case ROOM, ENCORE -> house.tug.phase == Tug.Phase.PEEK ? 32 : house.lit() ? 82 : 65;
-            case PAUSE, STORY, HOW, BOOK, MAP -> 46;
-            default -> 78;
+            case ROOM, ENCORE -> t.phase == Tug.Phase.PEEK ? 48
+                    : t.phase == Tug.Phase.POP && fighting ? 94 - (t.age / 6) * 16 : 94;
+            case PAUSE, STORY, HOW, BOOK, MAP -> 65;
+            default -> 92;
         };
         if (next != track) {
             track = next;
             audio.playMusic(track);
-            tempo = volume = -1;
+            volume = -1;
         }
-        if (rate != tempo) audio.setMusicTempoPercent(tempo = rate);
         if (level != volume) audio.setMusicVolumePercent(volume = level);
     }
 
@@ -77,7 +82,6 @@ final class MansionScene implements ModScene {
 
     @Override public void exit(SceneContext ctx) {
         if (house != null && house.slot.pending()) house.slot.retry();
-        ctx.audio().setMusicTempoPercent(100);
         ctx.audio().setMusicVolumePercent(100);
         ctx.audio().stopMusic();
     }

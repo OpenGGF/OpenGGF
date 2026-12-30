@@ -10,5 +10,7 @@ type: patch
 baseGame: s3k
 entrypoint: mansion.MansionMod
 dependencies: []
-audioOverrides: {}
+audioOverrides:
+  18: thirteen
+  24: loose
 artOverrides: {}

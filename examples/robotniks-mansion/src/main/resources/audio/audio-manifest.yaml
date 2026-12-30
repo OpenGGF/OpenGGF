@@ -1,0 +1,10 @@
+formatVersion: 2
+tracks:
+  - id: thirteen
+    smpsPackage: audio/smps/thirteen/
+    gain: 1.0
+    tempoEffects: false
+  - id: loose
+    smpsPackage: audio/smps/loose/
+    gain: 0.91
+    tempoEffects: false

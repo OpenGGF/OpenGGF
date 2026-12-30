@@ -98,7 +98,26 @@ studies only. No concept pixels are included.
 | `manor.png`, `lettering.png` | Drew the moonlit house, trees and ironwork and lettered the sign from original pixel alphabets. |
 | `album.png` | Drew a stitched album, brass clasps and ribbons, then made miniature versions of the rooms for the cutaway map. |
 
-Sonic, Tails, Robotnik, the rings, driver music and sound effects come from
-the player's game at run time. OpenGGF supplies the fonts and menu helpers.
-The licence for this example covers the original contributions only.
-No cartridge art, sound, music or recordings are distributed here.
+Sonic, Tails, Robotnik, the rings, sound effects, FM instruments and drum
+samples come from the player's game at run time. OpenGGF supplies the
+fonts and menu helpers. The licence covers the original contributions
+only. No cartridge art, audio, song data or recordings are distributed here.
+
+### Original score
+
+The OpenGGF contributors composed the music for this example with OpenSMPS
+Deck under the same MIT licence. **Thirteen O’Clock** opens with a four-note
+question on the clock in three beats. In **Everything Comes Loose** the
+same phrase slips into four beats and the bass answers it.
+
+[The editable projects](tools/music) contain the original note events and
+references to the player's S3K instruments. Each portable export includes a
+manifest and an encoded sequence in hex with empty instrument slots.
+[The resource builder](generate_resources.py) checks the hashes, stock
+references and empty slots and restores the sequence when building the JAR.
+After editing a score, export a redacted portable S3K package with its
+existing ID and run the importer from this directory.
+
+```sh
+python3 generate_resources.py --import-songs /path/to/thirteen.smps.zip
+```
