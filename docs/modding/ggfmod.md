@@ -115,8 +115,14 @@ Sonic 3 & Knuckles ROM, when the mod redraws characters or monitors. Add
 | Scripts | The import stops. OpenGGF can't run them |
 
 Read `IMPORT.md` in the new project first. It lists what came across, what is
-missing and what to check. Three results need a careful look:
+missing and what to check. Look at the result in play with the pack on,
+then repeat the same movement with it off.
 
+- **Transparency.** If a solid rectangle follows the player, check the
+  source PNG. The importer hides pixels with alpha below 128. It treats
+  opaque magenta as paint, even if you used that colour for the background
+  in a [skin template](quickstarts/playable-skin.md). Clear the background
+  in your drawing program and import into a fresh folder.
 - **Colours.** A pose uses the game's own palette, so other colours change to the
   nearest one. `IMPORT.md` says how much of the character is affected.
 - **Slopes.** OpenGGF has separate walking and running frames for slopes. A.I.R.

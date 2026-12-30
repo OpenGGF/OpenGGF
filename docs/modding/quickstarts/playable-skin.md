@@ -27,6 +27,10 @@ sets the centre, tile positions and palette. The `--id` option also creates
 `work/pack/META-INF/openggf-mod.yaml`. Edit the name, author and description
 there before sharing.
 
+The skin packer hides the first colour in the sheet's palette. If you're
+[importing an A.I.R. project](../ggfmod.md#start-from-a-sonic-3-air-mod-you-made),
+give its PNGs a transparent background.
+
 If you need a local guide to proportions, add `--include-reference` when you
 create the template. Keep any `*-reference.png` private and out of version
 control. The pack command leaves these and the source drawings out of the JAR.
