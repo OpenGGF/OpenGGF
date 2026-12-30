@@ -1125,9 +1125,9 @@ public class Sonic3kSuperStateController extends SuperStateController implements
                         new SuperTailsFlickyFlockObjectInstance(player));
             }
         }
-        // A teammate can rejoin while the previous fade is still writing
-        // powered colours. Keep the original surface and underwater rows.
-        if (!SuperStateInternalAccess.isTeamFormMember(this) || paletteState == 0) {
+        // A new transformation can interrupt the previous fade back to normal.
+        // Only a finished fade leaves the surface and underwater colours safe to save.
+        if (paletteState == 0) {
             captureNormalPalette();
         }
         // Sonic_Transform leaves Palette_frame intact, including the residue

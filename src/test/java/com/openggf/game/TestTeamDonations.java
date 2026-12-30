@@ -472,6 +472,27 @@ class TestTeamDonations {
     }
 
     @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void soloSonicKeepsHisBluesWhenTransformingAgainMidFade() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic"),
+                "s3k", Sonic3kZoneIds.ZONE_CNZ, 1);
+        fixture.stepIdleFrames(120);
+        var normal = sonicBlues();
+        var form = fixture.sprite().getSuperStateController();
+        form.debugActivate();
+        fixture.stepIdleFrames(60);
+        form.debugDeactivate();
+        fixture.stepIdleFrames(16);
+        assertNotEquals(normal, sonicBlues());
+
+        form.debugActivate();
+        fixture.stepIdleFrames(60);
+        form.debugDeactivate();
+        fixture.stepIdleFrames(40);
+        assertEquals(normal, sonicBlues());
+    }
+
+    @Test
     void stoppedTimerEndsTeamSuperEvenWhenOneMemberMissedReversion() {
         var fixture = boot(List.of("sonic", "sonic", "sonic"), "s2,s2,s1+moves=s3k");
         var team = fixture.gameplayMode().getHeroesMode().team();
