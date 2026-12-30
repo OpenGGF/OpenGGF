@@ -104,6 +104,12 @@ final class ModShelfBrowser implements AutoCloseable {
 
     private boolean hasCard() { return enabled.contains(selected().id()) && cards.contains(selected().id()); }
 
+    /** Leave space for Show card, or both Refresh and Import on an offline update. */
+    private boolean rollbackInInfo() {
+        return hasCard() || !fromInstalled && detail.source() == Source.OPENGGF
+                && detail.state() == State.UPDATE_AVAILABLE && !snapshot.feed(detail.source()).usable();
+    }
+
     private boolean canRollBack() {
         return detail != null && detail.installed() != null && !detail.usesBuiltIn() && detail.state() != State.ID_CONFLICT
                 && detail.previous() != null && detail.state() != State.WITHDRAWN && !snapshot.feed(detail.source()).expired();
@@ -208,7 +214,7 @@ final class ModShelfBrowser implements AutoCloseable {
             if (fromInstalled && manifests.containsKey(selected().id())) extra.add(Action.REPORT);
             if (detail != null && !detail.screenshots().isEmpty() && detail.state() != State.WITHDRAWN)
                 extra.add(Action.SCREENSHOTS);
-            if (canRollBack() && hasCard()) extra.add(Action.ROLLBACK); // Six buttons don't fit beside Show card.
+            if (canRollBack() && rollbackInInfo()) extra.add(Action.ROLLBACK);
             extra.add(Action.BACK);
             return extra;
         }
@@ -223,8 +229,9 @@ final class ModShelfBrowser implements AutoCloseable {
         if (snapshot.feed(detail.source()).usable()) {
             if (detail.state() == State.AVAILABLE) actions.add(Action.GET);
             if (detail.state() == State.UPDATE_AVAILABLE) actions.add(Action.UPDATE);
-        } else if (detail.source() == Source.OPENGGF && (detail.state() == State.AVAILABLE || detail.state() == State.UPDATE_AVAILABLE)) {
-            actions.add(Action.IMPORT); // A download saved as a file needs no connection.
+        } else if (detail.state() == State.AVAILABLE || detail.state() == State.UPDATE_AVAILABLE) {
+            if (!fromInstalled) actions.add(Action.REFRESH);
+            if (detail.source() == Source.OPENGGF) actions.add(Action.IMPORT);
         }
         if (detail.state() == State.NEEDS_GAME) actions.add(Action.LOCATE);
         if (actions.isEmpty() && detail.playable() && detail.state() != State.WITHDRAWN) {
@@ -232,7 +239,7 @@ final class ModShelfBrowser implements AutoCloseable {
             actions.add(toggle());
         }
         if (detail.installed() != null && !detail.usesBuiltIn() && detail.state() != State.ID_CONFLICT) {
-            if (canRollBack() && !hasCard()) actions.add(Action.ROLLBACK);
+            if (canRollBack() && !rollbackInInfo()) actions.add(Action.ROLLBACK);
             actions.add(Action.REMOVE);
         }
         actions.add(Action.INFO);
@@ -346,7 +353,7 @@ final class ModShelfBrowser implements AutoCloseable {
             return reload ? Result.RELOAD : Result.NONE;
         } catch (ExecutionException failed) {
             var reason = failed.getCause() instanceof ShelfException cause ? cause
-                    : new ShelfException(Failure.STORAGE, "Unexpected marketplace failure");
+                    : new ShelfException(Failure.UNKNOWN, "Unexpected marketplace failure");
             if (reason.failure() != Failure.CANCELLED) error = reason;
             // A refresh can only be cancelled before it changes anything.
             if (busy != Action.SCREENSHOTS && busy != Action.CURRENT
@@ -596,7 +603,8 @@ final class ModShelfBrowser implements AutoCloseable {
             case NOT_SUPPORTED -> text("mutator.menu.not_supported_here");
             case NEEDS_MOD -> text("menu.mods.missing_dependency", Map.of("id", error.needs()));
             case BUSY -> text("menu.mods.catalogue.inUse");
-            case STORAGE, CHANGED, CANCELLED -> text("menu.mods.catalogue.retry");
+            case STORAGE -> text("menu.mods.catalogue.inaccessible");
+            case CHANGED, CANCELLED, UNKNOWN -> text("menu.mods.catalogue.retry");
         };
     }
 
@@ -670,7 +678,9 @@ final class ModShelfBrowser implements AutoCloseable {
             var held = heldBack(snapshot); // Explained on a page of its own, after this offer.
             if (!held.isEmpty()) paragraphs.add(text("menu.mods.missing.held", Map.of("names", names(held))));
         } else if (detail == null) {
-            paragraphs.add(text(snapshot.offline() ? "menu.mods.catalogue.noFeed" :
+            String problem = ModShelfScreen.problem(ModShelfScreen.failedFeed(snapshot));
+            if (!problem.isEmpty()) paragraphs.add(problem);
+            else paragraphs.add(text(snapshot.offline() ? "menu.mods.catalogue.noFeed" :
                     snapshot.expired() ? "menu.mods.catalogue.old" : more ? "menu.mods.merge.actions" : "menu.mods.discover.empty"));
         } else {
             if (detail.state() == State.UPDATE_AVAILABLE && !fromInstalled)
@@ -686,8 +696,10 @@ final class ModShelfBrowser implements AutoCloseable {
             else if (detail.state() != State.NEEDS_GAME && !detail.needs().isBlank()) paragraphs.add(list.selected().row(false, snapshot, Map.of()).state() + " · " + detail.needs());
             else if (detail.state() == State.WAITING_FOR_UPDATE) paragraphs.add(text("menu.mods.discover.waiting"));
             // Installed shows the saved list, which says nothing about being online.
-            if (snapshot.feed(detail.source()).expired() && !fromInstalled) paragraphs.add(text("menu.mods.catalogue.old"));
-            else if (snapshot.feed(detail.source()).offline() && !fromInstalled) paragraphs.add(text("menu.mods.catalogue.offline"));
+            if (!fromInstalled && !snapshot.feed(detail.source()).usable()) {
+                String problem = ModShelfScreen.problem(snapshot.feed(detail.source()));
+                paragraphs.add(problem.isEmpty() ? text("menu.mods.catalogue.offline") : problem);
+            }
             paragraphs.add(detail.summary());
         }
         return paragraphs.stream().flatMap(p -> MenuStyle.wrap(p, 284, COMPACT).stream()).toList();

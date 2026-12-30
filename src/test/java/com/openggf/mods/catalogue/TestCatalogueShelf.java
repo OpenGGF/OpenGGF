@@ -19,6 +19,7 @@ import com.openggf.mods.catalogue.ModCatalogue.Listing;
 import com.openggf.mods.catalogue.ModCatalogue.Official;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
+import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.mods.marketplace.ModShelf.Entry;
 import com.openggf.mods.marketplace.ModShelf.Failure;
 import com.openggf.mods.marketplace.ModShelf.ShelfException;
@@ -331,6 +332,21 @@ class TestCatalogueShelf {
             release.countDown();
             screen.close();
         }
+    }
+
+    @Test void aRefusedListAndATimeoutKeepTheSameOffersButExplainDifferentProblems() throws Exception {
+        var accepted = shelf.refresh(new Transfer());
+        var slow = new CatalogueShelf(client(now, BUILD, "java", Set.of(), (name, limit) -> {
+            throw new java.net.SocketTimeoutException();
+        }), null, mods, game -> true);
+        var timeout = slow.refresh(new Transfer());
+        feed.get("catalogue.sig")[0] ^= 1;
+        var refused = shelf.refresh(new Transfer());
+        assertEquals(accepted.entries(), refused.entries());
+        assertEquals(accepted.entries(), timeout.entries());
+        assertEquals(ModShelf.Check.TIMEOUT, timeout.feed(Source.OPENGGF).check());
+        assertEquals(ModShelf.Check.REFUSED, refused.feed(Source.OPENGGF).check());
+        assertEquals(refused, shelf.current());
     }
 
     @Test void installsSwitchedOffThenUpdatesKeepingTheChoiceAndRollsBackOffline() throws Exception {

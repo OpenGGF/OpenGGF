@@ -185,7 +185,7 @@ class TestEngine {
                     new Class<?>[]{TouchControlContext.class}, TouchControlContext.MENU);
             double x = layout.pause().x() * layout.scale();
             double y = layout.pause().y() * layout.scale();
-            events.touch(1, HostWindow.TouchAction.DOWN, x, y);
+            assertTrue(events.touch(1, HostWindow.TouchAction.DOWN, x, y));
             events.touch(1, HostWindow.TouchAction.UP, x, y);
             for (int frame = 0; frame < 60 && loop.resolveFadeManager().isActive(); frame++) {
                 loop.resolveFadeManager().update();

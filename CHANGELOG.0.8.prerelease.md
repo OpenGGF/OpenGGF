@@ -144,6 +144,10 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Discover** checks the Marketplace each time you open it. If a check
+  fails, you can see what went wrong and choose **Refresh** to try again.
+  Thanks to Amar Aliji for reporting this on Windows!
+
 - **Putt Putt Paradise 0.1.2** draws its menu and score display in batches.
   The engine groups the title tiles and spends less time drawing the course
   while you line up a shot and watch it roll. On Android the menu
@@ -189,6 +193,10 @@ under the matching area heading; see the
 
 ## Android
 
+- Unplugging headphones still mutes the game. Sound returns when you
+  reconnect them, press a game control or come back to the game.
+  Thanks to MILES for reporting this!
+
 - Android can now prepare more of the code for title screens, level starts,
   Sonic 2's halfpipe and Sonic 3 & Knuckles bonus stages during installation.
 
@@ -205,6 +213,9 @@ under the matching area heading; see the
 - If you import a mod in **Discover** that isn't from the Marketplace, OpenGGF now says so. On Android
   it explains that only Marketplace mods can be added. On a computer it tells you how to add your own.
   A damaged Marketplace download still says it could not be verified.
+
+- Thanks to Jayden for reporting a **Sonic 2** crash in two-player Emerald Hill
+  and a white screen in **Sonic 3** Competition. Both reports are still open.
 
 ## Multiplayer
 
