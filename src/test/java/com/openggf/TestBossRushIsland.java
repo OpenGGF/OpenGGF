@@ -626,6 +626,32 @@ class TestBossRushIsland extends BossRushClassicRoute {
         advanceUntil(driver::restStopVisible, 1000, "start of the supply track");
     }
 
+    @ParameterizedTest
+    @CsvSource({"s2,EHZ", "s3k,AIZ1"})
+    void superKeyKeepsTheTransformationPoseOnTheGround(String game, String fight) throws Exception {
+        installed = List.of(game);
+        withGame(false, () -> {
+            open(BossRushTestDriver.cartridges("sonic", fight));
+            if (game.equals("s2")) approach(fight);
+            else approachIsland(fight);
+            buttons(0);
+            advanceUntil(() -> !player().getAir() && player().getGSpeed() == 0, 180, "stand still");
+            var config = GameServices.configuration();
+            config.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, true);
+            int key = config.getInt(SonicConfiguration.SUPER_SONIC_DEBUG_KEY);
+            input.handleKeyEvent(key, GLFW_PRESS);
+            tick();
+            input.handleKeyEvent(key, GLFW_RELEASE);
+            var form = player().getSuperStateController();
+            assertEquals(SuperState.TRANSFORMING, form.getState());
+            for (int i = 0; i < 60 && form.getState() == SuperState.TRANSFORMING; i++) {
+                assertEquals(0x1F, player().getAnimationId(), "transformation frame " + i);
+                tick();
+            }
+            assertEquals(SuperState.SUPER, form.getState());
+        });
+    }
+
     @Test
     void linkedStopKeepsSuperColoursMoving() throws Exception {
         withGame(true, () -> {

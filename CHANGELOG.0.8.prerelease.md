@@ -26,6 +26,9 @@ under the matching area heading; see the
 
 - In **Sonic 1**, fireballs from right-facing gargoyles in **Labyrinth Act 3**
   and **Scrap Brain Act 3** now face the way they travel. Thanks to MILES!
+- With **Debug tools** on, pressing the Super key while standing or running
+  now plays the full transformation animation in **Sonic 2** and **Sonic 3 &
+  Knuckles**. Thanks to MILES!
 - With **Debug tools** on, pressing **E** or **Shift+E** to get the emeralds
   now plays the checkpoint chime and keeps the music going, including in
   Boss Rush. Thanks to MILES!
@@ -128,9 +131,10 @@ under the matching area heading; see the
 
 - In **Tractor Factor**, holding nitro against a wall in mid-air no longer sends
   you through the floor or ceiling. Thanks to MILES for reporting it!
+
 - In **Boss Rush**, Super and Hyper colours keep cycling through pit stops between
-  bosses in the same act. If you transform during the stop, you finish changing
-  there too. Thanks to MILES!
+  bosses in the same act. Super Sonic keeps his raised quills in Sonic 2. If you
+  transform during the stop, your colours and poses change there too. Thanks to MILES!
 
 - In **Boss Rush**, you can keep jumping on the way out of Hydrocity and still reach
   the next boss. A Bubble Shield could make the same stretch last forever in Marble

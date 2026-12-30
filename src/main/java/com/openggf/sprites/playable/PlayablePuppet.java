@@ -116,10 +116,11 @@ public final class PlayablePuppet implements AutoCloseable {
         }
     }
 
-    /** Carry the incoming stride onto an independent floor. Leave the live
-     * script, controls, timers, art and any supports with the source actor. */
+    /** Carry the stride and follow the source's form. Controls, timers, supports
+     * and the animation cursor stay independent. */
     public void enterFrom(AbstractPlayableSprite source, int floor, int clearance) {
         requireOpen();
+        context.animationSource = source;
         actor.setRolling(source.getRolling());
         actor.setAir(clearance > 0);
         actor.setJumping(clearance > 0 && source.isJumping());
@@ -129,6 +130,18 @@ public final class PlayablePuppet implements AutoCloseable {
         actor.setGSpeed(source.getGSpeed());
         actor.setXSpeed(source.getXSpeed());
         actor.setYSpeed(clearance > 0 ? source.getYSpeed() : (short) 0);
+    }
+
+    private void followForm() {
+        var source = context.animationSource;
+        if (source == null) return;
+        actor.setAnimationProfile(source.getAnimationProfile());
+        var scripts = source.getAnimationSet();
+        if (actor.getAnimationSet() != scripts) {
+            actor.setAnimationSet(scripts);
+            // Even if both scripts say Wait, the old duration and frame index belong to the old form.
+            actor.forceAnimationRestart();
+        }
     }
 
     /** The held act keeps its own object population and contact history. */
@@ -185,6 +198,7 @@ public final class PlayablePuppet implements AutoCloseable {
         requireOpen();
         if (frame < 0) throw new IllegalArgumentException("Negative puppet frame");
         if (solids != null) ObjectManagerInternalAccess.beginPuppetSolidFrame(solids, actor);
+        followForm();
         context.sprites.setFrameCounter(frame);
         actor.captureOnObjectAtFrameStart();
         // Poll_Controller publishes held and pressed bytes before the playable

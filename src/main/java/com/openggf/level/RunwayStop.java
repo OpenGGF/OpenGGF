@@ -239,7 +239,7 @@ public final class RunwayStop {
         }
         if (!boxes.isEmpty() && rendering()) requireMonitorArt(boxes);
         if (linked()) {
-            runner.tick(heldMask);
+            runner.tick(heldMask, player.getSpriteRenderer());
             advanceHeldPlayerPalettes(toggleSuper);
         } else {
             // Bound acceleration only once per step, in unwrapped pixels.
