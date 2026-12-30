@@ -196,6 +196,7 @@ under the matching area heading; see the
   memory before playback started, especially when both players changed inputs often.
 - When you go back while **Playback** is loading, it stops scanning traces and skips the remaining
   recordings. It also allocates less memory when counting frames in long traces.
+- **BK2 playback** needs less memory to load long recordings where the same buttons stay held across many frames.
 - **BK2 movies** with Reset or Power columns now create fewer temporary objects when you load them or
   count their frames.
 
