@@ -54,6 +54,20 @@ historically; current campaign act certification pending.
 | ROUTE | Headless final grab-wait completion requests FBZ1 with immediate level deactivation. | Direct and incoming representative production routes through all mandatory interactions. |
 | ORACLE | Original audit cites debris/child allocation, directional velocity, flicker and deferred deletion routines; source review identified no further Sonic/Tails feature gap. | Re-run applicable regressions with current evidence and honor trace exclusion. |
 
+## Widescreen boss chase (30 December 2026)
+
+`TestMushroomHillChasePresentation` runs from a positioned Sonic start through
+a forest wrap and requests the escape. At 800 Native it compares all 48
+foreground canopy lines with the first uncovered forest line and checks the
+ordinary foreground below. At 800 Edge it checks the live mask. The bounds
+still move while the background is being restored, until the lock at `$4420`.
+
+The local rendering check covered 352, 400, 528 and 800 Native, 528 and 800
+Edge and both 320 modes. A separate restore just before the wrap repeated
+eight pictures' scroll words at all four wide Native sizes, also with Sonic
+from Sonic 1 at 400 and Sonic 2 at 528. This leaves full-route, character and
+native pixel comparisons open.
+
 ## Scope and evidence limits
 
 Locked-on S3&K ROM, native `FixBugs=0`; Sonic, Tails and Sonic with Tails are the

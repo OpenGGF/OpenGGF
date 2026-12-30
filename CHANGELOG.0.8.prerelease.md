@@ -11,6 +11,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- The treetops line up with the trunks in **Mushroom Hill Act 2** during the
+  boss chase in Native widescreen. Thanks to TBirdMcG for spotting it! The dark
+  static at the edges of the screen also stays out of the chase in both
+  widescreen modes, including when the forest loops. The same fix applies
+  to the scrolling section before the Lava Reef boss.
+
 - In **Sonic 3 & Knuckles**, you can now end a game while Angel Island is on fire
   and start Act 2 from Level Select without a crash. Thanks to Ralsei peluche!
 
